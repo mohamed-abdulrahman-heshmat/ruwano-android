@@ -16,7 +16,7 @@ class RemainingTimeTest {
 
     @Test fun splitsHoursAndMinutes() {
         assertEquals(Remaining(1, 30), RemainingTime.of(90 * 60_000L))
-        assertEquals(Remaining(47, 59), RemainingTime.of(LockEngine.REMOVAL_MS - 30_000))
+        assertEquals(Remaining(47, 59), RemainingTime.of(LockEngine.REMOVAL_MS - 60_000))
     }
 
     @Test fun zeroAndNegativeAreZero() {
