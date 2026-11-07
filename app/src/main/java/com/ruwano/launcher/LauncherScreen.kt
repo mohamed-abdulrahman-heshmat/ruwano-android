@@ -39,6 +39,10 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -149,7 +153,7 @@ private fun HomeScreen(showHomeNotice: Boolean, onOpenList: () -> Unit) {
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
         Column(Modifier.padding(top = 46.dp)) {
-            Text(time, fontSize = 78.sp, color = Color.White)
+            Text(clockText(time), color = Color.White, maxLines = 1, softWrap = false)
             Text(date, fontSize = 20.sp, color = Color.Gray)
         }
         Column(Modifier.align(Alignment.CenterHorizontally)) {
@@ -174,6 +178,23 @@ private fun HomeScreen(showHomeNotice: Boolean, onOpenList: () -> Unit) {
                     .padding(16.dp),
             )
         }
+    }
+}
+
+/**
+ * Big digits, small AM/PM marker, on one line. A 12-hour time such as "10:10 PM" at one large size is wider
+ * than a phone screen and wrapped onto two overlapping lines. 24-hour times have no marker and stay large.
+ */
+private fun clockText(time: String): AnnotatedString = buildAnnotatedString {
+    val split = time.indexOfLast { it == ' ' || it == '\u202F' || it == '\u00A0' }
+    if (split > 0) {
+        withStyle(SpanStyle(fontSize = 72.sp)) { append(time.substring(0, split)) }
+        withStyle(SpanStyle(fontSize = 24.sp)) {
+            append(" ")
+            append(time.substring(split + 1))
+        }
+    } else {
+        withStyle(SpanStyle(fontSize = 72.sp)) { append(time) }
     }
 }
 
