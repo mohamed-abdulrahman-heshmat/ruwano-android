@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">رواز</string>
+    <string name="all_apps">كل التطبيقات</string>
+    <string name="search_apps">ابحث عن تطبيق</string>
+    <string name="no_apps_found">لا توجد تطبيقات</string>
+</resources>
