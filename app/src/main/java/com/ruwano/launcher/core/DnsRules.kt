@@ -1,0 +1,73 @@
+package com.ruwano.launcher.core
+
+sealed interface DnsDecision {
+    /** Ask the filtering resolver as usual. */
+    data object Allow : DnsDecision
+
+    /** Answer "no such name": the site or app is Closed. */
+    data object Closed : DnsDecision
+
+    /** Look up [target] instead and answer with its addresses (SafeSearch, YouTube Strict). */
+    data class Rewrite(val target: String) : DnsDecision
+}
+
+/**
+ * Seam 3 of the brief: (domain, mode) to allow, Closed or rewrite.
+ * Domain packs follow brief D-24; the app and image-host packs apply in Guardian mode only (Self-lock keeps
+ * the adult's own apps; the resolver still filters adult sites for both modes).
+ */
+object DnsRules {
+    /** Cloudflare for Families (malware and adult content). Disclosed in the UI, brief D-12. */
+    const val RESOLVER_PRIMARY = "1.1.1.3"
+    const val RESOLVER_SECONDARY = "1.0.0.3"
+
+    private const val GOOGLE_SAFE = "forcesafesearch.google.com"
+    private const val BING_STRICT = "strict.bing.com"
+    private const val YOUTUBE_STRICT = "restrict.youtube.com"
+
+    private val googleHost = Regex("^(www\\.)?google\\.[a-z]{2,3}(\\.[a-z]{2})?$")
+    private val bingHosts = setOf("bing.com", "www.bing.com")
+    private val youtubeHosts = setOf(
+        "www.youtube.com", "m.youtube.com", "youtubei.googleapis.com", "youtube.googleapis.com",
+        "www.youtube-nocookie.com",
+    )
+
+    /** Other search engines (Google stays open). */
+    private val searchEngines = listOf(
+        "duckduckgo.com", "yandex.com", "yandex.ru", "search.brave.com", "startpage.com", "ecosia.org",
+        "search.yahoo.com", "yahoo.com", "ask.com", "baidu.com",
+    )
+
+    /** Encrypted-DNS endpoints and the Firefox canary: closing them keeps lookups on this tunnel. */
+    private val encryptedDns = listOf(
+        "dns.google", "dns.google.com", "cloudflare-dns.com", "mozilla.cloudflare-dns.com", "one.one.one.one",
+        "dns.quad9.net", "dns9.quad9.net", "doh.opendns.com", "dns.adguard.com", "dns.nextdns.io",
+        "doh.cleanbrowsing.org", "use-application-dns.net",
+    )
+
+    private val imageHosts = listOf("pinterest.com", "pinimg.com", "imgur.com", "tumblr.com")
+
+    private val appPacks = listOf(
+        "telegram.org", "t.me", "telegram.me", "discord.com", "discord.gg", "discordapp.com", "discordapp.net",
+        "reddit.com", "redd.it", "redditmedia.com", "redditstatic.com", "x.com", "twitter.com", "t.co", "twimg.com",
+        "snapchat.com", "snap.com", "sc-cdn.net",
+    )
+
+    private val gambling = listOf("bet365.com", "1xbet.com", "pokerstars.com", "888casino.com", "betway.com", "stake.com")
+    private val dating = listOf("tinder.com", "bumble.com", "badoo.com", "okcupid.com", "match.com", "hinge.co")
+
+    fun decide(name: String, mode: Mode): DnsDecision {
+        val host = name.trim('.').lowercase()
+        if (host.isEmpty()) return DnsDecision.Allow
+        if (encryptedDns.any { inDomain(host, it) }) return DnsDecision.Closed
+        if (googleHost.matches(host)) return DnsDecision.Rewrite(GOOGLE_SAFE)
+        if (host in bingHosts) return DnsDecision.Rewrite(BING_STRICT)
+        if (host in youtubeHosts) return DnsDecision.Rewrite(YOUTUBE_STRICT)
+        if (searchEngines.any { inDomain(host, it) }) return DnsDecision.Closed
+        if ((gambling + dating).any { inDomain(host, it) }) return DnsDecision.Closed
+        if (mode == Mode.Guardian && (imageHosts + appPacks).any { inDomain(host, it) }) return DnsDecision.Closed
+        return DnsDecision.Allow
+    }
+
+    private fun inDomain(host: String, domain: String) = host == domain || host.endsWith(".$domain")
+}

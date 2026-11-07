@@ -17,6 +17,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ruwano.launcher.LauncherApp
+import com.ruwano.launcher.LauncherInputs
 import com.ruwano.launcher.core.Mode
 import com.ruwano.launcher.core.SetupEvent
 import com.ruwano.launcher.data.DeviceProtection
@@ -25,6 +26,7 @@ import com.ruwano.launcher.ui.protection.ForgotPinScreen
 import com.ruwano.launcher.ui.protection.PinPromptScreen
 import com.ruwano.launcher.ui.protection.ProtectionActions
 import com.ruwano.launcher.ui.protection.ProtectionScreen
+import com.ruwano.launcher.ui.launcher.ApprovedAppsRoute
 import com.ruwano.launcher.ui.setup.SetupScreen
 import kotlinx.coroutines.delay
 
@@ -62,6 +64,7 @@ fun RootRouter(homeSignal: Int, vm: ProtectionViewModel = viewModel()) {
         onTurnOff = vm::startRemoval,
         onCancelTurnOff = vm::cancelRemoval,
         onFinish = vm::finishRemoval,
+        onApproved = vm::openApprovedApps,
         onBack = vm::onBack,
         guard = ui.guard,
         onEnableGuard = enableGuard,
@@ -85,15 +88,20 @@ fun RootRouter(homeSignal: Int, vm: ProtectionViewModel = viewModel()) {
             )
             Route.ForgotPin -> ForgotPinScreen(ui = ui, onConfirm = vm::confirmForgotPin, onBack = vm::onBack)
             Route.Protection -> ProtectionScreen(ui = ui, actions = actions)
+            Route.ApprovedApps -> ApprovedAppsRoute(onBack = vm::onBack)
             Route.FinishRemoval -> FinishRemovalScreen(ui = ui, onFinish = vm::finishRemoval, onBack = vm::onBack)
             Route.Launcher -> LauncherApp(
                 homeSignal = homeSignal,
-                mode = ui.mode ?: Mode.Guardian,
-                removal = ui.removal,
-                onOpenProtection = vm::openProtection,
-                onOpenFinish = vm::openFinish,
-                guard = ui.guard,
-                onEnableGuard = enableGuard,
+                input = LauncherInputs(
+                    mode = ui.mode ?: Mode.Guardian,
+                    removal = ui.removal,
+                    health = ui.health,
+                    gateHealthy = ui.gateHealthy,
+                    guard = ui.guard,
+                    onOpenProtection = vm::openProtection,
+                    onOpenFinish = vm::openFinish,
+                    onEnableGuard = enableGuard,
+                ),
             )
         }
     }

@@ -153,6 +153,7 @@ class ProtectionActions(
     val onTurnOff: () -> Unit,
     val onCancelTurnOff: () -> Unit,
     val onFinish: () -> Unit,
+    val onApproved: () -> Unit,
     val onBack: () -> Unit,
     val guard: UninstallGuard,
     val onEnableGuard: () -> Unit,
@@ -208,6 +209,7 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
 
             val removalFree = removal == RemovalStatus.NotStarted
             if (guardian) {
+                ActionButton(stringResource(R.string.protection_approved), enabled = !ui.saving, onClick = actions.onApproved)
                 ActionButton(stringResource(R.string.protection_change_pin), enabled = !ui.saving, onClick = actions.onChangePin)
                 if (removalFree) {
                     ActionButton(stringResource(R.string.protection_to_self), enabled = !ui.saving) { pending = Pending.SelfLock }

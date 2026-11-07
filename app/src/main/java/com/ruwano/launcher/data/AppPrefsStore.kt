@@ -1,0 +1,43 @@
+package com.ruwano.launcher.data
+
+import android.content.Context
+import com.ruwano.launcher.core.AppPrefs
+import com.ruwano.launcher.core.AppPrefsCodec
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+/** One shared, persisted [AppPrefs] for the whole process (launcher UI, approval screen, watcher service). */
+object AppPrefsStore {
+    private const val FILE = "ruwano_apps"
+    private const val KEY = "prefs"
+
+    @Volatile private var appContext: Context? = null
+    private val _prefs = MutableStateFlow(AppPrefs())
+    val prefs: StateFlow<AppPrefs> = _prefs.asStateFlow()
+
+    /** Load once at start. Safe to call repeatedly. */
+    fun init(context: Context) {
+        if (appContext != null) return
+        synchronized(this) {
+            if (appContext != null) return
+            val app = context.applicationContext
+            appContext = app
+            _prefs.value = try {
+                AppPrefsCodec.decode(app.getSharedPreferences(FILE, Context.MODE_PRIVATE).getString(KEY, null))
+            } catch (e: Exception) {
+                AppPrefs()
+            }
+        }
+    }
+
+    /** Apply [change] to the current value, save it, and publish it. */
+    @Synchronized
+    fun update(change: (AppPrefs) -> AppPrefs) {
+        val next = change(_prefs.value)
+        if (next == _prefs.value) return
+        _prefs.value = next
+        appContext?.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+            ?.edit()?.putString(KEY, AppPrefsCodec.encode(next))?.apply()
+    }
+}

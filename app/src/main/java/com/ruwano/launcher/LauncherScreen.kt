@@ -5,9 +5,14 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.os.SystemClock
+import android.net.Uri
+import android.net.VpnService
+import android.provider.AlarmClock
+import android.provider.MediaStore
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -15,12 +20,15 @@ import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
@@ -30,8 +38,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,17 +59,31 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
-import com.ruwano.launcher.core.AccessPolicy
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ruwano.launcher.core.AppInfo
 import com.ruwano.launcher.core.AppListModel
-import com.ruwano.launcher.core.AppRule
+import com.ruwano.launcher.core.AppVisibility
 import com.ruwano.launcher.core.Decision
 import com.ruwano.launcher.core.Mode
+import com.ruwano.launcher.core.ProtectionStatus
 import com.ruwano.launcher.core.RemainingTime
 import com.ruwano.launcher.core.RemovalStatus
+import com.ruwano.launcher.data.AppPrefsStore
 import com.ruwano.launcher.data.UninstallGuard
+import com.ruwano.launcher.data.VpnController
+import com.ruwano.launcher.ui.launcher.AppMenuDialog
+import com.ruwano.launcher.ui.launcher.GateClosedDialog
+import com.ruwano.launcher.ui.launcher.HelpPage
+import com.ruwano.launcher.ui.launcher.HiddenAppsPage
+import com.ruwano.launcher.ui.launcher.PausedDialog
+import com.ruwano.launcher.ui.launcher.ProtectionRing
+import com.ruwano.launcher.ui.launcher.SettingsPage
+import com.ruwano.launcher.ui.launcher.StatusPage
+import com.ruwano.launcher.ui.launcher.StepAwayPage
+import com.ruwano.launcher.ui.launcher.SupportPage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -69,29 +93,38 @@ import java.util.Locale
 private val SWIPE_UP_DISTANCE = 64.dp // estimated; tune on a real device
 private val Accent = Color(0xFF78CDAA)
 
-private enum class Screen { Home, List }
+private enum class Screen { Home, List, Settings, Support, Help, Hidden, Status }
+
+/** What the launcher needs from the protection layer; the router builds it from the ViewModel state. */
+class LauncherInputs(
+    val mode: Mode,
+    val removal: RemovalStatus,
+    val health: ProtectionStatus,
+    val gateHealthy: Boolean,
+    val guard: UninstallGuard,
+    val onOpenProtection: () -> Unit,
+    val onOpenFinish: () -> Unit,
+    val onEnableGuard: () -> Unit,
+)
 
 /**
  * The launcher itself. The caller applies the theme.
  *
  * @param homeSignal changes whenever the system sends a Home intent; the launcher then returns to its home page.
- * @param mode decides which apps are shown: Guardian shows only essential apps, Self-lock shows all.
  */
 @Composable
-fun LauncherApp(
-    homeSignal: Int,
-    mode: Mode,
-    removal: RemovalStatus,
-    onOpenProtection: () -> Unit,
-    onOpenFinish: () -> Unit,
-    guard: UninstallGuard,
-    onEnableGuard: () -> Unit,
-) {
+fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
     val context = LocalContext.current
+    val mode = input.mode
     var screen by remember { mutableStateOf(Screen.Home) }
     var apps by remember { mutableStateOf(emptyList<AppInfo>()) }
     var reload by remember { mutableIntStateOf(0) }
     var isHome by remember { mutableStateOf(true) }
+    var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var menuApp by remember { mutableStateOf<AppInfo?>(null) }
+    var pausedApp by remember { mutableStateOf<AppInfo?>(null) }
+    var gateNotice by remember { mutableStateOf(false) }
+    val prefs by AppPrefsStore.prefs.collectAsStateWithLifecycle()
 
     // Query the package manager off the main thread, and again whenever apps are installed or removed.
     LaunchedEffect(reload) {
@@ -112,49 +145,202 @@ fun LauncherApp(
         ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
         onDispose { context.unregisterReceiver(receiver) }
     }
-    LaunchedEffect(homeSignal) { screen = Screen.Home }
+    // One second tick: pauses and the step-away timer end by themselves.
+    LaunchedEffect(Unit) {
+        while (true) {
+            nowMs = System.currentTimeMillis()
+            delay(1000)
+        }
+    }
+    // First launch: everything already installed counts as seen. Afterwards drop entries for removed apps.
+    LaunchedEffect(apps) {
+        if (apps.isEmpty()) return@LaunchedEffect
+        val installed = apps.map { it.packageName }.toSet()
+        AppPrefsStore.update { p ->
+            val seeded = if (p.seen.isEmpty()) p.markSeen(installed) else p
+            seeded.prune(installed, System.currentTimeMillis())
+        }
+    }
+    LaunchedEffect(homeSignal) {
+        screen = Screen.Home
+        menuApp = null
+    }
     // Re-check on every Home press and every screen change: the person may have just changed the default.
     LaunchedEffect(homeSignal, screen) {
         isHome = withContext(Dispatchers.IO) { AppRepository.isDefaultHome(context) }
     }
 
-    // Brief D-06/D-19: Guardian mode shows only essentials until the allowlist exists; Self-lock shows everything.
-    // gateHealthy = true is a stub until the DNS filter exists (brief D-09); essentials ignore the gate anyway.
-    val visible = remember(apps, mode) {
-        val now = SystemClock.elapsedRealtime()
-        apps.filter { app ->
-            val rule = AppRule(packageName = app.packageName, essential = app.essential)
-            AccessPolicy.decide(mode, rule, gateHealthy = true, nowMs = now) == Decision.Open
+    val listed = remember(apps, prefs, mode, input.gateHealthy, nowMs / 60_000) {
+        AppVisibility.listed(apps, prefs, mode, input.gateHealthy, nowMs)
+    }
+    val favorites = remember(listed, prefs) { AppVisibility.favorites(listed, prefs) }
+
+    fun open(app: AppInfo) {
+        when (AppVisibility.decide(app, prefs, mode, input.gateHealthy, nowMs)) {
+            Decision.Open -> {
+                AppPrefsStore.update { it.markSeen(listOf(app.packageName)) }
+                AppRepository.launch(context, app)
+            }
+            Decision.ShowPause -> pausedApp = app
+            Decision.GateClosed -> gateNotice = true
+            Decision.Hidden -> Unit
         }
     }
 
-    BackHandler(enabled = screen == Screen.List) { screen = Screen.Home }
+    val vpnLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        VpnController.start(context)
+    }
+    val fixVpn = {
+        val consent = VpnService.prepare(context)
+        if (consent == null) VpnController.start(context) else vpnLauncher.launch(consent)
+    }
+
+    BackHandler(enabled = screen != Screen.Home) {
+        screen = when (screen) {
+            Screen.Status, Screen.Support, Screen.Help, Screen.Hidden -> Screen.Settings
+            else -> Screen.Home
+        }
+    }
 
     Box(Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding()) {
-        when (screen) {
-            Screen.Home -> HomeScreen(
-                showHomeNotice = !isHome,
-                removal = removal,
-                onOpenList = { screen = Screen.List },
-                onOpenProtection = onOpenProtection,
-                onOpenFinish = onOpenFinish,
-                guard = guard,
-                onEnableGuard = onEnableGuard,
+        if (prefs.stepAwayActive(nowMs)) {
+            StepAwayPage(
+                untilMs = prefs.stepAwayUntil ?: nowMs,
+                nowMs = nowMs,
+                onPhone = { openDialer(context) },
+                onCamera = { openCamera(context) },
             )
-            Screen.List -> AppListScreen(visible)
+        } else {
+            when (screen) {
+                Screen.Home -> HomeScreen(
+                    showHomeNotice = !isHome,
+                    removal = input.removal,
+                    health = input.health,
+                    favorites = favorites,
+                    onOpenApp = ::open,
+                    onLongPressApp = { menuApp = it },
+                    onOpenList = { screen = Screen.List },
+                    onOpenProtection = input.onOpenProtection,
+                    onOpenFinish = input.onOpenFinish,
+                    guard = input.guard,
+                    onEnableGuard = input.onEnableGuard,
+                    onStatus = { screen = Screen.Status },
+                    onSettings = { screen = Screen.Settings },
+                )
+                Screen.List -> AppListScreen(
+                    apps = listed,
+                    recent = AppVisibility.recentlyInstalled(listed, prefs),
+                    onOpenApp = ::open,
+                    onLongPressApp = { menuApp = it },
+                )
+                Screen.Settings -> SettingsPage(
+                    mode = mode,
+                    onStatus = { screen = Screen.Status },
+                    onSupport = { screen = Screen.Support },
+                    onHidden = { screen = Screen.Hidden },
+                    onHelp = { screen = Screen.Help },
+                    onLanguage = { openLanguage(context) },
+                    onProtection = input.onOpenProtection,
+                    onBack = { screen = Screen.Home },
+                )
+                Screen.Status -> StatusPage(
+                    status = input.health,
+                    onFixHome = { openHomeSettings(context) },
+                    onFixVpn = fixVpn,
+                    onBack = { screen = Screen.Settings },
+                )
+                Screen.Support -> SupportPage(
+                    prefs = prefs,
+                    nowMs = nowMs,
+                    onStepAway = { m -> AppPrefsStore.update { it.startStepAway(m, System.currentTimeMillis()) } },
+                    onStartCounter = { AppPrefsStore.update { it.startCounter(System.currentTimeMillis()) } },
+                    onResetCounter = { AppPrefsStore.update { it.resetCounter() } },
+                    onBack = { screen = Screen.Settings },
+                )
+                Screen.Help -> HelpPage(onBack = { screen = Screen.Settings })
+                Screen.Hidden -> HiddenAppsPage(
+                    apps = apps,
+                    prefs = prefs,
+                    onShow = { app -> AppPrefsStore.update { it.unhide(app.packageName) } },
+                    onBack = { screen = Screen.Settings },
+                )
+            }
         }
+
+        menuApp?.let { app ->
+            AppMenuDialog(
+                app = app,
+                isFavorite = app.packageName in prefs.favorites,
+                guardian = mode == Mode.Guardian,
+                onFavorite = {
+                    AppPrefsStore.update { it.toggleFavorite(app.packageName) }
+                    menuApp = null
+                },
+                onPause = { d ->
+                    AppPrefsStore.update { it.pause(app.packageName, d, System.currentTimeMillis()) }
+                    menuApp = null
+                },
+                onHide = {
+                    AppPrefsStore.update { it.hide(app.packageName) }
+                    menuApp = null
+                },
+                onUninstall = {
+                    menuApp = null
+                    startSafely(context, Intent(Intent.ACTION_DELETE, Uri.fromParts("package", app.packageName, null)))
+                },
+                onInfo = {
+                    menuApp = null
+                    startSafely(
+                        context,
+                        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", app.packageName, null)),
+                    )
+                },
+                onDismiss = { menuApp = null },
+            )
+        }
+        pausedApp?.let { app ->
+            PausedDialog(app, prefs.pausedUntil(app.packageName, nowMs) ?: nowMs) { pausedApp = null }
+        }
+        if (gateNotice) GateClosedDialog { gateNotice = false }
     }
+}
+
+private fun startSafely(context: Context, intent: Intent) {
+    try {
+        context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    } catch (e: ActivityNotFoundException) {
+        // Nothing on this device handles it; the screen stays as it is.
+    }
+}
+
+private fun openDialer(context: Context) = startSafely(context, Intent(Intent.ACTION_DIAL))
+
+private fun openCamera(context: Context) = startSafely(context, Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA))
+
+private fun openAlarms(context: Context) = startSafely(context, Intent(AlarmClock.ACTION_SHOW_ALARMS))
+
+private fun openLanguage(context: Context) {
+    val newApi = android.os.Build.VERSION.SDK_INT >= 33
+    val intent = Intent(if (newApi) Settings.ACTION_APP_LOCALE_SETTINGS else Settings.ACTION_LOCALE_SETTINGS)
+    if (newApi) intent.data = Uri.fromParts("package", context.packageName, null)
+    startSafely(context, intent)
 }
 
 @Composable
 private fun HomeScreen(
     showHomeNotice: Boolean,
     removal: RemovalStatus,
+    health: ProtectionStatus,
+    favorites: List<AppInfo>,
+    onOpenApp: (AppInfo) -> Unit,
+    onLongPressApp: (AppInfo) -> Unit,
     onOpenList: () -> Unit,
     onOpenProtection: () -> Unit,
     onOpenFinish: () -> Unit,
     guard: UninstallGuard,
     onEnableGuard: () -> Unit,
+    onStatus: () -> Unit,
+    onSettings: () -> Unit,
 ) {
     val context = LocalContext.current
     var now by remember { mutableStateOf(LocalDateTime.now()) }
@@ -182,72 +368,114 @@ private fun HomeScreen(
             .padding(24.dp),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        // Long-press the clock to open Protection (Guardian mode asks for the PIN first).
-        val protectionLabel = stringResource(R.string.open_protection)
-        Column(
-            Modifier
-                .padding(top = 46.dp)
-                .semantics { onLongClick(label = protectionLabel) { onOpenProtection(); true } }
-                .pointerInput(Unit) { detectTapGestures(onLongPress = { onOpenProtection() }) },
-        ) {
-            Text(clockText(time), color = Color.White, maxLines = 1, softWrap = false)
-            Text(date, fontSize = 20.sp, color = Color.Gray)
-        }
-        Column(Modifier.align(Alignment.CenterHorizontally)) {
-            when (removal) {
-                RemovalStatus.NotStarted -> Unit
-                is RemovalStatus.Counting -> {
-                    val t = RemainingTime.of(removal.remainingMs)
-                    Text(
-                        stringResource(R.string.banner_counting, t.hours, t.minutes),
-                        color = Color(0xFFFFD27D),
-                        fontSize = 15.sp,
-                        modifier = Modifier
-                            .align(Alignment.CenterHorizontally)
-                            .clickable(onClick = onOpenProtection)
-                            .padding(12.dp),
-                    )
+        Column {
+            // Tap the clock: alarms. Long-press: Protection (Guardian mode asks for the PIN first).
+            val protectionLabel = stringResource(R.string.open_protection)
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 46.dp)) {
+                Column(
+                    Modifier
+                        .semantics { onLongClick(label = protectionLabel) { onOpenProtection(); true } }
+                        .pointerInput(Unit) {
+                            detectTapGestures(onTap = { openAlarms(context) }, onLongPress = { onOpenProtection() })
+                        },
+                ) {
+                    Text(clockText(time), color = Color.White, maxLines = 1, softWrap = false)
+                    Text(date, fontSize = 20.sp, color = Color.Gray)
                 }
-                RemovalStatus.Eligible -> Text(
-                    stringResource(R.string.banner_eligible),
-                    color = Color(0xFFFFD27D),
-                    fontSize = 15.sp,
-                    modifier = Modifier
-                        .align(Alignment.CenterHorizontally)
-                        .clickable(onClick = onOpenFinish)
-                        .padding(12.dp),
-                )
-            }
-            if (guard == UninstallGuard.Off) {
-                Text(
-                    stringResource(R.string.banner_guard_off),
-                    color = Color(0xFFFFD27D),
-                    fontSize = 15.sp,
-                    modifier = Modifier
-                        .align(Alignment.CenterHorizontally)
-                        .clickable(onClick = onEnableGuard)
-                        .padding(12.dp),
-                )
-            }
-            if (showHomeNotice) {
-                Text(
-                    stringResource(R.string.home_notice),
-                    color = Color(0xFFFFD27D),
-                    fontSize = 15.sp,
-                    modifier = Modifier
-                        .align(Alignment.CenterHorizontally)
-                        .clickable { openHomeSettings(context) }
-                        .padding(12.dp),
-                )
+                ProtectionRing(health, onStatus)
             }
             Text(
-                stringResource(R.string.all_apps) + " ▲",
-                color = Accent,
-                fontSize = 16.sp,
-                modifier = Modifier
-                    .align(Alignment.CenterHorizontally)
-                    .clickable(onClick = onOpenList)
-                    .padding(16.dp),
+                stringResource(R.string.home_settings),
+                fontSize = 15.sp,
+                color = Color.Gray,
+                modifier = Modifier.clickable(onClick = onSettings).padding(vertical = 8.dp),
+            )
+            favorites.forEach { app ->
+                Text(
+                    app.label,
+                    fontSize = 26.sp,
+                    color = Color.White,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .pointerInput(app) {
+                            detectTapGestures(onTap = { onOpenApp(app) }, onLongPress = { onLongPressApp(app) })
+                        }
+                        .padding(vertical = 8.dp),
+                )
+            }
+        }
+        Column(Modifier.fillMaxWidth()) {
+            Banner(removal, showHomeNotice, guard, onOpenProtection, onOpenFinish, onEnableGuard, context)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.home_phone),
+                    color = Color.White,
+                    fontSize = 17.sp,
+                    modifier = Modifier.clickable { openDialer(context) }.padding(12.dp),
+                )
+                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                    Text(
+                        stringResource(R.string.all_apps) + " ▲",
+                        color = Accent,
+                        fontSize = 16.sp,
+                        modifier = Modifier.clickable(onClick = onOpenList).padding(16.dp),
+                    )
+                }
+                Text(
+                    stringResource(R.string.home_camera),
+                    color = Color.White,
+                    fontSize = 17.sp,
+                    modifier = Modifier.clickable { openCamera(context) }.padding(12.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun Banner(
+    removal: RemovalStatus,
+    showHomeNotice: Boolean,
+    guard: UninstallGuard,
+    onOpenProtection: () -> Unit,
+    onOpenFinish: () -> Unit,
+    onEnableGuard: () -> Unit,
+    context: Context,
+) {
+    val amber = Color(0xFFFFD27D)
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        when (removal) {
+            RemovalStatus.NotStarted -> Unit
+            is RemovalStatus.Counting -> {
+                val t = RemainingTime.of(removal.remainingMs)
+                Text(
+                    stringResource(R.string.banner_counting, t.hours, t.minutes),
+                    color = amber,
+                    fontSize = 15.sp,
+                    modifier = Modifier.clickable(onClick = onOpenProtection).padding(12.dp),
+                )
+            }
+            RemovalStatus.Eligible -> Text(
+                stringResource(R.string.banner_eligible),
+                color = amber,
+                fontSize = 15.sp,
+                modifier = Modifier.clickable(onClick = onOpenFinish).padding(12.dp),
+            )
+        }
+        if (guard == UninstallGuard.Off) {
+            Text(
+                stringResource(R.string.banner_guard_off),
+                color = amber,
+                fontSize = 15.sp,
+                modifier = Modifier.clickable(onClick = onEnableGuard).padding(12.dp),
+            )
+        }
+        if (showHomeNotice) {
+            Text(
+                stringResource(R.string.home_notice),
+                color = amber,
+                fontSize = 15.sp,
+                modifier = Modifier.clickable { openHomeSettings(context) }.padding(12.dp),
             )
         }
     }
@@ -258,7 +486,7 @@ private fun HomeScreen(
  * than a phone screen and wrapped onto two overlapping lines. 24-hour times have no marker and stay large.
  */
 private fun clockText(time: String): AnnotatedString = buildAnnotatedString {
-    val split = time.indexOfLast { it == ' ' || it == '\u202F' || it == '\u00A0' }
+    val split = time.indexOfLast { it == ' ' || it == ' ' || it == ' ' }
     if (split > 0) {
         withStyle(SpanStyle(fontSize = 72.sp)) { append(time.substring(0, split)) }
         withStyle(SpanStyle(fontSize = 24.sp)) {
@@ -270,47 +498,88 @@ private fun clockText(time: String): AnnotatedString = buildAnnotatedString {
     }
 }
 
-private fun openHomeSettings(context: Context) {
-    try {
-        context.startActivity(Intent(Settings.ACTION_HOME_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-    } catch (e: ActivityNotFoundException) {
-        // No home-settings screen on this device; the notice stays visible.
+private fun openHomeSettings(context: Context) = startSafely(context, Intent(Settings.ACTION_HOME_SETTINGS))
+
+@Composable
+private fun AppListScreen(
+    apps: List<AppInfo>,
+    recent: List<AppInfo>,
+    onOpenApp: (AppInfo) -> Unit,
+    onLongPressApp: (AppInfo) -> Unit,
+) {
+    var query by remember { mutableStateOf("") }
+    val shown = remember(query, apps) { AppListModel.search(apps, query) }
+    val letters = remember(apps) { AppListModel.scrollerLetters(apps) }
+    val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    val showRecent = query.isBlank() && recent.isNotEmpty()
+
+    Row(Modifier.fillMaxSize().padding(start = 16.dp)) {
+        Column(Modifier.weight(1f)) {
+            TextField(
+                value = query,
+                onValueChange = { query = it },
+                placeholder = { Text(stringResource(R.string.search_apps)) },
+                singleLine = true,
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = Color(0xFF111111),
+                    unfocusedContainerColor = Color(0xFF111111),
+                ),
+                modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+            )
+            if (shown.isEmpty()) {
+                Text(stringResource(R.string.no_apps_found), color = Color.Gray, modifier = Modifier.padding(top = 20.dp))
+            }
+            LazyColumn(state = listState) {
+                if (showRecent) {
+                    item(key = "recent-title") {
+                        Text(
+                            stringResource(R.string.recent_title),
+                            fontSize = 14.sp,
+                            color = Accent,
+                            modifier = Modifier.padding(vertical = 6.dp),
+                        )
+                    }
+                    items(recent, key = { "recent-" + it.packageName }) { app -> AppRow(app, onOpenApp, onLongPressApp) }
+                    item(key = "recent-gap") { Text("", modifier = Modifier.padding(6.dp)) }
+                }
+                items(shown, key = { it.packageName }) { app -> AppRow(app, onOpenApp, onLongPressApp) }
+            }
+        }
+        if (letters.isNotEmpty() && query.isBlank()) {
+            Column(
+                Modifier.fillMaxHeight().padding(horizontal = 6.dp),
+                verticalArrangement = Arrangement.SpaceEvenly,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                letters.forEach { letter ->
+                    Text(
+                        letter.toString(),
+                        fontSize = 12.sp,
+                        color = Accent,
+                        modifier = Modifier
+                            .clickable {
+                                val offset = if (showRecent) recent.size + 3 else 0
+                                val index = shown.indexOfFirst { AppListModel.initialOf(it.label) == letter }
+                                if (index >= 0) scope.launch { listState.scrollToItem(index + offset) }
+                            }
+                            .padding(vertical = 2.dp, horizontal = 4.dp),
+                    )
+                }
+            }
+        }
     }
 }
 
 @Composable
-private fun AppListScreen(apps: List<AppInfo>) {
-    val context = LocalContext.current
-    var query by remember { mutableStateOf("") }
-    val shown = remember(query, apps) { AppListModel.search(apps, query) }
-
-    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
-        TextField(
-            value = query,
-            onValueChange = { query = it },
-            placeholder = { Text(stringResource(R.string.search_apps)) },
-            singleLine = true,
-            colors = TextFieldDefaults.colors(
-                focusedContainerColor = Color(0xFF111111),
-                unfocusedContainerColor = Color(0xFF111111),
-            ),
-            modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
-        )
-        if (shown.isEmpty()) {
-            Text(stringResource(R.string.no_apps_found), color = Color.Gray, modifier = Modifier.padding(top = 20.dp))
-        }
-        LazyColumn {
-            items(shown, key = { it.packageName }) { app ->
-                Text(
-                    app.label,
-                    fontSize = 23.sp,
-                    color = Color.White,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { AppRepository.launch(context, app) }
-                        .padding(vertical = 10.dp),
-                )
-            }
-        }
-    }
+private fun AppRow(app: AppInfo, onOpen: (AppInfo) -> Unit, onLongPress: (AppInfo) -> Unit) {
+    Text(
+        app.label,
+        fontSize = 23.sp,
+        color = Color.White,
+        modifier = Modifier
+            .fillMaxWidth()
+            .pointerInput(app) { detectTapGestures(onTap = { onOpen(app) }, onLongPress = { onLongPress(app) }) }
+            .padding(vertical = 10.dp),
+    )
 }

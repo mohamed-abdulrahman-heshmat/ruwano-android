@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import com.ruwano.launcher.data.LockEngineProvider
+import com.ruwano.launcher.data.VpnController
 import com.ruwano.launcher.ui.RootRouter
 
 class MainActivity : ComponentActivity() {
@@ -24,6 +25,11 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (intent.hasCategory(Intent.CATEGORY_HOME)) homeSignal++
+    }
+
+    override fun onStart() {
+        super.onStart()
+        VpnController.ensure(this)
     }
 
     override fun onStop() {

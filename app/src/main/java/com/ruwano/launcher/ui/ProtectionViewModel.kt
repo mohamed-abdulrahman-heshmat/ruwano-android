@@ -19,9 +19,17 @@ import com.ruwano.launcher.core.SetupResult
 import com.ruwano.launcher.core.SetupState
 import com.ruwano.launcher.core.SetupStep
 import com.ruwano.launcher.core.SwitchResult
+import android.net.VpnService
+import com.ruwano.launcher.AppRepository
+import com.ruwano.launcher.core.HealthInputs
+import com.ruwano.launcher.core.ProtectionHealth
+import com.ruwano.launcher.core.ProtectionStatus
+import com.ruwano.launcher.core.VpnState
 import com.ruwano.launcher.data.DeviceProtection
 import com.ruwano.launcher.data.LockEngineProvider
 import com.ruwano.launcher.data.UninstallGuard
+import com.ruwano.launcher.data.VpnController
+import com.ruwano.launcher.data.VpnStatus
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -46,6 +54,9 @@ sealed interface Route {
     /** Create a new Guardian PIN (the current one was already entered). */
     data object ChangePin : Route
     data object ForgotPin : Route
+
+    /** Guardian: choose which apps the child sees. Reached from Protection, so the PIN was already entered. */
+    data object ApprovedApps : Route
     data object FinishRemoval : Route
 }
 
@@ -62,6 +73,10 @@ data class ProtectionUi(
     val lockSeconds: Long = 0,
     val removal: RemovalStatus = RemovalStatus.NotStarted,
     val guard: UninstallGuard = UninstallGuard.Off,
+    val health: ProtectionStatus = ProtectionStatus.Checking,
+    val vpn: VpnState = VpnState.Unknown,
+    /** Guardian gate (brief D-09): non-essential apps open only while the DNS-VPN runs. */
+    val gateHealthy: Boolean = false,
 )
 
 /**
@@ -109,7 +124,24 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
         val app = getApplication<Application>()
         viewModelScope.launch(Dispatchers.Default) {
             val guard = DeviceProtection.status(app)
-            _ui.update { it.copy(mode = e.mode, lockSeconds = e.lockSecondsLeft(), removal = e.removalStatus(), guard = guard) }
+            val vpn = VpnStatus.state(VpnService.prepare(app) == null)
+            val health = e.mode?.let { m ->
+                ProtectionHealth.evaluate(
+                    HealthInputs(
+                        mode = m,
+                        isDefaultHome = AppRepository.isDefaultHome(app),
+                        vpn = vpn,
+                        resolverReachable = VpnStatus.resolverReachable.value,
+                        pinSet = e.pinSet,
+                    ),
+                )
+            } ?: ProtectionStatus.Checking
+            _ui.update {
+                it.copy(
+                    mode = e.mode, lockSeconds = e.lockSecondsLeft(), removal = e.removalStatus(), guard = guard,
+                    health = health, vpn = vpn, gateHealthy = vpn == VpnState.Running,
+                )
+            }
         }
     }
 
@@ -298,6 +330,12 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
+    fun openApprovedApps() {
+        _ui.update {
+            if (it.route == Route.Protection && it.mode == Mode.Guardian && !it.saving) it.copy(route = Route.ApprovedApps) else it
+        }
+    }
+
     fun startChangePin() {
         _ui.update {
             if (it.route == Route.Protection && it.mode == Mode.Guardian && !it.saving) {
@@ -342,6 +380,7 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
             when (e.confirmRemoval()) {
                 ConfirmResult.Ok -> {
                     DeviceProtection.release(getApplication<Application>())
+                    VpnController.stop(getApplication<Application>())
                     done(e, Route.Launcher)
                 }
                 ConfirmResult.NotEligible -> done(e, Route.Launcher)
@@ -380,6 +419,7 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
                 _ui.update { it.copy(route = Route.Launcher, pinEntry = "", pinError = null, saveFailed = false) }
             }
             Route.ForgotPin -> _ui.update { it.copy(route = Route.PinPrompt, saveFailed = false) }
+            Route.ApprovedApps -> _ui.update { it.copy(route = Route.Protection) }
             Route.Protection -> {
                 sessionPin = null
                 _ui.update { it.copy(route = Route.Launcher, saveFailed = false) }

@@ -1,8 +1,8 @@
 package com.ruwano.launcher.core
 
-enum class VpnState { Running, Revoked, NotConsented, Unknown }
+enum class VpnState { Running, Revoked, NotConsented, Stopped, Unknown }
 
-enum class Reason { NotDefaultHome, VpnRevoked, VpnNotConsented, ResolverUnreachable, PinNotSet }
+enum class Reason { NotDefaultHome, VpnRevoked, VpnNotConsented, VpnStopped, ResolverUnreachable, PinNotSet }
 
 sealed interface ProtectionStatus {
     data object Active : ProtectionStatus
@@ -27,6 +27,7 @@ object ProtectionHealth {
             when (i.vpn) {
                 VpnState.Revoked -> add(Reason.VpnRevoked)
                 VpnState.NotConsented -> add(Reason.VpnNotConsented)
+                VpnState.Stopped -> add(Reason.VpnStopped)
                 else -> {}
             }
             if (i.resolverReachable == false) add(Reason.ResolverUnreachable)

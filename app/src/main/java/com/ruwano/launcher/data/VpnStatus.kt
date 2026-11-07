@@ -1,0 +1,42 @@
+package com.ruwano.launcher.data
+
+import com.ruwano.launcher.core.VpnState
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+/** What the DNS-VPN service reports about itself, read by the protection health check. */
+object VpnStatus {
+    private val _running = MutableStateFlow(false)
+    private val _revoked = MutableStateFlow(false)
+    private val _resolverReachable = MutableStateFlow<Boolean?>(null)
+
+    val running: StateFlow<Boolean> = _running.asStateFlow()
+    val revoked: StateFlow<Boolean> = _revoked.asStateFlow()
+
+    /** null until the first lookup has been tried. */
+    val resolverReachable: StateFlow<Boolean?> = _resolverReachable.asStateFlow()
+
+    fun started() {
+        _running.value = true
+        _revoked.value = false
+    }
+
+    fun stopped(revoked: Boolean) {
+        _running.value = false
+        _revoked.value = revoked
+        _resolverReachable.value = null
+    }
+
+    fun resolver(reachable: Boolean) {
+        _resolverReachable.value = reachable
+    }
+
+    /** [consented] is true when the system already allows this app's VPN (no consent screen needed). */
+    fun state(consented: Boolean): VpnState = when {
+        _running.value -> VpnState.Running
+        !consented -> VpnState.NotConsented
+        _revoked.value -> VpnState.Revoked
+        else -> VpnState.Stopped
+    }
+}
