@@ -206,5 +206,5 @@
     <string name="tutorial_3">اضغط مطولًا على تطبيق لإضافته إلى المفضلة أو إيقافه مؤقتًا أو إخفائه أو عرض معلوماته.</string>
     <string name="tutorial_4">الحلقة بجانب الساعة تعرض حالة حمايتك. اضغط عليها في أي وقت لترى ما يحتاج إلى انتباه.</string>
     <string name="vpn_channel">مرشّح DNS</string>
-    <string name="vpn_notification">مرشّح DNS يعمل</string>
+    <string name="vpn_notification">خدمة مرشّح DNS من روانو. افتح روانو لترى إن كان الترشيح يعمل.</string>
 </resources>

@@ -1,14 +1,9 @@
 package com.ruwano.launcher.data
 
-import android.app.Notification
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.content.Intent
-import android.content.pm.ServiceInfo
 import android.net.VpnService
 import android.os.ParcelFileDescriptor
 import android.util.Log
-import androidx.core.app.ServiceCompat
 import com.ruwano.launcher.R
 import com.ruwano.launcher.core.DnsAddress
 import com.ruwano.launcher.core.DnsDecision
@@ -52,24 +47,13 @@ class RuwanoVpnService : VpnService() {
     }
 
     private fun goForeground(): Boolean {
-        val channelId = "ruwano_dns"
-        val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
-        nm.createNotificationChannel(
-            NotificationChannel(channelId, getString(R.string.vpn_channel), NotificationManager.IMPORTANCE_MIN),
+        // The notice names the service only; whether filtering works is shown by the status ring, which
+        // checks it (brief 7.5: never show Active without a real check).
+        val ok = startForegroundNotice(
+            this, NoticeIds.DNS_FILTER, "ruwano_dns", getString(R.string.vpn_channel), getString(R.string.vpn_notification),
         )
-        val notification = Notification.Builder(this, channelId)
-            .setContentTitle(getString(R.string.vpn_notification))
-            .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
-            .setOngoing(true)
-            .build()
-        return try {
-            ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
-            true
-        } catch (e: RuntimeException) {
-            Log.e(TAG, "DNS filter could not start in the foreground", e)
-            VpnStatus.stopped(revoked = false)
-            false
-        }
+        if (!ok) VpnStatus.stopped(revoked = false)
+        return ok
     }
 
     private fun startTunnel() {
@@ -165,6 +149,7 @@ class RuwanoVpnService : VpnService() {
 
     /** Ask the filtering resolver. The socket is protected so it bypasses this tunnel. */
     private fun forward(query: ByteArray): ByteArray? {
+        var lastError: IOException? = null
         for (server in listOf(DnsRules.RESOLVER_PRIMARY, DnsRules.RESOLVER_SECONDARY)) {
             try {
                 DatagramSocket().use { socket ->
@@ -180,9 +165,11 @@ class RuwanoVpnService : VpnService() {
                 }
             } catch (e: IOException) {
                 // Timeout or network change: try the next resolver; both failing marks it unreachable.
-                Log.d(TAG, "Resolver $server did not answer: ${e.javaClass.simpleName}")
+                lastError = e
             }
         }
+        // Logged once when the resolver becomes unreachable, not for every lookup while offline.
+        if (VpnStatus.resolverReachable.value != false) Log.w(TAG, "Filtering resolver unreachable", lastError)
         VpnStatus.resolver(false)
         return null
     }
@@ -217,7 +204,6 @@ class RuwanoVpnService : VpnService() {
     }
 
     private companion object {
-        const val NOTIFICATION_ID = 42
         const val CLIENT_IP = "10.111.222.1"
         const val DNS_IP = "10.111.222.2"
     }

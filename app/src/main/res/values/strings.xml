@@ -210,5 +210,5 @@
     <string name="tutorial_3">Press and hold an app to add it to favorites, pause it, hide it, or see its info.</string>
     <string name="tutorial_4">The ring beside the clock shows your protection. Tap it any time to see what needs attention.</string>
     <string name="vpn_channel">DNS filter</string>
-    <string name="vpn_notification">The DNS filter is on</string>
+    <string name="vpn_notification">Ruwano DNS filter service. Open Ruwano to see whether filtering works.</string>
 </resources>

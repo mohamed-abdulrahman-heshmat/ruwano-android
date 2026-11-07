@@ -3,6 +3,7 @@ package com.ruwano.launcher.data
 import android.content.Context
 import android.os.SystemClock
 import android.provider.Settings
+import android.util.Log
 import com.ruwano.launcher.core.Clock
 import com.ruwano.launcher.core.LockEngine
 import com.ruwano.launcher.core.LockState
@@ -34,7 +35,7 @@ class SharedPrefsLockStore(context: Context) : LockStore {
     override fun load(): LockState = try {
         LockStateCodec.decode(prefs.getString(KEY, null))
     } catch (e: RuntimeException) {
-        android.util.Log.e(TAG, "Protection state unreadable; staying protective", e)
+        Log.e(TAG, "Protection state unreadable; staying protective", e)
         if (prefs.contains(KEY)) LockState(mode = Mode.Guardian) else LockState()
     }
 

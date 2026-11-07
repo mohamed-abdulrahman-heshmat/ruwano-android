@@ -3,16 +3,12 @@ package com.ruwano.launcher.data
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.app.AppOpsManager
-import android.app.Notification
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.app.Service
 import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.content.pm.ServiceInfo
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.net.Uri
@@ -30,7 +26,7 @@ import android.view.accessibility.AccessibilityEvent
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.core.app.ServiceCompat
+import com.ruwano.launcher.AppRepository
 import com.ruwano.launcher.R
 import com.ruwano.launcher.core.AppInfo
 import com.ruwano.launcher.core.ForegroundPolicy
@@ -87,15 +83,7 @@ object StrongLayer {
     /** Start the watcher when it is wanted and Android has granted both special accesses. */
     fun ensure(c: Context) {
         if (!watcherRunning(c)) return
-        try {
-            val i = Intent(c.applicationContext, ForegroundWatcherService::class.java)
-            c.applicationContext.startForegroundService(i)
-        } catch (e: IllegalStateException) {
-            // Android refused a background start; the next time the app opens it tries again.
-            Log.w(TAG, "App watcher start refused", e)
-        } catch (e: SecurityException) {
-            Log.w(TAG, "App watcher start refused", e)
-        }
+        startServiceSafely(c, Intent(c.applicationContext, ForegroundWatcherService::class.java), "App watcher")
     }
 
     /** Whether the current mode and removal state ask the strong layer to act. */
@@ -117,6 +105,9 @@ class ForegroundWatcherService : Service() {
     private val worker = HandlerThread("ruwano-watcher").apply { start() }
     private val background = Handler(worker.looper)
     private var overlay: LinearLayout? = null
+
+    /** Set in onDestroy; a poll still running on the worker must not attach an overlay afterwards. */
+    @Volatile private var destroyed = false
     private var appsSource: List<AppInfo>? = null
     private var apps: Map<String, AppInfo> = emptyMap()
 
@@ -135,20 +126,11 @@ class ForegroundWatcherService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val channelId = "ruwano_watcher"
-        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        nm.createNotificationChannel(
-            NotificationChannel(channelId, getString(R.string.watcher_channel), NotificationManager.IMPORTANCE_MIN),
+        val ok = startForegroundNotice(
+            this, NoticeIds.APP_WATCHER, "ruwano_watcher",
+            getString(R.string.watcher_channel), getString(R.string.watcher_notification),
         )
-        val notification: Notification = Notification.Builder(this, channelId)
-            .setContentTitle(getString(R.string.watcher_notification))
-            .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
-            .setOngoing(true)
-            .build()
-        try {
-            ServiceCompat.startForeground(this, 41, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
-        } catch (e: RuntimeException) {
-            Log.e(TAG, "App watcher could not start in the foreground", e)
+        if (!ok) {
             stopSelf()
             return START_NOT_STICKY
         }
@@ -167,8 +149,11 @@ class ForegroundWatcherService : Service() {
         val mode = engine.mode ?: Mode.SelfLock
         val now = System.currentTimeMillis()
         // The shared catalog is kept current by package broadcasts; rebuild the lookup only when it changes.
-        val list = AppCatalog.apps.value
-        if (list.isEmpty()) AppCatalog.refresh(this)
+        var list = AppCatalog.apps.value
+        if (list.isEmpty()) {
+            // Cold start: load here (this is the worker thread) rather than let apps through while it loads.
+            list = AppRepository.loadApps(this)
+        }
         if (list !== appsSource) {
             appsSource = list
             apps = list.associateBy { it.packageName }
@@ -177,6 +162,7 @@ class ForegroundWatcherService : Service() {
         val fg = foregroundPackage()
         val verdict = ForegroundPolicy.check(fg, packageName, apps, AppPrefsStore.prefs.value, mode, gate, now)
         main.post {
+            if (destroyed) return@post
             if (verdict == ForegroundVerdict.Ignore) {
                 if (fg != null) hideOverlay()
             } else {
@@ -247,6 +233,7 @@ class ForegroundWatcherService : Service() {
     }
 
     override fun onDestroy() {
+        destroyed = true
         background.removeCallbacks(tick)
         worker.quitSafely()
         hideOverlay()

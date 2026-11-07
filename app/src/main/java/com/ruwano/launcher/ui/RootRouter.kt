@@ -44,20 +44,17 @@ fun RootRouter(homeSignal: Int, vm: ProtectionViewModel = viewModel()) {
     // Leaving the app closes Protection and drops every PIN entry.
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.onHome() }
 
-    // While the app is visible: the PIN wait ticks every second on the PIN screen; everything else (removal
-    // countdown, shown to the minute, and the system checks for the status ring) every 15 seconds. Coming back
-    // to the app restarts the loop, so a change made in Android settings shows at once.
+    // While the app is visible: the lock-free readers (PIN wait, removal countdown) every second; they only
+    // change the state when a shown value changes. The system checks for the status ring (binder calls) every
+    // 15 seconds. Coming back to the app restarts the loop, so a change made in Android settings shows at once.
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            var sinceFull = Long.MAX_VALUE
+            var tick = 0
             while (true) {
-                val full = sinceFull >= FULL_CHECK_MS
-                vm.refresh(full)
-                if (full) sinceFull = 0
-                val step = if (vm.ui.value.route == Route.PinPrompt) 1_000L else FULL_CHECK_MS
-                delay(step)
-                sinceFull += step
+                vm.refresh(full = tick % FULL_CHECK_TICKS == 0)
+                tick++
+                delay(1_000)
             }
         }
     }
@@ -68,6 +65,7 @@ fun RootRouter(homeSignal: Int, vm: ProtectionViewModel = viewModel()) {
     }
     val openProtection: () -> Unit = remember(vm) { vm::openProtection }
     val openFinish: () -> Unit = remember(vm) { vm::openFinish }
+    val recheck: () -> Unit = remember(vm) { { vm.refresh(full = true) } }
 
     val actions = ProtectionActions(
         onSwitchToGuardian = vm::startSwitchToGuardian,
@@ -113,10 +111,12 @@ fun RootRouter(homeSignal: Int, vm: ProtectionViewModel = viewModel()) {
                     onOpenProtection = openProtection,
                     onOpenFinish = openFinish,
                     onEnableGuard = enableGuard,
+                    onDefaultsChanged = recheck,
                 ),
             )
         }
     }
 }
 
-private const val FULL_CHECK_MS = 15_000L
+/** System checks run on every 15th one-second tick. */
+private const val FULL_CHECK_TICKS = 15

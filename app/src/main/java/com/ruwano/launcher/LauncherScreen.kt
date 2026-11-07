@@ -1,6 +1,9 @@
 package com.ruwano.launcher
 
+import android.app.Activity
 import android.app.role.RoleManager
+import android.content.BroadcastReceiver
+import android.content.IntentFilter
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -34,7 +37,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -58,6 +63,9 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ruwano.launcher.core.AppInfo
 import com.ruwano.launcher.core.AppListModel
@@ -90,7 +98,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.Instant
 import java.time.LocalDateTime
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
@@ -113,6 +123,8 @@ data class LauncherInputs(
     val onOpenProtection: () -> Unit,
     val onOpenFinish: () -> Unit,
     val onEnableGuard: () -> Unit,
+    /** The person may have changed the default Home app: re-run the system checks now. */
+    val onDefaultsChanged: () -> Unit,
 )
 
 /**
@@ -126,7 +138,6 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
     val mode = input.mode
     var screen by remember { mutableStateOf(Screen.Home) }
     var isHome by remember { mutableStateOf(true) }
-    var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var menuApp by remember { mutableStateOf<AppInfo?>(null) }
     var pausedApp by remember { mutableStateOf<AppInfo?>(null) }
     var gateNotice by remember { mutableStateOf(false) }
@@ -137,17 +148,19 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
     // Cached for the whole process and reloaded only when apps change (see AppCatalog).
     val apps by AppCatalog.apps.collectAsStateWithLifecycle()
 
-    // Pauses and the step-away timer are shown to the minute, so the launcher wakes once a minute (on the
-    // minute), or when a step-away ends, instead of recomposing every second.
-    LaunchedEffect(Unit) {
-        while (true) {
-            val now = System.currentTimeMillis()
-            nowMs = now
-            val nextMinute = 60_000 - now % 60_000
-            val awayEnds = AppPrefsStore.prefs.value.stepAwayUntil?.let { it - now }?.takeIf { it > 0 }
-            delay(minOf(nextMinute, awayEnds ?: Long.MAX_VALUE).coerceAtLeast(250))
+    // Wall time from the system's minute tick and time/zone change broadcasts, refreshed when the app comes
+    // back: correct after sleep or a manual time change, and no per-second recomposition.
+    val wallNow by rememberWallClock()
+    // A step-away ends at its own moment, not at the next minute tick.
+    var awayEnded by remember { mutableLongStateOf(0L) }
+    LaunchedEffect(prefs.stepAwayUntil) {
+        val left = (prefs.stepAwayUntil ?: return@LaunchedEffect) - System.currentTimeMillis()
+        if (left > 0) {
+            delay(left)
+            awayEnded = System.currentTimeMillis()
         }
     }
+    val nowMs = maxOf(wallNow, awayEnded)
     // First launch: everything already installed counts as seen. Afterwards drop entries for removed apps.
     LaunchedEffect(apps) {
         if (apps.isEmpty()) return@LaunchedEffect
@@ -176,10 +189,14 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
     }
     val favorites = remember(listed, prefs) { AppVisibility.favorites(listed, prefs) }
     val recent = remember(listed, prefs) { AppVisibility.recentlyInstalled(listed, prefs) }
-    val requestHome = rememberHomeRoleRequest { defaultsCheck++ }
+    val requestHome = rememberHomeRoleRequest {
+        defaultsCheck++
+        input.onDefaultsChanged()
+    }
 
     fun open(app: AppInfo) {
-        when (AppVisibility.decide(app, prefs, mode, input.gateHealthy, nowMs)) {
+        // The tap decides with the current time, so a pause that just ended never shows its screen.
+        when (AppVisibility.decide(app, prefs, mode, input.gateHealthy, System.currentTimeMillis())) {
             Decision.Open -> {
                 AppPrefsStore.update { it.markSeen(listOf(app.packageName)) }
                 AppRepository.launch(context, app)
@@ -228,6 +245,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                     },
                 )
                 Screen.Home -> HomeScreen(
+                    nowMs = wallNow,
                     showHomeNotice = !isHome,
                     removal = input.removal,
                     health = input.health,
@@ -369,6 +387,7 @@ private fun openLanguage(context: Context) {
 
 @Composable
 private fun HomeScreen(
+    nowMs: Long,
     showHomeNotice: Boolean,
     removal: RemovalStatus,
     health: ProtectionStatus,
@@ -385,14 +404,7 @@ private fun HomeScreen(
     onRequestHome: () -> Unit,
 ) {
     val context = LocalContext.current
-    var now by remember { mutableStateOf(LocalDateTime.now()) }
-    // The clock shows minutes, so it only needs to change on the minute.
-    LaunchedEffect(Unit) {
-        while (true) {
-            now = LocalDateTime.now()
-            delay(60_000 - System.currentTimeMillis() % 60_000)
-        }
-    }
+    val now = remember(nowMs) { LocalDateTime.ofInstant(Instant.ofEpochMilli(nowMs), ZoneId.systemDefault()) }
     val locale = Locale.getDefault()
     val time = now.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale))
     val date = now.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale))
@@ -549,6 +561,29 @@ private fun clockText(time: String): AnnotatedString = buildAnnotatedString {
 
 private fun openHomeSettings(context: Context) = startSafely(context, Intent(Settings.ACTION_HOME_SETTINGS))
 
+/** Current wall time, updated by the system minute tick, time and time-zone changes, and on every app start. */
+@Composable
+private fun rememberWallClock(): State<Long> {
+    val context = LocalContext.current
+    val now = remember { mutableLongStateOf(System.currentTimeMillis()) }
+    DisposableEffect(context) {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(c: Context, i: Intent) {
+                now.longValue = System.currentTimeMillis()
+            }
+        }
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_TIME_TICK)
+            addAction(Intent.ACTION_TIME_CHANGED)
+            addAction(Intent.ACTION_TIMEZONE_CHANGED)
+        }
+        ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+        onDispose { context.unregisterReceiver(receiver) }
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { now.longValue = System.currentTimeMillis() }
+    return now
+}
+
 /**
  * Asks to become the default Home app. Android 10+ uses the Home role dialog (one tap, no hunting in settings);
  * older versions, or a role that is unavailable or was refused, fall back to the Home settings screen.
@@ -557,15 +592,16 @@ private fun openHomeSettings(context: Context) = startSafely(context, Intent(Set
 @Composable
 private fun rememberHomeRoleRequest(onResult: () -> Unit): () -> Unit {
     val context = LocalContext.current
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        // After "don't ask again" the dialog closes at once with RESULT_CANCELED: open the settings screen
+        // instead, so the tap is never a dead end.
+        if (result.resultCode != Activity.RESULT_OK && !AppRepository.isDefaultHome(context)) openHomeSettings(context)
         onResult()
     }
     return remember(context, launcher) {
         {
             val roles = if (Build.VERSION.SDK_INT >= 29) context.getSystemService(RoleManager::class.java) else null
-            if (roles != null && Build.VERSION.SDK_INT >= 29 &&
-                roles.isRoleAvailable(RoleManager.ROLE_HOME) && !roles.isRoleHeld(RoleManager.ROLE_HOME)
-            ) {
+            if (roles != null && roles.isRoleAvailable(RoleManager.ROLE_HOME) && !roles.isRoleHeld(RoleManager.ROLE_HOME)) {
                 try {
                     launcher.launch(roles.createRequestRoleIntent(RoleManager.ROLE_HOME))
                 } catch (e: ActivityNotFoundException) {

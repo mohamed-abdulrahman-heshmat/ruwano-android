@@ -10,6 +10,7 @@ import com.ruwano.launcher.core.Mode
 import com.ruwano.launcher.core.PinHasher
 import com.ruwano.launcher.core.PinResult
 import com.ruwano.launcher.core.RemovalResult
+import com.ruwano.launcher.core.RemainingTime
 import com.ruwano.launcher.core.RemovalStatus
 import com.ruwano.launcher.core.SetPinResult
 import com.ruwano.launcher.core.SetupEffect
@@ -109,8 +110,9 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
                 launch { VpnStatus.running.collect { refresh(full = true) } }
                 if (e.mode != null) DeviceProtection.harden(getApplication<Application>())
                 _ui.update { it.copy(route = routeFor(e.mode), mode = e.mode, removal = removalOf(e)) }
-            } catch (t: RuntimeException) {
-                // Protective default: if state cannot be loaded at all, behave as Guardian (essentials only).
+            } catch (t: Throwable) {
+                // Protective default (design: unreadable means Guardian), even for an Error, so the
+                // launcher keeps working and the essentials stay reachable.
                 Log.e(TAG, "Could not load protection state; staying protective", t)
                 _ui.update { it.copy(route = Route.Launcher, mode = Mode.Guardian) }
             }
@@ -127,7 +129,7 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
      * changes once a minute instead of on every read.
      */
     private fun removalOf(e: LockEngine): RemovalStatus = when (val r = e.removalStatus()) {
-        is RemovalStatus.Counting -> RemovalStatus.Counting((r.remainingMs + 59_999) / 60_000 * 60_000)
+        is RemovalStatus.Counting -> RemovalStatus.Counting(RemainingTime.roundUpToMinute(r.remainingMs))
         else -> r
     }
 
@@ -138,7 +140,7 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
      * system checks for the status ring (default Home, VPN consent, device admin), which are binder calls
      * and run off the main thread.
      */
-    fun refresh(full: Boolean = true) {
+    fun refresh(full: Boolean) {
         val e = engine ?: return
         _ui.update { it.copy(mode = e.mode, lockSeconds = e.lockSecondsLeft(), removal = removalOf(e)) }
         if (!full) return

@@ -14,8 +14,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
-internal const val TAG = "Ruwano"
-
 /**
  * One cached list of launchable apps for the whole process (launcher, approved-apps screen, app watcher).
  * The package manager is queried once at start and again only when apps or the language change, instead of

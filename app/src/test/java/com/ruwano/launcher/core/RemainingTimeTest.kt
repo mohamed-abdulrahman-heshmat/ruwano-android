@@ -19,6 +19,13 @@ class RemainingTimeTest {
         assertEquals(Remaining(47, 59), RemainingTime.of(LockEngine.REMOVAL_MS - 60_000))
     }
 
+    @Test fun roundUpToMinuteKeepsWholeMinutes() {
+        assertEquals(60_000L, RemainingTime.roundUpToMinute(1))
+        assertEquals(60_000L, RemainingTime.roundUpToMinute(60_000))
+        assertEquals(120_000L, RemainingTime.roundUpToMinute(60_001))
+        assertEquals(0L, RemainingTime.roundUpToMinute(-3))
+    }
+
     @Test fun zeroAndNegativeAreZero() {
         assertEquals(Remaining(0, 0), RemainingTime.of(0))
         assertEquals(Remaining(0, 0), RemainingTime.of(-5))
