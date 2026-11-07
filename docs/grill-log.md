@@ -1,6 +1,6 @@
 # Grill log
 
-Decisions taken while grilling `docs/project-brief.md`. Status follows the brief's legend. Nothing here is `[DECIDED]` until the founder confirms it; ADRs are written only after that.
+Decisions taken while grilling `docs/project-brief.md`. Status follows the brief's legend. Statuses follow the legend; the review on 2026-11-07 (below) confirmed every delegated item.
 
 ## Round 1 (2026-11-07)
 
@@ -30,3 +30,26 @@ The founder said to stop asking and decide from the brief. Everything below foll
 ADRs 0001 to 0005 written with status `proposed` (D-02, D-07, D-11, D-12, D-14).
 
 Still open and outside map 1: business model (D-15 only says safety is never paid), blur defaults and reveal policy (needs the model), timer integrity approach, OEM matrix, Windows screens still missing.
+
+## Review of all delegated decisions (2026-11-07, map ticket "Review the delegated decisions in one pass")
+
+The agent presented 16 items, each with a recommended answer. The founder replied "check it properly and do it", taken as accepting all 16 as recommended. All are now `[DECIDED]`; the five ADRs are `accepted`. Any line can still be reopened by the founder.
+
+| # | Decision | Final wording |
+|---|---|---|
+| 1 | D-06 | Guardian mode is allowlist-only; Self-lock mode shows the full list and delays *loosening* friction. |
+| 2 | D-07 | Screen scan: optional Strong layer, after Base, on-device only, with a capture-route spike first. |
+| 3 | D-08 | Three layers: Base, Strong, Advanced. |
+| 4 | D-09 | Gate in Guardian mode: non-essential apps open only while filtering is healthy. |
+| 5 | D-10 | No other browser is ever allowlisted in Guardian mode. |
+| 6 | D-11 | 48 h cancellable removal; Guardian mode needs the PIN to start; Forgot PIN uses the same countdown without it. |
+| 7 | D-12 | Disclosed external resolver; Ruwano does SafeSearch and YouTube Strict rewrites itself (research #3). |
+| 8 | D-13 | No stored detection counter. |
+| 9 | D-14 | Settings guard covers permission screens only. |
+| 10 | D-15 | Safety is never paid; business model stays open. |
+| 11 | D-16 | Recommend Family Link as an outer lock; never promise uninstall protection (research #7). |
+| 12 | D-17 | Base is Play-compliant (Organization account, disclosure, VPN declaration); Strong ships as direct APK first. |
+| 13 | D-18 | Asymmetric locking. |
+| 14 | D-24 | Default packs as in the Windows product. |
+| 15 | Min Android | Builds from API 26; officially supported and tested from Android 12 (research #6). |
+| 16 | Round 2 | Q7 to Q10 above stand as written. |

@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 ---
 # Screen scan is an optional Strong-layer feature built after the Base layer
 

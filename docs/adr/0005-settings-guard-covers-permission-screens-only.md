@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 ---
 # The Settings guard covers permission screens only
 

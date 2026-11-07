@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 ---
 # Delayed removal: 48 hours, cancellable, visible countdown
 
