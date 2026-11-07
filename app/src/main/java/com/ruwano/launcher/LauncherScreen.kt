@@ -83,6 +83,8 @@ fun LauncherApp(
     removal: RemovalStatus,
     onOpenProtection: () -> Unit,
     onOpenFinish: () -> Unit,
+    guard: UninstallGuard,
+    onEnableGuard: () -> Unit,
 ) {
     val context = LocalContext.current
     var screen by remember { mutableStateOf(Screen.Home) }

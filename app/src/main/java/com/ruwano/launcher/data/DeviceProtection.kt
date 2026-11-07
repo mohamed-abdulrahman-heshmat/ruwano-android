@@ -1,0 +1,76 @@
+package com.ruwano.launcher.data
+
+import android.app.admin.DevicePolicyManager
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.os.UserManager
+import com.ruwano.launcher.R
+
+/** How well Android itself protects the app from being removed. */
+enum class UninstallGuard {
+    /** Nothing: the app can be uninstalled or its data cleared from Android settings. */
+    Off,
+
+    /** Active device admin: Uninstall is disabled until the admin is turned off in Android settings. */
+    Admin,
+
+    /** Device owner (set once with adb): uninstall, Clear Data, Force stop and safe mode are blocked. */
+    Owner,
+}
+
+object DeviceProtection {
+    private fun admin(context: Context) = ComponentName(context, RuwanoAdminReceiver::class.java)
+
+    private fun dpm(context: Context): DevicePolicyManager =
+        context.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
+
+    fun status(context: Context): UninstallGuard = try {
+        val d = dpm(context)
+        when {
+            d.isDeviceOwnerApp(context.packageName) -> UninstallGuard.Owner
+            d.isAdminActive(admin(context)) -> UninstallGuard.Admin
+            else -> UninstallGuard.Off
+        }
+    } catch (e: Exception) {
+        UninstallGuard.Off
+    }
+
+    /** The system screen that asks the person to make Ruwano a device admin. */
+    fun addAdminIntent(context: Context): Intent =
+        Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN)
+            .putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, admin(context))
+            .putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION, context.getString(R.string.guard_explanation))
+
+    /** Device owner only: block uninstall, Clear Data, Force stop and safe mode. Safe to call repeatedly. */
+    fun harden(context: Context) {
+        try {
+            val d = dpm(context)
+            if (!d.isDeviceOwnerApp(context.packageName)) return
+            val a = admin(context)
+            d.setUninstallBlocked(a, context.packageName, true)
+            d.addUserRestriction(a, UserManager.DISALLOW_APPS_CONTROL)
+            d.addUserRestriction(a, UserManager.DISALLOW_SAFE_BOOT)
+        } catch (e: SecurityException) {
+            // Not allowed to change policy right now; the status stays as it was.
+        }
+    }
+
+    /** Protection was turned off for good: give Android back its normal control over the app. */
+    fun release(context: Context) {
+        try {
+            val d = dpm(context)
+            val a = admin(context)
+            if (d.isDeviceOwnerApp(context.packageName)) {
+                d.clearUserRestriction(a, UserManager.DISALLOW_APPS_CONTROL)
+                d.clearUserRestriction(a, UserManager.DISALLOW_SAFE_BOOT)
+                d.setUninstallBlocked(a, context.packageName, false)
+                d.clearDeviceOwnerApp(context.packageName)
+            } else if (d.isAdminActive(a)) {
+                d.removeActiveAdmin(a)
+            }
+        } catch (e: SecurityException) {
+            // Leave it as it is; the person can remove it in Android settings.
+        }
+    }
+}

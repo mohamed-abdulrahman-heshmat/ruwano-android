@@ -19,7 +19,9 @@ import com.ruwano.launcher.core.SetupResult
 import com.ruwano.launcher.core.SetupState
 import com.ruwano.launcher.core.SetupStep
 import com.ruwano.launcher.core.SwitchResult
+import com.ruwano.launcher.data.DeviceProtection
 import com.ruwano.launcher.data.LockEngineProvider
+import com.ruwano.launcher.data.UninstallGuard
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -59,6 +61,7 @@ data class ProtectionUi(
     val pinError: PinError? = null,
     val lockSeconds: Long = 0,
     val removal: RemovalStatus = RemovalStatus.NotStarted,
+    val guard: UninstallGuard = UninstallGuard.Off,
 )
 
 /**
@@ -84,6 +87,7 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
             try {
                 val e = LockEngineProvider.get(getApplication<Application>())
                 engine = e
+                if (e.mode != null) DeviceProtection.harden(getApplication<Application>())
                 _ui.update { it.copy(route = routeFor(e.mode), mode = e.mode, removal = e.removalStatus()) }
             } catch (t: Throwable) {
                 // Protective default: if state cannot be loaded at all, behave as Guardian (essentials only).
@@ -102,7 +106,11 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
     /** Re-read the lock-free engine readers (wait seconds, removal countdown). Cheap; called every second. */
     fun refresh() {
         val e = engine ?: return
-        _ui.update { it.copy(mode = e.mode, lockSeconds = e.lockSecondsLeft(), removal = e.removalStatus()) }
+        val app = getApplication<Application>()
+        viewModelScope.launch(Dispatchers.Default) {
+            val guard = DeviceProtection.status(app)
+            _ui.update { it.copy(mode = e.mode, lockSeconds = e.lockSecondsLeft(), removal = e.removalStatus(), guard = guard) }
+        }
     }
 
     // ---- Setup, switch to Guardian, change PIN (all use the SetupFlow reducer) ----
@@ -156,6 +164,7 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
     /** Publish the engine's state and move to [route]. Drops the setup entries and the prompt entry. */
     private fun done(e: LockEngine, route: Route) {
         if (route == Route.Launcher || e.mode == null) sessionPin = null
+        if (e.mode != null) DeviceProtection.harden(getApplication<Application>())
         _ui.update {
             it.copy(
                 saving = false,
@@ -331,7 +340,10 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
         _ui.update { it.copy(saving = true, saveFailed = false) }
         viewModelScope.launch(Dispatchers.Default) {
             when (e.confirmRemoval()) {
-                ConfirmResult.Ok -> done(e, Route.Launcher)
+                ConfirmResult.Ok -> {
+                    DeviceProtection.release(getApplication<Application>())
+                    done(e, Route.Launcher)
+                }
                 ConfirmResult.NotEligible -> done(e, Route.Launcher)
                 ConfirmResult.StoreFailed -> failed()
             }
