@@ -27,7 +27,6 @@
     <string name="pin_mismatch">These do not match. Try again.</string>
     <string name="pin_keep">Keep this PIN somewhere safe. If you forget it, protection can be turned off after a 48-hour wait with the phone on.</string>
     <string name="pin_delete">Delete</string>
-    <string name="pin_dots_desc">%1$d digits entered</string>
     <string name="save_failed">Could not save. Try again.</string>
 
     <!-- Honest limits -->
@@ -41,7 +40,6 @@
     <string name="prompt_title">Enter the PIN</string>
     <string name="prompt_ok">OK</string>
     <string name="prompt_wrong">Wrong PIN.</string>
-    <string name="prompt_locked">Too many tries. Wait %1$d seconds.</string>
     <string name="prompt_forgot">Forgot PIN</string>
 
     <!-- Forgot PIN -->
@@ -125,14 +123,11 @@
     <string name="hidden_show">Show</string>
     <string name="away_title">Step away</string>
     <string name="away_body">Pause Ruwano for a while. Phone and camera stay available.</string>
-    <string name="away_minutes">%1$d minutes</string>
     <string name="away_active">Stepping away until %1$s</string>
-    <string name="away_left">%1$d minutes left</string>
     <string name="tips_title">When an urge comes</string>
     <string name="tips_body">Urges pass like a wave. Change your place. Contact someone you trust. Pausing is a choice made by the calm part of you.</string>
     <string name="counter_title">Day counter</string>
     <string name="counter_none">Not started.</string>
-    <string name="counter_days">%1$d days</string>
     <string name="counter_start">Start</string>
     <string name="counter_reset">Reset</string>
     <string name="counter_reset_confirm">Reset the counter?</string>

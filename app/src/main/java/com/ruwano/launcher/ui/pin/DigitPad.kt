@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalLayoutDirection
 import com.ruwano.launcher.R
 import com.ruwano.launcher.ui.RuwanoAccent
+import com.ruwano.launcher.ui.quantityString
 import java.util.Locale
 
 /**
@@ -76,7 +77,7 @@ private fun label(n: Int): String = String.format(Locale.getDefault(), "%d", n)
 /** Masked PIN dots. The count is announced, the digits never are. */
 @Composable
 fun PinDots(count: Int, modifier: Modifier = Modifier) {
-    val description = stringResource(R.string.pin_dots_desc, count)
+    val description = quantityString(R.plurals.pin_dots_desc, count.toLong())
     Row(
         modifier
             .fillMaxWidth()

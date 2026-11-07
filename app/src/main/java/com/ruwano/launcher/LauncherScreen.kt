@@ -17,6 +17,7 @@ import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.RequiresApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -561,6 +562,14 @@ private fun clockText(time: String): AnnotatedString = buildAnnotatedString {
 
 private fun openHomeSettings(context: Context) = startSafely(context, Intent(Settings.ACTION_HOME_SETTINGS))
 
+/** The Home role request (Android 10+), or null when the role is unavailable or already held. */
+@RequiresApi(29)
+private fun homeRoleIntent(context: Context): Intent? {
+    val roles = context.getSystemService(RoleManager::class.java) ?: return null
+    if (!roles.isRoleAvailable(RoleManager.ROLE_HOME) || roles.isRoleHeld(RoleManager.ROLE_HOME)) return null
+    return roles.createRequestRoleIntent(RoleManager.ROLE_HOME)
+}
+
 /** Current wall time, updated by the system minute tick, time and time-zone changes, and on every app start. */
 @Composable
 private fun rememberWallClock(): State<Long> {
@@ -600,10 +609,10 @@ private fun rememberHomeRoleRequest(onResult: () -> Unit): () -> Unit {
     }
     return remember(context, launcher) {
         {
-            val roles = if (Build.VERSION.SDK_INT >= 29) context.getSystemService(RoleManager::class.java) else null
-            if (roles != null && roles.isRoleAvailable(RoleManager.ROLE_HOME) && !roles.isRoleHeld(RoleManager.ROLE_HOME)) {
+            val roleIntent = if (Build.VERSION.SDK_INT >= 29) homeRoleIntent(context) else null
+            if (roleIntent != null) {
                 try {
-                    launcher.launch(roles.createRequestRoleIntent(RoleManager.ROLE_HOME))
+                    launcher.launch(roleIntent)
                 } catch (e: ActivityNotFoundException) {
                     Log.w(TAG, "Home role dialog missing; opening Home settings", e)
                     openHomeSettings(context)

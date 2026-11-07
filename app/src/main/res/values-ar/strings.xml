@@ -27,7 +27,6 @@
     <string name="pin_mismatch">الرمزان غير متطابقين. حاول مرة أخرى.</string>
     <string name="pin_keep">احتفظ بهذا الرمز في مكان آمن. إذا نسيته يمكن إيقاف الحماية بعد انتظار 48 ساعة والهاتف يعمل.</string>
     <string name="pin_delete">حذف</string>
-    <string name="pin_dots_desc">تم إدخال %1$d أرقام</string>
     <string name="save_failed">تعذّر الحفظ. حاول مرة أخرى.</string>
 
     <!-- Honest limits -->
@@ -41,7 +40,6 @@
     <string name="prompt_title">أدخل رمز PIN</string>
     <string name="prompt_ok">موافق</string>
     <string name="prompt_wrong">الرمز غير صحيح.</string>
-    <string name="prompt_locked">محاولات كثيرة. انتظر %1$d ثانية.</string>
     <string name="prompt_forgot">نسيت الرمز</string>
 
     <string name="forgot_title">نسيت الرمز؟</string>
@@ -121,14 +119,11 @@
     <string name="hidden_show">إظهار</string>
     <string name="away_title">ابتعد قليلًا</string>
     <string name="away_body">أوقف روانو لبعض الوقت. يبقى الهاتف والكاميرا متاحين.</string>
-    <string name="away_minutes">%1$d دقيقة</string>
     <string name="away_active">أنت مبتعد حتى %1$s</string>
-    <string name="away_left">متبقٍ %1$d دقيقة</string>
     <string name="tips_title">عندما تأتي الرغبة</string>
     <string name="tips_body">الرغبة تمرّ مثل موجة. غيّر مكانك. تواصل مع شخص تثق به. التوقف قرار يتخذه الجزء الهادئ منك.</string>
     <string name="counter_title">عدّاد الأيام</string>
     <string name="counter_none">لم يبدأ.</string>
-    <string name="counter_days">%1$d يومًا</string>
     <string name="counter_start">ابدأ</string>
     <string name="counter_reset">إعادة ضبط</string>
     <string name="counter_reset_confirm">هل تعيد ضبط العدّاد؟</string>

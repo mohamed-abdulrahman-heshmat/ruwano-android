@@ -48,6 +48,7 @@ import com.ruwano.launcher.core.Mode
 import com.ruwano.launcher.core.Reason
 import com.ruwano.launcher.core.ProtectionStatus
 import com.ruwano.launcher.ui.RuwanoAccent
+import com.ruwano.launcher.ui.quantityString
 import java.util.Date
 
 private val Amber = Color(0xFFFFD27D)
@@ -216,13 +217,13 @@ fun SupportPage(
         Text(stringResource(R.string.away_body), fontSize = 15.sp, color = Color.LightGray)
         Spacer(Modifier.height(8.dp))
         AppPrefs.STEP_AWAY_MINUTES.forEach { m ->
-            FixButton(stringResource(R.string.away_minutes, m)) { onStepAway(m) }
+            FixButton(quantityString(R.plurals.away_minutes, m.toLong())) { onStepAway(m) }
         }
         Spacer(Modifier.height(16.dp))
         Text(stringResource(R.string.counter_title), fontSize = 22.sp, color = Color.White)
         val days = prefs.counterDays(nowMs)
         Text(
-            if (days == null) stringResource(R.string.counter_none) else stringResource(R.string.counter_days, days),
+            if (days == null) stringResource(R.string.counter_none) else quantityString(R.plurals.counter_days, days),
             fontSize = 17.sp,
             color = RuwanoAccent,
         )
@@ -262,7 +263,7 @@ fun StepAwayPage(untilMs: Long, nowMs: Long, onPhone: () -> Unit, onCamera: () -
             Spacer(Modifier.height(48.dp))
             Text(stringResource(R.string.away_active, time), fontSize = 26.sp, color = Color.White)
             Spacer(Modifier.height(8.dp))
-            Text(stringResource(R.string.away_left, minutes), fontSize = 18.sp, color = RuwanoAccent)
+            Text(quantityString(R.plurals.away_left, minutes), fontSize = 18.sp, color = RuwanoAccent)
             Spacer(Modifier.height(24.dp))
             Text(stringResource(R.string.tips_body), fontSize = 16.sp, color = Color.LightGray)
         }

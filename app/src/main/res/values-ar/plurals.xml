@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="pin_dots_desc">
+        <item quantity="zero">لم يُدخل أي رقم</item>
+        <item quantity="one">تم إدخال رقم واحد</item>
+        <item quantity="two">تم إدخال رقمين</item>
+        <item quantity="few">تم إدخال %1$d أرقام</item>
+        <item quantity="many">تم إدخال %1$d رقمًا</item>
+        <item quantity="other">تم إدخال %1$d رقم</item>
+    </plurals>
+    <plurals name="prompt_locked">
+        <item quantity="zero">محاولات كثيرة. انتظر قليلًا.</item>
+        <item quantity="one">محاولات كثيرة. انتظر ثانية واحدة.</item>
+        <item quantity="two">محاولات كثيرة. انتظر ثانيتين.</item>
+        <item quantity="few">محاولات كثيرة. انتظر %1$d ثوانٍ.</item>
+        <item quantity="many">محاولات كثيرة. انتظر %1$d ثانية.</item>
+        <item quantity="other">محاولات كثيرة. انتظر %1$d ثانية.</item>
+    </plurals>
+    <plurals name="away_minutes">
+        <item quantity="zero">%1$d دقيقة</item>
+        <item quantity="one">دقيقة واحدة</item>
+        <item quantity="two">دقيقتان</item>
+        <item quantity="few">%1$d دقائق</item>
+        <item quantity="many">%1$d دقيقة</item>
+        <item quantity="other">%1$d دقيقة</item>
+    </plurals>
+    <plurals name="away_left">
+        <item quantity="zero">انتهى الوقت</item>
+        <item quantity="one">متبقٍ دقيقة واحدة</item>
+        <item quantity="two">متبقٍ دقيقتان</item>
+        <item quantity="few">متبقٍ %1$d دقائق</item>
+        <item quantity="many">متبقٍ %1$d دقيقة</item>
+        <item quantity="other">متبقٍ %1$d دقيقة</item>
+    </plurals>
+    <plurals name="counter_days">
+        <item quantity="zero">%1$d يوم</item>
+        <item quantity="one">يوم واحد</item>
+        <item quantity="two">يومان</item>
+        <item quantity="few">%1$d أيام</item>
+        <item quantity="many">%1$d يومًا</item>
+        <item quantity="other">%1$d يوم</item>
+    </plurals>
+</resources>

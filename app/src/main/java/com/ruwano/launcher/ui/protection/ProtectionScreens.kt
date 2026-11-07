@@ -41,6 +41,7 @@ import com.ruwano.launcher.data.UninstallGuard
 import com.ruwano.launcher.ui.PinError
 import com.ruwano.launcher.ui.ProtectionUi
 import com.ruwano.launcher.ui.RuwanoAccent
+import com.ruwano.launcher.ui.quantityString
 import com.ruwano.launcher.ui.pin.DigitPad
 import com.ruwano.launcher.ui.pin.PinDots
 import com.ruwano.launcher.ui.pin.SecureWindow
@@ -76,7 +77,7 @@ fun PinPromptScreen(
             Spacer(Modifier.height(8.dp))
             PinDots(count = ui.pinEntry.length)
             val message = when {
-                ui.lockSeconds > 0 -> stringResource(R.string.prompt_locked, ui.lockSeconds)
+                ui.lockSeconds > 0 -> quantityString(R.plurals.prompt_locked, ui.lockSeconds)
                 ui.pinError == PinError.Wrong -> stringResource(R.string.prompt_wrong)
                 else -> ""
             }
