@@ -2,7 +2,7 @@
 
 Minimalist, calm Android launcher. Kotlin + Jetpack Compose. Android only (iOS does not allow third-party home screens).
 
-- Specs from the earlier reverse-engineering work: `docs/spec/`.
+- Planning input: `docs/project-brief.md`; vocabulary: `GLOSSARY.md`; decisions so far: `docs/grill-log.md`.
 - Behaviour reference: the Rust/egui prototype (`minimalist-phone-launcher-v1-22-2-modyol/app/src/main.rs`).
 
 ## Build
