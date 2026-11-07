@@ -68,6 +68,9 @@ object DeviceProtection {
                 d.clearUserRestriction(a, UserManager.DISALLOW_APPS_CONTROL)
                 d.clearUserRestriction(a, UserManager.DISALLOW_SAFE_BOOT)
                 d.setUninstallBlocked(a, context.packageName, false)
+                // Deprecated, but still the only way for a device owner to step down without a factory reset,
+                // which is what the documented removal path needs.
+                @Suppress("DEPRECATION")
                 d.clearDeviceOwnerApp(context.packageName)
             } else if (d.isAdminActive(a)) {
                 d.removeActiveAdmin(a)
