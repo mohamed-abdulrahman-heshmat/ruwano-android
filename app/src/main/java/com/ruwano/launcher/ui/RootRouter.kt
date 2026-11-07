@@ -52,6 +52,9 @@ fun RootRouter(homeSignal: Int, vm: ProtectionViewModel = viewModel()) {
         }
     }
 
+    val context = LocalContext.current
+    val enableGuard = { context.startActivity(DeviceProtection.addAdminIntent(context)) }
+
     val actions = ProtectionActions(
         onSwitchToGuardian = vm::startSwitchToGuardian,
         onSwitchToSelfLock = vm::switchToSelfLock,
@@ -60,10 +63,9 @@ fun RootRouter(homeSignal: Int, vm: ProtectionViewModel = viewModel()) {
         onCancelTurnOff = vm::cancelRemoval,
         onFinish = vm::finishRemoval,
         onBack = vm::onBack,
+        guard = ui.guard,
+        onEnableGuard = enableGuard,
     )
-
-    val context = LocalContext.current
-    val enableGuard = { context.startActivity(DeviceProtection.addAdminIntent(context)) }
 
     RuwanoTheme {
         // Outside the launcher, Back is handled here: one step back, never out of first-run setup.
