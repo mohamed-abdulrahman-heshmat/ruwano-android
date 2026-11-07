@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import com.ruwano.launcher.data.LockEngineProvider
+import com.ruwano.launcher.data.StrongLayer
 import com.ruwano.launcher.data.VpnController
 import com.ruwano.launcher.ui.RootRouter
 
@@ -30,6 +31,7 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         VpnController.ensure(this)
+        StrongLayer.ensure(this)
     }
 
     override fun onStop() {

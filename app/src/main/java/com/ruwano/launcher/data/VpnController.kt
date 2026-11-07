@@ -47,6 +47,9 @@ object VpnController {
 /** Restarts the DNS filter after the phone boots. */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == Intent.ACTION_BOOT_COMPLETED) VpnController.ensure(context)
+        if (intent.action == Intent.ACTION_BOOT_COMPLETED) {
+            VpnController.ensure(context)
+            StrongLayer.ensure(context)
+        }
     }
 }

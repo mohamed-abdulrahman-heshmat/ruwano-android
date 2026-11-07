@@ -19,6 +19,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import com.ruwano.launcher.data.StrongLayer
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -244,6 +249,7 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
                 Spacer(Modifier.height(12.dp))
                 Text(stringResource(R.string.save_failed), fontSize = 15.sp, color = Warn)
             }
+            StrongLayerSection()
             Spacer(Modifier.height(16.dp))
             Text(stringResource(R.string.limits_short), fontSize = 14.sp, color = Color.Gray)
         }
@@ -258,4 +264,37 @@ private fun ActionButton(text: String, enabled: Boolean, onClick: () -> Unit) {
     OutlinedButton(onClick = onClick, enabled = enabled, modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
         Text(text, color = if (enabled) Color.White else Color.DarkGray)
     }
+}
+
+/** Opt-in strong layer (brief 9): a prominent disclosure, then one switch per feature. */
+@Composable
+private fun StrongLayerSection() {
+    val context = LocalContext.current
+    var refresh by androidx.compose.runtime.remember { mutableIntStateOf(0) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { refresh++ }
+    // Re-read the system state whenever the person comes back from an Android settings screen.
+    val usage = androidx.compose.runtime.remember(refresh) { StrongLayer.hasUsageAccess(context) }
+    val overlay = androidx.compose.runtime.remember(refresh) { StrongLayer.hasOverlay(context) }
+    val watcherOn = androidx.compose.runtime.remember(refresh) { StrongLayer.watcherRunning(context) }
+    val guardOn = androidx.compose.runtime.remember(refresh) { StrongLayer.guardEnabled(context) }
+    val on = stringResource(R.string.strong_on)
+    val off = stringResource(R.string.strong_off)
+
+    Spacer(Modifier.height(24.dp))
+    Text(stringResource(R.string.strong_title), fontSize = 20.sp, color = Color.White)
+    Text(stringResource(R.string.strong_disclosure), fontSize = 14.sp, color = Color.Gray)
+    Spacer(Modifier.height(8.dp))
+    Text(stringResource(R.string.strong_watcher) + ": " + (if (watcherOn) on else off), fontSize = 16.sp, color = Color.LightGray)
+    if (!usage) ActionButton(stringResource(R.string.strong_need_usage), true) { context.startActivity(StrongLayer.usageAccessIntent(context)) }
+    if (!overlay) ActionButton(stringResource(R.string.strong_need_overlay), true) { context.startActivity(StrongLayer.overlayIntent(context)) }
+    if (usage && overlay) {
+        if (watcherOn) {
+            ActionButton(stringResource(R.string.strong_turn_off_watcher), true) { StrongLayer.stopWatcher(context); refresh++ }
+        } else {
+            ActionButton(stringResource(R.string.strong_turn_on_watcher), true) { StrongLayer.startWatcher(context); refresh++ }
+        }
+    }
+    Spacer(Modifier.height(8.dp))
+    Text(stringResource(R.string.strong_guard) + ": " + (if (guardOn) on else off), fontSize = 16.sp, color = Color.LightGray)
+    if (!guardOn) ActionButton(stringResource(R.string.strong_turn_on_guard), true) { context.startActivity(StrongLayer.accessibilityIntent()) }
 }

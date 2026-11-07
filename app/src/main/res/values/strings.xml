@@ -153,4 +153,23 @@
     <string name="approved_hint">Your child sees only the checked apps, plus phone, camera and settings.</string>
     <string name="approved_new">New</string>
     <string name="protection_approved">Approved apps</string>
+
+    <!-- Strong layer -->
+    <string name="watcher_channel">Protection</string>
+    <string name="watcher_notification">Ruwano is watching which app is open</string>
+    <string name="overlay_paused">This app is paused. Take a breath.</string>
+    <string name="overlay_unavailable">This app is not available right now.</string>
+    <string name="overlay_home">Go to home screen</string>
+    <string name="guard_service_description">Sends you to the home screen when a screen that can turn off the protection of Ruwano opens. It reads screen names only, never what is on the screen.</string>
+    <string name="strong_title">Extra protection (optional)</string>
+    <string name="strong_disclosure">These need special access that Android asks you to grant. The watcher reads only the name of the app in front, stores nothing, and covers apps that should not be open. The settings guard reads only screen names and sends you Home from screens that can switch protection off. Neither reads what is on your screen. Neither blocks the uninstall screen.</string>
+    <string name="strong_watcher">App watcher</string>
+    <string name="strong_guard">Settings guard</string>
+    <string name="strong_on">On</string>
+    <string name="strong_off">Off</string>
+    <string name="strong_need_usage">Allow usage access</string>
+    <string name="strong_need_overlay">Allow display over other apps</string>
+    <string name="strong_turn_on_watcher">Turn on app watcher</string>
+    <string name="strong_turn_off_watcher">Turn off app watcher</string>
+    <string name="strong_turn_on_guard">Turn on settings guard</string>
 </resources>
