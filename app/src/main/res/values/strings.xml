@@ -4,4 +4,35 @@
     <string name="all_apps">All apps</string>
     <string name="search_apps">Search apps</string>
     <string name="no_apps_found">No apps found</string>
+
+    <!-- Setup. Proposed copy; Arabic needs native review before release. -->
+    <string name="setup_title">Who is Ruwano protecting?</string>
+    <string name="setup_handover">Set this up before you hand the phone to your child.</string>
+    <string name="setup_child">My child</string>
+    <string name="setup_child_desc">Your child sees only essential apps. You set a PIN to change anything.</string>
+    <string name="setup_me">Me</string>
+    <string name="setup_me_desc">You see all your apps. This version adds no extra friction yet.</string>
+    <string name="setup_hint">Not sure? If you are setting up your own phone, choose Me.</string>
+    <string name="setup_next">Next</string>
+    <string name="setup_back">Back</string>
+    <string name="setup_finish">Finish</string>
+    <string name="setup_recap_title">Your choice</string>
+    <string name="setup_recap_child">You chose: protecting a child. Your child will see only essential apps: phone, camera and settings. Next you set a PIN.</string>
+    <string name="setup_recap_me">You chose: protecting yourself. You will see all your apps.</string>
+
+    <!-- PIN -->
+    <string name="pin_create">Choose a PIN (4 to 12 digits)</string>
+    <string name="pin_confirm">Type the PIN again</string>
+    <string name="pin_too_short">Use at least 4 digits.</string>
+    <string name="pin_mismatch">These do not match. Try again.</string>
+    <string name="pin_keep">Keep this PIN somewhere safe. If you forget it, protection can be turned off after a 48-hour wait with the phone on.</string>
+    <string name="pin_delete">Delete</string>
+    <string name="pin_dots_desc">%1$d digits entered</string>
+    <string name="save_failed">Could not save. Try again.</string>
+
+    <!-- Honest limits -->
+    <string name="limits_short">The PIN protects Ruwano\'s settings only. Clearing Ruwano\'s data, or uninstalling it, in Android settings ends protection.</string>
+
+    <!-- Default home -->
+    <string name="home_notice">Ruwano is not your home screen yet. Tap to open settings.</string>
 </resources>

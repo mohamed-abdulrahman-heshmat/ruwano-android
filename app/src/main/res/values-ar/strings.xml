@@ -4,4 +4,35 @@
     <string name="all_apps">كل التطبيقات</string>
     <string name="search_apps">ابحث عن تطبيق</string>
     <string name="no_apps_found">لا توجد تطبيقات</string>
+
+    <!-- Setup. Draft Arabic: needs native review (Egyptian or Modern Standard) before release. -->
+    <string name="setup_title">من الذي يحميه التطبيق؟</string>
+    <string name="setup_handover">اضبط هذا قبل أن تسلّم الهاتف لطفلك.</string>
+    <string name="setup_child">طفلي</string>
+    <string name="setup_child_desc">يرى طفلك التطبيقات الأساسية فقط. وتحتاج إلى رمز PIN لتغيير أي شيء.</string>
+    <string name="setup_me">أنا</string>
+    <string name="setup_me_desc">ترى كل تطبيقاتك. هذا الإصدار لا يضيف قيودًا إضافية بعد.</string>
+    <string name="setup_hint">غير متأكد؟ إذا كنت تضبط هاتفك أنت، اختر «أنا».</string>
+    <string name="setup_next">التالي</string>
+    <string name="setup_back">رجوع</string>
+    <string name="setup_finish">إنهاء</string>
+    <string name="setup_recap_title">اختيارك</string>
+    <string name="setup_recap_child">اخترت حماية طفل. سيرى طفلك التطبيقات الأساسية فقط: الهاتف والكاميرا والإعدادات. بعد ذلك تضبط رمز PIN.</string>
+    <string name="setup_recap_me">اخترت حماية نفسك. سترى كل تطبيقاتك.</string>
+
+    <!-- PIN -->
+    <string name="pin_create">اختر رمز PIN (من 4 إلى 12 رقمًا)</string>
+    <string name="pin_confirm">اكتب الرمز مرة أخرى</string>
+    <string name="pin_too_short">استخدم 4 أرقام على الأقل.</string>
+    <string name="pin_mismatch">الرمزان غير متطابقين. حاول مرة أخرى.</string>
+    <string name="pin_keep">احتفظ بهذا الرمز في مكان آمن. إذا نسيته يمكن إيقاف الحماية بعد انتظار 48 ساعة والهاتف يعمل.</string>
+    <string name="pin_delete">حذف</string>
+    <string name="pin_dots_desc">تم إدخال %1$d أرقام</string>
+    <string name="save_failed">تعذّر الحفظ. حاول مرة أخرى.</string>
+
+    <!-- Honest limits -->
+    <string name="limits_short">الرمز يحمي إعدادات التطبيق فقط. مسح بيانات التطبيق أو حذفه من إعدادات أندرويد يُنهي الحماية.</string>
+
+    <!-- Default home -->
+    <string name="home_notice">التطبيق ليس شاشتك الرئيسية بعد. اضغط لفتح الإعدادات.</string>
 </resources>

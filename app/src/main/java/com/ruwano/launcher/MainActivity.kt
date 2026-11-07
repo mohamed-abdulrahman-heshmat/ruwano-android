@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import com.ruwano.launcher.data.LockEngineProvider
+import com.ruwano.launcher.ui.RootRouter
 
 class MainActivity : ComponentActivity() {
     /** Bumped each time the system delivers a Home intent to this already-running activity. */
@@ -17,7 +18,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { LauncherApp(homeSignal) }
+        setContent { RootRouter(homeSignal) }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -27,6 +28,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
-        LockEngineProvider.get(this).checkpoint()
+        // Off the main thread: the engine lock can be held during a PIN check.
+        LockEngineProvider.checkpointAsync(this)
     }
 }

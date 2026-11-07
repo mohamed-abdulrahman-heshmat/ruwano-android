@@ -212,11 +212,11 @@ One `ProtectionViewModel` (an `AndroidViewModel`) owns all screen state and publ
 
 ### 3. The launcher follows the mode
 
-`AppRepository.loadApps` marks essentials. `AppInfo` gains `essential: Boolean = false`. Essentials are found with three intents: `ACTION_DIAL` (the default dialer), `ACTION_IMAGE_CAPTURE` (the camera) and `Settings.ACTION_SETTINGS` (the system Settings app). The emergency-call path is part of the dialer, so it has no separate entry. A resolved app with no launcher entry is added to the list as an `AppInfo` with its label, so Guardian mode is never empty. `LauncherApp(homeSignal, mode, ...)` maps each `AppInfo` to an `AppRule(essential = ...)` and filters with `AccessPolicy.decide(mode, rule, gateHealthy = true, nowMs)`, where `nowMs` is `SystemClock.elapsedRealtime()`.
+`AppRepository.loadApps` marks essentials. `AppInfo` gains `essential: Boolean = false`. Essentials are found with three intents: `ACTION_DIAL` (the default dialer), `MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA` (the camera) and `Settings.ACTION_SETTINGS` (the system Settings app). The emergency-call path is part of the dialer, so it has no separate entry. An essential app with no launcher entry is not listed in this slice, because `getLaunchIntentForPackage` could not start it; whether that leaves Guardian mode with no dialer on some devices is checked on the test devices (Open Questions). `LauncherApp(homeSignal, mode, ...)` maps each `AppInfo` to an `AppRule(essential = ...)` and filters with `AccessPolicy.decide(mode, rule, gateHealthy = true, nowMs)`, where `nowMs` is `SystemClock.elapsedRealtime()`.
 
 In this slice Guardian mode shows essentials only, because allowlist editing is a non-goal and no app can be approved. `gateHealthy = true` is a **temporary stub** (brief D-09): there is no DNS filter yet, and essentials ignore the gate anyway. The system Settings app is an essential, so opening it in Guardian mode gives one-tap Clear Data, force-stop and uninstall for Ruwano until the Settings guard (D-14) exists. This is a disclosed limit.
 
-The manifest's `<queries>` gains one `<intent>` entry for each of `ACTION_DIAL`, `ACTION_IMAGE_CAPTURE` and `Settings.ACTION_SETTINGS`, because package visibility on API 30 and above hides those apps otherwise. No permission is added.
+The manifest's `<queries>` gains one `<intent>` entry for each of `ACTION_DIAL`, `MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA` and `Settings.ACTION_SETTINGS`, because package visibility on API 30 and above hides those apps otherwise. No permission is added.
 
 ### 4. Entry and display
 
@@ -417,7 +417,7 @@ The PIN lives in the app's own storage on the same phone as the person it restra
 #### 10. `app/src/main/java/com/ruwano/launcher/AppRepository.kt` (Modify)
 
 *   **Type / Scope**: Package-manager access.
-*   **Proposed Changes**: Resolve `ACTION_DIAL`, `ACTION_IMAGE_CAPTURE` and `Settings.ACTION_SETTINGS`; set `essential = true` on matching `AppInfo`s; add a resolved app that has no launcher entry. Add a function returning whether Ruwano is the home app.
+*   **Proposed Changes**: Resolve `ACTION_DIAL`, `MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA` and `Settings.ACTION_SETTINGS`; set `essential = true` on matching `AppInfo`s; every handler of the three intents is marked, an essential app with no launcher entry is not listed. Add a function returning whether Ruwano is the home app.
 
 #### 11. `app/src/main/java/com/ruwano/launcher/ui/ProtectionViewModel.kt` (Create)
 
@@ -452,7 +452,7 @@ The PIN lives in the app's own storage on the same phone as the person it restra
 #### 17. `app/src/main/AndroidManifest.xml` (Modify)
 
 *   **Type / Scope**: Manifest.
-*   **Proposed Changes**: Add three `<intent>` entries under `<queries>` for `ACTION_DIAL`, `ACTION_IMAGE_CAPTURE` and `android.settings.SETTINGS`. No permission change.
+*   **Proposed Changes**: Add three `<intent>` entries under `<queries>` for `ACTION_DIAL`, `MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA` and `android.settings.SETTINGS`. No permission change.
 
 #### 18. `app/src/main/res/values/strings.xml` and `values-ar/strings.xml` (Modify)
 

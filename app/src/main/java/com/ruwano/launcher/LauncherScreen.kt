@@ -1,9 +1,12 @@
 package com.ruwano.launcher
 
+import android.content.ActivityNotFoundException
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.os.SystemClock
+import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -17,11 +20,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -41,8 +42,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import com.ruwano.launcher.core.AccessPolicy
 import com.ruwano.launcher.core.AppInfo
 import com.ruwano.launcher.core.AppListModel
+import com.ruwano.launcher.core.AppRule
+import com.ruwano.launcher.core.Decision
+import com.ruwano.launcher.core.Mode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -56,49 +61,68 @@ private val Accent = Color(0xFF78CDAA)
 
 private enum class Screen { Home, List }
 
-/** @param homeSignal changes whenever the system sends a Home intent; the launcher then returns to its home page. */
+/**
+ * The launcher itself. The caller applies the theme.
+ *
+ * @param homeSignal changes whenever the system sends a Home intent; the launcher then returns to its home page.
+ * @param mode decides which apps are shown: Guardian shows only essential apps, Self-lock shows all.
+ */
 @Composable
-fun LauncherApp(homeSignal: Int) {
-    MaterialTheme(colorScheme = darkColorScheme(background = Color.Black, surface = Color.Black)) {
-        val context = LocalContext.current
-        var screen by remember { mutableStateOf(Screen.Home) }
-        var apps by remember { mutableStateOf(emptyList<AppInfo>()) }
-        var reload by remember { mutableIntStateOf(0) }
+fun LauncherApp(homeSignal: Int, mode: Mode) {
+    val context = LocalContext.current
+    var screen by remember { mutableStateOf(Screen.Home) }
+    var apps by remember { mutableStateOf(emptyList<AppInfo>()) }
+    var reload by remember { mutableIntStateOf(0) }
+    var isHome by remember { mutableStateOf(true) }
 
-        // Query the package manager off the main thread, and again whenever apps are installed or removed.
-        LaunchedEffect(reload) {
-            apps = withContext(Dispatchers.IO) { AppRepository.loadApps(context) }
+    // Query the package manager off the main thread, and again whenever apps are installed or removed.
+    LaunchedEffect(reload) {
+        apps = withContext(Dispatchers.IO) { AppRepository.loadApps(context) }
+    }
+    DisposableEffect(context) {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(c: Context, i: Intent) {
+                reload++
+            }
         }
-        DisposableEffect(context) {
-            val receiver = object : BroadcastReceiver() {
-                override fun onReceive(c: Context, i: Intent) {
-                    reload++
-                }
-            }
-            val filter = IntentFilter().apply {
-                addAction(Intent.ACTION_PACKAGE_ADDED)
-                addAction(Intent.ACTION_PACKAGE_REMOVED)
-                addAction(Intent.ACTION_PACKAGE_CHANGED)
-                addDataScheme("package")
-            }
-            ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
-            onDispose { context.unregisterReceiver(receiver) }
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_PACKAGE_ADDED)
+            addAction(Intent.ACTION_PACKAGE_REMOVED)
+            addAction(Intent.ACTION_PACKAGE_CHANGED)
+            addDataScheme("package")
         }
-        LaunchedEffect(homeSignal) { screen = Screen.Home }
+        ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+        onDispose { context.unregisterReceiver(receiver) }
+    }
+    LaunchedEffect(homeSignal) { screen = Screen.Home }
+    // Re-check on every Home press and every screen change: the person may have just changed the default.
+    LaunchedEffect(homeSignal, screen) {
+        isHome = withContext(Dispatchers.IO) { AppRepository.isDefaultHome(context) }
+    }
 
-        BackHandler(enabled = screen == Screen.List) { screen = Screen.Home }
+    // Brief D-06/D-19: Guardian mode shows only essentials until the allowlist exists; Self-lock shows everything.
+    // gateHealthy = true is a stub until the DNS filter exists (brief D-09); essentials ignore the gate anyway.
+    val visible = remember(apps, mode) {
+        val now = SystemClock.elapsedRealtime()
+        apps.filter { app ->
+            val rule = AppRule(packageName = app.packageName, essential = app.essential)
+            AccessPolicy.decide(mode, rule, gateHealthy = true, nowMs = now) == Decision.Open
+        }
+    }
 
-        Box(Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding()) {
-            when (screen) {
-                Screen.Home -> HomeScreen(onOpenList = { screen = Screen.List })
-                Screen.List -> AppListScreen(apps)
-            }
+    BackHandler(enabled = screen == Screen.List) { screen = Screen.Home }
+
+    Box(Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding()) {
+        when (screen) {
+            Screen.Home -> HomeScreen(showHomeNotice = !isHome, onOpenList = { screen = Screen.List })
+            Screen.List -> AppListScreen(visible)
         }
     }
 }
 
 @Composable
-private fun HomeScreen(onOpenList: () -> Unit) {
+private fun HomeScreen(showHomeNotice: Boolean, onOpenList: () -> Unit) {
+    val context = LocalContext.current
     var now by remember { mutableStateOf(LocalDateTime.now()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -128,15 +152,36 @@ private fun HomeScreen(onOpenList: () -> Unit) {
             Text(time, fontSize = 78.sp, color = Color.White)
             Text(date, fontSize = 20.sp, color = Color.Gray)
         }
-        Text(
-            stringResource(R.string.all_apps) + " ▲",
-            color = Accent,
-            fontSize = 16.sp,
-            modifier = Modifier
-                .align(Alignment.CenterHorizontally)
-                .clickable(onClick = onOpenList)
-                .padding(16.dp),
-        )
+        Column(Modifier.align(Alignment.CenterHorizontally)) {
+            if (showHomeNotice) {
+                Text(
+                    stringResource(R.string.home_notice),
+                    color = Color(0xFFFFD27D),
+                    fontSize = 15.sp,
+                    modifier = Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .clickable { openHomeSettings(context) }
+                        .padding(12.dp),
+                )
+            }
+            Text(
+                stringResource(R.string.all_apps) + " ▲",
+                color = Accent,
+                fontSize = 16.sp,
+                modifier = Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .clickable(onClick = onOpenList)
+                    .padding(16.dp),
+            )
+        }
+    }
+}
+
+private fun openHomeSettings(context: Context) {
+    try {
+        context.startActivity(Intent(Settings.ACTION_HOME_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    } catch (e: ActivityNotFoundException) {
+        // No home-settings screen on this device; the notice stays visible.
     }
 }
 
