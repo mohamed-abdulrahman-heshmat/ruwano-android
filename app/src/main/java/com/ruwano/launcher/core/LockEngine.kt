@@ -11,6 +11,8 @@ data class LockState(
     val lastElapsedMs: Long = 0,
     val bootId: String = "",
     val mode: Mode? = null,
+    /** How long a removal wait lasts. Chosen at Self-lock setup; Guardian mode always uses 48 hours. */
+    val delayMs: Long = 48L * 3600 * 1000,
 )
 
 /**
@@ -51,6 +53,7 @@ class LockEngine(
         const val LOCK_BASE_MS = 30_000L
         const val REMOVAL_MS = 48L * 3600 * 1000
         const val MIN_PIN_LENGTH = 4
+        val ALLOWED_DELAYS_MS = listOf(24L * 3600 * 1000, REMOVAL_MS, 7L * 24 * 3600 * 1000)
     }
 
     /** Advance timers from the clock without changing anything else. Call with [lock] held. */
@@ -129,7 +132,7 @@ class LockEngine(
      * Finish first-run setup in one save. Guardian needs a valid [pin]; SelfLock needs none.
      * Only valid while the mode is unset.
      */
-    fun completeSetup(mode: Mode, pin: String? = null): SetupResult = synchronized(lock) {
+    fun completeSetup(mode: Mode, pin: String? = null, delayMs: Long = REMOVAL_MS): SetupResult = synchronized(lock) {
         tick()
         if (current.mode != null) return@synchronized SetupResult.AlreadySetUp
         val hash: String? = when (mode) {
@@ -142,7 +145,9 @@ class LockEngine(
                 null
             }
         }
-        val next = current.copy(mode = mode, pinHash = hash, fails = 0, lockRemainingMs = 0)
+        if (mode == Mode.SelfLock && delayMs !in ALLOWED_DELAYS_MS) return@synchronized SetupResult.InvalidDelay
+        val chosen = if (mode == Mode.SelfLock) delayMs else REMOVAL_MS
+        val next = current.copy(mode = mode, pinHash = hash, fails = 0, lockRemainingMs = 0, delayMs = chosen)
         if (commit(next)) SetupResult.Ok else SetupResult.StoreFailed
     }
 
@@ -159,7 +164,7 @@ class LockEngine(
         val next = when (to) {
             Mode.Guardian -> {
                 if (newPin == null || !hasher.isValid(newPin)) return@synchronized SwitchResult.InvalidNewPin
-                current.copy(mode = to, pinHash = hasher.hash(newPin), fails = 0, lockRemainingMs = 0)
+                current.copy(mode = to, pinHash = hasher.hash(newPin), fails = 0, lockRemainingMs = 0, delayMs = REMOVAL_MS)
             }
             Mode.SelfLock -> {
                 val r = verifyOptional(pin)
@@ -192,7 +197,7 @@ class LockEngine(
             val r = verifyOptional(pin)
             if (r != PinResult.Ok) return@synchronized RemovalResult.PinRejected(r)
         }
-        if (commit(current.copy(removal = RemovalState(0, REMOVAL_MS)))) RemovalResult.Started else RemovalResult.StoreFailed
+        if (commit(current.copy(removal = RemovalState(0, current.delayMs)))) RemovalResult.Started else RemovalResult.StoreFailed
     }
 
     /**

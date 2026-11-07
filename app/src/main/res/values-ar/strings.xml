@@ -181,4 +181,12 @@
     <string name="note_save">حفظ الملاحظة</string>
     <string name="help_q7">لماذا تظهر الصور في المتصفح ضبابية؟</string>
     <string name="help_a7">يخفي متصفح روانو كل صورة حتى يحكم نموذج بأنها آمنة. لا يتضمن هذا الإصدار نموذج تغبيش، فتبقى الصور مخفية عمدًا. التطبيقات الأخرى لا تُغبَّش.</string>
+
+    <!-- Delay picker and privacy -->
+    <string name="delay_title">كم يستغرق إيقاف الحماية؟</string>
+    <string name="delay_body">إيقاف الحماية يبدأ انتظارًا لا يمكنك تخطيه. اختر المدة التي تحميك في لحظة ضعف.</string>
+    <string name="delay_24h">24 ساعة</string>
+    <string name="delay_48h">48 ساعة (موصى بها)</string>
+    <string name="delay_7d">7 أيام</string>
+    <string name="privacy_short">الخصوصية: لا يخزّن روانو ولا يرفع أي سجل تصفح أو روابط أو صور. تذهب طلبات الأسماء إلى خدمة ترشيح معلنة (Cloudflare for Families).</string>
 </resources>

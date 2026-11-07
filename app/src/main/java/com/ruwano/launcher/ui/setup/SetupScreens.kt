@@ -31,6 +31,7 @@ import com.ruwano.launcher.R
 import com.ruwano.launcher.core.Mode
 import com.ruwano.launcher.core.SetupError
 import com.ruwano.launcher.core.SetupEvent
+import com.ruwano.launcher.core.SetupFlow
 import com.ruwano.launcher.core.SetupState
 import com.ruwano.launcher.core.SetupStep
 import com.ruwano.launcher.ui.ProtectionUi
@@ -115,7 +116,30 @@ private fun ColumnScope.RecapStep(state: SetupState, onEvent: (SetupEvent) -> Un
             fontSize = 18.sp,
             color = Color.LightGray,
         )
+        if (!child) {
+            Spacer(Modifier.height(16.dp))
+            Text(stringResource(R.string.delay_title), fontSize = 20.sp, color = Color.White)
+            Text(stringResource(R.string.delay_body), fontSize = 14.sp, color = Color.Gray)
+            Spacer(Modifier.height(8.dp))
+            SetupFlow.DELAY_HOURS.forEach { h ->
+                ModeCard(
+                    selected = state.delayHours == h,
+                    title = stringResource(
+                        when (h) {
+                            24 -> R.string.delay_24h
+                            168 -> R.string.delay_7d
+                            else -> R.string.delay_48h
+                        },
+                    ),
+                    description = "",
+                    onClick = { onEvent(SetupEvent.ChooseDelay(h)) },
+                )
+                Spacer(Modifier.height(8.dp))
+            }
+        }
         Spacer(Modifier.height(16.dp))
+        Text(stringResource(R.string.privacy_short), fontSize = 14.sp, color = Color.Gray)
+        Spacer(Modifier.height(8.dp))
         Text(stringResource(R.string.limits_short), fontSize = 14.sp, color = Color.Gray)
     }
     Buttons(

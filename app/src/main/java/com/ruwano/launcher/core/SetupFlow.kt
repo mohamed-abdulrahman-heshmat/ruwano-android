@@ -16,12 +16,17 @@ data class SetupState(
     val second: String = "",
     val error: SetupError? = null,
     val origin: SetupStep = SetupStep.Picker,
+    /** Self-lock only: how long a removal wait lasts (24, 48 or 168 hours). */
+    val delayHours: Int = 48,
 )
 
 sealed interface SetupEvent {
     /** Pick a mode on the picker. It does not advance; [Next] does. */
     data class Choose(val mode: Mode) : SetupEvent
     data object Next : SetupEvent
+
+    /** Self-lock recap: pick the removal wait. */
+    data class ChooseDelay(val hours: Int) : SetupEvent
     data object Back : SetupEvent
     data class Press(val digit: Char) : SetupEvent
     data object Delete : SetupEvent
@@ -32,12 +37,13 @@ sealed interface SetupEvent {
 
 /** The caller saves this with the engine: `completeSetup(mode, pin)` or `switchMode`. */
 sealed interface SetupEffect {
-    data class Commit(val mode: Mode, val pin: String?) : SetupEffect
+    data class Commit(val mode: Mode, val pin: String?, val delayHours: Int = 48) : SetupEffect
 }
 
 /** Pure reducer for the first-run setup (and the later switch to Guardian). No Android imports. */
 object SetupFlow {
     const val MAX_DIGITS = PinHasher.MAX_PIN_LENGTH
+    val DELAY_HOURS = listOf(24, 48, 168)
 
     fun initial(origin: SetupStep = SetupStep.Picker, mode: Mode? = null) =
         SetupState(step = origin, mode = mode, origin = origin)
@@ -52,6 +58,13 @@ object SetupFlow {
             if (state.step == SetupStep.Picker) state.copy(mode = event.mode, error = null) to null else state to null
 
         SetupEvent.Next -> next(state, isValid, normalize)
+
+        is SetupEvent.ChooseDelay ->
+            if (state.step == SetupStep.Recap && state.mode == Mode.SelfLock && event.hours in DELAY_HOURS) {
+                state.copy(delayHours = event.hours) to null
+            } else {
+                state to null
+            }
 
         SetupEvent.Back -> back(state) to null
 
@@ -71,7 +84,7 @@ object SetupFlow {
 
         SetupStep.Recap -> when (s.mode) {
             null -> s to null
-            Mode.SelfLock -> s to SetupEffect.Commit(Mode.SelfLock, null)
+            Mode.SelfLock -> s to SetupEffect.Commit(Mode.SelfLock, null, s.delayHours)
             Mode.Guardian -> s.copy(step = SetupStep.CreatePin, first = "", second = "", error = null) to null
         }
 

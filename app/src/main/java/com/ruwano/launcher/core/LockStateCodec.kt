@@ -36,6 +36,7 @@ object LockStateCodec {
         line("lockRemainingMs", s.lockRemainingMs.toString())
         line("lastElapsedMs", s.lastElapsedMs.toString())
         line("bootId", s.bootId)
+        line("delayMs", s.delayMs.toString())
         s.removal?.let {
             line("removalCredited", it.creditedMs.toString())
             line("removalTotal", it.totalMs.toString())
@@ -66,6 +67,7 @@ object LockStateCodec {
             lastElapsedMs = m["lastElapsedMs"]?.toLongOrNull() ?: 0,
             bootId = m["bootId"] ?: "",
             mode = mode,
+            delayMs = m["delayMs"]?.toLongOrNull()?.takeIf { it in LockEngine.ALLOWED_DELAYS_MS } ?: LockEngine.REMOVAL_MS,
         )
     }
 }

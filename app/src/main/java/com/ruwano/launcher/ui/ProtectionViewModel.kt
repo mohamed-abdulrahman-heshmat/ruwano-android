@@ -172,9 +172,9 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
         _ui.update { it.copy(saving = true, saveFailed = false) }
         viewModelScope.launch(Dispatchers.Default) {
             when (route) {
-                Route.Setup -> when (e.completeSetup(effect.mode, effect.pin)) {
+                Route.Setup -> when (e.completeSetup(effect.mode, effect.pin, effect.delayHours * 3_600_000L)) {
                     SetupResult.Ok, SetupResult.AlreadySetUp -> done(e, Route.Launcher)
-                    SetupResult.InvalidPin, SetupResult.StoreFailed -> failed()
+                    SetupResult.InvalidPin, SetupResult.InvalidDelay, SetupResult.StoreFailed -> failed()
                 }
                 Route.SwitchGuardian -> when (e.switchMode(Mode.Guardian, newPin = effect.pin)) {
                     SwitchResult.Ok, SwitchResult.Same -> done(e, Route.Launcher)

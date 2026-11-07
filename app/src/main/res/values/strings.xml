@@ -185,4 +185,12 @@
     <string name="note_save">Save note</string>
     <string name="help_q7">Why are images in the browser blurred?</string>
     <string name="help_a7">The Ruwano browser conceals every image until a model judges it safe. No blur model ships in this version, so images stay concealed on purpose. Other apps are not blurred.</string>
+
+    <!-- Delay picker and privacy -->
+    <string name="delay_title">How long should turning protection off take?</string>
+    <string name="delay_body">Turning protection off starts a wait that you cannot skip. Pick the wait that protects you in a weak moment.</string>
+    <string name="delay_24h">24 hours</string>
+    <string name="delay_48h">48 hours (recommended)</string>
+    <string name="delay_7d">7 days</string>
+    <string name="privacy_short">Privacy: Ruwano stores and uploads no browsing history, URLs or images. Name lookups go to a disclosed filtering service (Cloudflare for Families).</string>
 </resources>
