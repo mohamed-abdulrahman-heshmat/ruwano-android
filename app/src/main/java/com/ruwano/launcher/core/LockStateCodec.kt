@@ -3,12 +3,34 @@ package com.ruwano.launcher.core
 /** Persistence seam for [LockEngine]; the Android implementation lives outside `core`. */
 interface LockStore {
     fun load(): LockState
-    fun save(state: LockState)
+
+    /**
+     * Returns false when the write failed. [durable] asks for a write that is on disk before returning;
+     * a non-durable save (periodic checkpoint) may be deferred and still reports true.
+     */
+    fun save(state: LockState, durable: Boolean): Boolean
 }
 
-/** Plain-text encoding of [LockState] (one `key=value` per line). Unknown keys are ignored. */
+/**
+ * Plain-text encoding of [LockState] (one `key=value` per line). Unknown keys are ignored.
+ *
+ * How a saved string loads (the mode line decides first run versus set up):
+ * - blank or missing text: first run
+ * - `mode=unset`: first run, unless a PIN hash is present (then Guardian)
+ * - `mode=guardian` or `mode=selflock`: that mode
+ * - no `mode` line: Guardian if a PIN hash is present (older build), otherwise first run
+ * - any other `mode` value: Guardian (unreadable means protective)
+ */
 object LockStateCodec {
     fun encode(s: LockState): String = buildString {
+        line(
+            "mode",
+            when (s.mode) {
+                null -> "unset"
+                Mode.Guardian -> "guardian"
+                Mode.SelfLock -> "selflock"
+            },
+        )
         s.pinHash?.let { line("pinHash", it) }
         line("fails", s.fails.toString())
         line("lockRemainingMs", s.lockRemainingMs.toString())
@@ -29,13 +51,21 @@ object LockStateCodec {
         val m = text.lineSequence().mapNotNull { l -> l.indexOf('=').takeIf { it > 0 }?.let { l.substring(0, it) to l.substring(it + 1) } }.toMap()
         val credited = m["removalCredited"]?.toLongOrNull()
         val total = m["removalTotal"]?.toLongOrNull()
+        val pinHash = m["pinHash"]?.takeIf { it.isNotEmpty() }
+        val mode: Mode? = when (m["mode"]) {
+            null, "unset" -> if (pinHash != null) Mode.Guardian else null
+            "guardian" -> Mode.Guardian
+            "selflock" -> Mode.SelfLock
+            else -> Mode.Guardian
+        }
         return LockState(
-            pinHash = m["pinHash"]?.takeIf { it.isNotEmpty() },
+            pinHash = pinHash,
             fails = m["fails"]?.toIntOrNull()?.coerceAtLeast(0) ?: 0,
             lockRemainingMs = m["lockRemainingMs"]?.toLongOrNull()?.coerceAtLeast(0) ?: 0,
             removal = if (credited != null && total != null && total > 0) RemovalState(credited.coerceIn(0, total), total) else null,
             lastElapsedMs = m["lastElapsedMs"]?.toLongOrNull() ?: 0,
             bootId = m["bootId"] ?: "",
+            mode = mode,
         )
     }
 }

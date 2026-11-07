@@ -2,6 +2,7 @@ package com.ruwano.launcher.core
 
 data class RemovalState(val creditedMs: Long, val totalMs: Long)
 
+/** [mode] is null on a fresh install (first run); a non-null mode means setup is done. */
 data class LockState(
     val pinHash: String? = null,
     val fails: Int = 0,
@@ -9,37 +10,23 @@ data class LockState(
     val removal: RemovalState? = null,
     val lastElapsedMs: Long = 0,
     val bootId: String = "",
+    val mode: Mode? = null,
 )
-
-sealed interface PinResult {
-    data object Ok : PinResult
-    data object Wrong : PinResult
-    data class Locked(val secondsLeft: Long) : PinResult
-}
-
-sealed interface RemovalResult {
-    data object Started : RemovalResult
-    data object AlreadyRunning : RemovalResult
-    data class PinRejected(val result: PinResult) : RemovalResult
-}
-
-sealed interface RemovalStatus {
-    data object NotStarted : RemovalStatus
-    data class Counting(val remainingMs: Long) : RemovalStatus
-
-    /** Completion only makes removal possible; it never disables protection by itself. */
-    data object Eligible : RemovalStatus
-}
 
 /**
  * Seam 2 of the brief: PIN checks with attempt limits, delayed removal, asymmetric locking.
  *
+ * - The engine owns the [Mode]. Callers no longer pass it; `null` means first run.
  * - Time advances from the monotonic [Clock]; a reboot credits nothing for the time the phone was off
  *   (research: no verified API measures that gap, so the conservative policy is zero).
- * - Time only advances when something calls the engine, so a periodic [checkpoint] must run; otherwise a
- *   reboot discards everything since the last call.
- * - Every state change is saved through [store]; the PIN is kept only as a salted hash.
- * - All public methods are safe to call from several threads (launcher UI, background worker, VPN service).
+ * - Time only advances when something calls a mutating method or [checkpoint], so a periodic [checkpoint]
+ *   must run; otherwise a reboot discards everything since the last call.
+ * - A state change is published (to memory and to readers) only after [store] confirms the write.
+ *   The one exception is a wrong or locked PIN try, which counts in memory even when its save fails,
+ *   so guesses never become free while the disk fails.
+ * - The PIN is kept only as a salted hash.
+ * - Mutating methods are serialised by one lock and may hold it during PBKDF2. Readers ([state], [mode],
+ *   [pinSet], [lockSecondsLeft], [removalStatus]) never take the lock: they use the last published state.
  */
 class LockEngine(
     private val clock: Clock,
@@ -50,9 +37,14 @@ class LockEngine(
     private val lock = Any()
     private var current: LockState = initial
 
-    val state: LockState get() = synchronized(lock) { current }
+    @Volatile private var published: LockState = initial
 
-    val pinSet: Boolean get() = synchronized(lock) { !current.pinHash.isNullOrEmpty() }
+    /** The last published state. Does not advance time. */
+    val state: LockState get() = published
+
+    val mode: Mode? get() = published.mode
+
+    val pinSet: Boolean get() = !published.pinHash.isNullOrEmpty()
 
     companion object {
         const val MAX_FAILS = 5
@@ -75,89 +67,178 @@ class LockEngine(
         )
     }
 
-    private fun commit(next: LockState) {
+    /** Save, then publish. Returns false (and changes nothing visible) when the write failed. Call with [lock] held. */
+    private fun commit(next: LockState): Boolean {
+        val ok = store?.save(next, durable = true) ?: true
+        if (ok) {
+            current = next
+            published = next
+        }
+        return ok
+    }
+
+    /** A PIN try is published even when the save fails (the safe direction). Call with [lock] held. */
+    private fun commitAttempt(next: LockState) {
+        store?.save(next, durable = true)
         current = next
-        store?.save(next)
+        published = next
     }
 
     /** Record elapsed time and persist it. Run this periodically and when the app goes to the background. */
     fun checkpoint() {
         synchronized(lock) {
             tick()
-            store?.save(current)
+            store?.save(current, durable = false)
+            published = current
         }
     }
 
     fun verifyPin(pin: String): PinResult = synchronized(lock) {
         tick()
+        verifyLocked(pin)
+    }
+
+    /** Call with [lock] held and after [tick]. With no stored hash this returns Wrong and counts nothing. */
+    private fun verifyLocked(pin: String): PinResult {
         if (current.lockRemainingMs > 0) {
-            commit(current)
-            return@synchronized PinResult.Locked(secondsLeft())
+            commitAttempt(current)
+            return PinResult.Locked(secondsLeft())
         }
         val stored = current.pinHash
-        if (!stored.isNullOrEmpty() && hasher.verify(pin, stored)) {
-            commit(current.copy(fails = 0))
-            return@synchronized PinResult.Ok
+        if (stored.isNullOrEmpty()) return PinResult.Wrong
+        if (hasher.verify(pin, stored)) {
+            commitAttempt(current.copy(fails = 0))
+            return PinResult.Ok
         }
         val fails = current.fails + 1
         if (fails % MAX_FAILS == 0) {
             val step = (fails / MAX_FAILS - 1).coerceAtMost(10)
-            commit(current.copy(fails = fails, lockRemainingMs = LOCK_BASE_MS shl step))
-            return@synchronized PinResult.Locked(secondsLeft())
+            commitAttempt(current.copy(fails = fails, lockRemainingMs = LOCK_BASE_MS shl step))
+            return PinResult.Locked(secondsLeft())
         }
-        commit(current.copy(fails = fails))
-        PinResult.Wrong
+        commitAttempt(current.copy(fails = fails))
+        return PinResult.Wrong
     }
 
     private fun secondsLeft() = (current.lockRemainingMs + 999) / 1000
 
-    /** First PIN needs no old one; changing it needs the current one. */
-    fun setPin(old: String?, new: String): Boolean = synchronized(lock) {
-        if (!hasher.isValid(new)) return@synchronized false
-        if (!current.pinHash.isNullOrEmpty() && (old == null || verifyPin(old) != PinResult.Ok)) return@synchronized false
-        commit(current.copy(pinHash = hasher.hash(new), fails = 0))
-        true
+    /** Verify a PIN that a caller may have left out. A missing PIN is Wrong and spends no attempt. */
+    private fun verifyOptional(pin: String?): PinResult = if (pin == null) PinResult.Wrong else verifyLocked(pin)
+
+    /**
+     * Finish first-run setup in one save. Guardian needs a valid [pin]; SelfLock needs none.
+     * Only valid while the mode is unset.
+     */
+    fun completeSetup(mode: Mode, pin: String? = null): SetupResult = synchronized(lock) {
+        tick()
+        if (current.mode != null) return@synchronized SetupResult.AlreadySetUp
+        val hash: String? = when (mode) {
+            Mode.Guardian -> {
+                if (pin == null || !hasher.isValid(pin)) return@synchronized SetupResult.InvalidPin
+                hasher.hash(pin)
+            }
+            Mode.SelfLock -> {
+                if (pin != null) return@synchronized SetupResult.InvalidPin
+                null
+            }
+        }
+        val next = current.copy(mode = mode, pinHash = hash, fails = 0, lockRemainingMs = 0)
+        if (commit(next)) SetupResult.Ok else SetupResult.StoreFailed
     }
 
     /**
-     * Guardian mode: starting needs the PIN, unless [forgotPin] (same countdown, no PIN; an honest limit).
-     * Self-lock mode: needs no one's permission.
+     * Switch mode in one save. To Guardian: [newPin] is the new Guardian PIN ([pin] is unused).
+     * To SelfLock: [pin] is the current Guardian PIN ([newPin] is unused) and the PIN hash is cleared.
+     * Refused while a removal is pending.
      */
-    fun startRemoval(mode: Mode, pin: String?, forgotPin: Boolean = false): RemovalResult = synchronized(lock) {
+    fun switchMode(to: Mode, pin: String? = null, newPin: String? = null): SwitchResult = synchronized(lock) {
         tick()
+        val from = current.mode ?: return@synchronized SwitchResult.NeedsSetup
+        if (from == to) return@synchronized SwitchResult.Same
+        if (current.removal != null) return@synchronized SwitchResult.RemovalPending
+        val next = when (to) {
+            Mode.Guardian -> {
+                if (newPin == null || !hasher.isValid(newPin)) return@synchronized SwitchResult.InvalidNewPin
+                current.copy(mode = to, pinHash = hasher.hash(newPin), fails = 0, lockRemainingMs = 0)
+            }
+            Mode.SelfLock -> {
+                val r = verifyOptional(pin)
+                if (r != PinResult.Ok) return@synchronized SwitchResult.PinRejected(r)
+                current.copy(mode = to, pinHash = null, fails = 0, lockRemainingMs = 0)
+            }
+        }
+        if (commit(next)) SwitchResult.Ok else SwitchResult.StoreFailed
+    }
+
+    /** Change the Guardian PIN. The current PIN is always required. */
+    fun setPin(old: String?, new: String): SetPinResult = synchronized(lock) {
+        tick()
+        if (current.mode != Mode.Guardian) return@synchronized SetPinResult.NotGuardian
+        if (!hasher.isValid(new)) return@synchronized SetPinResult.InvalidFormat
+        val r = verifyOptional(old)
+        if (r != PinResult.Ok) return@synchronized SetPinResult.PinRejected(r)
+        if (commit(current.copy(pinHash = hasher.hash(new), fails = 0))) SetPinResult.Ok else SetPinResult.StoreFailed
+    }
+
+    /**
+     * Guardian mode: starting needs [pin], unless [forgotPin] (same countdown, no PIN; an honest limit).
+     * Self-lock mode: needs no one's permission; [forgotPin] has no effect.
+     */
+    fun startRemoval(pin: String? = null, forgotPin: Boolean = false): RemovalResult = synchronized(lock) {
+        tick()
+        val mode = current.mode ?: return@synchronized RemovalResult.NeedsSetup
         if (current.removal != null) return@synchronized RemovalResult.AlreadyRunning
         if (mode == Mode.Guardian && !forgotPin) {
-            val r = verifyPin(pin ?: "")
+            val r = verifyOptional(pin)
             if (r != PinResult.Ok) return@synchronized RemovalResult.PinRejected(r)
         }
-        commit(current.copy(removal = RemovalState(0, REMOVAL_MS)))
-        RemovalResult.Started
-    }
-
-    /** Cancelling adds protection back, so it is immediate (asymmetric locking). */
-    fun cancelRemoval() {
-        synchronized(lock) {
-            tick()
-            commit(current.copy(removal = null))
-        }
-    }
-
-    fun removalStatus(): RemovalStatus = synchronized(lock) {
-        tick()
-        val r = current.removal ?: return@synchronized RemovalStatus.NotStarted
-        if (r.creditedMs >= r.totalMs) RemovalStatus.Eligible else RemovalStatus.Counting(r.totalMs - r.creditedMs)
+        if (commit(current.copy(removal = RemovalState(0, REMOVAL_MS)))) RemovalResult.Started else RemovalResult.StoreFailed
     }
 
     /**
-     * Pure question, consumes no attempt: does this switch reduce protection and so need the PIN?
-     * Self-lock to Guardian adds protection; Guardian to Self-lock reduces it. With no PIN set there is
-     * nothing to check against, so no PIN is required.
+     * Cancelling adds protection back. Self-lock: immediate. Guardian: needs [pin] (brief 7.1).
+     * No removal, or an Eligible one, returns NothingToCancel before any PIN check: an Eligible removal
+     * ends only through [confirmRemoval].
      */
-    fun requiresPinToSwitch(from: Mode, to: Mode): Boolean = from == Mode.Guardian && to == Mode.SelfLock && pinSet
+    fun cancelRemoval(pin: String? = null): CancelResult = synchronized(lock) {
+        tick()
+        val mode = current.mode ?: return@synchronized CancelResult.NothingToCancel
+        val removal = current.removal ?: return@synchronized CancelResult.NothingToCancel
+        if (removal.creditedMs >= removal.totalMs) return@synchronized CancelResult.NothingToCancel
+        if (mode == Mode.Guardian) {
+            val r = verifyOptional(pin)
+            if (r != PinResult.Ok) return@synchronized CancelResult.PinRejected(r)
+        }
+        if (commit(current.copy(removal = null))) CancelResult.Ok else CancelResult.StoreFailed
+    }
 
-    /** Authorise a switch, spending a PIN attempt only when one is really required. */
-    fun authorizeModeSwitch(from: Mode, to: Mode, pin: String?): Boolean = synchronized(lock) {
-        if (from == to || !requiresPinToSwitch(from, to)) return@synchronized true
-        verifyPin(pin ?: "") == PinResult.Ok
+    /** Ends protection after an Eligible removal: back to first run, keeping only the clock fields. */
+    fun confirmRemoval(): ConfirmResult = synchronized(lock) {
+        tick()
+        val removal = current.removal
+        if (removal == null || removal.creditedMs < removal.totalMs) return@synchronized ConfirmResult.NotEligible
+        val next = LockState(lastElapsedMs = current.lastElapsedMs, bootId = current.bootId)
+        if (commit(next)) ConfirmResult.Ok else ConfirmResult.StoreFailed
+    }
+
+    /** Elapsed time since the published state was captured; zero credit across a reboot or a backwards clock. */
+    private fun elapsedSince(s: LockState): Long {
+        val now = clock.elapsedMs()
+        return if (clock.bootId() == s.bootId && now >= s.lastElapsedMs) now - s.lastElapsedMs else 0L
+    }
+
+    /** Seconds left in a PIN wait, 0 when none. Spends no attempt and never takes the engine lock. */
+    fun lockSecondsLeft(): Long {
+        val s = published
+        val remaining = (s.lockRemainingMs - elapsedSince(s)).coerceAtLeast(0)
+        return (remaining + 999) / 1000
+    }
+
+    /** Never takes the engine lock and does not publish; [checkpoint] and the mutating calls do. */
+    fun removalStatus(): RemovalStatus {
+        val s = published
+        val r = s.removal ?: return RemovalStatus.NotStarted
+        val credited = (r.creditedMs + elapsedSince(s)).coerceAtMost(r.totalMs)
+        return if (credited >= r.totalMs) RemovalStatus.Eligible else RemovalStatus.Counting(r.totalMs - credited)
     }
 }

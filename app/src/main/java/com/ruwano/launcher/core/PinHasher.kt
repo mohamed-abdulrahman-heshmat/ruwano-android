@@ -17,6 +17,7 @@ class PinHasher(
 ) {
     companion object {
         const val DEFAULT_ITERATIONS = 120_000
+        const val MAX_PIN_LENGTH = 12
         private const val SALT_BYTES = 16
         private const val KEY_BITS = 256
         private const val ALGORITHM = "PBKDF2WithHmacSHA256"
@@ -35,10 +36,10 @@ class PinHasher(
         }
     }
 
-    /** A usable PIN is at least [LockEngine.MIN_PIN_LENGTH] ASCII digits after normalisation. */
+    /** A usable PIN is [LockEngine.MIN_PIN_LENGTH] to [MAX_PIN_LENGTH] ASCII digits after normalisation. */
     fun isValid(pin: String): Boolean {
         val n = normalize(pin)
-        return n.length >= LockEngine.MIN_PIN_LENGTH && n.all { it in '0'..'9' }
+        return n.length in LockEngine.MIN_PIN_LENGTH..MAX_PIN_LENGTH && n.all { it in '0'..'9' }
     }
 
     fun hash(pin: String): String {

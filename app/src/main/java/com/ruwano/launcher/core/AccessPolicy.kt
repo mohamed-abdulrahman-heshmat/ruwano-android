@@ -1,7 +1,5 @@
 package com.ruwano.launcher.core
 
-enum class Mode { Guardian, SelfLock }
-
 /** Per-app facts the policy needs. Times are on the monotonic clock (see [Clock]). */
 data class AppRule(
     val packageName: String,

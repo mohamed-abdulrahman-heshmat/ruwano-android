@@ -8,6 +8,9 @@ import com.ruwano.launcher.core.LockEngine
 import com.ruwano.launcher.core.LockState
 import com.ruwano.launcher.core.LockStateCodec
 import com.ruwano.launcher.core.LockStore
+import com.ruwano.launcher.core.Mode
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 
 /** Monotonic clock plus a boot identifier. BOOT_COUNT is preferred; the fallback derives a boot time. */
 class AndroidClock(private val context: Context) : Clock {
@@ -25,10 +28,23 @@ class AndroidClock(private val context: Context) : Clock {
 class SharedPrefsLockStore(context: Context) : LockStore {
     private val prefs = context.applicationContext.getSharedPreferences("ruwano_lock", Context.MODE_PRIVATE)
 
-    override fun load(): LockState = LockStateCodec.decode(prefs.getString(KEY, null))
+    /**
+     * If the saved value exists but cannot be read, protection stays on (Guardian). An absent key is first run.
+     */
+    override fun load(): LockState = try {
+        LockStateCodec.decode(prefs.getString(KEY, null))
+    } catch (e: Exception) {
+        if (prefs.contains(KEY)) LockState(mode = Mode.Guardian) else LockState()
+    }
 
-    override fun save(state: LockState) {
-        prefs.edit().putString(KEY, LockStateCodec.encode(state)).apply()
+    override fun save(state: LockState, durable: Boolean): Boolean {
+        val edit = prefs.edit().putString(KEY, LockStateCodec.encode(state))
+        return if (durable) {
+            edit.commit()
+        } else {
+            edit.apply()
+            true
+        }
     }
 
     private companion object {
@@ -39,6 +55,16 @@ class SharedPrefsLockStore(context: Context) : LockStore {
 /** One engine per process, shared by the launcher UI and the background checkpoint worker. */
 object LockEngineProvider {
     @Volatile private var instance: LockEngine? = null
+    private val executor: ExecutorService by lazy { Executors.newSingleThreadExecutor() }
+
+    /**
+     * Checkpoint off the calling thread: the engine lock can be held during PBKDF2, so the main thread
+     * (for example from `onStop`) must not wait for it. Loading the engine also happens on the executor.
+     */
+    fun checkpointAsync(context: Context) {
+        val app = context.applicationContext
+        executor.execute { get(app).checkpoint() }
+    }
 
     fun get(context: Context): LockEngine {
         instance?.let { return it }

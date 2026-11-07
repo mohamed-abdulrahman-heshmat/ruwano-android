@@ -20,6 +20,10 @@ _Avoid_: Basic/premium tiers
 
 ### Modes
 
+**Guardian**:
+The person (parent or carer) who protects a child and holds the Guardian PIN. Not the same as Guardian mode, which is the phone's setting.
+_Avoid_: Parent (carers count too)
+
 **Guardian mode**:
 Protection mode in which a guardian protects a child; the child sees only the allowlist.
 _Avoid_: Parental mode, kid mode
@@ -31,6 +35,10 @@ _Avoid_: Adult mode
 **Allowlist**:
 In Guardian mode, the only apps shown and launchable. Always includes the essentials.
 _Avoid_: Whitelist
+
+**Approved apps**:
+The on-screen name for the allowlist. The child's screen says "approved", never "list" or "block".
+_Avoid_: Allowed apps
 
 **Essentials**:
 Phone, emergency access, camera and basic system settings. Never hidden or paused.
@@ -52,6 +60,13 @@ Adding protection is immediate; reducing it is gated by the Guardian PIN or a de
 **Delayed removal**:
 A cancellable, in-app exit path with a visible countdown. When it ends, protection is removed.
 _Avoid_: Exit, uninstall lock
+
+**Turn off protection**:
+The on-screen name for delayed removal ("48-hour wait"). Counts only time the phone is on.
+
+**PIN wait**:
+The pause after 5 wrong PIN tries ("Try again in 0:30"), doubling with each further 5. Never called "lockout" or "locked" on screen.
+_Avoid_: Lockout, cooldown
 
 **Gate**:
 The rule that non-essential apps open only while protection is healthy, in Guardian mode.

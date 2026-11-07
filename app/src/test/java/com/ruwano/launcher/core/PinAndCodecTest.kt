@@ -23,11 +23,15 @@ class PinAndCodecTest {
     @Test fun arabicIndicAndExtendedDigitsNormalise() {
         assertEquals("0123456789", hasher.normalize("٠١٢٣٤٥٦٧٨٩"))
         assertEquals("0123456789", hasher.normalize("۰۱۲۳۴۵۶۷۸۹"))
+        assertEquals(hasher.normalize("١٢٣٤"), hasher.normalize("1234"))
     }
 
-    @Test fun validityNeedsFourOrMoreDigits() {
+    @Test fun validityNeedsFourToTwelveDigits() {
         assertTrue(hasher.isValid("1234"))
         assertTrue(hasher.isValid("١٢٣٤"))
+        assertTrue(hasher.isValid("123456789012")) // 12 digits
+        assertFalse(hasher.isValid("1234567890123")) // 13 digits
+        assertFalse(hasher.isValid("١٢٣٤٥٦٧٨٩٠١٢٣")) // 13 Arabic-Indic digits: the limit applies after normalising
         assertFalse(hasher.isValid("123"))
         assertFalse(hasher.isValid("12a4"))
         assertFalse(hasher.isValid(""))
@@ -47,8 +51,24 @@ class PinAndCodecTest {
             removal = RemovalState(1_000, 172_800_000),
             lastElapsedMs = 99_999,
             bootId = "bc7",
+            mode = Mode.Guardian,
         )
         assertEquals(s, LockStateCodec.decode(LockStateCodec.encode(s)))
+    }
+
+    @Test fun codecRoundTripsEachMode() {
+        for (mode in listOf(Mode.Guardian, Mode.SelfLock)) {
+            val s = LockState(pinHash = if (mode == Mode.Guardian) hasher.hash("1234") else null, mode = mode)
+            assertEquals(s, LockStateCodec.decode(LockStateCodec.encode(s)))
+        }
+        val firstRun = LockState(bootId = "bc1", lastElapsedMs = 7)
+        assertEquals(firstRun, LockStateCodec.decode(LockStateCodec.encode(firstRun)))
+    }
+
+    @Test fun encodeAlwaysWritesAModeLine() {
+        assertTrue(LockStateCodec.encode(LockState()).contains("mode=unset\n"))
+        assertTrue(LockStateCodec.encode(LockState(mode = Mode.Guardian)).contains("mode=guardian\n"))
+        assertTrue(LockStateCodec.encode(LockState(mode = Mode.SelfLock)).contains("mode=selflock\n"))
     }
 
     @Test fun codecHandlesEmptyAndGarbage() {
@@ -63,5 +83,50 @@ class PinAndCodecTest {
     @Test fun codecClampsCreditedToTotal() {
         val d = LockStateCodec.decode("removalCredited=500\nremovalTotal=100\n")
         assertEquals(RemovalState(100, 100), d.removal)
+    }
+
+    // ---- the load table ----
+    @Test fun blankOrMissingTextIsFirstRun() {
+        assertNull(LockStateCodec.decode(null).mode)
+        assertNull(LockStateCodec.decode("   \n").mode)
+    }
+
+    @Test fun modeUnsetIsFirstRun() {
+        assertNull(LockStateCodec.decode("mode=unset\nbootId=bc1\n").mode)
+    }
+
+    @Test fun modeUnsetWithAPinHashIsGuardian() {
+        assertEquals(Mode.Guardian, LockStateCodec.decode("mode=unset\npinHash=1:a:b\n").mode)
+    }
+
+    @Test fun namedModesLoadAsThatMode() {
+        assertEquals(Mode.Guardian, LockStateCodec.decode("mode=guardian\n").mode)
+        assertEquals(Mode.SelfLock, LockStateCodec.decode("mode=selflock\n").mode)
+    }
+
+    @Test fun noModeLineWithAPinHashIsGuardian() {
+        assertEquals(Mode.Guardian, LockStateCodec.decode("pinHash=1:a:b\nfails=1\n").mode)
+    }
+
+    @Test fun noModeLineWithoutAPinHashIsFirstRun() {
+        assertNull(LockStateCodec.decode("fails=1\nbootId=bc1\n").mode)
+    }
+
+    @Test fun unreadableModeValueIsGuardian() {
+        assertEquals(Mode.Guardian, LockStateCodec.decode("mode=banana\n").mode)
+        assertEquals(Mode.Guardian, LockStateCodec.decode("mode=\n").mode)
+        assertEquals(Mode.Guardian, LockStateCodec.decode("mode=GUARDIAN\n").mode) // exact match only
+    }
+
+    @Test fun unreadableModeNeverLooksLikeFirstRun() {
+        val state = LockStateCodec.decode("mode=banana\n")
+        assertEquals(Startup.SetUp, Startup.from(state))
+    }
+
+    // ---- startup route ----
+    @Test fun startupFollowsTheMode() {
+        assertEquals(Startup.FirstRun, Startup.from(LockState()))
+        assertEquals(Startup.SetUp, Startup.from(LockState(mode = Mode.Guardian)))
+        assertEquals(Startup.SetUp, Startup.from(LockState(mode = Mode.SelfLock)))
     }
 }

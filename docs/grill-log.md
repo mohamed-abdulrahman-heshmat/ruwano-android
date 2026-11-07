@@ -53,3 +53,18 @@ The agent presented 16 items, each with a recommended answer. The founder replie
 | 14 | D-24 | Default packs as in the Windows product. |
 | 15 | Min Android | Builds from API 26; officially supported and tested from Android 12 (research #6). |
 | 16 | Round 2 | Q7 to Q10 above stand as written. |
+
+## Round 3 (2026-11-07): first-run setup, PIN and mode switching
+
+Taken while drafting and reviewing `docs/designs/first-run-setup-pin-and-modes.md`. The founder said to fix the review findings with the agent's best judgment, so every row is `[DELEGATED]`; the founder can reverse any of them. Q13 also needs the founder's explicit confirmation because it amends D-11 (see below).
+
+| # | Question | Answer | Status |
+|---|---|---|---|
+| Q12 | Self-lock removal in the first-run slice | Removal stays a flat 48 h and its UI (start, banner) is deferred until a layer exists that can be removed. The delay picker (Q8) is a later slice; Q8's default of 48 h stands. | `[DELEGATED]` |
+| Q13 | Who can cancel a removal | In Guardian mode cancelling needs the PIN (brief 7.1 "cancel with PIN"). In Self-lock it is immediate. D-11 and brief 7.8 say removal "needs no one's permission"; ADR 0003 says only that Guardian-mode start needs the PIN. | `[DELEGATED]`, **awaiting founder confirmation**; ADR 0003 is not changed until then |
+| Q14 | Saved state that cannot be read | Treated as Guardian, never as first run. | `[DELEGATED]` |
+| Q15 | Mode switching details | Leaving Guardian clears the PIN hash. Switching with a removal pending is refused. The failure counter resets on a successful switch. | `[DELEGATED]` |
+| Q16 | PIN length | 4 to 12 digits after normalising Arabic-Indic digits. No weak-PIN deny-list yet. | `[DELEGATED]` |
+| Q17 | Deferred screens | Change PIN and the full honest-limits screen wait for a later slice; short honest-limits text appears in setup, the Protection screen and Forgot PIN. | `[DELEGATED]` |
+| Q18 | Forgot PIN during a PIN wait | Available during a wait, hidden only on the cancel prompt. | `[DELEGATED]` |
+| Q19 | Grace period after a correct PIN | None; every protected action asks again. | `[DELEGATED]` |

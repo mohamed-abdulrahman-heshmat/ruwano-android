@@ -133,7 +133,7 @@ Design principle: **logic in plain testable modules; Android integrations as thi
 - Black background; large clock and date; text-only favorites; corner shortcuts: phone (left), camera (right). Phone and emergency are always reachable.
 - A **ring** next to the clock shows **protection status** (not battery as in the reference app; battery may be secondary). Tap on the ring opens the status detail with a one-tap fix.
 - Tap the clock: alarms and timers. Swipe down: notifications. Swipe up: search. Double-tap to lock: optional, needs Accessibility or Device Admin, so it belongs to the strong layer.
-- A **countdown banner** appears when delayed removal is running (remaining time, cancel with PIN).
+- A **countdown banner** appears when delayed removal is running (remaining time, cancel with PIN in Guardian mode; immediate in Self-lock mode). Cancel being PIN-gated in Guardian mode is grill-log Q13, awaiting founder confirmation, and amends D-11's "needs no one's permission".
 - Pinned entries: Ruwano browser, Support (pause + counter).
 
 ### 7.2 App list
@@ -152,7 +152,7 @@ Home screen (shortcuts, time/date format, hidden apps, keyboard), Display (font,
 1. Language (Arabic / English).
 2. Honest privacy explanation (including that name lookups go to the disclosed resolver; D-12).
 3. Choose Guardian or Self-lock mode.
-4. Guardian: set PIN. Self-lock: choose delay and read the consequences; optional "give the key to a trusted person" via the system share sheet (no backend). `[OPEN]`: delay options.
+4. Guardian: set PIN. Self-lock: choose delay and read the consequences; optional "give the key to a trusted person" via the system share sheet (no backend). Delay options are recorded in grill-log Q8 (24 h, 48 h, 7 d; default 48 h); the first-run slice ships a flat 48 h and defers the picker (Q12).
 5. Set as default Home: explain Always vs Just once; detect "Just once" and show Needs attention.
 6. VPN consent (DNS-VPN) and activation check.
 7. Set Ruwano browser as default browser.
