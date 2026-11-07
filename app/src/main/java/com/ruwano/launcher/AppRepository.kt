@@ -2,22 +2,19 @@ package com.ruwano.launcher
 
 import android.content.Context
 import android.content.Intent
-import java.text.Collator
-
-/** One launchable app, as the system reports it. */
-data class AppInfo(val label: String, val packageName: String)
+import com.ruwano.launcher.core.AppInfo
+import com.ruwano.launcher.core.AppListModel
 
 object AppRepository {
-    /** All apps with a launcher icon, sorted by label for the current locale. Own package excluded. */
+    /** All apps with a launcher icon, ordered by [AppListModel]. Own package excluded. */
     fun loadApps(context: Context): List<AppInfo> {
         val pm = context.packageManager
         val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-        val collator = Collator.getInstance()
-        return pm.queryIntentActivities(intent, 0)
+        val all = pm.queryIntentActivities(intent, 0)
             .map { AppInfo(it.loadLabel(pm).toString(), it.activityInfo.packageName) }
             .filter { it.packageName != context.packageName }
             .distinctBy { it.packageName }
-            .sortedWith { a, b -> collator.compare(a.label, b.label) }
+        return AppListModel.sorted(all)
     }
 
     fun launch(context: Context, app: AppInfo) {

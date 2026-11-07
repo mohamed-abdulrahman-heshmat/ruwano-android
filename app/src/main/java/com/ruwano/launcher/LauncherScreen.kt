@@ -32,6 +32,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.ruwano.launcher.core.AppInfo
+import com.ruwano.launcher.core.AppListModel
 import kotlinx.coroutines.delay
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -108,8 +110,7 @@ private fun AppListScreen(apps: List<AppInfo>) {
     val context = LocalContext.current
     var query by remember { mutableStateOf("") }
     val shown = remember(query, apps) {
-        val q = query.trim()
-        if (q.isEmpty()) apps else apps.filter { it.label.contains(q, ignoreCase = true) }
+        AppListModel.search(apps, query)
     }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {

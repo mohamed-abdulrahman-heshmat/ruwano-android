@@ -1,0 +1,90 @@
+package com.ruwano.launcher.core
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class PolicyAndHealthTest {
+    private val app = AppRule("com.example.app", allowed = true)
+    private val now = 1_000L
+
+    @Test fun essentialsAlwaysOpen() {
+        val e = AppRule("dialer", essential = true, hidden = true, pausedUntilMs = now + 10)
+        assertEquals(Decision.Open, AccessPolicy.decide(Mode.Guardian, e, gateHealthy = false, nowMs = now))
+    }
+
+    @Test fun guardianHidesNonAllowlisted() {
+        val a = AppRule("x", allowed = false)
+        assertEquals(Decision.Hidden, AccessPolicy.decide(Mode.Guardian, a, true, now))
+    }
+
+    @Test fun selfLockShowsFullList() {
+        val a = AppRule("x", allowed = false)
+        assertEquals(Decision.Open, AccessPolicy.decide(Mode.SelfLock, a, true, now))
+    }
+
+    @Test fun gateClosesGuardianAppsWhenUnhealthy() {
+        assertEquals(Decision.GateClosed, AccessPolicy.decide(Mode.Guardian, app, false, now))
+        assertEquals(Decision.Open, AccessPolicy.decide(Mode.Guardian, app, true, now))
+    }
+
+    @Test fun selfLockIgnoresGate() {
+        assertEquals(Decision.Open, AccessPolicy.decide(Mode.SelfLock, app, false, now))
+    }
+
+    @Test fun pausedAppShowsPauseUntilExpiry() {
+        val p = app.copy(pausedUntilMs = now + 500)
+        assertEquals(Decision.ShowPause, AccessPolicy.decide(Mode.Guardian, p, true, now))
+        assertEquals(Decision.Open, AccessPolicy.decide(Mode.Guardian, p, true, now + 500))
+    }
+
+    @Test fun hiddenBeatsEverythingForNonEssentials() {
+        assertEquals(Decision.Hidden, AccessPolicy.decide(Mode.SelfLock, app.copy(hidden = true), true, now))
+    }
+
+    // ---- protection health ----
+    private fun inputs(
+        mode: Mode = Mode.Guardian,
+        home: Boolean? = true,
+        vpn: VpnState = VpnState.Running,
+        resolver: Boolean? = true,
+        pin: Boolean = true,
+    ) = HealthInputs(mode, home, vpn, resolver, pin)
+
+    @Test fun activeOnlyWhenEverythingVerified() {
+        assertEquals(ProtectionStatus.Active, ProtectionHealth.evaluate(inputs()))
+    }
+
+    @Test fun unknownIsCheckingNeverActive() {
+        assertEquals(ProtectionStatus.Checking, ProtectionHealth.evaluate(inputs(home = null)))
+        assertEquals(ProtectionStatus.Checking, ProtectionHealth.evaluate(inputs(resolver = null)))
+        assertEquals(ProtectionStatus.Checking, ProtectionHealth.evaluate(inputs(vpn = VpnState.Unknown)))
+    }
+
+    @Test fun failureBeatsUnknown() {
+        val s = ProtectionHealth.evaluate(inputs(home = false, resolver = null))
+        assertEquals(ProtectionStatus.NeedsAttention(listOf(Reason.NotDefaultHome)), s)
+    }
+
+    @Test fun revokedVpnNeedsAttention() {
+        val s = ProtectionHealth.evaluate(inputs(vpn = VpnState.Revoked))
+        assertEquals(ProtectionStatus.NeedsAttention(listOf(Reason.VpnRevoked)), s)
+    }
+
+    @Test fun guardianNeedsPinSelfLockDoesNot() {
+        assertEquals(
+            ProtectionStatus.NeedsAttention(listOf(Reason.PinNotSet)),
+            ProtectionHealth.evaluate(inputs(pin = false)),
+        )
+        assertEquals(ProtectionStatus.Active, ProtectionHealth.evaluate(inputs(mode = Mode.SelfLock, pin = false)))
+    }
+
+    @Test fun reasonsAreAllListed() {
+        val s = ProtectionHealth.evaluate(inputs(home = false, vpn = VpnState.NotConsented, resolver = false, pin = false))
+        assertEquals(
+            ProtectionStatus.NeedsAttention(
+                listOf(Reason.NotDefaultHome, Reason.VpnNotConsented, Reason.ResolverUnreachable, Reason.PinNotSet),
+            ),
+            s,
+        )
+    }
+}
