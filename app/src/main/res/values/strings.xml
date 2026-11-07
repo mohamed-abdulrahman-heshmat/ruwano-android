@@ -73,4 +73,13 @@
     <string name="finish_body">Ruwano returns to first setup and no longer protects this phone until you set it up again.</string>
     <string name="finish_confirm">Finish turning off</string>
     <string name="finish_not_now">Not now</string>
+
+    <!-- Uninstall protection -->
+    <string name="guard_explanation">Ruwano needs this so the app cannot be uninstalled by accident or by a child. You can turn it off again only in Android settings.</string>
+    <string name="guard_disable_warning">Turning this off lets Ruwano be uninstalled and ends its protection.</string>
+    <string name="banner_guard_off">Uninstall protection is off. Tap to turn it on.</string>
+    <string name="guard_status_off">Uninstall protection: off. Ruwano can be uninstalled from Android settings.</string>
+    <string name="guard_status_admin">Uninstall protection: on (device admin).</string>
+    <string name="guard_status_owner">Uninstall protection: strong (device owner). Uninstall, Clear Data and safe mode are blocked.</string>
+    <string name="guard_enable">Turn on uninstall protection</string>
 </resources>

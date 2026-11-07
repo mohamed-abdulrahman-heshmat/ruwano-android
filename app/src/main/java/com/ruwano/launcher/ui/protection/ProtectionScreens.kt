@@ -31,6 +31,7 @@ import com.ruwano.launcher.R
 import com.ruwano.launcher.core.Mode
 import com.ruwano.launcher.core.RemainingTime
 import com.ruwano.launcher.core.RemovalStatus
+import com.ruwano.launcher.data.UninstallGuard
 import com.ruwano.launcher.ui.PinError
 import com.ruwano.launcher.ui.ProtectionUi
 import com.ruwano.launcher.ui.RuwanoAccent
@@ -153,6 +154,8 @@ class ProtectionActions(
     val onCancelTurnOff: () -> Unit,
     val onFinish: () -> Unit,
     val onBack: () -> Unit,
+    val guard: UninstallGuard,
+    val onEnableGuard: () -> Unit,
 )
 
 /** The Protection screen. Destructive actions ask for one more tap before they run. */
@@ -185,6 +188,21 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
                     Spacer(Modifier.height(8.dp))
                     ActionButton(stringResource(R.string.finish_confirm), enabled = !ui.saving, onClick = actions.onFinish)
                 }
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                stringResource(
+                    when (actions.guard) {
+                        UninstallGuard.Off -> R.string.guard_status_off
+                        UninstallGuard.Admin -> R.string.guard_status_admin
+                        UninstallGuard.Owner -> R.string.guard_status_owner
+                    },
+                ),
+                fontSize = 15.sp,
+                color = if (actions.guard == UninstallGuard.Off) Color(0xFFFFD27D) else Color.LightGray,
+            )
+            if (actions.guard == UninstallGuard.Off) {
+                ActionButton(stringResource(R.string.guard_enable), enabled = true, onClick = actions.onEnableGuard)
             }
             Spacer(Modifier.height(8.dp))
 

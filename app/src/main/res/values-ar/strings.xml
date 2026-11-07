@@ -70,4 +70,12 @@
     <string name="finish_body">يعود التطبيق إلى الإعداد الأول ولا يحمي هذا الهاتف حتى تعدّه من جديد.</string>
     <string name="finish_confirm">إتمام الإيقاف</string>
     <string name="finish_not_now">ليس الآن</string>
+
+    <string name="guard_explanation">يحتاج روانو هذا الإذن حتى لا يُحذف التطبيق بالخطأ أو بواسطة طفل. لا يمكن إيقافه إلا من إعدادات أندرويد.</string>
+    <string name="guard_disable_warning">إيقاف هذا يسمح بحذف روانو وينهي حمايته.</string>
+    <string name="banner_guard_off">حماية الحذف متوقفة. اضغط لتشغيلها.</string>
+    <string name="guard_status_off">حماية الحذف: متوقفة. يمكن حذف روانو من إعدادات أندرويد.</string>
+    <string name="guard_status_admin">حماية الحذف: تعمل (مدير الجهاز).</string>
+    <string name="guard_status_owner">حماية الحذف: قوية (مالك الجهاز). الحذف ومسح البيانات والوضع الآمن محظورة.</string>
+    <string name="guard_enable">تشغيل حماية الحذف</string>
 </resources>

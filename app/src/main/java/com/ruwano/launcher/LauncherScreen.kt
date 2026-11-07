@@ -57,6 +57,7 @@ import com.ruwano.launcher.core.Decision
 import com.ruwano.launcher.core.Mode
 import com.ruwano.launcher.core.RemainingTime
 import com.ruwano.launcher.core.RemovalStatus
+import com.ruwano.launcher.data.UninstallGuard
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -137,6 +138,8 @@ fun LauncherApp(
                 onOpenList = { screen = Screen.List },
                 onOpenProtection = onOpenProtection,
                 onOpenFinish = onOpenFinish,
+                guard = guard,
+                onEnableGuard = onEnableGuard,
             )
             Screen.List -> AppListScreen(visible)
         }
@@ -150,6 +153,8 @@ private fun HomeScreen(
     onOpenList: () -> Unit,
     onOpenProtection: () -> Unit,
     onOpenFinish: () -> Unit,
+    guard: UninstallGuard,
+    onEnableGuard: () -> Unit,
 ) {
     val context = LocalContext.current
     var now by remember { mutableStateOf(LocalDateTime.now()) }
@@ -210,6 +215,17 @@ private fun HomeScreen(
                     modifier = Modifier
                         .align(Alignment.CenterHorizontally)
                         .clickable(onClick = onOpenFinish)
+                        .padding(12.dp),
+                )
+            }
+            if (guard == UninstallGuard.Off) {
+                Text(
+                    stringResource(R.string.banner_guard_off),
+                    color = Color(0xFFFFD27D),
+                    fontSize = 15.sp,
+                    modifier = Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .clickable(onClick = onEnableGuard)
                         .padding(12.dp),
                 )
             }

@@ -9,6 +9,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -18,6 +19,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ruwano.launcher.LauncherApp
 import com.ruwano.launcher.core.Mode
 import com.ruwano.launcher.core.SetupEvent
+import com.ruwano.launcher.data.DeviceProtection
 import com.ruwano.launcher.ui.protection.FinishRemovalScreen
 import com.ruwano.launcher.ui.protection.ForgotPinScreen
 import com.ruwano.launcher.ui.protection.PinPromptScreen
@@ -60,6 +62,9 @@ fun RootRouter(homeSignal: Int, vm: ProtectionViewModel = viewModel()) {
         onBack = vm::onBack,
     )
 
+    val context = LocalContext.current
+    val enableGuard = { context.startActivity(DeviceProtection.addAdminIntent(context)) }
+
     RuwanoTheme {
         // Outside the launcher, Back is handled here: one step back, never out of first-run setup.
         BackHandler(enabled = ui.route != Route.Launcher) { vm.onBack() }
@@ -85,6 +90,8 @@ fun RootRouter(homeSignal: Int, vm: ProtectionViewModel = viewModel()) {
                 removal = ui.removal,
                 onOpenProtection = vm::openProtection,
                 onOpenFinish = vm::openFinish,
+                guard = ui.guard,
+                onEnableGuard = enableGuard,
             )
         }
     }
