@@ -118,7 +118,7 @@
     <string name="pause_30d">30 days</string>
     <string name="paused_title">%1$s is paused</string>
     <string name="paused_body">It comes back on %1$s. Take a breath; this is your choice.</string>
-    <string name="gate_closed">This app is not available right now. Ruwano's protection needs attention.</string>
+    <string name="gate_closed">This app is not available right now. Protection needs attention.</string>
     <string name="recent_title">Recently installed</string>
     <string name="hidden_title">Hidden apps</string>
     <string name="hidden_empty">No hidden apps.</string>
@@ -148,7 +148,7 @@
     <string name="help_q5">How do I uninstall Ruwano?</string>
     <string name="help_a5">Turn off protection and wait 48 hours, then finish. Ruwano then releases its device-admin hold and Android lets you uninstall it.</string>
     <string name="help_q6">An app will not open.</string>
-    <string name="help_a6">It may be paused, hidden, or the DNS filter may be off (the gate for a child's phone). Check Protection status in Settings.</string>
+    <string name="help_a6">It may be paused, hidden, or the DNS filter may be off (the gate on a phone protecting a child). Check Protection status in Settings.</string>
     <string name="approved_title">Approved apps</string>
     <string name="approved_hint">Your child sees only the checked apps, plus phone, camera and settings.</string>
     <string name="approved_new">New</string>
