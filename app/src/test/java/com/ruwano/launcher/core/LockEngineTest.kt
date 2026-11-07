@@ -2,8 +2,12 @@ package com.ruwano.launcher.core
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
 
 class FakeClock(var elapsed: Long = 0, var boot: String = "boot-1") : Clock {
     override fun elapsedMs() = elapsed
@@ -11,17 +15,42 @@ class FakeClock(var elapsed: Long = 0, var boot: String = "boot-1") : Clock {
     fun advance(ms: Long) { elapsed += ms }
 }
 
+class MemoryStore(var text: String? = null, var saves: Int = 0) : LockStore {
+    override fun load(): LockState = LockStateCodec.decode(text)
+    override fun save(state: LockState) {
+        text = LockStateCodec.encode(state) // a real round trip, like the Android store
+        saves++
+    }
+}
+
 class LockEngineTest {
     private val clock = FakeClock()
-    private fun engine(pin: String? = "1234") = LockEngine(clock, LockState(pin = pin))
+    private val hasher = PinHasher(iterations = 1) // fast in tests; production uses the default
     private val hour = 3_600_000L
+
+    private fun engine(pin: String? = "1234", store: LockStore? = null): LockEngine {
+        val e = LockEngine(clock, hasher, store)
+        if (pin != null) assertTrue(e.setPin(null, pin))
+        return e
+    }
 
     // ---- PIN ----
     @Test fun correctPinOk() = assertEquals(PinResult.Ok, engine().verifyPin("1234"))
 
+    @Test fun pinIsStoredOnlyAsHash() {
+        val e = engine()
+        assertNotEquals("1234", e.state.pinHash)
+        assertFalse(e.state.pinHash!!.contains("1234"))
+    }
+
+    @Test fun arabicIndicDigitsMatchLatinDigits() {
+        val e = engine(pin = "١٢٣٤")
+        assertEquals(PinResult.Ok, e.verifyPin("1234"))
+        assertEquals(PinResult.Ok, e.verifyPin("١٢٣٤"))
+    }
+
     @Test fun emptyPinNeverMatches() {
         assertEquals(PinResult.Wrong, engine(pin = null).verifyPin(""))
-        assertEquals(PinResult.Wrong, engine(pin = "").verifyPin(""))
     }
 
     @Test fun fiveWrongLocksThirtySecondsThenDoubles() {
@@ -108,7 +137,6 @@ class LockEngineTest {
         e.startRemoval(Mode.SelfLock, null)
         clock.advance(10 * hour)
         e.removalStatus()
-        // reboot: monotonic clock restarts, new boot id; whatever the gap was, it is not credited
         clock.boot = "boot-2"
         clock.elapsed = 1000
         assertEquals(RemovalStatus.Counting(38 * hour), e.removalStatus())
@@ -116,22 +144,82 @@ class LockEngineTest {
         assertEquals(RemovalStatus.Counting(37 * hour), e.removalStatus())
     }
 
-    @Test fun countdownSurvivesSavedAndRestoredState() {
-        val e = engine()
+    @Test fun checkpointBeforeRebootKeepsTheTimeAlreadyServed() {
+        val store = MemoryStore()
+        val e = engine(store = store)
+        e.startRemoval(Mode.SelfLock, null)
+        clock.advance(40 * hour)
+        e.checkpoint() // what the periodic worker does
+        clock.boot = "boot-2"
+        clock.elapsed = 10
+        val restored = LockEngine(clock, hasher, store)
+        assertEquals(RemovalStatus.Counting(8 * hour), restored.removalStatus())
+    }
+
+    @Test fun withoutCheckpointRebootLosesTimeSinceLastSave() {
+        val store = MemoryStore()
+        val e = engine(store = store)
+        e.startRemoval(Mode.SelfLock, null)
+        clock.advance(40 * hour) // nothing called the engine, so nothing was saved
+        clock.boot = "boot-2"
+        clock.elapsed = 10
+        val restored = LockEngine(clock, hasher, store)
+        assertEquals(RemovalStatus.Counting(48 * hour), restored.removalStatus())
+    }
+
+    // ---- persistence ----
+    @Test fun stateSurvivesProcessDeathThroughTheStore() {
+        val store = MemoryStore()
+        val e = engine(store = store)
+        repeat(5) { e.verifyPin("0000") }
         e.startRemoval(Mode.SelfLock, null)
         clock.advance(5 * hour)
-        e.removalStatus()
-        val restored = LockEngine(clock, e.state) // same boot, same clock
-        clock.advance(1 * hour)
-        assertEquals(RemovalStatus.Counting(42 * hour), restored.removalStatus())
+        e.checkpoint()
+        val restored = LockEngine(clock, hasher, store) // fresh object, same store
+        assertEquals(PinResult.Ok, restored.verifyPin("1234")) // the 30 s lockout had run out during the 5 h
+        assertEquals(RemovalStatus.Counting(43 * hour), restored.removalStatus())
+        assertTrue(restored.pinSet)
     }
 
     // ---- asymmetric locking ----
     @Test fun addingProtectionIsFreeReducingNeedsPin() {
         val e = engine()
-        assertTrue(e.canSwitchMode(Mode.SelfLock, Mode.Guardian, null))
-        assertFalse(e.canSwitchMode(Mode.Guardian, Mode.SelfLock, null))
-        assertFalse(e.canSwitchMode(Mode.Guardian, Mode.SelfLock, "0000"))
-        assertTrue(e.canSwitchMode(Mode.Guardian, Mode.SelfLock, "1234"))
+        assertTrue(e.authorizeModeSwitch(Mode.SelfLock, Mode.Guardian, null))
+        assertFalse(e.authorizeModeSwitch(Mode.Guardian, Mode.SelfLock, null))
+        assertFalse(e.authorizeModeSwitch(Mode.Guardian, Mode.SelfLock, "0000"))
+        assertTrue(e.authorizeModeSwitch(Mode.Guardian, Mode.SelfLock, "1234"))
+    }
+
+    @Test fun askingWhetherAPinIsNeededSpendsNoAttempt() {
+        val e = engine()
+        repeat(20) { assertTrue(e.requiresPinToSwitch(Mode.Guardian, Mode.SelfLock)) }
+        assertEquals(PinResult.Wrong, e.verifyPin("0000")) // first wrong attempt, not the 21st
+        assertEquals(1, e.state.fails) // exactly one failed attempt recorded
+    }
+
+    @Test fun noPinMeansNoPinIsRequiredToSwitch() {
+        val e = engine(pin = null)
+        assertFalse(e.requiresPinToSwitch(Mode.Guardian, Mode.SelfLock))
+        assertTrue(e.authorizeModeSwitch(Mode.Guardian, Mode.SelfLock, null))
+    }
+
+    // ---- concurrency ----
+    @Test fun concurrentStartsYieldExactlyOneStart() {
+        val e = engine()
+        val started = AtomicInteger()
+        val pool = Executors.newFixedThreadPool(8)
+        val ready = CountDownLatch(1)
+        val done = CountDownLatch(8)
+        repeat(8) {
+            pool.execute {
+                ready.await()
+                if (e.startRemoval(Mode.SelfLock, null) == RemovalResult.Started) started.incrementAndGet()
+                done.countDown()
+            }
+        }
+        ready.countDown()
+        done.await()
+        pool.shutdown()
+        assertEquals(1, started.get())
     }
 }

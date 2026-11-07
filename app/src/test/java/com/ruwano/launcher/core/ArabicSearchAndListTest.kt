@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.Locale
 
 class ArabicSearchAndListTest {
     @Test fun alefVariantsMatch() {
@@ -31,11 +32,21 @@ class ArabicSearchAndListTest {
 
     @Test fun latinSortsBeforeArabic() {
         val apps = listOf(AppInfo("الساعة", "a"), AppInfo("Maps", "b"), AppInfo("Camera", "c"), AppInfo("أخبار", "d"))
-        assertEquals(listOf("Camera", "Maps", "أخبار", "الساعة"), AppListModel.sorted(apps).map { it.label })
+        assertEquals(listOf("Camera", "Maps", "أخبار", "الساعة"), AppListModel.sorted(apps, Locale.ROOT).map { it.label })
+    }
+
+    @Test fun accentedNamesSortWithTheirBaseLetter() {
+        val apps = listOf(AppInfo("Zebra", "a"), AppInfo("Écran", "b"), AppInfo("Apple", "c"))
+        assertEquals(listOf("Apple", "Écran", "Zebra"), AppListModel.sorted(apps, Locale.ROOT).map { it.label })
+    }
+
+    @Test fun scrollerFoldsAccents() {
+        val apps = listOf(AppInfo("Écran", "a"), AppInfo("Email", "b"))
+        assertEquals(listOf('E'), AppListModel.scrollerLetters(apps, Locale.ROOT))
     }
 
     @Test fun scrollerShowsOnlyPresentLettersIncludingArabic() {
         val apps = listOf(AppInfo("Camera", "a"), AppInfo("Clock", "b"), AppInfo("الساعة", "c"))
-        assertEquals(listOf('C', 'ا'), AppListModel.scrollerLetters(apps))
+        assertEquals(listOf('C', 'ا'), AppListModel.scrollerLetters(apps, Locale.ROOT))
     }
 }

@@ -1,0 +1,26 @@
+package com.ruwano.launcher.data
+
+import android.content.Context
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.Worker
+import androidx.work.WorkerParameters
+import java.util.concurrent.TimeUnit
+
+/** Records elapsed time for delay and removal countdowns, so a reboot loses at most one interval. */
+class CheckpointWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
+    override fun doWork(): Result {
+        LockEngineProvider.get(applicationContext).checkpoint()
+        return Result.success()
+    }
+
+    companion object {
+        private const val NAME = "lock-checkpoint"
+
+        fun schedule(context: Context) {
+            val request = PeriodicWorkRequestBuilder<CheckpointWorker>(15, TimeUnit.MINUTES).build()
+            WorkManager.getInstance(context).enqueueUniquePeriodicWork(NAME, ExistingPeriodicWorkPolicy.KEEP, request)
+        }
+    }
+}

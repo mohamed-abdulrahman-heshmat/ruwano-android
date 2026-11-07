@@ -10,6 +10,7 @@
     </queries>
 
     <application
+        android:name=".RuwanoApp"
         android:allowBackup="false"
         android:label="@string/app_name"
         android:supportsRtl="true"

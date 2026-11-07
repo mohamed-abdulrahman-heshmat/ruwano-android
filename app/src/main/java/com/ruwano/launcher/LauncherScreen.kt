@@ -1,5 +1,9 @@
 package com.ruwano.launcher
 
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -19,8 +23,11 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -29,28 +36,55 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import com.ruwano.launcher.core.AppInfo
 import com.ruwano.launcher.core.AppListModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
 
-private const val SWIPE_UP_PX = 120f // estimated; the prototype used 60 dp-ish, tune on a device
+private val SWIPE_UP_DISTANCE = 64.dp // estimated; tune on a real device
 private val Accent = Color(0xFF78CDAA)
 
 private enum class Screen { Home, List }
 
+/** @param homeSignal changes whenever the system sends a Home intent; the launcher then returns to its home page. */
 @Composable
-fun LauncherApp() {
+fun LauncherApp(homeSignal: Int) {
     MaterialTheme(colorScheme = darkColorScheme(background = Color.Black, surface = Color.Black)) {
         val context = LocalContext.current
-        val apps = remember { AppRepository.loadApps(context) }
         var screen by remember { mutableStateOf(Screen.Home) }
+        var apps by remember { mutableStateOf(emptyList<AppInfo>()) }
+        var reload by remember { mutableIntStateOf(0) }
+
+        // Query the package manager off the main thread, and again whenever apps are installed or removed.
+        LaunchedEffect(reload) {
+            apps = withContext(Dispatchers.IO) { AppRepository.loadApps(context) }
+        }
+        DisposableEffect(context) {
+            val receiver = object : BroadcastReceiver() {
+                override fun onReceive(c: Context, i: Intent) {
+                    reload++
+                }
+            }
+            val filter = IntentFilter().apply {
+                addAction(Intent.ACTION_PACKAGE_ADDED)
+                addAction(Intent.ACTION_PACKAGE_REMOVED)
+                addAction(Intent.ACTION_PACKAGE_CHANGED)
+                addDataScheme("package")
+            }
+            ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+            onDispose { context.unregisterReceiver(receiver) }
+        }
+        LaunchedEffect(homeSignal) { screen = Screen.Home }
 
         BackHandler(enabled = screen == Screen.List) { screen = Screen.Home }
 
@@ -76,14 +110,15 @@ private fun HomeScreen(onOpenList: () -> Unit) {
     val time = now.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale))
     val date = now.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale))
 
-    var drag by remember { mutableStateOf(0f) }
+    val thresholdPx = with(LocalDensity.current) { SWIPE_UP_DISTANCE.toPx() }
+    var drag by remember { mutableFloatStateOf(0f) }
     Column(
         Modifier
             .fillMaxSize()
-            .pointerInput(Unit) {
+            .pointerInput(thresholdPx) {
                 detectVerticalDragGestures(
                     onDragStart = { drag = 0f },
-                    onDragEnd = { if (drag < -SWIPE_UP_PX) onOpenList() },
+                    onDragEnd = { if (drag < -thresholdPx) onOpenList() },
                 ) { _, dy -> drag += dy }
             }
             .padding(24.dp),
@@ -109,9 +144,7 @@ private fun HomeScreen(onOpenList: () -> Unit) {
 private fun AppListScreen(apps: List<AppInfo>) {
     val context = LocalContext.current
     var query by remember { mutableStateOf("") }
-    val shown = remember(query, apps) {
-        AppListModel.search(apps, query)
-    }
+    val shown = remember(query, apps) { AppListModel.search(apps, query) }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         TextField(

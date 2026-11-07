@@ -1,20 +1,39 @@
 package com.ruwano.launcher.core
 
+import java.text.Collator
+import java.text.CollationKey
+import java.text.Normalizer
+import java.util.Locale
+
 /** Order, search and scroller letters for the app list. No Android types, so it is unit-testable. */
 object AppListModel {
-    /** Alphabetical per script: Latin first, then Arabic, each by normalised label. */
-    fun sorted(apps: List<AppInfo>): List<AppInfo> =
-        apps.sortedWith(compareBy<AppInfo>({ isArabicLabel(it.label) }, { ArabicSearch.normalize(it.label) }))
+    private class Keyed(val app: AppInfo, val arabic: Boolean, val key: CollationKey)
+
+    /**
+     * Alphabetical per script: Latin first, then Arabic, each by locale collation of the normalised label
+     * (so accented names sort with their base letter). Sort keys are computed once per app.
+     */
+    fun sorted(apps: List<AppInfo>, locale: Locale = Locale.getDefault()): List<AppInfo> {
+        val collator = Collator.getInstance(locale)
+        return apps
+            .map { Keyed(it, isArabicLabel(it.label), collator.getCollationKey(ArabicSearch.normalize(it.label))) }
+            .sortedWith(compareBy<Keyed>({ it.arabic }, { it.key }))
+            .map { it.app }
+    }
 
     fun search(apps: List<AppInfo>, query: String): List<AppInfo> =
         apps.filter { ArabicSearch.matches(query, it.label) }
 
-    /** Letters that actually occur, in list order; Latin upper-cased, Arabic as the unified letter. */
-    fun scrollerLetters(apps: List<AppInfo>): List<Char> =
-        sorted(apps)
-            .mapNotNull { ArabicSearch.normalize(it.label).firstOrNull() }
-            .map { if (ArabicSearch.isArabic(it)) it else it.uppercaseChar() }
-            .distinct()
+    /** Letters that actually occur, in list order. Latin upper-cased with accents folded; Arabic as the unified letter. */
+    fun scrollerLetters(apps: List<AppInfo>, locale: Locale = Locale.getDefault()): List<Char> =
+        sorted(apps, locale).mapNotNull { initialOf(it.label) }.distinct()
+
+    internal fun initialOf(label: String): Char? {
+        val first = ArabicSearch.normalize(label).firstOrNull() ?: return null
+        if (ArabicSearch.isArabic(first)) return first
+        val folded = Normalizer.normalize(first.toString(), Normalizer.Form.NFD).first()
+        return folded.uppercaseChar()
+    }
 
     private fun isArabicLabel(label: String): Boolean =
         ArabicSearch.normalize(label).firstOrNull()?.let(ArabicSearch::isArabic) ?: false
