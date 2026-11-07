@@ -58,6 +58,20 @@
             </intent-filter>
         </activity>
 
+        <!-- The Ruwano browser can be chosen as the default browser (brief 8.2). -->
+        <activity
+            android:name=".BrowserActivity"
+            android:exported="true"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+            </intent-filter>
+        </activity>
+
         <service
             android:name=".data.RuwanoVpnService"
             android:exported="false"

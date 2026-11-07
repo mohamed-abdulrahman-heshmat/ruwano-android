@@ -174,9 +174,13 @@ fun SettingsPage(
     onHelp: () -> Unit,
     onLanguage: () -> Unit,
     onProtection: () -> Unit,
+    onBrowser: () -> Unit,
+    onDefaultBrowser: () -> Unit,
     onBack: () -> Unit,
 ) {
     PageFrame(stringResource(R.string.settings_title), onBack) {
+        MenuRow(stringResource(R.string.home_browser), onBrowser)
+        MenuRow(stringResource(R.string.settings_default_browser), onDefaultBrowser)
         MenuRow(stringResource(R.string.settings_status), onStatus)
         MenuRow(stringResource(R.string.settings_protection), onProtection)
         MenuRow(stringResource(R.string.settings_support), onSupport)
@@ -281,6 +285,7 @@ fun HelpPage(onBack: () -> Unit) {
         R.string.help_q4 to R.string.help_a4,
         R.string.help_q5 to R.string.help_a5,
         R.string.help_q6 to R.string.help_a6,
+        R.string.help_q7 to R.string.help_a7,
     )
     PageFrame(stringResource(R.string.settings_help), onBack) {
         items.forEach { (q, a) ->

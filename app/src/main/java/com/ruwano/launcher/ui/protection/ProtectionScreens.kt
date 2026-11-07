@@ -17,6 +17,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -249,6 +250,7 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
                 Spacer(Modifier.height(12.dp))
                 Text(stringResource(R.string.save_failed), fontSize = 15.sp, color = Warn)
             }
+            if (guardian) NoteEditor()
             StrongLayerSection()
             Spacer(Modifier.height(16.dp))
             Text(stringResource(R.string.limits_short), fontSize = 14.sp, color = Color.Gray)
@@ -297,4 +299,25 @@ private fun StrongLayerSection() {
     Spacer(Modifier.height(8.dp))
     Text(stringResource(R.string.strong_guard) + ": " + (if (guardOn) on else off), fontSize = 16.sp, color = Color.LightGray)
     if (!guardOn) ActionButton(stringResource(R.string.strong_turn_on_guard), true) { context.startActivity(StrongLayer.accessibilityIntent()) }
+}
+
+/** The guardian's short personal note shown on the browser's filter page (max 280 characters). */
+@Composable
+private fun NoteEditor() {
+    val context = LocalContext.current
+    var note by androidx.compose.runtime.remember { mutableStateOf(com.ruwano.launcher.BrowserStore.note(context)) }
+    var saved by androidx.compose.runtime.remember { mutableStateOf(false) }
+    Spacer(Modifier.height(24.dp))
+    Text(stringResource(R.string.note_title), fontSize = 20.sp, color = Color.White)
+    TextField(
+        value = note,
+        onValueChange = { note = it.take(com.ruwano.launcher.core.BrowserRules.MAX_NOTE); saved = false },
+        placeholder = { Text(stringResource(R.string.note_hint)) },
+        modifier = Modifier.fillMaxWidth(),
+    )
+    ActionButton(stringResource(R.string.note_save), true) {
+        com.ruwano.launcher.BrowserStore.setNote(context, note)
+        saved = true
+    }
+    if (saved) Text("✓", color = RuwanoAccent)
 }

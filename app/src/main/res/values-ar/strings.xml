@@ -168,4 +168,17 @@
     <string name="strong_turn_on_watcher">تشغيل مراقب التطبيقات</string>
     <string name="strong_turn_off_watcher">إيقاف مراقب التطبيقات</string>
     <string name="strong_turn_on_guard">تشغيل حارس الإعدادات</string>
+
+    <!-- Browser -->
+    <string name="browser_hint">ابحث أو اكتب عنوانًا</string>
+    <string name="browser_close">إغلاق</string>
+    <string name="filter_title">هذا الموقع غير متاح</string>
+    <string name="filter_body">هو مغلق بواسطة المرشّح الذي يحمي هذا الهاتف. خذ نفسًا عميقًا، يمكنك الرجوع.</string>
+    <string name="home_browser">المتصفح</string>
+    <string name="settings_default_browser">تعيين متصفح روانو كمتصفح افتراضي</string>
+    <string name="note_title">ملاحظة في صفحة الترشيح</string>
+    <string name="note_hint">ملاحظة شخصية قصيرة (حتى 280 حرفًا)</string>
+    <string name="note_save">حفظ الملاحظة</string>
+    <string name="help_q7">لماذا تظهر الصور في المتصفح ضبابية؟</string>
+    <string name="help_a7">يخفي متصفح روانو كل صورة حتى يحكم نموذج بأنها آمنة. لا يتضمن هذا الإصدار نموذج تغبيش، فتبقى الصور مخفية عمدًا. التطبيقات الأخرى لا تُغبَّش.</string>
 </resources>

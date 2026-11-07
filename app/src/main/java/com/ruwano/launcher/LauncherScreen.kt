@@ -241,6 +241,8 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                     onHelp = { screen = Screen.Help },
                     onLanguage = { openLanguage(context) },
                     onProtection = input.onOpenProtection,
+                    onBrowser = { openBrowser(context) },
+                    onDefaultBrowser = { openDefaultApps(context) },
                     onBack = { screen = Screen.Home },
                 )
                 Screen.Status -> StatusPage(
@@ -317,6 +319,11 @@ private fun openDialer(context: Context) = startSafely(context, Intent(Intent.AC
 
 private fun openCamera(context: Context) = startSafely(context, Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA))
 
+private fun openBrowser(context: Context) = startSafely(context, Intent(context, BrowserActivity::class.java))
+
+private fun openDefaultApps(context: Context) =
+    startSafely(context, Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS))
+
 private fun openAlarms(context: Context) = startSafely(context, Intent(AlarmClock.ACTION_SHOW_ALARMS))
 
 private fun openLanguage(context: Context) {
@@ -389,6 +396,12 @@ private fun HomeScreen(
                 fontSize = 15.sp,
                 color = Color.Gray,
                 modifier = Modifier.clickable(onClick = onSettings).padding(vertical = 8.dp),
+            )
+            Text(
+                stringResource(R.string.home_browser),
+                fontSize = 26.sp,
+                color = Color.White,
+                modifier = Modifier.fillMaxWidth().clickable { openBrowser(context) }.padding(vertical = 8.dp),
             )
             favorites.forEach { app ->
                 Text(
