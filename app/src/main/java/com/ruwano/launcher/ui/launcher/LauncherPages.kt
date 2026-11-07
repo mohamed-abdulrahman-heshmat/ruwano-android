@@ -23,10 +23,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -392,12 +389,8 @@ fun ApprovedAppsPage(
 /** Loads the installed apps and the saved choices for [ApprovedAppsPage]. */
 @Composable
 fun ApprovedAppsRoute(onBack: () -> Unit) {
-    val context = LocalContext.current
-    var apps by remember { mutableStateOf(emptyList<AppInfo>()) }
+    val apps by com.ruwano.launcher.data.AppCatalog.apps.collectAsStateWithLifecycle()
     val prefs by com.ruwano.launcher.data.AppPrefsStore.prefs.collectAsStateWithLifecycle()
-    LaunchedEffect(Unit) {
-        apps = withContext(Dispatchers.IO) { com.ruwano.launcher.AppRepository.loadApps(context) }
-    }
     ApprovedAppsPage(
         apps = apps,
         prefs = prefs,

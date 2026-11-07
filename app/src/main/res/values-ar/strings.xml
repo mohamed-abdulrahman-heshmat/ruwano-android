@@ -205,4 +205,6 @@
     <string name="tutorial_2">اسحب لأعلى أو اضغط «كل التطبيقات» لرؤية تطبيقاتك. اكتب للبحث، والحروف على الجانب تقفز بك.</string>
     <string name="tutorial_3">اضغط مطولًا على تطبيق لإضافته إلى المفضلة أو إيقافه مؤقتًا أو إخفائه أو عرض معلوماته.</string>
     <string name="tutorial_4">الحلقة بجانب الساعة تعرض حالة حمايتك. اضغط عليها في أي وقت لترى ما يحتاج إلى انتباه.</string>
+    <string name="vpn_channel">مرشّح DNS</string>
+    <string name="vpn_notification">مرشّح DNS يعمل</string>
 </resources>

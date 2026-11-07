@@ -1,6 +1,7 @@
 package com.ruwano.launcher.data
 
 import android.content.Context
+import android.util.Log
 import com.ruwano.launcher.core.AppPrefs
 import com.ruwano.launcher.core.AppPrefsCodec
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -11,6 +12,7 @@ import kotlinx.coroutines.flow.asStateFlow
 object AppPrefsStore {
     private const val FILE = "ruwano_apps"
     private const val KEY = "prefs"
+    private const val KEY_UNREADABLE = "prefs_unreadable"
 
     @Volatile private var appContext: Context? = null
     private val _prefs = MutableStateFlow(AppPrefs())
@@ -23,9 +25,14 @@ object AppPrefsStore {
             if (appContext != null) return
             val app = context.applicationContext
             appContext = app
+            val sp = app.getSharedPreferences(FILE, Context.MODE_PRIVATE)
             _prefs.value = try {
-                AppPrefsCodec.decode(app.getSharedPreferences(FILE, Context.MODE_PRIVATE).getString(KEY, null))
-            } catch (e: Exception) {
+                AppPrefsCodec.decode(sp.getString(KEY, null))
+            } catch (e: ClassCastException) {
+                // The saved value has an unexpected type. Keep a copy before the next save replaces it,
+                // so the person's favorites and choices are not silently destroyed.
+                Log.e(TAG, "App preferences unreadable; kept a copy and started fresh", e)
+                sp.edit().putString(KEY_UNREADABLE, sp.all[KEY]?.toString()).apply()
                 AppPrefs()
             }
         }

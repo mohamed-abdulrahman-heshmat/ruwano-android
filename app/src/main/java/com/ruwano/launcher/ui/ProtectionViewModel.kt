@@ -20,6 +20,8 @@ import com.ruwano.launcher.core.SetupState
 import com.ruwano.launcher.core.SetupStep
 import com.ruwano.launcher.core.SwitchResult
 import android.net.VpnService
+import android.util.Log
+import com.ruwano.launcher.data.TAG
 import com.ruwano.launcher.AppRepository
 import com.ruwano.launcher.core.HealthInputs
 import com.ruwano.launcher.core.ProtectionHealth
@@ -103,10 +105,13 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
             try {
                 val e = LockEngineProvider.get(getApplication<Application>())
                 engine = e
+                // The gate and the ring follow the tunnel at once, not at the next periodic check.
+                launch { VpnStatus.running.collect { refresh(full = true) } }
                 if (e.mode != null) DeviceProtection.harden(getApplication<Application>())
-                _ui.update { it.copy(route = routeFor(e.mode), mode = e.mode, removal = e.removalStatus()) }
-            } catch (t: Throwable) {
+                _ui.update { it.copy(route = routeFor(e.mode), mode = e.mode, removal = removalOf(e)) }
+            } catch (t: RuntimeException) {
                 // Protective default: if state cannot be loaded at all, behave as Guardian (essentials only).
+                Log.e(TAG, "Could not load protection state; staying protective", t)
                 _ui.update { it.copy(route = Route.Launcher, mode = Mode.Guardian) }
             }
         }
@@ -117,11 +122,26 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
         super.onCleared()
     }
 
+    /**
+     * The countdown rounded up to whole minutes (the screens show hours and minutes), so the state only
+     * changes once a minute instead of on every read.
+     */
+    private fun removalOf(e: LockEngine): RemovalStatus = when (val r = e.removalStatus()) {
+        is RemovalStatus.Counting -> RemovalStatus.Counting((r.remainingMs + 59_999) / 60_000 * 60_000)
+        else -> r
+    }
+
     private fun routeFor(mode: Mode?): Route = if (mode == null) Route.Setup else Route.Launcher
 
-    /** Re-read the lock-free engine readers (wait seconds, removal countdown). Cheap; called every second. */
-    fun refresh() {
+    /**
+     * Re-read the lock-free engine readers (PIN wait, removal countdown); cheap. With [full], also run the
+     * system checks for the status ring (default Home, VPN consent, device admin), which are binder calls
+     * and run off the main thread.
+     */
+    fun refresh(full: Boolean = true) {
         val e = engine ?: return
+        _ui.update { it.copy(mode = e.mode, lockSeconds = e.lockSecondsLeft(), removal = removalOf(e)) }
+        if (!full) return
         val app = getApplication<Application>()
         viewModelScope.launch(Dispatchers.Default) {
             val guard = DeviceProtection.status(app)
@@ -139,7 +159,7 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
             } ?: ProtectionStatus.Checking
             _ui.update {
                 it.copy(
-                    mode = e.mode, lockSeconds = e.lockSecondsLeft(), removal = e.removalStatus(), guard = guard,
+                    mode = e.mode, lockSeconds = e.lockSecondsLeft(), removal = removalOf(e), guard = guard,
                     health = health, vpn = vpn, gateHealthy = vpn == VpnState.Running,
                 )
             }
@@ -207,7 +227,7 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
                 pinError = null,
                 route = if (e.mode == null) Route.Setup else route,
                 mode = e.mode,
-                removal = e.removalStatus(),
+                removal = removalOf(e),
                 lockSeconds = e.lockSecondsLeft(),
             )
         }
@@ -231,7 +251,7 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
                         route = Route.PinPrompt, pinEntry = "", pinError = null,
                         lockSeconds = e.lockSecondsLeft(), saveFailed = false,
                     )
-                    Mode.SelfLock -> cur.copy(route = Route.Protection, saveFailed = false, removal = e.removalStatus())
+                    Mode.SelfLock -> cur.copy(route = Route.Protection, saveFailed = false, removal = removalOf(e))
                     null -> cur
                 }
             }
@@ -281,7 +301,7 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
                     when (result) {
                         PinResult.Ok -> s.copy(
                             saving = false, pinEntry = "", pinError = null, route = Route.Protection,
-                            removal = e.removalStatus(), lockSeconds = 0,
+                            removal = removalOf(e), lockSeconds = 0,
                         )
                         PinResult.Wrong -> s.copy(saving = false, pinEntry = "", pinError = PinError.Wrong, lockSeconds = e.lockSecondsLeft())
                         is PinResult.Locked -> s.copy(

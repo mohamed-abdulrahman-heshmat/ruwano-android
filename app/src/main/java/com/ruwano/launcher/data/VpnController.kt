@@ -4,6 +4,8 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.net.VpnService
+import android.util.Log
+import androidx.core.content.ContextCompat
 
 /** Starts and stops the DNS-VPN and remembers that the person wants it on, so it comes back after a restart. */
 object VpnController {
@@ -35,11 +37,15 @@ object VpnController {
 
     private fun launch(context: Context) {
         try {
-            context.applicationContext.startService(Intent(context.applicationContext, RuwanoVpnService::class.java))
+            ContextCompat.startForegroundService(
+                context.applicationContext,
+                Intent(context.applicationContext, RuwanoVpnService::class.java),
+            )
         } catch (e: IllegalStateException) {
-            // Not allowed to start a service from the background right now; the next app open retries.
+            // Android refused a start from the background; the next time the app opens it retries.
+            Log.w(TAG, "DNS filter start refused", e)
         } catch (e: SecurityException) {
-            // Same.
+            Log.w(TAG, "DNS filter start refused", e)
         }
     }
 }

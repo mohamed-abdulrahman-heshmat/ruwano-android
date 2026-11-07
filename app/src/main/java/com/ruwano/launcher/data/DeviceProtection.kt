@@ -5,6 +5,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.UserManager
+import android.util.Log
 import com.ruwano.launcher.R
 
 /** How well Android itself protects the app from being removed. */
@@ -32,7 +33,8 @@ object DeviceProtection {
             d.isAdminActive(admin(context)) -> UninstallGuard.Admin
             else -> UninstallGuard.Off
         }
-    } catch (e: Exception) {
+    } catch (e: SecurityException) {
+        Log.w(TAG, "Could not read device-admin state", e)
         UninstallGuard.Off
     }
 
@@ -53,6 +55,7 @@ object DeviceProtection {
             d.addUserRestriction(a, UserManager.DISALLOW_SAFE_BOOT)
         } catch (e: SecurityException) {
             // Not allowed to change policy right now; the status stays as it was.
+            Log.w(TAG, "Could not apply device-owner restrictions", e)
         }
     }
 
@@ -71,6 +74,7 @@ object DeviceProtection {
             }
         } catch (e: SecurityException) {
             // Leave it as it is; the person can remove it in Android settings.
+            Log.w(TAG, "Could not release device protection", e)
         }
     }
 }

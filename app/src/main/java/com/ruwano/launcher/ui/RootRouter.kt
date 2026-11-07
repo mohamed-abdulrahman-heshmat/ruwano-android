@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -43,19 +44,30 @@ fun RootRouter(homeSignal: Int, vm: ProtectionViewModel = viewModel()) {
     // Leaving the app closes Protection and drops every PIN entry.
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.onHome() }
 
-    // Wait seconds and the removal countdown, while the app is visible.
+    // While the app is visible: the PIN wait ticks every second on the PIN screen; everything else (removal
+    // countdown, shown to the minute, and the system checks for the status ring) every 15 seconds. Coming back
+    // to the app restarts the loop, so a change made in Android settings shows at once.
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            var sinceFull = Long.MAX_VALUE
             while (true) {
-                vm.refresh()
-                delay(1000)
+                val full = sinceFull >= FULL_CHECK_MS
+                vm.refresh(full)
+                if (full) sinceFull = 0
+                val step = if (vm.ui.value.route == Route.PinPrompt) 1_000L else FULL_CHECK_MS
+                delay(step)
+                sinceFull += step
             }
         }
     }
 
     val context = LocalContext.current
-    val enableGuard = { context.startActivity(DeviceProtection.addAdminIntent(context)) }
+    val enableGuard: () -> Unit = remember(context) {
+        { context.startActivity(DeviceProtection.addAdminIntent(context)) }
+    }
+    val openProtection: () -> Unit = remember(vm) { vm::openProtection }
+    val openFinish: () -> Unit = remember(vm) { vm::openFinish }
 
     val actions = ProtectionActions(
         onSwitchToGuardian = vm::startSwitchToGuardian,
@@ -98,11 +110,13 @@ fun RootRouter(homeSignal: Int, vm: ProtectionViewModel = viewModel()) {
                     health = ui.health,
                     gateHealthy = ui.gateHealthy,
                     guard = ui.guard,
-                    onOpenProtection = vm::openProtection,
-                    onOpenFinish = vm::openFinish,
+                    onOpenProtection = openProtection,
+                    onOpenFinish = openFinish,
                     onEnableGuard = enableGuard,
                 ),
             )
         }
     }
 }
+
+private const val FULL_CHECK_MS = 15_000L

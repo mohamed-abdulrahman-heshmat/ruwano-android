@@ -33,7 +33,8 @@ class SharedPrefsLockStore(context: Context) : LockStore {
      */
     override fun load(): LockState = try {
         LockStateCodec.decode(prefs.getString(KEY, null))
-    } catch (e: Exception) {
+    } catch (e: RuntimeException) {
+        android.util.Log.e(TAG, "Protection state unreadable; staying protective", e)
         if (prefs.contains(KEY)) LockState(mode = Mode.Guardian) else LockState()
     }
 

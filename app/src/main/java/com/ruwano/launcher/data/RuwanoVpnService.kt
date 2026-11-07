@@ -1,8 +1,15 @@
 package com.ruwano.launcher.data
 
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.content.Intent
+import android.content.pm.ServiceInfo
 import android.net.VpnService
 import android.os.ParcelFileDescriptor
+import android.util.Log
+import androidx.core.app.ServiceCompat
+import com.ruwano.launcher.R
 import com.ruwano.launcher.core.DnsAddress
 import com.ruwano.launcher.core.DnsDecision
 import com.ruwano.launcher.core.DnsPacket
@@ -34,8 +41,35 @@ class RuwanoVpnService : VpnService() {
     @Volatile private var revoked = false
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        // Started with startForegroundService: Android requires startForeground promptly, and a foreground
+        // service is what keeps the filter alive once the launcher is in the background.
+        if (!goForeground()) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
         startTunnel()
         return START_STICKY
+    }
+
+    private fun goForeground(): Boolean {
+        val channelId = "ruwano_dns"
+        val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+        nm.createNotificationChannel(
+            NotificationChannel(channelId, getString(R.string.vpn_channel), NotificationManager.IMPORTANCE_MIN),
+        )
+        val notification = Notification.Builder(this, channelId)
+            .setContentTitle(getString(R.string.vpn_notification))
+            .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
+            .setOngoing(true)
+            .build()
+        return try {
+            ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+            true
+        } catch (e: RuntimeException) {
+            Log.e(TAG, "DNS filter could not start in the foreground", e)
+            VpnStatus.stopped(revoked = false)
+            false
+        }
     }
 
     private fun startTunnel() {
@@ -48,7 +82,8 @@ class RuwanoVpnService : VpnService() {
                 .addRoute(DNS_IP, 32)
                 .setBlocking(true)
                 .establish()
-        } catch (e: Exception) {
+        } catch (e: RuntimeException) {
+            Log.e(TAG, "DNS filter tunnel could not be created", e)
             null
         }
         if (fd == null) {
@@ -75,12 +110,14 @@ class RuwanoVpnService : VpnService() {
                 val packet = buf.copyOf(n)
                 try {
                     pool?.execute { handle(packet, n) }
-                } catch (e: Exception) {
-                    // Pool shut down while stopping.
+                } catch (e: java.util.concurrent.RejectedExecutionException) {
+                    // The pool shut down while stopping: this last packet is dropped on purpose.
+                    Log.d(TAG, "Dropped a lookup while stopping", e)
                 }
             }
         } catch (e: IOException) {
-            // The tunnel was closed.
+            // Expected when the tunnel is closed; anything else means the filter stopped on its own.
+            if (running) Log.w(TAG, "DNS filter read failed", e)
         }
     }
 
@@ -92,7 +129,9 @@ class RuwanoVpnService : VpnService() {
         val mode = LockEngineProvider.get(applicationContext).mode ?: Mode.SelfLock
         val response = try {
             respond(query, q, mode)
-        } catch (e: Exception) {
+        } catch (e: RuntimeException) {
+            // Never log the name that was looked up (privacy); the error type is enough.
+            Log.w(TAG, "Lookup failed: ${e.javaClass.simpleName}")
             DnsPacket.refuse(query, q, DnsPacket.RCODE_SERVFAIL)
         }
         val reply = IpUdp.reply(udp, response)
@@ -100,7 +139,7 @@ class RuwanoVpnService : VpnService() {
             try {
                 out?.write(reply)
             } catch (e: IOException) {
-                // Tunnel closed.
+                if (running) Log.w(TAG, "Could not write a DNS reply", e)
             }
         }
     }
@@ -140,7 +179,8 @@ class RuwanoVpnService : VpnService() {
                     return buf.copyOf(resp.length)
                 }
             } catch (e: IOException) {
-                // Try the next resolver.
+                // Timeout or network change: try the next resolver; both failing marks it unreachable.
+                Log.d(TAG, "Resolver $server did not answer: ${e.javaClass.simpleName}")
             }
         }
         VpnStatus.resolver(false)
@@ -168,7 +208,7 @@ class RuwanoVpnService : VpnService() {
         try {
             tun?.close()
         } catch (e: IOException) {
-            // Already closed.
+            Log.w(TAG, "Closing the tunnel failed", e)
         }
         tun = null
         pool?.shutdownNow()
@@ -177,6 +217,7 @@ class RuwanoVpnService : VpnService() {
     }
 
     private companion object {
+        const val NOTIFICATION_ID = 42
         const val CLIENT_IP = "10.111.222.1"
         const val DNS_IP = "10.111.222.2"
     }

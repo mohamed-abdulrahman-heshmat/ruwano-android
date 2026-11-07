@@ -1,12 +1,13 @@
 package com.ruwano.launcher
 
+import android.app.role.RoleManager
 import android.content.ActivityNotFoundException
-import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
 import android.net.Uri
 import android.net.VpnService
+import android.os.Build
+import android.util.Log
 import android.provider.AlarmClock
 import android.provider.MediaStore
 import android.provider.Settings
@@ -33,7 +34,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -58,7 +58,6 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ruwano.launcher.core.AppInfo
 import com.ruwano.launcher.core.AppListModel
@@ -68,7 +67,9 @@ import com.ruwano.launcher.core.Mode
 import com.ruwano.launcher.core.ProtectionStatus
 import com.ruwano.launcher.core.RemainingTime
 import com.ruwano.launcher.core.RemovalStatus
+import com.ruwano.launcher.data.AppCatalog
 import com.ruwano.launcher.data.AppPrefsStore
+import com.ruwano.launcher.data.TAG
 import com.ruwano.launcher.data.Onboarding
 import com.ruwano.launcher.data.UninstallGuard
 import com.ruwano.launcher.data.VpnController
@@ -99,8 +100,11 @@ private val Accent = Color(0xFF78CDAA)
 
 private enum class Screen { Home, List, Settings, Support, Help, Hidden, Status, Ready }
 
-/** What the launcher needs from the protection layer; the router builds it from the ViewModel state. */
-class LauncherInputs(
+/**
+ * What the launcher needs from the protection layer; the router builds it from the ViewModel state.
+ * A data class with remembered callbacks, so an unchanged value does not recompose the launcher.
+ */
+data class LauncherInputs(
     val mode: Mode,
     val removal: RemovalStatus,
     val health: ProtectionStatus,
@@ -121,8 +125,6 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
     val context = LocalContext.current
     val mode = input.mode
     var screen by remember { mutableStateOf(Screen.Home) }
-    var apps by remember { mutableStateOf(emptyList<AppInfo>()) }
-    var reload by remember { mutableIntStateOf(0) }
     var isHome by remember { mutableStateOf(true) }
     var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var menuApp by remember { mutableStateOf<AppInfo?>(null) }
@@ -130,32 +132,20 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
     var gateNotice by remember { mutableStateOf(false) }
     var tutorialStep by remember { mutableIntStateOf(if (Onboarding.tutorialDone(context)) -1 else 0) }
     var isBrowser by remember { mutableStateOf(false) }
+    var defaultsCheck by remember { mutableIntStateOf(0) }
     val prefs by AppPrefsStore.prefs.collectAsStateWithLifecycle()
+    // Cached for the whole process and reloaded only when apps change (see AppCatalog).
+    val apps by AppCatalog.apps.collectAsStateWithLifecycle()
 
-    // Query the package manager off the main thread, and again whenever apps are installed or removed.
-    LaunchedEffect(reload) {
-        apps = withContext(Dispatchers.IO) { AppRepository.loadApps(context) }
-    }
-    DisposableEffect(context) {
-        val receiver = object : BroadcastReceiver() {
-            override fun onReceive(c: Context, i: Intent) {
-                reload++
-            }
-        }
-        val filter = IntentFilter().apply {
-            addAction(Intent.ACTION_PACKAGE_ADDED)
-            addAction(Intent.ACTION_PACKAGE_REMOVED)
-            addAction(Intent.ACTION_PACKAGE_CHANGED)
-            addDataScheme("package")
-        }
-        ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
-        onDispose { context.unregisterReceiver(receiver) }
-    }
-    // One second tick: pauses and the step-away timer end by themselves.
+    // Pauses and the step-away timer are shown to the minute, so the launcher wakes once a minute (on the
+    // minute), or when a step-away ends, instead of recomposing every second.
     LaunchedEffect(Unit) {
         while (true) {
-            nowMs = System.currentTimeMillis()
-            delay(1000)
+            val now = System.currentTimeMillis()
+            nowMs = now
+            val nextMinute = 60_000 - now % 60_000
+            val awayEnds = AppPrefsStore.prefs.value.stepAwayUntil?.let { it - now }?.takeIf { it > 0 }
+            delay(minOf(nextMinute, awayEnds ?: Long.MAX_VALUE).coerceAtLeast(250))
         }
     }
     // First launch: everything already installed counts as seen. Afterwards drop entries for removed apps.
@@ -172,7 +162,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
         menuApp = null
     }
     // Re-check on every Home press and every screen change: the person may have just changed the default.
-    LaunchedEffect(homeSignal, screen) {
+    LaunchedEffect(homeSignal, screen, defaultsCheck) {
         isHome = withContext(Dispatchers.IO) { AppRepository.isDefaultHome(context) }
         isBrowser = withContext(Dispatchers.IO) { AppRepository.isDefaultBrowser(context) }
     }
@@ -185,6 +175,8 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
         AppVisibility.listed(apps, prefs, mode, input.gateHealthy, nowMs)
     }
     val favorites = remember(listed, prefs) { AppVisibility.favorites(listed, prefs) }
+    val recent = remember(listed, prefs) { AppVisibility.recentlyInstalled(listed, prefs) }
+    val requestHome = rememberHomeRoleRequest { defaultsCheck++ }
 
     fun open(app: AppInfo) {
         when (AppVisibility.decide(app, prefs, mode, input.gateHealthy, nowMs)) {
@@ -225,7 +217,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
             when (screen) {
                 Screen.Ready -> ReadyPage(
                     items = listOf(
-                        ReadyItem(R.string.ready_item_home, isHome) { openHomeSettings(context) },
+                        ReadyItem(R.string.ready_item_home, isHome, requestHome),
                         ReadyItem(R.string.ready_item_dns, input.health !is ProtectionStatus.NeedsAttention && input.gateHealthy) { fixVpn() },
                         ReadyItem(R.string.ready_item_uninstall, input.guard != UninstallGuard.Off, input.onEnableGuard),
                         ReadyItem(R.string.ready_item_browser, isBrowser) { openDefaultApps(context) },
@@ -249,10 +241,11 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                     onEnableGuard = input.onEnableGuard,
                     onStatus = { screen = Screen.Status },
                     onSettings = { screen = Screen.Settings },
+                    onRequestHome = requestHome,
                 )
                 Screen.List -> AppListScreen(
                     apps = listed,
-                    recent = AppVisibility.recentlyInstalled(listed, prefs),
+                    recent = recent,
                     onOpenApp = ::open,
                     onLongPressApp = { menuApp = it },
                 )
@@ -270,7 +263,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                 )
                 Screen.Status -> StatusPage(
                     status = input.health,
-                    onFixHome = { openHomeSettings(context) },
+                    onFixHome = requestHome,
                     onFixVpn = fixVpn,
                     onBack = { screen = Screen.Settings },
                 )
@@ -352,6 +345,7 @@ private fun startSafely(context: Context, intent: Intent) {
         context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     } catch (e: ActivityNotFoundException) {
         // Nothing on this device handles it; the screen stays as it is.
+        Log.w(TAG, "No activity for ${intent.action}", e)
     }
 }
 
@@ -388,13 +382,15 @@ private fun HomeScreen(
     onEnableGuard: () -> Unit,
     onStatus: () -> Unit,
     onSettings: () -> Unit,
+    onRequestHome: () -> Unit,
 ) {
     val context = LocalContext.current
     var now by remember { mutableStateOf(LocalDateTime.now()) }
+    // The clock shows minutes, so it only needs to change on the minute.
     LaunchedEffect(Unit) {
         while (true) {
             now = LocalDateTime.now()
-            delay(1000)
+            delay(60_000 - System.currentTimeMillis() % 60_000)
         }
     }
     val locale = Locale.getDefault()
@@ -458,7 +454,7 @@ private fun HomeScreen(
             }
         }
         Column(Modifier.fillMaxWidth()) {
-            Banner(removal, showHomeNotice, guard, onOpenProtection, onOpenFinish, onEnableGuard, context)
+            Banner(removal, showHomeNotice, guard, onOpenProtection, onOpenFinish, onEnableGuard, onRequestHome)
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     stringResource(R.string.home_phone),
@@ -493,7 +489,7 @@ private fun Banner(
     onOpenProtection: () -> Unit,
     onOpenFinish: () -> Unit,
     onEnableGuard: () -> Unit,
-    context: Context,
+    onRequestHome: () -> Unit,
 ) {
     val amber = Color(0xFFFFD27D)
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -528,7 +524,7 @@ private fun Banner(
                 stringResource(R.string.home_notice),
                 color = amber,
                 fontSize = 15.sp,
-                modifier = Modifier.clickable { openHomeSettings(context) }.padding(12.dp),
+                modifier = Modifier.clickable(onClick = onRequestHome).padding(12.dp),
             )
         }
     }
@@ -552,6 +548,36 @@ private fun clockText(time: String): AnnotatedString = buildAnnotatedString {
 }
 
 private fun openHomeSettings(context: Context) = startSafely(context, Intent(Settings.ACTION_HOME_SETTINGS))
+
+/**
+ * Asks to become the default Home app. Android 10+ uses the Home role dialog (one tap, no hunting in settings);
+ * older versions, or a role that is unavailable or was refused, fall back to the Home settings screen.
+ * [onResult] runs when the person comes back, so the caller can check again.
+ */
+@Composable
+private fun rememberHomeRoleRequest(onResult: () -> Unit): () -> Unit {
+    val context = LocalContext.current
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        onResult()
+    }
+    return remember(context, launcher) {
+        {
+            val roles = if (Build.VERSION.SDK_INT >= 29) context.getSystemService(RoleManager::class.java) else null
+            if (roles != null && Build.VERSION.SDK_INT >= 29 &&
+                roles.isRoleAvailable(RoleManager.ROLE_HOME) && !roles.isRoleHeld(RoleManager.ROLE_HOME)
+            ) {
+                try {
+                    launcher.launch(roles.createRequestRoleIntent(RoleManager.ROLE_HOME))
+                } catch (e: ActivityNotFoundException) {
+                    Log.w(TAG, "Home role dialog missing; opening Home settings", e)
+                    openHomeSettings(context)
+                }
+            } else {
+                openHomeSettings(context)
+            }
+        }
+    }
+}
 
 @Composable
 private fun AppListScreen(
@@ -612,7 +638,7 @@ private fun AppListScreen(
                         color = Accent,
                         modifier = Modifier
                             .clickable {
-                                val offset = if (showRecent) recent.size + 3 else 0
+                                val offset = if (showRecent) recent.size + 2 else 0
                                 val index = shown.indexOfFirst { AppListModel.initialOf(it.label) == letter }
                                 if (index >= 0) scope.launch { listState.scrollToItem(index + offset) }
                             }
