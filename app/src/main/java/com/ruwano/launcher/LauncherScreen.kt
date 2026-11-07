@@ -69,6 +69,7 @@ import com.ruwano.launcher.core.ProtectionStatus
 import com.ruwano.launcher.core.RemainingTime
 import com.ruwano.launcher.core.RemovalStatus
 import com.ruwano.launcher.data.AppPrefsStore
+import com.ruwano.launcher.data.Onboarding
 import com.ruwano.launcher.data.UninstallGuard
 import com.ruwano.launcher.data.VpnController
 import com.ruwano.launcher.ui.launcher.AppMenuDialog
@@ -76,6 +77,9 @@ import com.ruwano.launcher.ui.launcher.GateClosedDialog
 import com.ruwano.launcher.ui.launcher.HelpPage
 import com.ruwano.launcher.ui.launcher.HiddenAppsPage
 import com.ruwano.launcher.ui.launcher.PausedDialog
+import com.ruwano.launcher.ui.launcher.ReadyItem
+import com.ruwano.launcher.ui.launcher.ReadyPage
+import com.ruwano.launcher.ui.launcher.TutorialDialog
 import com.ruwano.launcher.ui.launcher.ProtectionRing
 import com.ruwano.launcher.ui.launcher.SettingsPage
 import com.ruwano.launcher.ui.launcher.StatusPage
@@ -93,7 +97,7 @@ import java.util.Locale
 private val SWIPE_UP_DISTANCE = 64.dp // estimated; tune on a real device
 private val Accent = Color(0xFF78CDAA)
 
-private enum class Screen { Home, List, Settings, Support, Help, Hidden, Status }
+private enum class Screen { Home, List, Settings, Support, Help, Hidden, Status, Ready }
 
 /** What the launcher needs from the protection layer; the router builds it from the ViewModel state. */
 class LauncherInputs(
@@ -124,6 +128,8 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
     var menuApp by remember { mutableStateOf<AppInfo?>(null) }
     var pausedApp by remember { mutableStateOf<AppInfo?>(null) }
     var gateNotice by remember { mutableStateOf(false) }
+    var tutorialStep by remember { mutableIntStateOf(if (Onboarding.tutorialDone(context)) -1 else 0) }
+    var isBrowser by remember { mutableStateOf(false) }
     val prefs by AppPrefsStore.prefs.collectAsStateWithLifecycle()
 
     // Query the package manager off the main thread, and again whenever apps are installed or removed.
@@ -168,6 +174,11 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
     // Re-check on every Home press and every screen change: the person may have just changed the default.
     LaunchedEffect(homeSignal, screen) {
         isHome = withContext(Dispatchers.IO) { AppRepository.isDefaultHome(context) }
+        isBrowser = withContext(Dispatchers.IO) { AppRepository.isDefaultBrowser(context) }
+    }
+    // The Ready screen opens once, right after setup.
+    LaunchedEffect(Unit) {
+        if (!Onboarding.readyDone(context)) screen = Screen.Ready
     }
 
     val listed = remember(apps, prefs, mode, input.gateHealthy, nowMs / 60_000) {
@@ -212,6 +223,18 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
             )
         } else {
             when (screen) {
+                Screen.Ready -> ReadyPage(
+                    items = listOf(
+                        ReadyItem(R.string.ready_item_home, isHome) { openHomeSettings(context) },
+                        ReadyItem(R.string.ready_item_dns, input.health !is ProtectionStatus.NeedsAttention && input.gateHealthy) { fixVpn() },
+                        ReadyItem(R.string.ready_item_uninstall, input.guard != UninstallGuard.Off, input.onEnableGuard),
+                        ReadyItem(R.string.ready_item_browser, isBrowser) { openDefaultApps(context) },
+                    ),
+                    onDone = {
+                        Onboarding.setReadyDone(context)
+                        screen = Screen.Home
+                    },
+                )
                 Screen.Home -> HomeScreen(
                     showHomeNotice = !isHome,
                     removal = input.removal,
@@ -304,6 +327,23 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
             PausedDialog(app, prefs.pausedUntil(app.packageName, nowMs) ?: nowMs) { pausedApp = null }
         }
         if (gateNotice) GateClosedDialog { gateNotice = false }
+        if (tutorialStep >= 0 && screen == Screen.Home) {
+            TutorialDialog(
+                step = tutorialStep,
+                onNext = {
+                    if (tutorialStep >= 3) {
+                        Onboarding.setTutorialDone(context)
+                        tutorialStep = -1
+                    } else {
+                        tutorialStep++
+                    }
+                },
+                onSkip = {
+                    Onboarding.setTutorialDone(context)
+                    tutorialStep = -1
+                },
+            )
+        }
     }
 }
 

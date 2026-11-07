@@ -407,3 +407,47 @@ fun ApprovedAppsRoute(onBack: () -> Unit) {
         onBack = onBack,
     )
 }
+
+/** One line of the Ready screen: what Ruwano observed, and a way to fix it. */
+class ReadyItem(val labelRes: Int, val ok: Boolean, val fix: (() -> Unit)?)
+
+/** Brief 7.5 step 9: shows the observed state, never an assumed one. */
+@Composable
+fun ReadyPage(items: List<ReadyItem>, onDone: () -> Unit) {
+    PageFrame(stringResource(R.string.ready_title), onDone) {
+        Text(stringResource(R.string.ready_hint), fontSize = 15.sp, color = Color.LightGray)
+        Spacer(Modifier.height(12.dp))
+        items.forEach { item ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(
+                    (if (item.ok) "✓  " else "○  ") + stringResource(item.labelRes),
+                    fontSize = 18.sp,
+                    color = if (item.ok) RuwanoAccent else Amber,
+                    modifier = Modifier.weight(1f).padding(vertical = 12.dp),
+                )
+                if (!item.ok && item.fix != null) {
+                    TextButton(onClick = item.fix) { Text(stringResource(R.string.ready_fix), color = Color.White) }
+                }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(stringResource(R.string.limits_short), fontSize = 14.sp, color = Color.Gray)
+    }
+}
+
+/** Brief 7.5 step 10: four coach marks, one at a time, over the real home screen. */
+@Composable
+fun TutorialDialog(step: Int, onNext: () -> Unit, onSkip: () -> Unit) {
+    val texts = listOf(R.string.tutorial_1, R.string.tutorial_2, R.string.tutorial_3, R.string.tutorial_4)
+    AlertDialog(
+        onDismissRequest = onSkip,
+        title = { Text(stringResource(R.string.tutorial_title, step + 1, texts.size)) },
+        text = { Text(stringResource(texts[step])) },
+        confirmButton = {
+            TextButton(onClick = onNext) {
+                Text(stringResource(if (step == texts.lastIndex) R.string.ready_done else R.string.setup_next))
+            }
+        },
+        dismissButton = { TextButton(onClick = onSkip) { Text(stringResource(R.string.tutorial_skip)) } },
+    )
+}

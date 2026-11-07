@@ -27,6 +27,7 @@ import com.ruwano.launcher.core.ProtectionStatus
 import com.ruwano.launcher.core.VpnState
 import com.ruwano.launcher.data.DeviceProtection
 import com.ruwano.launcher.data.LockEngineProvider
+import com.ruwano.launcher.data.Onboarding
 import com.ruwano.launcher.data.UninstallGuard
 import com.ruwano.launcher.data.VpnController
 import com.ruwano.launcher.data.VpnStatus
@@ -381,6 +382,7 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
                 ConfirmResult.Ok -> {
                     DeviceProtection.release(getApplication<Application>())
                     VpnController.stop(getApplication<Application>())
+                    Onboarding.reset(getApplication<Application>())
                     done(e, Route.Launcher)
                 }
                 ConfirmResult.NotEligible -> done(e, Route.Launcher)

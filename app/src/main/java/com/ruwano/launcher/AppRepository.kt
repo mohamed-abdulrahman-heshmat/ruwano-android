@@ -53,6 +53,13 @@ object AppRepository {
         return resolved?.activityInfo?.packageName == context.packageName
     }
 
+    /** True when Ruwano is the app the system opens for web links. */
+    fun isDefaultBrowser(context: Context): Boolean {
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com"))
+        val resolved = context.packageManager.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)
+        return resolved?.activityInfo?.packageName == context.packageName
+    }
+
     fun launch(context: Context, app: AppInfo) {
         val intent = context.packageManager.getLaunchIntentForPackage(app.packageName) ?: return
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
