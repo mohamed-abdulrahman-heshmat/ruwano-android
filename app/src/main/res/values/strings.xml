@@ -35,4 +35,42 @@
 
     <!-- Default home -->
     <string name="home_notice">Ruwano is not your home screen yet. Tap to open settings.</string>
+
+    <!-- PIN prompt (Guardian mode) -->
+    <string name="open_protection">Open protection settings</string>
+    <string name="prompt_title">Enter the PIN</string>
+    <string name="prompt_ok">OK</string>
+    <string name="prompt_wrong">Wrong PIN.</string>
+    <string name="prompt_locked">Too many tries. Wait %1$d seconds.</string>
+    <string name="prompt_forgot">Forgot PIN</string>
+
+    <!-- Forgot PIN -->
+    <string name="forgot_title">Forgot the PIN?</string>
+    <string name="forgot_body">Protection can be turned off after a 48-hour wait. The phone must stay on during the wait, and you can cancel with your PIN if you remember it.</string>
+    <string name="forgot_limits">Anyone holding the phone can start this wait. It is a way out, not a lock.</string>
+    <string name="forgot_start">Start the 48-hour wait</string>
+
+    <!-- Protection screen -->
+    <string name="protection_title">Protection</string>
+    <string name="protection_mode_guardian">Mode: protecting a child</string>
+    <string name="protection_mode_self">Mode: protecting myself</string>
+    <string name="protection_to_guardian">Switch to protecting a child</string>
+    <string name="protection_to_self">Switch to protecting myself</string>
+    <string name="protection_change_pin">Change PIN</string>
+    <string name="protection_turn_off">Turn off protection</string>
+    <string name="protection_cancel_off">Cancel turning off</string>
+    <string name="protection_counting">Protection turns off in %1$d h %2$d min.</string>
+    <string name="protection_eligible">The wait is over. You can finish turning off protection.</string>
+    <string name="confirm_to_self">Your child will then see all apps. Switch?</string>
+    <string name="confirm_turn_off">This starts a 48-hour wait. Protection stays on until it ends. Start?</string>
+    <string name="confirm_yes">Yes</string>
+    <string name="confirm_no">No</string>
+
+    <!-- Banner and finish -->
+    <string name="banner_counting">Protection turns off in %1$d h %2$d min. Tap to manage.</string>
+    <string name="banner_eligible">Protection can now be turned off. Tap to finish.</string>
+    <string name="finish_title">Turn off protection?</string>
+    <string name="finish_body">Ruwano returns to first setup and no longer protects this phone until you set it up again.</string>
+    <string name="finish_confirm">Finish turning off</string>
+    <string name="finish_not_now">Not now</string>
 </resources>

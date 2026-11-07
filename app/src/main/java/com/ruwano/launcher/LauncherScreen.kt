@@ -10,6 +10,7 @@ import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -39,6 +40,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -52,6 +55,8 @@ import com.ruwano.launcher.core.AppListModel
 import com.ruwano.launcher.core.AppRule
 import com.ruwano.launcher.core.Decision
 import com.ruwano.launcher.core.Mode
+import com.ruwano.launcher.core.RemainingTime
+import com.ruwano.launcher.core.RemovalStatus
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -72,7 +77,13 @@ private enum class Screen { Home, List }
  * @param mode decides which apps are shown: Guardian shows only essential apps, Self-lock shows all.
  */
 @Composable
-fun LauncherApp(homeSignal: Int, mode: Mode) {
+fun LauncherApp(
+    homeSignal: Int,
+    mode: Mode,
+    removal: RemovalStatus,
+    onOpenProtection: () -> Unit,
+    onOpenFinish: () -> Unit,
+) {
     val context = LocalContext.current
     var screen by remember { mutableStateOf(Screen.Home) }
     var apps by remember { mutableStateOf(emptyList<AppInfo>()) }
@@ -118,14 +129,26 @@ fun LauncherApp(homeSignal: Int, mode: Mode) {
 
     Box(Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding()) {
         when (screen) {
-            Screen.Home -> HomeScreen(showHomeNotice = !isHome, onOpenList = { screen = Screen.List })
+            Screen.Home -> HomeScreen(
+                showHomeNotice = !isHome,
+                removal = removal,
+                onOpenList = { screen = Screen.List },
+                onOpenProtection = onOpenProtection,
+                onOpenFinish = onOpenFinish,
+            )
             Screen.List -> AppListScreen(visible)
         }
     }
 }
 
 @Composable
-private fun HomeScreen(showHomeNotice: Boolean, onOpenList: () -> Unit) {
+private fun HomeScreen(
+    showHomeNotice: Boolean,
+    removal: RemovalStatus,
+    onOpenList: () -> Unit,
+    onOpenProtection: () -> Unit,
+    onOpenFinish: () -> Unit,
+) {
     val context = LocalContext.current
     var now by remember { mutableStateOf(LocalDateTime.now()) }
     LaunchedEffect(Unit) {
@@ -152,11 +175,42 @@ private fun HomeScreen(showHomeNotice: Boolean, onOpenList: () -> Unit) {
             .padding(24.dp),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        Column(Modifier.padding(top = 46.dp)) {
+        // Long-press the clock to open Protection (Guardian mode asks for the PIN first).
+        val protectionLabel = stringResource(R.string.open_protection)
+        Column(
+            Modifier
+                .padding(top = 46.dp)
+                .semantics { onLongClick(label = protectionLabel) { onOpenProtection(); true } }
+                .pointerInput(Unit) { detectTapGestures(onLongPress = { onOpenProtection() }) },
+        ) {
             Text(clockText(time), color = Color.White, maxLines = 1, softWrap = false)
             Text(date, fontSize = 20.sp, color = Color.Gray)
         }
         Column(Modifier.align(Alignment.CenterHorizontally)) {
+            when (removal) {
+                RemovalStatus.NotStarted -> Unit
+                is RemovalStatus.Counting -> {
+                    val t = RemainingTime.of(removal.remainingMs)
+                    Text(
+                        stringResource(R.string.banner_counting, t.hours, t.minutes),
+                        color = Color(0xFFFFD27D),
+                        fontSize = 15.sp,
+                        modifier = Modifier
+                            .align(Alignment.CenterHorizontally)
+                            .clickable(onClick = onOpenProtection)
+                            .padding(12.dp),
+                    )
+                }
+                RemovalStatus.Eligible -> Text(
+                    stringResource(R.string.banner_eligible),
+                    color = Color(0xFFFFD27D),
+                    fontSize = 15.sp,
+                    modifier = Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .clickable(onClick = onOpenFinish)
+                        .padding(12.dp),
+                )
+            }
             if (showHomeNotice) {
                 Text(
                     stringResource(R.string.home_notice),

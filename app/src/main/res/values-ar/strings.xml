@@ -35,4 +35,39 @@
 
     <!-- Default home -->
     <string name="home_notice">التطبيق ليس شاشتك الرئيسية بعد. اضغط لفتح الإعدادات.</string>
+
+    <!-- PIN prompt. Draft Arabic: needs native review. -->
+    <string name="open_protection">فتح إعدادات الحماية</string>
+    <string name="prompt_title">أدخل رمز PIN</string>
+    <string name="prompt_ok">موافق</string>
+    <string name="prompt_wrong">الرمز غير صحيح.</string>
+    <string name="prompt_locked">محاولات كثيرة. انتظر %1$d ثانية.</string>
+    <string name="prompt_forgot">نسيت الرمز</string>
+
+    <string name="forgot_title">نسيت الرمز؟</string>
+    <string name="forgot_body">يمكن إيقاف الحماية بعد انتظار 48 ساعة. يجب أن يبقى الهاتف يعمل أثناء الانتظار، ويمكنك الإلغاء برمزك إن تذكرته.</string>
+    <string name="forgot_limits">أي شخص يحمل الهاتف يستطيع بدء هذا الانتظار. هذه طريقة خروج وليست قفلًا.</string>
+    <string name="forgot_start">ابدأ انتظار 48 ساعة</string>
+
+    <string name="protection_title">الحماية</string>
+    <string name="protection_mode_guardian">الوضع: حماية طفل</string>
+    <string name="protection_mode_self">الوضع: حماية نفسي</string>
+    <string name="protection_to_guardian">التحويل إلى حماية طفل</string>
+    <string name="protection_to_self">التحويل إلى حماية نفسي</string>
+    <string name="protection_change_pin">تغيير الرمز</string>
+    <string name="protection_turn_off">إيقاف الحماية</string>
+    <string name="protection_cancel_off">إلغاء الإيقاف</string>
+    <string name="protection_counting">تتوقف الحماية بعد %1$d ساعة و%2$d دقيقة.</string>
+    <string name="protection_eligible">انتهى الانتظار. يمكنك إتمام إيقاف الحماية.</string>
+    <string name="confirm_to_self">سيرى طفلك كل التطبيقات بعد ذلك. هل تحوّل؟</string>
+    <string name="confirm_turn_off">يبدأ هذا انتظار 48 ساعة، وتبقى الحماية تعمل حتى ينتهي. هل تبدأ؟</string>
+    <string name="confirm_yes">نعم</string>
+    <string name="confirm_no">لا</string>
+
+    <string name="banner_counting">تتوقف الحماية بعد %1$d ساعة و%2$d دقيقة. اضغط للإدارة.</string>
+    <string name="banner_eligible">يمكن الآن إيقاف الحماية. اضغط للإتمام.</string>
+    <string name="finish_title">إيقاف الحماية؟</string>
+    <string name="finish_body">يعود التطبيق إلى الإعداد الأول ولا يحمي هذا الهاتف حتى تعدّه من جديد.</string>
+    <string name="finish_confirm">إتمام الإيقاف</string>
+    <string name="finish_not_now">ليس الآن</string>
 </resources>

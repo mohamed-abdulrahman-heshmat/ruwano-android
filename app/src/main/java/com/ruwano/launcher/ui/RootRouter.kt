@@ -9,15 +9,26 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ruwano.launcher.LauncherApp
 import com.ruwano.launcher.core.Mode
+import com.ruwano.launcher.core.SetupEvent
+import com.ruwano.launcher.ui.protection.FinishRemovalScreen
+import com.ruwano.launcher.ui.protection.ForgotPinScreen
+import com.ruwano.launcher.ui.protection.PinPromptScreen
+import com.ruwano.launcher.ui.protection.ProtectionActions
+import com.ruwano.launcher.ui.protection.ProtectionScreen
 import com.ruwano.launcher.ui.setup.SetupScreen
+import kotlinx.coroutines.delay
 
 /**
- * Draws the route chosen by [ProtectionViewModel]. Setup replaces the launcher entirely (the launcher is not
- * composed while mode is unset), so Back and Home cannot reach it from inside Ruwano.
+ * Draws the route chosen by [ProtectionViewModel]. Every screen except the launcher replaces it entirely
+ * (the launcher is not composed), so Back and Home cannot reach it from inside Ruwano.
  *
  * @param homeSignal changes whenever the system sends a Home intent.
  */
@@ -25,15 +36,56 @@ import com.ruwano.launcher.ui.setup.SetupScreen
 fun RootRouter(homeSignal: Int, vm: ProtectionViewModel = viewModel()) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     LaunchedEffect(homeSignal) { vm.onHome() }
+    // Leaving the app closes Protection and drops every PIN entry.
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.onHome() }
+
+    // Wait seconds and the removal countdown, while the app is visible.
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                vm.refresh()
+                delay(1000)
+            }
+        }
+    }
+
+    val actions = ProtectionActions(
+        onSwitchToGuardian = vm::startSwitchToGuardian,
+        onSwitchToSelfLock = vm::switchToSelfLock,
+        onChangePin = vm::startChangePin,
+        onTurnOff = vm::startRemoval,
+        onCancelTurnOff = vm::cancelRemoval,
+        onFinish = vm::finishRemoval,
+        onBack = vm::onBack,
+    )
 
     RuwanoTheme {
-        // Outside the launcher, Back is handled here: it steps back in setup and does nothing on Loading.
+        // Outside the launcher, Back is handled here: one step back, never out of first-run setup.
         BackHandler(enabled = ui.route != Route.Launcher) { vm.onBack() }
 
+        val setupEvents: (SetupEvent) -> Unit = { if (it == SetupEvent.Back) vm.onBack() else vm.setupEvent(it) }
         when (ui.route) {
             Route.Loading -> Box(Modifier.fillMaxSize().background(Color.Black))
-            Route.Setup -> SetupScreen(ui = ui, onEvent = vm::setupEvent)
-            Route.Launcher -> LauncherApp(homeSignal = homeSignal, mode = ui.mode ?: Mode.Guardian)
+            Route.Setup, Route.SwitchGuardian, Route.ChangePin -> SetupScreen(ui = ui, onEvent = setupEvents)
+            Route.PinPrompt -> PinPromptScreen(
+                ui = ui,
+                onDigit = vm::pinPress,
+                onDelete = vm::pinDelete,
+                onSubmit = vm::pinSubmit,
+                onForgot = vm::forgotPin,
+                onBack = vm::onBack,
+            )
+            Route.ForgotPin -> ForgotPinScreen(ui = ui, onConfirm = vm::confirmForgotPin, onBack = vm::onBack)
+            Route.Protection -> ProtectionScreen(ui = ui, actions = actions)
+            Route.FinishRemoval -> FinishRemovalScreen(ui = ui, onFinish = vm::finishRemoval, onBack = vm::onBack)
+            Route.Launcher -> LauncherApp(
+                homeSignal = homeSignal,
+                mode = ui.mode ?: Mode.Guardian,
+                removal = ui.removal,
+                onOpenProtection = vm::openProtection,
+                onOpenFinish = vm::openFinish,
+            )
         }
     }
 }

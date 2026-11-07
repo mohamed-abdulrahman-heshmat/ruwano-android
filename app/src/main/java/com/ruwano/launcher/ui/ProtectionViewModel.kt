@@ -3,14 +3,22 @@ package com.ruwano.launcher.ui
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.ruwano.launcher.core.CancelResult
+import com.ruwano.launcher.core.ConfirmResult
 import com.ruwano.launcher.core.LockEngine
 import com.ruwano.launcher.core.Mode
 import com.ruwano.launcher.core.PinHasher
+import com.ruwano.launcher.core.PinResult
+import com.ruwano.launcher.core.RemovalResult
+import com.ruwano.launcher.core.RemovalStatus
+import com.ruwano.launcher.core.SetPinResult
 import com.ruwano.launcher.core.SetupEffect
 import com.ruwano.launcher.core.SetupEvent
 import com.ruwano.launcher.core.SetupFlow
 import com.ruwano.launcher.core.SetupResult
 import com.ruwano.launcher.core.SetupState
+import com.ruwano.launcher.core.SetupStep
+import com.ruwano.launcher.core.SwitchResult
 import com.ruwano.launcher.data.LockEngineProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,13 +27,27 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** Which screen the app shows. Later phases add the PIN prompt, Protection and Forgot PIN routes. */
+/** Which screen the app shows. */
 sealed interface Route {
     /** Loading saved state. A black screen; the launcher is not composed. */
     data object Loading : Route
     data object Setup : Route
     data object Launcher : Route
+
+    /** Guardian mode: the PIN is asked before the Protection screen opens. */
+    data object PinPrompt : Route
+    data object Protection : Route
+
+    /** Create a Guardian PIN from Self-lock mode (switch to Guardian). */
+    data object SwitchGuardian : Route
+
+    /** Create a new Guardian PIN (the current one was already entered). */
+    data object ChangePin : Route
+    data object ForgotPin : Route
+    data object FinishRemoval : Route
 }
+
+enum class PinError { Wrong, Locked }
 
 data class ProtectionUi(
     val route: Route = Route.Loading,
@@ -33,13 +55,19 @@ data class ProtectionUi(
     val setup: SetupState = SetupFlow.initial(),
     val saving: Boolean = false,
     val saveFailed: Boolean = false,
+    val pinEntry: String = "",
+    val pinError: PinError? = null,
+    val lockSeconds: Long = 0,
+    val removal: RemovalStatus = RemovalStatus.NotStarted,
 )
 
 /**
  * The one owner of screen state. Engine calls run on [Dispatchers.Default] (PBKDF2 can take a while);
  * after each call the state is republished from the engine, so the route cannot go stale.
- * The first PIN entry lives only in [ProtectionUi.setup] and is dropped on Home, on commit and when this
- * ViewModel is cleared. It is never written to a Bundle.
+ *
+ * PIN material (setup entries, the prompt entry, and the PIN that opened the Protection screen) lives only
+ * in memory here. It is dropped on Home, when the app stops, on commit and when this ViewModel is cleared,
+ * and is never written to a Bundle.
  */
 class ProtectionViewModel(application: Application) : AndroidViewModel(application) {
     private val hasher = PinHasher()
@@ -48,12 +76,15 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
 
     @Volatile private var engine: LockEngine? = null
 
+    /** The Guardian PIN that was verified to open Protection; used for the actions on that screen. */
+    @Volatile private var sessionPin: String? = null
+
     init {
         viewModelScope.launch(Dispatchers.Default) {
             try {
                 val e = LockEngineProvider.get(getApplication<Application>())
                 engine = e
-                _ui.update { it.copy(route = routeFor(e.mode), mode = e.mode) }
+                _ui.update { it.copy(route = routeFor(e.mode), mode = e.mode, removal = e.removalStatus()) }
             } catch (t: Throwable) {
                 // Protective default: if state cannot be loaded at all, behave as Guardian (essentials only).
                 _ui.update { it.copy(route = Route.Launcher, mode = Mode.Guardian) }
@@ -61,14 +92,30 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
+    override fun onCleared() {
+        sessionPin = null
+        super.onCleared()
+    }
+
     private fun routeFor(mode: Mode?): Route = if (mode == null) Route.Setup else Route.Launcher
 
-    /** Feed one event to the setup reducer. Ignored outside setup and while a save is running. */
+    /** Re-read the lock-free engine readers (wait seconds, removal countdown). Cheap; called every second. */
+    fun refresh() {
+        val e = engine ?: return
+        _ui.update { it.copy(mode = e.mode, lockSeconds = e.lockSecondsLeft(), removal = e.removalStatus()) }
+    }
+
+    // ---- Setup, switch to Guardian, change PIN (all use the SetupFlow reducer) ----
+
+    private fun usesSetupFlow(route: Route) =
+        route == Route.Setup || route == Route.SwitchGuardian || route == Route.ChangePin
+
+    /** Feed one event to the PIN-creation reducer. Ignored outside those routes and while a save is running. */
     fun setupEvent(event: SetupEvent) {
         var effect: SetupEffect? = null
         _ui.update { cur ->
             effect = null
-            if (cur.route != Route.Setup || cur.saving) {
+            if (!usesSetupFlow(cur.route) || cur.saving) {
                 cur
             } else {
                 val (next, eff) = SetupFlow.reduce(cur.setup, event, hasher::isValid, hasher::normalize)
@@ -81,28 +128,257 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
 
     private fun commit(effect: SetupEffect.Commit) {
         val e = engine ?: return
+        val route = _ui.value.route
         _ui.update { it.copy(saving = true, saveFailed = false) }
         viewModelScope.launch(Dispatchers.Default) {
-            when (e.completeSetup(effect.mode, effect.pin)) {
-                SetupResult.Ok, SetupResult.AlreadySetUp ->
-                    _ui.update {
-                        it.copy(saving = false, setup = SetupFlow.initial(), route = routeFor(e.mode), mode = e.mode)
+            when (route) {
+                Route.Setup -> when (e.completeSetup(effect.mode, effect.pin)) {
+                    SetupResult.Ok, SetupResult.AlreadySetUp -> done(e, Route.Launcher)
+                    SetupResult.InvalidPin, SetupResult.StoreFailed -> failed()
+                }
+                Route.SwitchGuardian -> when (e.switchMode(Mode.Guardian, newPin = effect.pin)) {
+                    SwitchResult.Ok, SwitchResult.Same -> done(e, Route.Launcher)
+                    else -> failed()
+                }
+                Route.ChangePin -> when (e.setPin(sessionPin, effect.pin ?: "")) {
+                    SetPinResult.Ok -> {
+                        sessionPin = effect.pin
+                        done(e, Route.Protection)
                     }
-                SetupResult.InvalidPin, SetupResult.StoreFailed ->
-                    _ui.update { it.copy(saving = false, saveFailed = true) }
+                    is SetPinResult.PinRejected, SetPinResult.NotGuardian -> done(e, Route.Launcher)
+                    else -> failed()
+                }
+                else -> _ui.update { it.copy(saving = false) }
             }
         }
     }
 
-    /** Home pressed: setup returns to the picker and every PIN entry is dropped. */
-    fun onHome() {
-        _ui.update { cur ->
-            if (cur.route == Route.Setup && !cur.saving) cur.copy(setup = SetupFlow.initial(), saveFailed = false) else cur
+    /** Publish the engine's state and move to [route]. Drops the setup entries and the prompt entry. */
+    private fun done(e: LockEngine, route: Route) {
+        if (route == Route.Launcher || e.mode == null) sessionPin = null
+        _ui.update {
+            it.copy(
+                saving = false,
+                saveFailed = false,
+                setup = SetupFlow.initial(),
+                pinEntry = "",
+                pinError = null,
+                route = if (e.mode == null) Route.Setup else route,
+                mode = e.mode,
+                removal = e.removalStatus(),
+                lockSeconds = e.lockSecondsLeft(),
+            )
         }
     }
 
-    /** Back pressed: steps back inside setup and never leaves it. */
+    private fun failed() {
+        _ui.update { it.copy(saving = false, saveFailed = true) }
+    }
+
+    // ---- Opening Protection ----
+
+    /** Long-press on the clock. Guardian asks for the PIN first; Self-lock opens directly. */
+    fun openProtection() {
+        val e = engine ?: return
+        _ui.update { cur ->
+            if (cur.route != Route.Launcher) {
+                cur
+            } else {
+                when (e.mode) {
+                    Mode.Guardian -> cur.copy(
+                        route = Route.PinPrompt, pinEntry = "", pinError = null,
+                        lockSeconds = e.lockSecondsLeft(), saveFailed = false,
+                    )
+                    Mode.SelfLock -> cur.copy(route = Route.Protection, saveFailed = false, removal = e.removalStatus())
+                    null -> cur
+                }
+            }
+        }
+    }
+
+    /** The banner on Home when a removal is Eligible: finishing needs no PIN (the wait was the gate). */
+    fun openFinish() {
+        _ui.update { cur ->
+            if (cur.route == Route.Launcher && cur.removal == RemovalStatus.Eligible) {
+                cur.copy(route = Route.FinishRemoval, saveFailed = false)
+            } else {
+                cur
+            }
+        }
+    }
+
+    fun pinPress(digit: Char) {
+        _ui.update { cur ->
+            if (cur.route != Route.PinPrompt || cur.saving || digit !in '0'..'9' || cur.pinEntry.length >= SetupFlow.MAX_DIGITS) {
+                cur
+            } else {
+                cur.copy(pinEntry = cur.pinEntry + digit, pinError = null)
+            }
+        }
+    }
+
+    fun pinDelete() {
+        _ui.update { cur ->
+            if (cur.route != Route.PinPrompt || cur.saving) cur else cur.copy(pinEntry = cur.pinEntry.dropLast(1), pinError = null)
+        }
+    }
+
+    fun pinSubmit() {
+        val e = engine ?: return
+        val cur = _ui.value
+        if (cur.route != Route.PinPrompt || cur.saving || cur.pinEntry.isEmpty() || cur.lockSeconds > 0) return
+        val pin = cur.pinEntry
+        _ui.update { it.copy(saving = true) }
+        viewModelScope.launch(Dispatchers.Default) {
+            val result = e.verifyPin(pin)
+            if (result == PinResult.Ok && _ui.value.route == Route.PinPrompt) sessionPin = pin
+            _ui.update { s ->
+                if (s.route != Route.PinPrompt) {
+                    s.copy(saving = false)
+                } else {
+                    when (result) {
+                        PinResult.Ok -> s.copy(
+                            saving = false, pinEntry = "", pinError = null, route = Route.Protection,
+                            removal = e.removalStatus(), lockSeconds = 0,
+                        )
+                        PinResult.Wrong -> s.copy(saving = false, pinEntry = "", pinError = PinError.Wrong, lockSeconds = e.lockSecondsLeft())
+                        is PinResult.Locked -> s.copy(
+                            saving = false, pinEntry = "", pinError = PinError.Locked, lockSeconds = result.secondsLeft,
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    fun forgotPin() {
+        _ui.update { if (it.route == Route.PinPrompt && !it.saving) it.copy(route = Route.ForgotPin, pinEntry = "", pinError = null) else it }
+    }
+
+    /** Forgot PIN: starts the 48-hour wait without a PIN. Anyone holding the phone can do this (an honest limit). */
+    fun confirmForgotPin() {
+        val e = engine ?: return
+        if (_ui.value.route != Route.ForgotPin || _ui.value.saving) return
+        _ui.update { it.copy(saving = true, saveFailed = false) }
+        viewModelScope.launch(Dispatchers.Default) {
+            when (e.startRemoval(forgotPin = true)) {
+                RemovalResult.Started, RemovalResult.AlreadyRunning -> done(e, Route.Launcher)
+                RemovalResult.NeedsSetup -> done(e, Route.Setup)
+                else -> failed()
+            }
+        }
+    }
+
+    // ---- Actions on the Protection screen ----
+
+    private fun onProtection(block: (LockEngine) -> Unit) {
+        val e = engine ?: return
+        val cur = _ui.value
+        if (cur.route != Route.Protection || cur.saving) return
+        _ui.update { it.copy(saving = true, saveFailed = false) }
+        viewModelScope.launch(Dispatchers.Default) { block(e) }
+    }
+
+    fun startSwitchToGuardian() {
+        _ui.update {
+            if (it.route == Route.Protection && it.mode == Mode.SelfLock && !it.saving) {
+                it.copy(route = Route.SwitchGuardian, setup = SetupFlow.initial(SetupStep.CreatePin, Mode.Guardian), saveFailed = false)
+            } else {
+                it
+            }
+        }
+    }
+
+    fun startChangePin() {
+        _ui.update {
+            if (it.route == Route.Protection && it.mode == Mode.Guardian && !it.saving) {
+                it.copy(route = Route.ChangePin, setup = SetupFlow.initial(SetupStep.CreatePin, Mode.Guardian), saveFailed = false)
+            } else {
+                it
+            }
+        }
+    }
+
+    fun switchToSelfLock() = onProtection { e ->
+        when (e.switchMode(Mode.SelfLock, pin = sessionPin)) {
+            SwitchResult.Ok, SwitchResult.Same -> done(e, Route.Launcher)
+            is SwitchResult.PinRejected -> done(e, Route.Launcher)
+            else -> failed()
+        }
+    }
+
+    fun startRemoval() = onProtection { e ->
+        when (e.startRemoval(pin = sessionPin)) {
+            RemovalResult.Started, RemovalResult.AlreadyRunning -> done(e, Route.Protection)
+            is RemovalResult.PinRejected -> done(e, Route.Launcher)
+            else -> failed()
+        }
+    }
+
+    fun cancelRemoval() = onProtection { e ->
+        when (e.cancelRemoval(pin = sessionPin)) {
+            CancelResult.Ok, CancelResult.NothingToCancel -> done(e, Route.Protection)
+            is CancelResult.PinRejected -> done(e, Route.Launcher)
+            CancelResult.StoreFailed -> failed()
+        }
+    }
+
+    /** Ends protection after the wait: the app returns to first-run setup. */
+    fun finishRemoval() {
+        val e = engine ?: return
+        val cur = _ui.value
+        if ((cur.route != Route.Protection && cur.route != Route.FinishRemoval) || cur.saving) return
+        _ui.update { it.copy(saving = true, saveFailed = false) }
+        viewModelScope.launch(Dispatchers.Default) {
+            when (e.confirmRemoval()) {
+                ConfirmResult.Ok -> done(e, Route.Launcher)
+                ConfirmResult.NotEligible -> done(e, Route.Launcher)
+                ConfirmResult.StoreFailed -> failed()
+            }
+        }
+    }
+
+    // ---- Home, stop and Back ----
+
+    /**
+     * Home pressed or the app stopped: every PIN entry is dropped and any Protection screen closes.
+     * An unfinished first-run setup returns to the picker.
+     */
+    fun onHome() {
+        sessionPin = null
+        _ui.update { cur ->
+            when (cur.route) {
+                Route.Loading, Route.Launcher -> cur
+                Route.Setup -> if (cur.saving) cur else cur.copy(setup = SetupFlow.initial(), saveFailed = false)
+                else -> cur.copy(
+                    route = Route.Launcher, setup = SetupFlow.initial(), pinEntry = "", pinError = null,
+                    saveFailed = false, saving = cur.saving,
+                )
+            }
+        }
+    }
+
+    /** Back pressed: one step back; never leaves first-run setup. */
     fun onBack() {
-        setupEvent(SetupEvent.Back)
+        val cur = _ui.value
+        when (cur.route) {
+            Route.Loading, Route.Launcher -> Unit
+            Route.Setup -> setupEvent(SetupEvent.Back)
+            Route.PinPrompt, Route.FinishRemoval -> {
+                _ui.update { it.copy(route = Route.Launcher, pinEntry = "", pinError = null, saveFailed = false) }
+            }
+            Route.ForgotPin -> _ui.update { it.copy(route = Route.PinPrompt, saveFailed = false) }
+            Route.Protection -> {
+                sessionPin = null
+                _ui.update { it.copy(route = Route.Launcher, saveFailed = false) }
+            }
+            Route.SwitchGuardian, Route.ChangePin -> {
+                if (cur.setup.step == cur.setup.origin) {
+                    if (!cur.saving) _ui.update { it.copy(route = Route.Protection, setup = SetupFlow.initial(), saveFailed = false) }
+                } else {
+                    setupEvent(SetupEvent.Back)
+                }
+            }
+        }
     }
 }
