@@ -280,6 +280,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                     recent = recent,
                     onOpenApp = ::open,
                     onLongPressApp = { menuApp = it },
+                    onSettings = { screen = Screen.Settings },
                 )
                 Screen.Settings -> SettingsPage(
                     mode = mode,
@@ -476,23 +477,9 @@ private fun HomeScreen(
                 }
                 ProtectionRing(health, onStatus)
             }
-            Text(
-                stringResource(R.string.home_settings),
-                fontSize = 15.sp,
-                color = Color.Gray,
-                modifier = Modifier.clickable(onClick = onSettings).padding(vertical = 8.dp),
-            )
-            // A bigger gap than the 8dp rhythm used within a group: Settings is navigation,
-            // everything below is launchable content, and the two should not read as one list.
-            Spacer(Modifier.height(20.dp))
-            Text(
-                stringResource(R.string.home_browser),
-                fontSize = 26.sp,
-                color = Color.White,
-                modifier = Modifier.fillMaxWidth().clickable { openBrowser(context) }.padding(vertical = 8.dp),
-            )
-            // A second, smaller step: Browser is one pinned system row, not the first favorite.
-            Spacer(Modifier.height(8.dp))
+            // Home is clock, date, ring and favorites only. Settings lives in the app list; the browser,
+            // phone and camera are reached from the list or Settings, and the list by swiping up.
+            Spacer(Modifier.height(36.dp))
             favorites.forEach { app ->
                 Text(
                     app.label,
@@ -505,31 +492,8 @@ private fun HomeScreen(
                 )
             }
         }
-        Column(Modifier.fillMaxWidth()) {
-            Banner(removal, showHomeNotice, guard, onOpenProtection, onOpenFinish, onEnableGuard, onRequestHome)
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    stringResource(R.string.home_phone),
-                    color = Color.White,
-                    fontSize = 17.sp,
-                    modifier = Modifier.clickable { openDialer(context) }.padding(12.dp),
-                )
-                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                    Text(
-                        stringResource(R.string.all_apps),
-                        color = RuwanoAccent,
-                        fontSize = 16.sp,
-                        modifier = Modifier.clickable(onClick = onOpenList).padding(16.dp),
-                    )
-                }
-                Text(
-                    stringResource(R.string.home_camera),
-                    color = Color.White,
-                    fontSize = 17.sp,
-                    modifier = Modifier.clickable { openCamera(context) }.padding(12.dp),
-                )
-            }
-        }
+        // Protection gaps stay visible on Home (never hide a real problem), nothing else.
+        Banner(removal, showHomeNotice, guard, onOpenProtection, onOpenFinish, onEnableGuard, onRequestHome)
     }
 }
 
@@ -661,6 +625,7 @@ private fun AppListScreen(
     recent: List<AppInfo>,
     onOpenApp: (AppInfo) -> Unit,
     onLongPressApp: (AppInfo) -> Unit,
+    onSettings: () -> Unit,
 ) {
     var query by remember { mutableStateOf("") }
     val shown = remember(query, apps) { AppListModel.search(apps, query) }
@@ -671,6 +636,12 @@ private fun AppListScreen(
 
     Row(Modifier.fillMaxSize().padding(start = 16.dp)) {
         Column(Modifier.weight(1f)) {
+            Text(
+                stringResource(R.string.home_settings),
+                fontSize = 15.sp,
+                color = Color.Gray,
+                modifier = Modifier.clickable(onClick = onSettings).padding(top = 12.dp, bottom = 4.dp, end = 16.dp),
+            )
             TextField(
                 value = query,
                 onValueChange = { query = it },

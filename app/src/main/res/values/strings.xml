@@ -215,7 +215,7 @@
     <string name="tutorial_title">Tour %1$d of %2$d</string>
     <string name="tutorial_skip">Skip</string>
     <string name="tutorial_1">Tap the clock to open alarms. Press and hold the clock to open Protection.</string>
-    <string name="tutorial_2">Swipe up, or tap All apps, to see your apps. Type to search; the letters on the side jump ahead.</string>
+    <string name="tutorial_2">Swipe up to see your apps and Settings. Type to search; the letters on the side jump ahead.</string>
     <string name="tutorial_3">Press and hold an app to add it to favorites, pause it, hide it, or see its info.</string>
     <string name="tutorial_4">The ring beside the clock shows your protection. Tap it any time to see what needs attention.</string>
     <string name="vpn_channel">DNS filter</string>
