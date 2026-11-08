@@ -6,8 +6,10 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.MediaStore
 import android.provider.Settings
+import android.util.Log
 import com.ruwano.launcher.core.AppInfo
 import com.ruwano.launcher.core.AppListModel
+import com.ruwano.launcher.data.TAG
 
 object AppRepository {
     /**
@@ -31,6 +33,12 @@ object AppRepository {
     /**
      * Every app that answers the dial, still-camera or Settings intents. An essential app with no launcher
      * entry is not listed (it could not be started from here); check this on the test devices.
+     *
+     * Each intent is queried on its own: an OEM quirk or a `SecurityException` on any one of these three
+     * (seen in the wild on heavily customised dialers/camera apps) must only cost that one essential mark,
+     * never blank the entire app list — before this, one bad query here threw out of [loadApps], which
+     * [com.ruwano.launcher.data.AppCatalog] caught by silently keeping whatever list it had (empty, on a
+     * cold start), with no retry.
      */
     private fun essentialPackages(context: Context): Set<String> {
         val pm = context.packageManager
@@ -40,7 +48,14 @@ object AppRepository {
             Intent(Settings.ACTION_SETTINGS),
         )
         return intents
-            .flatMap { pm.queryIntentActivities(it, PackageManager.MATCH_DEFAULT_ONLY) }
+            .flatMap {
+                try {
+                    pm.queryIntentActivities(it, PackageManager.MATCH_DEFAULT_ONLY)
+                } catch (e: RuntimeException) {
+                    Log.w(TAG, "Essential-app query failed for ${it.action}", e)
+                    emptyList()
+                }
+            }
             .map { it.activityInfo.packageName }
             .filter { it != context.packageName }
             .toSet()
