@@ -152,6 +152,9 @@ A row of filled circular glyphs (`●`, 22sp, Steady Jade), 48dp tall, centered.
 ### Digit Pad
 A 3×3 grid of equal-weight number keys plus a bottom row (blank spacer, 0, delete). Forced to LTR layout even inside an RTL screen, so digit order never flips. No visible key background or border — purely typographic, matching the text-only brand rule.
 
+### Back Button (confirmed exception to text-only)
+Every screen's back control is `Icons.AutoMirrored.Filled.ArrowBack` (Material icons-core) in an `IconButton`, White when enabled / Dark Gray when disabled, 24dp glyph. This is the one piece of iconography in the system, added deliberately after the text-label back control ("‹ Back" / "رجوع ›") read as broken rather than minimal — confirmed by direct request, not a drift back toward icon-dense chrome. It stays scoped to back navigation only; do not extend it to menu rows, the app list, or any other control.
+
 ### Dialogs (`AlertDialog`)
 Default, unrestyled Material 3 dialog chrome (see the Unstyled-Default Trap) used for confirmations, pause notices, and the gate-closed and app-menu sheets. Title and body follow the Headline/Body type roles; the confirm action is almost always a plain `TextButton`, reserving the filled jade `Button` for destructive-adjacent or affirming choices that need extra weight.
 
@@ -165,6 +168,6 @@ Default, unrestyled Material 3 dialog chrome (see the Unstyled-Default Trap) use
 
 ### Don't:
 - **Don't** introduce a shadow, card, or elevated surface anywhere; this system is flat by design (see The Flat-By-Default Rule).
-- **Don't** add icons, imagery, or color gradients to the launcher surfaces — the brief's text-only, calm-friction identity is a confirmed rejection of iconography, not an unfinished state.
+- **Don't** add icons, imagery, or color gradients to the launcher surfaces — the brief's text-only, calm-friction identity is a confirmed rejection of iconography, not an unfinished state. The one named exception is the back-navigation arrow (see Back Button); it does not open the door to icons anywhere else.
 - **Don't** use a hard/saturated red for warnings; Muted Coral exists specifically to avoid alarming or shaming tone (D-20).
 - **Don't** add a second accent color. One accent, one meaning, is the whole point of The One Accent Rule.

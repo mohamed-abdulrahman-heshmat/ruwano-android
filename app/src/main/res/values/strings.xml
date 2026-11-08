@@ -85,6 +85,10 @@
 
     <!-- Launcher pages -->
     <string name="settings_title">Settings</string>
+    <string name="settings_group_protection">Protection</string>
+    <string name="settings_group_browser">Browser</string>
+    <string name="settings_group_general">General</string>
+    <string name="settings_group_help">Help</string>
     <string name="settings_status">Protection status</string>
     <string name="settings_protection">Protection</string>
     <string name="settings_support">Support</string>

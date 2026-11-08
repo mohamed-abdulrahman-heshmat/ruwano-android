@@ -53,14 +53,17 @@ import com.ruwano.launcher.ui.RuwanoCoral
 import com.ruwano.launcher.ui.quantityString
 import java.util.Date
 
-/** Shared frame for the secondary pages: title, scrolling body, Back at the bottom. */
+/** Shared frame for the secondary pages: back arrow + title, then the scrolling body. */
 @Composable
 fun PageFrame(title: String, onBack: () -> Unit, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 16.dp)) {
-        Text(title, fontSize = 28.sp, color = Color.White)
+        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            com.ruwano.launcher.ui.BackButton(onClick = onBack)
+            Spacer(Modifier.size(4.dp))
+            Text(title, fontSize = 28.sp, color = Color.White)
+        }
         Spacer(Modifier.height(16.dp))
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), content = content)
-        TextButton(onClick = onBack) { Text(stringResource(R.string.setup_back), color = Color.White) }
     }
 }
 
@@ -179,18 +182,34 @@ fun SettingsPage(
     onBack: () -> Unit,
 ) {
     PageFrame(stringResource(R.string.settings_title), onBack) {
-        MenuRow(stringResource(R.string.home_browser), onBrowser)
-        MenuRow(stringResource(R.string.settings_default_browser), onDefaultBrowser)
+        // Grouped by task (protection, browser, general, help) instead of one flat list: the
+        // squint test on the old list showed eight same-weight rows with no reading order.
+        SectionLabel(stringResource(R.string.settings_group_protection), first = true)
         MenuRow(stringResource(R.string.settings_status), onStatus)
         MenuRow(stringResource(R.string.settings_protection), onProtection)
-        MenuRow(stringResource(R.string.settings_support), onSupport)
+
+        SectionLabel(stringResource(R.string.settings_group_browser))
+        MenuRow(stringResource(R.string.home_browser), onBrowser)
+        MenuRow(stringResource(R.string.settings_default_browser), onDefaultBrowser)
+
+        SectionLabel(stringResource(R.string.settings_group_general))
         if (mode == Mode.SelfLock) MenuRow(stringResource(R.string.settings_hidden), onHidden)
         MenuRow(stringResource(R.string.settings_language), onLanguage)
+
+        SectionLabel(stringResource(R.string.settings_group_help))
+        MenuRow(stringResource(R.string.settings_support), onSupport)
         MenuRow(stringResource(R.string.settings_help), onHelp)
         // The clock long-press that opens Protection is taught once, here, and nowhere else on
         // screen; replaying the tour is the only way back to it short of re-reading Help.
         MenuRow(stringResource(R.string.settings_replay_tutorial), onReplayTutorial)
     }
+}
+
+/** A quiet group header inside a settings list: DESIGN.md's Label role (14sp, mid gray), the
+ * same size and color the screen already uses for its least-emphasized line (limits_short). */
+@Composable
+private fun SectionLabel(text: String, first: Boolean = false) {
+    Text(text, fontSize = 14.sp, color = Color.Gray, modifier = Modifier.padding(top = if (first) 0.dp else 24.dp, bottom = 4.dp))
 }
 
 @Composable

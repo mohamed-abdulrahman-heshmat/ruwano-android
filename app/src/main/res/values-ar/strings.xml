@@ -81,6 +81,10 @@
 
     <!-- Launcher pages -->
     <string name="settings_title">الإعدادات</string>
+    <string name="settings_group_protection">الحماية</string>
+    <string name="settings_group_browser">المتصفح</string>
+    <string name="settings_group_general">عام</string>
+    <string name="settings_group_help">المساعدة</string>
     <string name="settings_status">حالة الحماية</string>
     <string name="settings_protection">الحماية</string>
     <string name="settings_support">الدعم</string>

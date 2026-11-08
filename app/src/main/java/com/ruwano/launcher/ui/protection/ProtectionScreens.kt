@@ -90,7 +90,7 @@ fun PinPromptScreen(
             Modifier.fillMaxWidth().padding(top = 8.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            TextButton(onClick = onBack) { Text(stringResource(R.string.setup_back), color = Color.White) }
+            com.ruwano.launcher.ui.BackButton(onClick = onBack)
             TextButton(onClick = onForgot, enabled = !ui.saving) {
                 Text(stringResource(R.string.prompt_forgot), color = Color.LightGray)
             }
@@ -118,7 +118,7 @@ fun ForgotPinScreen(ui: ProtectionUi, onConfirm: () -> Unit, onBack: () -> Unit)
             }
         }
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            TextButton(onClick = onBack, enabled = !ui.saving) { Text(stringResource(R.string.setup_back), color = Color.White) }
+            com.ruwano.launcher.ui.BackButton(onClick = onBack, enabled = !ui.saving)
             Button(
                 onClick = onConfirm,
                 enabled = !ui.saving,
@@ -263,7 +263,7 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
             Text(stringResource(R.string.limits_short), fontSize = 14.sp, color = Color.Gray)
         }
         Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-            TextButton(onClick = actions.onBack) { Text(stringResource(R.string.setup_back), color = Color.White) }
+            com.ruwano.launcher.ui.BackButton(onClick = actions.onBack)
         }
     }
 }
