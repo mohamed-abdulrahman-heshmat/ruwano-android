@@ -12,6 +12,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledExecutorService
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -20,10 +22,13 @@ import java.util.concurrent.atomic.AtomicBoolean
  * every time a screen opens. Loading runs on one background thread; overlapping requests are coalesced.
  */
 object AppCatalog {
+    private const val MAX_RETRIES = 3
+    private const val RETRY_DELAY_MS = 2_000L
+
     private val _apps = MutableStateFlow<List<AppInfo>>(emptyList())
     val apps: StateFlow<List<AppInfo>> = _apps.asStateFlow()
 
-    private val executor = Executors.newSingleThreadExecutor { r -> Thread(r, "ruwano-apps") }
+    private val executor: ScheduledExecutorService = Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "ruwano-apps") }
     private val queued = AtomicBoolean(false)
     private val registered = AtomicBoolean(false)
 
@@ -56,14 +61,25 @@ object AppCatalog {
     /** Reload in the background. A request made while one is already waiting is merged into it. */
     fun refresh(context: Context) {
         if (!queued.compareAndSet(false, true)) return
-        val app = context.applicationContext
+        attempt(context.applicationContext, 0)
+    }
+
+    /**
+     * A cold start that throws (an OEM package-manager quirk, a transient `SecurityException`) used to
+     * leave [_apps] empty forever: nothing but a package-change broadcast ever called [refresh] again, so
+     * a failed first load meant no app list for the rest of the process's life. Retries a few times with
+     * a short delay instead; package-change broadcasts still coalesce into whichever attempt is pending.
+     */
+    private fun attempt(app: Context, retry: Int) {
         executor.execute {
-            queued.set(false)
+            if (retry == 0) queued.set(false)
             try {
                 _apps.value = AppRepository.loadApps(app)
             } catch (e: RuntimeException) {
-                // Keep the last good list; the next package change or app start retries.
-                Log.w(TAG, "Could not load the app list", e)
+                Log.w(TAG, "Could not load the app list (attempt ${retry + 1})", e)
+                if (retry < MAX_RETRIES) {
+                    executor.schedule({ attempt(app, retry + 1) }, RETRY_DELAY_MS, TimeUnit.MILLISECONDS)
+                }
             }
         }
     }

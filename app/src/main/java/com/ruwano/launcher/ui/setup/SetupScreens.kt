@@ -209,9 +209,7 @@ private fun Buttons(
         Modifier.fillMaxWidth().padding(top = 8.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        TextButton(onClick = onBack, enabled = backEnabled) {
-            Text(stringResource(R.string.setup_back), color = if (backEnabled) Color.White else Color.DarkGray)
-        }
+        com.ruwano.launcher.ui.BackButton(onClick = onBack, enabled = backEnabled)
         Button(
             onClick = onNext,
             enabled = nextEnabled,
