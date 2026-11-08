@@ -20,15 +20,20 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -82,6 +87,8 @@ import com.ruwano.launcher.data.TAG
 import com.ruwano.launcher.data.Onboarding
 import com.ruwano.launcher.data.UninstallGuard
 import com.ruwano.launcher.data.VpnController
+import com.ruwano.launcher.ui.RuwanoAccent
+import com.ruwano.launcher.ui.RuwanoAmber
 import com.ruwano.launcher.ui.launcher.AppMenuDialog
 import com.ruwano.launcher.ui.launcher.GateClosedDialog
 import com.ruwano.launcher.ui.launcher.HelpPage
@@ -107,7 +114,6 @@ import java.time.format.FormatStyle
 import java.util.Locale
 
 private val SWIPE_UP_DISTANCE = 64.dp // estimated; tune on a real device
-private val Accent = Color(0xFF78CDAA)
 
 private enum class Screen { Home, List, Settings, Support, Help, Hidden, Status, Ready }
 
@@ -278,12 +284,17 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                     onProtection = input.onOpenProtection,
                     onBrowser = { openBrowser(context) },
                     onDefaultBrowser = { openDefaultApps(context) },
+                    onReplayTutorial = {
+                        screen = Screen.Home
+                        tutorialStep = 0
+                    },
                     onBack = { screen = Screen.Home },
                 )
                 Screen.Status -> StatusPage(
                     status = input.health,
                     onFixHome = requestHome,
                     onFixVpn = fixVpn,
+                    onFixPin = input.onOpenProtection,
                     onBack = { screen = Screen.Settings },
                 )
                 Screen.Support -> SupportPage(
@@ -424,7 +435,9 @@ private fun HomeScreen(
             .padding(24.dp),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        Column {
+        // weight(1f) claims the space the pinned banner/phone row below does not need; verticalScroll
+        // means 8 favorites plus every banner never clips a short or landscape screen, they scroll.
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             // Tap the clock: alarms. Long-press: Protection (Guardian mode asks for the PIN first).
             val protectionLabel = stringResource(R.string.open_protection)
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 46.dp)) {
@@ -435,7 +448,20 @@ private fun HomeScreen(
                             detectTapGestures(onTap = { openAlarms(context) }, onLongPress = { onOpenProtection() })
                         },
                 ) {
-                    Text(clockText(time), color = Color.White, maxLines = 1, softWrap = false)
+                    // Shrinks only as far as needed to stay on one line, so a large system font
+                    // scale (accessibility setting) never clips the AM/PM marker off-screen.
+                    var clockScale by remember { mutableFloatStateOf(1f) }
+                    Text(
+                        clockText(time, clockScale),
+                        color = Color.White,
+                        maxLines = 1,
+                        softWrap = false,
+                        onTextLayout = { result ->
+                            if (result.didOverflowWidth && clockScale > MIN_CLOCK_SCALE) {
+                                clockScale = (clockScale - 0.1f).coerceAtLeast(MIN_CLOCK_SCALE)
+                            }
+                        },
+                    )
                     Text(date, fontSize = 20.sp, color = Color.Gray)
                 }
                 ProtectionRing(health, onStatus)
@@ -446,12 +472,17 @@ private fun HomeScreen(
                 color = Color.Gray,
                 modifier = Modifier.clickable(onClick = onSettings).padding(vertical = 8.dp),
             )
+            // A bigger gap than the 8dp rhythm used within a group: Settings is navigation,
+            // everything below is launchable content, and the two should not read as one list.
+            Spacer(Modifier.height(20.dp))
             Text(
                 stringResource(R.string.home_browser),
                 fontSize = 26.sp,
                 color = Color.White,
                 modifier = Modifier.fillMaxWidth().clickable { openBrowser(context) }.padding(vertical = 8.dp),
             )
+            // A second, smaller step: Browser is one pinned system row, not the first favorite.
+            Spacer(Modifier.height(8.dp))
             favorites.forEach { app ->
                 Text(
                     app.label,
@@ -459,9 +490,7 @@ private fun HomeScreen(
                     color = Color.White,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .pointerInput(app) {
-                            detectTapGestures(onTap = { onOpenApp(app) }, onLongPress = { onLongPressApp(app) })
-                        }
+                        .combinedClickable(onClick = { onOpenApp(app) }, onLongClick = { onLongPressApp(app) })
                         .padding(vertical = 8.dp),
                 )
             }
@@ -477,8 +506,8 @@ private fun HomeScreen(
                 )
                 Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                     Text(
-                        stringResource(R.string.all_apps) + " ▲",
-                        color = Accent,
+                        stringResource(R.string.all_apps),
+                        color = RuwanoAccent,
                         fontSize = 16.sp,
                         modifier = Modifier.clickable(onClick = onOpenList).padding(16.dp),
                     )
@@ -504,40 +533,29 @@ private fun Banner(
     onEnableGuard: () -> Unit,
     onRequestHome: () -> Unit,
 ) {
-    val amber = Color(0xFFFFD27D)
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+    // Ordered by what the user should act on first: Ruwano not being the home screen or the
+    // uninstall guard being off are real, present protection gaps; a removal countdown the user
+    // started themselves is the least urgent of the three. Only the most urgent visible banner is
+    // sized up (never a new color: see The No-Weight Rule) so a stack never reads as equally loud.
+    val banners = buildList {
+        if (showHomeNotice) add(stringResource(R.string.home_notice) to onRequestHome)
+        if (guard == UninstallGuard.Off) add(stringResource(R.string.banner_guard_off) to onEnableGuard)
         when (removal) {
             RemovalStatus.NotStarted -> Unit
             is RemovalStatus.Counting -> {
                 val t = RemainingTime.of(removal.remainingMs)
-                Text(
-                    stringResource(R.string.banner_counting, t.hours, t.minutes),
-                    color = amber,
-                    fontSize = 15.sp,
-                    modifier = Modifier.clickable(onClick = onOpenProtection).padding(12.dp),
-                )
+                add(stringResource(R.string.banner_counting, t.hours, t.minutes) to onOpenProtection)
             }
-            RemovalStatus.Eligible -> Text(
-                stringResource(R.string.banner_eligible),
-                color = amber,
-                fontSize = 15.sp,
-                modifier = Modifier.clickable(onClick = onOpenFinish).padding(12.dp),
-            )
+            RemovalStatus.Eligible -> add(stringResource(R.string.banner_eligible) to onOpenFinish)
         }
-        if (guard == UninstallGuard.Off) {
+    }
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        banners.forEachIndexed { index, (text, onClick) ->
             Text(
-                stringResource(R.string.banner_guard_off),
-                color = amber,
-                fontSize = 15.sp,
-                modifier = Modifier.clickable(onClick = onEnableGuard).padding(12.dp),
-            )
-        }
-        if (showHomeNotice) {
-            Text(
-                stringResource(R.string.home_notice),
-                color = amber,
-                fontSize = 15.sp,
-                modifier = Modifier.clickable(onClick = onRequestHome).padding(12.dp),
+                text,
+                color = RuwanoAmber,
+                fontSize = if (index == 0) 16.sp else 15.sp,
+                modifier = Modifier.clickable(onClick = onClick).padding(12.dp),
             )
         }
     }
@@ -547,18 +565,21 @@ private fun Banner(
  * Big digits, small AM/PM marker, on one line. A 12-hour time such as "10:10 PM" at one large size is wider
  * than a phone screen and wrapped onto two overlapping lines. 24-hour times have no marker and stay large.
  */
-private fun clockText(time: String): AnnotatedString = buildAnnotatedString {
+private fun clockText(time: String, scale: Float = 1f): AnnotatedString = buildAnnotatedString {
     val split = time.indexOfLast { it == ' ' || it == ' ' || it == ' ' }
     if (split > 0) {
-        withStyle(SpanStyle(fontSize = 72.sp)) { append(time.substring(0, split)) }
-        withStyle(SpanStyle(fontSize = 24.sp)) {
+        withStyle(SpanStyle(fontSize = 72.sp * scale)) { append(time.substring(0, split)) }
+        withStyle(SpanStyle(fontSize = 24.sp * scale)) {
             append(" ")
             append(time.substring(split + 1))
         }
     } else {
-        withStyle(SpanStyle(fontSize = 72.sp)) { append(time) }
+        withStyle(SpanStyle(fontSize = 72.sp * scale)) { append(time) }
     }
 }
+
+/** The clock never shrinks past this fraction of its base size, even on an overflowing line. */
+private const val MIN_CLOCK_SCALE = 0.6f
 
 private fun openHomeSettings(context: Context) = startSafely(context, Intent(Settings.ACTION_HOME_SETTINGS))
 
@@ -660,7 +681,7 @@ private fun AppListScreen(
                         Text(
                             stringResource(R.string.recent_title),
                             fontSize = 14.sp,
-                            color = Accent,
+                            color = RuwanoAccent,
                             modifier = Modifier.padding(vertical = 6.dp),
                         )
                     }
@@ -677,18 +698,23 @@ private fun AppListScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 letters.forEach { letter ->
-                    Text(
-                        letter.toString(),
-                        fontSize = 12.sp,
-                        color = Accent,
-                        modifier = Modifier
+                    // The clickable area fills its whole evenly-spaced slot, not just the glyph plus
+                    // a couple dp of padding: the full slot is the most touch area physically
+                    // available for a dense A-Z index, short of the 48dp Material minimum.
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
                             .clickable {
                                 val offset = if (showRecent) recent.size + 2 else 0
                                 val index = shown.indexOfFirst { AppListModel.initialOf(it.label) == letter }
                                 if (index >= 0) scope.launch { listState.scrollToItem(index + offset) }
                             }
-                            .padding(vertical = 2.dp, horizontal = 4.dp),
-                    )
+                            .padding(horizontal = 4.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(letter.toString(), fontSize = 12.sp, color = RuwanoAccent)
+                    }
                 }
             }
         }
@@ -699,11 +725,11 @@ private fun AppListScreen(
 private fun AppRow(app: AppInfo, onOpen: (AppInfo) -> Unit, onLongPress: (AppInfo) -> Unit) {
     Text(
         app.label,
-        fontSize = 23.sp,
+        fontSize = 26.sp,
         color = Color.White,
         modifier = Modifier
             .fillMaxWidth()
-            .pointerInput(app) { detectTapGestures(onTap = { onOpen(app) }, onLongPress = { onLongPress(app) }) }
+            .combinedClickable(onClick = { onOpen(app) }, onLongClick = { onLongPress(app) })
             .padding(vertical = 10.dp),
     )
 }

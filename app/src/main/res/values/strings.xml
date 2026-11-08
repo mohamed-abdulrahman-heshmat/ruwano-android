@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Ruwano</string>
-    <string name="all_apps">All apps</string>
+    <string name="all_apps">All apps ▲</string>
     <string name="search_apps">Search apps</string>
     <string name="no_apps_found">No apps found</string>
 
@@ -11,13 +11,13 @@
     <string name="setup_child">My child</string>
     <string name="setup_child_desc">Your child sees only essential apps. You set a PIN to change anything.</string>
     <string name="setup_me">Me</string>
-    <string name="setup_me_desc">You see all your apps. This version adds no extra friction yet.</string>
+    <string name="setup_me_desc">You see all your apps, with no restrictions for now.</string>
     <string name="setup_hint">Not sure? If you are setting up your own phone, choose Me.</string>
     <string name="setup_next">Next</string>
     <string name="setup_back">Back</string>
     <string name="setup_finish">Finish</string>
     <string name="setup_recap_title">Your choice</string>
-    <string name="setup_recap_child">You chose: protecting a child. Your child will see only essential apps: phone, camera and settings. Next you set a PIN.</string>
+    <string name="setup_recap_child">You chose: protecting a child. Your child will see only essential apps: phone, camera and basic device settings. Next you set a PIN.</string>
     <string name="setup_recap_me">You chose: protecting yourself. You will see all your apps.</string>
 
     <!-- PIN -->
@@ -61,8 +61,10 @@
     <string name="protection_eligible">The wait is over. You can finish turning off protection.</string>
     <string name="confirm_to_self">Your child will then see all apps. Switch?</string>
     <string name="confirm_turn_off">This starts a 48-hour wait. Protection stays on until it ends. Start?</string>
-    <string name="confirm_yes">Yes</string>
-    <string name="confirm_no">No</string>
+    <string name="confirm_start_wait">Start the wait</string>
+    <string name="confirm_keep_on">Keep protection on</string>
+    <string name="confirm_switch">Switch</string>
+    <string name="confirm_dont_switch">Don\'t switch</string>
 
     <!-- Banner and finish -->
     <string name="banner_counting">Protection turns off in %1$d h %2$d min. Tap to manage.</string>
@@ -89,6 +91,7 @@
     <string name="settings_hidden">Hidden apps</string>
     <string name="settings_language">Language</string>
     <string name="settings_help">Help</string>
+    <string name="settings_replay_tutorial">Replay tutorial</string>
     <string name="home_settings">Settings</string>
     <string name="home_phone">Phone</string>
     <string name="home_camera">Camera</string>
@@ -103,6 +106,7 @@
     <string name="reason_pin">No PIN is set.</string>
     <string name="fix_home">Set as home screen</string>
     <string name="fix_vpn">Turn on the DNS filter</string>
+    <string name="fix_pin">Set a PIN</string>
     <string name="menu_favorite">Add to favorites</string>
     <string name="menu_unfavorite">Remove from favorites</string>
     <string name="menu_pause">Pause</string>
@@ -131,6 +135,8 @@
     <string name="counter_start">Start</string>
     <string name="counter_reset">Reset</string>
     <string name="counter_reset_confirm">Reset the counter?</string>
+    <string name="counter_reset_yes">Reset</string>
+    <string name="counter_reset_no">Keep count</string>
     <string name="counter_note">Private. Stored only on this phone. Not proof of anything.</string>
     <string name="help_q1">Why is an app or site not available?</string>
     <string name="help_a1">It is Closed by your protection mode or by the filtering service. Names of sites are checked; pages are not read.</string>
@@ -145,13 +151,13 @@
     <string name="help_q6">An app will not open.</string>
     <string name="help_a6">It may be paused, hidden, or the DNS filter may be off (the gate on a phone protecting a child). Check Protection status in Settings.</string>
     <string name="approved_title">Approved apps</string>
-    <string name="approved_hint">Your child sees only the checked apps, plus phone, camera and settings.</string>
+    <string name="approved_hint">Your child sees only the checked apps, plus phone, camera and basic device settings.</string>
     <string name="approved_new">New</string>
     <string name="protection_approved">Approved apps</string>
 
     <!-- Strong layer -->
     <string name="watcher_channel">Protection</string>
-    <string name="watcher_notification">Ruwano is watching which app is open</string>
+    <string name="watcher_notification">Ruwano is checking which app is open</string>
     <string name="overlay_paused">This app is paused. Take a breath.</string>
     <string name="overlay_unavailable">This app is not available right now.</string>
     <string name="overlay_home">Go to home screen</string>
@@ -179,7 +185,7 @@
     <string name="note_hint">A short personal note (up to 280 characters)</string>
     <string name="note_save">Save note</string>
     <string name="help_q7">Why are images in the browser blurred?</string>
-    <string name="help_a7">The Ruwano browser conceals every image until a model judges it safe. No blur model ships in this version, so images stay concealed on purpose. Other apps are not blurred.</string>
+    <string name="help_a7">The Ruwano browser conceals every image until a model judges it safe. No such model exists yet, so images stay concealed until one does. Other apps are not blurred.</string>
 
     <!-- Delay picker and privacy -->
     <string name="delay_title">How long should turning protection off take?</string>

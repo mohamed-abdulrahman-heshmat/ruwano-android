@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">روانو</string>
-    <string name="all_apps">كل التطبيقات</string>
+    <string name="all_apps">كل التطبيقات ▲</string>
     <string name="search_apps">ابحث عن تطبيق</string>
     <string name="no_apps_found">لا توجد تطبيقات</string>
 
@@ -11,13 +11,13 @@
     <string name="setup_child">طفلي</string>
     <string name="setup_child_desc">يرى طفلك التطبيقات الأساسية فقط. وتحتاج إلى رمز PIN لتغيير أي شيء.</string>
     <string name="setup_me">أنا</string>
-    <string name="setup_me_desc">ترى كل تطبيقاتك. هذا الإصدار لا يضيف قيودًا إضافية بعد.</string>
+    <string name="setup_me_desc">ترى كل تطبيقاتك، بلا أي قيود حاليًا.</string>
     <string name="setup_hint">غير متأكد؟ إذا كنت تضبط هاتفك أنت، اختر «أنا».</string>
     <string name="setup_next">التالي</string>
     <string name="setup_back">رجوع</string>
     <string name="setup_finish">إنهاء</string>
     <string name="setup_recap_title">اختيارك</string>
-    <string name="setup_recap_child">اخترت حماية طفل. سيرى طفلك التطبيقات الأساسية فقط: الهاتف والكاميرا والإعدادات. بعد ذلك تضبط رمز PIN.</string>
+    <string name="setup_recap_child">اخترت حماية طفل. سيرى طفلك التطبيقات الأساسية فقط: الهاتف والكاميرا وإعدادات الجهاز الأساسية. بعد ذلك تضبط رمز PIN.</string>
     <string name="setup_recap_me">اخترت حماية نفسك. سترى كل تطبيقاتك.</string>
 
     <!-- PIN -->
@@ -59,8 +59,10 @@
     <string name="protection_eligible">انتهى الانتظار. يمكنك إتمام إيقاف الحماية.</string>
     <string name="confirm_to_self">سيرى طفلك كل التطبيقات بعد ذلك. هل تحوّل؟</string>
     <string name="confirm_turn_off">يبدأ هذا انتظار 48 ساعة، وتبقى الحماية تعمل حتى ينتهي. هل تبدأ؟</string>
-    <string name="confirm_yes">نعم</string>
-    <string name="confirm_no">لا</string>
+    <string name="confirm_start_wait">ابدأ الانتظار</string>
+    <string name="confirm_keep_on">إبقاء الحماية تعمل</string>
+    <string name="confirm_switch">تحويل</string>
+    <string name="confirm_dont_switch">عدم التحويل</string>
 
     <string name="banner_counting">تتوقف الحماية بعد %1$d ساعة و%2$d دقيقة. اضغط للإدارة.</string>
     <string name="banner_eligible">يمكن الآن إيقاف الحماية. اضغط للإتمام.</string>
@@ -85,6 +87,7 @@
     <string name="settings_hidden">التطبيقات المخفية</string>
     <string name="settings_language">اللغة</string>
     <string name="settings_help">المساعدة</string>
+    <string name="settings_replay_tutorial">إعادة الجولة التعليمية</string>
     <string name="home_settings">الإعدادات</string>
     <string name="home_phone">الهاتف</string>
     <string name="home_camera">الكاميرا</string>
@@ -99,6 +102,7 @@
     <string name="reason_pin">لم يُحدَّد رمز PIN.</string>
     <string name="fix_home">تعيين كشاشة رئيسية</string>
     <string name="fix_vpn">تشغيل مرشّح DNS</string>
+    <string name="fix_pin">ضبط رمز PIN</string>
     <string name="menu_favorite">إضافة إلى المفضلة</string>
     <string name="menu_unfavorite">إزالة من المفضلة</string>
     <string name="menu_pause">إيقاف مؤقت</string>
@@ -127,6 +131,8 @@
     <string name="counter_start">ابدأ</string>
     <string name="counter_reset">إعادة ضبط</string>
     <string name="counter_reset_confirm">هل تعيد ضبط العدّاد؟</string>
+    <string name="counter_reset_yes">إعادة ضبط</string>
+    <string name="counter_reset_no">الاحتفاظ بالعدّاد</string>
     <string name="counter_note">خاص. محفوظ على هذا الهاتف فقط. ليس دليلًا على شيء.</string>
     <string name="help_q1">لماذا لا يتوفر تطبيق أو موقع؟</string>
     <string name="help_a1">هو مغلق بحسب وضع الحماية أو خدمة الترشيح. تُفحص أسماء المواقع ولا تُقرأ الصفحات.</string>
@@ -141,13 +147,13 @@
     <string name="help_q6">تطبيق لا يفتح.</string>
     <string name="help_a6">قد يكون متوقفًا مؤقتًا أو مخفيًا، أو مرشّح DNS متوقف (بوابة هاتف الطفل). راجع حالة الحماية في الإعدادات.</string>
     <string name="approved_title">التطبيقات المعتمدة</string>
-    <string name="approved_hint">يرى طفلك التطبيقات المحددة فقط، مع الهاتف والكاميرا والإعدادات.</string>
+    <string name="approved_hint">يرى طفلك التطبيقات المحددة فقط، مع الهاتف والكاميرا وإعدادات الجهاز الأساسية.</string>
     <string name="approved_new">جديد</string>
     <string name="protection_approved">التطبيقات المعتمدة</string>
 
     <!-- Strong layer -->
     <string name="watcher_channel">الحماية</string>
-    <string name="watcher_notification">روانو يراقب أي تطبيق مفتوح</string>
+    <string name="watcher_notification">روانو يتحقق من التطبيق المفتوح</string>
     <string name="overlay_paused">هذا التطبيق متوقف مؤقتًا. خذ نفسًا عميقًا.</string>
     <string name="overlay_unavailable">هذا التطبيق غير متاح الآن.</string>
     <string name="overlay_home">العودة إلى الشاشة الرئيسية</string>
@@ -175,7 +181,7 @@
     <string name="note_hint">ملاحظة شخصية قصيرة (حتى 280 حرفًا)</string>
     <string name="note_save">حفظ الملاحظة</string>
     <string name="help_q7">لماذا تظهر الصور في المتصفح ضبابية؟</string>
-    <string name="help_a7">يخفي متصفح روانو كل صورة حتى يحكم نموذج بأنها آمنة. لا يتضمن هذا الإصدار نموذج تغبيش، فتبقى الصور مخفية عمدًا. التطبيقات الأخرى لا تُغبَّش.</string>
+    <string name="help_a7">يخفي متصفح روانو كل صورة حتى يحكم نموذج بأنها آمنة. هذا النموذج غير موجود بعد، فتبقى الصور مخفية حتى يتوفر. التطبيقات الأخرى لا تُغبَّش.</string>
 
     <!-- Delay picker and privacy -->
     <string name="delay_title">كم يستغرق إيقاف الحماية؟</string>

@@ -48,11 +48,10 @@ import com.ruwano.launcher.core.Mode
 import com.ruwano.launcher.core.Reason
 import com.ruwano.launcher.core.ProtectionStatus
 import com.ruwano.launcher.ui.RuwanoAccent
+import com.ruwano.launcher.ui.RuwanoAmber
+import com.ruwano.launcher.ui.RuwanoCoral
 import com.ruwano.launcher.ui.quantityString
 import java.util.Date
-
-private val Amber = Color(0xFFFFD27D)
-private val Red = Color(0xFFFFB4A9)
 
 /** Shared frame for the secondary pages: title, scrolling body, Back at the bottom. */
 @Composable
@@ -80,8 +79,8 @@ fun MenuRow(text: String, onClick: () -> Unit) {
 fun ProtectionRing(status: ProtectionStatus, onClick: () -> Unit) {
     val color = when (status) {
         ProtectionStatus.Active -> RuwanoAccent
-        ProtectionStatus.Checking -> Amber
-        is ProtectionStatus.NeedsAttention -> Red
+        ProtectionStatus.Checking -> RuwanoAmber
+        is ProtectionStatus.NeedsAttention -> RuwanoCoral
     }
     val description = stringResource(
         when (status) {
@@ -116,6 +115,7 @@ fun StatusPage(
     status: ProtectionStatus,
     onFixHome: () -> Unit,
     onFixVpn: () -> Unit,
+    onFixPin: () -> Unit,
     onBack: () -> Unit,
 ) {
     PageFrame(stringResource(R.string.settings_status), onBack) {
@@ -133,11 +133,12 @@ fun StatusPage(
         if (status is ProtectionStatus.NeedsAttention) {
             Spacer(Modifier.height(12.dp))
             status.reasons.forEach { reason ->
-                Text(stringResource(reasonText(reason)), fontSize = 17.sp, color = Amber, modifier = Modifier.padding(vertical = 4.dp))
+                Text(stringResource(reasonText(reason)), fontSize = 17.sp, color = RuwanoAmber, modifier = Modifier.padding(vertical = 4.dp))
                 when (reason) {
                     Reason.NotDefaultHome -> FixButton(stringResource(R.string.fix_home), onFixHome)
                     Reason.VpnNotConsented, Reason.VpnStopped, Reason.VpnRevoked ->
                         FixButton(stringResource(R.string.fix_vpn), onFixVpn)
+                    Reason.PinNotSet -> FixButton(stringResource(R.string.fix_pin), onFixPin)
                     else -> Unit
                 }
             }
@@ -174,6 +175,7 @@ fun SettingsPage(
     onProtection: () -> Unit,
     onBrowser: () -> Unit,
     onDefaultBrowser: () -> Unit,
+    onReplayTutorial: () -> Unit,
     onBack: () -> Unit,
 ) {
     PageFrame(stringResource(R.string.settings_title), onBack) {
@@ -185,6 +187,9 @@ fun SettingsPage(
         if (mode == Mode.SelfLock) MenuRow(stringResource(R.string.settings_hidden), onHidden)
         MenuRow(stringResource(R.string.settings_language), onLanguage)
         MenuRow(stringResource(R.string.settings_help), onHelp)
+        // The clock long-press that opens Protection is taught once, here, and nowhere else on
+        // screen; replaying the tour is the only way back to it short of re-reading Help.
+        MenuRow(stringResource(R.string.settings_replay_tutorial), onReplayTutorial)
     }
 }
 
@@ -236,11 +241,11 @@ fun SupportPage(
         } else {
             Text(stringResource(R.string.counter_reset_confirm), fontSize = 15.sp, color = Color.LightGray)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                TextButton(onClick = { confirmReset = false }) { Text(stringResource(R.string.confirm_no), color = Color.White) }
+                TextButton(onClick = { confirmReset = false }) { Text(stringResource(R.string.counter_reset_no), color = Color.White) }
                 Button(
                     onClick = { confirmReset = false; onResetCounter() },
                     colors = ButtonDefaults.buttonColors(containerColor = RuwanoAccent, contentColor = Color.Black),
-                ) { Text(stringResource(R.string.confirm_yes)) }
+                ) { Text(stringResource(R.string.counter_reset_yes)) }
             }
         }
         Spacer(Modifier.height(16.dp))
@@ -416,7 +421,7 @@ fun ReadyPage(items: List<ReadyItem>, onDone: () -> Unit) {
                 Text(
                     (if (item.ok) "✓  " else "○  ") + stringResource(item.labelRes),
                     fontSize = 18.sp,
-                    color = if (item.ok) RuwanoAccent else Amber,
+                    color = if (item.ok) RuwanoAccent else RuwanoAmber,
                     modifier = Modifier.weight(1f).padding(vertical = 12.dp),
                 )
                 if (!item.ok && item.fix != null) {

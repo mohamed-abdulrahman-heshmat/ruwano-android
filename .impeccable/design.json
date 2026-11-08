@@ -1,0 +1,99 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-08T00:00:00Z",
+  "title": "Design System: Ruwano",
+  "extensions": {
+    "colorMeta": {
+      "true-black": { "role": "neutral", "displayName": "True Black", "canonical": "#000000" },
+      "near-black-surface": { "role": "neutral", "displayName": "Near-Black Surface", "canonical": "#111111" },
+      "paper-white": { "role": "neutral", "displayName": "Paper White", "canonical": "#FFFFFF" },
+      "mid-gray": { "role": "neutral", "displayName": "Mid Gray", "canonical": "#888888" },
+      "light-gray": { "role": "neutral", "displayName": "Light Gray", "canonical": "#CCCCCC" },
+      "dark-gray": { "role": "neutral", "displayName": "Dark Gray", "canonical": "#444444" },
+      "steady-jade": { "role": "primary", "displayName": "Steady Jade", "canonical": "#78CDAA" },
+      "soft-amber": { "role": "warning", "displayName": "Soft Amber", "canonical": "#FFD27D" },
+      "muted-coral": { "role": "error", "displayName": "Muted Coral", "canonical": "#FFB4A9" }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "The home-screen clock only." },
+      "headline": { "displayName": "Headline", "purpose": "Screen-level emphasis and dialog section titles." },
+      "title": { "displayName": "Title", "purpose": "Secondary headings inside settings/protection pages." },
+      "body": { "displayName": "Body", "purpose": "App list rows, dialog body copy, most interactive text." },
+      "label": { "displayName": "Label", "purpose": "Helper captions and the least-emphasized line on a screen." }
+    },
+    "shadows": [],
+    "motion": [],
+    "breakpoints": []
+  },
+  "components": [
+    {
+      "name": "Protection Ring",
+      "kind": "custom",
+      "refersTo": "protection-ring",
+      "description": "Signature status indicator beside the clock: closed jade circle (Active), closed amber circle (Checking), open coral arc (Needs Attention).",
+      "html": "<div class=\"ds-ring ds-ring--active\" role=\"img\" aria-label=\"Protection active\"></div>",
+      "css": ".ds-ring { width: 28px; height: 28px; border-radius: 50%; box-sizing: border-box; border: 4px solid transparent; } .ds-ring--active { border-color: #78CDAA; } .ds-ring--checking { border-color: #FFD27D; } .ds-ring--attention { border-color: #FFB4A9; border-right-color: transparent; transform: rotate(-45deg); }"
+    },
+    {
+      "name": "PIN Dots",
+      "kind": "custom",
+      "refersTo": "pin-dots",
+      "description": "Row of filled accent-colored dots showing how many PIN digits have been entered, without revealing the digits.",
+      "html": "<div class=\"ds-pin-dots\"><span>●</span><span>●</span><span>●</span><span class=\"ds-pin-dot--empty\">●</span></div>",
+      "css": ".ds-pin-dots { display: flex; justify-content: center; align-items: center; height: 48px; gap: 8px; font-size: 22px; color: #78CDAA; } .ds-pin-dot--empty { color: #444444; }"
+    },
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one confirming action in a confirmation pair.",
+      "html": "<button class=\"ds-btn-primary\">YES</button>",
+      "css": ".ds-btn-primary { background: #78CDAA; color: #000000; padding: 10px 24px; border: none; border-radius: 999px; font-size: 15px; } .ds-btn-primary:hover { background: #8ad8bb; } .ds-btn-primary:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 2px; }"
+    },
+    {
+      "name": "Text Button",
+      "kind": "button",
+      "refersTo": "button-text",
+      "description": "The common dismiss/cancel/OK action; no fill.",
+      "html": "<button class=\"ds-btn-text\">OK</button>",
+      "css": ".ds-btn-text { background: transparent; color: #FFFFFF; padding: 10px 16px; border: none; font-size: 15px; } .ds-btn-text:hover { color: #CCCCCC; } .ds-btn-text:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 2px; }"
+    },
+    {
+      "name": "Selectable Tile",
+      "kind": "custom",
+      "refersTo": "selectable-tile",
+      "description": "Guardian-vs-Self-lock mode choice in setup; border color is the only state signal.",
+      "html": "<div class=\"ds-tile ds-tile--selected\">Guardian mode</div>",
+      "css": ".ds-tile { border: 1px solid #444444; border-radius: 12px; padding: 16px; color: #FFFFFF; font-size: 15px; } .ds-tile--selected { border-color: #78CDAA; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Steady Ring",
+    "overview": "Ruwano is built as the opposite of the colorful, icon-dense home screens it replaces: a flat black field, text where other launchers put imagery, and exactly one recurring shape — a thin ring beside the clock — that carries the only piece of information the app insists the user always be able to trust: is protection actually on. Everything else stays quiet so that ring can be the one thing that visually asserts itself. The system has no illustration, no photography, no gradients, and (so far) no custom type: hierarchy is built entirely from size and from a tight three-step grayscale (white to light gray to mid gray), with a single accent color doing double duty as \"this is active/confirmed/selected.\"",
+    "keyCharacteristics": [
+      "Pure black canvas; nothing else competes for background attention.",
+      "One accent color (steady jade green) means healthy/confirmed/selected everywhere it appears.",
+      "Hierarchy by size and grayscale step only; no bold or semibold weight exists anywhere in the app yet.",
+      "Flat throughout: no shadows, no cards, no elevation.",
+      "Exactly one shape token (12dp corner radius) outside default Material components."
+    ],
+    "rules": [
+      { "name": "The One Accent Rule", "body": "Steady Jade is the only color in the system that means good. If something is jade, it is healthy, confirmed, or selected — never used for anything else, and nothing else is used for those meanings.", "section": "colors" },
+      { "name": "The Unstyled-Default Trap", "body": "darkColorScheme() is only partially overridden (background and surface forced to true black). Every other M3 color role still resolves to the stock Material 3 purple-gray palette unless given explicit colors; any new unstyled control will clash.", "section": "colors" },
+      { "name": "The No-Weight Rule", "body": "Emphasis is never done with bold. It is done by making text bigger, or by moving it up the gray-to-white scale.", "section": "typography" },
+      { "name": "The Flat-By-Default Rule", "body": "Nothing in this app should cast a shadow or sit on an elevated card. Depth is never used to separate content; grayscale value and spacing do.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do keep Steady Jade exclusive to healthy/confirmed/selected states.",
+      "Do build hierarchy with size and grayscale, not font weight.",
+      "Do pass explicit colors to every Button/TextButton/AlertDialog.",
+      "Do use Soft Amber only for caution and Muted Coral only for needs-attention/error."
+    ],
+    "donts": [
+      "Don't introduce a shadow, card, or elevated surface anywhere.",
+      "Don't add icons, imagery, or gradients to launcher surfaces.",
+      "Don't use a hard/saturated red for warnings.",
+      "Don't add a second accent color."
+    ]
+  }
+}
