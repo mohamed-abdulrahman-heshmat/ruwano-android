@@ -41,12 +41,13 @@ import com.ruwano.launcher.data.UninstallGuard
 import com.ruwano.launcher.ui.PinError
 import com.ruwano.launcher.ui.ProtectionUi
 import com.ruwano.launcher.ui.RuwanoAccent
+import com.ruwano.launcher.ui.RuwanoAmber
+import com.ruwano.launcher.ui.RuwanoCoral
 import com.ruwano.launcher.ui.quantityString
 import com.ruwano.launcher.ui.pin.DigitPad
 import com.ruwano.launcher.ui.pin.PinDots
 import com.ruwano.launcher.ui.pin.SecureWindow
 
-private val Warn = Color(0xFFFFB4A9)
 
 @Composable
 private fun ScreenFrame(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
@@ -73,7 +74,7 @@ fun PinPromptScreen(
     SecureWindow()
     ScreenFrame {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            Text(stringResource(R.string.prompt_title), fontSize = 24.sp, color = Color.White)
+            Text(stringResource(R.string.prompt_title), fontSize = 28.sp, color = Color.White)
             Spacer(Modifier.height(8.dp))
             PinDots(count = ui.pinEntry.length)
             val message = when {
@@ -81,7 +82,7 @@ fun PinPromptScreen(
                 ui.pinError == PinError.Wrong -> stringResource(R.string.prompt_wrong)
                 else -> ""
             }
-            Text(message, fontSize = 15.sp, color = Warn, modifier = Modifier.height(24.dp))
+            Text(message, fontSize = 15.sp, color = RuwanoCoral, modifier = Modifier.height(24.dp))
             Spacer(Modifier.height(8.dp))
             DigitPad(onDigit = onDigit, onDelete = onDelete)
         }
@@ -106,14 +107,14 @@ fun PinPromptScreen(
 fun ForgotPinScreen(ui: ProtectionUi, onConfirm: () -> Unit, onBack: () -> Unit) {
     ScreenFrame {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            Text(stringResource(R.string.forgot_title), fontSize = 24.sp, color = Color.White)
+            Text(stringResource(R.string.forgot_title), fontSize = 28.sp, color = Color.White)
             Spacer(Modifier.height(16.dp))
             Text(stringResource(R.string.forgot_body), fontSize = 17.sp, color = Color.LightGray)
             Spacer(Modifier.height(12.dp))
             Text(stringResource(R.string.forgot_limits), fontSize = 14.sp, color = Color.Gray)
             if (ui.saveFailed) {
                 Spacer(Modifier.height(12.dp))
-                Text(stringResource(R.string.save_failed), fontSize = 15.sp, color = Warn)
+                Text(stringResource(R.string.save_failed), fontSize = 15.sp, color = RuwanoCoral)
             }
         }
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -132,12 +133,12 @@ fun ForgotPinScreen(ui: ProtectionUi, onConfirm: () -> Unit, onBack: () -> Unit)
 fun FinishRemovalScreen(ui: ProtectionUi, onFinish: () -> Unit, onBack: () -> Unit) {
     ScreenFrame {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            Text(stringResource(R.string.finish_title), fontSize = 24.sp, color = Color.White)
+            Text(stringResource(R.string.finish_title), fontSize = 28.sp, color = Color.White)
             Spacer(Modifier.height(16.dp))
             Text(stringResource(R.string.finish_body), fontSize = 17.sp, color = Color.LightGray)
             if (ui.saveFailed) {
                 Spacer(Modifier.height(12.dp))
-                Text(stringResource(R.string.save_failed), fontSize = 15.sp, color = Warn)
+                Text(stringResource(R.string.save_failed), fontSize = 15.sp, color = RuwanoCoral)
             }
         }
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -187,12 +188,12 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
                 RemovalStatus.NotStarted -> Unit
                 is RemovalStatus.Counting -> {
                     val t = RemainingTime.of(removal.remainingMs)
-                    Text(stringResource(R.string.protection_counting, t.hours, t.minutes), fontSize = 17.sp, color = Color(0xFFFFD27D))
+                    Text(stringResource(R.string.protection_counting, t.hours, t.minutes), fontSize = 17.sp, color = RuwanoAmber)
                     Spacer(Modifier.height(8.dp))
                     ActionButton(stringResource(R.string.protection_cancel_off), enabled = !ui.saving, onClick = actions.onCancelTurnOff)
                 }
                 RemovalStatus.Eligible -> {
-                    Text(stringResource(R.string.protection_eligible), fontSize = 17.sp, color = Color(0xFFFFD27D))
+                    Text(stringResource(R.string.protection_eligible), fontSize = 17.sp, color = RuwanoAmber)
                     Spacer(Modifier.height(8.dp))
                     ActionButton(stringResource(R.string.finish_confirm), enabled = !ui.saving, onClick = actions.onFinish)
                 }
@@ -207,7 +208,7 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
                     },
                 ),
                 fontSize = 15.sp,
-                color = if (actions.guard == UninstallGuard.Off) Color(0xFFFFD27D) else Color.LightGray,
+                color = if (actions.guard == UninstallGuard.Off) RuwanoAmber else Color.LightGray,
             )
             if (actions.guard == UninstallGuard.Off) {
                 ActionButton(stringResource(R.string.guard_enable), enabled = true, onClick = actions.onEnableGuard)
@@ -236,7 +237,12 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
                     color = Color.LightGray,
                 )
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    TextButton(onClick = { pending = null }) { Text(stringResource(R.string.confirm_no), color = Color.White) }
+                    TextButton(onClick = { pending = null }) {
+                        Text(
+                            stringResource(if (which == Pending.SelfLock) R.string.confirm_dont_switch else R.string.confirm_keep_on),
+                            color = Color.White,
+                        )
+                    }
                     Button(
                         onClick = {
                             pending = null
@@ -244,12 +250,12 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
                         },
                         enabled = !ui.saving,
                         colors = ButtonDefaults.buttonColors(containerColor = RuwanoAccent, contentColor = Color.Black),
-                    ) { Text(stringResource(R.string.confirm_yes)) }
+                    ) { Text(stringResource(if (which == Pending.SelfLock) R.string.confirm_switch else R.string.confirm_start_wait)) }
                 }
             }
             if (ui.saveFailed) {
                 Spacer(Modifier.height(12.dp))
-                Text(stringResource(R.string.save_failed), fontSize = 15.sp, color = Warn)
+                Text(stringResource(R.string.save_failed), fontSize = 15.sp, color = RuwanoCoral)
             }
             if (guardian) NoteEditor()
             StrongLayerSection()

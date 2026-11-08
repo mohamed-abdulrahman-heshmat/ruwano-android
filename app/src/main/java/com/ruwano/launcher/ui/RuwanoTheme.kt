@@ -6,7 +6,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 
+// DESIGN.md's status colors (steady-jade / soft-amber / muted-coral). One source of truth: before this,
+// each screen declared its own copy under a different name (Amber, Red, Warn, or an inline hex literal).
 internal val RuwanoAccent = Color(0xFF78CDAA)
+internal val RuwanoAmber = Color(0xFFFFD27D)
+internal val RuwanoCoral = Color(0xFFFFB4A9)
 
 /** The calm black theme shared by every screen. */
 @Composable

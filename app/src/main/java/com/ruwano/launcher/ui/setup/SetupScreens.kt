@@ -36,6 +36,7 @@ import com.ruwano.launcher.core.SetupState
 import com.ruwano.launcher.core.SetupStep
 import com.ruwano.launcher.ui.ProtectionUi
 import com.ruwano.launcher.ui.RuwanoAccent
+import com.ruwano.launcher.ui.RuwanoCoral
 import com.ruwano.launcher.ui.pin.DigitPad
 import com.ruwano.launcher.ui.pin.PinDots
 import com.ruwano.launcher.ui.pin.SecureWindow
@@ -160,7 +161,7 @@ private fun ColumnScope.PinStep(ui: ProtectionUi, onEvent: (SetupEvent) -> Unit)
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
         Text(
             stringResource(if (confirming) R.string.pin_confirm else R.string.pin_create),
-            fontSize = 24.sp,
+            fontSize = 28.sp,
             color = Color.White,
         )
         Spacer(Modifier.height(8.dp))
@@ -174,7 +175,7 @@ private fun ColumnScope.PinStep(ui: ProtectionUi, onEvent: (SetupEvent) -> Unit)
         Text(
             if (message != null) stringResource(message) else "",
             fontSize = 15.sp,
-            color = Color(0xFFFFB4A9),
+            color = RuwanoCoral,
             modifier = Modifier.height(24.dp),
         )
         Spacer(Modifier.height(8.dp))
