@@ -100,6 +100,7 @@ import com.ruwano.launcher.ui.launcher.PausedDialog
 import com.ruwano.launcher.ui.launcher.ReadyItem
 import com.ruwano.launcher.ui.launcher.ReadyPage
 import com.ruwano.launcher.ui.launcher.TutorialDialog
+import com.ruwano.launcher.ui.launcher.VpnDisclosureDialog
 import com.ruwano.launcher.ui.launcher.ProtectionRing
 import com.ruwano.launcher.ui.launcher.SettingsPage
 import com.ruwano.launcher.ui.launcher.StatusPage
@@ -220,7 +221,10 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
     val vpnLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         VpnController.start(context)
     }
-    val fixVpn = {
+    var showVpnDisclosure by remember { mutableStateOf(false) }
+    val fixVpn = { showVpnDisclosure = true }
+    val proceedVpn = {
+        showVpnDisclosure = false
         val consent = VpnService.prepare(context)
         if (consent == null) VpnController.start(context) else vpnLauncher.launch(consent)
     }
@@ -353,6 +357,9 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
             PausedDialog(app, prefs.pausedUntil(app.packageName, nowMs) ?: nowMs) { pausedApp = null }
         }
         if (gateNotice) GateClosedDialog { gateNotice = false }
+        if (showVpnDisclosure) {
+            VpnDisclosureDialog(onContinue = proceedVpn, onDismiss = { showVpnDisclosure = false })
+        }
         if (tutorialStep >= 0 && screen == Screen.Home) {
             TutorialDialog(
                 step = tutorialStep,

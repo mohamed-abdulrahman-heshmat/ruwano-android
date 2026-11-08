@@ -107,6 +107,10 @@
     <string name="fix_home">Set as home screen</string>
     <string name="fix_vpn">Turn on the DNS filter</string>
     <string name="fix_pin">Set a PIN</string>
+    <string name="vpn_disclosure_title">Before you turn this on</string>
+    <string name="vpn_disclosure_body">Ruwano asks Android for a VPN permission, but it only filters the names of sites you visit; it never reads pages, images or your traffic. Name lookups go to a disclosed filtering service (Cloudflare for Families) instead of your regular one.</string>
+    <string name="vpn_disclosure_continue">Continue</string>
+    <string name="vpn_disclosure_cancel">Not now</string>
     <string name="menu_favorite">Add to favorites</string>
     <string name="menu_unfavorite">Remove from favorites</string>
     <string name="menu_pause">Pause</string>

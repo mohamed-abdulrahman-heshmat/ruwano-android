@@ -103,6 +103,10 @@
     <string name="fix_home">تعيين كشاشة رئيسية</string>
     <string name="fix_vpn">تشغيل مرشّح DNS</string>
     <string name="fix_pin">ضبط رمز PIN</string>
+    <string name="vpn_disclosure_title">قبل التشغيل</string>
+    <string name="vpn_disclosure_body">يطلب روانو إذن VPN من أندرويد، لكنه يُرشّح أسماء المواقع فقط؛ لا يقرأ الصفحات أو الصور أو بياناتك أبدًا. تذهب طلبات الأسماء إلى خدمة ترشيح معلنة (Cloudflare for Families) بدلًا من خدمتك المعتادة.</string>
+    <string name="vpn_disclosure_continue">استمرار</string>
+    <string name="vpn_disclosure_cancel">ليس الآن</string>
     <string name="menu_favorite">إضافة إلى المفضلة</string>
     <string name="menu_unfavorite">إزالة من المفضلة</string>
     <string name="menu_pause">إيقاف مؤقت</string>

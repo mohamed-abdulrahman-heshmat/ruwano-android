@@ -321,6 +321,18 @@ fun GateClosedDialog(onDismiss: () -> Unit) {
     )
 }
 
+/** Shown before Android's own VPN consent dialog, naming the filtering service (Play policy requires this disclosure). */
+@Composable
+fun VpnDisclosureDialog(onContinue: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = { TextButton(onClick = onContinue) { Text(stringResource(R.string.vpn_disclosure_continue)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.vpn_disclosure_cancel)) } },
+        title = { Text(stringResource(R.string.vpn_disclosure_title)) },
+        text = { Text(stringResource(R.string.vpn_disclosure_body)) },
+    )
+}
+
 /** Long-press menu. [guardian] limits it to favorites, uninstall and app info (pause and hide are the guardian's). */
 @Composable
 fun AppMenuDialog(
