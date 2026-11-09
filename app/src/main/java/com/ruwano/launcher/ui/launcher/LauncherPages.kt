@@ -22,6 +22,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -32,6 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -63,12 +66,14 @@ import java.util.Date
 @Composable
 fun PageFrame(title: String, onBack: () -> Unit, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 16.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             com.ruwano.launcher.ui.BackButton(onClick = onBack)
-            Spacer(Modifier.size(4.dp))
-            Text(title, fontSize = 28.sp, color = Color.White)
+            Spacer(Modifier.width(12.dp))
+            Text(title, fontSize = 24.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
         }
-        Spacer(Modifier.height(16.dp))
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), content = content)
     }
 }
@@ -77,12 +82,14 @@ fun PageFrame(title: String, onBack: () -> Unit, content: @Composable androidx.c
 @Composable
 fun PageFrameWithoutScroll(title: String, onBack: () -> Unit, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 16.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             com.ruwano.launcher.ui.BackButton(onClick = onBack)
-            Spacer(Modifier.size(4.dp))
-            Text(title, fontSize = 28.sp, color = Color.White)
+            Spacer(Modifier.width(12.dp))
+            Text(title, fontSize = 24.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
         }
-        Spacer(Modifier.height(16.dp))
         Column(Modifier.weight(1f), content = content)
     }
 }
@@ -190,14 +197,14 @@ private fun FixButton(text: String, onClick: () -> Unit) {
 @Composable
 fun SettingsPage(
     mode: Mode,
+    dnsEnabled: Boolean,
+    onToggleDns: (Boolean) -> Unit,
     onStatus: () -> Unit,
     onSupport: () -> Unit,
     onHidden: () -> Unit,
     onHelp: () -> Unit,
     onLanguage: () -> Unit,
     onProtection: () -> Unit,
-    onBrowser: () -> Unit,
-    onDefaultBrowser: () -> Unit,
     onReplayTutorial: () -> Unit,
     onBack: () -> Unit,
 ) {
@@ -206,9 +213,28 @@ fun SettingsPage(
         MenuRow(stringResource(R.string.settings_status), onStatus)
         MenuRow(stringResource(R.string.settings_protection), onProtection)
 
-        SectionLabel(stringResource(R.string.settings_group_browser))
-        MenuRow(stringResource(R.string.home_browser), onBrowser)
-        MenuRow(stringResource(R.string.settings_default_browser), onDefaultBrowser)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(stringResource(R.string.dns_filter_title), fontSize = 20.sp, color = Color.White)
+                Text(stringResource(R.string.dns_filter_subtitle), fontSize = 13.sp, color = Color.Gray)
+            }
+            Switch(
+                checked = dnsEnabled,
+                onCheckedChange = onToggleDns,
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = Color.Black,
+                    checkedTrackColor = RuwanoAccent,
+                    uncheckedThumbColor = Color.Gray,
+                    uncheckedTrackColor = Color(0xFF222222),
+                ),
+            )
+        }
 
         SectionLabel(stringResource(R.string.settings_group_general))
         if (mode == Mode.SelfLock) MenuRow(stringResource(R.string.settings_hidden), onHidden)

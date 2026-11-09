@@ -39,6 +39,20 @@ object AppCatalog {
         if (registered.compareAndSet(false, true)) {
             val receiver = object : BroadcastReceiver() {
                 override fun onReceive(c: Context, i: Intent) {
+                    val action = i.action
+                    val pkg = i.data?.schemeSpecificPart
+                    if (action == Intent.ACTION_PACKAGE_ADDED && pkg != null) {
+                        try {
+                            val pm = c.packageManager
+                            val info = pm.getApplicationInfo(pkg, 0)
+                            val label = pm.getApplicationLabel(info).toString()
+                            val msg = c.getString(com.ruwano.launcher.R.string.app_installed_success, label)
+                            android.widget.Toast.makeText(c, msg, android.widget.Toast.LENGTH_SHORT).show()
+                        } catch (t: Throwable) {
+                            val fallbackMsg = c.getString(com.ruwano.launcher.R.string.app_installed_success, pkg)
+                            android.widget.Toast.makeText(c, fallbackMsg, android.widget.Toast.LENGTH_SHORT).show()
+                        }
+                    }
                     AppIconCache.clear()
                     refresh(app)
                 }

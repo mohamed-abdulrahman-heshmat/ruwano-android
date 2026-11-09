@@ -41,8 +41,8 @@ class StrongLayerPolicyTest {
         assertEquals(ForegroundVerdict.Ignore, check("game", prefs, Mode.SelfLock, now = 20_000))
     }
 
-    @Test fun selfLockHiddenAppStaysReachable() {
-        assertEquals(ForegroundVerdict.Ignore, check("game", AppPrefs().hide("game"), Mode.SelfLock))
+    @Test fun hiddenAppsAreCoveredInBothModes() {
+        assertEquals(ForegroundVerdict.NotAvailable, check("game", AppPrefs().hide("game"), Mode.SelfLock))
     }
 
     @Test fun settingsGuardBlocksPermissionScreensByClassName() {

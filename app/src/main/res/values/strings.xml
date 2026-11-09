@@ -7,7 +7,7 @@
 
     <!-- Setup. Proposed copy; Arabic needs native review before release. -->
     <string name="setup_title">Who is Ruwano protecting?</string>
-    <string name="setup_handover">Set this up before you hand the phone to your child.</string>
+    <string name="setup_handover">Set this up before handing the phone to your child.</string>
     <string name="setup_child">My child</string>
     <string name="setup_child_desc">Your child sees only essential apps. You set a PIN to change anything.</string>
     <string name="setup_me">Me</string>
@@ -25,12 +25,12 @@
     <string name="pin_confirm">Type the PIN again</string>
     <string name="pin_too_short">Use at least 4 digits.</string>
     <string name="pin_mismatch">These do not match. Try again.</string>
-    <string name="pin_keep">Keep this PIN somewhere safe. If you forget it, protection can be turned off after a 48-hour wait with the phone on.</string>
+    <string name="pin_keep">Keep this PIN somewhere safe.</string>
     <string name="pin_delete">Delete</string>
     <string name="save_failed">Could not save. Try again.</string>
 
     <!-- Honest limits -->
-    <string name="limits_short">The PIN protects Ruwano\'s settings only. Clearing Ruwano\'s data, or uninstalling it, in Android settings ends protection.</string>
+    <string name="limits_short">The PIN protects Ruwano settings.</string>
 
     <!-- Default home -->
     <string name="home_notice">Ruwano is not your home screen yet. Tap to open settings.</string>
@@ -86,7 +86,6 @@
     <!-- Launcher pages -->
     <string name="settings_title">Settings</string>
     <string name="settings_group_protection">Protection</string>
-    <string name="settings_group_browser">Browser</string>
     <string name="settings_group_general">General</string>
     <string name="settings_group_help">Help</string>
     <string name="settings_status">Protection status</string>
@@ -181,14 +180,9 @@
     <string name="strong_turn_on_watcher">Turn on app watcher</string>
     <string name="strong_turn_off_watcher">Turn off app watcher</string>
     <string name="strong_turn_on_guard">Turn on settings guard</string>
-
-    <!-- Browser -->
-    <string name="browser_hint">Search or type an address</string>
-    <string name="browser_close">Close</string>
     <string name="filter_title">This site is not available</string>
     <string name="filter_body">It is Closed by the filter that protects this phone. Take a breath; you can go back.</string>
     <string name="home_browser">Browser</string>
-    <string name="settings_default_browser">Set Ruwano browser as default</string>
     <string name="note_title">Note on the filter page</string>
     <string name="note_hint">A short personal note (up to 280 characters)</string>
     <string name="note_save">Save note</string>
@@ -209,7 +203,6 @@
     <string name="ready_item_home">Ruwano is your home screen</string>
     <string name="ready_item_dns">The DNS filter is running</string>
     <string name="ready_item_uninstall">Uninstall protection is on</string>
-    <string name="ready_item_browser">Ruwano browser is your default browser</string>
     <string name="ready_fix">Fix</string>
     <string name="ready_done">Done</string>
     <string name="tutorial_title">Tour %1$d of %2$d</string>
@@ -220,4 +213,7 @@
     <string name="tutorial_4">The ring beside the clock shows your protection. Tap it any time to see what needs attention.</string>
     <string name="vpn_channel">DNS filter</string>
     <string name="vpn_notification">Ruwano DNS filter service. Open Ruwano to see whether filtering works.</string>
+    <string name="app_installed_success">%1$s was installed successfully</string>
+    <string name="dns_filter_title">Family DNS filter</string>
+    <string name="dns_filter_subtitle">Cloudflare 1.1.1.3 active</string>
 </resources>

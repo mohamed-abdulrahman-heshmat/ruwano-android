@@ -16,6 +16,8 @@ data class AppPrefs(
     val pausedUntil: Map<String, Long> = emptyMap(),
     val stepAwayUntil: Long? = null,
     val counterStart: Long? = null,
+    /** DNS filtering: optional feature, enabled by default, can be toggled in Settings. */
+    val dnsEnabled: Boolean = true,
 ) {
     companion object {
         const val MAX_FAVORITES = 8
@@ -56,6 +58,8 @@ data class AppPrefs(
     /** Whole days since the counter started; null when it is not running. */
     fun counterDays(nowMs: Long): Long? = counterStart?.let { ((nowMs - it).coerceAtLeast(0)) / 86_400_000L }
 
+    fun setDnsEnabled(enabled: Boolean): AppPrefs = copy(dnsEnabled = enabled)
+
     /** Drop entries for packages that no longer exist, and expired pauses. */
     fun prune(installed: Set<String>, nowMs: Long): AppPrefs = copy(
         favorites = favorites.filter { it in installed },
@@ -76,6 +80,7 @@ object AppPrefsCodec {
         appendLine("pause=" + p.pausedUntil.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value}" })
         appendLine("away=" + (p.stepAwayUntil ?: ""))
         appendLine("counter=" + (p.counterStart ?: ""))
+        appendLine("dns=" + p.dnsEnabled)
     }
 
     fun decode(text: String?): AppPrefs {
@@ -97,6 +102,7 @@ object AppPrefsCodec {
             }.toMap(),
             stepAwayUntil = map["away"]?.toLongOrNull(),
             counterStart = map["counter"]?.toLongOrNull(),
+            dnsEnabled = map["dns"]?.toBooleanStrictOrNull() ?: true,
         )
     }
 }

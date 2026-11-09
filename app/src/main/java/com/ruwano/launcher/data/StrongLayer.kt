@@ -95,6 +95,28 @@ object StrongLayer {
     fun protectionOn(c: Context): Boolean = LockEngineProvider.get(c).mode != null
 
     fun removalRunning(c: Context): Boolean = LockEngineProvider.get(c).removalStatus() != RemovalStatus.NotStarted
+
+    /**
+     * Checks if a package is currently forbidden / locked / hidden or outside guardian-approved set.
+     * Used by [SettingsGuardService] to instantly send the user Home if they open a locked app
+     * (e.g. Google Play Store or social media) via an external link from WhatsApp, browser, recents, etc.
+     */
+    fun isPackageBlocked(c: Context, pkg: String): Boolean {
+        if (pkg == c.packageName) return false
+        val engine = LockEngineProvider.get(c)
+        val mode = engine.mode ?: return false
+        val prefs = AppPrefsStore.prefs.value
+        val now = System.currentTimeMillis()
+        if (pkg in prefs.hidden) return true
+        if (prefs.pausedUntil(pkg, now) != null) return true
+        if (mode == Mode.Guardian) {
+            val essentials = com.ruwano.launcher.AppRepository.essentialPackages(c)
+            if (pkg !in essentials && pkg !in prefs.allowed) {
+                return true
+            }
+        }
+        return false
+    }
 }
 
 /**
@@ -267,13 +289,17 @@ class SettingsGuardService : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         event ?: return
         if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
-        val block = SettingsGuard.shouldBlock(
-            packageName = event.packageName?.toString(),
+        val pkg = event.packageName?.toString() ?: return
+        val blockSettings = SettingsGuard.shouldBlock(
+            packageName = pkg,
             className = event.className?.toString(),
             protectionOn = StrongLayer.protectionOn(this),
             removalRunning = StrongLayer.removalRunning(this),
         )
-        if (block) performGlobalAction(GLOBAL_ACTION_HOME)
+        val blockApp = pkg != packageName && StrongLayer.isPackageBlocked(this, pkg)
+        if (blockSettings || blockApp) {
+            performGlobalAction(GLOBAL_ACTION_HOME)
+        }
     }
 
     override fun onInterrupt() = Unit

@@ -22,9 +22,7 @@ object ForegroundPolicy {
             Decision.Open -> ForegroundVerdict.Ignore
             Decision.ShowPause -> ForegroundVerdict.Paused
             Decision.GateClosed -> ForegroundVerdict.NotAvailable
-            // Hidden only means "not listed". A person hiding an app for themself can still reach it by other
-            // routes (brief 7.3); in Guardian mode an unapproved app is not available at all.
-            Decision.Hidden -> if (mode == Mode.Guardian) ForegroundVerdict.NotAvailable else ForegroundVerdict.Ignore
+            Decision.Hidden -> ForegroundVerdict.NotAvailable
         }
     }
 }

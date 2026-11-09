@@ -7,7 +7,7 @@
 
     <!-- Setup. Draft Arabic: needs native review (Egyptian or Modern Standard) before release. -->
     <string name="setup_title">من الذي يحميه التطبيق؟</string>
-    <string name="setup_handover">اضبط هذا قبل أن تسلّم الهاتف لطفلك.</string>
+    <string name="setup_handover">اضبط هذا قبل تسليم الهاتف للطفل.</string>
     <string name="setup_child">طفلي</string>
     <string name="setup_child_desc">يرى طفلك التطبيقات الأساسية فقط. وتحتاج إلى رمز PIN لتغيير أي شيء.</string>
     <string name="setup_me">أنا</string>
@@ -25,15 +25,15 @@
     <string name="pin_confirm">اكتب الرمز مرة أخرى</string>
     <string name="pin_too_short">استخدم 4 أرقام على الأقل.</string>
     <string name="pin_mismatch">الرمزان غير متطابقين. حاول مرة أخرى.</string>
-    <string name="pin_keep">احتفظ بهذا الرمز في مكان آمن. إذا نسيته يمكن إيقاف الحماية بعد انتظار 48 ساعة والهاتف يعمل.</string>
+    <string name="pin_keep">احتفظ بهذا الرمز في مكان آمن.</string>
     <string name="pin_delete">حذف</string>
     <string name="save_failed">تعذّر الحفظ. حاول مرة أخرى.</string>
 
     <!-- Honest limits -->
-    <string name="limits_short">الرمز يحمي إعدادات التطبيق فقط. مسح بيانات التطبيق أو حذفه من إعدادات أندرويد يُنهي الحماية.</string>
+    <string name="limits_short">الرمز يحمي إعدادات التطبيق.</string>
 
     <!-- Default home -->
-    <string name="home_notice">التطبيق ليس شاشتك الرئيسية بعد. اضغط لفتح الإعدادات.</string>
+    <string name="home_notice">روانو ليس شاشتك الرئيسية بعد. اضغط للتعيين.</string>
 
     <!-- PIN prompt. Draft Arabic: needs native review. -->
     <string name="open_protection">فتح إعدادات الحماية</string>
@@ -82,7 +82,6 @@
     <!-- Launcher pages -->
     <string name="settings_title">الإعدادات</string>
     <string name="settings_group_protection">الحماية</string>
-    <string name="settings_group_browser">المتصفح</string>
     <string name="settings_group_general">عام</string>
     <string name="settings_group_help">المساعدة</string>
     <string name="settings_status">حالة الحماية</string>
@@ -177,14 +176,9 @@
     <string name="strong_turn_on_watcher">تشغيل مراقب التطبيقات</string>
     <string name="strong_turn_off_watcher">إيقاف مراقب التطبيقات</string>
     <string name="strong_turn_on_guard">تشغيل حارس الإعدادات</string>
-
-    <!-- Browser -->
-    <string name="browser_hint">ابحث أو اكتب عنوانًا</string>
-    <string name="browser_close">إغلاق</string>
     <string name="filter_title">هذا الموقع غير متاح</string>
     <string name="filter_body">هو مغلق بواسطة المرشّح الذي يحمي هذا الهاتف. خذ نفسًا عميقًا، يمكنك الرجوع.</string>
     <string name="home_browser">المتصفح</string>
-    <string name="settings_default_browser">تعيين متصفح روانو كمتصفح افتراضي</string>
     <string name="note_title">ملاحظة في صفحة الترشيح</string>
     <string name="note_hint">ملاحظة شخصية قصيرة (حتى 280 حرفًا)</string>
     <string name="note_save">حفظ الملاحظة</string>
@@ -205,7 +199,6 @@
     <string name="ready_item_home">روانو هو شاشتك الرئيسية</string>
     <string name="ready_item_dns">مرشّح DNS يعمل</string>
     <string name="ready_item_uninstall">حماية الحذف تعمل</string>
-    <string name="ready_item_browser">متصفح روانو هو متصفحك الافتراضي</string>
     <string name="ready_fix">إصلاح</string>
     <string name="ready_done">تم</string>
     <string name="tutorial_title">جولة %1$d من %2$d</string>
@@ -216,4 +209,7 @@
     <string name="tutorial_4">الحلقة بجانب الساعة تعرض حالة حمايتك. اضغط عليها في أي وقت لترى ما يحتاج إلى انتباه.</string>
     <string name="vpn_channel">مرشّح DNS</string>
     <string name="vpn_notification">خدمة مرشّح DNS من روانو. افتح روانو لترى إن كان الترشيح يعمل.</string>
+    <string name="app_installed_success">تم تثبيت %1$s بنجاح</string>
+    <string name="dns_filter_title">فلترة DNS العائلية</string>
+    <string name="dns_filter_subtitle">حماية Cloudflare 1.1.1.3 نشطة</string>
 </resources>

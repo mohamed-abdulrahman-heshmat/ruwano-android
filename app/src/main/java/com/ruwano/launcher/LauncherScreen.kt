@@ -197,7 +197,6 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
     // Re-check on every Home press and every screen change: the person may have just changed the default.
     LaunchedEffect(homeSignal, screen, defaultsCheck) {
         isHome = withContext(Dispatchers.IO) { AppRepository.isDefaultHome(context) }
-        isBrowser = withContext(Dispatchers.IO) { AppRepository.isDefaultBrowser(context) }
     }
     // The Ready screen opens once, right after setup.
     LaunchedEffect(Unit) {
@@ -258,9 +257,8 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                 Screen.Ready -> ReadyPage(
                     items = listOfNotNull(
                         ReadyItem(R.string.ready_item_home, isHome, requestHome),
-                        ReadyItem(R.string.ready_item_dns, input.health !is ProtectionStatus.NeedsAttention && input.gateHealthy) { fixVpn() },
+                        ReadyItem(R.string.ready_item_dns, prefs.dnsEnabled) { fixVpn() },
                         ReadyItem(R.string.ready_item_uninstall, input.guard != UninstallGuard.Off, input.onEnableGuard),
-                        ReadyItem(R.string.ready_item_browser, isBrowser) { openDefaultApps(context) },
                         if (mode == Mode.Guardian) {
                             ReadyItem(R.string.protection_approved, prefs.allowed.isNotEmpty(), input.onOpenProtection)
                         } else null,
@@ -297,14 +295,17 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                 )
                 Screen.Settings -> SettingsPage(
                     mode = mode,
+                    dnsEnabled = prefs.dnsEnabled,
+                    onToggleDns = { enabled ->
+                        AppPrefsStore.update { it.setDnsEnabled(enabled) }
+                        if (enabled) VpnController.start(context) else VpnController.stop(context)
+                    },
                     onStatus = { screen = Screen.Status },
                     onSupport = { screen = Screen.Support },
                     onHidden = { screen = Screen.Hidden },
                     onHelp = { screen = Screen.Help },
                     onLanguage = { openLanguage(context) },
                     onProtection = input.onOpenProtection,
-                    onBrowser = { openBrowser(context) },
-                    onDefaultBrowser = { openDefaultApps(context) },
                     onReplayTutorial = {
                         screen = Screen.Home
                         tutorialStep = 0
@@ -523,33 +524,9 @@ private fun HomeScreen(
             }
         }
 
-        // Pinned bottom: banners + phone/camera icons
-        Column(Modifier.fillMaxWidth()) {
+        // Pinned bottom: banners
+        Column(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
             Banner(removal, showHomeNotice, guard, onOpenProtection, onOpenFinish, onEnableGuard, onRequestHome)
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                IconButton(onClick = { openDialer(context) }) {
-                    Icon(
-                        Icons.Outlined.Call,
-                        contentDescription = stringResource(R.string.home_phone),
-                        tint = Color.White,
-                        modifier = Modifier.size(26.dp),
-                    )
-                }
-                IconButton(onClick = { openCamera(context) }) {
-                    Icon(
-                        Icons.Outlined.CameraAlt,
-                        contentDescription = stringResource(R.string.home_camera),
-                        tint = Color.White,
-                        modifier = Modifier.size(26.dp),
-                    )
-                }
-            }
         }
     }
 }
@@ -671,12 +648,11 @@ private fun AppListScreen(
     val context = LocalContext.current
     var query by remember { mutableStateOf("") }
     val shown = remember(query, apps) { AppListModel.search(apps, query) }
-    val letters = remember(shown) { AppListModel.scrollerLetters(shown) }
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val showRecent = query.isBlank() && recent.isNotEmpty()
 
-    Column(Modifier.fillMaxSize().padding(start = 16.dp, end = 0.dp)) {
+    Column(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
         // Search bar at the top
         TextField(
             value = query,
@@ -689,100 +665,65 @@ private fun AppListScreen(
             ),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 8.dp, bottom = 8.dp, end = 16.dp),
+                .padding(top = 8.dp, bottom = 8.dp),
         )
 
-        // App list with alphabet scroller on the side
-        Row(Modifier.weight(1f)) {
-            LazyColumn(
-                state = listState,
-                modifier = Modifier.weight(1f),
-            ) {
-                if (showRecent) {
-                    item(key = "recent-title") {
-                        Text(
-                            stringResource(R.string.recent_title),
-                            fontSize = 14.sp,
-                            color = RuwanoAccent,
-                            modifier = Modifier.padding(vertical = 6.dp),
-                        )
-                    }
-                    items(recent, key = { "recent-" + it.packageName }) { app -> AppRow(app, onOpenApp, onLongPressApp) }
-                    item(key = "recent-gap") { Spacer(Modifier.height(8.dp)) }
+        // App list
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.weight(1f),
+        ) {
+            if (showRecent) {
+                item(key = "recent-title") {
+                    Text(
+                        stringResource(R.string.recent_title),
+                        fontSize = 14.sp,
+                        color = RuwanoAccent,
+                        modifier = Modifier.padding(vertical = 6.dp),
+                    )
                 }
-                items(shown, key = { it.packageName }) { app -> AppRow(app, onOpenApp, onLongPressApp) }
-                if (shown.isEmpty()) {
-                    item(key = "empty") {
-                        Column(
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(top = 32.dp, end = 16.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            Text(stringResource(R.string.no_apps_found), color = Color.Gray, fontSize = 16.sp)
-                            if (mode == Mode.Guardian) {
-                                Spacer(Modifier.height(16.dp))
-                                Text(
-                                    stringResource(R.string.approved_hint),
-                                    fontSize = 14.sp,
-                                    color = Color.LightGray,
-                                    modifier = Modifier.padding(horizontal = 16.dp),
-                                )
-                                Spacer(Modifier.height(12.dp))
-                                Button(
-                                    onClick = onOpenProtection,
-                                    colors = ButtonDefaults.buttonColors(containerColor = RuwanoAccent, contentColor = Color.Black),
-                                ) {
-                                    Text(stringResource(R.string.protection_approved))
-                                }
+                items(recent, key = { "recent-" + it.packageName }) { app -> AppRow(app, onOpenApp, onLongPressApp) }
+                item(key = "recent-gap") { Spacer(Modifier.height(8.dp)) }
+            }
+            items(shown, key = { it.packageName }) { app -> AppRow(app, onOpenApp, onLongPressApp) }
+            if (shown.isEmpty()) {
+                item(key = "empty") {
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(top = 32.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Text(stringResource(R.string.no_apps_found), color = Color.Gray, fontSize = 16.sp)
+                        if (mode == Mode.Guardian) {
+                            Spacer(Modifier.height(16.dp))
+                            Text(
+                                stringResource(R.string.approved_hint),
+                                fontSize = 14.sp,
+                                color = Color.LightGray,
+                                modifier = Modifier.padding(horizontal = 16.dp),
+                            )
+                            Spacer(Modifier.height(12.dp))
+                            Button(
+                                onClick = onOpenProtection,
+                                colors = ButtonDefaults.buttonColors(containerColor = RuwanoAccent, contentColor = Color.Black),
+                            ) {
+                                Text(stringResource(R.string.protection_approved))
                             }
                         }
                     }
                 }
             }
-
-            // Alphabet scroller on the right edge (only for letters in shown list)
-            if (letters.isNotEmpty() && query.isBlank()) {
-                Column(
-                    Modifier
-                        .width(30.dp)
-                        .fillMaxHeight()
-                        .padding(vertical = 2.dp),
-                    verticalArrangement = Arrangement.SpaceBetween,
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    letters.forEach { letter ->
-                        Text(
-                            text = letter.toString(),
-                            fontSize = 11.sp,
-                            color = RuwanoAccent,
-                            modifier = Modifier
-                                .clickable {
-                                    val offset = if (showRecent) recent.size + 2 else 0
-                                    val index = shown.indexOfFirst { AppListModel.initialOf(it.label) == letter }
-                                    if (index >= 0) scope.launch { listState.scrollToItem(index + offset) }
-                                }
-                                .padding(vertical = 1.dp, horizontal = 4.dp),
-                        )
-                    }
-                }
-            }
         }
 
-        // Bottom bar: Camera text (left) + Settings gear icon (right)
+        // Bottom bar: Settings gear icon on the end
         Row(
             Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
+                .padding(vertical = 4.dp),
+            horizontalArrangement = Arrangement.End,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                stringResource(R.string.home_camera),
-                fontSize = 15.sp,
-                color = Color.Gray,
-                modifier = Modifier.clickable { openCamera(context) }.padding(8.dp),
-            )
             IconButton(onClick = onSettings) {
                 Icon(
                     Icons.Outlined.Settings,

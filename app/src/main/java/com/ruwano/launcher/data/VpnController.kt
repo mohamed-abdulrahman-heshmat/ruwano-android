@@ -13,7 +13,12 @@ object VpnController {
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
-    fun wanted(context: Context): Boolean = prefs(context).getBoolean(KEY, false)
+    fun wanted(context: Context): Boolean {
+        val sp = prefs(context)
+        val enabledInPrefs = com.ruwano.launcher.data.AppPrefsStore.prefs.value.dnsEnabled
+        if (!sp.contains(KEY)) return enabledInPrefs
+        return sp.getBoolean(KEY, true) && enabledInPrefs
+    }
 
     /** Call only when [VpnService.prepare] returned null (the system already allows this app's VPN). */
     fun start(context: Context) {
