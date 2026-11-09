@@ -37,12 +37,19 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Call
+import androidx.compose.material.icons.outlined.CameraAlt
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
@@ -498,11 +505,10 @@ private fun HomeScreen(
                     onDragCancel = { if (drag < -thresholdPx) onOpenList() },
                 ) { _, dy -> drag += dy }
             }
-            .padding(24.dp),
+            .padding(horizontal = 24.dp),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        // weight(1f) claims the space the pinned banner/phone row below does not need; verticalScroll
-        // means 8 favorites plus every banner never clips a short or landscape screen, they scroll.
+        // Main scrollable content: clock, date, ring, favorites
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             // Tap the clock: alarms. Long-press: Protection (Guardian mode asks for the PIN first).
             val protectionLabel = stringResource(R.string.open_protection)
@@ -532,13 +538,7 @@ private fun HomeScreen(
                 }
                 ProtectionRing(health, onStatus)
             }
-            Text(
-                stringResource(R.string.home_settings),
-                fontSize = 15.sp,
-                color = Color.Gray,
-                modifier = Modifier.clickable(onClick = onSettings).padding(vertical = 8.dp),
-            )
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(40.dp))
             favorites.forEach { app ->
                 Text(
                     app.label,
@@ -547,33 +547,36 @@ private fun HomeScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .combinedClickable(onClick = { onOpenApp(app) }, onLongClick = { onLongPressApp(app) })
-                        .padding(vertical = 8.dp),
+                        .padding(vertical = 10.dp),
                 )
             }
         }
+        // Pinned bottom: banners + phone/camera icons
         Column(Modifier.fillMaxWidth()) {
             Banner(removal, showHomeNotice, guard, onOpenProtection, onOpenFinish, onEnableGuard, onRequestHome)
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    stringResource(R.string.home_phone),
-                    color = Color.White,
-                    fontSize = 17.sp,
-                    modifier = Modifier.clickable { openDialer(context) }.padding(12.dp),
-                )
-                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                    Text(
-                        stringResource(R.string.all_apps),
-                        color = RuwanoAccent,
-                        fontSize = 16.sp,
-                        modifier = Modifier.clickable(onClick = onOpenList).padding(16.dp),
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                IconButton(onClick = { openDialer(context) }) {
+                    Icon(
+                        Icons.Outlined.Call,
+                        contentDescription = stringResource(R.string.home_phone),
+                        tint = Color.White,
+                        modifier = Modifier.size(26.dp),
                     )
                 }
-                Text(
-                    stringResource(R.string.home_camera),
-                    color = Color.White,
-                    fontSize = 17.sp,
-                    modifier = Modifier.clickable { openCamera(context) }.padding(12.dp),
-                )
+                IconButton(onClick = { openCamera(context) }) {
+                    Icon(
+                        Icons.Outlined.CameraAlt,
+                        contentDescription = stringResource(R.string.home_camera),
+                        tint = Color.White,
+                        modifier = Modifier.size(26.dp),
+                    )
+                }
             }
         }
     }
@@ -622,7 +625,7 @@ private fun Banner(
  * than a phone screen and wrapped onto two overlapping lines. 24-hour times have no marker and stay large.
  */
 private fun clockText(time: String, scale: Float = 1f): AnnotatedString = buildAnnotatedString {
-    val split = time.indexOfLast { it == ' ' || it == ' ' || it == ' ' }
+    val split = time.indexOfLast { it == ' ' || it == '\u00A0' || it == '\u202F' }
     if (split > 0) {
         withStyle(SpanStyle(fontSize = 72.sp * scale)) { append(time.substring(0, split)) }
         withStyle(SpanStyle(fontSize = 24.sp * scale)) {
@@ -710,6 +713,7 @@ private fun AppListScreen(
     onLongPressApp: (AppInfo) -> Unit,
     onSettings: () -> Unit,
 ) {
+    val context = LocalContext.current
     var query by remember { mutableStateOf("") }
     val shown = remember(query, apps) { AppListModel.search(apps, query) }
     val letters = remember(apps) { AppListModel.scrollerLetters(apps) }
@@ -717,37 +721,29 @@ private fun AppListScreen(
     val scope = rememberCoroutineScope()
     val showRecent = query.isBlank() && recent.isNotEmpty()
 
-    Row(Modifier.fillMaxSize().padding(start = 16.dp)) {
-        Column(Modifier.weight(1f)) {
-            Text(
-                stringResource(R.string.home_settings),
-                fontSize = 15.sp,
-                color = Color.Gray,
-                modifier = Modifier.clickable(onClick = onSettings).padding(top = 12.dp, bottom = 4.dp, end = 16.dp),
-            )
-            TextField(
-                value = query,
-                onValueChange = { query = it },
-                placeholder = { Text(stringResource(R.string.search_apps)) },
-                singleLine = true,
-                colors = TextFieldDefaults.colors(
-                    focusedContainerColor = Color(0xFF111111),
-                    unfocusedContainerColor = Color(0xFF111111),
-                ),
-                modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
-            )
-            if (shown.isEmpty()) {
-                Text(stringResource(R.string.no_apps_found), color = Color.Gray, modifier = Modifier.padding(top = 20.dp))
-                if (mode == Mode.Guardian && apps.isEmpty()) {
-                    Text(
-                        stringResource(R.string.approved_hint),
-                        fontSize = 14.sp,
-                        color = Color.Gray,
-                        modifier = Modifier.padding(top = 8.dp),
-                    )
-                }
-            }
-            LazyColumn(state = listState) {
+    Column(Modifier.fillMaxSize().padding(start = 16.dp, end = 0.dp)) {
+        // Search bar at the top
+        TextField(
+            value = query,
+            onValueChange = { query = it },
+            placeholder = { Text(stringResource(R.string.search_apps)) },
+            singleLine = true,
+            colors = TextFieldDefaults.colors(
+                focusedContainerColor = Color(0xFF111111),
+                unfocusedContainerColor = Color(0xFF111111),
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 8.dp, bottom = 8.dp, end = 16.dp),
+        )
+
+        // App list with alphabet scroller on the side
+        Row(Modifier.weight(1f)) {
+            // App list takes available space
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.weight(1f),
+            ) {
                 if (showRecent) {
                     item(key = "recent-title") {
                         Text(
@@ -761,35 +757,73 @@ private fun AppListScreen(
                     item(key = "recent-gap") { Text("", modifier = Modifier.padding(6.dp)) }
                 }
                 items(shown, key = { it.packageName }) { app -> AppRow(app, onOpenApp, onLongPressApp) }
-            }
-        }
-        if (letters.isNotEmpty() && query.isBlank()) {
-            Column(
-                Modifier
-                    .width(32.dp)
-                    .fillMaxHeight()
-                    .padding(horizontal = 4.dp),
-                verticalArrangement = Arrangement.SpaceEvenly,
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                letters.forEach { letter ->
-                    // The clickable area fills its whole evenly-spaced slot, not just the glyph plus
-                    // a couple dp of padding: the full slot is the most touch area physically
-                    // available for a dense A-Z index, short of the 48dp Material minimum.
-                    Box(
-                        Modifier
-                            .weight(1f)
-                            .fillMaxWidth()
-                            .clickable {
-                                val offset = if (showRecent) recent.size + 2 else 0
-                                val index = shown.indexOfFirst { AppListModel.initialOf(it.label) == letter }
-                                if (index >= 0) scope.launch { listState.scrollToItem(index + offset) }
-                            },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(letter.toString(), fontSize = 12.sp, color = RuwanoAccent)
+                if (shown.isEmpty()) {
+                    item(key = "empty") {
+                        Column {
+                            Text(stringResource(R.string.no_apps_found), color = Color.Gray, modifier = Modifier.padding(top = 20.dp))
+                            if (mode == Mode.Guardian && apps.isEmpty()) {
+                                Text(
+                                    stringResource(R.string.approved_hint),
+                                    fontSize = 14.sp,
+                                    color = Color.Gray,
+                                    modifier = Modifier.padding(top = 8.dp),
+                                )
+                            }
+                        }
                     }
                 }
+            }
+
+            // Alphabet scroller on the right edge
+            if (letters.isNotEmpty() && query.isBlank()) {
+                Column(
+                    Modifier
+                        .width(32.dp)
+                        .fillMaxHeight()
+                        .padding(horizontal = 4.dp),
+                    verticalArrangement = Arrangement.SpaceEvenly,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    letters.forEach { letter ->
+                        Box(
+                            Modifier
+                                .weight(1f)
+                                .fillMaxWidth()
+                                .clickable {
+                                    val offset = if (showRecent) recent.size + 2 else 0
+                                    val index = shown.indexOfFirst { AppListModel.initialOf(it.label) == letter }
+                                    if (index >= 0) scope.launch { listState.scrollToItem(index + offset) }
+                                },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(letter.toString(), fontSize = 12.sp, color = RuwanoAccent)
+                        }
+                    }
+                }
+            }
+        }
+
+        // Bottom bar: Camera text (left) + Settings gear icon (right)
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                stringResource(R.string.home_camera),
+                fontSize = 15.sp,
+                color = Color.Gray,
+                modifier = Modifier.clickable { openCamera(context) }.padding(8.dp),
+            )
+            IconButton(onClick = onSettings) {
+                Icon(
+                    Icons.Outlined.Settings,
+                    contentDescription = stringResource(R.string.home_settings),
+                    tint = Color.Gray,
+                    modifier = Modifier.size(24.dp),
+                )
             }
         }
     }

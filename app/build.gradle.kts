@@ -53,10 +53,9 @@ dependencies {
     implementation(composeBom)
     implementation("androidx.activity:activity-compose:1.9.3")
     implementation("androidx.compose.material3:material3")
-    // The core Material icon set (not -extended: that pulls in thousands of unused icons and
-    // several MB). AutoMirrored.Filled.ArrowBack lives here and mirrors itself in RTL for free,
-    // replacing the hand-text "Back"/"رجوع" buttons that had no real back-arrow glyph at all.
+    // Material icon sets: core has ArrowBack, extended adds Phone, CameraAlt, Settings etc.
     implementation("androidx.compose.material:material-icons-core")
+    implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.core:core-ktx:1.13.1")
