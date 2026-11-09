@@ -162,7 +162,6 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
     var pausedApp by remember { mutableStateOf<AppInfo?>(null) }
     var gateNotice by remember { mutableStateOf(false) }
     var tutorialStep by remember { mutableIntStateOf(if (Onboarding.tutorialDone(context)) -1 else 0) }
-    var isBrowser by remember { mutableStateOf(false) }
     var defaultsCheck by remember { mutableIntStateOf(0) }
     val prefs by AppPrefsStore.prefs.collectAsStateWithLifecycle()
     // Cached for the whole process and reloaded only when apps change (see AppCatalog).
@@ -406,8 +405,6 @@ private fun startSafely(context: Context, intent: Intent) {
 private fun openDialer(context: Context) = startSafely(context, Intent(Intent.ACTION_DIAL))
 
 private fun openCamera(context: Context) = startSafely(context, Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA))
-
-private fun openBrowser(context: Context) = startSafely(context, Intent(context, BrowserActivity::class.java))
 
 private fun openDefaultApps(context: Context) =
     startSafely(context, Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS))
