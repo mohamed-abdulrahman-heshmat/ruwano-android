@@ -764,7 +764,10 @@ private fun AppListScreen(
         }
         if (letters.isNotEmpty() && query.isBlank()) {
             Column(
-                Modifier.fillMaxHeight().padding(horizontal = 6.dp),
+                Modifier
+                    .width(32.dp)
+                    .fillMaxHeight()
+                    .padding(horizontal = 4.dp),
                 verticalArrangement = Arrangement.SpaceEvenly,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -780,8 +783,7 @@ private fun AppListScreen(
                                 val offset = if (showRecent) recent.size + 2 else 0
                                 val index = shown.indexOfFirst { AppListModel.initialOf(it.label) == letter }
                                 if (index >= 0) scope.launch { listState.scrollToItem(index + offset) }
-                            }
-                            .padding(horizontal = 4.dp),
+                            },
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(letter.toString(), fontSize = 12.sp, color = RuwanoAccent)
