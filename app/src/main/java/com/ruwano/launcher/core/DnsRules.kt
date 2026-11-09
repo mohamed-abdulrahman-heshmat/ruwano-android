@@ -32,17 +32,17 @@ object DnsRules {
         "www.youtube-nocookie.com",
     )
 
-    /** Other search engines (Google stays open). */
-    private val searchEngines = listOf(
-        "duckduckgo.com", "yandex.com", "yandex.ru", "search.brave.com", "startpage.com", "ecosia.org",
-        "search.yahoo.com", "yahoo.com", "ask.com", "baidu.com",
-    )
-
     /** Encrypted-DNS endpoints and the Firefox canary: closing them keeps lookups on this tunnel. */
     private val encryptedDns = listOf(
         "dns.google", "dns.google.com", "cloudflare-dns.com", "mozilla.cloudflare-dns.com", "one.one.one.one",
         "dns.quad9.net", "dns9.quad9.net", "doh.opendns.com", "dns.adguard.com", "dns.nextdns.io",
         "doh.cleanbrowsing.org", "use-application-dns.net",
+    )
+
+    /** Other search engines (Google stays open). */
+    private val searchEngines = listOf(
+        "duckduckgo.com", "yandex.com", "yandex.ru", "search.brave.com", "startpage.com", "ecosia.org",
+        "search.yahoo.com", "yahoo.com", "ask.com", "baidu.com",
     )
 
     private val imageHosts = listOf("pinterest.com", "pinimg.com", "imgur.com", "tumblr.com")
@@ -56,6 +56,10 @@ object DnsRules {
     private val gambling = listOf("bet365.com", "1xbet.com", "pokerstars.com", "888casino.com", "betway.com", "stake.com")
     private val dating = listOf("tinder.com", "bumble.com", "badoo.com", "okcupid.com", "match.com", "hinge.co")
 
+    // Pre-computed lists to eliminate allocations in the high-frequency packet loop
+    private val gamblingAndDating = gambling + dating
+    private val guardianBlocked = imageHosts + appPacks
+
     fun decide(name: String, mode: Mode): DnsDecision {
         val host = name.trim('.').lowercase()
         if (host.isEmpty()) return DnsDecision.Allow
@@ -64,8 +68,8 @@ object DnsRules {
         if (host in bingHosts) return DnsDecision.Rewrite(BING_STRICT)
         if (host in youtubeHosts) return DnsDecision.Rewrite(YOUTUBE_STRICT)
         if (searchEngines.any { inDomain(host, it) }) return DnsDecision.Closed
-        if ((gambling + dating).any { inDomain(host, it) }) return DnsDecision.Closed
-        if (mode == Mode.Guardian && (imageHosts + appPacks).any { inDomain(host, it) }) return DnsDecision.Closed
+        if (gamblingAndDating.any { inDomain(host, it) }) return DnsDecision.Closed
+        if (mode == Mode.Guardian && guardianBlocked.any { inDomain(host, it) }) return DnsDecision.Closed
         return DnsDecision.Allow
     }
 

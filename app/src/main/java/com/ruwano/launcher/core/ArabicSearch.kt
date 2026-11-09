@@ -16,7 +16,7 @@ object ArabicSearch {
                 'ؤ' -> 'و' // waw with hamza -> waw
                 else -> c
             }
-            append(Character.toLowerCase(unified))
+            append(unified.lowercaseChar())
         }
     }
 

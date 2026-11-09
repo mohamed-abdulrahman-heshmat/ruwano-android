@@ -1,6 +1,6 @@
 package com.ruwano.launcher.core
 
-/** Per-app facts the policy needs. Times are on the monotonic clock (see [Clock]). */
+/** Per-app facts the policy needs. Times are wall-clock epoch milliseconds. */
 data class AppRule(
     val packageName: String,
     val essential: Boolean = false,
