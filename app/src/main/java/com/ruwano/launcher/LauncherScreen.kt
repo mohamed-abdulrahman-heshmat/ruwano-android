@@ -20,12 +20,11 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.RequiresApi
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -44,10 +43,13 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material.icons.outlined.CameraAlt
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -67,14 +69,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
@@ -82,7 +80,6 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -98,6 +95,7 @@ import com.ruwano.launcher.core.ProtectionStatus
 import com.ruwano.launcher.core.RemainingTime
 import com.ruwano.launcher.core.RemovalStatus
 import com.ruwano.launcher.data.AppCatalog
+import com.ruwano.launcher.data.AppIconCache
 import com.ruwano.launcher.data.AppPrefsStore
 import com.ruwano.launcher.data.TAG
 import com.ruwano.launcher.data.Onboarding
@@ -129,8 +127,6 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
-
-private val SWIPE_UP_DISTANCE = 64.dp // estimated; tune on a real device
 
 private enum class Screen { Home, List, Settings, Support, Help, Hidden, Status, Ready }
 
@@ -288,7 +284,6 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                     guard = input.guard,
                     onEnableGuard = input.onEnableGuard,
                     onStatus = { screen = Screen.Status },
-                    onSettings = { screen = Screen.Settings },
                     onRequestHome = requestHome,
                 )
                 Screen.List -> AppListScreen(
@@ -298,6 +293,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                     onOpenApp = ::open,
                     onLongPressApp = { menuApp = it },
                     onSettings = { screen = Screen.Settings },
+                    onOpenProtection = input.onOpenProtection,
                 )
                 Screen.Settings -> SettingsPage(
                     mode = mode,
@@ -402,7 +398,6 @@ private fun startSafely(context: Context, intent: Intent) {
     try {
         context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     } catch (e: Exception) {
-        // Nothing on this device handles it; the screen stays as it is.
         Log.w(TAG, "No activity for ${intent.action}", e)
     }
 }
@@ -440,7 +435,6 @@ private fun HomeScreen(
     guard: UninstallGuard,
     onEnableGuard: () -> Unit,
     onStatus: () -> Unit,
-    onSettings: () -> Unit,
     onRequestHome: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -449,68 +443,32 @@ private fun HomeScreen(
     val time = now.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale))
     val date = now.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale))
 
-    val thresholdPx = with(LocalDensity.current) { SWIPE_UP_DISTANCE.toPx() }
-    var drag by remember { mutableFloatStateOf(0f) }
-
-    val nestedScrollConnection = remember(thresholdPx) {
-        object : NestedScrollConnection {
-            var accumulated = 0f
-
-            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                if (available.y < 0f) {
-                    accumulated += available.y
-                    if (accumulated < -thresholdPx) {
-                        accumulated = 0f
-                        onOpenList()
-                    }
-                } else if (available.y > 0f) {
-                    accumulated = 0f
-                }
-                return Offset.Zero
-            }
-
-            override fun onPostScroll(
-                consumed: Offset,
-                available: Offset,
-                source: NestedScrollSource,
-            ): Offset {
-                if (available.y < 0f) {
-                    accumulated += available.y
-                    if (accumulated < -thresholdPx) {
-                        accumulated = 0f
-                        onOpenList()
-                    }
-                }
-                return Offset.Zero
-            }
-
-            override suspend fun onPreFling(available: Velocity): Velocity {
-                accumulated = 0f
-                if (available.y < -300f) {
-                    onOpenList()
-                }
-                return Velocity.Zero
-            }
-        }
-    }
+    var dragAccumulated by remember { mutableFloatStateOf(0f) }
 
     Column(
         Modifier
             .fillMaxSize()
-            .nestedScroll(nestedScrollConnection)
-            .pointerInput(thresholdPx) {
+            .pointerInput(Unit) {
                 detectVerticalDragGestures(
-                    onDragStart = { drag = 0f },
-                    onDragEnd = { if (drag < -thresholdPx) onOpenList() },
-                    onDragCancel = { if (drag < -thresholdPx) onOpenList() },
-                ) { _, dy -> drag += dy }
+                    onDragStart = { dragAccumulated = 0f },
+                    onDragEnd = {
+                        if (dragAccumulated < -40f) onOpenList()
+                        dragAccumulated = 0f
+                    },
+                    onDragCancel = { dragAccumulated = 0f },
+                ) { _, dragAmount ->
+                    dragAccumulated += dragAmount
+                    if (dragAccumulated < -100f) {
+                        dragAccumulated = 0f
+                        onOpenList()
+                    }
+                }
             }
             .padding(horizontal = 24.dp),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        // Main scrollable content: clock, date, ring, favorites
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            // Tap the clock: alarms. Long-press: Protection (Guardian mode asks for the PIN first).
+        // Main content: clock, date, ring, favorites with app icons
+        Column(Modifier.weight(1f)) {
             val protectionLabel = stringResource(R.string.open_protection)
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 46.dp)) {
                 Column(
@@ -520,8 +478,6 @@ private fun HomeScreen(
                             detectTapGestures(onTap = { openAlarms(context) }, onLongPress = { onOpenProtection() })
                         },
                 ) {
-                    // Shrinks only as far as needed to stay on one line, so a large system font
-                    // scale (accessibility setting) never clips the AM/PM marker off-screen.
                     var clockScale by remember { mutableFloatStateOf(1f) }
                     Text(
                         clockText(time, clockScale),
@@ -538,26 +494,42 @@ private fun HomeScreen(
                 }
                 ProtectionRing(health, onStatus)
             }
-            Spacer(Modifier.height(40.dp))
+            Spacer(Modifier.height(32.dp))
             favorites.forEach { app ->
-                Text(
-                    app.label,
-                    fontSize = 26.sp,
-                    color = Color.White,
+                val icon = remember(app.packageName) { AppIconCache.get(app.packageName) }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .fillMaxWidth()
                         .combinedClickable(onClick = { onOpenApp(app) }, onLongClick = { onLongPressApp(app) })
                         .padding(vertical = 10.dp),
-                )
+                ) {
+                    if (icon != null) {
+                        Image(
+                            bitmap = icon,
+                            contentDescription = null,
+                            modifier = Modifier
+                                .size(32.dp)
+                                .clip(RoundedCornerShape(8.dp)),
+                        )
+                        Spacer(Modifier.width(16.dp))
+                    }
+                    Text(
+                        app.label,
+                        fontSize = 24.sp,
+                        color = Color.White,
+                    )
+                }
             }
         }
+
         // Pinned bottom: banners + phone/camera icons
         Column(Modifier.fillMaxWidth()) {
             Banner(removal, showHomeNotice, guard, onOpenProtection, onOpenFinish, onEnableGuard, onRequestHome)
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 8.dp),
+                    .padding(bottom = 12.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -592,10 +564,6 @@ private fun Banner(
     onEnableGuard: () -> Unit,
     onRequestHome: () -> Unit,
 ) {
-    // Ordered by what the user should act on first: Ruwano not being the home screen or the
-    // uninstall guard being off are real, present protection gaps; a removal countdown the user
-    // started themselves is the least urgent of the three. Only the most urgent visible banner is
-    // sized up (never a new color: see The No-Weight Rule) so a stack never reads as equally loud.
     val banners = buildList {
         if (showHomeNotice) add(stringResource(R.string.home_notice) to onRequestHome)
         if (guard == UninstallGuard.Off) add(stringResource(R.string.banner_guard_off) to onEnableGuard)
@@ -620,10 +588,6 @@ private fun Banner(
     }
 }
 
-/**
- * Big digits, small AM/PM marker, on one line. A 12-hour time such as "10:10 PM" at one large size is wider
- * than a phone screen and wrapped onto two overlapping lines. 24-hour times have no marker and stay large.
- */
 private fun clockText(time: String, scale: Float = 1f): AnnotatedString = buildAnnotatedString {
     val split = time.indexOfLast { it == ' ' || it == '\u00A0' || it == '\u202F' }
     if (split > 0) {
@@ -637,12 +601,10 @@ private fun clockText(time: String, scale: Float = 1f): AnnotatedString = buildA
     }
 }
 
-/** The clock never shrinks past this fraction of its base size, even on an overflowing line. */
 private const val MIN_CLOCK_SCALE = 0.6f
 
 private fun openHomeSettings(context: Context) = startSafely(context, Intent(Settings.ACTION_HOME_SETTINGS))
 
-/** The Home role request (Android 10+), or null when the role is unavailable or already held. */
 @RequiresApi(29)
 private fun homeRoleIntent(context: Context): Intent? {
     val roles = context.getSystemService(RoleManager::class.java) ?: return null
@@ -650,7 +612,6 @@ private fun homeRoleIntent(context: Context): Intent? {
     return roles.createRequestRoleIntent(RoleManager.ROLE_HOME)
 }
 
-/** Current wall time, updated by the system minute tick, time and time-zone changes, and on every app start. */
 @Composable
 private fun rememberWallClock(): State<Long> {
     val context = LocalContext.current
@@ -673,17 +634,10 @@ private fun rememberWallClock(): State<Long> {
     return now
 }
 
-/**
- * Asks to become the default Home app. Android 10+ uses the Home role dialog (one tap, no hunting in settings);
- * older versions, or a role that is unavailable or was refused, fall back to the Home settings screen.
- * [onResult] runs when the person comes back, so the caller can check again.
- */
 @Composable
 private fun rememberHomeRoleRequest(onResult: () -> Unit): () -> Unit {
     val context = LocalContext.current
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        // After "don't ask again" the dialog closes at once with RESULT_CANCELED: open the settings screen
-        // instead, so the tap is never a dead end.
         if (result.resultCode != Activity.RESULT_OK && !AppRepository.isDefaultHome(context)) openHomeSettings(context)
         onResult()
     }
@@ -712,11 +666,12 @@ private fun AppListScreen(
     onOpenApp: (AppInfo) -> Unit,
     onLongPressApp: (AppInfo) -> Unit,
     onSettings: () -> Unit,
+    onOpenProtection: () -> Unit,
 ) {
     val context = LocalContext.current
     var query by remember { mutableStateOf("") }
     val shown = remember(query, apps) { AppListModel.search(apps, query) }
-    val letters = remember(apps) { AppListModel.scrollerLetters(apps) }
+    val letters = remember(shown) { AppListModel.scrollerLetters(shown) }
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val showRecent = query.isBlank() && recent.isNotEmpty()
@@ -739,7 +694,6 @@ private fun AppListScreen(
 
         // App list with alphabet scroller on the side
         Row(Modifier.weight(1f)) {
-            // App list takes available space
             LazyColumn(
                 state = listState,
                 modifier = Modifier.weight(1f),
@@ -754,50 +708,62 @@ private fun AppListScreen(
                         )
                     }
                     items(recent, key = { "recent-" + it.packageName }) { app -> AppRow(app, onOpenApp, onLongPressApp) }
-                    item(key = "recent-gap") { Text("", modifier = Modifier.padding(6.dp)) }
+                    item(key = "recent-gap") { Spacer(Modifier.height(8.dp)) }
                 }
                 items(shown, key = { it.packageName }) { app -> AppRow(app, onOpenApp, onLongPressApp) }
                 if (shown.isEmpty()) {
                     item(key = "empty") {
-                        Column {
-                            Text(stringResource(R.string.no_apps_found), color = Color.Gray, modifier = Modifier.padding(top = 20.dp))
-                            if (mode == Mode.Guardian && apps.isEmpty()) {
+                        Column(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(top = 32.dp, end = 16.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Text(stringResource(R.string.no_apps_found), color = Color.Gray, fontSize = 16.sp)
+                            if (mode == Mode.Guardian) {
+                                Spacer(Modifier.height(16.dp))
                                 Text(
                                     stringResource(R.string.approved_hint),
                                     fontSize = 14.sp,
-                                    color = Color.Gray,
-                                    modifier = Modifier.padding(top = 8.dp),
+                                    color = Color.LightGray,
+                                    modifier = Modifier.padding(horizontal = 16.dp),
                                 )
+                                Spacer(Modifier.height(12.dp))
+                                Button(
+                                    onClick = onOpenProtection,
+                                    colors = ButtonDefaults.buttonColors(containerColor = RuwanoAccent, contentColor = Color.Black),
+                                ) {
+                                    Text(stringResource(R.string.protection_approved))
+                                }
                             }
                         }
                     }
                 }
             }
 
-            // Alphabet scroller on the right edge
+            // Alphabet scroller on the right edge (only for letters in shown list)
             if (letters.isNotEmpty() && query.isBlank()) {
                 Column(
                     Modifier
-                        .width(32.dp)
+                        .width(30.dp)
                         .fillMaxHeight()
-                        .padding(horizontal = 4.dp),
-                    verticalArrangement = Arrangement.SpaceEvenly,
+                        .padding(vertical = 2.dp),
+                    verticalArrangement = Arrangement.SpaceBetween,
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     letters.forEach { letter ->
-                        Box(
-                            Modifier
-                                .weight(1f)
-                                .fillMaxWidth()
+                        Text(
+                            text = letter.toString(),
+                            fontSize = 11.sp,
+                            color = RuwanoAccent,
+                            modifier = Modifier
                                 .clickable {
                                     val offset = if (showRecent) recent.size + 2 else 0
                                     val index = shown.indexOfFirst { AppListModel.initialOf(it.label) == letter }
                                     if (index >= 0) scope.launch { listState.scrollToItem(index + offset) }
-                                },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(letter.toString(), fontSize = 12.sp, color = RuwanoAccent)
-                        }
+                                }
+                                .padding(vertical = 1.dp, horizontal = 4.dp),
+                        )
                     }
                 }
             }
@@ -831,13 +797,28 @@ private fun AppListScreen(
 
 @Composable
 private fun AppRow(app: AppInfo, onOpen: (AppInfo) -> Unit, onLongPress: (AppInfo) -> Unit) {
-    Text(
-        app.label,
-        fontSize = 26.sp,
-        color = Color.White,
+    val icon = remember(app.packageName) { AppIconCache.get(app.packageName) }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
             .combinedClickable(onClick = { onOpen(app) }, onLongClick = { onLongPress(app) })
-            .padding(vertical = 10.dp),
-    )
+            .padding(vertical = 8.dp),
+    ) {
+        if (icon != null) {
+            Image(
+                bitmap = icon,
+                contentDescription = null,
+                modifier = Modifier
+                    .size(30.dp)
+                    .clip(RoundedCornerShape(7.dp)),
+            )
+            Spacer(Modifier.width(14.dp))
+        }
+        Text(
+            app.label,
+            fontSize = 22.sp,
+            color = Color.White,
+        )
+    }
 }

@@ -1,6 +1,7 @@
 package com.ruwano.launcher.ui.launcher
 
 import android.text.format.DateFormat
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -12,9 +13,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -23,12 +26,13 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -41,12 +45,14 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ruwano.launcher.R
 import com.ruwano.launcher.core.AppInfo
 import com.ruwano.launcher.core.AppPrefs
 import com.ruwano.launcher.core.Mode
 import com.ruwano.launcher.core.Reason
 import com.ruwano.launcher.core.ProtectionStatus
+import com.ruwano.launcher.data.AppIconCache
 import com.ruwano.launcher.ui.RuwanoAccent
 import com.ruwano.launcher.ui.RuwanoAmber
 import com.ruwano.launcher.ui.RuwanoCoral
@@ -57,13 +63,27 @@ import java.util.Date
 @Composable
 fun PageFrame(title: String, onBack: () -> Unit, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 16.dp)) {
-        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
             com.ruwano.launcher.ui.BackButton(onClick = onBack)
             Spacer(Modifier.size(4.dp))
             Text(title, fontSize = 28.sp, color = Color.White)
         }
         Spacer(Modifier.height(16.dp))
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), content = content)
+    }
+}
+
+/** Page frame without inner vertical scroll, suitable for LazyColumn children. */
+@Composable
+fun PageFrameWithoutScroll(title: String, onBack: () -> Unit, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    Column(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            com.ruwano.launcher.ui.BackButton(onClick = onBack)
+            Spacer(Modifier.size(4.dp))
+            Text(title, fontSize = 28.sp, color = Color.White)
+        }
+        Spacer(Modifier.height(16.dp))
+        Column(Modifier.weight(1f), content = content)
     }
 }
 
@@ -182,8 +202,6 @@ fun SettingsPage(
     onBack: () -> Unit,
 ) {
     PageFrame(stringResource(R.string.settings_title), onBack) {
-        // Grouped by task (protection, browser, general, help) instead of one flat list: the
-        // squint test on the old list showed eight same-weight rows with no reading order.
         SectionLabel(stringResource(R.string.settings_group_protection), first = true)
         MenuRow(stringResource(R.string.settings_status), onStatus)
         MenuRow(stringResource(R.string.settings_protection), onProtection)
@@ -199,14 +217,10 @@ fun SettingsPage(
         SectionLabel(stringResource(R.string.settings_group_help))
         MenuRow(stringResource(R.string.settings_support), onSupport)
         MenuRow(stringResource(R.string.settings_help), onHelp)
-        // The clock long-press that opens Protection is taught once, here, and nowhere else on
-        // screen; replaying the tour is the only way back to it short of re-reading Help.
         MenuRow(stringResource(R.string.settings_replay_tutorial), onReplayTutorial)
     }
 }
 
-/** A quiet group header inside a settings list: DESIGN.md's Label role (14sp, mid gray), the
- * same size and color the screen already uses for its least-emphasized line (limits_short). */
 @Composable
 private fun SectionLabel(text: String, first: Boolean = false) {
     Text(text, fontSize = 14.sp, color = Color.Gray, modifier = Modifier.padding(top = if (first) 0.dp else 24.dp, bottom = 4.dp))
@@ -218,8 +232,26 @@ fun HiddenAppsPage(apps: List<AppInfo>, prefs: AppPrefs, onShow: (AppInfo) -> Un
     PageFrame(stringResource(R.string.hidden_title), onBack) {
         if (hidden.isEmpty()) Text(stringResource(R.string.hidden_empty), color = Color.Gray)
         hidden.forEach { app ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(app.label, fontSize = 19.sp, color = Color.White, modifier = Modifier.padding(vertical = 12.dp))
+            val icon = remember(app.packageName) { AppIconCache.get(app.packageName) }
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f).padding(vertical = 12.dp),
+                ) {
+                    if (icon != null) {
+                        Image(
+                            bitmap = icon,
+                            contentDescription = null,
+                            modifier = Modifier.size(28.dp).clip(RoundedCornerShape(6.dp)),
+                        )
+                        Spacer(Modifier.width(12.dp))
+                    }
+                    Text(app.label, fontSize = 19.sp, color = Color.White)
+                }
                 TextButton(onClick = { onShow(app) }) { Text(stringResource(R.string.hidden_show), color = RuwanoAccent) }
             }
         }
@@ -366,10 +398,23 @@ fun AppMenuDialog(
     onDismiss: () -> Unit,
 ) {
     var pausing by remember { mutableStateOf(false) }
+    val icon = remember(app.packageName) { AppIconCache.get(app.packageName) }
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.menu_close)) } },
-        title = { Text(app.label) },
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (icon != null) {
+                    Image(
+                        bitmap = icon,
+                        contentDescription = null,
+                        modifier = Modifier.size(32.dp).clip(RoundedCornerShape(8.dp)),
+                    )
+                    Spacer(Modifier.width(12.dp))
+                }
+                Text(app.label)
+            }
+        },
         text = {
             Column {
                 if (pausing) {
@@ -392,7 +437,7 @@ fun AppMenuDialog(
     )
 }
 
-/** Guardian only: the apps the child sees. New apps are listed first and start unchecked (brief D-06). */
+/** Guardian only: the apps the child sees. High performance LazyColumn rendering. */
 @Composable
 fun ApprovedAppsPage(
     apps: List<AppInfo>,
@@ -402,22 +447,42 @@ fun ApprovedAppsPage(
 ) {
     val candidates = apps.filter { !it.essential }
     val (fresh, known) = candidates.partition { it.packageName !in prefs.seen }
-    PageFrame(stringResource(R.string.approved_title), onBack) {
+    val all = remember(fresh, known) { fresh + known }
+    PageFrameWithoutScroll(stringResource(R.string.approved_title), onBack) {
         Text(stringResource(R.string.approved_hint), fontSize = 15.sp, color = Color.LightGray)
         Spacer(Modifier.height(12.dp))
-        (fresh + known).forEach { app ->
-            val checked = app.packageName in prefs.allowed
-            Row(
-                Modifier.fillMaxWidth().clickable { onToggle(app, !checked) }.padding(vertical = 10.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text(
-                    app.label + if (app in fresh) "  (" + stringResource(R.string.approved_new) + ")" else "",
-                    fontSize = 19.sp,
-                    color = if (checked) RuwanoAccent else Color.White,
-                    modifier = Modifier.weight(1f),
-                )
-                Text(if (checked) "✓" else "○", fontSize = 19.sp, color = if (checked) RuwanoAccent else Color.Gray)
+        LazyColumn(Modifier.fillMaxSize()) {
+            items(all, key = { it.packageName }) { app ->
+                val checked = app.packageName in prefs.allowed
+                val icon = remember(app.packageName) { AppIconCache.get(app.packageName) }
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clickable { onToggle(app, !checked) }
+                        .padding(vertical = 10.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        if (icon != null) {
+                            Image(
+                                bitmap = icon,
+                                contentDescription = null,
+                                modifier = Modifier.size(28.dp).clip(RoundedCornerShape(6.dp)),
+                            )
+                            Spacer(Modifier.width(12.dp))
+                        }
+                        Text(
+                            app.label + if (app in fresh) "  (" + stringResource(R.string.approved_new) + ")" else "",
+                            fontSize = 19.sp,
+                            color = if (checked) RuwanoAccent else Color.White,
+                        )
+                    }
+                    Text(if (checked) "✓" else "○", fontSize = 19.sp, color = if (checked) RuwanoAccent else Color.Gray)
+                }
             }
         }
     }
@@ -478,6 +543,8 @@ fun TutorialDialog(step: Int, onNext: () -> Unit, onSkip: () -> Unit) {
                 Text(stringResource(if (step == texts.lastIndex) R.string.ready_done else R.string.setup_next))
             }
         },
-        dismissButton = { TextButton(onClick = onSkip) { Text(stringResource(R.string.tutorial_skip)) } },
+        dismissButton = {
+            TextButton(onClick = onSkip) { Text(stringResource(R.string.tutorial_skip)) }
+        },
     )
 }

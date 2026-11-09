@@ -38,7 +38,10 @@ object AppCatalog {
         val app = context.applicationContext
         if (registered.compareAndSet(false, true)) {
             val receiver = object : BroadcastReceiver() {
-                override fun onReceive(c: Context, i: Intent) = refresh(app)
+                override fun onReceive(c: Context, i: Intent) {
+                    AppIconCache.clear()
+                    refresh(app)
+                }
             }
             val packages = IntentFilter().apply {
                 addAction(Intent.ACTION_PACKAGE_ADDED)
@@ -93,7 +96,10 @@ object AppCatalog {
         executor.execute {
             if (retry == 0) queued.set(false)
             try {
-                _apps.value = AppRepository.loadApps(app)
+                val loaded = AppRepository.loadApps(app)
+                _apps.value = loaded
+                // Preload icons on this background thread so main thread never stutters during scrolling
+                AppIconCache.preload(app, loaded.map { it.packageName })
             } catch (e: Exception) {
                 Log.w(TAG, "Could not load the app list (attempt ${retry + 1})", e)
                 if (retry < MAX_RETRIES) {
