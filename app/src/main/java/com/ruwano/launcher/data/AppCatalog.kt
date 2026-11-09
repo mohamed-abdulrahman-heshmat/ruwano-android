@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.os.Build
 import android.util.Log
 import androidx.core.content.ContextCompat
 import com.ruwano.launcher.AppRepository
@@ -46,14 +47,32 @@ object AppCatalog {
                 addAction(Intent.ACTION_PACKAGE_REPLACED)
                 addDataScheme("package")
             }
-            // System broadcasts still reach a not-exported receiver; other apps cannot trigger reloads.
-            ContextCompat.registerReceiver(app, receiver, packages, ContextCompat.RECEIVER_NOT_EXPORTED)
-            ContextCompat.registerReceiver(
-                app,
-                receiver,
-                IntentFilter(Intent.ACTION_LOCALE_CHANGED),
-                ContextCompat.RECEIVER_NOT_EXPORTED,
-            )
+            // In Android 14+ (API 34+), package broadcasts from the system framework need RECEIVER_EXPORTED
+            val packageFlag = if (Build.VERSION.SDK_INT >= 34) {
+                ContextCompat.RECEIVER_EXPORTED
+            } else {
+                ContextCompat.RECEIVER_NOT_EXPORTED
+            }
+            try {
+                ContextCompat.registerReceiver(app, receiver, packages, packageFlag)
+            } catch (e: Exception) {
+                Log.w(TAG, "Failed to register package receiver with flag $packageFlag, trying fallback", e)
+                try {
+                    ContextCompat.registerReceiver(app, receiver, packages, ContextCompat.RECEIVER_NOT_EXPORTED)
+                } catch (t: Throwable) {
+                    Log.e(TAG, "Failed to register package receiver", t)
+                }
+            }
+            try {
+                ContextCompat.registerReceiver(
+                    app,
+                    receiver,
+                    IntentFilter(Intent.ACTION_LOCALE_CHANGED),
+                    ContextCompat.RECEIVER_NOT_EXPORTED,
+                )
+            } catch (e: Exception) {
+                Log.w(TAG, "Failed to register locale receiver", e)
+            }
         }
         refresh(app)
     }
@@ -75,7 +94,7 @@ object AppCatalog {
             if (retry == 0) queued.set(false)
             try {
                 _apps.value = AppRepository.loadApps(app)
-            } catch (e: RuntimeException) {
+            } catch (e: Exception) {
                 Log.w(TAG, "Could not load the app list (attempt ${retry + 1})", e)
                 if (retry < MAX_RETRIES) {
                     executor.schedule({ attempt(app, retry + 1) }, RETRY_DELAY_MS, TimeUnit.MILLISECONDS)

@@ -149,7 +149,7 @@ class RuwanoVpnService : VpnService() {
 
     /** Ask the filtering resolver. The socket is protected so it bypasses this tunnel. */
     private fun forward(query: ByteArray): ByteArray? {
-        var lastError: IOException? = null
+        var lastError: Exception? = null
         for (server in listOf(DnsRules.RESOLVER_PRIMARY, DnsRules.RESOLVER_SECONDARY)) {
             try {
                 DatagramSocket().use { socket ->
@@ -163,8 +163,8 @@ class RuwanoVpnService : VpnService() {
                     VpnStatus.resolver(true)
                     return buf.copyOf(resp.length)
                 }
-            } catch (e: IOException) {
-                // Timeout or network change: try the next resolver; both failing marks it unreachable.
+            } catch (e: Exception) {
+                // Timeout, network change or permission: try the next resolver; both failing marks it unreachable.
                 lastError = e
             }
         }
@@ -192,6 +192,12 @@ class RuwanoVpnService : VpnService() {
 
     private fun shutdown() {
         running = false
+        try {
+            out?.close()
+        } catch (e: IOException) {
+            Log.w(TAG, "Closing the output stream failed", e)
+        }
+        out = null
         try {
             tun?.close()
         } catch (e: IOException) {

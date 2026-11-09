@@ -6,6 +6,7 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.os.Bundle
 import android.text.InputType
+import android.util.Log
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
@@ -25,6 +26,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.ruwano.launcher.core.BrowserRules
+import com.ruwano.launcher.data.TAG
 import java.io.ByteArrayInputStream
 import java.util.Locale
 
@@ -175,10 +177,14 @@ class BrowserActivity : ComponentActivity() {
 
     override fun onDestroy() {
         // No history: nothing about the visit survives it.
-        web.clearHistory()
-        web.clearCache(true)
-        web.clearFormData()
-        web.destroy()
+        try {
+            web.clearHistory()
+            web.clearCache(true)
+            web.clearFormData()
+            web.destroy()
+        } catch (e: Exception) {
+            Log.w(TAG, "WebView cleanup error", e)
+        }
         super.onDestroy()
     }
 }

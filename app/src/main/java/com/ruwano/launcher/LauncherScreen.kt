@@ -59,7 +59,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -70,6 +74,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -247,11 +252,14 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
         } else {
             when (screen) {
                 Screen.Ready -> ReadyPage(
-                    items = listOf(
+                    items = listOfNotNull(
                         ReadyItem(R.string.ready_item_home, isHome, requestHome),
                         ReadyItem(R.string.ready_item_dns, input.health !is ProtectionStatus.NeedsAttention && input.gateHealthy) { fixVpn() },
                         ReadyItem(R.string.ready_item_uninstall, input.guard != UninstallGuard.Off, input.onEnableGuard),
                         ReadyItem(R.string.ready_item_browser, isBrowser) { openDefaultApps(context) },
+                        if (mode == Mode.Guardian) {
+                            ReadyItem(R.string.protection_approved, prefs.allowed.isNotEmpty(), input.onOpenProtection)
+                        } else null,
                     ),
                     onDone = {
                         Onboarding.setReadyDone(context)
@@ -278,6 +286,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                 Screen.List -> AppListScreen(
                     apps = listed,
                     recent = recent,
+                    mode = mode,
                     onOpenApp = ::open,
                     onLongPressApp = { menuApp = it },
                     onSettings = { screen = Screen.Settings },
@@ -384,7 +393,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
 private fun startSafely(context: Context, intent: Intent) {
     try {
         context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-    } catch (e: ActivityNotFoundException) {
+    } catch (e: Exception) {
         // Nothing on this device handles it; the screen stays as it is.
         Log.w(TAG, "No activity for ${intent.action}", e)
     }
@@ -434,13 +443,47 @@ private fun HomeScreen(
 
     val thresholdPx = with(LocalDensity.current) { SWIPE_UP_DISTANCE.toPx() }
     var drag by remember { mutableFloatStateOf(0f) }
+
+    val nestedScrollConnection = remember(thresholdPx) {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (available.y < -thresholdPx) {
+                    onOpenList()
+                    return available
+                }
+                return Offset.Zero
+            }
+
+            override fun onPostScroll(
+                consumed: Offset,
+                available: Offset,
+                source: NestedScrollSource,
+            ): Offset {
+                if (available.y < -20f) {
+                    onOpenList()
+                }
+                return Offset.Zero
+            }
+
+            override suspend fun onPreFling(available: Velocity): Velocity {
+                if (available.y < -300f) {
+                    onOpenList()
+                    return available
+                }
+                return Velocity.Zero
+            }
+        }
+    }
+
     Column(
         Modifier
             .fillMaxSize()
+            .nestedScroll(nestedScrollConnection)
             .pointerInput(thresholdPx) {
                 detectVerticalDragGestures(
                     onDragStart = { drag = 0f },
                     onDragEnd = { if (drag < -thresholdPx) onOpenList() },
+                    onDragCancel = { if (drag < -thresholdPx) onOpenList() },
                 ) { _, dy -> drag += dy }
             }
             .padding(24.dp),
@@ -477,9 +520,13 @@ private fun HomeScreen(
                 }
                 ProtectionRing(health, onStatus)
             }
-            // Home is clock, date, ring and favorites only. Settings lives in the app list; the browser,
-            // phone and camera are reached from the list or Settings, and the list by swiping up.
-            Spacer(Modifier.height(36.dp))
+            Text(
+                stringResource(R.string.home_settings),
+                fontSize = 15.sp,
+                color = Color.Gray,
+                modifier = Modifier.clickable(onClick = onSettings).padding(vertical = 8.dp),
+            )
+            Spacer(Modifier.height(20.dp))
             favorites.forEach { app ->
                 Text(
                     app.label,
@@ -492,8 +539,31 @@ private fun HomeScreen(
                 )
             }
         }
-        // Protection gaps stay visible on Home (never hide a real problem), nothing else.
-        Banner(removal, showHomeNotice, guard, onOpenProtection, onOpenFinish, onEnableGuard, onRequestHome)
+        Column(Modifier.fillMaxWidth()) {
+            Banner(removal, showHomeNotice, guard, onOpenProtection, onOpenFinish, onEnableGuard, onRequestHome)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.home_phone),
+                    color = Color.White,
+                    fontSize = 17.sp,
+                    modifier = Modifier.clickable { openDialer(context) }.padding(12.dp),
+                )
+                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                    Text(
+                        stringResource(R.string.all_apps),
+                        color = RuwanoAccent,
+                        fontSize = 16.sp,
+                        modifier = Modifier.clickable(onClick = onOpenList).padding(16.dp),
+                    )
+                }
+                Text(
+                    stringResource(R.string.home_camera),
+                    color = Color.White,
+                    fontSize = 17.sp,
+                    modifier = Modifier.clickable { openCamera(context) }.padding(12.dp),
+                )
+            }
+        }
     }
 }
 
@@ -623,6 +693,7 @@ private fun rememberHomeRoleRequest(onResult: () -> Unit): () -> Unit {
 private fun AppListScreen(
     apps: List<AppInfo>,
     recent: List<AppInfo>,
+    mode: Mode,
     onOpenApp: (AppInfo) -> Unit,
     onLongPressApp: (AppInfo) -> Unit,
     onSettings: () -> Unit,
@@ -655,6 +726,14 @@ private fun AppListScreen(
             )
             if (shown.isEmpty()) {
                 Text(stringResource(R.string.no_apps_found), color = Color.Gray, modifier = Modifier.padding(top = 20.dp))
+                if (mode == Mode.Guardian && apps.isEmpty()) {
+                    Text(
+                        stringResource(R.string.approved_hint),
+                        fontSize = 14.sp,
+                        color = Color.Gray,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                }
             }
             LazyColumn(state = listState) {
                 if (showRecent) {

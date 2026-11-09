@@ -63,21 +63,35 @@ object AppRepository {
 
     /** True when Ruwano is the app the system opens for the Home button. */
     fun isDefaultHome(context: Context): Boolean {
-        val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
-        val resolved = context.packageManager.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)
-        return resolved?.activityInfo?.packageName == context.packageName
+        return try {
+            val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+            val resolved = context.packageManager.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)
+            resolved?.activityInfo?.packageName == context.packageName
+        } catch (e: Exception) {
+            Log.w(TAG, "isDefaultHome check failed", e)
+            false
+        }
     }
 
     /** True when Ruwano is the app the system opens for web links. */
     fun isDefaultBrowser(context: Context): Boolean {
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com"))
-        val resolved = context.packageManager.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)
-        return resolved?.activityInfo?.packageName == context.packageName
+        return try {
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com"))
+            val resolved = context.packageManager.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)
+            resolved?.activityInfo?.packageName == context.packageName
+        } catch (e: Exception) {
+            Log.w(TAG, "isDefaultBrowser check failed", e)
+            false
+        }
     }
 
     fun launch(context: Context, app: AppInfo) {
-        val intent = context.packageManager.getLaunchIntentForPackage(app.packageName) ?: return
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        context.startActivity(intent)
+        try {
+            val intent = context.packageManager.getLaunchIntentForPackage(app.packageName) ?: return
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(intent)
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not launch ${app.packageName}", e)
+        }
     }
 }

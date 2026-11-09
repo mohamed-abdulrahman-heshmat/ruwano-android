@@ -28,11 +28,15 @@ object AppPrefsStore {
             val sp = app.getSharedPreferences(FILE, Context.MODE_PRIVATE)
             _prefs.value = try {
                 AppPrefsCodec.decode(sp.getString(KEY, null))
-            } catch (e: ClassCastException) {
-                // The saved value has an unexpected type. Keep a copy before the next save replaces it,
+            } catch (e: Exception) {
+                // The saved value has an unexpected type or format. Keep a copy before the next save replaces it,
                 // so the person's favorites and choices are not silently destroyed.
                 Log.e(TAG, "App preferences unreadable; kept a copy and started fresh", e)
-                sp.edit().putString(KEY_UNREADABLE, sp.all[KEY]?.toString()).apply()
+                try {
+                    sp.edit().putString(KEY_UNREADABLE, sp.all[KEY]?.toString()).apply()
+                } catch (t: Throwable) {
+                    Log.e(TAG, "Could not backup unreadable prefs", t)
+                }
                 AppPrefs()
             }
         }
