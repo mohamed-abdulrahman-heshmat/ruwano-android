@@ -446,10 +446,17 @@ private fun HomeScreen(
 
     val nestedScrollConnection = remember(thresholdPx) {
         object : NestedScrollConnection {
+            var accumulated = 0f
+
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                if (available.y < -thresholdPx) {
-                    onOpenList()
-                    return available
+                if (available.y < 0f) {
+                    accumulated += available.y
+                    if (accumulated < -thresholdPx) {
+                        accumulated = 0f
+                        onOpenList()
+                    }
+                } else if (available.y > 0f) {
+                    accumulated = 0f
                 }
                 return Offset.Zero
             }
@@ -459,16 +466,20 @@ private fun HomeScreen(
                 available: Offset,
                 source: NestedScrollSource,
             ): Offset {
-                if (available.y < -20f) {
-                    onOpenList()
+                if (available.y < 0f) {
+                    accumulated += available.y
+                    if (accumulated < -thresholdPx) {
+                        accumulated = 0f
+                        onOpenList()
+                    }
                 }
                 return Offset.Zero
             }
 
             override suspend fun onPreFling(available: Velocity): Velocity {
+                accumulated = 0f
                 if (available.y < -300f) {
                     onOpenList()
-                    return available
                 }
                 return Velocity.Zero
             }
