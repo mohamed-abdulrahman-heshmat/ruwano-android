@@ -182,12 +182,6 @@
     <string name="strong_turn_on_guard">Turn on settings guard</string>
     <string name="filter_title">This site is not available</string>
     <string name="filter_body">It is Closed by the filter that protects this phone. Take a breath; you can go back.</string>
-    <string name="home_browser">Browser</string>
-    <string name="note_title">Note on the filter page</string>
-    <string name="note_hint">A short personal note (up to 280 characters)</string>
-    <string name="note_save">Save note</string>
-    <string name="help_q7">Why are images in the browser blurred?</string>
-    <string name="help_a7">The Ruwano browser conceals every image until a model judges it safe. No such model exists yet, so images stay concealed until one does. Other apps are not blurred.</string>
 
     <!-- Delay picker and privacy -->
     <string name="delay_title">How long should turning protection off take?</string>
