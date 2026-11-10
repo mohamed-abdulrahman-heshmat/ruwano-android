@@ -684,20 +684,25 @@ private fun AppListScreen(
         // Arabic/Latin alphabet scroller on the leading edge (right in Arabic RTL).
         LazyColumn(
             modifier = Modifier
+                .width(32.dp)
+                .fillMaxHeight()
                 .padding(top = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             items(letters) { letter ->
-                TextButton(
-                    onClick = {
-                        val index = letterIndices[letter]
-                        if (index != null) {
-                            scope.launch { listState.animateScrollToItem(index) }
+                Text(
+                    letter.toString(),
+                    fontSize = 12.sp,
+                    color = Color.LightGray,
+                    modifier = Modifier
+                        .clickable {
+                            val index = letterIndices[letter]
+                            if (index != null) {
+                                scope.launch { listState.animateScrollToItem(index) }
+                            }
                         }
-                    },
-                    modifier = Modifier.padding(vertical = 2.dp),
-                ) {
-                    Text(letter.toString(), fontSize = 10.sp, color = Color.LightGray)
-                }
+                        .padding(vertical = 6.dp, horizontal = 8.dp),
+                )
             }
         }
 
