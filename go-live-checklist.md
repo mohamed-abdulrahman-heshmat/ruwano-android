@@ -11,7 +11,7 @@
 |---|---|---|---|---|---|
 | CRITICAL | 6 | 4 | 0 | 0 | 0 |
 | HIGH | 7 | 4 | 3 | 0 | 0 |
-| MEDIUM | 5 | 0 | 5 | 0 | 0 |
+| MEDIUM | 5 | 1 | 4 | 0 | 0 |
 | LOW | 2 | 0 | 2 | 0 | 0 |
 
 **Top blockers (CRITICAL, PENDING):**
@@ -119,11 +119,11 @@
 
 ## MEDIUM
 
-### [PENDING] M1. No instrumentation tests directory exists
-**What:** The repo has nine JVM unit tests but no `androidTest` directory; CI runs only unit tests.
-**Why critical:** UI behavior (navigation, PIN flows, Strong-layer dialogs) is not covered by instrumented tests.
-**Where:** `app/src/androidTest/` (missing), `.github/workflows/build.yml:16`
-**How:** Add Compose UI tests for ProtectionScreen flows, PIN entry, and Strong-layer disclosure; run them in CI on API 36 emulator.
+### [DONE (partial)] M1. Compose UI tests added; CI does not run them yet
+**What:** `app/src/androidTest/java/com/ruwano/launcher/ui/ProtectionScreenTest.kt` added with `androidx.compose.ui:ui-test-junit4` dependencies and `testInstrumentationRunner` configured. Build compiles; tests cannot run locally without an API 36 emulator.
+**Why critical:** UI behavior (ProtectionScreen flows, PIN entry, Strong-layer dialogs) is not covered by instrumented tests in CI.
+**Where:** `app/src/androidTest/`, `app/build.gradle.kts`, `.github/workflows/build.yml`
+**How:** Add an emulator step to `.github/workflows/build.yml` (e.g., `reactativecircus/android-emulator-runner`) targeting API 36, then run `connectedDebugAndroidTest`.
 **Reference:** https://developer.android.com/develop/ui-tests/compose-testing
 
 ### [PENDING] M2. DNS upstream is plaintext port-53 DNS
