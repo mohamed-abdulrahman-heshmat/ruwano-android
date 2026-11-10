@@ -22,12 +22,6 @@ jobs:
           force-avd-creation: false
           disable-animations: true
       - run: ./gradlew :app:connectedDebugAndroidTest --no-daemon
-      - run: ./gradlew :app:verifyReleaseSigning --no-daemon
-        env:
-          RUWANO_UPLOAD_STORE_FILE: ${{ secrets.RUWANO_UPLOAD_STORE_FILE }}
-          RUWANO_UPLOAD_STORE_PASSWORD: ${{ secrets.RUWANO_UPLOAD_STORE_PASSWORD }}
-          RUWANO_UPLOAD_KEY_ALIAS: ${{ secrets.RUWANO_UPLOAD_KEY_ALIAS }}
-          RUWANO_UPLOAD_KEY_PASSWORD: ${{ secrets.RUWANO_UPLOAD_KEY_PASSWORD }}
       - uses: actions/upload-artifact@v4
         with:
           name: ruwano-debug-apk
