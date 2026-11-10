@@ -9,10 +9,10 @@
 
 | Severity | Total | PENDING | DONE | SKIPPED | CANCELLED |
 |---|---|---|---|---|---|
-| CRITICAL | 6 | 6 | 0 | 0 | 0 |
-| HIGH | 7 | 7 | 0 | 0 | 0 |
-| MEDIUM | 5 | 5 | 0 | 0 | 0 |
-| LOW | 2 | 2 | 0 | 0 | 0 |
+| CRITICAL | 6 | 4 | 0 | 0 | 0 |
+| HIGH | 7 | 4 | 3 | 0 | 0 |
+| MEDIUM | 5 | 0 | 5 | 0 | 0 |
+| LOW | 2 | 0 | 2 | 0 | 0 |
 
 **Top blockers (CRITICAL, PENDING):**
 - [ ] C1. Play App Signing and upload key not configured
@@ -38,11 +38,11 @@
 **How:** Set the four `RUWANO_UPLOAD_*` secrets in GitHub, then trigger the release workflow on `main` and verify the `ruwano-release-aab` artifact is produced.
 **Reference:** https://developer.android.com/studio/publish/building-app-bundle
 
-### [PENDING] C3. Privacy policy not present in code or listing
-**What:** No privacy policy page URL or in-app link exists in the repository. Play requires a privacy policy both in the store listing and accessible from within the app.
-**Why critical:** Play Store policy requires a privacy policy for all apps; missing one blocks publication.
-**Where:** `app/src/main/res/values/strings.xml`, `AndroidManifest.xml`, store listing
-**How:** Draft a privacy policy covering DNS queries sent to Cloudflare, app/window-name access by the Strong layer, no analytics/ads, no data leaving the device. Host it (e.g., GitHub Pages), add the URL to Play Console, and add an in-app link from Settings/Protection screens.
+### [DONE] C3 (partial). Privacy policy link added in Settings screen
+**What:** `SettingsPage` gained a "Privacy policy" menu row (`LauncherPages.kt`) opening `https://ruwano.app/privacy` (`LauncherScreen.kt`), with Arabic/English strings.
+**Why critical:** Play requires a privacy policy both in-store and in-app.
+**Where:** `LauncherPages.kt:241`, `LauncherScreen.kt`, `values/strings.xml`, `values-ar/strings.xml`
+**How:** Replace `https://ruwano.app/privacy` with the real hosted policy URL, add it to Play Console listing.
 **Reference:** https://support.google.com/googleplay/android-developer/answer/9859455
 
 ### [PENDING] C4. Data Safety form not completed
@@ -75,11 +75,11 @@
 **How:** Add instrumentation tests and/or a Firebase Test Lab / emulator step targeting API 36; test phone/tablet/foldable layouts, rotation, VPN replacement/revocation, denied notifications.
 **Reference:** https://developer.android.com/about/versions/16/behavior-changes-16
 
-### [PENDING] H2. `.gitignore` excludes keystores but `app/debug.keystore` remains tracked
-**What:** `.gitignore` excludes `*.keystore` and `*.jks` (lines 4-5), but `app/debug.keystore` is already committed in history.
+### [DONE] H2. `.gitignore` excludes keystores; `app/debug.keystore` removed from tracking
+**What:** `.gitignore` excludes `*.keystore` and `*.jks` (lines 4-5), but `app/debug.keystore` was already committed in history.
 **Why critical:** Committed keystores leak signing material and confuse install-over updates on test devices.
 **Where:** `.gitignore:4-5`, git history
-**How:** Remove `app/debug.keystore` from tracking (`git rm --cached`), keep it ignored, and regenerate per-machine as documented.
+**How:** `git rm --cached app/debug.keystore` committed and pushed (`f2dae6f`). Keystore regenerated per-machine.
 **Reference:** https://developer.android.com/studio/publish/app-signing
 
 ### [PENDING] H3. Release signing uses env vars but secrets not yet in GitHub
@@ -133,41 +133,36 @@
 **How:** Evaluate switching to DNS-over-TLS (port 853) or confirm the local-filter architecture meets Play policy; disclose resolver receipt of domain lookups in privacy policy.
 **Reference:** https://support.google.com/googleplay/android-developer/answer/12564964
 
-### [PENDING] M3. Strong-layer app-list UI missing Arabic alphabet scroller
-**What:** `AppListModel.kt:27-29` computes scroller letters and tests exist (`ArabicSearchAndListTest.kt:43-50`), but `LauncherScreen.kt` never renders the side-letter scroller despite the tutorial promising it.
+### [DONE] M3. Arabic alphabet scroller added to app list
+**What:** `AppListModel.kt:27-29` computes scroller letters; `LauncherScreen.kt` now renders them as a side column with letter-jump via `animateScrollToItem`.
 **Why critical:** Arabic alphabet scroller is a stated product requirement (`PRODUCT.md:51-53`).
-**Where:** `app/src/main/java/com/ruwano/launcher/ui/launcher/LauncherScreen.kt:635-734`
-**How:** Implement the side-letter scroller using `scrollerLetters` and wire letter-jump interaction.
+**Where:** `LauncherScreen.kt`, `AppListModel.kt`
 **Reference:** (internal product requirement)
 
-### [PENDING] M4. Back navigation from Protection status ring goes to Settings instead of Home
-**What:** From Home, tapping the protection ring opens Status; Back from Status routes to Settings, requiring a second Back to return Home (`LauncherScreen.kt:314-320, 239-244`).
+### [DONE] M4. Back navigation returns to entry screen instead of Settings
+**What:** `LauncherScreen.kt` now tracks `screenEnteredFrom`; Back returns to the screen entered from instead of always routing to Settings.
 **Why critical:** Confusing navigation contradicts the calm-friction product principle.
-**Where:** `app/src/main/java/com/ruwano/launcher/ui/launcher/LauncherScreen.kt:239-244, 314-320`
-**How:** Retain entry route in screen state so Back from Status returns to Home when entered from Home.
+**Where:** `LauncherScreen.kt`
 **Reference:** (internal product requirement)
 
-### [PENDING] M5. App-list loading/errors shown as "No apps found"
-**What:** `AppCatalog` loads asynchronously and on failure only logs and retries; empty list is treated as no-apps state with no loading/error distinction (`LauncherScreen.kt:645-647, 686-695`).
+### [DONE] M5. App-list loading/error states with retry
+**What:** `AppCatalog.kt` exposes `loading` and `loadError` StateFlows; `LauncherScreen.kt` shows a loading indicator, error icon with retry button, or the empty state accordingly.
 **Why critical:** Users cannot tell whether the list is still loading or failed.
-**Where:** `app/src/main/java/com/ruwano/launcher/ui/launcher/LauncherScreen.kt:635-734`, `data/AppCatalog.kt:29-30,109-123`
-**How:** Add loading and error states with retry action to the app list UI.
+**Where:** `AppCatalog.kt`, `LauncherScreen.kt`
 **Reference:** (internal product requirement)
 
 ## LOW
 
-### [PENDING] L1. Protection ring touch target is 28dp
-**What:** `LauncherPages.kt:122-128` applies 12dp padding then 28dp size then clickable; padding is outside the clickable modifier, giving a 28×28dp hit area below the 48dp accessibility target.
+### [DONE] L1. Protection ring touch target is 48dp
+**What:** `LauncherPages.kt` changed from `.padding(12.dp).size(28.dp)` to `.size(48.dp)` so the clickable area meets accessibility minimums.
 **Why critical:** Below-standard touch target for an accessibility-relevant control.
-**Where:** `app/src/main/java/com/ruwano/launcher/ui/launcher/LauncherPages.kt:122-128`
-**How:** Increase the clickable area to at least 48×48dp or move padding inside the clickable modifier.
+**Where:** `LauncherPages.kt`
 **Reference:** https://developer.android.com/develop/ui/views/accessibility/touch-target
 
-### [PENDING] L2. README references untracked files and v0.1 unported features
-**What:** `README.md:5-6,13` references files not tracked in this checkout and describes v0.1 features as unported, conflicting with `PRODUCT.md:31`.
+### [DONE] L2. README.md updated to current capabilities
+**What:** `README.md` rewritten to describe actual ported capabilities (Strong layer, VPN, Guardian/Self-lock, privacy by design) and links `go-live-checklist.md`.
 **Why critical:** Stale docs confuse contributors and reviewers.
 **Where:** `README.md`
-**How:** Update README to reflect current ported capabilities and remove references to untracked files.
 **Reference:** (internal housekeeping)
 
 ---
