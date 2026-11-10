@@ -22,6 +22,12 @@ class StrongLayerPolicyTest {
         assertEquals(ForegroundVerdict.Ignore, check(null, AppPrefs(), Mode.Guardian))
     }
 
+    @Test fun accessibilityAppGateIgnoresNonLaunchableSystemPackages() {
+        assertFalse(AccessibilityAppPolicy.shouldBlock("com.android.systemui", own, apps, AppPrefs(), Mode.Guardian, true, 0))
+        assertFalse(AccessibilityAppPolicy.shouldBlock("com.google.android.inputmethod.latin", own, apps, AppPrefs(), Mode.Guardian, true, 0))
+        assertTrue(AccessibilityAppPolicy.shouldBlock("game", own, apps, AppPrefs(), Mode.Guardian, true, 0))
+    }
+
     @Test fun guardianCoversUnapprovedAppsAndClosedGate() {
         assertEquals(ForegroundVerdict.NotAvailable, check("game", AppPrefs(), Mode.Guardian))
         val approved = AppPrefs().setAllowed("school", true)

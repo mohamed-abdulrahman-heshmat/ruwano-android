@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedButton
@@ -278,6 +279,7 @@ private fun ActionButton(text: String, enabled: Boolean, onClick: () -> Unit) {
 @Composable
 private fun StrongLayerSection() {
     val context = LocalContext.current
+    var showGuardDisclosure by rememberSaveable { mutableStateOf(false) }
     var refresh by androidx.compose.runtime.remember { mutableIntStateOf(0) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { refresh++ }
     // Re-read the system state whenever the person comes back from an Android settings screen.
@@ -304,5 +306,26 @@ private fun StrongLayerSection() {
     }
     Spacer(Modifier.height(8.dp))
     Text(stringResource(R.string.strong_guard) + ": " + (if (guardOn) on else off), fontSize = 16.sp, color = Color.LightGray)
-    if (!guardOn) ActionButton(stringResource(R.string.strong_turn_on_guard), true) { context.startActivity(StrongLayer.accessibilityIntent()) }
+    if (!guardOn) ActionButton(stringResource(R.string.strong_turn_on_guard), true) { showGuardDisclosure = true }
+    if (showGuardDisclosure) {
+        AlertDialog(
+            onDismissRequest = { showGuardDisclosure = false },
+            title = { Text(stringResource(R.string.strong_guard_disclosure_title), color = Color.White) },
+            text = { Text(stringResource(R.string.strong_guard_disclosure), color = Color.LightGray) },
+            confirmButton = {
+                TextButton(onClick = {
+                    showGuardDisclosure = false
+                    context.startActivity(StrongLayer.accessibilityIntent())
+                }) {
+                    Text(stringResource(R.string.strong_guard_continue), color = Color.White)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showGuardDisclosure = false }) {
+                    Text(stringResource(R.string.strong_guard_cancel), color = Color.LightGray)
+                }
+            },
+            containerColor = Color(0xFF111111),
+        )
+    }
 }

@@ -4,14 +4,25 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+val releaseStoreFile = providers.environmentVariable("RUWANO_UPLOAD_STORE_FILE").orNull
+val releaseStorePassword = providers.environmentVariable("RUWANO_UPLOAD_STORE_PASSWORD").orNull
+val releaseKeyAlias = providers.environmentVariable("RUWANO_UPLOAD_KEY_ALIAS").orNull
+val releaseKeyPassword = providers.environmentVariable("RUWANO_UPLOAD_KEY_PASSWORD").orNull
+val releaseSigningConfigured = listOf(
+    releaseStoreFile,
+    releaseStorePassword,
+    releaseKeyAlias,
+    releaseKeyPassword,
+).all { !it.isNullOrBlank() }
+
 android {
     namespace = "com.ruwano.launcher"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.ruwano.launcher"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = 2
         versionName = "0.2.0"
     }
@@ -30,6 +41,14 @@ android {
             keyAlias = "androiddebugkey"
             keyPassword = "android"
         }
+        if (releaseSigningConfigured) {
+            create("release") {
+                storeFile = file(releaseStoreFile!!)
+                storePassword = releaseStorePassword!!
+                keyAlias = releaseKeyAlias!!
+                keyPassword = releaseKeyPassword!!
+            }
+        }
     }
     buildTypes {
         debug {
@@ -37,7 +56,9 @@ android {
         }
         release {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("debug")
+            if (releaseSigningConfigured) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
     compileOptions {
@@ -49,6 +70,26 @@ android {
     }
     buildFeatures {
         compose = true
+    }
+}
+
+val verifyReleaseSigning = tasks.register("verifyReleaseSigning") {
+    group = "verification"
+    doLast {
+        if (!releaseSigningConfigured) {
+            throw GradleException(
+                "Release signing is not configured. Set RUWANO_UPLOAD_STORE_FILE, RUWANO_UPLOAD_STORE_PASSWORD, RUWANO_UPLOAD_KEY_ALIAS, and RUWANO_UPLOAD_KEY_PASSWORD. Never use app/debug.keystore for release."
+            )
+        }
+        if (!file(releaseStoreFile!!).isFile) {
+            throw GradleException("RUWANO_UPLOAD_STORE_FILE does not point to an existing keystore file.")
+        }
+    }
+}
+
+tasks.configureEach {
+    if (name == "bundleRelease" || name == "assembleRelease") {
+        dependsOn(verifyReleaseSigning)
     }
 }
 

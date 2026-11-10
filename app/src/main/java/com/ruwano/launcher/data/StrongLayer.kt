@@ -29,6 +29,7 @@ import android.widget.TextView
 import com.ruwano.launcher.AppRepository
 import com.ruwano.launcher.R
 import com.ruwano.launcher.core.AppInfo
+import com.ruwano.launcher.core.AccessibilityAppPolicy
 import com.ruwano.launcher.core.ForegroundPolicy
 import com.ruwano.launcher.core.ForegroundVerdict
 import com.ruwano.launcher.core.Mode
@@ -96,27 +97,6 @@ object StrongLayer {
 
     fun removalRunning(c: Context): Boolean = LockEngineProvider.get(c).removalStatus() != RemovalStatus.NotStarted
 
-    /**
-     * Checks if a package is currently forbidden / locked / hidden or outside guardian-approved set.
-     * Used by [SettingsGuardService] to instantly send the user Home if they open a locked app
-     * (e.g. Google Play Store or social media) via an external link from WhatsApp, browser, recents, etc.
-     */
-    fun isPackageBlocked(c: Context, pkg: String): Boolean {
-        if (pkg == c.packageName) return false
-        val engine = LockEngineProvider.get(c)
-        val mode = engine.mode ?: return false
-        val prefs = AppPrefsStore.prefs.value
-        val now = System.currentTimeMillis()
-        if (pkg in prefs.hidden) return true
-        if (prefs.pausedUntil(pkg, now) != null) return true
-        if (mode == Mode.Guardian) {
-            val essentials = com.ruwano.launcher.AppRepository.essentialPackages(c)
-            if (pkg !in essentials && pkg !in prefs.allowed) {
-                return true
-            }
-        }
-        return false
-    }
 }
 
 /**
@@ -277,6 +257,10 @@ class ForegroundWatcherService : Service() {
  * front, it sends the person Home. It reads window class names only, never on-screen text.
  */
 class SettingsGuardService : AccessibilityService() {
+    // Cache only the app catalog: non-launchable system surfaces (including keyboards) are never gated.
+    private var appsSource: List<AppInfo>? = null
+    private var apps: Map<String, AppInfo> = emptyMap()
+
     override fun onServiceConnected() {
         serviceInfo = AccessibilityServiceInfo().apply {
             eventTypes = AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
@@ -296,7 +280,21 @@ class SettingsGuardService : AccessibilityService() {
             protectionOn = StrongLayer.protectionOn(this),
             removalRunning = StrongLayer.removalRunning(this),
         )
-        val blockApp = pkg != packageName && StrongLayer.isPackageBlocked(this, pkg)
+        val currentApps = AppCatalog.apps.value
+        if (currentApps !== appsSource) {
+            appsSource = currentApps
+            apps = currentApps.associateBy { it.packageName }
+        }
+        val mode = LockEngineProvider.get(this).mode
+        val blockApp = mode != null && AccessibilityAppPolicy.shouldBlock(
+            pkg = pkg,
+            ownPackage = packageName,
+            apps = apps,
+            prefs = AppPrefsStore.prefs.value,
+            mode = mode,
+            gateHealthy = VpnStatus.running.value,
+            nowMs = System.currentTimeMillis(),
+        )
         if (blockSettings || blockApp) {
             performGlobalAction(GLOBAL_ACTION_HOME)
         }

@@ -170,7 +170,11 @@
     <string name="overlay_home">Go to home screen</string>
     <string name="guard_service_description">Sends you to the home screen when a screen that can turn off the protection of Ruwano opens. It reads screen names only, never what is on the screen.</string>
     <string name="strong_title">Extra protection (optional)</string>
-    <string name="strong_disclosure">These need special access that Android asks you to grant. The watcher reads only the name of the app in front, stores nothing, and covers apps that should not be open. The settings guard reads only screen names and sends you Home from screens that can switch protection off. Neither reads what is on your screen. Neither blocks the uninstall screen.</string>
+    <string name="strong_disclosure">The optional app watcher needs Usage access and display-over-other-apps access. It reads the name of the app in front, stores nothing, and covers apps that are paused or not approved. It never reads screen content.</string>
+    <string name="strong_guard_disclosure_title">Before you turn on Settings Guard</string>
+    <string name="strong_guard_disclosure">Ruwano Accessibility service receives app package and settings screen class names when windows change. It uses them on this phone only to send you Home from apps that are unavailable or screens that can switch protection off. It does not read screen content or save or send these names. It does not block the uninstall screen.</string>
+    <string name="strong_guard_continue">Continue to Accessibility settings</string>
+    <string name="strong_guard_cancel">Not now</string>
     <string name="strong_watcher">App watcher</string>
     <string name="strong_guard">Settings guard</string>
     <string name="strong_on">On</string>
