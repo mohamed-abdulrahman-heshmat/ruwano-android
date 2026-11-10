@@ -217,4 +217,6 @@
     <string name="loading_apps">Loading apps…</string>
     <string name="apps_load_failed">Could not load apps</string>
     <string name="retry">Retry</string>
+    <string name="settings_privacy">Privacy policy</string>
+    <string name="privacy_url">https://ruwano.app/privacy</string>
 </resources>

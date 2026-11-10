@@ -213,4 +213,6 @@
     <string name="loading_apps">جاري تحميل التطبيقات…</string>
     <string name="apps_load_failed">تعذّر تحميل التطبيقات</string>
     <string name="retry">محاولة مرة أخرى</string>
+    <string name="settings_privacy">سياسة الخصوصية</string>
+    <string name="privacy_url">https://ruwano.app/privacy</string>
 </resources>

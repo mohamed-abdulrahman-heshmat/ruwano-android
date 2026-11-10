@@ -203,6 +203,7 @@ fun SettingsPage(
     onHidden: () -> Unit,
     onHelp: () -> Unit,
     onLanguage: () -> Unit,
+    onPrivacy: () -> Unit,
     onProtection: () -> Unit,
     onReplayTutorial: () -> Unit,
     onBack: () -> Unit,
@@ -238,6 +239,7 @@ fun SettingsPage(
         SectionLabel(stringResource(R.string.settings_group_general))
         if (mode == Mode.SelfLock) MenuRow(stringResource(R.string.settings_hidden), onHidden)
         MenuRow(stringResource(R.string.settings_language), onLanguage)
+        MenuRow(stringResource(R.string.settings_privacy), onPrivacy)
 
         SectionLabel(stringResource(R.string.settings_group_help))
         MenuRow(stringResource(R.string.settings_support), onSupport)

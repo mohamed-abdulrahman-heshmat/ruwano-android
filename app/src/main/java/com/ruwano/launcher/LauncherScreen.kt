@@ -257,6 +257,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
     }
 
     Box(Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding()) {
+        val privacyUrl = stringResource(R.string.privacy_url)
         if (prefs.stepAwayActive(nowMs)) {
             StepAwayPage(
                 untilMs = prefs.stepAwayUntil ?: nowMs,
@@ -320,6 +321,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                     onHidden = { enterScreen(Screen.Hidden) },
                     onHelp = { enterScreen(Screen.Help) },
                     onLanguage = { openLanguage(context) },
+                    onPrivacy = { openWeb(context, privacyUrl) },
                     onProtection = input.onOpenProtection,
                     onReplayTutorial = {
                         screen = Screen.Home
@@ -432,6 +434,10 @@ private fun openLanguage(context: Context) {
     val intent = Intent(if (newApi) Settings.ACTION_APP_LOCALE_SETTINGS else Settings.ACTION_LOCALE_SETTINGS)
     if (newApi) intent.data = Uri.fromParts("package", context.packageName, null)
     startSafely(context, intent)
+}
+
+private fun openWeb(context: Context, url: String) {
+    startSafely(context, Intent(Intent.ACTION_VIEW).setData(Uri.parse(url)))
 }
 
 @Composable
