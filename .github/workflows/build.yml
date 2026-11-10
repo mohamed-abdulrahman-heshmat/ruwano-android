@@ -14,6 +14,14 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
       - run: ./gradlew :app:testDebugUnitTest :app:assembleDebug --no-daemon
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          force-avd-creation: false
+          disable-animations: true
+      - run: ./gradlew :app:connectedDebugAndroidTest --no-daemon
       - run: ./gradlew :app:verifyReleaseSigning --no-daemon
         env:
           RUWANO_UPLOAD_STORE_FILE: ${{ secrets.RUWANO_UPLOAD_STORE_FILE }}
