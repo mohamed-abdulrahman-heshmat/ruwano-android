@@ -29,6 +29,14 @@ object AppCatalog {
     private val _apps = MutableStateFlow<List<AppInfo>>(emptyList())
     val apps: StateFlow<List<AppInfo>> = _apps.asStateFlow()
 
+    /** True while the first (or a retrying) load is still in flight. */
+    private val _loading = MutableStateFlow(true)
+    val loading: StateFlow<Boolean> = _loading.asStateFlow()
+
+    /** Set when the first load fails after all retries; cleared on the next successful load. */
+    private val _loadError = MutableStateFlow<Throwable?>(null)
+    val loadError: StateFlow<Throwable?> = _loadError.asStateFlow()
+
     private val executor: ScheduledExecutorService = Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "ruwano-apps") }
     private val queued = AtomicBoolean(false)
     private val registered = AtomicBoolean(false)
@@ -112,12 +120,17 @@ object AppCatalog {
             try {
                 val loaded = AppRepository.loadApps(app)
                 _apps.value = loaded
+                _loading.value = false
+                _loadError.value = null
                 // Preload icons on this background thread so main thread never stutters during scrolling
                 AppIconCache.preload(app, loaded.map { it.packageName })
             } catch (e: Exception) {
                 Log.w(TAG, "Could not load the app list (attempt ${retry + 1})", e)
                 if (retry < MAX_RETRIES) {
                     executor.schedule({ attempt(app, retry + 1) }, RETRY_DELAY_MS, TimeUnit.MILLISECONDS)
+                } else {
+                    _loading.value = false
+                    _loadError.value = e
                 }
             }
         }

@@ -42,17 +42,21 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material.icons.outlined.CameraAlt
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
@@ -103,6 +107,7 @@ import com.ruwano.launcher.data.UninstallGuard
 import com.ruwano.launcher.data.VpnController
 import com.ruwano.launcher.ui.RuwanoAccent
 import com.ruwano.launcher.ui.RuwanoAmber
+import com.ruwano.launcher.ui.RuwanoCoral
 import com.ruwano.launcher.ui.launcher.AppMenuDialog
 import com.ruwano.launcher.ui.launcher.GateClosedDialog
 import com.ruwano.launcher.ui.launcher.HelpPage
@@ -158,12 +163,15 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
     val mode = input.mode
     var screen by remember { mutableStateOf(Screen.Home) }
     var isHome by remember { mutableStateOf(true) }
+    var screenEnteredFrom by remember { mutableStateOf<Screen?>(null) }
     var menuApp by remember { mutableStateOf<AppInfo?>(null) }
     var pausedApp by remember { mutableStateOf<AppInfo?>(null) }
     var gateNotice by remember { mutableStateOf(false) }
     var tutorialStep by remember { mutableIntStateOf(if (Onboarding.tutorialDone(context)) -1 else 0) }
     var defaultsCheck by remember { mutableIntStateOf(0) }
     val prefs by AppPrefsStore.prefs.collectAsStateWithLifecycle()
+    val catalogLoading by AppCatalog.loading.collectAsStateWithLifecycle()
+    val catalogLoadError by AppCatalog.loadError.collectAsStateWithLifecycle()
     // Cached for the whole process and reloaded only when apps change (see AppCatalog).
     val apps by AppCatalog.apps.collectAsStateWithLifecycle()
 
@@ -225,6 +233,12 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
         }
     }
 
+    /** Remember where we entered each screen from, so Back can return instead of always going to Settings. */
+    fun enterScreen(to: Screen) {
+        screenEnteredFrom = screen
+        screen = to
+    }
+
     val vpnLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         VpnController.start(context)
     }
@@ -237,10 +251,9 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
     }
 
     BackHandler(enabled = screen != Screen.Home) {
-        screen = when (screen) {
-            Screen.Status, Screen.Support, Screen.Help, Screen.Hidden -> Screen.Settings
-            else -> Screen.Home
-        }
+        val from = screenEnteredFrom ?: Screen.Home
+        screenEnteredFrom = null
+        screen = from
     }
 
     Box(Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding()) {
@@ -275,21 +288,24 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                     favorites = favorites,
                     onOpenApp = ::open,
                     onLongPressApp = { menuApp = it },
-                    onOpenList = { screen = Screen.List },
+                    onOpenList = { enterScreen(Screen.List) },
                     onOpenProtection = input.onOpenProtection,
                     onOpenFinish = input.onOpenFinish,
                     guard = input.guard,
                     onEnableGuard = input.onEnableGuard,
-                    onStatus = { screen = Screen.Status },
+                    onStatus = { enterScreen(Screen.Status) },
                     onRequestHome = requestHome,
                 )
                 Screen.List -> AppListScreen(
                     apps = listed,
                     recent = recent,
+                    loading = catalogLoading,
+                    loadError = catalogLoadError,
+                    onRetry = {},
                     mode = mode,
                     onOpenApp = ::open,
                     onLongPressApp = { menuApp = it },
-                    onSettings = { screen = Screen.Settings },
+                    onSettings = { enterScreen(Screen.Settings) },
                     onOpenProtection = input.onOpenProtection,
                 )
                 Screen.Settings -> SettingsPage(
@@ -299,10 +315,10 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                         AppPrefsStore.update { it.setDnsEnabled(enabled) }
                         if (enabled) VpnController.start(context) else VpnController.stop(context)
                     },
-                    onStatus = { screen = Screen.Status },
-                    onSupport = { screen = Screen.Support },
-                    onHidden = { screen = Screen.Hidden },
-                    onHelp = { screen = Screen.Help },
+                    onStatus = { enterScreen(Screen.Status) },
+                    onSupport = { enterScreen(Screen.Support) },
+                    onHidden = { enterScreen(Screen.Hidden) },
+                    onHelp = { enterScreen(Screen.Help) },
                     onLanguage = { openLanguage(context) },
                     onProtection = input.onOpenProtection,
                     onReplayTutorial = {
@@ -636,6 +652,9 @@ private fun rememberHomeRoleRequest(onResult: () -> Unit): () -> Unit {
 private fun AppListScreen(
     apps: List<AppInfo>,
     recent: List<AppInfo>,
+    loading: Boolean,
+    loadError: Throwable?,
+    onRetry: () -> Unit,
     mode: Mode,
     onOpenApp: (AppInfo) -> Unit,
     onLongPressApp: (AppInfo) -> Unit,
@@ -649,85 +668,163 @@ private fun AppListScreen(
     val scope = rememberCoroutineScope()
     val showRecent = query.isBlank() && recent.isNotEmpty()
 
-    Column(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
-        // Search bar at the top
-        TextField(
-            value = query,
-            onValueChange = { query = it },
-            placeholder = { Text(stringResource(R.string.search_apps)) },
-            singleLine = true,
-            colors = TextFieldDefaults.colors(
-                focusedContainerColor = Color(0xFF111111),
-                unfocusedContainerColor = Color(0xFF111111),
-            ),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 8.dp, bottom = 8.dp),
-        )
+    // Arabic/Latin alphabet scroller: letters that actually occur in the current list.
+    val letters = remember(shown) { AppListModel.scrollerLetters(shown) }
+    val letterIndices = letters.associateWith { letter ->
+        shown.indexOfFirst { AppListModel.initialOf(it.label) == letter }
+    }
 
-        // App list
+    Row(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
+        // Arabic/Latin alphabet scroller on the leading edge (right in Arabic RTL).
         LazyColumn(
-            state = listState,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier
+                .padding(top = 8.dp),
         ) {
-            if (showRecent) {
-                item(key = "recent-title") {
-                    Text(
-                        stringResource(R.string.recent_title),
-                        fontSize = 14.sp,
-                        color = RuwanoAccent,
-                        modifier = Modifier.padding(vertical = 6.dp),
-                    )
+            items(letters) { letter ->
+                TextButton(
+                    onClick = {
+                        val index = letterIndices[letter]
+                        if (index != null) {
+                            scope.launch { listState.animateScrollToItem(index) }
+                        }
+                    },
+                    modifier = Modifier.padding(vertical = 2.dp),
+                ) {
+                    Text(letter.toString(), fontSize = 10.sp, color = Color.LightGray)
                 }
-                items(recent, key = { "recent-" + it.packageName }) { app -> AppRow(app, onOpenApp, onLongPressApp) }
-                item(key = "recent-gap") { Spacer(Modifier.height(8.dp)) }
             }
-            items(shown, key = { it.packageName }) { app -> AppRow(app, onOpenApp, onLongPressApp) }
-            if (shown.isEmpty()) {
-                item(key = "empty") {
-                    Column(
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(top = 32.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Text(stringResource(R.string.no_apps_found), color = Color.Gray, fontSize = 16.sp)
-                        if (mode == Mode.Guardian) {
-                            Spacer(Modifier.height(16.dp))
-                            Text(
-                                stringResource(R.string.approved_hint),
-                                fontSize = 14.sp,
-                                color = Color.LightGray,
-                                modifier = Modifier.padding(horizontal = 16.dp),
-                            )
-                            Spacer(Modifier.height(12.dp))
-                            Button(
-                                onClick = onOpenProtection,
-                                colors = ButtonDefaults.buttonColors(containerColor = RuwanoAccent, contentColor = Color.Black),
-                            ) {
-                                Text(stringResource(R.string.protection_approved))
+        }
+
+        Column(
+            Modifier
+                .weight(1f)
+                .padding(top = 8.dp, bottom = 8.dp),
+        ) {
+            // Search bar at the top
+            TextField(
+                value = query,
+                onValueChange = { query = it },
+                placeholder = { Text(stringResource(R.string.search_apps)) },
+                singleLine = true,
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = Color(0xFF111111),
+                    unfocusedContainerColor = Color(0xFF111111),
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp, bottom = 8.dp),
+            )
+
+            // App list
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.weight(1f),
+            ) {
+                if (showRecent) {
+                    item(key = "recent-title") {
+                        Text(
+                            stringResource(R.string.recent_title),
+                            fontSize = 14.sp,
+                            color = RuwanoAccent,
+                            modifier = Modifier.padding(vertical = 6.dp),
+                        )
+                    }
+                    items(recent, key = { "recent-" + it.packageName }) { app ->
+                        AppRow(app, onOpenApp, onLongPressApp)
+                    }
+                    item(key = "recent-gap") { Spacer(Modifier.height(8.dp)) }
+                }
+                items(shown, key = { it.packageName }) { app ->
+                    AppRow(app, onOpenApp, onLongPressApp)
+                }
+                if (shown.isEmpty()) {
+                    item(key = "empty") {
+                        Column(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(top = 32.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            when {
+                                loading -> {
+                                    CircularProgressIndicator(modifier = Modifier.height(24.dp))
+                                    Spacer(Modifier.height(12.dp))
+                                    Text(
+                                        stringResource(R.string.loading_apps),
+                                        color = Color.LightGray,
+                                        fontSize = 16.sp,
+                                    )
+                                }
+                                loadError != null -> {
+                                    Text("\u26A0", color = RuwanoCoral, fontSize = 24.sp, modifier = Modifier.size(24.dp))
+                                    Spacer(Modifier.height(12.dp))
+                                    Text(
+                                        stringResource(R.string.apps_load_failed),
+                                        color = RuwanoCoral,
+                                        fontSize = 16.sp,
+                                    )
+                                    Spacer(Modifier.height(12.dp))
+                                    Button(
+                                        onClick = { AppCatalog.refresh(context); onRetry() },
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = RuwanoAccent,
+                                            contentColor = Color.Black,
+                                        ),
+                                    ) {
+                                        Text(stringResource(R.string.retry))
+                                    }
+                                }
+                                mode == Mode.Guardian -> {
+                                    Text(
+                                        stringResource(R.string.no_apps_found),
+                                        color = Color.Gray,
+                                        fontSize = 16.sp,
+                                    )
+                                    Spacer(Modifier.height(16.dp))
+                                    Text(
+                                        stringResource(R.string.approved_hint),
+                                        fontSize = 14.sp,
+                                        color = Color.LightGray,
+                                        modifier = Modifier.padding(horizontal = 16.dp),
+                                    )
+                                    Spacer(Modifier.height(12.dp))
+                                    Button(
+                                        onClick = onOpenProtection,
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = RuwanoAccent,
+                                            contentColor = Color.Black,
+                                        ),
+                                    ) {
+                                        Text(stringResource(R.string.protection_approved))
+                                    }
+                                }
+                                else -> Text(
+                                    stringResource(R.string.no_apps_found),
+                                    color = Color.Gray,
+                                    fontSize = 16.sp,
+                                )
                             }
                         }
                     }
                 }
             }
-        }
 
-        // Bottom bar: Settings gear icon on the end
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(vertical = 4.dp),
-            horizontalArrangement = Arrangement.End,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(onClick = onSettings) {
-                Icon(
-                    Icons.Outlined.Settings,
-                    contentDescription = stringResource(R.string.home_settings),
-                    tint = Color.Gray,
-                    modifier = Modifier.size(24.dp),
-                )
+            // Bottom bar: Settings gear icon on the end
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 4.dp),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                IconButton(onClick = onSettings) {
+                    Icon(
+                        Icons.Outlined.Settings,
+                        contentDescription = stringResource(R.string.home_settings),
+                        tint = Color.Gray,
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
             }
         }
     }

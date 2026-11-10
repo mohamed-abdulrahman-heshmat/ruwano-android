@@ -214,4 +214,7 @@
     <string name="app_installed_success">%1$s was installed successfully</string>
     <string name="dns_filter_title">Family DNS filter</string>
     <string name="dns_filter_subtitle">Cloudflare 1.1.1.3 active</string>
+    <string name="loading_apps">Loading apps…</string>
+    <string name="apps_load_failed">Could not load apps</string>
+    <string name="retry">Retry</string>
 </resources>

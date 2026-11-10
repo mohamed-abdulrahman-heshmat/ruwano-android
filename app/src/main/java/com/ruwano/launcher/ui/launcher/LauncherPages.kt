@@ -121,8 +121,7 @@ fun ProtectionRing(status: ProtectionStatus, onClick: () -> Unit) {
     )
     Column(
         Modifier
-            .padding(12.dp)
-            .size(28.dp)
+            .size(48.dp)
             .semantics { contentDescription = description }
             .clickable(onClick = onClick)
             .drawBehind {

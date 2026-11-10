@@ -210,4 +210,7 @@
     <string name="app_installed_success">تم تثبيت %1$s بنجاح</string>
     <string name="dns_filter_title">فلترة DNS العائلية</string>
     <string name="dns_filter_subtitle">حماية Cloudflare 1.1.1.3 نشطة</string>
+    <string name="loading_apps">جاري تحميل التطبيقات…</string>
+    <string name="apps_load_failed">تعذّر تحميل التطبيقات</string>
+    <string name="retry">محاولة مرة أخرى</string>
 </resources>
