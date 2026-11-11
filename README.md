@@ -30,3 +30,10 @@ Base layer is built Play-compliant (`targetSdk 36`, separate release signing via
 ## Status
 
 v0.2 — all core capabilities ported; ready for Play Store pre-launch review pending the items in `go-live-checklist.md`.
+
+## Installing a test build (APK)
+
+- Builds signed with a different key cannot update each other. If Android says "The app wasn't installed", uninstall Ruwano once (turn off protection first if it is on), then install the new APK.
+- When the APK replaces the app that is currently your home screen, some installers show "The app wasn't installed" even though the update worked, because Android restarts the home screen during the install. If Ruwano opens with the new version, the install succeeded.
+- The website filter (DNS) is off by default. Turn it on in Settings, or on the Ready screen.
+- In child mode, turn on Settings guard (Protection, Extra protection). Without it, blocked apps can still be opened from inside other apps, and apps can still be installed from outside Play Store. The app says so on its Ready, Protection and Status screens.
