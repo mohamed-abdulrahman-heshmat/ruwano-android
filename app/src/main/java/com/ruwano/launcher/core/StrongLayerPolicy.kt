@@ -1,12 +1,22 @@
 package com.ruwano.launcher.core
 
-enum class ForegroundVerdict { Ignore, Paused, NotAvailable }
+enum class ForegroundVerdict {
+    Ignore, Paused, NotAvailable,
+
+    /** Guardian mode: a different home app is in front, which would show every app (user test 2, P9). */
+    OtherHome,
+}
 
 /**
  * Seam 6 of the brief: (foreground package, pauses, mode) to intercept or not.
  * Only launchable user apps are ever intercepted: system surfaces, the keyboard and Ruwano itself are ignored.
  */
 object ForegroundPolicy {
+    /**
+     * @param otherHomes packages of other home apps (never Ruwano, never an essential such as Settings).
+     * @param className the screen in front, when known. The system launcher also draws the Recents screen,
+     * which must stay usable, so a screen whose name says "Recents" is never treated as a home screen.
+     */
     fun check(
         pkg: String?,
         ownPackage: String,
@@ -15,8 +25,15 @@ object ForegroundPolicy {
         mode: Mode,
         gateHealthy: Boolean,
         nowMs: Long,
+        otherHomes: Set<String> = emptySet(),
+        className: String? = null,
     ): ForegroundVerdict {
         if (pkg == null || pkg == ownPackage) return ForegroundVerdict.Ignore
+        if (mode == Mode.Guardian && pkg in otherHomes && apps[pkg]?.essential != true) {
+            val recents = className?.contains("recents", ignoreCase = true) == true
+            // A launcher the guardian approved is the guardian's own choice; any other one is covered.
+            if (!recents && pkg !in prefs.allowed) return ForegroundVerdict.OtherHome
+        }
         val app = apps[pkg] ?: return ForegroundVerdict.Ignore
         return when (AppVisibility.decide(app, prefs, mode, gateHealthy, nowMs)) {
             Decision.Open -> ForegroundVerdict.Ignore
@@ -46,44 +63,85 @@ object AccessibilityAppPolicy {
  * and it stands down while a removal wait runs, so a person leaving through the documented path can do so.
  */
 object SettingsGuard {
+    /** Class-name fragments of the usage-access screens. The guardian needs them once, to turn on the app watcher. */
+    private val usageScreens = listOf("UsageAccess")
+
     /** Class-name fragments of the screens that can switch protection off. */
     private val guardedScreens = listOf(
         "DeviceAdminSettings", // the list where the device admin can be removed (the add screen is not listed)
         "AccessibilitySettings",
-        "UsageAccessSettings",
-        "UsageAccess",
         "VpnSettings",
         "PrivateDnsSettings",
         "DevelopmentSettings",
     )
 
-    fun shouldBlock(packageName: String?, className: String?, protectionOn: Boolean, removalRunning: Boolean): Boolean {
+    /**
+     * @param allowUsageAccess the guardian just tapped "Allow usage access" on the PIN-protected Protection
+     * screen. Without this the guard sent the guardian Home from the very screen Ruwano had opened
+     * (user test 2, P2).
+     */
+    fun shouldBlock(
+        packageName: String?,
+        className: String?,
+        protectionOn: Boolean,
+        removalRunning: Boolean,
+        allowUsageAccess: Boolean = false,
+    ): Boolean {
         if (!protectionOn || removalRunning) return false
         if (packageName == null || className == null) return false
+        // Android's "Disconnect / Forget VPN" dialog, reached from the notification shade (user test 2, P10).
+        // The consent dialog (ConfirmDialog) is in the same package and stays open: it turns the filter on.
+        if (packageName.contains("vpndialogs", ignoreCase = true)) {
+            return simpleName(className).contains("ManageDialog", ignoreCase = true)
+        }
         if (!packageName.contains("settings", ignoreCase = true)) return false
+        if (usageScreens.any { className.contains(it, ignoreCase = true) }) return !allowUsageAccess
         return guardedScreens.any { className.contains(it, ignoreCase = true) }
+    }
+
+    /**
+     * The Android screen that picks the home app. The caller blocks it only while Ruwano is the home app,
+     * so the screen stays open when it is needed to make Ruwano the home app again (user test 2, P9).
+     */
+    fun isHomeSettings(packageName: String?, className: String?): Boolean {
+        if (packageName == null || className == null) return false
+        if (!packageName.contains("settings", ignoreCase = true)) return false
+        return className.contains("HomeSettings", ignoreCase = true)
     }
 
     /** "Install unknown apps" settings screens (per-app and list), matched by class name like the others. */
     private val unknownSourceScreens = listOf("ExternalSources", "UnknownSources", "InstallUnknownApps")
 
-    /** The system package installer's install screens. Its uninstall screens are deliberately not listed. */
-    private val installerScreens = listOf("PackageInstallerActivity", "InstallStart", "InstallLaunch", "InstallStaging", "InstallInstalling")
-
     /**
      * Finding P3: in Guardian mode only, the child cannot grant "install unknown apps" to an app, and cannot
      * install an APK through the system installer. Play Store installs do not use the installer screens, so
      * an approved Play Store keeps working. Stands down during a removal wait, like the rest of the guard.
+     *
+     * Every install screen of the system installer is covered, whatever it is called on this Android version
+     * (user test 2, P13). Its uninstall screens, and the permission prompts that live in the same package on
+     * older Android, are never covered.
+     *
+     * @param installPass the guardian allowed installing for a few minutes from the Protection screen.
      */
-    fun shouldBlockInstall(packageName: String?, className: String?, guardian: Boolean, removalRunning: Boolean): Boolean {
-        if (!guardian || removalRunning) return false
+    fun shouldBlockInstall(
+        packageName: String?,
+        className: String?,
+        guardian: Boolean,
+        removalRunning: Boolean,
+        installPass: Boolean = false,
+    ): Boolean {
+        if (!guardian || removalRunning || installPass) return false
         if (packageName == null || className == null) return false
         // The documented way out (uninstall after the wait) is never covered, whatever the screen is called.
         if (className.contains("uninstall", ignoreCase = true)) return false
         val settings = packageName.contains("settings", ignoreCase = true) &&
             unknownSourceScreens.any { className.contains(it, ignoreCase = true) }
         val installer = packageName.contains("packageinstaller", ignoreCase = true) &&
-            installerScreens.any { className.contains(it, ignoreCase = true) }
+            !className.contains(".permission.", ignoreCase = true) &&
+            // The simple name, so the "packageinstaller" in the Java package name does not count as a match.
+            simpleName(className).contains("install", ignoreCase = true)
         return settings || installer
     }
+
+    private fun simpleName(className: String): String = className.substringAfterLast('.')
 }

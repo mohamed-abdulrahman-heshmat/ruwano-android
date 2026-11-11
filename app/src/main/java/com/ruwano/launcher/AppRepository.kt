@@ -54,6 +54,22 @@ object AppRepository {
             .toSet()
     }
 
+    /**
+     * Other apps that can be the home screen. Essentials are left out: Android's Settings app registers a
+     * fallback home screen of its own, and it must never be treated as a launcher.
+     */
+    fun otherHomePackages(context: Context): Set<String> = try {
+        val essentials = essentialPackages(context)
+        context.packageManager
+            .queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY)
+            .map { it.activityInfo.packageName }
+            .filter { it != context.packageName && it !in essentials && !it.contains("settings", ignoreCase = true) }
+            .toSet()
+    } catch (e: RuntimeException) {
+        Log.w(TAG, "Home-app query failed", e)
+        emptySet()
+    }
+
     /** True when Ruwano is the app the system opens for the Home button. */
     fun isDefaultHome(context: Context): Boolean {
         return try {

@@ -60,6 +60,13 @@
             </intent-filter>
         </activity>
 
+        <!-- The "not available" page the Settings guard opens over a closed app or screen. Ruwano only. -->
+        <activity
+            android:name=".BlockedActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:excludeFromRecents="true" />
+
         <service
             android:name=".data.RuwanoVpnService"
             android:exported="false"

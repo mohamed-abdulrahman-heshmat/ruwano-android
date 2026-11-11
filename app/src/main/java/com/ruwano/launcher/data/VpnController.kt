@@ -41,6 +41,25 @@ object VpnController {
         launch(context)
     }
 
+    /**
+     * [ensure], at most once every few seconds. Called from the guard and the watcher, which run often, so
+     * a filter that was disconnected from Android's own VPN screens comes back without opening Ruwano.
+     */
+    fun ensureThrottled(context: Context) {
+        if (VpnStatus.running.value) return
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (now - lastEnsureMs < ENSURE_EVERY_MS) return
+        lastEnsureMs = now
+        try {
+            ensure(context)
+        } catch (e: RuntimeException) {
+            android.util.Log.w(TAG, "Could not restart the DNS filter", e)
+        }
+    }
+
+    @Volatile private var lastEnsureMs = 0L
+    private const val ENSURE_EVERY_MS = 5_000L
+
     private fun launch(context: Context) {
         startServiceSafely(context, Intent(context.applicationContext, RuwanoVpnService::class.java), "DNS filter")
     }

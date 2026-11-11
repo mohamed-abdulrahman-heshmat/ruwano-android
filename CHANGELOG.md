@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.3.1 (versionCode 4)
+
+Fixes from the second user test. Each finding, its cause and its fix are in `USER_TEST_2.md`.
+
+### Fixed
+- "Step 1: Allow usage access" now opens the Android screen. Settings guard used to close that screen for the guardian too. After you allow access and come back, the step shows ✓ (P2).
+- "Turn off protection" and "Switch to protecting myself" now ask in a dialog. The question used to appear below the last button, off the screen, so the button looked dead (P4).
+- Privacy policy opens inside the app and has real text. It used to open an empty web page (P3).
+- The odd pink shape beside the clock is gone, and the date is no longer cut (P5).
+- Settings guard is shown as "On" only when it is really running. If Android lists it as on while it is not running, the page says "Not working" and tells you how to fix it (P13).
+- Every install screen of the system installer is covered in child mode, whatever it is called on that Android version (P13).
+- A closed app or screen now shows a page that says what happened and stays until you leave it. Before, you were sent Home with no message (P14).
+
+### Changed
+- "Protection status" is removed from Settings. A problem is now one plain sentence on the home page, and each state is shown where you change it. The website filter no longer shows "Running" when the filtering service cannot be reached (P6).
+- App list: the side strip of letters is removed. The search field and the Settings button share the top row, and the last row scrolls fully into view (P7).
+- Step away: one centered message with the time left as the large element, the end time on one line, and Phone and Camera as icon buttons (P8).
+- Child mode: turning the website filter off needs the PIN. The switch in Settings opens the PIN screen, and "Turn off the website filter" is on the Protection page (P12).
+
+### Added
+- Child mode: if another home app replaces Ruwano, Settings guard or the app watcher covers it and sends the child back to Ruwano. On a phone where Ruwano is the device owner, Android keeps Ruwano as the home app (P9).
+- Settings guard closes Android's "Disconnect VPN" dialog, and a website filter that was disconnected from Android's screens starts again by itself (P10, P11).
+- Protection page, child mode: "Allow installing for 10 minutes", so the guardian can install an app, or an update of Ruwano, while Settings guard is on (P1, P13).
+- The notification of the website filter is short enough to read, and tapping it opens Ruwano (P10).
+
+### Known limits
+- "The app wasn't installed" (P1) comes from Android, and its reason is not confirmed: it needs a look at the phone (`USER_TEST_2.md` says how). Two real causes were found. The 0.1.0 test builds were each signed with a different key, and Android refuses an update signed with a different key; builds since 0.2.0 share one debug key. And in 0.3.0, Settings guard in child mode also stopped an update of Ruwano itself.
+- Without Settings guard or the app watcher, Ruwano cannot stop another home app or a VPN change: Android gives a normal app no way to do that. The Protection page says so.
+- Settings guard matches screens by class name only (brief D-14). The VPN and home-app pages that open inside Android's Settings list share one class name with every other settings page, so they are not closed. The result is handled instead: another home app is covered, and the filter restarts or the apps close.
+
 ## 0.3.0 (versionCode 3)
 
 ### Fixed

@@ -45,14 +45,4 @@ class ArabicSearchAndListTest {
         val apps = listOf(AppInfo("Zebra", "a"), AppInfo("Écran", "b"), AppInfo("Apple", "c"))
         assertEquals(listOf("Apple", "Écran", "Zebra"), AppListModel.sorted(apps, Locale.ROOT).map { it.label })
     }
-
-    @Test fun scrollerFoldsAccents() {
-        val apps = listOf(AppInfo("Écran", "a"), AppInfo("Email", "b"))
-        assertEquals(listOf('E'), AppListModel.scrollerLetters(apps, Locale.ROOT))
-    }
-
-    @Test fun scrollerShowsOnlyPresentLettersIncludingArabic() {
-        val apps = listOf(AppInfo("Camera", "a"), AppInfo("Clock", "b"), AppInfo("الساعة", "c"))
-        assertEquals(listOf('C', 'ا'), AppListModel.scrollerLetters(apps, Locale.ROOT))
-    }
 }

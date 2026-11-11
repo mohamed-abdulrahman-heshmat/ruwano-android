@@ -1,6 +1,17 @@
 package com.ruwano.launcher.ui.protection
 
 import androidx.compose.foundation.background
+import android.text.format.DateFormat
+import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ruwano.launcher.core.GuardPass
+import com.ruwano.launcher.data.AppPrefsStore
+import com.ruwano.launcher.data.GuardState
+import com.ruwano.launcher.data.VpnStatus
+import com.ruwano.launcher.ui.rememberDnsEnabler
+import com.ruwano.launcher.ui.turnOffDnsFilter
+import java.util.Date
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
@@ -178,21 +189,28 @@ class ProtectionActions(
     val onBack: () -> Unit,
     val guard: UninstallGuard,
     val onEnableGuard: () -> Unit,
+    /** Called just before Ruwano opens an Android settings screen, so Protection is still open on return. */
+    val onSystemScreen: () -> Unit = {},
 )
 
 /**
  * The Protection screen (finding P7). Grouped: the mode as a status line, the child's apps, extra
  * protection (each feature a card with its real state and one next step), and last, in coral, the actions
- * that weaken protection. Destructive actions still ask for one more tap before they run.
+ * that weaken protection. Destructive actions ask in a dialog before they run: the old inline question
+ * appeared below the last button, off the screen, so the button looked dead (user test 2, P4).
  */
 @Composable
 fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
     var pending by rememberSaveable { mutableStateOf<Pending?>(null) }
     val guardian = ui.mode == Mode.Guardian
     val removal = ui.removal
+    val scroll = rememberScrollState()
+    // The countdown appears at the top of the page: bring it into view when the wait starts or is cancelled.
+    val waiting = removal != RemovalStatus.NotStarted
+    LaunchedEffect(waiting) { scroll.animateScrollTo(0) }
     ScreenFrame {
         com.ruwano.launcher.ui.PageHeader(stringResource(R.string.protection_title), actions.onBack)
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+        Column(Modifier.weight(1f).verticalScroll(scroll)) {
             StatusLine(
                 label = stringResource(if (guardian) R.string.protection_mode_guardian else R.string.protection_mode_self),
                 ok = true,
@@ -234,7 +252,7 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
                 ActionButton(stringResource(R.string.protection_change_pin), enabled = !ui.saving, onClick = actions.onChangePin)
             }
 
-            StrongLayerSection(guardian = guardian)
+            StrongLayerSection(guardian = guardian, guardWorking = ui.guardOn == true, onSystemScreen = actions.onSystemScreen)
 
             if (removalFree) {
                 SectionTitle(stringResource(R.string.protection_group_danger))
@@ -246,36 +264,6 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
                 ActionButton(stringResource(R.string.protection_turn_off), enabled = !ui.saving, danger = true) { pending = Pending.TurnOff }
             }
 
-            pending?.let { which ->
-                Spacer(Modifier.height(12.dp))
-                Text(
-                    stringResource(if (which == Pending.SelfLock) R.string.confirm_to_self else R.string.confirm_turn_off),
-                    fontSize = 16.sp,
-                    lineHeight = 22.sp,
-                    color = Color.White,
-                )
-                Row(
-                    Modifier.fillMaxWidth().padding(top = 8.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    TextButton(onClick = { pending = null }, modifier = Modifier.heightIn(min = 48.dp)) {
-                        Text(
-                            stringResource(if (which == Pending.SelfLock) R.string.confirm_dont_switch else R.string.confirm_keep_on),
-                            color = Color.White,
-                        )
-                    }
-                    Button(
-                        onClick = {
-                            pending = null
-                            if (which == Pending.SelfLock) actions.onSwitchToSelfLock() else actions.onTurnOff()
-                        },
-                        enabled = !ui.saving,
-                        modifier = Modifier.heightIn(min = 48.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = RuwanoCoral, contentColor = Color.Black),
-                    ) { Text(stringResource(if (which == Pending.SelfLock) R.string.confirm_switch else R.string.confirm_start_wait)) }
-                }
-            }
             if (ui.saveFailed) {
                 Spacer(Modifier.height(12.dp))
                 Text(stringResource(R.string.save_failed), fontSize = 15.sp, color = RuwanoCoral)
@@ -286,6 +274,41 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
             }
             Spacer(Modifier.height(16.dp))
         }
+    }
+
+    pending?.let { which ->
+        val toSelf = which == Pending.SelfLock
+        AlertDialog(
+            onDismissRequest = { pending = null },
+            title = {
+                Text(stringResource(if (toSelf) R.string.protection_to_self else R.string.finish_title), color = Color.White)
+            },
+            text = {
+                Text(
+                    stringResource(if (toSelf) R.string.confirm_to_self else R.string.confirm_turn_off),
+                    fontSize = 16.sp,
+                    lineHeight = 22.sp,
+                    color = Color.LightGray,
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        pending = null
+                        if (toSelf) actions.onSwitchToSelfLock() else actions.onTurnOff()
+                    },
+                    enabled = !ui.saving,
+                    modifier = Modifier.heightIn(min = 48.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = RuwanoCoral, contentColor = Color.Black),
+                ) { Text(stringResource(if (toSelf) R.string.confirm_switch else R.string.confirm_start_wait)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pending = null }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(if (toSelf) R.string.confirm_dont_switch else R.string.confirm_keep_on), color = Color.White)
+                }
+            },
+            containerColor = RuwanoSurface,
+        )
     }
 }
 
@@ -381,23 +404,34 @@ private fun FeatureCard(title: String, state: String, ok: Boolean?, description:
  * Opt-in strong layer (brief 9). Settings guard first, because it is the feature that closes the "opens
  * from inside another app" and "installs from outside Play Store" routes (P2, P3). Every Android screen is
  * opened through [SystemScreens], so a phone without that screen gets a message instead of a crash (P1).
+ *
+ * Every state shown here is the observed one. [guardWorking] is false for a guard that Android lists as
+ * switched on but has not connected: that guard blocks nothing, so it is never shown as "On"
+ * (user test 2, P13).
  */
 @Composable
-private fun StrongLayerSection(guardian: Boolean) {
+private fun StrongLayerSection(guardian: Boolean, guardWorking: Boolean, onSystemScreen: () -> Unit) {
     val context = LocalContext.current
     var showGuardDisclosure by rememberSaveable { mutableStateOf(false) }
     var refresh by remember { mutableIntStateOf(0) }
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { refresh++ }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        // Back from an Android screen: the usage-access window closes and the system state is read again.
+        GuardState.pass.revoke(GuardPass.Kind.UsageAccess)
+        refresh++
+    }
     // Re-read the system state whenever the person comes back from an Android settings screen.
     val usage = remember(refresh) { StrongLayer.hasUsageAccess(context) }
     val overlay = remember(refresh) { StrongLayer.hasOverlay(context) }
     val watcherOn = remember(refresh) { StrongLayer.watcherRunning(context) }
-    val guardOn = remember(refresh) { StrongLayer.guardEnabled(context) }
+    val guardEnabled = remember(refresh, guardWorking) { StrongLayer.guardEnabled(context) }
+    val guardOn = guardEnabled && guardWorking
+    val guardStuck = guardEnabled && !guardWorking
     val watcherSupported = remember { SystemScreens.watcherSupported(context) }
     val on = stringResource(R.string.strong_on)
     val off = stringResource(R.string.strong_off)
     val notAvailable = stringResource(R.string.screen_not_available)
     fun open(intents: List<android.content.Intent>) {
+        onSystemScreen()
         if (!SystemScreens.open(context, intents)) {
             android.widget.Toast.makeText(context, notAvailable, android.widget.Toast.LENGTH_LONG).show()
         }
@@ -407,28 +441,86 @@ private fun StrongLayerSection(guardian: Boolean) {
 
     FeatureCard(
         title = stringResource(R.string.strong_guard),
-        state = if (guardOn) on else off,
-        ok = if (guardOn) true else if (guardian) false else null,
+        state = when {
+            guardOn -> on
+            guardStuck -> stringResource(R.string.strong_not_working)
+            else -> off
+        },
+        ok = if (guardOn) true else if (guardian || guardStuck) false else null,
         description = stringResource(R.string.strong_guard_desc),
     ) {
-        if (!guardOn) {
+        if (guardStuck) {
+            Text(stringResource(R.string.strong_guard_stuck), fontSize = 15.sp, lineHeight = 21.sp, color = RuwanoAmber)
+            Spacer(Modifier.height(4.dp))
+            ActionButton(stringResource(R.string.strong_open_accessibility), true, primary = true) {
+                open(SystemScreens.accessibility())
+            }
+        } else if (!guardOn) {
             ActionButton(stringResource(R.string.strong_turn_on_guard), true, primary = guardian) { showGuardDisclosure = true }
         }
     }
     if (guardian) {
         val ownerBlocks = remember(refresh) { DeviceProtection.blocksUnknownSources(context) }
+        val installLeft = remember(refresh) { GuardState.pass.remainingMs(GuardPass.Kind.Install) }
+        val allowedNow = guardOn && !ownerBlocks && installLeft > 0
+        // The line goes back to "Blocked" by itself when the allowed time ends.
+        LaunchedEffect(installLeft) {
+            if (installLeft > 0) {
+                delay(installLeft + 250)
+                refresh++
+            }
+        }
+        val status = when {
+            ownerBlocks -> stringResource(R.string.install_blocked_owner)
+            allowedNow -> stringResource(
+                R.string.install_allowed_until,
+                DateFormat.getTimeFormat(context).format(Date(System.currentTimeMillis() + installLeft)),
+            )
+            guardOn -> stringResource(R.string.install_blocked)
+            else -> stringResource(R.string.install_not_blocked)
+        }
         StatusLine(
-            label = stringResource(R.string.install_status_title) + ": " + stringResource(
-                when {
-                    ownerBlocks -> R.string.install_blocked_owner
-                    guardOn -> R.string.install_blocked
-                    else -> R.string.install_not_blocked
-                },
-            ),
-            ok = ownerBlocks || guardOn,
+            label = stringResource(R.string.install_status_title) + ": " + status,
+            ok = (ownerBlocks || guardOn) && !allowedNow,
         )
+        if (guardOn && !ownerBlocks) {
+            if (allowedNow) {
+                ActionButton(stringResource(R.string.install_stop_allowing), true) {
+                    GuardState.pass.revoke(GuardPass.Kind.Install)
+                    refresh++
+                }
+            } else {
+                // The guardian's own way to install an app or an update of Ruwano while the guard is on.
+                ActionButton(stringResource(R.string.install_allow), true) {
+                    GuardState.pass.grant(GuardPass.Kind.Install, GuardPass.INSTALL_MS)
+                    refresh++
+                }
+            }
+        }
         if (!guardOn) {
             Text(stringResource(R.string.lock_partial), fontSize = 15.sp, lineHeight = 21.sp, color = RuwanoAmber)
+        }
+    }
+
+    // The website filter. Turning it off is offered here only, behind the PIN in Guardian mode (P12).
+    val prefs by AppPrefsStore.prefs.collectAsStateWithLifecycle()
+    val dnsRunning by VpnStatus.running.collectAsStateWithLifecycle()
+    val enableDns = rememberDnsEnabler()
+    FeatureCard(
+        title = stringResource(R.string.dns_filter_title),
+        state = when {
+            !prefs.dnsEnabled -> off
+            dnsRunning -> stringResource(R.string.dns_filter_running)
+            else -> stringResource(R.string.dns_filter_not_running)
+        },
+        ok = if (!prefs.dnsEnabled) null else dnsRunning,
+        description = stringResource(R.string.dns_filter_subtitle),
+    ) {
+        if (!prefs.dnsEnabled || !dnsRunning) {
+            ActionButton(stringResource(R.string.fix_vpn), true, primary = prefs.dnsEnabled, onClick = enableDns)
+        }
+        if (prefs.dnsEnabled) {
+            ActionButton(stringResource(R.string.dns_turn_off), true, danger = true) { turnOffDnsFilter(context) }
         }
     }
 
@@ -439,7 +531,12 @@ private fun StrongLayerSection(guardian: Boolean) {
         description = stringResource(if (watcherSupported) R.string.strong_disclosure else R.string.strong_not_available),
     ) {
         if (watcherSupported) {
-            StepButton(stringResource(R.string.strong_need_usage), done = usage) { open(SystemScreens.usageAccess(context)) }
+            StepButton(stringResource(R.string.strong_need_usage), done = usage) {
+                // The Settings guard closes this Android screen for everyone else. The guardian, who is
+                // on this PIN-protected page, gets a short window to use it (user test 2, P2).
+                GuardState.pass.grant(GuardPass.Kind.UsageAccess, GuardPass.USAGE_MS)
+                open(SystemScreens.usageAccess(context))
+            }
             StepButton(stringResource(R.string.strong_need_overlay), done = overlay) { open(SystemScreens.overlay(context)) }
             if (usage && overlay) {
                 if (watcherOn) {

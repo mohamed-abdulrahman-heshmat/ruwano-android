@@ -23,8 +23,8 @@ android {
         applicationId = "com.ruwano.launcher"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "0.3.0"
+        versionCode = 4
+        versionName = "0.3.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -111,8 +111,11 @@ dependencies {
 
     testImplementation("junit:junit:4.13.2")
 
+    // The BOM must be applied to the device-test classpath too; without it these two had no version and
+    // the device tests never built. The test manifest belongs to the debug app, where the test activity runs.
+    androidTestImplementation(composeBom)
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
-    androidTestImplementation("androidx.compose.ui:ui-test-manifest")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
     androidTestImplementation("androidx.test:runner:1.5.2")
-    androidTestImplementation("androidx.test:rules:1.5.2")
+    androidTestImplementation("androidx.test:rules:1.5.0")
 }

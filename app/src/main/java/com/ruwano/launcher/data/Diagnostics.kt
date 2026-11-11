@@ -25,9 +25,15 @@ internal object NoticeIds {
 internal fun startForegroundNotice(service: Service, id: Int, channelId: String, channelName: String, title: String): Boolean {
     val nm = service.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     nm.createNotificationChannel(NotificationChannel(channelId, channelName, NotificationManager.IMPORTANCE_MIN))
+    // Tapping the notice opens Ruwano, where the real state is shown and changes ask for the PIN.
+    val open = android.app.PendingIntent.getActivity(
+        service, id, com.ruwano.launcher.MainActivity.homeIntent(service),
+        android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT,
+    )
     val notification = Notification.Builder(service, channelId)
         .setContentTitle(title)
         .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
+        .setContentIntent(open)
         .setOngoing(true)
         .build()
     return try {

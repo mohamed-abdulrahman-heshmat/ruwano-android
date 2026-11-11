@@ -1,0 +1,185 @@
+package com.ruwano.launcher
+
+import android.content.Context
+import android.content.Intent
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.ruwano.launcher.core.AppInfo
+import com.ruwano.launcher.data.AppIconCache
+import com.ruwano.launcher.ui.RuwanoAccent
+import com.ruwano.launcher.ui.RuwanoTheme
+import com.ruwano.launcher.ui.launcher.timeLeftText
+
+/** Why the page is shown. The page says what happened and what the person can do next. */
+enum class BlockKind {
+    /** Not approved (Guardian) or hidden (Self-lock). */
+    App,
+    Paused,
+
+    /** Approved, but closed while the website filter is not running. */
+    Gate,
+
+    /** An Android screen that can switch protection off. */
+    Settings,
+
+    /** Installing an app from outside Play Store (Guardian). */
+    Install,
+
+    /** Another home app is in front (Guardian). */
+    OtherHome,
+}
+
+/**
+ * The "not available" page (user test 2, P14). The Settings guard opens it over an app or screen that is
+ * closed. It stays until the person taps the button or presses Back or Home; before, the guard only sent
+ * the person Home, which showed no message at all.
+ *
+ * Not exported: only Ruwano can open it. The intent carries a kind, a package name and a label; no text
+ * from it is shown except the app's own label.
+ */
+class BlockedActivity : ComponentActivity() {
+    private data class Request(val kind: BlockKind, val guardian: Boolean, val pkg: String?, val label: String?, val untilMs: Long)
+
+    private var request by mutableStateOf(Request(BlockKind.App, guardian = true, pkg = null, label = null, untilMs = 0))
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        request = read(intent)
+        setContent {
+            RuwanoTheme {
+                BackHandler(onBack = ::leave)
+                BlockedPage(request, onLeave = ::leave)
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        request = read(intent)
+    }
+
+    private fun read(intent: Intent?): Request {
+        val kind = BlockKind.entries.getOrNull(intent?.getIntExtra(EXTRA_KIND, 0) ?: 0) ?: BlockKind.App
+        return Request(
+            kind = kind,
+            guardian = intent?.getBooleanExtra(EXTRA_GUARDIAN, true) ?: true,
+            pkg = intent?.getStringExtra(EXTRA_PACKAGE),
+            label = intent?.getStringExtra(EXTRA_LABEL),
+            untilMs = intent?.getLongExtra(EXTRA_UNTIL, 0L) ?: 0L,
+        )
+    }
+
+    /** Always Ruwano's own home page, so the closed app or screen is not what comes back. */
+    private fun leave() {
+        startActivity(MainActivity.homeIntent(this))
+        finish()
+    }
+
+    @Composable
+    private fun BlockedPage(r: Request, onLeave: () -> Unit) {
+        val label = r.label
+        val title = when (r.kind) {
+            BlockKind.App ->
+                if (label != null) stringResource(R.string.blocked_app_title, label) else stringResource(R.string.overlay_unavailable)
+            BlockKind.Paused ->
+                if (label != null) stringResource(R.string.paused_title, label) else stringResource(R.string.overlay_paused)
+            BlockKind.Gate ->
+                if (label != null) stringResource(R.string.blocked_gate_title, label) else stringResource(R.string.overlay_unavailable)
+            BlockKind.Settings -> stringResource(R.string.blocked_settings_title)
+            BlockKind.Install -> stringResource(R.string.blocked_install_title)
+            BlockKind.OtherHome -> stringResource(R.string.blocked_home_title)
+        }
+        val body = when (r.kind) {
+            BlockKind.App -> stringResource(if (r.guardian) R.string.blocked_app_body_guardian else R.string.blocked_app_body_self)
+            BlockKind.Paused -> {
+                val left = r.untilMs - System.currentTimeMillis()
+                if (left > 0) {
+                    stringResource(if (r.guardian) R.string.paused_body_guardian else R.string.paused_body_self, timeLeftText(left))
+                } else {
+                    stringResource(R.string.overlay_paused)
+                }
+            }
+            BlockKind.Gate -> stringResource(R.string.blocked_gate_body)
+            BlockKind.Settings -> stringResource(if (r.guardian) R.string.blocked_settings_body_guardian else R.string.blocked_settings_body_self)
+            BlockKind.Install -> stringResource(R.string.blocked_install_body)
+            BlockKind.OtherHome -> stringResource(R.string.blocked_home_body)
+        }
+        Column(
+            Modifier
+                .fillMaxSize()
+                .background(Color.Black)
+                .safeDrawingPadding()
+                .padding(horizontal = 24.dp, vertical = 24.dp),
+        ) {
+            Column(
+                Modifier.weight(1f).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.Center,
+            ) {
+                val icon = remember(r.pkg) { r.pkg?.let(AppIconCache::get) }
+                if (icon != null) {
+                    Image(bitmap = icon, contentDescription = null, modifier = Modifier.size(56.dp).clip(RoundedCornerShape(12.dp)))
+                    Spacer(Modifier.height(16.dp))
+                }
+                Text(title, fontSize = 26.sp, lineHeight = 32.sp, color = Color.White)
+                Spacer(Modifier.height(12.dp))
+                Text(body, fontSize = 18.sp, lineHeight = 26.sp, color = Color.LightGray)
+            }
+            Button(
+                onClick = onLeave,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = RuwanoAccent, contentColor = Color.Black),
+            ) { Text(stringResource(R.string.overlay_home)) }
+        }
+    }
+
+    companion object {
+        private const val EXTRA_KIND = "kind"
+        private const val EXTRA_GUARDIAN = "guardian"
+        private const val EXTRA_PACKAGE = "package"
+        private const val EXTRA_LABEL = "label"
+        private const val EXTRA_UNTIL = "until"
+
+        fun intent(context: Context, kind: BlockKind, guardian: Boolean, app: AppInfo? = null, untilMs: Long? = null): Intent =
+            Intent(context, BlockedActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_NO_ANIMATION)
+                .putExtra(EXTRA_KIND, kind.ordinal)
+                .putExtra(EXTRA_GUARDIAN, guardian)
+                .putExtra(EXTRA_PACKAGE, app?.packageName)
+                .putExtra(EXTRA_LABEL, app?.label)
+                .putExtra(EXTRA_UNTIL, untilMs ?: 0L)
+    }
+}

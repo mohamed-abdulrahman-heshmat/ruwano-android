@@ -1,4 +1,20 @@
-# WORKLOG: usability audit (branch `fix/usability-audit-2026-11-11`)
+# WORKLOG
+
+## User test 2 (branch `fix/user-test-2`, 0.3.1, versionCode 4)
+
+Read `USER_TEST_2.md` first: it has each finding (P1 to P14), its cause, its fix and the device checks.
+
+- State: all changes are in the working tree of `fix/user-test-2`, **not committed and not pushed**.
+- Verified on the build machine: `:app:testDebugUnitTest` (181 tests, 0 failures), `:app:assembleDebug`, `:app:assembleDebugAndroidTest`.
+- Not verified: nothing ran on a phone or emulator. P1's real reason is still unknown (needs `adb` on the phone).
+- Local build toolchain (JDK 17, Android SDK 36): `C:\Users\moham\AppData\Local\hermes\cache\scratch\ruwano-toolchain`. Set `JAVA_HOME` and `ANDROID_HOME` to it, then run `./gradlew`.
+- New pieces: `BlockedActivity` (the "not available" page), `core/GuardPass` (guardian windows), `GuardState` (is the guard really running), `ui/DnsFilterControl` (shared filter switch-on flow), `PrivacyPage`.
+- Removed: the status ring, the Protection status page, the letter strip in the app list.
+- Also fixed: the device-test dependencies had no version (the Compose BOM was missing from that classpath), so the device tests never built in CI.
+
+---
+
+# Earlier: usability audit (branch `fix/usability-audit-2026-11-11`)
 
 If this session restarts, read this file first, then `USABILITY_FINDINGS.md` and `AUDIT_REPORT.md`.
 

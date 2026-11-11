@@ -1,0 +1,60 @@
+package com.ruwano.launcher.ui
+
+import android.content.Context
+import android.net.VpnService
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import com.ruwano.launcher.data.AppPrefsStore
+import com.ruwano.launcher.data.VpnController
+import com.ruwano.launcher.ui.launcher.VpnDisclosureDialog
+
+/**
+ * Turning the website filter on: Ruwano's disclosure first, then Android's own VPN consent. The switch is
+ * saved as on only once Android really granted the VPN, so no screen claims a filter that is not running.
+ *
+ * Turning it on is free in both modes (it adds protection). Turning it off is [turnOffDnsFilter], which
+ * Guardian mode offers only on the PIN-protected Protection screen (user test 2, P12).
+ *
+ * @return call it to start the flow. The disclosure dialog is drawn by this composable.
+ */
+@Composable
+fun rememberDnsEnabler(): () -> Unit {
+    val context = LocalContext.current
+    var showDisclosure by rememberSaveable { mutableStateOf(false) }
+    val consent = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        if (VpnService.prepare(context) == null) {
+            AppPrefsStore.update { p -> p.setDnsEnabled(true) }
+            VpnController.start(context)
+        } else {
+            AppPrefsStore.update { p -> p.setDnsEnabled(false) }
+        }
+    }
+    if (showDisclosure) {
+        VpnDisclosureDialog(
+            onContinue = {
+                showDisclosure = false
+                val ask = VpnService.prepare(context)
+                if (ask == null) {
+                    AppPrefsStore.update { p -> p.setDnsEnabled(true) }
+                    VpnController.start(context)
+                } else {
+                    consent.launch(ask)
+                }
+            },
+            onDismiss = { showDisclosure = false },
+        )
+    }
+    return remember { { showDisclosure = true } }
+}
+
+fun turnOffDnsFilter(context: Context) {
+    AppPrefsStore.update { it.setDnsEnabled(false) }
+    VpnController.stop(context)
+}

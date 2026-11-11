@@ -41,8 +41,10 @@ import kotlinx.coroutines.delay
 fun RootRouter(homeSignal: Int, vm: ProtectionViewModel = viewModel()) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     LaunchedEffect(homeSignal) { vm.onHome() }
-    // Leaving the app closes Protection and drops every PIN entry.
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.onHome() }
+    // Leaving the app closes Protection and drops every PIN entry. The one exception is a short visit to an
+    // Android settings screen that Ruwano itself opened for a permission step (see expectSystemScreen).
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.onStop() }
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { vm.onStart() }
 
     // While the app is visible: the lock-free readers (PIN wait, removal countdown) every second; they only
     // change the state when a shown value changes. The system checks for the status ring (binder calls) every
@@ -60,8 +62,9 @@ fun RootRouter(homeSignal: Int, vm: ProtectionViewModel = viewModel()) {
     }
 
     val context = LocalContext.current
-    val enableGuard: () -> Unit = remember(context) {
+    val enableGuard: () -> Unit = remember(context, vm) {
         {
+            vm.expectSystemScreen()
             // Never crash the launcher if a phone has no device-admin screen (same class of bug as P1).
             if (!com.ruwano.launcher.data.SystemScreens.open(context, listOf(DeviceProtection.addAdminIntent(context)))) {
                 android.widget.Toast.makeText(context, com.ruwano.launcher.R.string.screen_not_available, android.widget.Toast.LENGTH_LONG).show()
@@ -83,6 +86,7 @@ fun RootRouter(homeSignal: Int, vm: ProtectionViewModel = viewModel()) {
         onBack = vm::onBack,
         guard = ui.guard,
         onEnableGuard = enableGuard,
+        onSystemScreen = vm::expectSystemScreen,
     )
 
     RuwanoTheme {
@@ -114,6 +118,7 @@ fun RootRouter(homeSignal: Int, vm: ProtectionViewModel = viewModel()) {
                     gateHealthy = ui.gateHealthy,
                     guard = ui.guard,
                     guardOn = ui.guardOn,
+                    guardStuck = ui.guardStuck,
                     onOpenProtection = openProtection,
                     onOpenFinish = openFinish,
                     onEnableGuard = enableGuard,
