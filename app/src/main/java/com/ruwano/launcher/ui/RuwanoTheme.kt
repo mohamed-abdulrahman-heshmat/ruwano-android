@@ -12,6 +12,12 @@ internal val RuwanoAccent = Color(0xFF78CDAA)
 internal val RuwanoAmber = Color(0xFFFFD27D)
 internal val RuwanoCoral = Color(0xFFFFB4A9)
 
+/** Secondary text on black. #B0B0B0 is about 9.6:1 (WCAG AAA); the old Color.Gray (#888888) read as faded (P11). */
+internal val RuwanoMuted = Color(0xFFB0B0B0)
+
+/** Card and field surface, a step above the black ground. */
+internal val RuwanoSurface = Color(0xFF141414)
+
 /** The calm black theme shared by every screen. */
 @Composable
 fun RuwanoTheme(content: @Composable () -> Unit) {
