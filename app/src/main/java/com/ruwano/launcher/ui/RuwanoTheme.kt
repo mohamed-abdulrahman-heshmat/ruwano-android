@@ -15,14 +15,48 @@ internal val RuwanoCoral = Color(0xFFFFB4A9)
 /** Secondary text on black. #B0B0B0 is about 9.6:1 (WCAG AAA); the old Color.Gray (#888888) read as faded (P11). */
 internal val RuwanoMuted = Color(0xFFB0B0B0)
 
-/** Card and field surface, a step above the black ground. */
-internal val RuwanoSurface = Color(0xFF141414)
+/** The one raised surface (DESIGN.md near-black-surface): search fields, dialogs, the letter tile. */
+internal val RuwanoSurface = Color(0xFF111111)
+
+/** Borders of buttons and tiles. #5A5A5A is 3:1 on black, the minimum for a control outline. */
+internal val RuwanoOutline = Color(0xFF5A5A5A)
 
 /** The calm black theme shared by every screen. */
 @Composable
 fun RuwanoTheme(content: @Composable () -> Unit) {
     MaterialTheme(
-        colorScheme = darkColorScheme(background = Color.Black, surface = Color.Black),
+        // Every role is set (DESIGN.md "Unstyled-Default Trap"): a dialog, switch, checkbox or text field
+        // that is not given explicit colors still lands on the Ruwano palette, never on stock purple.
+        colorScheme = darkColorScheme(
+            // White, not jade: default text buttons (dialog OK / Cancel) read as plain actions. Filled
+            // buttons that confirm pass Steady Jade explicitly (The One Accent Rule).
+            primary = Color.White,
+            onPrimary = Color.Black,
+            primaryContainer = RuwanoAccent,
+            onPrimaryContainer = Color.Black,
+            secondary = RuwanoAccent,
+            onSecondary = Color.Black,
+            secondaryContainer = RuwanoSurface,
+            onSecondaryContainer = Color.White,
+            tertiary = RuwanoAccent,
+            onTertiary = Color.Black,
+            background = Color.Black,
+            onBackground = Color.White,
+            surface = Color.Black,
+            onSurface = Color.White,
+            surfaceVariant = RuwanoSurface,
+            onSurfaceVariant = Color(0xFFCCCCCC),
+            surfaceContainerLowest = Color.Black,
+            surfaceContainerLow = RuwanoSurface,
+            surfaceContainer = RuwanoSurface,
+            surfaceContainerHigh = RuwanoSurface,
+            surfaceContainerHighest = RuwanoSurface,
+            surfaceTint = Color.Transparent,
+            outline = RuwanoOutline,
+            outlineVariant = Color(0xFF2A2A2A),
+            error = RuwanoCoral,
+            onError = Color.Black,
+        ),
         content = content,
     )
 }

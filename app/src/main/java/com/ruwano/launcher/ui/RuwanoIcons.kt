@@ -48,9 +48,8 @@ fun PageHeader(title: String, onBack: (() -> Unit)?) {
         }
         androidx.compose.material3.Text(
             title,
-            fontSize = 24.sp,
-            lineHeight = 28.sp,
-            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+            fontSize = 26.sp,
+            lineHeight = 31.sp,
             color = Color.White,
             modifier = if (onBack != null) Modifier.offset(x = (-8).dp) else Modifier,
         )

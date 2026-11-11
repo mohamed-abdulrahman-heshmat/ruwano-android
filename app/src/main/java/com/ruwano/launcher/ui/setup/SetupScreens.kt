@@ -29,7 +29,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ruwano.launcher.R
@@ -43,7 +42,7 @@ import com.ruwano.launcher.ui.ProtectionUi
 import com.ruwano.launcher.ui.RuwanoAccent
 import com.ruwano.launcher.ui.RuwanoCoral
 import com.ruwano.launcher.ui.RuwanoMuted
-import com.ruwano.launcher.ui.RuwanoSurface
+import com.ruwano.launcher.ui.RuwanoOutline
 import com.ruwano.launcher.ui.pin.DigitPad
 import com.ruwano.launcher.ui.pin.PinDots
 import com.ruwano.launcher.ui.pin.SecureWindow
@@ -100,7 +99,7 @@ private fun ColumnScope.PickerStep(state: SetupState, onEvent: (SetupEvent) -> U
 /** Screen titles: one size everywhere, tight line height so a wrapped title still reads as one block (P11). */
 @Composable
 private fun Title(text: String) {
-    Text(text, fontSize = 26.sp, lineHeight = 31.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
+    Text(text, fontSize = 26.sp, lineHeight = 31.sp, color = Color.White)
 }
 
 /** The selected card is filled, has a thicker border and a check mark, so the choice is clear without color alone (P11). */
@@ -111,14 +110,14 @@ private fun ModeCard(selected: Boolean, title: String, description: String, onCl
         Modifier
             .fillMaxWidth()
             .background(if (selected) RuwanoAccent.copy(alpha = 0.14f) else Color.Transparent, shape)
-            .border(if (selected) 2.dp else 1.dp, if (selected) RuwanoAccent else Color(0xFF5A5A5A), shape)
+            .border(if (selected) 2.dp else 1.dp, if (selected) RuwanoAccent else RuwanoOutline, shape)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .heightIn(min = 56.dp)
             .padding(16.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(title, fontSize = 21.sp, color = if (selected) RuwanoAccent else Color.White, modifier = Modifier.weight(1f))
-            if (selected) Text("✓", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = RuwanoAccent)
+            Text(title, fontSize = 22.sp, color = if (selected) RuwanoAccent else Color.White, modifier = Modifier.weight(1f))
+            if (selected) Text("✓", fontSize = 20.sp, color = RuwanoAccent)
         }
         if (description.isNotEmpty()) {
             Spacer(Modifier.height(4.dp))
@@ -161,11 +160,9 @@ private fun ColumnScope.RecapStep(state: SetupState, onEvent: (SetupEvent) -> Un
             }
         }
         Spacer(Modifier.height(20.dp))
-        // Privacy in its own card instead of a gray footnote (P10).
-        Column(
-            Modifier.fillMaxWidth().background(RuwanoSurface, RoundedCornerShape(12.dp)).padding(16.dp),
-        ) {
-            Text(stringResource(R.string.privacy_title), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
+        // Privacy as its own titled block instead of a gray footnote (P10). Flat, per DESIGN.md: no card.
+        Column(Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.privacy_title), fontSize = 22.sp, color = Color.White)
             Spacer(Modifier.height(6.dp))
             Text(stringResource(R.string.privacy_short), fontSize = 15.sp, lineHeight = 21.sp, color = Color.LightGray)
             Spacer(Modifier.height(6.dp))

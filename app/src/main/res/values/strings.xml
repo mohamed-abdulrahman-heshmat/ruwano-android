@@ -226,8 +226,8 @@
     <string name="strong_step_done">✓ Done</string>
     <string name="strong_not_available">This phone does not support the app watcher. Turn on Settings guard instead: it blocks the same apps.</string>
     <string name="screen_not_available">This phone does not have that settings screen. Open Android Settings and search for it by name.</string>
-    <string name="lock_partial">Blocked apps can still open, and new apps can still be installed, from inside other apps (for example a link in WhatsApp). Turn on Settings guard to stop this.</string>
-    <string name="reason_lock_partial">Blocked apps can still open from inside other apps.</string>
+    <string name="lock_partial">Without Settings guard, new apps can still be installed from outside Play Store, and a blocked app may still open from inside another app (for example a link in WhatsApp).</string>
+    <string name="reason_lock_partial">Settings guard is off. Apps can still be installed from outside Play Store.</string>
     <string name="fix_guard">Turn on Settings guard</string>
     <string name="install_status_title">Apps from outside Play Store</string>
     <string name="install_blocked">Blocked by Settings guard</string>
@@ -254,4 +254,9 @@
     <string name="approved_warn_chat">Your child can message anyone</string>
     <string name="dns_filter_running">Running</string>
     <string name="dns_filter_not_running">Not running yet</string>
+    <string name="paused_ask">Parent: enter PIN</string>
+    <string name="paused_ask_hint">Need this app now? Hand the phone to your parent.</string>
+    <string name="approved_resume">Resume now</string>
+    <string name="banner_new_apps">New apps are waiting for your approval. Tap to review.</string>
+    <string name="install_blocked_owner">Blocked by Android (device owner)</string>
 </resources>

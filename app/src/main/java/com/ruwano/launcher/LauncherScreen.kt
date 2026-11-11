@@ -38,6 +38,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -202,6 +203,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
     LaunchedEffect(homeSignal) {
         screen = Screen.Home
         menuApp = null
+        pausedApp = null
     }
     // Re-check on every Home press and every screen change: the person may have just changed the default.
     LaunchedEffect(homeSignal, screen, defaultsCheck) {
@@ -341,6 +343,8 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                     onOpenProtection = input.onOpenProtection,
                     onOpenFinish = input.onOpenFinish,
                     guard = input.guard,
+                    newAppsWaiting = mode == Mode.Guardian && prefs.seen.isNotEmpty() &&
+                        apps.any { !it.essential && it.packageName !in prefs.seen && it.packageName !in prefs.allowed },
                     onEnableGuard = input.onEnableGuard,
                     onStatus = { enterScreen(Screen.Status) },
                     onRequestHome = requestHome,
@@ -446,6 +450,10 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                 untilMs = prefs.pausedUntil(app.packageName, nowMs) ?: nowMs,
                 nowMs = nowMs,
                 guardian = mode == Mode.Guardian,
+                onAskParent = {
+                    pausedApp = null
+                    input.onOpenProtection()
+                },
             ) { pausedApp = null }
         }
         if (gateNotice) GateClosedDialog { gateNotice = false }
@@ -513,6 +521,7 @@ private fun HomeScreen(
     onOpenProtection: () -> Unit,
     onOpenFinish: () -> Unit,
     guard: UninstallGuard,
+    newAppsWaiting: Boolean,
     onEnableGuard: () -> Unit,
     onStatus: () -> Unit,
     onRequestHome: () -> Unit,
@@ -605,7 +614,7 @@ private fun HomeScreen(
 
         // Pinned bottom: banners
         Column(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
-            Banner(removal, showHomeNotice, guard, onOpenProtection, onOpenFinish, onEnableGuard, onRequestHome)
+            Banner(removal, showHomeNotice, guard, newAppsWaiting, onOpenProtection, onOpenFinish, onEnableGuard, onRequestHome)
         }
     }
 }
@@ -615,12 +624,14 @@ private fun Banner(
     removal: RemovalStatus,
     showHomeNotice: Boolean,
     guard: UninstallGuard,
+    newAppsWaiting: Boolean,
     onOpenProtection: () -> Unit,
     onOpenFinish: () -> Unit,
     onEnableGuard: () -> Unit,
     onRequestHome: () -> Unit,
 ) {
     val banners = buildList {
+        if (newAppsWaiting) add(stringResource(R.string.banner_new_apps) to onOpenProtection)
         if (showHomeNotice) add(stringResource(R.string.home_notice) to onRequestHome)
         if (guard == UninstallGuard.Off) add(stringResource(R.string.banner_guard_off) to onEnableGuard)
         when (removal) {
@@ -638,7 +649,7 @@ private fun Banner(
                 text,
                 color = RuwanoAmber,
                 fontSize = if (index == 0) 16.sp else 15.sp,
-                modifier = Modifier.clickable(onClick = onClick).padding(12.dp),
+                modifier = Modifier.clickable(onClick = onClick).heightIn(min = 48.dp).padding(12.dp),
             )
         }
     }
@@ -892,7 +903,7 @@ private fun AppListScreen(
                     Icon(
                         Icons.Outlined.Settings,
                         contentDescription = stringResource(R.string.home_settings),
-                        tint = Color.Gray,
+                        tint = com.ruwano.launcher.ui.RuwanoMuted,
                         modifier = Modifier.size(24.dp),
                     )
                 }

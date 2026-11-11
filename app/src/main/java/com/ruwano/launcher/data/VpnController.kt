@@ -13,6 +13,9 @@ object VpnController {
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
+    /** True when the person switched the filter on in an earlier version (used once, to migrate old saves). */
+    fun startedBefore(context: Context): Boolean = prefs(context).getBoolean(KEY, false)
+
     fun wanted(context: Context): Boolean {
         val sp = prefs(context)
         val enabledInPrefs = com.ruwano.launcher.data.AppPrefsStore.prefs.value.dnsEnabled

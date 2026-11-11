@@ -39,7 +39,11 @@ object SystemScreens {
     fun open(c: Context, intents: List<Intent>): Boolean {
         for (intent in intents) {
             try {
-                c.startActivity(Intent(intent).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                // From an Activity, start in its task: Android's "add device admin" screen refuses to
+                // run as a new task. Only a non-Activity context needs the flag.
+                val start = Intent(intent)
+                if (activityOf(c) == null) start.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                c.startActivity(start)
                 return true
             } catch (e: ActivityNotFoundException) {
                 Log.w(TAG, "No screen for ${intent.action}", e)
@@ -48,6 +52,12 @@ object SystemScreens {
             }
         }
         return false
+    }
+
+    private tailrec fun activityOf(c: Context?): android.app.Activity? = when (c) {
+        is android.app.Activity -> c
+        is android.content.ContextWrapper -> activityOf(c.baseContext)
+        else -> null
     }
 
     /**

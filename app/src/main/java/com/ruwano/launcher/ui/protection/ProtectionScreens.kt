@@ -2,14 +2,16 @@ package com.ruwano.launcher.ui.protection
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.text.font.FontWeight
+import com.ruwano.launcher.data.DeviceProtection
 import com.ruwano.launcher.data.SystemScreens
 import com.ruwano.launcher.ui.RuwanoMuted
+import com.ruwano.launcher.ui.RuwanoOutline
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.semantics
 import com.ruwano.launcher.ui.RuwanoSurface
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -85,7 +87,7 @@ fun PinPromptScreen(
     SecureWindow()
     ScreenFrame {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            Text(stringResource(R.string.prompt_title), fontSize = 28.sp, color = Color.White)
+            Text(stringResource(R.string.prompt_title), fontSize = 26.sp, lineHeight = 31.sp, color = Color.White)
             Spacer(Modifier.height(8.dp))
             PinDots(count = ui.pinEntry.length)
             val message = when {
@@ -118,7 +120,7 @@ fun PinPromptScreen(
 fun ForgotPinScreen(ui: ProtectionUi, onConfirm: () -> Unit, onBack: () -> Unit) {
     ScreenFrame {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            Text(stringResource(R.string.forgot_title), fontSize = 28.sp, color = Color.White)
+            Text(stringResource(R.string.forgot_title), fontSize = 26.sp, lineHeight = 31.sp, color = Color.White)
             Spacer(Modifier.height(16.dp))
             Text(stringResource(R.string.forgot_body), fontSize = 17.sp, color = Color.LightGray)
             Spacer(Modifier.height(12.dp))
@@ -144,7 +146,7 @@ fun ForgotPinScreen(ui: ProtectionUi, onConfirm: () -> Unit, onBack: () -> Unit)
 fun FinishRemovalScreen(ui: ProtectionUi, onFinish: () -> Unit, onBack: () -> Unit) {
     ScreenFrame {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            Text(stringResource(R.string.finish_title), fontSize = 28.sp, color = Color.White)
+            Text(stringResource(R.string.finish_title), fontSize = 26.sp, lineHeight = 31.sp, color = Color.White)
             Spacer(Modifier.height(16.dp))
             Text(stringResource(R.string.finish_body), fontSize = 17.sp, color = Color.LightGray)
             if (ui.saveFailed) {
@@ -291,17 +293,17 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
 private fun SectionTitle(text: String) {
     Text(
         text,
-        fontSize = 18.sp,
-        fontWeight = FontWeight.SemiBold,
+        fontSize = 22.sp,
         color = Color.White,
-        modifier = Modifier.padding(top = 28.dp, bottom = 8.dp),
+        modifier = Modifier.padding(top = 32.dp, bottom = 8.dp),
     )
 }
 
 /** A state, not a button: a fixed-width mark, then the text (P7, P11). */
 @Composable
 private fun StatusLine(label: String, ok: Boolean?) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.Top) {
+    // One spoken line for TalkBack: the label carries the state, the mark is visual only.
+    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.Top) {
         Text(
             when (ok) {
                 true -> "✓"
@@ -309,13 +311,12 @@ private fun StatusLine(label: String, ok: Boolean?) {
                 null -> "–"
             },
             fontSize = 16.sp,
-            fontWeight = FontWeight.Bold,
             color = when (ok) {
                 true -> RuwanoAccent
                 false -> RuwanoAmber
                 null -> RuwanoMuted
             },
-            modifier = Modifier.width(24.dp),
+            modifier = Modifier.width(24.dp).clearAndSetSemantics {},
         )
         Text(label, fontSize = 16.sp, lineHeight = 22.sp, color = if (ok == false) RuwanoAmber else Color.White)
     }
@@ -343,29 +344,25 @@ private fun ActionButton(
             onClick = onClick,
             enabled = enabled,
             modifier = modifier,
-            border = BorderStroke(1.dp, if (danger) RuwanoCoral else Color(0xFF5A5A5A)),
+            border = BorderStroke(1.dp, if (danger) RuwanoCoral else RuwanoOutline),
         ) {
             Text(text, color = if (!enabled) Color.DarkGray else if (danger) RuwanoCoral else Color.White)
         }
     }
 }
 
-/** A feature card: title, its real state, a short plain description, then its steps. */
+/**
+ * A feature block: title, its real state, a short plain description, then its steps. Flat (DESIGN.md: no
+ * cards, no elevation): blocks are separated by space only.
+ */
 @Composable
 private fun FeatureCard(title: String, state: String, ok: Boolean?, description: String, content: @Composable () -> Unit) {
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .padding(vertical = 6.dp)
-            .background(RuwanoSurface, RoundedCornerShape(12.dp))
-            .padding(16.dp),
-    ) {
+    Column(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 8.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(title, fontSize = 18.sp, color = Color.White, modifier = Modifier.weight(1f))
+            Text(title, fontSize = 19.sp, color = Color.White, modifier = Modifier.weight(1f))
             Text(
                 state,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold,
+                fontSize = 16.sp,
                 color = when (ok) {
                     true -> RuwanoAccent
                     false -> RuwanoAmber
@@ -419,10 +416,16 @@ private fun StrongLayerSection(guardian: Boolean) {
         }
     }
     if (guardian) {
+        val ownerBlocks = remember(refresh) { DeviceProtection.blocksUnknownSources(context) }
         StatusLine(
-            label = stringResource(R.string.install_status_title) + ": " +
-                stringResource(if (guardOn) R.string.install_blocked else R.string.install_not_blocked),
-            ok = guardOn,
+            label = stringResource(R.string.install_status_title) + ": " + stringResource(
+                when {
+                    ownerBlocks -> R.string.install_blocked_owner
+                    guardOn -> R.string.install_blocked
+                    else -> R.string.install_not_blocked
+                },
+            ),
+            ok = ownerBlocks || guardOn,
         )
         if (!guardOn) {
             Text(stringResource(R.string.lock_partial), fontSize = 15.sp, lineHeight = 21.sp, color = RuwanoAmber)
@@ -466,7 +469,7 @@ private fun StrongLayerSection(guardian: Boolean) {
                     Text(stringResource(R.string.strong_guard_cancel), color = Color.LightGray)
                 }
             },
-            containerColor = Color(0xFF111111),
+            containerColor = RuwanoSurface,
         )
     }
 }

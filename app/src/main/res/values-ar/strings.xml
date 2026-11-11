@@ -222,8 +222,8 @@
     <string name="strong_step_done">✓ تم</string>
     <string name="strong_not_available">هذا الهاتف لا يدعم مراقب التطبيقات. شغّل حارس الإعدادات بدلًا منه، فهو يمنع التطبيقات نفسها.</string>
     <string name="screen_not_available">هذا الهاتف لا يحتوي على شاشة الإعدادات هذه. افتح إعدادات أندرويد وابحث عنها بالاسم.</string>
-    <string name="lock_partial">ما زال يمكن فتح التطبيقات المحظورة وتثبيت تطبيقات جديدة من داخل تطبيقات أخرى (مثل رابط في واتساب). شغّل حارس الإعدادات لمنع ذلك.</string>
-    <string name="reason_lock_partial">ما زال يمكن فتح التطبيقات المحظورة من داخل تطبيقات أخرى.</string>
+    <string name="lock_partial">بدون حارس الإعدادات، ما زال يمكن تثبيت تطبيقات جديدة من خارج متجر Play، وقد يُفتح تطبيق محظور من داخل تطبيق آخر (مثل رابط في واتساب).</string>
+    <string name="reason_lock_partial">حارس الإعدادات متوقف. ما زال يمكن تثبيت تطبيقات من خارج متجر Play.</string>
     <string name="fix_guard">تشغيل حارس الإعدادات</string>
     <string name="install_status_title">التطبيقات من خارج متجر Play</string>
     <string name="install_blocked">ممنوعة بواسطة حارس الإعدادات</string>
@@ -250,4 +250,9 @@
     <string name="approved_warn_chat">يستطيع طفلك مراسلة أي شخص</string>
     <string name="dns_filter_running">يعمل</string>
     <string name="dns_filter_not_running">لا يعمل بعد</string>
+    <string name="paused_ask">وليّ الأمر: أدخل الرمز</string>
+    <string name="paused_ask_hint">تحتاج هذا التطبيق الآن؟ أعطِ الهاتف لوليّ أمرك.</string>
+    <string name="approved_resume">تشغيل الآن</string>
+    <string name="banner_new_apps">تطبيقات جديدة تنتظر موافقتك. اضغط للمراجعة.</string>
+    <string name="install_blocked_owner">ممنوعة من أندرويد (مالك الجهاز)</string>
 </resources>

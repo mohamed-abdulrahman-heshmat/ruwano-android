@@ -92,6 +92,10 @@ class InstallGuardTest {
         org.junit.Assert.assertTrue(SettingsGuard.shouldBlockInstall(pi, "com.android.packageinstaller.InstallStart", true, false))
         org.junit.Assert.assertFalse(SettingsGuard.shouldBlockInstall(pi, "com.android.packageinstaller.UninstallerActivity", true, false))
         org.junit.Assert.assertFalse(SettingsGuard.shouldBlockInstall("com.whatsapp", "InstallStart", true, false))
+        // Any uninstall screen stays reachable, even one whose name contains an install fragment.
+        org.junit.Assert.assertFalse(SettingsGuard.shouldBlockInstall(pi, "com.android.packageinstaller.UninstallStart", true, false))
+        // Android 14+ installer entry activity.
+        org.junit.Assert.assertTrue(SettingsGuard.shouldBlockInstall(pi, "com.android.packageinstaller.v2.ui.InstallLaunch", true, false))
     }
 }
 
@@ -116,5 +120,8 @@ class GateAndHealthTest {
         org.junit.Assert.assertFalse(AppPrefs().dnsEnabled)
         org.junit.Assert.assertTrue(AppPrefsCodec.decode("dns=true").dnsEnabled)
         org.junit.Assert.assertFalse(AppPrefsCodec.decode("fav=").dnsEnabled)
+        // A save from before the dns key existed keeps a filter that was already running.
+        org.junit.Assert.assertTrue(AppPrefsCodec.decode("fav=", legacyDnsOn = true).dnsEnabled)
+        org.junit.Assert.assertFalse(AppPrefsCodec.decode("dns=false", legacyDnsOn = true).dnsEnabled)
     }
 }

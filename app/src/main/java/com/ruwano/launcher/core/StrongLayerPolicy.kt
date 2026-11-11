@@ -68,7 +68,7 @@ object SettingsGuard {
     private val unknownSourceScreens = listOf("ExternalSources", "UnknownSources", "InstallUnknownApps")
 
     /** The system package installer's install screens. Its uninstall screens are deliberately not listed. */
-    private val installerScreens = listOf("PackageInstallerActivity", "InstallStart", "InstallStaging", "InstallInstalling")
+    private val installerScreens = listOf("PackageInstallerActivity", "InstallStart", "InstallLaunch", "InstallStaging", "InstallInstalling")
 
     /**
      * Finding P3: in Guardian mode only, the child cannot grant "install unknown apps" to an app, and cannot
@@ -78,6 +78,8 @@ object SettingsGuard {
     fun shouldBlockInstall(packageName: String?, className: String?, guardian: Boolean, removalRunning: Boolean): Boolean {
         if (!guardian || removalRunning) return false
         if (packageName == null || className == null) return false
+        // The documented way out (uninstall after the wait) is never covered, whatever the screen is called.
+        if (className.contains("uninstall", ignoreCase = true)) return false
         val settings = packageName.contains("settings", ignoreCase = true) &&
             unknownSourceScreens.any { className.contains(it, ignoreCase = true) }
         val installer = packageName.contains("packageinstaller", ignoreCase = true) &&

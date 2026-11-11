@@ -119,7 +119,7 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
                         .distinctUntilChanged()
                         .collect { refresh(full = true) }
                 }
-                if (e.mode != null) DeviceProtection.harden(getApplication<Application>())
+                e.mode?.let { DeviceProtection.harden(getApplication<Application>(), guardian = it == Mode.Guardian) }
                 _ui.update { it.copy(route = routeFor(e.mode), mode = e.mode, removal = removalOf(e)) }
             } catch (t: Throwable) {
                 // Protective default (design: unreadable means Guardian), even for an Error, so the
@@ -235,7 +235,7 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
     /** Publish the engine's state and move to [route]. Drops the setup entries and the prompt entry. */
     private fun done(e: LockEngine, route: Route) {
         if (route == Route.Launcher || e.mode == null) sessionPin = null
-        if (e.mode != null) DeviceProtection.harden(getApplication<Application>())
+        e.mode?.let { DeviceProtection.harden(getApplication<Application>(), guardian = it == Mode.Guardian) }
         _ui.update {
             it.copy(
                 saving = false,
@@ -420,6 +420,7 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
                 ConfirmResult.Ok -> {
                     DeviceProtection.release(getApplication<Application>())
                     VpnController.stop(getApplication<Application>())
+                    com.ruwano.launcher.data.AppPrefsStore.update { it.setDnsEnabled(false) }
                     Onboarding.reset(getApplication<Application>())
                     done(e, Route.Launcher)
                 }

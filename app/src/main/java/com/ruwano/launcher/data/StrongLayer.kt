@@ -81,9 +81,6 @@ object StrongLayer {
         startServiceSafely(c, Intent(c.applicationContext, ForegroundWatcherService::class.java), "App watcher")
     }
 
-    /** Whether the current mode and removal state ask the strong layer to act. */
-    fun protectionOn(c: Context): Boolean = LockEngineProvider.get(c).mode != null
-
     fun removalRunning(c: Context): Boolean = LockEngineProvider.get(c).removalStatus() != RemovalStatus.NotStarted
 
 }
@@ -263,24 +260,26 @@ class SettingsGuardService : AccessibilityService() {
         event ?: return
         if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val pkg = event.packageName?.toString() ?: return
+        val className = event.className?.toString()
+        val mode = LockEngineProvider.get(this).mode
+        val removalRunning = StrongLayer.removalRunning(this)
         val blockSettings = SettingsGuard.shouldBlock(
             packageName = pkg,
-            className = event.className?.toString(),
-            protectionOn = StrongLayer.protectionOn(this),
-            removalRunning = StrongLayer.removalRunning(this),
+            className = className,
+            protectionOn = mode != null,
+            removalRunning = removalRunning,
         )
         val blockInstall = SettingsGuard.shouldBlockInstall(
             packageName = pkg,
-            className = event.className?.toString(),
-            guardian = LockEngineProvider.get(this).mode == Mode.Guardian,
-            removalRunning = StrongLayer.removalRunning(this),
+            className = className,
+            guardian = mode == Mode.Guardian,
+            removalRunning = removalRunning,
         )
         val currentApps = AppCatalog.apps.value
         if (currentApps !== appsSource) {
             appsSource = currentApps
             apps = currentApps.associateBy { it.packageName }
         }
-        val mode = LockEngineProvider.get(this).mode
         val blockApp = mode != null && AccessibilityAppPolicy.shouldBlock(
             pkg = pkg,
             ownPackage = packageName,

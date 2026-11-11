@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -36,7 +37,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -378,7 +379,15 @@ fun HelpPage(onBack: () -> Unit) {
  * who paused the app, without blaming the child.
  */
 @Composable
-fun PausedCover(app: AppInfo, untilMs: Long, nowMs: Long, guardian: Boolean, onDismiss: () -> Unit) {
+fun PausedCover(
+    app: AppInfo,
+    untilMs: Long,
+    nowMs: Long,
+    guardian: Boolean,
+    /** Guardian mode: opens the PIN screen, so a parent holding the phone can resume the app. */
+    onAskParent: (() -> Unit)?,
+    onDismiss: () -> Unit,
+) {
     androidx.activity.compose.BackHandler(onBack = onDismiss)
     Column(
         Modifier
@@ -414,6 +423,15 @@ fun PausedCover(app: AppInfo, untilMs: Long, nowMs: Long, guardian: Boolean, onD
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             colors = ButtonDefaults.buttonColors(containerColor = RuwanoAccent, contentColor = Color.Black),
         ) { Text(stringResource(R.string.paused_back)) }
+        if (guardian && onAskParent != null) {
+            Spacer(Modifier.height(8.dp))
+            Text(stringResource(R.string.paused_ask_hint), fontSize = 15.sp, lineHeight = 21.sp, color = RuwanoMuted)
+            OutlinedButton(
+                onClick = onAskParent,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(top = 8.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, com.ruwano.launcher.ui.RuwanoOutline),
+            ) { Text(stringResource(R.string.paused_ask), color = Color.White) }
+        }
     }
 }
 
@@ -517,9 +535,11 @@ fun ApprovedAppsPage(
     prefs: AppPrefs,
     onToggle: (AppInfo, Boolean) -> Unit,
     onSetAll: (List<AppInfo>, Boolean) -> Unit,
+    onResume: (AppInfo) -> Unit,
     onBack: () -> Unit,
 ) {
     var query by remember { mutableStateOf("") }
+    val nowMs = remember(prefs) { System.currentTimeMillis() }
     val candidates = remember(apps) {
         com.ruwano.launcher.core.AppListModel.sorted(apps.filter { !it.essential })
     }
@@ -612,6 +632,12 @@ fun ApprovedAppsPage(
                             Text(stringResource(warning), fontSize = 13.sp, color = RuwanoAmber)
                         }
                     }
+                    val pausedUntil = prefs.pausedUntil(app.packageName, nowMs)
+                    if (pausedUntil != null) {
+                        TextButton(onClick = { onResume(app) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                            Text(stringResource(R.string.approved_resume), color = RuwanoAmber)
+                        }
+                    }
                 }
             }
         }
@@ -623,6 +649,17 @@ fun ApprovedAppsPage(
 fun ApprovedAppsRoute(onBack: () -> Unit) {
     val apps by com.ruwano.launcher.data.AppCatalog.apps.collectAsStateWithLifecycle()
     val prefs by com.ruwano.launcher.data.AppPrefsStore.prefs.collectAsStateWithLifecycle()
+    // Pressing Back means the guardian has reviewed the list: "New" marks and the Home notice clear.
+    // (Not on dispose: a rotation or an incoming call would then count as a review.)
+    val reviewedThenBack = {
+        val all = apps.map { it.packageName }
+        if (all.isNotEmpty()) com.ruwano.launcher.data.AppPrefsStore.update { it.markSeen(all) }
+        onBack()
+    }
+    androidx.activity.compose.BackHandler(onBack = reviewedThenBack)
+    // This route is drawn outside the launcher's frame, so it applies the system-bar and keyboard insets
+    // itself; without them the first and last rows sat under the bars (P8).
+    Column(Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding()) {
     ApprovedAppsPage(
         apps = apps,
         prefs = prefs,
@@ -634,8 +671,10 @@ fun ApprovedAppsRoute(onBack: () -> Unit) {
                 list.fold(p) { acc, app -> acc.setAllowed(app.packageName, allow) }.markSeen(list.map { it.packageName })
             }
         },
-        onBack = onBack,
+        onResume = { app -> com.ruwano.launcher.data.AppPrefsStore.update { it.endPause(app.packageName) } },
+        onBack = reviewedThenBack,
     )
+    }
 }
 
 /**
@@ -670,13 +709,13 @@ fun ReadyPage(items: List<ReadyItem>, extra: (@Composable () -> Unit)? = null, o
                     Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    // The mark is visual only; the label already says on or off for TalkBack.
                     // One fixed-width status column, so every label starts at the same x (P11).
                     Text(
                         if (item.ok) "✓" else "!",
                         fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
                         color = color,
-                        modifier = Modifier.width(28.dp),
+                        modifier = Modifier.width(28.dp).clearAndSetSemantics {},
                     )
                     Text(
                         if (item.ok) item.okText else item.offText,
