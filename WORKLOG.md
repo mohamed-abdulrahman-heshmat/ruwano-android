@@ -3,33 +3,23 @@
 If this session restarts, read this file first, then `USABILITY_FINDINGS.md` and `AUDIT_REPORT.md`.
 
 ## Current phase
-Phase 4 (verify): waiting on CI. Phase 5 (release prep) is partly done.
+Done. PR #22 holds the full change set. Waiting for the owner's device test and merge.
 
 ## Done
-- Project skills added in `.claude/skills` (`android/skills`: android-intent-security, r8-analyzer, edge-to-edge).
-- `USABILITY_FINDINGS.md` saved word for word.
-- Phases 1–2: `AUDIT_REPORT.md` (architecture, baseline, findings by severity, red lines).
-- P1: `data/SystemScreens.kt`. Settings screens open with fallbacks, a message is shown when none exists, and the watcher is marked unsupported on low-RAM phones.
-- P2/P3: Settings guard now blocks the unknown-sources screens and the installer (Guardian only). `Reason.LockPartial` added. Honest warnings appear on Ready, Protection and Status.
-- P5: DNS is opt-in (`AppPrefs.dnsEnabled` defaults to false, saved values are kept). `Gate.healthy()` decides the gate. The real tunnel state is shown, and refused VPN consent turns the switch back off.
-- P6: Ready page redesign. P7: Protection page regrouped. P8: Approved apps (checkboxes, search, count, all/none, warnings, locale script order).
-- P9: `PausedCover`, a full screen showing time left. P10/P11: EN + AR copy, contrast tokens, `PageHeader`, 48dp targets.
-- versionCode raised from 2 to 3, versionName from 0.2.0 to 0.3.0.
-
-## In progress
-- Waiting for CI on the branch (compile, unit tests, APK).
+- First pass: P1 to P11 (see `AUDIT_REPORT.md` for each).
+- Second pass, design: checked against `DESIGN.md`. No font weights, flat blocks, one 26sp headline, complete Material color scheme, TalkBack-hidden status marks, Approved apps inside system insets. `DESIGN.md` updated.
+- Second pass, decisions: Device Owner blocks unknown-source installs in Guardian mode; "Parent: enter PIN" on the paused cover plus "Resume now" in Approved apps; Home notice for new apps awaiting approval.
+- Second pass, code review: 9 findings, all fixed, with regression tests for the install guard and the DNS migration.
+- versionCode 3, versionName 0.3.0. CI: unit tests and `assembleDebug` pass.
 
 ## Remaining
-- Manual test pass on a device (steps in the PR).
-- Open the PR.
+- Manual test on a device (steps in the PR). Nothing in this branch has run on a phone or emulator.
+- Release-signed build: needs the upload-key secrets in GitHub (the `release` job fails without them).
+- Arabic copy: reviewed by me only; a native read-through before store release is still advised.
 
 ## Decisions and why
-- DNS opt-in. The product owner approved it. The gate is tied to opt-in, so DNS-off does not close every app.
-- The install block works through the Settings guard. Without Device Owner it is the only real block available. It applies in Guardian mode only, so Self-lock users can still sideload.
-- The guard can still miss screens reached inside Settings (`SubSettings`). This is documented, and text matching stays rejected (D-14).
-- No new permissions, services or storage fields were added.
-
-## Red lines skipped (see AUDIT_REPORT.md)
-1. Device Owner provisioning (real system-level app suspend and install block).
-2. "Ask the guardian" request flow (needs a new stored field).
-3. Notifying the guardian when a new app is installed (new background behavior).
+- DNS is opt-in (owner decision). The gate follows the opt-in, so DNS-off does not close apps. Saves older than the `dns=` key keep a filter that was already running.
+- The install block uses the Settings guard, or Android itself when Ruwano is device owner. Guardian mode only.
+- No new permission, service or stored field anywhere in this branch.
+- `setPackagesSuspended` (system-wide suspension under device owner) was left out: untestable here and a core behavior change.
+- R8 stays off for release: enabling it needs keep rules and a release test run.
