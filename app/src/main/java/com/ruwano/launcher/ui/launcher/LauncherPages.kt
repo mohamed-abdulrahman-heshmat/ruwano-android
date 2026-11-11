@@ -5,12 +5,14 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -59,6 +61,7 @@ import com.ruwano.launcher.data.AppIconCache
 import com.ruwano.launcher.ui.RuwanoAccent
 import com.ruwano.launcher.ui.RuwanoAmber
 import com.ruwano.launcher.ui.RuwanoCoral
+import com.ruwano.launcher.ui.RuwanoMuted
 import com.ruwano.launcher.ui.quantityString
 import java.util.Date
 
@@ -66,14 +69,7 @@ import java.util.Date
 @Composable
 fun PageFrame(title: String, onBack: () -> Unit, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 16.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            com.ruwano.launcher.ui.BackButton(onClick = onBack)
-            Spacer(Modifier.width(12.dp))
-            Text(title, fontSize = 24.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
-        }
+        com.ruwano.launcher.ui.PageHeader(title, onBack)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), content = content)
     }
 }
@@ -82,14 +78,7 @@ fun PageFrame(title: String, onBack: () -> Unit, content: @Composable androidx.c
 @Composable
 fun PageFrameWithoutScroll(title: String, onBack: () -> Unit, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 16.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            com.ruwano.launcher.ui.BackButton(onClick = onBack)
-            Spacer(Modifier.width(12.dp))
-            Text(title, fontSize = 24.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
-        }
+        com.ruwano.launcher.ui.PageHeader(title, onBack)
         Column(Modifier.weight(1f), content = content)
     }
 }
@@ -145,6 +134,7 @@ fun StatusPage(
     onFixHome: () -> Unit,
     onFixVpn: () -> Unit,
     onFixPin: () -> Unit,
+    onFixGuard: () -> Unit,
     onBack: () -> Unit,
 ) {
     PageFrame(stringResource(R.string.settings_status), onBack) {
@@ -168,12 +158,11 @@ fun StatusPage(
                     Reason.VpnNotConsented, Reason.VpnStopped, Reason.VpnRevoked ->
                         FixButton(stringResource(R.string.fix_vpn), onFixVpn)
                     Reason.PinNotSet -> FixButton(stringResource(R.string.fix_pin), onFixPin)
+                    Reason.LockPartial -> FixButton(stringResource(R.string.fix_guard), onFixGuard)
                     else -> Unit
                 }
             }
         }
-        Spacer(Modifier.height(16.dp))
-        Text(stringResource(R.string.limits_short), fontSize = 14.sp, color = Color.Gray)
     }
 }
 
@@ -184,11 +173,12 @@ private fun reasonText(r: Reason): Int = when (r) {
     Reason.VpnRevoked -> R.string.reason_vpn_revoked
     Reason.ResolverUnreachable -> R.string.reason_resolver
     Reason.PinNotSet -> R.string.reason_pin
+    Reason.LockPartial -> R.string.reason_lock_partial
 }
 
 @Composable
 private fun FixButton(text: String, onClick: () -> Unit) {
-    OutlinedButton(onClick = onClick, modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+    OutlinedButton(onClick = onClick, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(bottom = 8.dp)) {
         Text(text, color = Color.White)
     }
 }
@@ -197,6 +187,7 @@ private fun FixButton(text: String, onClick: () -> Unit) {
 fun SettingsPage(
     mode: Mode,
     dnsEnabled: Boolean,
+    dnsRunning: Boolean,
     onToggleDns: (Boolean) -> Unit,
     onStatus: () -> Unit,
     onSupport: () -> Unit,
@@ -222,7 +213,14 @@ fun SettingsPage(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(stringResource(R.string.dns_filter_title), fontSize = 20.sp, color = Color.White)
-                Text(stringResource(R.string.dns_filter_subtitle), fontSize = 13.sp, color = Color.Gray)
+                Text(stringResource(R.string.dns_filter_subtitle), fontSize = 14.sp, color = RuwanoMuted)
+                if (dnsEnabled) {
+                    Text(
+                        stringResource(if (dnsRunning) R.string.dns_filter_running else R.string.dns_filter_not_running),
+                        fontSize = 14.sp,
+                        color = if (dnsRunning) RuwanoAccent else RuwanoAmber,
+                    )
+                }
             }
             Switch(
                 checked = dnsEnabled,
@@ -250,14 +248,14 @@ fun SettingsPage(
 
 @Composable
 private fun SectionLabel(text: String, first: Boolean = false) {
-    Text(text, fontSize = 14.sp, color = Color.Gray, modifier = Modifier.padding(top = if (first) 0.dp else 24.dp, bottom = 4.dp))
+    Text(text, fontSize = 14.sp, color = RuwanoMuted, modifier = Modifier.padding(top = if (first) 0.dp else 24.dp, bottom = 4.dp))
 }
 
 @Composable
 fun HiddenAppsPage(apps: List<AppInfo>, prefs: AppPrefs, onShow: (AppInfo) -> Unit, onBack: () -> Unit) {
     val hidden = apps.filter { it.packageName in prefs.hidden }
     PageFrame(stringResource(R.string.hidden_title), onBack) {
-        if (hidden.isEmpty()) Text(stringResource(R.string.hidden_empty), color = Color.Gray)
+        if (hidden.isEmpty()) Text(stringResource(R.string.hidden_empty), color = RuwanoMuted)
         hidden.forEach { app ->
             val icon = remember(app.packageName) { AppIconCache.get(app.packageName) }
             Row(
@@ -310,7 +308,7 @@ fun SupportPage(
             fontSize = 17.sp,
             color = RuwanoAccent,
         )
-        Text(stringResource(R.string.counter_note), fontSize = 14.sp, color = Color.Gray)
+        Text(stringResource(R.string.counter_note), fontSize = 14.sp, color = RuwanoMuted)
         Spacer(Modifier.height(8.dp))
         if (days == null) {
             FixButton(stringResource(R.string.counter_start), onStartCounter)
@@ -372,21 +370,58 @@ fun HelpPage(onBack: () -> Unit) {
             Text(stringResource(q), fontSize = 18.sp, color = Color.White)
             Text(stringResource(a), fontSize = 15.sp, color = Color.LightGray, modifier = Modifier.padding(bottom = 16.dp))
         }
-        Text(stringResource(R.string.limits_short), fontSize = 14.sp, color = Color.Gray)
     }
 }
 
+/**
+ * Finding P9: an opaque full-screen cover (nothing behind it shows), the time left instead of a date, and
+ * who paused the app, without blaming the child.
+ */
 @Composable
-fun PausedDialog(app: AppInfo, untilMs: Long, onDismiss: () -> Unit) {
-    val context = LocalContext.current
-    val whenText = DateFormat.getMediumDateFormat(context).format(Date(untilMs)) + " " +
-        DateFormat.getTimeFormat(context).format(Date(untilMs))
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.prompt_ok)) } },
-        title = { Text(stringResource(R.string.paused_title, app.label)) },
-        text = { Text(stringResource(R.string.paused_body, whenText)) },
-    )
+fun PausedCover(app: AppInfo, untilMs: Long, nowMs: Long, guardian: Boolean, onDismiss: () -> Unit) {
+    androidx.activity.compose.BackHandler(onBack = onDismiss)
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(Color.Black)
+            .clickable(enabled = false) {}
+            .padding(horizontal = 24.dp, vertical = 48.dp),
+        verticalArrangement = Arrangement.Center,
+    ) {
+        val icon = remember(app.packageName) { AppIconCache.get(app.packageName) }
+        if (icon != null) {
+            Image(bitmap = icon, contentDescription = null, modifier = Modifier.size(56.dp).clip(RoundedCornerShape(12.dp)))
+            Spacer(Modifier.height(16.dp))
+        }
+        Text(stringResource(R.string.paused_title, app.label), fontSize = 26.sp, lineHeight = 32.sp, color = Color.White)
+        Spacer(Modifier.height(12.dp))
+        Text(
+            stringResource(
+                if (guardian) R.string.paused_body_guardian else R.string.paused_body_self,
+                timeLeftText(untilMs - nowMs),
+            ),
+            fontSize = 18.sp,
+            lineHeight = 26.sp,
+            color = Color.LightGray,
+        )
+        Spacer(Modifier.height(32.dp))
+        Button(
+            onClick = onDismiss,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = RuwanoAccent, contentColor = Color.Black),
+        ) { Text(stringResource(R.string.paused_back)) }
+    }
+}
+
+/** "2 h 5 min", "3 d 4 h" or "12 min", rounded up so a running pause never reads zero. */
+@Composable
+fun timeLeftText(ms: Long): String {
+    val t = com.ruwano.launcher.core.RemainingTime.of(ms)
+    return when {
+        t.hours >= 24 -> stringResource(R.string.time_days_hours, (t.hours / 24).toInt(), (t.hours % 24).toInt())
+        t.hours > 0 -> stringResource(R.string.time_hours_minutes, t.hours.toInt(), t.minutes.toInt())
+        else -> stringResource(R.string.time_minutes, t.minutes.coerceAtLeast(1).toInt())
+    }
 }
 
 @Composable
@@ -463,51 +498,116 @@ fun AppMenuDialog(
     )
 }
 
-/** Guardian only: the apps the child sees. High performance LazyColumn rendering. */
+/** Packages that can bring in new apps or contact strangers; the guardian sees a one-line warning (P8). */
+private val storePackages = setOf("com.android.vending", "com.huawei.appmarket", "com.sec.android.app.samsungapps", "com.xiaomi.market", "com.heytap.market", "com.oppo.market")
+private val chatPackages = setOf(
+    "com.whatsapp", "com.whatsapp.w4b", "com.google.android.apps.messaging", "com.android.mms", "com.samsung.android.messaging",
+    "org.telegram.messenger", "com.facebook.orca", "com.instagram.android", "com.snapchat.android", "com.zhiliaoapp.musically",
+    "com.discord", "com.viber.voip", "jp.naver.line.android", "com.imo.android.imoim", "org.thoughtcrime.securesms",
+)
+
+/** Guardian only: the apps the child sees (finding P8). */
 @Composable
 fun ApprovedAppsPage(
     apps: List<AppInfo>,
     prefs: AppPrefs,
     onToggle: (AppInfo, Boolean) -> Unit,
+    onSetAll: (List<AppInfo>, Boolean) -> Unit,
     onBack: () -> Unit,
 ) {
-    val candidates = apps.filter { !it.essential }
-    val (fresh, known) = candidates.partition { it.packageName !in prefs.seen }
-    val all = remember(fresh, known) { fresh + known }
+    var query by remember { mutableStateOf("") }
+    val candidates = remember(apps) {
+        com.ruwano.launcher.core.AppListModel.sorted(apps.filter { !it.essential })
+    }
+    val shown = remember(candidates, query) { com.ruwano.launcher.core.AppListModel.search(candidates, query) }
+    val approvedCount = candidates.count { it.packageName in prefs.allowed }
     PageFrameWithoutScroll(stringResource(R.string.approved_title), onBack) {
-        Text(stringResource(R.string.approved_hint), fontSize = 15.sp, color = Color.LightGray)
+        Text(stringResource(R.string.approved_hint), fontSize = 15.sp, lineHeight = 21.sp, color = Color.LightGray)
         Spacer(Modifier.height(12.dp))
+        androidx.compose.material3.TextField(
+            value = query,
+            onValueChange = { query = it },
+            placeholder = { Text(stringResource(R.string.search_apps)) },
+            singleLine = true,
+            colors = androidx.compose.material3.TextFieldDefaults.colors(
+                focusedContainerColor = com.ruwano.launcher.ui.RuwanoSurface,
+                unfocusedContainerColor = com.ruwano.launcher.ui.RuwanoSurface,
+            ),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Row(
+            Modifier.fillMaxWidth().padding(top = 8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                stringResource(R.string.approved_count, approvedCount, candidates.size),
+                fontSize = 15.sp,
+                color = Color.White,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = { onSetAll(shown, approvedCount < candidates.size || query.isNotBlank()) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.approved_all), color = RuwanoAccent)
+            }
+            TextButton(onClick = { onSetAll(shown, false) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.approved_none), color = Color.White)
+            }
+        }
         LazyColumn(Modifier.fillMaxSize()) {
-            items(all, key = { it.packageName }) { app ->
+            items(shown, key = { it.packageName }) { app ->
                 val checked = app.packageName in prefs.allowed
                 val icon = remember(app.packageName) { AppIconCache.get(app.packageName) }
+                val warning = when (app.packageName) {
+                    in storePackages -> R.string.approved_warn_store
+                    in chatPackages -> R.string.approved_warn_chat
+                    else -> null
+                }
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .clickable { onToggle(app, !checked) }
-                        .padding(vertical = 10.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                        .heightIn(min = 56.dp)
+                        .toggleable(
+                            value = checked,
+                            role = androidx.compose.ui.semantics.Role.Checkbox,
+                            onValueChange = { onToggle(app, it) },
+                        )
+                        .padding(vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        if (icon != null) {
-                            Image(
-                                bitmap = icon,
-                                contentDescription = null,
-                                modifier = Modifier.size(28.dp).clip(RoundedCornerShape(6.dp)),
-                            )
-                            Spacer(Modifier.width(12.dp))
-                        }
-                        Text(
-                            app.label + if (app in fresh) "  (" + stringResource(R.string.approved_new) + ")" else "",
-                            fontSize = 19.sp,
-                            color = if (checked) RuwanoAccent else Color.White,
+                    androidx.compose.material3.Checkbox(
+                        checked = checked,
+                        onCheckedChange = null,
+                        colors = androidx.compose.material3.CheckboxDefaults.colors(
+                            checkedColor = RuwanoAccent,
+                            uncheckedColor = Color.LightGray,
+                            checkmarkColor = Color.Black,
+                        ),
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    if (icon != null) {
+                        Image(
+                            bitmap = icon,
+                            contentDescription = null,
+                            modifier = Modifier.size(32.dp).clip(RoundedCornerShape(8.dp)),
                         )
+                    } else {
+                        // A plain tile with the first letter instead of an empty space or a spinner-like glyph.
+                        Column(
+                            Modifier.size(32.dp).clip(RoundedCornerShape(8.dp)).background(com.ruwano.launcher.ui.RuwanoSurface),
+                            verticalArrangement = Arrangement.Center,
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) { Text(app.label.take(1).uppercase(), fontSize = 16.sp, color = Color.White) }
                     }
-                    Text(if (checked) "✓" else "○", fontSize = 19.sp, color = if (checked) RuwanoAccent else Color.Gray)
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(app.label, fontSize = 18.sp, color = Color.White)
+                        if (app.packageName !in prefs.seen) {
+                            Text(stringResource(R.string.approved_new), fontSize = 13.sp, color = RuwanoAccent)
+                        }
+                        if (warning != null) {
+                            Text(stringResource(warning), fontSize = 13.sp, color = RuwanoAmber)
+                        }
+                    }
                 }
             }
         }
@@ -525,34 +625,77 @@ fun ApprovedAppsRoute(onBack: () -> Unit) {
         onToggle = { app, allow ->
             com.ruwano.launcher.data.AppPrefsStore.update { it.setAllowed(app.packageName, allow).markSeen(listOf(app.packageName)) }
         },
+        onSetAll = { list, allow ->
+            com.ruwano.launcher.data.AppPrefsStore.update { p ->
+                list.fold(p) { acc, app -> acc.setAllowed(app.packageName, allow) }.markSeen(list.map { it.packageName })
+            }
+        },
         onBack = onBack,
     )
 }
 
-/** One line of the Ready screen: what Ruwano observed, and a way to fix it. */
-class ReadyItem(val labelRes: Int, val ok: Boolean, val fix: (() -> Unit)?)
+/**
+ * One line of the Ready screen. [ok] is the observed state (never assumed). [optional] lines do not hold the
+ * screen back from "All set" and use a neutral color when off.
+ */
+class ReadyItem(
+    val okText: String,
+    val offText: String,
+    val ok: Boolean,
+    val fix: (() -> Unit)?,
+    val optional: Boolean = false,
+    val fixLabel: Int = R.string.ready_fix,
+)
 
-/** Brief 7.5 step 9: shows the observed state, never an assumed one. */
+/** Finding P6: the title follows the real state, every line says on or off, and Continue ends the page. */
 @Composable
-fun ReadyPage(items: List<ReadyItem>, onDone: () -> Unit) {
-    PageFrame(stringResource(R.string.ready_title), onDone) {
-        Text(stringResource(R.string.ready_hint), fontSize = 15.sp, color = Color.LightGray)
-        Spacer(Modifier.height(12.dp))
-        items.forEach { item ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(
-                    (if (item.ok) "✓  " else "○  ") + stringResource(item.labelRes),
-                    fontSize = 18.sp,
-                    color = if (item.ok) RuwanoAccent else RuwanoAmber,
-                    modifier = Modifier.weight(1f).padding(vertical = 12.dp),
-                )
-                if (!item.ok && item.fix != null) {
-                    TextButton(onClick = item.fix) { Text(stringResource(R.string.ready_fix), color = Color.White) }
+fun ReadyPage(items: List<ReadyItem>, extra: (@Composable () -> Unit)? = null, onDone: () -> Unit) {
+    val allOk = items.all { it.ok || it.optional }
+    Column(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 16.dp)) {
+        com.ruwano.launcher.ui.PageHeader(stringResource(if (allOk) R.string.ready_title else R.string.ready_title_todo), onDone)
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            Text(stringResource(R.string.ready_hint), fontSize = 15.sp, lineHeight = 21.sp, color = RuwanoMuted)
+            Spacer(Modifier.height(16.dp))
+            items.forEach { item ->
+                val color = when {
+                    item.ok -> RuwanoAccent
+                    item.optional -> Color.LightGray
+                    else -> RuwanoAmber
+                }
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    // One fixed-width status column, so every label starts at the same x (P11).
+                    Text(
+                        if (item.ok) "✓" else "!",
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = color,
+                        modifier = Modifier.width(28.dp),
+                    )
+                    Text(
+                        if (item.ok) item.okText else item.offText,
+                        fontSize = 17.sp,
+                        lineHeight = 23.sp,
+                        color = if (item.ok) Color.White else color,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (!item.ok && item.fix != null) {
+                        Spacer(Modifier.width(8.dp))
+                        OutlinedButton(onClick = item.fix, modifier = Modifier.heightIn(min = 48.dp)) {
+                            Text(stringResource(item.fixLabel), color = Color.White)
+                        }
+                    }
                 }
             }
+            extra?.invoke()
         }
-        Spacer(Modifier.height(8.dp))
-        Text(stringResource(R.string.limits_short), fontSize = 14.sp, color = Color.Gray)
+        Button(
+            onClick = onDone,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(top = 8.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = RuwanoAccent, contentColor = Color.Black),
+        ) { Text(stringResource(R.string.ready_continue)) }
     }
 }
 

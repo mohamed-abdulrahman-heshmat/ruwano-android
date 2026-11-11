@@ -17,13 +17,38 @@ import com.ruwano.launcher.R
  * icon set so it auto-mirrors in RTL instead of needing hand-coded direction logic.
  */
 @Composable
-fun BackButton(onClick: () -> Unit, enabled: Boolean = true) {
-    IconButton(onClick = onClick, enabled = enabled) {
+fun BackButton(onClick: () -> Unit, enabled: Boolean = true, modifier: Modifier = Modifier) {
+    IconButton(onClick = onClick, enabled = enabled, modifier = modifier) {
         Icon(
             Icons.AutoMirrored.Filled.ArrowBack,
             contentDescription = stringResource(R.string.setup_back),
             tint = if (enabled) Color.White else Color.DarkGray,
             modifier = Modifier.size(24.dp),
+        )
+    }
+}
+
+/**
+ * The header every secondary screen uses (finding P11): the arrow's glyph lines up with the content edge
+ * (the 48dp touch target's 12dp inner inset is pulled outward), the title sits close to it, and long
+ * titles wrap with a tight line height instead of a wide gap.
+ */
+@Composable
+fun PageHeader(title: String, onBack: (() -> Unit)?) {
+    androidx.compose.foundation.layout.Row(
+        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+    ) {
+        if (onBack != null) {
+            BackButton(onClick = onBack, modifier = Modifier.offset(x = (-12).dp))
+        }
+        androidx.compose.material3.Text(
+            title,
+            fontSize = 24.sp,
+            lineHeight = 28.sp,
+            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+            color = Color.White,
+            modifier = if (onBack != null) Modifier.offset(x = (-8).dp) else Modifier,
         )
     }
 }
