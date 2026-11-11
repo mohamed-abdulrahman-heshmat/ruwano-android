@@ -63,4 +63,25 @@ object SettingsGuard {
         if (!packageName.contains("settings", ignoreCase = true)) return false
         return guardedScreens.any { className.contains(it, ignoreCase = true) }
     }
+
+    /** "Install unknown apps" settings screens (per-app and list), matched by class name like the others. */
+    private val unknownSourceScreens = listOf("ExternalSources", "UnknownSources", "InstallUnknownApps")
+
+    /** The system package installer's install screens. Its uninstall screens are deliberately not listed. */
+    private val installerScreens = listOf("PackageInstallerActivity", "InstallStart", "InstallStaging", "InstallInstalling")
+
+    /**
+     * Finding P3: in Guardian mode only, the child cannot grant "install unknown apps" to an app, and cannot
+     * install an APK through the system installer. Play Store installs do not use the installer screens, so
+     * an approved Play Store keeps working. Stands down during a removal wait, like the rest of the guard.
+     */
+    fun shouldBlockInstall(packageName: String?, className: String?, guardian: Boolean, removalRunning: Boolean): Boolean {
+        if (!guardian || removalRunning) return false
+        if (packageName == null || className == null) return false
+        val settings = packageName.contains("settings", ignoreCase = true) &&
+            unknownSourceScreens.any { className.contains(it, ignoreCase = true) }
+        val installer = packageName.contains("packageinstaller", ignoreCase = true) &&
+            installerScreens.any { className.contains(it, ignoreCase = true) }
+        return settings || installer
+    }
 }

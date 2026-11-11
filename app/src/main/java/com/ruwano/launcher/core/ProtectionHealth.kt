@@ -2,7 +2,12 @@ package com.ruwano.launcher.core
 
 enum class VpnState { Running, Revoked, NotConsented, Stopped, Unknown }
 
-enum class Reason { NotDefaultHome, VpnRevoked, VpnNotConsented, VpnStopped, ResolverUnreachable, PinNotSet }
+enum class Reason {
+    NotDefaultHome, VpnRevoked, VpnNotConsented, VpnStopped, ResolverUnreachable, PinNotSet,
+
+    /** Guardian mode without the Settings guard: blocked apps still open, and apps still install, from inside other apps (P2, P3). */
+    LockPartial,
+}
 
 sealed interface ProtectionStatus {
     data object Active : ProtectionStatus
@@ -17,6 +22,10 @@ data class HealthInputs(
     val vpn: VpnState,
     val resolverReachable: Boolean?,
     val pinSet: Boolean,
+    /** The DNS filter is opt-in (P5): when it is off, the tunnel and resolver are not checked. */
+    val dnsWanted: Boolean = true,
+    /** Settings guard on; `null` means not checked yet. Only Guardian mode needs it. */
+    val guardOn: Boolean? = true,
 )
 
 /** Seam 4 of the brief. */
@@ -24,17 +33,21 @@ object ProtectionHealth {
     fun evaluate(i: HealthInputs): ProtectionStatus {
         val reasons = buildList {
             if (i.isDefaultHome == false) add(Reason.NotDefaultHome)
-            when (i.vpn) {
-                VpnState.Revoked -> add(Reason.VpnRevoked)
-                VpnState.NotConsented -> add(Reason.VpnNotConsented)
-                VpnState.Stopped -> add(Reason.VpnStopped)
-                else -> {}
+            if (i.dnsWanted) {
+                when (i.vpn) {
+                    VpnState.Revoked -> add(Reason.VpnRevoked)
+                    VpnState.NotConsented -> add(Reason.VpnNotConsented)
+                    VpnState.Stopped -> add(Reason.VpnStopped)
+                    else -> {}
+                }
+                if (i.resolverReachable == false) add(Reason.ResolverUnreachable)
             }
-            if (i.resolverReachable == false) add(Reason.ResolverUnreachable)
             if (i.mode == Mode.Guardian && !i.pinSet) add(Reason.PinNotSet)
+            if (i.mode == Mode.Guardian && i.guardOn == false) add(Reason.LockPartial)
         }
         if (reasons.isNotEmpty()) return ProtectionStatus.NeedsAttention(reasons)
-        val unknown = i.isDefaultHome == null || i.resolverReachable == null || i.vpn == VpnState.Unknown
+        val dnsUnknown = i.dnsWanted && (i.resolverReachable == null || i.vpn == VpnState.Unknown)
+        val unknown = i.isDefaultHome == null || dnsUnknown || (i.mode == Mode.Guardian && i.guardOn == null)
         return if (unknown) ProtectionStatus.Checking else ProtectionStatus.Active
     }
 }

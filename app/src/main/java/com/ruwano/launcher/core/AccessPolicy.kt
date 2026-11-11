@@ -11,6 +11,15 @@ data class AppRule(
 
 enum class Decision { Open, ShowPause, Hidden, GateClosed }
 
+/**
+ * The Guardian gate (brief D-09) closes non-essential apps while the DNS filter is down. The DNS filter is
+ * opt-in (finding P5), so the gate applies only when the guardian switched it on; otherwise an opt-in
+ * feature would silently close every app.
+ */
+object Gate {
+    fun healthy(dnsWanted: Boolean, vpnRunning: Boolean): Boolean = !dnsWanted || vpnRunning
+}
+
 /** Seam 1 of the brief: (mode, app, gate state, now) to what happens when the app is opened. */
 object AccessPolicy {
     fun decide(mode: Mode, app: AppRule, gateHealthy: Boolean, nowMs: Long): Decision {

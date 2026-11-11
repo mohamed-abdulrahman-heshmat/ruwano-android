@@ -11,7 +11,6 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.PixelFormat
-import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
@@ -65,16 +64,6 @@ object StrongLayer {
     }
 
     fun watcherRunning(c: Context): Boolean = watcherWanted(c) && hasUsageAccess(c) && hasOverlay(c)
-
-    fun usageAccessIntent(c: Context) =
-        Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, Uri.fromParts("package", c.packageName, null))
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-
-    fun overlayIntent(c: Context) =
-        Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.fromParts("package", c.packageName, null))
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-
-    fun accessibilityIntent() = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
     fun startWatcher(c: Context) {
         prefs(c).edit().putBoolean(KEY_WATCHER, true).apply()
@@ -165,7 +154,7 @@ class ForegroundWatcherService : Service() {
             appsSource = list
             apps = list.associateBy { it.packageName }
         }
-        val gate = VpnStatus.running.value
+        val gate = com.ruwano.launcher.core.Gate.healthy(AppPrefsStore.prefs.value.dnsEnabled, VpnStatus.running.value)
         val fg = foregroundPackage()
         val verdict = ForegroundPolicy.check(fg, packageName, apps, AppPrefsStore.prefs.value, mode, gate, now)
         main.post {
@@ -280,6 +269,12 @@ class SettingsGuardService : AccessibilityService() {
             protectionOn = StrongLayer.protectionOn(this),
             removalRunning = StrongLayer.removalRunning(this),
         )
+        val blockInstall = SettingsGuard.shouldBlockInstall(
+            packageName = pkg,
+            className = event.className?.toString(),
+            guardian = LockEngineProvider.get(this).mode == Mode.Guardian,
+            removalRunning = StrongLayer.removalRunning(this),
+        )
         val currentApps = AppCatalog.apps.value
         if (currentApps !== appsSource) {
             appsSource = currentApps
@@ -292,10 +287,10 @@ class SettingsGuardService : AccessibilityService() {
             apps = apps,
             prefs = AppPrefsStore.prefs.value,
             mode = mode,
-            gateHealthy = VpnStatus.running.value,
+            gateHealthy = com.ruwano.launcher.core.Gate.healthy(AppPrefsStore.prefs.value.dnsEnabled, VpnStatus.running.value),
             nowMs = System.currentTimeMillis(),
         )
-        if (blockSettings || blockApp) {
+        if (blockSettings || blockInstall || blockApp) {
             performGlobalAction(GLOBAL_ACTION_HOME)
         }
     }
