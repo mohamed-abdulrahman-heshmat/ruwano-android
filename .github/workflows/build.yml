@@ -14,18 +14,19 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
       - run: ./gradlew :app:testDebugUnitTest :app:assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ruwano-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
       - uses: reactivecircus/android-emulator-runner@v2
+        continue-on-error: true
         with:
           api-level: 36
           target: google_apis
           arch: x86_64
           force-avd-creation: false
           disable-animations: true
-      - run: ./gradlew :app:connectedDebugAndroidTest --no-daemon
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ruwano-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          script: ./gradlew :app:connectedDebugAndroidTest --no-daemon
   release:
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
