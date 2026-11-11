@@ -384,7 +384,11 @@ fun PausedCover(app: AppInfo, untilMs: Long, nowMs: Long, guardian: Boolean, onD
         Modifier
             .fillMaxSize()
             .background(Color.Black)
-            .clickable(enabled = false) {}
+            // Consumes every touch, so nothing behind the cover can be tapped.
+            .clickable(
+                interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                indication = null,
+            ) {}
             .padding(horizontal = 24.dp, vertical = 48.dp),
         verticalArrangement = Arrangement.Center,
     ) {
@@ -546,7 +550,7 @@ fun ApprovedAppsPage(
                 color = Color.White,
                 modifier = Modifier.weight(1f),
             )
-            TextButton(onClick = { onSetAll(shown, approvedCount < candidates.size || query.isNotBlank()) }, modifier = Modifier.heightIn(min = 48.dp)) {
+            TextButton(onClick = { onSetAll(shown, true) }, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.approved_all), color = RuwanoAccent)
             }
             TextButton(onClick = { onSetAll(shown, false) }, modifier = Modifier.heightIn(min = 48.dp)) {
