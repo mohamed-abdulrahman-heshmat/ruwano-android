@@ -61,7 +61,12 @@ fun RootRouter(homeSignal: Int, vm: ProtectionViewModel = viewModel()) {
 
     val context = LocalContext.current
     val enableGuard: () -> Unit = remember(context) {
-        { context.startActivity(DeviceProtection.addAdminIntent(context)) }
+        {
+            // Never crash the launcher if a phone has no device-admin screen (same class of bug as P1).
+            if (!com.ruwano.launcher.data.SystemScreens.open(context, listOf(DeviceProtection.addAdminIntent(context)))) {
+                android.widget.Toast.makeText(context, com.ruwano.launcher.R.string.screen_not_available, android.widget.Toast.LENGTH_LONG).show()
+            }
+        }
     }
     val openProtection: () -> Unit = remember(vm) { vm::openProtection }
     val openFinish: () -> Unit = remember(vm) { vm::openFinish }
@@ -108,6 +113,7 @@ fun RootRouter(homeSignal: Int, vm: ProtectionViewModel = viewModel()) {
                     health = ui.health,
                     gateHealthy = ui.gateHealthy,
                     guard = ui.guard,
+                    guardOn = ui.guardOn,
                     onOpenProtection = openProtection,
                     onOpenFinish = openFinish,
                     onEnableGuard = enableGuard,
