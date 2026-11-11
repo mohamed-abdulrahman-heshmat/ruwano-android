@@ -5,7 +5,8 @@ colors:
   true-black: "#000000"
   near-black-surface: "#111111"
   paper-white: "#FFFFFF"
-  mid-gray: "#888888"
+  mid-gray: "#B0B0B0"
+  outline-gray: "#5A5A5A"
   light-gray: "#CCCCCC"
   dark-gray: "#444444"
   steady-jade: "#78CDAA"
@@ -19,7 +20,7 @@ typography:
     lineHeight: "normal"
   headline:
     fontFamily: "Roboto, sans-serif"
-    fontSize: "28sp"
+    fontSize: "26sp"
     fontWeight: 400
   title:
     fontFamily: "Roboto, sans-serif"
@@ -85,8 +86,9 @@ A near-monochrome black-and-grayscale system with three status colors reserved e
 - **Near-Black Surface** (`#111111`): the one slightly-raised surface in the app, used only for the search field's container.
 - **Paper White** (`#FFFFFF`): primary text — clock, favorites, headings, primary button fallback text.
 - **Light Gray** (`#CCCCCC`): secondary body copy (tips text, dialog body text).
-- **Mid Gray** (`#888888`): de-emphasized text — the date line, the "Settings" link, list secondary lines.
-- **Dark Gray** (`#444444`): the unselected border on a setup mode tile; the quietest value in the system, used only for inactive outlines.
+- **Mid Gray** (`#B0B0B0`): de-emphasized text — the date line, helper captions, list secondary lines. Raised from `#888888` after usability finding P11 (gray text read as faded on low-end screens); it is now about 9.6:1 on black.
+- **Outline Gray** (`#5A5A5A`): borders of outlined buttons and unselected tiles; 3:1 on black, the minimum for a control outline.
+- **Dark Gray** (`#444444`): disabled glyphs and disabled button text only.
 
 ### Status (reserved)
 - **Soft Amber** (`#FFD27D`): "Checking" protection status and other in-progress/caution states. Never used decoratively.
@@ -95,7 +97,7 @@ A near-monochrome black-and-grayscale system with three status colors reserved e
 ### Named Rules
 **The One Accent Rule.** Steady Jade is the only color in the system that means "good." If something is jade, it is healthy, confirmed, or selected — never used for anything else, and nothing else is used for those meanings.
 
-**The Unstyled-Default Trap.** `MaterialTheme`'s `darkColorScheme()` is only partially overridden (`background` and `surface` are forced to true black; every other M3 color role — `primary`, `onSurface`, dialog containers, default `Button`/`TextButton` tinting where not given explicit `colors =` — still resolves to the stock Material 3 dark-theme purple-gray palette). Any new screen that reaches for an unstyled M3 default control will visually clash with the rest of the app; always pass explicit colors.
+**The Complete-Scheme Rule.** `RuwanoTheme` sets every Material 3 color role (`primary` is Steady Jade, containers are Near-Black Surface, `outline` is Outline Gray, `error` is Muted Coral), so a dialog, switch, checkbox or text field without explicit `colors =` still lands on this palette. Before this, unset roles fell back to stock Material purple (the purple "OK" in the old pause dialog).
 
 ## Typography
 
@@ -105,7 +107,7 @@ A near-monochrome black-and-grayscale system with three status colors reserved e
 
 ### Hierarchy
 - **Display** (400, 72sp): the clock on the home screen. The only oversized text in the app.
-- **Headline** (400, 28sp): every screen and dialog title, unified — setup, PIN entry, Forgot PIN, Finish removal, Protection, the Recap step. This used to drift between 24sp and 28sp depending on which file wrote it; it is now one size everywhere.
+- **Headline** (400, 26sp, 31sp line height): every screen title, unified — setup, PIN entry, Forgot PIN, Finish removal, Protection, and every secondary page through the shared `PageHeader`. Lowered from 28sp after usability finding P11 (titles wrapped onto two cramped lines on small phones).
 - **Tappable row** (400, 26sp): an app name the user can tap to open — favorites, the Browser shortcut, and the full app list. This used to render at 26sp on Home and 23sp in the full list for the identical role; it is now one size in both places.
 - **Title** (400, 22sp): section headings inside Support and the setup mode-choice tiles.
 - **Body** (400, 14–17sp): dialog body copy, tips body, helper text. This is the size most on-screen text actually uses.
@@ -144,7 +146,7 @@ The one piece of chrome the whole brand is built around. A thin 4dp-stroke arc, 
 - **Outlined (`OutlinedButton`):** used sparingly for a secondary action that needs more visual weight than a TextButton but must not compete with the primary jade button.
 
 ### Selectable Tile
-Used once, in setup's Guardian-vs-Self-lock choice. 1dp border, 12dp corner radius, 16dp internal padding, full width. Border color is the only state signal: Steady Jade when selected, Dark Gray when not — no fill change, no checkmark.
+Used in setup's Guardian-vs-Self-lock choice and the delay picker. 12dp corner radius, 16dp internal padding, full width. Selected: 2dp Steady Jade border, a 14% jade tint and a `✓` at the end of the title. Unselected: 1dp Outline Gray border. The tint and mark were added after usability finding P11: a thin border alone did not read as "chosen", and state must not rest on color alone.
 
 ### PIN Dots
 A row of filled circular glyphs (`●`, 22sp, Steady Jade), 48dp tall, centered. The count entered is announced to assistive tech; the digits themselves never are.
@@ -155,15 +157,23 @@ A 3×3 grid of equal-weight number keys plus a bottom row (blank spacer, 0, dele
 ### Back Button (confirmed exception to text-only)
 Every screen's back control is `Icons.AutoMirrored.Filled.ArrowBack` (Material icons-core) in an `IconButton`, White when enabled / Dark Gray when disabled, 24dp glyph. This is the one piece of iconography in the system, added deliberately after the text-label back control ("‹ Back" / "رجوع ›") read as broken rather than minimal — confirmed by direct request, not a drift back toward icon-dense chrome. It stays scoped to back navigation only; do not extend it to menu rows, the app list, or any other control.
 
+### Page Header
+`PageHeader`: the back arrow, then the Headline title, on one row. The arrow's 48dp target is shifted 12dp outward so its glyph sits on the 24dp content edge.
+
+### Paused Cover
+A paused app opens a full-screen black cover (not a dialog): the app name as Headline, who paused it and the time left as body, one jade "Go back" button, and in Guardian mode an outlined "Parent: enter PIN" button. Nothing behind it is visible or tappable.
+
 ### Dialogs (`AlertDialog`)
-Default, unrestyled Material 3 dialog chrome (see the Unstyled-Default Trap) used for confirmations, pause notices, and the gate-closed and app-menu sheets. Title and body follow the Headline/Body type roles; the confirm action is almost always a plain `TextButton`, reserving the filled jade `Button` for destructive-adjacent or affirming choices that need extra weight.
+Material 3 dialog chrome on the Near-Black Surface (see the Complete-Scheme Rule) used for confirmations, pause notices, and the gate-closed and app-menu sheets. Title and body follow the Headline/Body type roles; the confirm action is almost always a plain `TextButton`, reserving the filled jade `Button` for destructive-adjacent or affirming choices that need extra weight.
 
 ## Do's and Don'ts
 
 ### Do:
 - **Do** keep Steady Jade exclusive to "healthy / confirmed / selected" states — the ring, filled PIN dots, the selected tile border, and primary confirm buttons.
 - **Do** build hierarchy with size and the white/light-gray/mid-gray scale, not with font weight, until a weight system is deliberately introduced.
-- **Do** pass explicit `colors =` to every `Button`/`TextButton`/`AlertDialog` rather than relying on the partially-overridden `darkColorScheme()`.
+- **Do** keep `RuwanoTheme`'s color scheme complete when adding a Material component that reads a new role.
+- **Do** state every status in words ("on", "off", "Done"); a `✓` or `!` mark may accompany the words but never replaces them, and is hidden from TalkBack.
+- **Do** use the Material `Checkbox` and `Switch` for choices; they are controls, not iconography.
 - **Do** use Soft Amber only for in-progress/caution and Muted Coral only for needs-attention/error — never as decoration.
 
 ### Don't:

@@ -35,6 +35,12 @@ class ArabicSearchAndListTest {
         assertEquals(listOf("Camera", "Maps", "أخبار", "الساعة"), AppListModel.sorted(apps, Locale.ROOT).map { it.label })
     }
 
+    /** P8: on an Arabic phone, Arabic names are not pushed to the end of the list. */
+    @Test fun arabicSortsFirstOnArabicPhone() {
+        val apps = listOf(AppInfo("الساعة", "a"), AppInfo("Maps", "b"), AppInfo("Camera", "c"), AppInfo("أخبار", "d"))
+        assertEquals(listOf("أخبار", "الساعة", "Camera", "Maps"), AppListModel.sorted(apps, Locale.forLanguageTag("ar")).map { it.label })
+    }
+
     @Test fun accentedNamesSortWithTheirBaseLetter() {
         val apps = listOf(AppInfo("Zebra", "a"), AppInfo("Écran", "b"), AppInfo("Apple", "c"))
         assertEquals(listOf("Apple", "Écran", "Zebra"), AppListModel.sorted(apps, Locale.ROOT).map { it.label })

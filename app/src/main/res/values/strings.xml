@@ -6,19 +6,18 @@
     <string name="no_apps_found">No apps found</string>
 
     <!-- Setup. Proposed copy; Arabic needs native review before release. -->
-    <string name="setup_title">Who is Ruwano protecting?</string>
-    <string name="setup_handover">Set this up before handing the phone to your child.</string>
+    <string name="setup_title">Who will use this phone?</string>
+    <string name="setup_handover">Set this up yourself, before you give the phone to your child.</string>
     <string name="setup_child">My child</string>
-    <string name="setup_child_desc">Your child sees only essential apps. You set a PIN to change anything.</string>
+    <string name="setup_child_desc">Your child sees only the apps you approve, plus Phone, Camera and Settings. A PIN keeps your choices locked.</string>
     <string name="setup_me">Me</string>
-    <string name="setup_me_desc">You see all your apps, with no restrictions for now.</string>
-    <string name="setup_hint">Not sure? If you are setting up your own phone, choose Me.</string>
+    <string name="setup_me_desc">You see all your apps, and you can pause the ones that distract you.</string>
     <string name="setup_next">Next</string>
     <string name="setup_back">Back</string>
     <string name="setup_finish">Finish</string>
-    <string name="setup_recap_title">Your choice</string>
-    <string name="setup_recap_child">You chose: protecting a child. Your child will see only essential apps: phone, camera and basic device settings. Next you set a PIN.</string>
-    <string name="setup_recap_me">You chose: protecting yourself. You will see all your apps.</string>
+    <string name="setup_recap_title">Before you start</string>
+    <string name="setup_recap_child">Next you choose a PIN. Only someone who knows the PIN can change what your child sees.</string>
+    <string name="setup_recap_me">You will see all your apps.</string>
 
     <!-- PIN -->
     <string name="pin_create">Choose a PIN (4 to 12 digits)</string>
@@ -30,7 +29,7 @@
     <string name="save_failed">Could not save. Try again.</string>
 
     <!-- Honest limits -->
-    <string name="limits_short">The PIN protects Ruwano settings.</string>
+    <string name="limits_short">Only someone with the PIN can change these settings. If you forget it, choose Forgot PIN to start a 48-hour wait.</string>
 
     <!-- Default home -->
     <string name="home_notice">Ruwano is not your home screen yet. Tap to open settings.</string>
@@ -50,8 +49,8 @@
 
     <!-- Protection screen -->
     <string name="protection_title">Protection</string>
-    <string name="protection_mode_guardian">Mode: protecting a child</string>
-    <string name="protection_mode_self">Mode: protecting myself</string>
+    <string name="protection_mode_guardian">Protecting a child</string>
+    <string name="protection_mode_self">Protecting myself</string>
     <string name="protection_to_guardian">Switch to protecting a child</string>
     <string name="protection_to_self">Switch to protecting myself</string>
     <string name="protection_change_pin">Change PIN</string>
@@ -111,7 +110,7 @@
     <string name="fix_vpn">Turn on the DNS filter</string>
     <string name="fix_pin">Set a PIN</string>
     <string name="vpn_disclosure_title">Before you turn this on</string>
-    <string name="vpn_disclosure_body">Ruwano asks Android for a VPN permission, but it only filters the names of sites you visit; it never reads pages, images or your traffic. Name lookups go to a disclosed filtering service (Cloudflare for Families) instead of your regular one.</string>
+    <string name="vpn_disclosure_body">Android will ask you to allow a VPN. Ruwano uses it only to check site names, never pages, photos or messages. Site names are checked by Cloudflare for Families instead of your internet provider.</string>
     <string name="vpn_disclosure_continue">Continue</string>
     <string name="vpn_disclosure_cancel">Not now</string>
     <string name="menu_favorite">Add to favorites</string>
@@ -127,7 +126,7 @@
     <string name="pause_30d">30 days</string>
     <string name="paused_title">%1$s is paused</string>
     <string name="paused_body">It comes back on %1$s. Take a breath; this is your choice.</string>
-    <string name="gate_closed">This app is not available right now. Protection needs attention.</string>
+    <string name="gate_closed">This app is closed while the website filter is not running. Check Protection status in Settings.</string>
     <string name="recent_title">Recently installed</string>
     <string name="hidden_title">Hidden apps</string>
     <string name="hidden_empty">No hidden apps.</string>
@@ -148,7 +147,7 @@
     <string name="help_q1">Why is an app or site not available?</string>
     <string name="help_a1">It is Closed by your protection mode or by the filtering service. Names of sites are checked; pages are not read.</string>
     <string name="help_q2">Does Ruwano record my browsing?</string>
-    <string name="help_a2">No. Ruwano stores and uploads no history, URLs or images. Name lookups go to the disclosed filtering resolver (Cloudflare for Families) instead of your internet provider.</string>
+    <string name="help_a2">No. Ruwano keeps no history, links or photos and uploads nothing. If the website filter is on, site names are checked by Cloudflare for Families.</string>
     <string name="help_q3">How do I change a setting?</string>
     <string name="help_a3">Long-press the clock. In protecting-a-child mode you enter the PIN first.</string>
     <string name="help_q4">I forgot the PIN.</string>
@@ -156,21 +155,21 @@
     <string name="help_q5">How do I uninstall Ruwano?</string>
     <string name="help_a5">Turn off protection and wait 48 hours, then finish. Ruwano then releases its device-admin hold and Android lets you uninstall it.</string>
     <string name="help_q6">An app will not open.</string>
-    <string name="help_a6">It may be paused, hidden, or the DNS filter may be off (the gate on a phone protecting a child). Check Protection status in Settings.</string>
+    <string name="help_a6">It may be paused or not approved. If the website filter is on but stopped, apps also close until it runs again. Check Protection status in Settings.</string>
     <string name="approved_title">Approved apps</string>
-    <string name="approved_hint">Your child sees only the checked apps, plus phone, camera and basic device settings.</string>
+    <string name="approved_hint">Checked apps appear on your child’s phone. Unchecked apps are hidden. Phone, Camera and Settings are always there.</string>
     <string name="approved_new">New</string>
     <string name="protection_approved">Approved apps</string>
 
     <!-- Strong layer -->
     <string name="watcher_channel">Protection</string>
     <string name="watcher_notification">Ruwano is checking which app is open</string>
-    <string name="overlay_paused">This app is paused. Take a breath.</string>
+    <string name="overlay_paused">This app is paused for now.</string>
     <string name="overlay_unavailable">This app is not available right now.</string>
     <string name="overlay_home">Go to home screen</string>
     <string name="guard_service_description">Sends you to the home screen when a screen that can turn off the protection of Ruwano opens. It reads screen names only, never what is on the screen.</string>
-    <string name="strong_title">Extra protection (optional)</string>
-    <string name="strong_disclosure">The optional app watcher needs Usage access and display-over-other-apps access. It reads the name of the app in front, stores nothing, and covers apps that are paused or not approved. It never reads screen content.</string>
+    <string name="strong_title">Extra protection</string>
+    <string name="strong_disclosure">Covers a blocked app with a black screen if it opens some other way. Ruwano only reads which app is open, and stores nothing.</string>
     <string name="strong_guard_disclosure_title">Before you turn on Settings Guard</string>
     <string name="strong_guard_disclosure">Ruwano Accessibility service receives app package and settings screen class names when windows change. It uses them on this phone only to send you Home from apps that are unavailable or screens that can switch protection off. It does not read screen content or save or send these names. It does not block the uninstall screen.</string>
     <string name="strong_guard_continue">Continue to Accessibility settings</string>
@@ -179,13 +178,13 @@
     <string name="strong_guard">Settings guard</string>
     <string name="strong_on">On</string>
     <string name="strong_off">Off</string>
-    <string name="strong_need_usage">Allow usage access</string>
-    <string name="strong_need_overlay">Allow display over other apps</string>
+    <string name="strong_need_usage">Step 1: Allow usage access</string>
+    <string name="strong_need_overlay">Step 2: Allow display over other apps</string>
     <string name="strong_turn_on_watcher">Turn on app watcher</string>
     <string name="strong_turn_off_watcher">Turn off app watcher</string>
     <string name="strong_turn_on_guard">Turn on settings guard</string>
     <string name="filter_title">This site is not available</string>
-    <string name="filter_body">It is Closed by the filter that protects this phone. Take a breath; you can go back.</string>
+    <string name="filter_body">The website filter on this phone blocks it. You can go back.</string>
 
     <!-- Delay picker and privacy -->
     <string name="delay_title">How long should turning protection off take?</string>
@@ -193,13 +192,13 @@
     <string name="delay_24h">24 hours</string>
     <string name="delay_48h">48 hours (recommended)</string>
     <string name="delay_7d">7 days</string>
-    <string name="privacy_short">Privacy: Ruwano stores and uploads no browsing history, URLs or images. Name lookups go to a disclosed filtering service (Cloudflare for Families).</string>
+    <string name="privacy_short">Ruwano keeps no record of the sites you visit and uploads nothing: no history, no links, no photos.</string>
 
     <!-- Ready and tutorial -->
-    <string name="ready_title">Ready</string>
-    <string name="ready_hint">This is what Ruwano observed on this phone just now.</string>
-    <string name="ready_item_home">Ruwano is your home screen</string>
-    <string name="ready_item_dns">The DNS filter is running</string>
+    <string name="ready_title">All set</string>
+    <string name="ready_hint">Ruwano checks these again each time you open this page.</string>
+    <string name="ready_item_home">Ruwano is the home screen</string>
+    <string name="ready_item_dns">Website filter is on</string>
     <string name="ready_item_uninstall">Uninstall protection is on</string>
     <string name="ready_fix">Fix</string>
     <string name="ready_done">Done</string>
@@ -212,11 +211,52 @@
     <string name="vpn_channel">DNS filter</string>
     <string name="vpn_notification">Ruwano DNS filter service. Open Ruwano to see whether filtering works.</string>
     <string name="app_installed_success">%1$s was installed successfully</string>
-    <string name="dns_filter_title">Family DNS filter</string>
-    <string name="dns_filter_subtitle">Cloudflare 1.1.1.3 active</string>
+    <string name="dns_filter_title">Website filter</string>
+    <string name="dns_filter_subtitle">Blocks adult sites. Site names are checked by Cloudflare for Families.</string>
     <string name="loading_apps">Loading apps…</string>
     <string name="apps_load_failed">Could not load apps</string>
     <string name="retry">Retry</string>
     <string name="settings_privacy">Privacy policy</string>
     <string name="privacy_url">https://ruwano.app/privacy</string>
+    <string name="privacy_title">Your privacy</string>
+    <string name="privacy_dns">If you turn on the optional website filter, site names are checked by Cloudflare for Families.</string>
+    <string name="protection_group_child">Your child’s apps</string>
+    <string name="protection_group_danger">Change mode or turn off</string>
+    <string name="strong_guard_desc">Recommended. Stops blocked apps from opening from inside other apps, stops installing apps from outside Play Store, and keeps protection settings closed.</string>
+    <string name="strong_step_done">✓ Done</string>
+    <string name="strong_not_available">This phone does not support the app watcher. Turn on Settings guard instead: it blocks the same apps.</string>
+    <string name="screen_not_available">This phone does not have that settings screen. Open Android Settings and search for it by name.</string>
+    <string name="lock_partial">Without Settings guard, new apps can still be installed from outside Play Store, and a blocked app may still open from inside another app (for example a link in WhatsApp).</string>
+    <string name="reason_lock_partial">Settings guard is off. Apps can still be installed from outside Play Store.</string>
+    <string name="fix_guard">Turn on Settings guard</string>
+    <string name="install_status_title">Apps from outside Play Store</string>
+    <string name="install_blocked">Blocked by Settings guard</string>
+    <string name="install_not_blocked">Not blocked. Turn on Settings guard.</string>
+    <string name="ready_title_todo">Almost ready</string>
+    <string name="ready_item_home_off">Ruwano is not the home screen yet</string>
+    <string name="ready_item_dns_off">Website filter is off (optional)</string>
+    <string name="ready_item_uninstall_off">Uninstall protection is off</string>
+    <string name="ready_item_guard">Settings guard is on</string>
+    <string name="ready_item_guard_off">Settings guard is off</string>
+    <string name="ready_item_apps_none">No apps approved yet</string>
+    <string name="ready_turn_on">Turn on</string>
+    <string name="ready_continue">Continue</string>
+    <string name="paused_body_guardian">Your parent paused this app. It opens again in %1$s.</string>
+    <string name="paused_body_self">You paused this app. It opens again in %1$s.</string>
+    <string name="paused_back">Go back</string>
+    <string name="time_days_hours">%1$d d %2$d h</string>
+    <string name="time_hours_minutes">%1$d h %2$d min</string>
+    <string name="time_minutes">%1$d min</string>
+    <string name="approved_count">%1$d of %2$d approved</string>
+    <string name="approved_all">Approve all</string>
+    <string name="approved_none">Clear all</string>
+    <string name="approved_warn_store">Can install new apps</string>
+    <string name="approved_warn_chat">Your child can message anyone</string>
+    <string name="dns_filter_running">Running</string>
+    <string name="dns_filter_not_running">Not running yet</string>
+    <string name="paused_ask">Parent: enter PIN</string>
+    <string name="paused_ask_hint">Need this app now? Hand the phone to your parent.</string>
+    <string name="approved_resume">Resume now</string>
+    <string name="banner_new_apps">New apps are waiting for your approval. Tap to review.</string>
+    <string name="install_blocked_owner">Blocked by Android (device owner)</string>
 </resources>

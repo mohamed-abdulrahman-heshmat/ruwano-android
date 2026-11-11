@@ -27,7 +27,7 @@ object AppPrefsStore {
             appContext = app
             val sp = app.getSharedPreferences(FILE, Context.MODE_PRIVATE)
             _prefs.value = try {
-                AppPrefsCodec.decode(sp.getString(KEY, null))
+                AppPrefsCodec.decode(sp.getString(KEY, null), legacyDnsOn = VpnController.startedBefore(app))
             } catch (e: Exception) {
                 // The saved value has an unexpected type or format. Keep a copy before the next save replaces it,
                 // so the person's favorites and choices are not silently destroyed.

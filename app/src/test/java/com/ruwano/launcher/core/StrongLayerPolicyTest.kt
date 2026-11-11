@@ -75,3 +75,53 @@ class StrongLayerPolicyTest {
         assertFalse(SettingsGuard.shouldBlock(s, null, true, false))
     }
 }
+
+class InstallGuardTest {
+    @org.junit.Test
+    fun blocksUnknownSourcesScreenOnlyInGuardianMode() {
+        val cls = "com.android.settings.Settings\$ManageAppExternalSourcesActivity"
+        org.junit.Assert.assertTrue(SettingsGuard.shouldBlockInstall("com.android.settings", cls, guardian = true, removalRunning = false))
+        org.junit.Assert.assertFalse(SettingsGuard.shouldBlockInstall("com.android.settings", cls, guardian = false, removalRunning = false))
+        org.junit.Assert.assertFalse(SettingsGuard.shouldBlockInstall("com.android.settings", cls, guardian = true, removalRunning = true))
+    }
+
+    @org.junit.Test
+    fun blocksInstallerButNeverUninstaller() {
+        val pi = "com.google.android.packageinstaller"
+        org.junit.Assert.assertTrue(SettingsGuard.shouldBlockInstall(pi, "com.android.packageinstaller.PackageInstallerActivity", true, false))
+        org.junit.Assert.assertTrue(SettingsGuard.shouldBlockInstall(pi, "com.android.packageinstaller.InstallStart", true, false))
+        org.junit.Assert.assertFalse(SettingsGuard.shouldBlockInstall(pi, "com.android.packageinstaller.UninstallerActivity", true, false))
+        org.junit.Assert.assertFalse(SettingsGuard.shouldBlockInstall("com.whatsapp", "InstallStart", true, false))
+        // Any uninstall screen stays reachable, even one whose name contains an install fragment.
+        org.junit.Assert.assertFalse(SettingsGuard.shouldBlockInstall(pi, "com.android.packageinstaller.UninstallStart", true, false))
+        // Android 14+ installer entry activity.
+        org.junit.Assert.assertTrue(SettingsGuard.shouldBlockInstall(pi, "com.android.packageinstaller.v2.ui.InstallLaunch", true, false))
+    }
+}
+
+class GateAndHealthTest {
+    @org.junit.Test
+    fun gateOpenWhenDnsNotWanted() {
+        org.junit.Assert.assertTrue(Gate.healthy(dnsWanted = false, vpnRunning = false))
+        org.junit.Assert.assertFalse(Gate.healthy(dnsWanted = true, vpnRunning = false))
+        org.junit.Assert.assertTrue(Gate.healthy(dnsWanted = true, vpnRunning = true))
+    }
+
+    @org.junit.Test
+    fun dnsOffIsNotAProblemButMissingGuardIsInGuardianMode() {
+        val base = HealthInputs(Mode.Guardian, isDefaultHome = true, vpn = VpnState.NotConsented, resolverReachable = null, pinSet = true, dnsWanted = false, guardOn = false)
+        org.junit.Assert.assertEquals(ProtectionStatus.NeedsAttention(listOf(Reason.LockPartial)), ProtectionHealth.evaluate(base))
+        org.junit.Assert.assertEquals(ProtectionStatus.Active, ProtectionHealth.evaluate(base.copy(guardOn = true)))
+        org.junit.Assert.assertEquals(ProtectionStatus.Active, ProtectionHealth.evaluate(base.copy(mode = Mode.SelfLock)))
+    }
+
+    @org.junit.Test
+    fun dnsDefaultsOffForNewInstallsButKeepsSavedValue() {
+        org.junit.Assert.assertFalse(AppPrefs().dnsEnabled)
+        org.junit.Assert.assertTrue(AppPrefsCodec.decode("dns=true").dnsEnabled)
+        org.junit.Assert.assertFalse(AppPrefsCodec.decode("fav=").dnsEnabled)
+        // A save from before the dns key existed keeps a filter that was already running.
+        org.junit.Assert.assertTrue(AppPrefsCodec.decode("fav=", legacyDnsOn = true).dnsEnabled)
+        org.junit.Assert.assertFalse(AppPrefsCodec.decode("dns=false", legacyDnsOn = true).dnsEnabled)
+    }
+}

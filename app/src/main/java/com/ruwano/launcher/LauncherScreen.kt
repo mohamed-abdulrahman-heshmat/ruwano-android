@@ -38,6 +38,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -112,7 +113,7 @@ import com.ruwano.launcher.ui.launcher.AppMenuDialog
 import com.ruwano.launcher.ui.launcher.GateClosedDialog
 import com.ruwano.launcher.ui.launcher.HelpPage
 import com.ruwano.launcher.ui.launcher.HiddenAppsPage
-import com.ruwano.launcher.ui.launcher.PausedDialog
+import com.ruwano.launcher.ui.launcher.PausedCover
 import com.ruwano.launcher.ui.launcher.ReadyItem
 import com.ruwano.launcher.ui.launcher.ReadyPage
 import com.ruwano.launcher.ui.launcher.TutorialDialog
@@ -145,6 +146,8 @@ data class LauncherInputs(
     val health: ProtectionStatus,
     val gateHealthy: Boolean,
     val guard: UninstallGuard,
+    /** Settings guard (accessibility) on; `null` until checked. Without it the Guardian lock is partial (P2, P3). */
+    val guardOn: Boolean? = null,
     val onOpenProtection: () -> Unit,
     val onOpenFinish: () -> Unit,
     val onEnableGuard: () -> Unit,
@@ -200,6 +203,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
     LaunchedEffect(homeSignal) {
         screen = Screen.Home
         menuApp = null
+        pausedApp = null
     }
     // Re-check on every Home press and every screen change: the person may have just changed the default.
     LaunchedEffect(homeSignal, screen, defaultsCheck) {
@@ -239,15 +243,28 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
         screen = to
     }
 
+    // Start the tunnel only if Android really granted the VPN; a refusal turns the opt-in switch back off,
+    // so no screen claims a filter that is not running (P5).
     val vpnLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        VpnController.start(context)
+        if (VpnService.prepare(context) == null) {
+            AppPrefsStore.update { p -> p.setDnsEnabled(true) }
+            VpnController.start(context)
+        } else {
+            AppPrefsStore.update { p -> p.setDnsEnabled(false) }
+        }
     }
+    val dnsRunning by com.ruwano.launcher.data.VpnStatus.running.collectAsStateWithLifecycle()
     var showVpnDisclosure by remember { mutableStateOf(false) }
     val fixVpn = { showVpnDisclosure = true }
     val proceedVpn = {
         showVpnDisclosure = false
         val consent = VpnService.prepare(context)
-        if (consent == null) VpnController.start(context) else vpnLauncher.launch(consent)
+        if (consent == null) {
+            AppPrefsStore.update { p -> p.setDnsEnabled(true) }
+            VpnController.start(context)
+        } else {
+            vpnLauncher.launch(consent)
+        }
     }
 
     BackHandler(enabled = screen != Screen.Home) {
@@ -269,13 +286,46 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
             when (screen) {
                 Screen.Ready -> ReadyPage(
                     items = listOfNotNull(
-                        ReadyItem(R.string.ready_item_home, isHome, requestHome),
-                        ReadyItem(R.string.ready_item_dns, prefs.dnsEnabled) { fixVpn() },
-                        ReadyItem(R.string.ready_item_uninstall, input.guard != UninstallGuard.Off, input.onEnableGuard),
+                        ReadyItem(
+                            stringResource(R.string.ready_item_home), stringResource(R.string.ready_item_home_off),
+                            isHome, requestHome,
+                        ),
+                        ReadyItem(
+                            stringResource(R.string.ready_item_uninstall), stringResource(R.string.ready_item_uninstall_off),
+                            input.guard != UninstallGuard.Off, input.onEnableGuard,
+                        ),
                         if (mode == Mode.Guardian) {
-                            ReadyItem(R.string.protection_approved, prefs.allowed.isNotEmpty(), input.onOpenProtection)
+                            val total = apps.count { !it.essential }
+                            val approved = apps.count { !it.essential && it.packageName in prefs.allowed }
+                            ReadyItem(
+                                stringResource(R.string.approved_count, approved, total),
+                                stringResource(R.string.ready_item_apps_none),
+                                approved > 0, input.onOpenProtection,
+                            )
                         } else null,
+                        if (mode == Mode.Guardian) {
+                            ReadyItem(
+                                stringResource(R.string.ready_item_guard), stringResource(R.string.ready_item_guard_off),
+                                input.guardOn == true, input.onOpenProtection,
+                            )
+                        } else null,
+                        // Observed tunnel state, not the saved preference (P5). Optional: off is neutral.
+                        ReadyItem(
+                            stringResource(R.string.ready_item_dns), stringResource(R.string.ready_item_dns_off),
+                            dnsRunning, { fixVpn() }, optional = true, fixLabel = R.string.ready_turn_on,
+                        ),
                     ),
+                    extra = if (mode == Mode.Guardian && input.guardOn == false) {
+                        {
+                            Text(
+                                stringResource(R.string.lock_partial),
+                                fontSize = 15.sp,
+                                lineHeight = 21.sp,
+                                color = RuwanoAmber,
+                                modifier = Modifier.padding(top = 12.dp),
+                            )
+                        }
+                    } else null,
                     onDone = {
                         Onboarding.setReadyDone(context)
                         screen = Screen.Home
@@ -293,6 +343,8 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                     onOpenProtection = input.onOpenProtection,
                     onOpenFinish = input.onOpenFinish,
                     guard = input.guard,
+                    newAppsWaiting = mode == Mode.Guardian && prefs.seen.isNotEmpty() &&
+                        apps.any { !it.essential && it.packageName !in prefs.seen && it.packageName !in prefs.allowed },
                     onEnableGuard = input.onEnableGuard,
                     onStatus = { enterScreen(Screen.Status) },
                     onRequestHome = requestHome,
@@ -312,9 +364,15 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                 Screen.Settings -> SettingsPage(
                     mode = mode,
                     dnsEnabled = prefs.dnsEnabled,
+                    dnsRunning = dnsRunning,
                     onToggleDns = { enabled ->
-                        AppPrefsStore.update { it.setDnsEnabled(enabled) }
-                        if (enabled) VpnController.start(context) else VpnController.stop(context)
+                        if (enabled) {
+                            // The disclosure, then Android's consent; the switch turns on only once it runs.
+                            fixVpn()
+                        } else {
+                            AppPrefsStore.update { it.setDnsEnabled(false) }
+                            VpnController.stop(context)
+                        }
                     },
                     onStatus = { enterScreen(Screen.Status) },
                     onSupport = { enterScreen(Screen.Support) },
@@ -334,6 +392,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                     onFixHome = requestHome,
                     onFixVpn = fixVpn,
                     onFixPin = input.onOpenProtection,
+                    onFixGuard = input.onOpenProtection,
                     onBack = { screen = Screen.Settings },
                 )
                 Screen.Support -> SupportPage(
@@ -386,7 +445,16 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
             )
         }
         pausedApp?.let { app ->
-            PausedDialog(app, prefs.pausedUntil(app.packageName, nowMs) ?: nowMs) { pausedApp = null }
+            PausedCover(
+                app = app,
+                untilMs = prefs.pausedUntil(app.packageName, nowMs) ?: nowMs,
+                nowMs = nowMs,
+                guardian = mode == Mode.Guardian,
+                onAskParent = {
+                    pausedApp = null
+                    input.onOpenProtection()
+                },
+            ) { pausedApp = null }
         }
         if (gateNotice) GateClosedDialog { gateNotice = false }
         if (showVpnDisclosure) {
@@ -453,6 +521,7 @@ private fun HomeScreen(
     onOpenProtection: () -> Unit,
     onOpenFinish: () -> Unit,
     guard: UninstallGuard,
+    newAppsWaiting: Boolean,
     onEnableGuard: () -> Unit,
     onStatus: () -> Unit,
     onRequestHome: () -> Unit,
@@ -510,7 +579,7 @@ private fun HomeScreen(
                             }
                         },
                     )
-                    Text(date, fontSize = 20.sp, color = Color.Gray)
+                    Text(date, fontSize = 20.sp, color = com.ruwano.launcher.ui.RuwanoMuted)
                 }
                 ProtectionRing(health, onStatus)
             }
@@ -545,7 +614,7 @@ private fun HomeScreen(
 
         // Pinned bottom: banners
         Column(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
-            Banner(removal, showHomeNotice, guard, onOpenProtection, onOpenFinish, onEnableGuard, onRequestHome)
+            Banner(removal, showHomeNotice, guard, newAppsWaiting, onOpenProtection, onOpenFinish, onEnableGuard, onRequestHome)
         }
     }
 }
@@ -555,12 +624,14 @@ private fun Banner(
     removal: RemovalStatus,
     showHomeNotice: Boolean,
     guard: UninstallGuard,
+    newAppsWaiting: Boolean,
     onOpenProtection: () -> Unit,
     onOpenFinish: () -> Unit,
     onEnableGuard: () -> Unit,
     onRequestHome: () -> Unit,
 ) {
     val banners = buildList {
+        if (newAppsWaiting) add(stringResource(R.string.banner_new_apps) to onOpenProtection)
         if (showHomeNotice) add(stringResource(R.string.home_notice) to onRequestHome)
         if (guard == UninstallGuard.Off) add(stringResource(R.string.banner_guard_off) to onEnableGuard)
         when (removal) {
@@ -578,7 +649,7 @@ private fun Banner(
                 text,
                 color = RuwanoAmber,
                 fontSize = if (index == 0) 16.sp else 15.sp,
-                modifier = Modifier.clickable(onClick = onClick).padding(12.dp),
+                modifier = Modifier.clickable(onClick = onClick).heightIn(min = 48.dp).padding(12.dp),
             )
         }
     }
@@ -788,7 +859,7 @@ private fun AppListScreen(
                                 mode == Mode.Guardian -> {
                                     Text(
                                         stringResource(R.string.no_apps_found),
-                                        color = Color.Gray,
+                                        color = com.ruwano.launcher.ui.RuwanoMuted,
                                         fontSize = 16.sp,
                                     )
                                     Spacer(Modifier.height(16.dp))
@@ -811,7 +882,7 @@ private fun AppListScreen(
                                 }
                                 else -> Text(
                                     stringResource(R.string.no_apps_found),
-                                    color = Color.Gray,
+                                    color = com.ruwano.launcher.ui.RuwanoMuted,
                                     fontSize = 16.sp,
                                 )
                             }
@@ -832,7 +903,7 @@ private fun AppListScreen(
                     Icon(
                         Icons.Outlined.Settings,
                         contentDescription = stringResource(R.string.home_settings),
-                        tint = Color.Gray,
+                        tint = com.ruwano.launcher.ui.RuwanoMuted,
                         modifier = Modifier.size(24.dp),
                     )
                 }

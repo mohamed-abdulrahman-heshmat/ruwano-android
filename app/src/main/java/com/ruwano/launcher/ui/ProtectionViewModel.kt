@@ -38,6 +38,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -81,6 +83,8 @@ data class ProtectionUi(
     val vpn: VpnState = VpnState.Unknown,
     /** Guardian gate (brief D-09): non-essential apps open only while the DNS-VPN runs. */
     val gateHealthy: Boolean = false,
+    /** Settings guard (accessibility) on; Guardian lock is partial without it (P2, P3). `null` until checked. */
+    val guardOn: Boolean? = null,
 )
 
 /**
@@ -108,7 +112,14 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
                 engine = e
                 // The gate and the ring follow the tunnel at once, not at the next periodic check.
                 launch { VpnStatus.running.collect { refresh(full = true) } }
-                if (e.mode != null) DeviceProtection.harden(getApplication<Application>())
+                // Switching the opt-in DNS filter on or off changes the gate and the ring at once.
+                launch {
+                    com.ruwano.launcher.data.AppPrefsStore.prefs
+                        .map { it.dnsEnabled }
+                        .distinctUntilChanged()
+                        .collect { refresh(full = true) }
+                }
+                e.mode?.let { DeviceProtection.harden(getApplication<Application>(), guardian = it == Mode.Guardian) }
                 _ui.update { it.copy(route = routeFor(e.mode), mode = e.mode, removal = removalOf(e)) }
             } catch (t: Throwable) {
                 // Protective default (design: unreadable means Guardian), even for an Error, so the
@@ -148,6 +159,8 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
         viewModelScope.launch(Dispatchers.Default) {
             val guard = DeviceProtection.status(app)
             val vpn = VpnStatus.state(VpnService.prepare(app) == null)
+            val dnsWanted = com.ruwano.launcher.data.AppPrefsStore.prefs.value.dnsEnabled
+            val guardOn = com.ruwano.launcher.data.StrongLayer.guardEnabled(app)
             val health = e.mode?.let { m ->
                 ProtectionHealth.evaluate(
                     HealthInputs(
@@ -156,13 +169,16 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
                         vpn = vpn,
                         resolverReachable = VpnStatus.resolverReachable.value,
                         pinSet = e.pinSet,
+                        dnsWanted = dnsWanted,
+                        guardOn = guardOn,
                     ),
                 )
             } ?: ProtectionStatus.Checking
             _ui.update {
                 it.copy(
                     mode = e.mode, lockSeconds = e.lockSecondsLeft(), removal = removalOf(e), guard = guard,
-                    health = health, vpn = vpn, gateHealthy = vpn == VpnState.Running,
+                    health = health, vpn = vpn, guardOn = guardOn,
+                    gateHealthy = com.ruwano.launcher.core.Gate.healthy(dnsWanted, vpn == VpnState.Running),
                 )
             }
         }
@@ -219,7 +235,7 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
     /** Publish the engine's state and move to [route]. Drops the setup entries and the prompt entry. */
     private fun done(e: LockEngine, route: Route) {
         if (route == Route.Launcher || e.mode == null) sessionPin = null
-        if (e.mode != null) DeviceProtection.harden(getApplication<Application>())
+        e.mode?.let { DeviceProtection.harden(getApplication<Application>(), guardian = it == Mode.Guardian) }
         _ui.update {
             it.copy(
                 saving = false,
@@ -404,6 +420,7 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
                 ConfirmResult.Ok -> {
                     DeviceProtection.release(getApplication<Application>())
                     VpnController.stop(getApplication<Application>())
+                    com.ruwano.launcher.data.AppPrefsStore.update { it.setDnsEnabled(false) }
                     Onboarding.reset(getApplication<Application>())
                     done(e, Route.Launcher)
                 }

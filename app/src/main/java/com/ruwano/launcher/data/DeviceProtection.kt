@@ -38,14 +38,27 @@ object DeviceProtection {
         UninstallGuard.Off
     }
 
+    /** True when Android itself refuses installs from outside the app store for this user. */
+    fun blocksUnknownSources(context: Context): Boolean = try {
+        (context.getSystemService(Context.USER_SERVICE) as UserManager)
+            .userRestrictions.getBoolean(UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES, false)
+    } catch (e: RuntimeException) {
+        Log.w(TAG, "Could not read user restrictions", e)
+        false
+    }
+
     /** The system screen that asks the person to make Ruwano a device admin. */
     fun addAdminIntent(context: Context): Intent =
         Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN)
             .putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, admin(context))
             .putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION, context.getString(R.string.guard_explanation))
 
-    /** Device owner only: block uninstall, Clear Data, Force stop and safe mode. Safe to call repeatedly. */
-    fun harden(context: Context) {
+    /**
+     * Device owner only: block uninstall, Clear Data, Force stop and safe mode. With [guardian], Android
+     * itself also refuses installs from outside the app store (finding P3); a phone that protects its own
+     * adult user keeps that freedom. Safe to call repeatedly.
+     */
+    fun harden(context: Context, guardian: Boolean) {
         try {
             val d = dpm(context)
             if (!d.isDeviceOwnerApp(context.packageName)) return
@@ -53,6 +66,11 @@ object DeviceProtection {
             d.setUninstallBlocked(a, context.packageName, true)
             d.addUserRestriction(a, UserManager.DISALLOW_APPS_CONTROL)
             d.addUserRestriction(a, UserManager.DISALLOW_SAFE_BOOT)
+            if (guardian) {
+                d.addUserRestriction(a, UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES)
+            } else {
+                d.clearUserRestriction(a, UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES)
+            }
         } catch (e: SecurityException) {
             // Not allowed to change policy right now; the status stays as it was.
             Log.w(TAG, "Could not apply device-owner restrictions", e)
@@ -67,6 +85,7 @@ object DeviceProtection {
             if (d.isDeviceOwnerApp(context.packageName)) {
                 d.clearUserRestriction(a, UserManager.DISALLOW_APPS_CONTROL)
                 d.clearUserRestriction(a, UserManager.DISALLOW_SAFE_BOOT)
+                d.clearUserRestriction(a, UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES)
                 d.setUninstallBlocked(a, context.packageName, false)
                 // Deprecated, but still the only way for a device owner to step down without a factory reset,
                 // which is what the documented removal path needs.

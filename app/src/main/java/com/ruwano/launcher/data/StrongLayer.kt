@@ -11,7 +11,6 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.PixelFormat
-import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
@@ -66,16 +65,6 @@ object StrongLayer {
 
     fun watcherRunning(c: Context): Boolean = watcherWanted(c) && hasUsageAccess(c) && hasOverlay(c)
 
-    fun usageAccessIntent(c: Context) =
-        Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, Uri.fromParts("package", c.packageName, null))
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-
-    fun overlayIntent(c: Context) =
-        Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.fromParts("package", c.packageName, null))
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-
-    fun accessibilityIntent() = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-
     fun startWatcher(c: Context) {
         prefs(c).edit().putBoolean(KEY_WATCHER, true).apply()
         ensure(c)
@@ -91,9 +80,6 @@ object StrongLayer {
         if (!watcherRunning(c)) return
         startServiceSafely(c, Intent(c.applicationContext, ForegroundWatcherService::class.java), "App watcher")
     }
-
-    /** Whether the current mode and removal state ask the strong layer to act. */
-    fun protectionOn(c: Context): Boolean = LockEngineProvider.get(c).mode != null
 
     fun removalRunning(c: Context): Boolean = LockEngineProvider.get(c).removalStatus() != RemovalStatus.NotStarted
 
@@ -165,7 +151,7 @@ class ForegroundWatcherService : Service() {
             appsSource = list
             apps = list.associateBy { it.packageName }
         }
-        val gate = VpnStatus.running.value
+        val gate = com.ruwano.launcher.core.Gate.healthy(AppPrefsStore.prefs.value.dnsEnabled, VpnStatus.running.value)
         val fg = foregroundPackage()
         val verdict = ForegroundPolicy.check(fg, packageName, apps, AppPrefsStore.prefs.value, mode, gate, now)
         main.post {
@@ -274,28 +260,36 @@ class SettingsGuardService : AccessibilityService() {
         event ?: return
         if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val pkg = event.packageName?.toString() ?: return
+        val className = event.className?.toString()
+        val mode = LockEngineProvider.get(this).mode
+        val removalRunning = StrongLayer.removalRunning(this)
         val blockSettings = SettingsGuard.shouldBlock(
             packageName = pkg,
-            className = event.className?.toString(),
-            protectionOn = StrongLayer.protectionOn(this),
-            removalRunning = StrongLayer.removalRunning(this),
+            className = className,
+            protectionOn = mode != null,
+            removalRunning = removalRunning,
+        )
+        val blockInstall = SettingsGuard.shouldBlockInstall(
+            packageName = pkg,
+            className = className,
+            guardian = mode == Mode.Guardian,
+            removalRunning = removalRunning,
         )
         val currentApps = AppCatalog.apps.value
         if (currentApps !== appsSource) {
             appsSource = currentApps
             apps = currentApps.associateBy { it.packageName }
         }
-        val mode = LockEngineProvider.get(this).mode
         val blockApp = mode != null && AccessibilityAppPolicy.shouldBlock(
             pkg = pkg,
             ownPackage = packageName,
             apps = apps,
             prefs = AppPrefsStore.prefs.value,
             mode = mode,
-            gateHealthy = VpnStatus.running.value,
+            gateHealthy = com.ruwano.launcher.core.Gate.healthy(AppPrefsStore.prefs.value.dnsEnabled, VpnStatus.running.value),
             nowMs = System.currentTimeMillis(),
         )
-        if (blockSettings || blockApp) {
+        if (blockSettings || blockInstall || blockApp) {
             performGlobalAction(GLOBAL_ACTION_HOME)
         }
     }

@@ -6,19 +6,18 @@
     <string name="no_apps_found">لا توجد تطبيقات</string>
 
     <!-- Setup. Draft Arabic: needs native review (Egyptian or Modern Standard) before release. -->
-    <string name="setup_title">من الذي يحميه التطبيق؟</string>
-    <string name="setup_handover">اضبط هذا قبل تسليم الهاتف للطفل.</string>
+    <string name="setup_title">مَن سيستخدم هذا الهاتف؟</string>
+    <string name="setup_handover">اضبط هذا بنفسك قبل أن تعطي الهاتف لطفلك.</string>
     <string name="setup_child">طفلي</string>
-    <string name="setup_child_desc">يرى طفلك التطبيقات الأساسية فقط. وتحتاج إلى رمز PIN لتغيير أي شيء.</string>
+    <string name="setup_child_desc">يرى طفلك التطبيقات التي توافق عليها فقط، مع الهاتف والكاميرا والإعدادات. ورمز PIN يحمي اختياراتك.</string>
     <string name="setup_me">أنا</string>
-    <string name="setup_me_desc">ترى كل تطبيقاتك، بلا أي قيود حاليًا.</string>
-    <string name="setup_hint">غير متأكد؟ إذا كنت تضبط هاتفك أنت، اختر «أنا».</string>
+    <string name="setup_me_desc">ترى كل تطبيقاتك، ويمكنك إيقاف ما يشتّتك مؤقتًا.</string>
     <string name="setup_next">التالي</string>
     <string name="setup_back">رجوع</string>
     <string name="setup_finish">إنهاء</string>
-    <string name="setup_recap_title">اختيارك</string>
-    <string name="setup_recap_child">اخترت حماية طفل. سيرى طفلك التطبيقات الأساسية فقط: الهاتف والكاميرا وإعدادات الجهاز الأساسية. بعد ذلك تضبط رمز PIN.</string>
-    <string name="setup_recap_me">اخترت حماية نفسك. سترى كل تطبيقاتك.</string>
+    <string name="setup_recap_title">قبل أن تبدأ</string>
+    <string name="setup_recap_child">الخطوة التالية: اختر رمز PIN. لا يستطيع تغيير ما يراه طفلك إلا من يعرف الرمز.</string>
+    <string name="setup_recap_me">سترى كل تطبيقاتك.</string>
 
     <!-- PIN -->
     <string name="pin_create">اختر رمز PIN (من 4 إلى 12 رقمًا)</string>
@@ -30,7 +29,7 @@
     <string name="save_failed">تعذّر الحفظ. حاول مرة أخرى.</string>
 
     <!-- Honest limits -->
-    <string name="limits_short">الرمز يحمي إعدادات التطبيق.</string>
+    <string name="limits_short">لا يستطيع تغيير هذه الإعدادات إلا من يعرف الرمز. إذا نسيته، اختر «نسيت الرمز» لبدء انتظار 48 ساعة.</string>
 
     <!-- Default home -->
     <string name="home_notice">روانو ليس شاشتك الرئيسية بعد. اضغط للتعيين.</string>
@@ -48,8 +47,8 @@
     <string name="forgot_start">ابدأ انتظار 48 ساعة</string>
 
     <string name="protection_title">الحماية</string>
-    <string name="protection_mode_guardian">الوضع: حماية طفل</string>
-    <string name="protection_mode_self">الوضع: حماية نفسي</string>
+    <string name="protection_mode_guardian">حماية طفل</string>
+    <string name="protection_mode_self">حماية نفسي</string>
     <string name="protection_to_guardian">التحويل إلى حماية طفل</string>
     <string name="protection_to_self">التحويل إلى حماية نفسي</string>
     <string name="protection_change_pin">تغيير الرمز</string>
@@ -107,7 +106,7 @@
     <string name="fix_vpn">تشغيل مرشّح DNS</string>
     <string name="fix_pin">ضبط رمز PIN</string>
     <string name="vpn_disclosure_title">قبل التشغيل</string>
-    <string name="vpn_disclosure_body">يطلب روانو إذن VPN من أندرويد، لكنه يُرشّح أسماء المواقع فقط؛ لا يقرأ الصفحات أو الصور أو بياناتك أبدًا. تذهب طلبات الأسماء إلى خدمة ترشيح معلنة (Cloudflare for Families) بدلًا من خدمتك المعتادة.</string>
+    <string name="vpn_disclosure_body">سيطلب أندرويد السماح بشبكة VPN. يستخدمها روانو لفحص أسماء المواقع فقط، ولا يقرأ الصفحات أو الصور أو الرسائل أبدًا. تُفحص أسماء المواقع عبر Cloudflare for Families بدل مزوّد الإنترنت.</string>
     <string name="vpn_disclosure_continue">استمرار</string>
     <string name="vpn_disclosure_cancel">ليس الآن</string>
     <string name="menu_favorite">إضافة إلى المفضلة</string>
@@ -123,7 +122,7 @@
     <string name="pause_30d">30 يومًا</string>
     <string name="paused_title">%1$s متوقف مؤقتًا</string>
     <string name="paused_body">يعود في %1$s. خذ نفسًا عميقًا، هذا قرارك.</string>
-    <string name="gate_closed">هذا التطبيق غير متاح الآن. حماية روانو تحتاج إلى انتباه.</string>
+    <string name="gate_closed">هذا التطبيق مغلق ما دام مرشّح المواقع لا يعمل. راجع حالة الحماية في الإعدادات.</string>
     <string name="recent_title">المثبّتة حديثًا</string>
     <string name="hidden_title">التطبيقات المخفية</string>
     <string name="hidden_empty">لا توجد تطبيقات مخفية.</string>
@@ -144,7 +143,7 @@
     <string name="help_q1">لماذا لا يتوفر تطبيق أو موقع؟</string>
     <string name="help_a1">هو مغلق بحسب وضع الحماية أو خدمة الترشيح. تُفحص أسماء المواقع ولا تُقرأ الصفحات.</string>
     <string name="help_q2">هل يسجّل روانو تصفحي؟</string>
-    <string name="help_a2">لا. لا يخزّن روانو ولا يرفع أي سجل أو روابط أو صور. تذهب طلبات الأسماء إلى خدمة الترشيح المعلنة (Cloudflare for Families) بدل مزوّد الإنترنت.</string>
+    <string name="help_a2">لا. لا يحتفظ روانو بأي سجل أو روابط أو صور، ولا يرفع شيئًا. إذا كان مرشّح المواقع يعمل، تُفحص أسماء المواقع عبر Cloudflare for Families.</string>
     <string name="help_q3">كيف أغيّر إعدادًا؟</string>
     <string name="help_a3">اضغط مطولًا على الساعة. في وضع حماية طفل تُدخل رمز PIN أولًا.</string>
     <string name="help_q4">نسيت رمز PIN.</string>
@@ -152,21 +151,21 @@
     <string name="help_q5">كيف أحذف روانو؟</string>
     <string name="help_a5">أوقف الحماية وانتظر 48 ساعة ثم أتمّ. عندها يرفع روانو حماية مدير الجهاز ويسمح أندرويد بحذفه.</string>
     <string name="help_q6">تطبيق لا يفتح.</string>
-    <string name="help_a6">قد يكون متوقفًا مؤقتًا أو مخفيًا، أو مرشّح DNS متوقف (بوابة هاتف الطفل). راجع حالة الحماية في الإعدادات.</string>
+    <string name="help_a6">قد يكون متوقفًا مؤقتًا أو غير معتمد. وإذا كان مرشّح المواقع مفعّلًا لكنه متوقف، تُغلق التطبيقات حتى يعمل من جديد. راجع حالة الحماية في الإعدادات.</string>
     <string name="approved_title">التطبيقات المعتمدة</string>
-    <string name="approved_hint">يرى طفلك التطبيقات المحددة فقط، مع الهاتف والكاميرا وإعدادات الجهاز الأساسية.</string>
+    <string name="approved_hint">التطبيقات المحددة تظهر على هاتف طفلك، وغير المحددة تُخفى. الهاتف والكاميرا والإعدادات موجودة دائمًا.</string>
     <string name="approved_new">جديد</string>
     <string name="protection_approved">التطبيقات المعتمدة</string>
 
     <!-- Strong layer -->
     <string name="watcher_channel">الحماية</string>
     <string name="watcher_notification">روانو يتحقق من التطبيق المفتوح</string>
-    <string name="overlay_paused">هذا التطبيق متوقف مؤقتًا. خذ نفسًا عميقًا.</string>
+    <string name="overlay_paused">هذا التطبيق متوقف مؤقتًا.</string>
     <string name="overlay_unavailable">هذا التطبيق غير متاح الآن.</string>
     <string name="overlay_home">العودة إلى الشاشة الرئيسية</string>
     <string name="guard_service_description">يعيدك إلى الشاشة الرئيسية عند فتح شاشة تستطيع إيقاف حماية روانو. يقرأ أسماء الشاشات فقط، ولا يقرأ ما على الشاشة.</string>
-    <string name="strong_title">حماية إضافية (اختيارية)</string>
-    <string name="strong_disclosure">يحتاج مراقب التطبيقات الاختياري إلى إذن الوصول إلى الاستخدام وإذن العرض فوق التطبيقات. يقرأ اسم التطبيق المفتوح فقط، ولا يخزّن شيئًا، ويغطي التطبيقات المتوقفة مؤقتًا أو غير المعتمدة. ولا يقرأ محتوى الشاشة.</string>
+    <string name="strong_title">حماية إضافية</string>
+    <string name="strong_disclosure">يغطي التطبيق المحظور بشاشة سوداء إذا فُتح بطريقة أخرى. يعرف روانو اسم التطبيق المفتوح فقط، ولا يحفظ شيئًا.</string>
     <string name="strong_guard_disclosure_title">قبل تشغيل حارس الإعدادات</string>
     <string name="strong_guard_disclosure">تستقبل خدمة إمكانية الوصول في روانو اسم التطبيق واسم شاشة الإعدادات عند تغيّر النوافذ. تستخدمهما على هذا الهاتف فقط لإعادتك إلى الرئيسية من التطبيقات غير المتاحة أو الشاشات التي يمكن أن توقف الحماية. لا تقرأ محتوى الشاشة ولا تحفظ هذه الأسماء أو ترسلها. ولا تمنع شاشة حذف التطبيق.</string>
     <string name="strong_guard_continue">المتابعة إلى إعدادات إمكانية الوصول</string>
@@ -175,13 +174,13 @@
     <string name="strong_guard">حارس الإعدادات</string>
     <string name="strong_on">يعمل</string>
     <string name="strong_off">متوقف</string>
-    <string name="strong_need_usage">السماح بالوصول إلى الاستخدام</string>
-    <string name="strong_need_overlay">السماح بالعرض فوق التطبيقات</string>
+    <string name="strong_need_usage">الخطوة 1: السماح بالوصول إلى الاستخدام</string>
+    <string name="strong_need_overlay">الخطوة 2: السماح بالظهور فوق التطبيقات</string>
     <string name="strong_turn_on_watcher">تشغيل مراقب التطبيقات</string>
     <string name="strong_turn_off_watcher">إيقاف مراقب التطبيقات</string>
     <string name="strong_turn_on_guard">تشغيل حارس الإعدادات</string>
     <string name="filter_title">هذا الموقع غير متاح</string>
-    <string name="filter_body">هو مغلق بواسطة المرشّح الذي يحمي هذا الهاتف. خذ نفسًا عميقًا، يمكنك الرجوع.</string>
+    <string name="filter_body">مرشّح المواقع على هذا الهاتف يحجبه. يمكنك الرجوع.</string>
 
     <!-- Delay picker and privacy -->
     <string name="delay_title">كم يستغرق إيقاف الحماية؟</string>
@@ -189,13 +188,13 @@
     <string name="delay_24h">24 ساعة</string>
     <string name="delay_48h">48 ساعة (موصى بها)</string>
     <string name="delay_7d">7 أيام</string>
-    <string name="privacy_short">الخصوصية: لا يخزّن روانو ولا يرفع أي سجل تصفح أو روابط أو صور. تذهب طلبات الأسماء إلى خدمة ترشيح معلنة (Cloudflare for Families).</string>
+    <string name="privacy_short">لا يحتفظ روانو بأي سجل للمواقع التي تزورها ولا يرفع أي شيء: لا سجل، ولا روابط، ولا صور.</string>
 
     <!-- Ready and tutorial -->
-    <string name="ready_title">جاهز</string>
-    <string name="ready_hint">هذا ما لاحظه روانو على هذا الهاتف الآن.</string>
-    <string name="ready_item_home">روانو هو شاشتك الرئيسية</string>
-    <string name="ready_item_dns">مرشّح DNS يعمل</string>
+    <string name="ready_title">كل شيء جاهز</string>
+    <string name="ready_hint">يعيد روانو فحص هذه البنود كلما فتحت هذه الصفحة.</string>
+    <string name="ready_item_home">روانو هو الشاشة الرئيسية</string>
+    <string name="ready_item_dns">مرشّح المواقع يعمل</string>
     <string name="ready_item_uninstall">حماية الحذف تعمل</string>
     <string name="ready_fix">إصلاح</string>
     <string name="ready_done">تم</string>
@@ -208,11 +207,52 @@
     <string name="vpn_channel">مرشّح DNS</string>
     <string name="vpn_notification">خدمة مرشّح DNS من روانو. افتح روانو لترى إن كان الترشيح يعمل.</string>
     <string name="app_installed_success">تم تثبيت %1$s بنجاح</string>
-    <string name="dns_filter_title">فلترة DNS العائلية</string>
-    <string name="dns_filter_subtitle">حماية Cloudflare 1.1.1.3 نشطة</string>
+    <string name="dns_filter_title">مرشّح المواقع</string>
+    <string name="dns_filter_subtitle">يحجب مواقع البالغين. تُفحص أسماء المواقع عبر Cloudflare for Families.</string>
     <string name="loading_apps">جاري تحميل التطبيقات…</string>
     <string name="apps_load_failed">تعذّر تحميل التطبيقات</string>
     <string name="retry">محاولة مرة أخرى</string>
     <string name="settings_privacy">سياسة الخصوصية</string>
     <string name="privacy_url">https://ruwano.app/privacy</string>
+    <string name="privacy_title">خصوصيتك</string>
+    <string name="privacy_dns">إذا شغّلت مرشّح المواقع الاختياري، تُفحص أسماء المواقع عبر Cloudflare for Families.</string>
+    <string name="protection_group_child">تطبيقات طفلك</string>
+    <string name="protection_group_danger">تغيير الوضع أو الإيقاف</string>
+    <string name="strong_guard_desc">موصى به. يمنع فتح التطبيقات المحظورة من داخل تطبيقات أخرى، ويمنع تثبيت تطبيقات من خارج متجر Play، ويُبقي إعدادات الحماية مغلقة.</string>
+    <string name="strong_step_done">✓ تم</string>
+    <string name="strong_not_available">هذا الهاتف لا يدعم مراقب التطبيقات. شغّل حارس الإعدادات بدلًا منه، فهو يمنع التطبيقات نفسها.</string>
+    <string name="screen_not_available">هذا الهاتف لا يحتوي على شاشة الإعدادات هذه. افتح إعدادات أندرويد وابحث عنها بالاسم.</string>
+    <string name="lock_partial">بدون حارس الإعدادات، ما زال يمكن تثبيت تطبيقات جديدة من خارج متجر Play، وقد يُفتح تطبيق محظور من داخل تطبيق آخر (مثل رابط في واتساب).</string>
+    <string name="reason_lock_partial">حارس الإعدادات متوقف. ما زال يمكن تثبيت تطبيقات من خارج متجر Play.</string>
+    <string name="fix_guard">تشغيل حارس الإعدادات</string>
+    <string name="install_status_title">التطبيقات من خارج متجر Play</string>
+    <string name="install_blocked">ممنوعة بواسطة حارس الإعدادات</string>
+    <string name="install_not_blocked">غير ممنوعة. شغّل حارس الإعدادات.</string>
+    <string name="ready_title_todo">أوشكنا على الانتهاء</string>
+    <string name="ready_item_home_off">روانو ليس الشاشة الرئيسية بعد</string>
+    <string name="ready_item_dns_off">مرشّح المواقع متوقف (اختياري)</string>
+    <string name="ready_item_uninstall_off">حماية الحذف متوقفة</string>
+    <string name="ready_item_guard">حارس الإعدادات يعمل</string>
+    <string name="ready_item_guard_off">حارس الإعدادات متوقف</string>
+    <string name="ready_item_apps_none">لم توافق على أي تطبيق بعد</string>
+    <string name="ready_turn_on">تشغيل</string>
+    <string name="ready_continue">متابعة</string>
+    <string name="paused_body_guardian">أوقف وليّ أمرك هذا التطبيق مؤقتًا. يعود بعد %1$s.</string>
+    <string name="paused_body_self">أوقفت هذا التطبيق مؤقتًا. يعود بعد %1$s.</string>
+    <string name="paused_back">رجوع</string>
+    <string name="time_days_hours">%1$d يوم و%2$d ساعة</string>
+    <string name="time_hours_minutes">%1$d ساعة و%2$d دقيقة</string>
+    <string name="time_minutes">%1$d دقيقة</string>
+    <string name="approved_count">تمت الموافقة على %1$d من %2$d</string>
+    <string name="approved_all">الموافقة على الكل</string>
+    <string name="approved_none">إلغاء الكل</string>
+    <string name="approved_warn_store">يمكنه تثبيت تطبيقات جديدة</string>
+    <string name="approved_warn_chat">يستطيع طفلك مراسلة أي شخص</string>
+    <string name="dns_filter_running">يعمل</string>
+    <string name="dns_filter_not_running">لا يعمل بعد</string>
+    <string name="paused_ask">وليّ الأمر: أدخل الرمز</string>
+    <string name="paused_ask_hint">تحتاج هذا التطبيق الآن؟ أعطِ الهاتف لوليّ أمرك.</string>
+    <string name="approved_resume">تشغيل الآن</string>
+    <string name="banner_new_apps">تطبيقات جديدة تنتظر موافقتك. اضغط للمراجعة.</string>
+    <string name="install_blocked_owner">ممنوعة من أندرويد (مالك الجهاز)</string>
 </resources>

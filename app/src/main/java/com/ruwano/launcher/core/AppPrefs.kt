@@ -16,8 +16,11 @@ data class AppPrefs(
     val pausedUntil: Map<String, Long> = emptyMap(),
     val stepAwayUntil: Long? = null,
     val counterStart: Long? = null,
-    /** DNS filtering: optional feature, enabled by default, can be toggled in Settings. */
-    val dnsEnabled: Boolean = true,
+    /**
+     * DNS filtering is opt-in (finding P5): off until the guardian or the person switches it on. Installs that
+     * already saved a value keep it; only a missing value now means off.
+     */
+    val dnsEnabled: Boolean = false,
 ) {
     companion object {
         const val MAX_FAVORITES = 8
@@ -83,7 +86,11 @@ object AppPrefsCodec {
         appendLine("dns=" + p.dnsEnabled)
     }
 
-    fun decode(text: String?): AppPrefs {
+    /**
+     * [legacyDnsOn] answers for a value saved before the `dns` key existed: such an install keeps the filter
+     * it was already running, instead of losing it to the new opt-in default.
+     */
+    fun decode(text: String?, legacyDnsOn: Boolean = false): AppPrefs {
         if (text.isNullOrBlank()) return AppPrefs()
         val map = text.lines().mapNotNull { line ->
             val i = line.indexOf('=')
@@ -102,7 +109,7 @@ object AppPrefsCodec {
             }.toMap(),
             stepAwayUntil = map["away"]?.toLongOrNull(),
             counterStart = map["counter"]?.toLongOrNull(),
-            dnsEnabled = map["dns"]?.toBooleanStrictOrNull() ?: true,
+            dnsEnabled = map["dns"]?.toBooleanStrictOrNull() ?: legacyDnsOn,
         )
     }
 }
