@@ -90,19 +90,18 @@ android {
     packaging {
         jniLibs.useLegacyPackaging = true
     }
+    lint {
+        // Phones only: the people models ship ARM code, so there is no x86_64 build for ChromeOS.
+        disable += "ChromeOsAbiSupport"
+        checkReleaseBuilds = true
+        abortOnError = true
+    }
 }
 
 // Static checks. `./gradlew detekt ktlintCheck` must stay green; rules are in config/detekt.yml and .editorconfig.
 detekt {
     buildUponDefaultConfig = true
     config.setFrom(rootProject.file("config/detekt.yml"))
-}
-
-lint {
-    // Phones only: the people models ship ARM code, so there is no x86_64 build for ChromeOS.
-    disable += "ChromeOsAbiSupport"
-    checkReleaseBuilds = true
-    abortOnError = true
 }
 
 ktlint {
