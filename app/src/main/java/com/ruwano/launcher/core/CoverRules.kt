@@ -8,7 +8,18 @@ import kotlin.math.roundToInt
 enum class CoverKind { Face, Person }
 
 /** One found area; edges are fractions (0..1) of the picture. */
-data class CoverArea(val left: Float, val top: Float, val right: Float, val bottom: Float, val score: Float, val kind: CoverKind) {
+data class CoverArea(
+    val left: Float,
+    val top: Float,
+    val right: Float,
+    val bottom: Float,
+    val score: Float,
+    val kind: CoverKind,
+    /** CLIP's answer: the probability (0..1) that it shows a woman; null when not judged. See [PeopleJudge]. */
+    val female: Float? = null,
+    /** CLIP's answer: the probability (0..1) that it shows a child; null when not judged. */
+    val child: Float? = null,
+) {
     val width get() = right - left
     val height get() = bottom - top
     val area get() = (width * height).coerceAtLeast(0f)
@@ -80,6 +91,11 @@ class CoverTracker(private val grid: Int = 16, private val cellDiff: Int = 24) {
         empty++
         if (empty >= CoverRules.CLEAR_AFTER_EMPTY_FRAMES || now - confirmedAt > CoverRules.STALE_MS) current = emptyList()
         return current
+    }
+
+    /** Takes down covers that [gone] says are no longer needed. */
+    fun drop(gone: (CoverArea) -> Boolean) {
+        current = current.filterNot(gone)
     }
 
     fun reset() {

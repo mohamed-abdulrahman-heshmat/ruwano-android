@@ -23,8 +23,8 @@ android {
         applicationId = "com.ruwano.launcher"
         minSdk = 26
         targetSdk = 36
-        versionCode = 5
-        versionName = "0.4.0"
+        versionCode = 7
+        versionName = "0.5.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // MediaPipe ships native code per CPU (about 20 MB for x86 alone). Phones use ARM, so only ARM is kept;
         // an x86 emulator needs an ARM system image to run this build.
@@ -79,7 +79,7 @@ android {
     }
     // The people models must stay uncompressed so MediaPipe can map them straight from the APK.
     androidResources {
-        noCompress += "tflite"
+        noCompress += listOf("tflite", "onnx")
     }
     // Compress native code in the APK (smaller download; Android unpacks it once at install).
     packaging {
@@ -123,6 +123,11 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
     // On-device face and person models for "Cover people on screen" (Apache 2.0).
     implementation("com.google.mediapipe:tasks-vision:0.10.20")
+    // Runs the small open model that guesses man / woman from a face ("Cover people on screen").
+    implementation("org.tensorflow:tensorflow-lite:2.16.1")
+    // Runs CLIP, which judges women and men ("Cover people on screen"): the same model as Ruwano for Windows.
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.20.0")
+    testImplementation("com.microsoft.onnxruntime:onnxruntime:1.20.0")
 
     testImplementation("junit:junit:4.13.2")
 

@@ -123,7 +123,7 @@ fun SettingsPage(
     dnsRunning: Boolean,
     /** `false` when the last lookup could not reach the filtering service (usually no internet). */
     dnsReachable: Boolean?,
-    onToggleDns: (Boolean) -> Unit,
+    onTurnOnDns: () -> Unit,
     onSupport: () -> Unit,
     onHidden: () -> Unit,
     onHelp: () -> Unit,
@@ -162,25 +162,23 @@ fun SettingsPage(
                         lineHeight = 20.sp,
                         color = if (dnsRunning && !unreachable) RuwanoAccent else RuwanoAmber,
                     )
-                    // Child mode: switching the filter off opens the PIN screen (P12).
-                    if (mode == Mode.Guardian) {
-                        Text(stringResource(R.string.dns_filter_off_needs_pin), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoMuted)
-                    }
+                    // One place switches the filter off: the Protection page (user test 3, item 5).
+                    Text(stringResource(R.string.dns_filter_off_where), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoMuted)
                 }
             }
-            Switch(
-                checked = dnsEnabled,
-                onCheckedChange = onToggleDns,
-                colors = SwitchDefaults.colors(
-                    checkedThumbColor = Color.Black,
-                    checkedTrackColor = RuwanoAccent,
-                    uncheckedThumbColor = Color.Gray,
-                    uncheckedTrackColor = Color(0xFF222222),
-                ),
-            )
+            if (!dnsEnabled) {
+                TextButton(onClick = onTurnOnDns, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.dns_turn_on_short), color = RuwanoAccent)
+                }
+            }
         }
 
-        ScreenCoverRow()
+        if (mode == Mode.Guardian) {
+            // Child mode: the cover's switch and choices are the guardian's, behind the PIN.
+            CoverGuardianRow(onProtection)
+        } else {
+            CoverSection()
+        }
 
         SectionLabel(stringResource(R.string.settings_group_general))
         if (mode == Mode.SelfLock) MenuRow(stringResource(R.string.settings_hidden), onHidden)
@@ -199,7 +197,7 @@ fun SettingsPage(
  * its own mark while it runs. Needs "display over other apps" for the covers.
  */
 @Composable
-private fun ScreenCoverRow() {
+internal fun ScreenCoverRow() {
     val context = androidx.compose.ui.platform.LocalContext.current
     val running by com.ruwano.launcher.data.screen.ScreenCoverService.running.collectAsStateWithLifecycle()
     val consent = androidx.activity.compose.rememberLauncherForActivityResult(
@@ -249,6 +247,126 @@ private fun ScreenCoverRow() {
                 uncheckedTrackColor = Color(0xFF222222),
             ),
         )
+    }
+}
+
+/** The switch and its choices, together. In Guardian mode this lives on the Protection page only. */
+@Composable
+internal fun CoverSection() {
+    ScreenCoverRow()
+    CoverOptions()
+}
+
+/** Child mode, in Settings: whether the cover runs, and where the guardian changes it. */
+@Composable
+private fun CoverGuardianRow(onProtection: () -> Unit) {
+    val running by com.ruwano.launcher.data.screen.ScreenCoverService.running.collectAsStateWithLifecycle()
+    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+        Text(stringResource(R.string.cover_title), fontSize = 20.sp, color = Color.White)
+        Text(
+            stringResource(if (running) R.string.cover_state_on else R.string.cover_state_off),
+            fontSize = 14.sp, lineHeight = 20.sp, color = if (running) RuwanoAccent else RuwanoMuted,
+        )
+        Text(stringResource(R.string.cover_guardian_hint), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoMuted)
+        TextButton(onClick = onProtection, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.cover_open_protection), color = RuwanoAccent)
+        }
+    }
+}
+
+/**
+ * The cover's choices, most important first: whose pictures, explicit pictures, faces or whole people, how
+ * strict, then how the cover looks. A change shows on the running cover at once.
+ */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun CoverOptions() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var open by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    MenuRow(stringResource(if (open) R.string.cover_options_hide else R.string.cover_options)) { open = !open }
+    if (!open) return
+    remember { com.ruwano.launcher.data.screen.CoverSettingsStore.init(context); 0 }
+    val s by com.ruwano.launcher.data.screen.CoverSettingsStore.settings.collectAsStateWithLifecycle()
+    fun change(f: (com.ruwano.launcher.core.CoverSettings) -> com.ruwano.launcher.core.CoverSettings) =
+        com.ruwano.launcher.data.screen.CoverSettingsStore.update(context, f)
+
+    @Composable
+    fun Group(title: String, hint: String? = null) {
+        Text(title, fontSize = 17.sp, color = Color.White, modifier = Modifier.padding(top = 20.dp))
+        if (hint != null) Text(hint, fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoMuted)
+    }
+
+    @Composable
+    fun Chips(labels: List<Int>, selected: Int, onPick: (Int) -> Unit) {
+        androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 4.dp)) {
+            labels.forEachIndexed { i, label ->
+                androidx.compose.material3.FilterChip(
+                    selected = i == selected,
+                    onClick = { onPick(i) },
+                    label = { Text(stringResource(label), fontSize = 15.sp) },
+                    modifier = Modifier.padding(end = 8.dp).heightIn(min = 40.dp),
+                    colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = RuwanoAccent, selectedLabelColor = Color.Black, labelColor = Color.White,
+                    ),
+                )
+            }
+        }
+    }
+
+    Column(Modifier.fillMaxWidth().padding(start = 4.dp, bottom = 8.dp)) {
+        Group(stringResource(R.string.cover_gender), stringResource(R.string.cover_gender_note))
+        Chips(listOf(R.string.cover_gender_all, R.string.cover_gender_women, R.string.cover_gender_men), s.gender.ordinal) { i ->
+            change { it.copy(gender = com.ruwano.launcher.core.CoverGender.entries[i]) }
+        }
+
+        Row(Modifier.fillMaxWidth().padding(top = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                Text(stringResource(R.string.cover_adult), fontSize = 17.sp, color = Color.White)
+                Text(stringResource(R.string.cover_adult_hint), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoMuted)
+            }
+            Switch(
+                checked = s.adult,
+                onCheckedChange = { on -> change { it.copy(adult = on) } },
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = Color.Black, checkedTrackColor = RuwanoAccent,
+                    uncheckedThumbColor = Color.Gray, uncheckedTrackColor = Color(0xFF222222),
+                ),
+            )
+        }
+
+        Group(stringResource(R.string.cover_who))
+        Chips(listOf(R.string.cover_who_both, R.string.cover_who_faces, R.string.cover_who_people), s.who.ordinal) { i ->
+            change { it.copy(who = com.ruwano.launcher.core.CoverWho.entries[i]) }
+        }
+
+        Group(stringResource(R.string.cover_sens), stringResource(R.string.cover_sens_hint))
+        Chips(
+            listOf(R.string.cover_sens_highest, R.string.cover_sens_high, R.string.cover_sens_medium, R.string.cover_sens_low),
+            s.sensitivity.ordinal,
+        ) { i -> change { it.copy(sensitivity = com.ruwano.launcher.core.CoverSensitivity.entries[i]) } }
+
+        Group(stringResource(R.string.cover_style))
+        Chips(
+            listOf(R.string.cover_style_pixelate, R.string.cover_style_blur, R.string.cover_style_black, R.string.cover_style_gray),
+            s.style.ordinal,
+        ) { i -> change { it.copy(style = com.ruwano.launcher.core.CoverStyle.entries[i]) } }
+        val pictured = s.style == com.ruwano.launcher.core.CoverStyle.Pixelate || s.style == com.ruwano.launcher.core.CoverStyle.Blur
+        if (pictured) {
+            Text(
+                stringResource(R.string.cover_strength, s.strength),
+                fontSize = 15.sp, color = Color.LightGray, modifier = Modifier.padding(top = 12.dp),
+            )
+            androidx.compose.material3.Slider(
+                value = s.strength.toFloat(),
+                onValueChange = { v -> change { it.copy(strength = kotlin.math.round(v).toInt().coerceIn(1, 10)) } },
+                valueRange = 1f..10f,
+                steps = 8,
+                colors = androidx.compose.material3.SliderDefaults.colors(thumbColor = RuwanoAccent, activeTrackColor = RuwanoAccent),
+            )
+            Chips(listOf(R.string.cover_colors_keep, R.string.cover_colors_none), if (s.gray) 1 else 0) { i ->
+                change { it.copy(gray = i == 1) }
+            }
+        }
     }
 }
 
@@ -529,6 +647,7 @@ fun HelpPage(onBack: () -> Unit) {
         R.string.help_q5 to R.string.help_a5,
         R.string.help_q6 to R.string.help_a6,
         R.string.help_q7 to R.string.help_a7,
+        R.string.help_q8 to R.string.help_a8,
     )
     val context = LocalContext.current
     PageFrame(stringResource(R.string.settings_help), onBack) {
@@ -542,6 +661,16 @@ fun HelpPage(onBack: () -> Unit) {
                 context.startActivity(
                     android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
                         .setData(android.net.Uri.parse("package:" + context.packageName))
+                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                )
+            }
+        }
+        // Android's own page for Ruwano's notices, where the one protection notice can be minimised.
+        FixButton(stringResource(R.string.help_notice_button)) {
+            runCatching {
+                context.startActivity(
+                    android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                        .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
                         .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
                 )
             }
@@ -673,7 +802,10 @@ fun LimitDialog(appLabel: String, current: Int?, onPick: (Int?) -> Unit, onDismi
     )
 }
 
-/** Long-press menu. [guardian] limits it to favorites, uninstall and app info (pause and hide are the guardian's). */
+/**
+ * Long-press menu. With [guardian] the child gets favorites only: hide, pause, limits and removing apps are the
+ * guardian's, behind the PIN, and Android's app page (Force stop, Disable) is not offered (user test 3, item 1).
+ */
 @Composable
 fun AppMenuDialog(
     app: AppInfo,
@@ -688,6 +820,8 @@ fun AppMenuDialog(
     limitMin: Int? = null,
     onLimit: (Int?) -> Unit = {},
     limitWaiting: com.ruwano.launcher.core.PendingLimit? = null,
+    canUninstall: Boolean = true,
+    onGuardianOptions: () -> Unit = {},
 ) {
     var pausing by remember { mutableStateOf(false) }
     var limiting by remember { mutableStateOf(false) }
@@ -741,8 +875,15 @@ fun AppMenuDialog(
                             )
                         }
                     }
-                    MenuRow(stringResource(R.string.menu_uninstall), onUninstall)
-                    MenuRow(stringResource(R.string.menu_info), onInfo)
+                    if (guardian) {
+                        MenuRow(stringResource(R.string.menu_guardian_options), onGuardianOptions)
+                    } else {
+                        if (app.packageName in openContentPackages) {
+                            Text(stringResource(R.string.menu_open_content), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoAmber)
+                        }
+                        if (canUninstall) MenuRow(stringResource(R.string.menu_uninstall), onUninstall)
+                        MenuRow(stringResource(R.string.menu_info), onInfo)
+                    }
                 }
             }
         },
@@ -755,6 +896,16 @@ private val chatPackages = setOf(
     "com.whatsapp", "com.whatsapp.w4b", "com.google.android.apps.messaging", "com.android.mms", "com.samsung.android.messaging",
     "org.telegram.messenger", "com.facebook.orca", "com.instagram.android", "com.snapchat.android", "com.zhiliaoapp.musically",
     "com.discord", "com.viber.voip", "jp.naver.line.android", "com.imo.android.imoim", "org.thoughtcrime.securesms",
+)
+
+/**
+ * Apps that show other people's posts, channels and searches inside themselves. The website filter cannot see
+ * inside an app, and Ruwano never reads the screen (D-14), so the guardian and the self-locker are told plainly
+ * (user test 3, items 3 and 4).
+ */
+internal val openContentPackages = setOf(
+    "org.telegram.messenger", "org.telegram.messenger.web", "org.telegram.plus", "org.thunderdog.challegram",
+    "com.twitter.android", "com.reddit.frontpage", "com.discord", "com.tumblr", "com.vkontakte.android",
 )
 
 /** Guardian only: the apps the child sees (finding P8). */
@@ -822,6 +973,7 @@ fun ApprovedAppsPage(
                 val icon = remember(app.packageName) { AppIconCache.get(app.packageName) }
                 val warning = when (app.packageName) {
                     in storePackages -> R.string.approved_warn_store
+                    in openContentPackages -> R.string.approved_warn_open
                     in chatPackages -> R.string.approved_warn_chat
                     else -> null
                 }

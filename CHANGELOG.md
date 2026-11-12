@@ -1,5 +1,57 @@
 # Changelog
 
+## 0.5.0 (versionCode 7)
+
+"Cover people on screen" now uses the same models and calibration as Ruwano for Windows.
+
+### Changed
+- Women / men are judged by CLIP ViT-B/32 (OpenAI, MIT; 4-bit ONNX by Xenova), run on the phone by ONNX Runtime 1.20, with the face and child layers Ruwano for Windows fitted on FairFace. The face crop is widened by half its size each side (hair, scarf). A face CLIP is unsure of is judged together with its body; a person whose face does not show (veil, from behind, far away) is judged on the body. Children are never covered for being a woman or a man.
+- Measured on 1,515 adult FairFace validation faces (no explicit pictures used), "Women" chosen:
+
+| | Women covered | Men covered by mistake | Middle Eastern women covered |
+|---|---|---|---|
+| 0.4.1 model (UTKFace) | 77.5 % | 20.7 % | 81.1 % |
+| CLIP, Low | 85.6 % | 1.5 % | 83.0 % |
+| CLIP, High / Medium (default) | 90.0 % | 1.7 % | 88.7 % |
+| CLIP, Highest | 93.9 % | 3.0 % | 92.5 % |
+
+- A face or person waits under a cover until CLIP has judged it, then the cover comes off if it is not the chosen group. CLIP runs on its own thread; each area is judged once while it stays on screen.
+- The UTKFace model (non-commercial dataset) is removed.
+
+### Added
+- Explicit pictures: the nsfwjs MobileNetV2 model (Infinite Red, MIT), converted from Ruwano for Windows' copy to TFLite (answers within 0.001 of the original), with Windows' video-frame thresholds. Checked on the whole screen and on each person, about every 0.7 s; covered whatever the women/men choice is. On by default, can be switched off.
+- Guardian mode: the cover's switch and all its choices moved to the Protection page (behind the PIN). Settings shows only whether it runs.
+- Cover options reordered: who to cover, explicit pictures, faces or people, sensitivity, then style.
+
+### Not verified
+- Speed on a real phone. On a computer emulator CLIP runs through ARM translation and takes tens of seconds, so timing there means nothing. Checked there: the app starts, the cover runs, CLIP and the explicit model load, a man was left uncovered and both women stayed covered.
+- How well the explicit model catches explicit pictures was not measured (no explicit pictures are downloaded, the owner's rule).
+- APK size is now about 123 MB (CLIP is 64 MB).
+
+## 0.4.1 (versionCode 6)
+
+Fixes for user test 3 (eight findings). Not tested on a phone yet.
+
+### Fixed
+- Long-press menu, Uninstall did nothing: the app lacked Android's `REQUEST_DELETE_PACKAGES` permission. Uninstall is no longer offered for apps that came with the phone.
+- Long-press menu in Guardian mode: the child now gets "Add to favorites" and "Guardian options (asks for the PIN)" only. Uninstall and App info (Force stop, Disable) are gone from the child's menu.
+- Website filter switch in two places: Settings now only turns it on and shows its state. Turning it off is on the Protection page only: at once behind the PIN in Guardian mode, after a 24-hour wait in Self-lock mode (it can be cancelled; the filter works during the wait).
+- "Your list": the line "Off unless you turn it on" is removed; room was added under the last row and the page moves above the keyboard.
+- Notifications: the website filter, the app watcher and the screen cover now share one silent notice ("Ruwano protection is on") instead of one each. Old channels are deleted.
+
+### Added
+- Alert notification when the website filter is disconnected from Android's settings while it should be on. The guard and the watcher already bring it back within seconds when Android still allows it.
+- Device owner only: Android keeps the filter connected (always-on) and closes its VPN settings.
+- "Cover people on screen" options: style (Pixelate, Blur, Black, Gray), strength 1 to 10, colors or no colors, what to cover (faces, whole people, both), sensitivity (Highest 30, High 40, Medium 45, Low 50).
+- "Cover people on screen" → "Who to cover": Everyone, Women or Men. An open model (MIT licence, `models/gender_classifier.tflite`, from shubham0204/Age-Gender_Estimation_TF-Android, trained on UTKFace) guesses from the face, on the phone. Only a face the model is at least 80% sure belongs to the other group is left uncovered; an unsure face, a face too small to judge and a person whose face does not show are covered. The guess is averaged over frames. Before a commercial release check the UTKFace terms (non-commercial research).
+- Warning for apps with unfiltered content inside (Telegram, X, Reddit, Discord, Tumblr, VK): in Approved apps for the guardian, in the long-press menu for the self-locker.
+- Help: why the key icon and the screen-sharing mark cannot be hidden, with a button to Ruwano's notification settings.
+
+### Limits that stay (stated in the app)
+- Android shows every VPN in its settings and lets the user disconnect it. Only a device owner can lock it; otherwise the Settings guard closes those screens and the filter restarts itself.
+- Content inside an app (Telegram search, channels) cannot be filtered without reading the screen, which D-14 rules out. The app can be hidden, paused, time-limited or left unapproved. Links opened inside an app still pass through the website filter.
+- The key icon and the screen-sharing mark are Android's own.
+
 ## 0.4.0 (versionCode 5)
 
 Features brought over from Satr (the owner's own Kotlin rebuild of HaramBlur), written again to fit Ruwano.

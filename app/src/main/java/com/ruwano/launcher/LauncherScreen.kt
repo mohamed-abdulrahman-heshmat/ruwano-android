@@ -192,6 +192,8 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
         }
     }
     val nowMs = maxOf(wallNow, awayEnded)
+    // Self-lock: a "turn the filter off" wait that is over ends here.
+    LaunchedEffect(nowMs / 60_000, prefs.dnsOffAtMs) { com.ruwano.launcher.ui.settleDnsOff(context, System.currentTimeMillis()) }
     // First launch: everything already installed counts as seen. Afterwards drop entries for removed apps.
     LaunchedEffect(apps) {
         if (apps.isEmpty()) return@LaunchedEffect
@@ -349,16 +351,9 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                     dnsEnabled = prefs.dnsEnabled,
                     dnsRunning = dnsRunning,
                     dnsReachable = dnsReachable,
-                    onToggleDns = { enabled ->
-                        when {
-                            // Turning the filter on adds protection: free in both modes.
-                            enabled -> fixVpn()
-                            // Turning it off weakens protection. In child mode that needs the PIN: the PIN
-                            // screen opens, and the switch-off button is on the Protection page (P12).
-                            mode == Mode.Guardian -> input.onOpenProtection()
-                            else -> com.ruwano.launcher.ui.turnOffDnsFilter(context)
-                        }
-                    },
+                    // Turning the filter on adds protection: free in both modes. Turning it off is on the
+                    // Protection page only (PIN in Guardian mode, a day's wait in Self-lock mode).
+                    onTurnOnDns = fixVpn,
                     onSupport = { enterScreen(Screen.Support) },
                     onHidden = { enterScreen(Screen.Hidden) },
                     onHelp = { enterScreen(Screen.Help) },
@@ -402,6 +397,11 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                 app = app,
                 isFavorite = app.packageName in prefs.favorites,
                 guardian = mode == Mode.Guardian,
+                canUninstall = remember(app.packageName) { canUninstall(context, app.packageName) },
+                onGuardianOptions = {
+                    menuApp = null
+                    input.onOpenProtection()
+                },
                 limitMin = prefs.limitFor(app.packageName, nowMs),
                 limitWaiting = prefs.waitingLimit(app.packageName, nowMs),
                 onLimit = { m ->
@@ -480,6 +480,14 @@ private fun startSafely(context: Context, intent: Intent) {
     } catch (e: Exception) {
         Log.w(TAG, "No activity for ${intent.action}", e)
     }
+}
+
+/** Apps that came with the phone cannot be uninstalled; the menu does not offer what Android would refuse. */
+private fun canUninstall(context: Context, pkg: String): Boolean = try {
+    val flags = context.packageManager.getApplicationInfo(pkg, 0).flags
+    pkg != context.packageName && flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM == 0
+} catch (e: android.content.pm.PackageManager.NameNotFoundException) {
+    false
 }
 
 private fun openDialer(context: Context) = startSafely(context, Intent(Intent.ACTION_DIAL))

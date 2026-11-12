@@ -4,7 +4,6 @@ import android.content.Intent
 import android.net.VpnService
 import android.os.ParcelFileDescriptor
 import android.util.Log
-import com.ruwano.launcher.R
 import com.ruwano.launcher.core.DnsAddress
 import com.ruwano.launcher.core.DnsDecision
 import com.ruwano.launcher.core.DnsPacket
@@ -49,9 +48,7 @@ class RuwanoVpnService : VpnService() {
     private fun goForeground(): Boolean {
         // The notice names the service only; whether filtering works is shown by the status ring, which
         // checks it (brief 7.5: never show Active without a real check).
-        val ok = startForegroundNotice(
-            this, NoticeIds.DNS_FILTER, "ruwano_dns", getString(R.string.vpn_channel), getString(R.string.vpn_notification),
-        )
+        val ok = startForegroundNotice(this)
         if (!ok) VpnStatus.stopped(revoked = false)
         return ok
     }
@@ -80,6 +77,7 @@ class RuwanoVpnService : VpnService() {
         pool = Executors.newFixedThreadPool(4)
         running = true
         VpnStatus.started()
+        FilterOffAlert.clear(this)
         reader = Thread({ readLoop(FileInputStream(fd.fileDescriptor)) }, "ruwano-dns").also { it.start() }
         pool?.execute { probeResolver() }
     }
@@ -201,6 +199,9 @@ class RuwanoVpnService : VpnService() {
     override fun onRevoke() {
         revoked = true
         shutdown()
+        // Disconnected from Android's VPN screens, or another VPN took over. If the filter should be on,
+        // say so; the guard and the watcher bring it back within seconds when Android still allows it.
+        if (AppPrefsStore.prefs.value.dnsEnabled) FilterOffAlert.show(this)
         stopSelf()
         super.onRevoke()
     }

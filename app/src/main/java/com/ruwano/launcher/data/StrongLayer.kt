@@ -174,10 +174,7 @@ class ForegroundWatcherService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val ok = startForegroundNotice(
-            this, NoticeIds.APP_WATCHER, "ruwano_watcher",
-            getString(R.string.watcher_channel), getString(R.string.watcher_notification),
-        )
+        val ok = startForegroundNotice(this)
         if (!ok) {
             stopSelf()
             return START_NOT_STICKY

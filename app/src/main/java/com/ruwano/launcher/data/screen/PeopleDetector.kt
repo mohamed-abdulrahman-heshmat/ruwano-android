@@ -11,6 +11,7 @@ import com.google.mediapipe.tasks.vision.objectdetector.ObjectDetector
 import com.ruwano.launcher.core.CoverArea
 import com.ruwano.launcher.core.CoverKind
 import com.ruwano.launcher.core.CoverRules
+import com.ruwano.launcher.core.CoverWho
 
 /**
  * Google's open on-device models (MediaPipe, Apache 2.0): BlazeFace for faces, EfficientDet-Lite0 for whole
@@ -46,17 +47,17 @@ class PeopleDetector(private val context: Context) {
     }.onFailure { Log.e(TAG, "Person model failed to load", it) }.getOrNull().also { people = it }
 
     /** Called from one thread only (the capture loop). */
-    fun find(bitmap: Bitmap): List<CoverArea> {
+    fun find(bitmap: Bitmap, who: CoverWho = CoverWho.Both): List<CoverArea> {
         val w = bitmap.width.toFloat()
         val h = bitmap.height.toFloat()
         if (w < 8 || h < 8) return emptyList()
         val image = BitmapImageBuilder(bitmap).build()
         val out = ArrayList<CoverArea>()
-        runCatching { faces()?.detect(image) }.getOrNull()?.detections()?.forEach { d ->
+        if (who != CoverWho.People) runCatching { faces()?.detect(image) }.getOrNull()?.detections()?.forEach { d ->
             val b = d.boundingBox()
             out += CoverArea(b.left / w, b.top / h, b.right / w, b.bottom / h, d.categories().maxOfOrNull { it.score() } ?: 0f, CoverKind.Face)
         }
-        runCatching { people()?.detect(image) }.getOrNull()?.detections()?.forEach { d ->
+        if (who != CoverWho.Faces) runCatching { people()?.detect(image) }.getOrNull()?.detections()?.forEach { d ->
             val b = d.boundingBox()
             out += CoverArea(b.left / w, b.top / h, b.right / w, b.bottom / h, d.categories().maxOfOrNull { it.score() } ?: 0f, CoverKind.Person)
         }

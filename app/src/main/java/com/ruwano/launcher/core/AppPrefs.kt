@@ -24,6 +24,8 @@ data class AppPrefs(
      * already saved a value keep it; only a missing value now means off.
      */
     val dnsEnabled: Boolean = false,
+    /** Self-lock: the filter was asked to stop and goes off at this time (asymmetric locking). */
+    val dnsOffAtMs: Long? = null,
     /** Daily time limit in minutes per app. When used up, the app closes until midnight. */
     val dailyLimitMin: Map<String, Int> = emptyMap(),
     /** Looser limits that wait for the next day (asymmetric locking: loosening always costs a delay or the PIN). */
@@ -125,7 +127,14 @@ data class AppPrefs(
     /** A looser limit that has not started yet. */
     fun waitingLimit(pkg: String, nowMs: Long): PendingLimit? = pendingLimit[pkg]?.takeIf { nowMs < it.atMs }
 
-    fun setDnsEnabled(enabled: Boolean): AppPrefs = copy(dnsEnabled = enabled)
+    fun setDnsEnabled(enabled: Boolean): AppPrefs = copy(dnsEnabled = enabled, dnsOffAtMs = null)
+
+    /** Starts the wait before the filter goes off. A second request does not restart or shorten it. */
+    fun requestDnsOff(atMs: Long): AppPrefs = if (dnsEnabled && dnsOffAtMs == null) copy(dnsOffAtMs = atMs) else this
+
+    fun cancelDnsOff(): AppPrefs = copy(dnsOffAtMs = null)
+
+    fun dnsOffDue(nowMs: Long): Boolean = dnsEnabled && dnsOffAtMs != null && nowMs >= dnsOffAtMs
 
     /** Drop entries for packages that no longer exist, and expired pauses. */
     fun prune(installed: Set<String>, nowMs: Long): AppPrefs = copy(
@@ -150,6 +159,7 @@ object AppPrefsCodec {
         appendLine("away=" + (p.stepAwayUntil ?: ""))
         appendLine("counter=" + (p.counterStart ?: ""))
         appendLine("dns=" + p.dnsEnabled)
+        appendLine("dnsoff=" + (p.dnsOffAtMs ?: ""))
         appendLine("best=" + p.bestDays)
         appendLine("remind=" + p.dailyReminder)
         appendLine("plimit=" + p.pendingLimit.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value.minutes}:${it.value.atMs}" })
@@ -180,6 +190,7 @@ object AppPrefsCodec {
             stepAwayUntil = map["away"]?.toLongOrNull(),
             counterStart = map["counter"]?.toLongOrNull(),
             dnsEnabled = map["dns"]?.toBooleanStrictOrNull() ?: legacyDnsOn,
+            dnsOffAtMs = map["dnsoff"]?.toLongOrNull(),
             bestDays = map["best"]?.toLongOrNull()?.coerceAtLeast(0) ?: 0,
             dailyReminder = map["remind"]?.toBooleanStrictOrNull() ?: false,
             pendingLimit = list("plimit").mapNotNull {

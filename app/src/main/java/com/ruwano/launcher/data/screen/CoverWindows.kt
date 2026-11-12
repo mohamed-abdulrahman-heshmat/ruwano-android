@@ -5,6 +5,8 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PixelFormat
@@ -16,6 +18,8 @@ import android.view.View
 import android.view.WindowManager
 import com.ruwano.launcher.core.CoverArea
 import com.ruwano.launcher.core.CoverRules
+import com.ruwano.launcher.core.CoverSettings
+import com.ruwano.launcher.core.CoverStyle
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -26,7 +30,7 @@ import kotlin.math.roundToInt
 class CoverWindows(private val context: Context, private val wm: WindowManager) {
     private val views = ArrayList<CoverView>()
 
-    fun show(covers: List<CoverArea>, screenW: Int, screenH: Int, frame: Bitmap, scale: Float) {
+    fun show(covers: List<CoverArea>, screenW: Int, screenH: Int, frame: Bitmap, scale: Float, settings: CoverSettings = CoverSettings()) {
         if (!Settings.canDrawOverlays(context)) return
         while (views.size > covers.size) runCatching { wm.removeView(views.removeAt(views.size - 1)) }
         covers.forEachIndexed { i, d ->
@@ -36,7 +40,7 @@ class CoverWindows(private val context: Context, private val wm: WindowManager) 
             val h = (d.height * screenH).roundToInt().coerceAtLeast(8)
             val lp = params(x, y, w, h)
             val view = views.getOrNull(i) ?: CoverView(context).also { v -> runCatching { wm.addView(v, lp) }.onSuccess { views += v } }
-            view.set(RectF(x.toFloat(), y.toFloat(), (x + w).toFloat(), (y + h).toFloat()), frame, scale)
+            view.set(RectF(x.toFloat(), y.toFloat(), (x + w).toFloat(), (y + h).toFloat()), frame, scale, settings)
             runCatching { wm.updateViewLayout(view, lp) }
         }
     }
@@ -62,24 +66,39 @@ class CoverWindows(private val context: Context, private val wm: WindowManager) 
     private class CoverView(context: Context) : View(context) {
         private val local = RectF()
         private val clip = Path()
-        private val gray = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(107, 114, 128) }
+        private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = GRAY }
 
         /** No smoothing: the small picture is drawn large, which gives the pixel blocks. */
         private val blocks = Paint()
+
+        /** With smoothing: the same small picture drawn large reads as a blur. */
+        private val smooth = Paint(Paint.FILTER_BITMAP_FLAG)
+        private val noColor = ColorMatrixColorFilter(ColorMatrix().apply { setSaturation(0f) })
+        private var picture = blocks
         private var pixels: Bitmap? = null
 
-        /** Prepares the pixel blocks here, once per frame, so drawing allocates nothing. */
-        fun set(r: RectF, frame: Bitmap, scale: Float) {
+        /** Prepares the cover here, once per frame, so drawing allocates nothing. */
+        fun set(r: RectF, frame: Bitmap, scale: Float, settings: CoverSettings) {
             local.set(0f, 0f, r.width(), r.height())
             val corner = CoverRules.cornerRadius(local.width(), local.height()).toFloat()
             clip.rewind()
             clip.addRoundRect(local, corner, corner, Path.Direction.CW)
             pixels?.recycle()
-            pixels = pixelate(r, frame, scale)
+            pixels = null
+            when (settings.style) {
+                CoverStyle.Black -> fill.color = Color.BLACK
+                CoverStyle.Gray -> fill.color = GRAY
+                CoverStyle.Pixelate, CoverStyle.Blur -> {
+                    fill.color = GRAY // shown only if the picture could not be made
+                    picture = if (settings.style == CoverStyle.Blur) smooth else blocks
+                    picture.colorFilter = if (settings.gray) noColor else null
+                    pixels = small(r, frame, scale, settings)
+                }
+            }
             invalidate()
         }
 
-        private fun pixelate(r: RectF, f: Bitmap, scale: Float): Bitmap? {
+        private fun small(r: RectF, f: Bitmap, scale: Float, settings: CoverSettings): Bitmap? {
             if (f.isRecycled) return null
             val left = (r.left * scale).roundToInt().coerceIn(0, f.width - 1)
             val top = (r.top * scale).roundToInt().coerceIn(0, f.height - 1)
@@ -88,8 +107,8 @@ class CoverWindows(private val context: Context, private val wm: WindowManager) 
             if (w < 2 || h < 2) return null
             return try {
                 val crop = Bitmap.createBitmap(f, left, top, w, h)
-                val block = max(2, (max(w, h) * 0.12f).roundToInt())
-                val small = Bitmap.createScaledBitmap(crop, max(1, w / block), max(1, h / block), false)
+                val block = settings.block(w, h)
+                val small = Bitmap.createScaledBitmap(crop, max(1, w / block), max(1, h / block), settings.style == CoverStyle.Blur)
                 if (small !== crop) crop.recycle()
                 small
             } catch (e: RuntimeException) {
@@ -101,7 +120,11 @@ class CoverWindows(private val context: Context, private val wm: WindowManager) 
             super.onDraw(canvas)
             canvas.clipPath(clip)
             val p = pixels
-            if (p == null || p.isRecycled) canvas.drawRect(local, gray) else canvas.drawBitmap(p, null, local, blocks)
+            if (p == null || p.isRecycled) canvas.drawRect(local, fill) else canvas.drawBitmap(p, null, local, picture)
+        }
+
+        private companion object {
+            val GRAY = Color.rgb(107, 114, 128)
         }
 
         override fun onDetachedFromWindow() {

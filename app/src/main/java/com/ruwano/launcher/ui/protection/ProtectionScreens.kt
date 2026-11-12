@@ -263,6 +263,12 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
 
             StrongLayerSection(guardian = guardian, guardWorking = ui.guardOn == true, onSystemScreen = actions.onSystemScreen)
 
+            // Child mode: the cover's switch and choices live here, behind the PIN.
+            if (guardian) {
+                SectionTitle(stringResource(R.string.cover_title))
+                com.ruwano.launcher.ui.launcher.CoverSection()
+            }
+
             if (removalFree) {
                 SectionTitle(stringResource(R.string.protection_group_danger))
                 if (guardian) {
@@ -515,6 +521,15 @@ private fun StrongLayerSection(guardian: Boolean, guardWorking: Boolean, onSyste
     val prefs by AppPrefsStore.prefs.collectAsStateWithLifecycle()
     val dnsRunning by VpnStatus.running.collectAsStateWithLifecycle()
     val enableDns = rememberDnsEnabler()
+    val offAt = prefs.dnsOffAtMs
+    // Ticks while a turn-off wait runs, so the time left counts down and the wait ends on this page.
+    val now by androidx.compose.runtime.produceState(System.currentTimeMillis(), offAt) {
+        while (true) {
+            value = System.currentTimeMillis()
+            com.ruwano.launcher.ui.settleDnsOff(context, value)
+            kotlinx.coroutines.delay(30_000)
+        }
+    }
     FeatureCard(
         title = stringResource(R.string.dns_filter_title),
         state = when {
@@ -529,7 +544,24 @@ private fun StrongLayerSection(guardian: Boolean, guardWorking: Boolean, onSyste
             ActionButton(stringResource(R.string.fix_vpn), true, primary = prefs.dnsEnabled, onClick = enableDns)
         }
         if (prefs.dnsEnabled) {
-            ActionButton(stringResource(R.string.dns_turn_off), true, danger = true) { turnOffDnsFilter(context) }
+            when {
+                // The guardian is behind the PIN on this page: off at once.
+                guardian -> ActionButton(stringResource(R.string.dns_turn_off), true, danger = true) { turnOffDnsFilter(context) }
+                // Self-lock: loosening costs a wait (asymmetric locking; user test 3, item 5).
+                offAt == null -> ActionButton(stringResource(R.string.dns_turn_off_wait), true, danger = true) {
+                    com.ruwano.launcher.ui.requestDnsOff()
+                }
+                else -> {
+                    val left = com.ruwano.launcher.core.RemainingTime.of(offAt - now)
+                    Text(
+                        stringResource(R.string.dns_off_waiting, left.hours, left.minutes),
+                        fontSize = 15.sp, lineHeight = 21.sp, color = RuwanoAmber,
+                    )
+                    ActionButton(stringResource(R.string.dns_off_cancel), true, primary = true) {
+                        AppPrefsStore.update { it.cancelDnsOff() }
+                    }
+                }
+            }
         }
     }
 

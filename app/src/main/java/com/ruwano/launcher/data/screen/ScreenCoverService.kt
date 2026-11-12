@@ -1,10 +1,6 @@
 package com.ruwano.launcher.data.screen
 
 import android.app.Activity
-import android.app.Notification
-import android.app.NotificationChannel
-import android.app.NotificationManager
-import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
@@ -26,10 +22,13 @@ import android.util.Log
 import android.view.WindowManager
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
-import com.ruwano.launcher.MainActivity
-import com.ruwano.launcher.R
+import com.ruwano.launcher.core.CoverArea
+import com.ruwano.launcher.core.CoverGender
+import com.ruwano.launcher.core.CoverKind
 import com.ruwano.launcher.core.CoverRules
 import com.ruwano.launcher.core.CoverTracker
+import com.ruwano.launcher.core.CoverWho
+import com.ruwano.launcher.core.PeopleJudge
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -49,6 +48,9 @@ class ScreenCoverService : Service() {
     private var windows: CoverWindows? = null
     private var detector: PeopleDetector? = null
     private val tracker = CoverTracker()
+    private var judge: PeopleJudgeWorker? = null
+    private val debuggable by lazy { applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0 }
+    private var lastDebugLog = 0L
     private val main = Handler(Looper.getMainLooper())
     private val worker = HandlerThread("ruwano-cover").apply { start() }
     private val loop = Handler(worker.looper)
@@ -99,7 +101,8 @@ class ScreenCoverService : Service() {
         // Android requires the foreground notice before the screen can be shared.
         val type = if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION else 0
         try {
-            ServiceCompat.startForeground(this, NOTICE_ID, notice(), type)
+            // The same notice as the other protection services, so only one line shows.
+            ServiceCompat.startForeground(this, com.ruwano.launcher.data.NoticeIds.PROTECTION, com.ruwano.launcher.data.protectionNotice(this), type)
         } catch (e: RuntimeException) {
             Log.e(TAG, "Screen cover could not start", e)
             return false
@@ -124,8 +127,10 @@ class ScreenCoverService : Service() {
             Log.e(TAG, "Screen cover could not open the capture", e)
             return false
         }
+        CoverSettingsStore.init(this)
         windows = CoverWindows(this, getSystemService(WindowManager::class.java))
         detector = PeopleDetector(this)
+        judge = PeopleJudgeWorker(applicationContext)
         _running.value = true
         loop.post(tick)
         return true
@@ -154,15 +159,59 @@ class ScreenCoverService : Service() {
             Log.w(TAG, "Screen cover could not follow the rotation", e)
         }
         windows?.clear()
-        loop.post { tracker.reset() }
+        loop.post {
+            tracker.reset()
+            judge?.memory?.reset()
+        }
     }
 
     private fun step() {
         val frame = grab() ?: return
-        val found = CoverRules.keep(detector?.find(frame).orEmpty())
-        val covers = tracker.update(grid(frame), found, System.currentTimeMillis()).map { CoverRules.grow(it) }
-        val w = screenW
-        val h = screenH
+        val settings = CoverSettingsStore.settings.value
+        val now = System.currentTimeMillis()
+        val level = PeopleJudge.levelOf(settings.sensitivity)
+        val fw = frame.width
+        // Faces and people are both looked for: women or men are judged from both, explicit pictures from people.
+        val kept = CoverRules.keep(detector?.find(frame, CoverWho.Both).orEmpty(), settings.sensitivity.strictness)
+        val w = judge
+        var toJudge = emptyList<CoverArea>()
+        val chosen = if (settings.gender == CoverGender.All || w == null || !w.clipUsable || !w.ready) {
+            // Everyone, or CLIP is not available yet (it loads in a few seconds) or at all: everyone is covered.
+            kept
+        } else {
+            val annotated = w.memory.annotate(kept, now)
+            toJudge = annotated.filter { PeopleJudge.needsJudging(it, fw) && it.female == null }.sortedByDescending { it.area }
+            val sel = PeopleJudge.select(annotated, settings.gender, level, fw)
+            // A cover put up while its face was waiting for CLIP comes down once CLIP clears it: the face is
+            // under the cover now, so it would not be found again to say so.
+            tracker.drop { c ->
+                val a = w.memory.annotate(listOf(c), now).single()
+                a.female != null && PeopleJudge.select(listOf(a), settings.gender, level, fw).isEmpty() && sel.none { CoverRules.overlap(it, c) > 0.4f }
+            }
+            sel
+        }
+        val byKind = chosen.filter {
+            when (settings.who) {
+                CoverWho.Both -> true
+                CoverWho.Faces -> it.kind == CoverKind.Face
+                CoverWho.People -> it.kind == CoverKind.Person
+            }
+        }
+        val people = kept.filter { PeopleJudge.personCounts(it) }
+        val adultCheck = if (settings.adult && w != null && w.adultDue(now)) listOf(PeopleJudgeWorker.WHOLE) + people.take(3) else emptyList()
+        w?.submit(frame, toJudge, adultCheck, level)
+        val adult = if (settings.adult && w != null) w.adultCovers(people, now) else emptyList()
+        val found = byKind + adult.filter { a -> byKind.none { CoverRules.overlap(it, a) > 0.8f } }
+        if (debuggable && now - lastDebugLog > 1000) {
+            // Debug builds only: boxes and scores, never pictures or app names.
+            lastDebugLog = now
+            val seen = w?.memory?.annotate(kept, now) ?: kept
+            Log.d("RuwanoCover", "ready=${w?.ready} usable=${w?.clipUsable} judge=${toJudge.size} covers=${found.size} adult=${adult.size} kept=" +
+                seen.joinToString { x -> "%s[%.2f,%.2f,%.2f,%.2f s=%.2f f=%s c=%s]".format(x.kind.name.take(1), x.left, x.top, x.right, x.bottom, x.score, x.female, x.child) })
+        }
+        val covers = tracker.update(grid(frame), found, now).map { if (it.area >= 0.99f) it else CoverRules.grow(it) }
+        val sw = screenW
+        val sh = screenH
         if (covers.isEmpty()) {
             frame.recycle()
             main.post { if (!stopped) windows?.clear() }
@@ -171,7 +220,7 @@ class ScreenCoverService : Service() {
         main.post {
             // The covers copy the parts they need, so the frame's memory is given back at once instead of
             // waiting for the garbage collector (eight full frames arrive every second).
-            if (!stopped) windows?.show(covers, w, h, frame, SCALE)
+            if (!stopped) windows?.show(covers, sw, sh, frame, SCALE, settings)
             frame.recycle()
         }
     }
@@ -222,20 +271,6 @@ class ScreenCoverService : Service() {
         return dm
     }
 
-    private fun notice(): Notification {
-        val nm = getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel(CHANNEL, getString(R.string.cover_channel), NotificationManager.IMPORTANCE_MIN))
-        val open = PendingIntent.getActivity(
-            this, NOTICE_ID, MainActivity.homeIntent(this), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
-        return Notification.Builder(this, CHANNEL)
-            .setContentTitle(getString(R.string.cover_notification))
-            .setSmallIcon(android.R.drawable.ic_menu_view)
-            .setContentIntent(open)
-            .setOngoing(true)
-            .build()
-    }
-
     override fun onDestroy() {
         stopped = true
         loop.removeCallbacks(tick)
@@ -249,6 +284,7 @@ class ScreenCoverService : Service() {
         projection?.stop()
         loop.post {
             detector?.close()
+            judge?.close()
             worker.quitSafely()
         }
         tracker.reset()
@@ -260,8 +296,6 @@ class ScreenCoverService : Service() {
         private const val TAG = "Ruwano"
         private const val SCALE = 0.5f
         private const val GRID = 16
-        private const val NOTICE_ID = 44
-        private const val CHANNEL = "ruwano_cover"
         private const val ACTION_STOP = "com.ruwano.launcher.STOP_COVER"
         private const val EXTRA_CODE = "code"
         private const val EXTRA_DATA = "data"

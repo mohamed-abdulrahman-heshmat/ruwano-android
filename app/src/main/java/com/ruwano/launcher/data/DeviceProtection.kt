@@ -83,6 +83,33 @@ object DeviceProtection {
             // Not allowed to change policy right now; the status stays as it was.
             Log.w(TAG, "Could not apply device-owner restrictions", e)
         }
+        if (AppPrefsStore.prefs.value.dnsEnabled) lockVpn(context, on = true)
+    }
+
+    /**
+     * Device owner only: Android keeps the website filter connected and closes its own VPN settings, so the
+     * filter cannot be disconnected or forgotten there (user test 3, item 2). Without a device owner Android
+     * gives no app this power; the Settings guard covers those screens instead.
+     *
+     * Not "block connections without VPN": the filter carries name lookups only, and that option would cut
+     * every other connection.
+     */
+    fun lockVpn(context: Context, on: Boolean) {
+        try {
+            val d = dpm(context)
+            if (!d.isDeviceOwnerApp(context.packageName)) return
+            val a = admin(context)
+            if (on) {
+                d.setAlwaysOnVpnPackage(a, context.packageName, false)
+                d.addUserRestriction(a, UserManager.DISALLOW_CONFIG_VPN)
+            } else {
+                d.clearUserRestriction(a, UserManager.DISALLOW_CONFIG_VPN)
+                d.setAlwaysOnVpnPackage(a, null, false)
+            }
+        } catch (e: Exception) {
+            // Refused or unsupported on this phone: the filter still works, only without this lock.
+            Log.w(TAG, "Could not change the always-on filter setting", e)
+        }
     }
 
     /** Protection was turned off for good: give Android back its normal control over the app. */
@@ -91,6 +118,7 @@ object DeviceProtection {
             val d = dpm(context)
             val a = admin(context)
             if (d.isDeviceOwnerApp(context.packageName)) {
+                lockVpn(context, on = false)
                 d.clearUserRestriction(a, UserManager.DISALLOW_APPS_CONTROL)
                 d.clearUserRestriction(a, UserManager.DISALLOW_SAFE_BOOT)
                 d.clearUserRestriction(a, UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES)

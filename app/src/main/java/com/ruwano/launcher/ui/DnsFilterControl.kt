@@ -44,6 +44,7 @@ fun rememberDnsEnabler(): () -> Unit {
                 if (ask == null) {
                     AppPrefsStore.update { p -> p.setDnsEnabled(true) }
                     VpnController.start(context)
+                    com.ruwano.launcher.data.DeviceProtection.lockVpn(context, on = true)
                 } else {
                     consent.launch(ask)
                 }
@@ -56,5 +57,18 @@ fun rememberDnsEnabler(): () -> Unit {
 
 fun turnOffDnsFilter(context: Context) {
     AppPrefsStore.update { it.setDnsEnabled(false) }
+    com.ruwano.launcher.data.DeviceProtection.lockVpn(context, on = false)
     VpnController.stop(context)
+}
+
+/** Self-lock mode: the filter keeps working for a day after "turn off", so a hard moment cannot end it. */
+const val DNS_OFF_DELAY_MS = 24L * 3600 * 1000
+
+fun requestDnsOff(nowMs: Long = System.currentTimeMillis()) {
+    AppPrefsStore.update { it.requestDnsOff(nowMs + DNS_OFF_DELAY_MS) }
+}
+
+/** Ends a wait that is over. Called while Ruwano's screens are open. */
+fun settleDnsOff(context: Context, nowMs: Long) {
+    if (AppPrefsStore.prefs.value.dnsOffDue(nowMs)) turnOffDnsFilter(context)
 }

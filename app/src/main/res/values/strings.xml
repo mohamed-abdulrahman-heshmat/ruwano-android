@@ -148,7 +148,6 @@
 
     <!-- Strong layer -->
     <string name="watcher_channel">Protection</string>
-    <string name="watcher_notification">Ruwano is checking which app is open</string>
     <string name="overlay_paused">This app is paused for now.</string>
     <string name="overlay_unavailable">This app is not available right now.</string>
     <string name="overlay_home">Go to home screen</string>
@@ -190,8 +189,6 @@
     <string name="tutorial_1">Tap the clock to open alarms. Press and hold the clock to open Protection.</string>
     <string name="tutorial_2">Swipe up to see your apps. Type to search. The gear at the top opens Settings.</string>
     <string name="tutorial_3">Press and hold an app to add it to favorites, pause it, hide it, or see its info.</string>
-    <string name="vpn_channel">Website filter</string>
-    <string name="vpn_notification">Ruwano website filter</string>
     <string name="app_installed_success">%1$s was installed successfully</string>
     <string name="dns_filter_title">Website filter</string>
     <string name="dns_filter_subtitle">Blocks adult sites. Site names are checked by Cloudflare for Families.</string>
@@ -260,7 +257,6 @@
     <string name="install_stop_allowing">Stop allowing now</string>
     <string name="dns_turn_off">Turn off the website filter</string>
     <string name="dns_filter_unreachable">On, but the filtering service cannot be reached. Check the internet connection.</string>
-    <string name="dns_filter_off_needs_pin">Turning it off asks for the PIN.</string>
     <string name="banner_dns_down">The website filter is not running. Tap to turn it on.</string>
     <string name="banner_guard_stuck">Settings guard stopped working. Tap to fix it.</string>
 
@@ -307,8 +303,6 @@
     <string name="cover_title">Cover people on screen</string>
     <string name="cover_subtitle">Covers faces and people in photos and videos, in any app. Checked on the phone; nothing is recorded or sent. Android asks before each start. Uses more battery.</string>
     <string name="cover_needs_overlay">First allow \"Display over other apps\". Tap the switch.</string>
-    <string name="cover_channel">Cover people on screen</string>
-    <string name="cover_notification">Covering people on screen</string>
     <string name="blocked_tab_title">This link is closed</string>
     <string name="blocked_tab_body">Links that open inside other apps are closed on this phone. Open the link in an approved browser instead.</string>
     <string name="list_title">Your list</string>
@@ -323,7 +317,7 @@
     <string name="pack_shopping">Shopping</string>
     <string name="list_group_tabs">Links inside apps</string>
     <string name="list_tabs">Close in-app browser tabs</string>
-    <string name="list_tabs_hint">When an app opens a link in its own browser tab. Needs Settings guard. Some apps use these tabs to sign in. Pages drawn inside an app itself are not seen.</string>
+    <string name="list_tabs_hint">When an app opens a link in its own browser tab. Needs Settings guard. Some apps use these tabs to sign in. Pages drawn inside an app itself are not seen, but the sites they open still pass through the website filter.</string>
     <string name="list_group_sites">Sites</string>
     <string name="list_site_hint">example.com</string>
     <string name="list_group_words">Words in site names</string>
@@ -384,5 +378,52 @@
     <string name="limit_waiting">From tomorrow: %1$s</string>
     <string name="list_group_check">Extra check</string>
     <string name="list_check">Check new sites online</string>
-    <string name="list_check_hint">Off unless you turn it on. The name of each new site (never the page) is sent once to the DNS for Family service. A site it knows as adult is closed from the next visit. Answers are kept on this phone for a week.</string>
+    <string name="list_check_hint">The name of each new site (never the page) is sent once to the DNS for Family service. A site it knows as adult is closed from the next visit. Answers are kept on this phone for a week.</string>
+    <string name="menu_guardian_options">Guardian options (asks for the PIN)</string>
+    <string name="menu_open_content">Ruwano cannot filter what is shown inside this app. You can hide it or give it a daily time limit.</string>
+    <string name="approved_warn_open">Not filtered inside: its search can reach adult content</string>
+    <string name="dns_turn_on_short">Turn on</string>
+    <string name="dns_filter_off_where">To turn it off, open Protection.</string>
+    <string name="dns_turn_off_wait">Turn off after 24 hours</string>
+    <string name="dns_off_waiting">The filter turns off in %1$d h %2$d min. It keeps working until then.</string>
+    <string name="dns_off_cancel">Keep the filter on</string>
+    <string name="protection_notification">Ruwano protection is on</string>
+    <string name="alert_channel">Protection alerts</string>
+    <string name="vpn_off_title">The website filter was turned off</string>
+    <string name="vpn_off_body">It was turned off from Android settings. Open Ruwano to turn it on again.</string>
+    <string name="cover_options">Cover options</string>
+    <string name="cover_style">Style</string>
+    <string name="cover_style_pixelate">Pixelate</string>
+    <string name="cover_style_blur">Blur</string>
+    <string name="cover_style_black">Black</string>
+    <string name="cover_style_gray">Gray</string>
+    <string name="cover_strength">Strength: %1$d</string>
+    <string name="cover_colors">Colors</string>
+    <string name="cover_colors_keep">Keep colors</string>
+    <string name="cover_colors_none">No colors</string>
+    <string name="cover_who">What to cover</string>
+    <string name="cover_who_both">Faces and people</string>
+    <string name="cover_who_faces">Faces only</string>
+    <string name="cover_who_people">Whole people only</string>
+    <string name="cover_sens">Sensitivity</string>
+    <string name="cover_sens_highest">Highest</string>
+    <string name="cover_sens_high">High</string>
+    <string name="cover_sens_medium">Medium</string>
+    <string name="cover_sens_low">Low</string>
+    <string name="help_q8">Can the key icon and the notices be hidden?</string>
+    <string name="help_a8">The key icon is Android\'s own mark for the website filter, and the screen-sharing mark is Android\'s mark while people are covered. No app can hide them. Ruwano itself shows one silent notice for all its protection, because Android needs it to keep protection running. You can minimise it from the button below; protection keeps working.</string>
+    <string name="help_notice_button">Open Ruwano\'s notification settings</string>
+    <string name="cover_gender">Who to cover</string>
+    <string name="cover_gender_all">Everyone</string>
+    <string name="cover_gender_women">Women</string>
+    <string name="cover_gender_men">Men</string>
+    <string name="cover_gender_note">Judged on the phone from the face, or from the whole person when the face does not show (veil, from behind, far away). Children are not covered for this. A face stays covered until it is judged. The judgement can be wrong.</string>
+    <string name="cover_options_hide">Hide cover options</string>
+    <string name="cover_state_on">On now.</string>
+    <string name="cover_state_off">Off.</string>
+    <string name="cover_guardian_hint">Turning it on or off, and its choices, are on the Protection page (asks for the PIN).</string>
+    <string name="cover_open_protection">Open Protection</string>
+    <string name="cover_adult">Explicit pictures</string>
+    <string name="cover_adult_hint">Covered whatever is chosen above, when the whole screen or a person looks explicit.</string>
+    <string name="cover_sens_hint">Higher covers more, and sometimes covers by mistake.</string>
 </resources>

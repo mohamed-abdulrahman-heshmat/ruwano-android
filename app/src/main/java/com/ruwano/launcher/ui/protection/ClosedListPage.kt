@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
@@ -61,7 +62,9 @@ fun ClosedListPage(guardian: Boolean, onBack: () -> Unit) {
             kotlinx.coroutines.delay(30_000)
         }
     }
-    Column(Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding().padding(horizontal = 24.dp, vertical = 16.dp)) {
+    Column(
+        Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding().imePadding().padding(horizontal = 24.dp, vertical = 16.dp),
+    ) {
         PageHeader(stringResource(R.string.list_title), onBack)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             Text(
@@ -101,7 +104,8 @@ fun ClosedListPage(guardian: Boolean, onBack: () -> Unit) {
             blocks.entries.keys.filter { it.startsWith("word:") }.sorted().forEach { key ->
                 EntryRow(key.removePrefix("word:"), blocks.removingAt(key), now) { CustomBlocksStore.remove(context, key) }
             }
-            Spacer(Modifier.height(24.dp))
+            // Room under the last row, so it is never cut by the edge of the screen (user test 3, item 6).
+            Spacer(Modifier.height(72.dp))
         }
     }
 }
