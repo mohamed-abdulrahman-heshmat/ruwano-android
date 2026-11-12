@@ -277,7 +277,7 @@ private fun CoverOptions() {
     var open by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     MenuRow(stringResource(if (open) R.string.cover_options_hide else R.string.cover_options)) { open = !open }
     if (!open) return
-    remember { com.ruwano.launcher.data.screen.CoverSettingsStore.init(context); 0 }
+    remember(context) { com.ruwano.launcher.data.screen.CoverSettingsStore.init(context) }
     val s by com.ruwano.launcher.data.screen.CoverSettingsStore.settings.collectAsStateWithLifecycle()
     fun change(f: (com.ruwano.launcher.core.CoverSettings) -> com.ruwano.launcher.core.CoverSettings) =
         com.ruwano.launcher.data.screen.CoverSettingsStore.update(context, f)
@@ -311,14 +311,25 @@ private fun CoverOptions() {
             change { it.copy(gender = com.ruwano.launcher.core.CoverGender.entries[i]) }
         }
 
-        Row(Modifier.fillMaxWidth().padding(top = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+        // One switch for a screen reader: the label, its explanation and the state are read together.
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(top = 20.dp)
+                .toggleable(
+                    value = s.adult,
+                    role = androidx.compose.ui.semantics.Role.Switch,
+                    onValueChange = { on -> change { it.copy(adult = on) } },
+                ),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Column(Modifier.weight(1f).padding(end = 12.dp)) {
                 Text(stringResource(R.string.cover_adult), fontSize = 17.sp, color = Color.White)
                 Text(stringResource(R.string.cover_adult_hint), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoMuted)
             }
             Switch(
                 checked = s.adult,
-                onCheckedChange = { on -> change { it.copy(adult = on) } },
+                onCheckedChange = null,
                 colors = SwitchDefaults.colors(
                     checkedThumbColor = Color.Black, checkedTrackColor = RuwanoAccent,
                     uncheckedThumbColor = Color.Gray, uncheckedTrackColor = Color(0xFF222222),
@@ -344,13 +355,15 @@ private fun CoverOptions() {
         ) { i -> change { it.copy(style = com.ruwano.launcher.core.CoverStyle.entries[i]) } }
         val pictured = s.style == com.ruwano.launcher.core.CoverStyle.Pixelate || s.style == com.ruwano.launcher.core.CoverStyle.Blur
         if (pictured) {
+            val strengthLabel = stringResource(R.string.cover_strength, s.strength)
             Text(
-                stringResource(R.string.cover_strength, s.strength),
+                strengthLabel,
                 fontSize = 15.sp, color = Color.LightGray, modifier = Modifier.padding(top = 12.dp),
             )
             androidx.compose.material3.Slider(
                 value = s.strength.toFloat(),
                 onValueChange = { v -> change { it.copy(strength = kotlin.math.round(v).toInt().coerceIn(1, 10)) } },
+                modifier = Modifier.semantics { contentDescription = strengthLabel },
                 valueRange = 1f..10f,
                 steps = 8,
                 colors = androidx.compose.material3.SliderDefaults.colors(thumbColor = RuwanoAccent, activeTrackColor = RuwanoAccent),
