@@ -143,6 +143,20 @@ class PeopleJudgeWorker(private val context: Context) {
 
     @Volatile private var lastAdultCheck = 0L
 
+    /** Counts finished work (a model loaded, a judging done): the capture loop looks again when it changes. */
+    private val done = java.util.concurrent.atomic.AtomicInteger()
+    val answers: Int get() = done.get()
+
+    /** True while pictures are being judged. */
+    val isBusy: Boolean get() = busy.get()
+
+    val adultAvailable: Boolean get() = adultModel != null
+
+    /** True while the whole screen is covered as explicit. */
+    fun wholeCovered(now: Long): Boolean = synchronized(adultSeen) {
+        adultSeen.any { it.first.area >= 0.99f && now - it.second <= ADULT_KEEP_MS }
+    }
+
     /** True when the explicit-image check should run on this frame. */
     fun adultDue(now: Long): Boolean = adultModel != null && now - lastAdultCheck >= ADULT_EVERY_MS
 
@@ -182,6 +196,7 @@ class PeopleJudgeWorker(private val context: Context) {
             } else {
                 null
             }
+            done.incrementAndGet()
         }
     }
 
@@ -191,9 +206,10 @@ class PeopleJudgeWorker(private val context: Context) {
     /**
      * Starts judging when the worker is free; otherwise does nothing (the next frame tries again).
      * @param people areas to judge with CLIP, largest first; [adult] pictures (whole screen, people) to check.
+     * @return true when the explicit check of [adult] was started.
      */
-    fun submit(frame: Bitmap, people: List<CoverArea>, adult: List<CoverArea>, level: JudgeLevel) {
-        if ((people.isEmpty() && adult.isEmpty()) || !busy.compareAndSet(false, true)) return
+    fun submit(frame: Bitmap, people: List<CoverArea>, adult: List<CoverArea>, level: JudgeLevel): Boolean {
+        if ((people.isEmpty() && adult.isEmpty()) || !busy.compareAndSet(false, true)) return false
         // Crops are cut here, on the capture thread, while the frame is still alive.
         val peopleCrops = people.take(ClipModel.MAX_BATCH).mapNotNull { a ->
             crop(frame, PeopleJudge.region(a), ClipInput.SIZE, cover = true)?.let { a to it }
@@ -202,7 +218,7 @@ class PeopleJudgeWorker(private val context: Context) {
         val adultCrops = if (adultModel != null) adult.mapNotNull { a -> crop(frame, a, AdultModel.SIZE, cover = false)?.let { a to it } } else emptyList()
         if (peopleCrops.isEmpty() && adultCrops.isEmpty()) {
             busy.set(false)
-            return
+            return false
         }
         handler.post {
             try {
@@ -226,8 +242,10 @@ class PeopleJudgeWorker(private val context: Context) {
             } finally {
                 (peopleCrops + adultCrops).forEach { it.second.recycle() }
                 busy.set(false)
+                done.incrementAndGet()
             }
         }
+        return adultCrops.isNotEmpty()
     }
 
     fun close() {

@@ -25,10 +25,13 @@ import androidx.core.content.ContextCompat
 import com.ruwano.launcher.core.CoverArea
 import com.ruwano.launcher.core.CoverGender
 import com.ruwano.launcher.core.CoverKind
+import com.ruwano.launcher.core.CoverPacing
+import com.ruwano.launcher.core.CoverPass
 import com.ruwano.launcher.core.CoverRules
 import com.ruwano.launcher.core.CoverSettings
 import com.ruwano.launcher.core.CoverTracker
 import com.ruwano.launcher.core.CoverWho
+import com.ruwano.launcher.core.FrameCells
 import com.ruwano.launcher.core.JudgeLevel
 import com.ruwano.launcher.core.PeopleJudge
 import kotlin.math.max
@@ -50,7 +53,36 @@ class ScreenCoverService : Service() {
     private var windows: CoverWindows? = null
     private var detector: PeopleDetector? = null
     private val tracker = CoverTracker()
+    private val pacing = CoverPacing()
     private var judge: PeopleJudgeWorker? = null
+
+    // The fields below belong to the capture loop thread.
+
+    /** The newest frame. Kept so that an answer that comes later can be applied without waiting for a new one. */
+    private var held: Frame? = null
+    private var lastCells: IntArray? = null
+    private var pixels = IntArray(0)
+
+    /** What was found on the screen as it is now; grows while a still screen is looked at piece by piece. */
+    private var seen: List<CoverArea> = emptyList()
+
+    /** The covers on the screen now. */
+    private var shown: List<CoverArea> = emptyList()
+
+    /** The covers of the last few ticks: a frame can still show the ones before [shown]. */
+    private val lately = ArrayDeque<List<CoverArea>>()
+
+    /** A cover came down or shrank: what it hid is looked at once the frame without it arrives. */
+    private var revealed = false
+    private var lastSettings: CoverSettings? = null
+
+    /** The last tick left something for a later one: areas CLIP has not judged, an explicit check not done. */
+    private var owed = false
+    private var appliedAnswers = 0
+    private var adultChecked = false
+
+    @Volatile private var thermal = 0
+    private var thermalWatch: ThermalWatch? = null
     private val power by lazy { getSystemService(android.os.PowerManager::class.java) }
     private val debuggable by lazy { applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0 }
     private var lastDebugLog = 0L
@@ -81,12 +113,12 @@ class ScreenCoverService : Service() {
             }
             val started = System.currentTimeMillis()
             try {
-                step()
+                pass()
             } catch (e: RuntimeException) {
                 Log.w(TAG, "Screen cover frame failed", e)
             }
             val spent = System.currentTimeMillis() - started
-            loop.postDelayed(this, max(10L, 1000L / CoverRules.FPS - spent))
+            loop.postDelayed(this, max(10L, CoverPacing.intervalMs(thermal) - spent))
         }
     }
 
@@ -143,6 +175,7 @@ class ScreenCoverService : Service() {
         windows = CoverWindows(this, getSystemService(WindowManager::class.java))
         detector = PeopleDetector(this)
         judge = PeopleJudgeWorker(applicationContext)
+        if (Build.VERSION.SDK_INT >= 29) thermalWatch = ThermalWatch(power) { thermal = it }.also { it.start() }
         _running.value = true
         loop.post(tick)
         return true
@@ -174,38 +207,135 @@ class ScreenCoverService : Service() {
         loop.post {
             tracker.reset()
             judge?.memory?.reset()
+            pacing.reset()
+            lastCells = null
+            seen = emptyList()
+            shown = emptyList()
+            lately.clear()
         }
     }
 
-    private fun step() {
-        val frame = grab() ?: return
+    /**
+     * One tick. Android sends a new frame only when the screen changed, so most ticks on a still screen have
+     * none. [CoverPacing] decides what the tick does: look for people, go on with what was found (an answer
+     * from CLIP or the explicit-picture check is owed), or nothing.
+     */
+    private fun pass() {
+        val fresh = grab()
+        if (fresh != null) {
+            held?.release()
+            held = Frame(fresh)
+        }
+        val frame = held ?: return
         val settings = CoverSettingsStore.settings.value
+        val w = judge
+        var changed = settings != lastSettings
+        var relook = false
+        lastSettings = settings
+        if (fresh != null) {
+            val cells = cells(fresh)
+            val last = lastCells
+            // Putting up, moving or redrawing a cover also gives a new frame; only a change outside the
+            // covers is a new screen.
+            if (last == null || !FrameCells.same(last, cells, lately.flatten())) changed = true
+            lastCells = cells
+            relook = revealed
+            revealed = false
+        }
+        val answers = w?.answers ?: 0
+        val waiting = owed || answers != appliedAnswers || w?.isBusy == true
+        val turns = detector?.turns(frame.bitmap.width, frame.bitmap.height) ?: 1
+        when (pacing.next(changed || relook, waiting, turns)) {
+            CoverPass.Rest -> return
+            CoverPass.Detect -> {
+                // Faces and people are both looked for: women or men are judged from both, explicit pictures from people.
+                val found = detector?.find(frame.bitmap, CoverWho.Both).orEmpty()
+                // A still screen gives the same findings again; only new ones are added.
+                seen = if (changed) found else (seen + found).distinct().takeLast(MAX_SEEN)
+            }
+            CoverPass.Reuse -> Unit
+        }
+        if (changed || relook) adultChecked = false
+        appliedAnswers = answers
+        owed = step(frame, settings, changed)
+    }
+
+    /** Chooses and shows the covers for [seen]. Returns true when a later tick has something left to do. */
+    private fun step(frame: Frame, settings: CoverSettings, changed: Boolean): Boolean {
+        val bitmap = frame.bitmap
         val now = System.currentTimeMillis()
         val level = PeopleJudge.levelOf(settings.sensitivity)
-        // Faces and people are both looked for: women or men are judged from both, explicit pictures from people.
-        val kept = CoverRules.keep(detector?.find(frame, CoverWho.Both).orEmpty(), settings.sensitivity.strictness)
+        val kept = CoverRules.keep(seen, settings.sensitivity.strictness)
         val w = judge
-        val (chosen, toJudge) = chooseByGender(kept, settings, level, frame.width, now)
+        val (chosen, toJudge) = chooseByGender(kept, settings, level, bitmap.width, now)
         val byKind = chosen.filter { settings.who.takes(it.kind) }
         val people = kept.filter { PeopleJudge.personCounts(it) }
         val checkAdult = settings.adult && w != null && w.adultDue(now)
-        w?.submit(frame, toJudge, if (checkAdult) listOf(PeopleJudgeWorker.WHOLE) + people.take(ADULT_PEOPLE) else emptyList(), level)
+        val adultAsked = w?.submit(bitmap, toJudge, if (checkAdult) listOf(PeopleJudgeWorker.WHOLE) + people.take(ADULT_PEOPLE) else emptyList(), level)
+        if (adultAsked == true) adultChecked = true
         val adult = if (settings.adult && w != null) w.adultCovers(people, now) else emptyList()
         val found = byKind + adult.filter { a -> byKind.none { CoverRules.overlap(it, a) > SAME_AREA } }
         logDebug(kept, toJudge.size, found.size, adult.size, now)
-        val covers = tracker.update(grid(frame), found, now).map { if (it.area >= WHOLE_SCREEN) it else CoverRules.grow(it) }
-        val sw = screenW
-        val sh = screenH
+        val covers = tracker.update(grid(bitmap), found, now).map { if (it.area >= WHOLE_SCREEN) it else CoverRules.grow(it) }
+        // The same covers over the same screen are already up: drawing them again would only make Android
+        // send a new frame, and the loop would never rest.
+        if (changed || covers != shown) show(frame, covers, settings)
+        // Owed: areas CLIP has not judged yet, the explicit check of this screen, and the end of a whole-screen
+        // cover (it comes down after a while to look again, which only a tick can do).
+        return toJudge.isNotEmpty() ||
+            (settings.adult && w != null && (w.adultAvailable && !adultChecked || w.wholeCovered(now)))
+    }
+
+    private fun show(frame: Frame, covers: List<CoverArea>, settings: CoverSettings) {
+        if (CoverRules.uncovers(shown, covers)) revealed = true
+        shown = covers
+        lately.addLast(covers)
+        if (lately.size > LATELY) lately.removeFirst()
         if (covers.isEmpty()) {
-            frame.recycle()
             main.post { if (!stopped) windows?.clear() }
             return
         }
+        val sw = screenW
+        val sh = screenH
+        frame.retain()
         main.post {
-            // The covers copy the parts they need, so the frame's memory is given back at once instead of
-            // waiting for the garbage collector (eight full frames arrive every second).
-            if (!stopped) windows?.show(covers, sw, sh, frame, SCALE, settings)
-            frame.recycle()
+            // The covers copy the parts they need; the frame is given back as soon as nobody uses it.
+            if (!stopped) windows?.show(covers, sw, sh, frame.bitmap, SCALE, settings)
+            frame.release()
+        }
+    }
+
+    /** One number per screen cell, see [FrameCells]. */
+    private fun cells(frame: Bitmap): IntArray {
+        val n = frame.width * frame.height
+        if (pixels.size != n) pixels = IntArray(n)
+        frame.getPixels(pixels, 0, frame.width, 0, 0, frame.width, frame.height)
+        return FrameCells.of(pixels, frame.width, frame.height)
+    }
+
+    /** Follows how hot the phone is (Android 10 and later); kept apart so older phones never load it. */
+    @androidx.annotation.RequiresApi(29)
+    private class ThermalWatch(private val power: android.os.PowerManager, private val onChange: (Int) -> Unit) {
+        private val listener = android.os.PowerManager.OnThermalStatusChangedListener { onChange(it) }
+
+        fun start() {
+            onChange(power.currentThermalStatus)
+            power.addThermalStatusListener(listener)
+        }
+
+        fun stop() = power.removeThermalStatusListener(listener)
+    }
+
+    /** A captured frame, given back to the system when the capture loop and the cover windows are both done with it. */
+    private class Frame(val bitmap: Bitmap) {
+        private var users = 1
+
+        @Synchronized fun retain() {
+            users++
+        }
+
+        @Synchronized fun release() {
+            if (--users == 0) bitmap.recycle()
         }
     }
 
@@ -314,7 +444,10 @@ class ScreenCoverService : Service() {
         }
         projection?.unregisterCallback(onStop)
         projection?.stop()
+        if (Build.VERSION.SDK_INT >= 29) thermalWatch?.stop()
         loop.post {
+            held?.release()
+            held = null
             detector?.close()
             judge?.close()
             worker.quitSafely()
@@ -328,6 +461,8 @@ class ScreenCoverService : Service() {
         private const val TAG = "Ruwano"
         private const val SCALE = 0.5f
         private const val GRID = 16
+        private const val MAX_SEEN = 400
+        private const val LATELY = 3
         private const val ADULT_PEOPLE = 3
         private const val SAME_AREA = 0.8f
         private const val SAME_PERSON = 0.4f

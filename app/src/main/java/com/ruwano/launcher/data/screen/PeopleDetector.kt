@@ -49,6 +49,9 @@ class PeopleDetector(private val context: Context) {
 
     private var frameNo = 0
 
+    /** How many calls of [find] it takes until every piece of a [w] x [h] screen was looked at. */
+    fun turns(w: Int, h: Int): Int = maxOf(SMALL_TURNS, CoverTiles.large(w, h).size)
+
     /**
      * Called from one thread only (the capture loop).
      *

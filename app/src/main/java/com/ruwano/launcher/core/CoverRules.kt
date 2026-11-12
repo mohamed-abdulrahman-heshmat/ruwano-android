@@ -70,6 +70,12 @@ object CoverRules {
         return inside(a, b) > FACE_INSIDE && ratio <= FACE_SIZE_RATIO
     }
 
+    /** True when [after] leaves part of the screen open that [before] covered (a cover came down, moved or shrank). */
+    fun uncovers(before: List<CoverArea>, after: List<CoverArea>): Boolean = before.any { b ->
+        after.none { a -> a.left <= b.left + EDGE && a.top <= b.top + EDGE && a.right >= b.right - EDGE && a.bottom >= b.bottom - EDGE }
+    }
+
+    private const val EDGE = 0.002f
     private const val FACE_INSIDE = 0.55f
     private const val FACE_SIZE_RATIO = 3f
 
