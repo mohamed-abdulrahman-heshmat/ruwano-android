@@ -122,12 +122,13 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
     // On-device face and person models for "Cover people on screen" (Apache 2.0).
-    implementation("com.google.mediapipe:tasks-vision:0.10.20")
-    // Runs the small open model that guesses man / woman from a face ("Cover people on screen").
-    implementation("org.tensorflow:tensorflow-lite:2.16.1")
+    implementation("com.google.mediapipe:tasks-vision:0.10.35")
+    // Runs the explicit-picture model ("Cover people on screen"). LiteRT is TensorFlow Lite's successor; its
+    // native code supports 16 KB memory pages, which Google Play requires.
+    implementation("com.google.ai.edge.litert:litert:1.4.2")
     // Runs CLIP, which judges women and men ("Cover people on screen"): the same model as Ruwano for Windows.
-    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.20.0")
-    testImplementation("com.microsoft.onnxruntime:onnxruntime:1.20.0")
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.22.0")
+    testImplementation("com.microsoft.onnxruntime:onnxruntime:1.22.0")
 
     testImplementation("junit:junit:4.13.2")
 
