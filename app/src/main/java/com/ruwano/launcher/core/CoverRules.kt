@@ -75,6 +75,21 @@ object CoverRules {
         after.none { a -> a.left <= b.left + EDGE && a.top <= b.top + EDGE && a.right >= b.right - EDGE && a.bottom >= b.bottom - EDGE }
     }
 
+    /**
+     * True when at least [share] of [area] lies under [covers]. The capture sees the covers Ruwano drew, and
+     * the models can take a pixelated cover for a face or a person: such a finding is a picture of a cover,
+     * not of the screen, and must not get a cover of its own.
+     */
+    fun hidden(area: CoverArea, covers: List<CoverArea>, share: Float = HIDDEN_SHARE): Boolean {
+        if (area.area <= 0f) return false
+        var under = 0f
+        for (c in covers) {
+            under += max(0f, min(area.right, c.right) - max(area.left, c.left)) * max(0f, min(area.bottom, c.bottom) - max(area.top, c.top))
+        }
+        return under >= area.area * share
+    }
+
+    private const val HIDDEN_SHARE = 0.5f
     private const val EDGE = 0.002f
     private const val FACE_INSIDE = 0.55f
     private const val FACE_SIZE_RATIO = 3f

@@ -112,6 +112,18 @@ class FrameCellsTest {
     }
 
     @Test
+    fun aFindingUnderCoversIsHidden() {
+        val a = cover(0.2f, 0.2f, 0.4f, 0.4f)
+        assertTrue(CoverRules.hidden(cover(0.22f, 0.22f, 0.38f, 0.38f), listOf(a)))
+        assertTrue(CoverRules.hidden(cover(0.2f, 0.2f, 0.4f, 0.55f), listOf(a)))
+        // Two covers hide a person between them.
+        assertTrue(CoverRules.hidden(cover(0.2f, 0.2f, 0.4f, 0.8f), listOf(a, cover(0.2f, 0.6f, 0.4f, 0.8f))))
+        assertFalse(CoverRules.hidden(cover(0.2f, 0.2f, 0.4f, 0.8f), listOf(a)))
+        assertFalse(CoverRules.hidden(cover(0.6f, 0.6f, 0.8f, 0.8f), listOf(a)))
+        assertFalse(CoverRules.hidden(a, emptyList()))
+    }
+
+    @Test
     fun framesOfAnotherSizeAreNotTheSame() {
         assertFalse(FrameCells.same(IntArray(4), FrameCells.of(frame(), w, h), emptyList()))
     }

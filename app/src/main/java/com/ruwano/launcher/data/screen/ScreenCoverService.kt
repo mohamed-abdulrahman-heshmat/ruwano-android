@@ -249,7 +249,8 @@ class ScreenCoverService : Service() {
             CoverPass.Rest -> return
             CoverPass.Detect -> {
                 // Faces and people are both looked for: women or men are judged from both, explicit pictures from people.
-                val found = detector?.find(frame.bitmap, CoverWho.Both).orEmpty()
+                // What lies under a cover is the cover, not the screen: it is not found a second time.
+                val found = detector?.find(frame.bitmap, CoverWho.Both).orEmpty().filterNot { CoverRules.hidden(it, shown) }
                 // A still screen gives the same findings again; only new ones are added.
                 seen = if (changed) found else (seen + found).distinct().takeLast(MAX_SEEN)
             }
