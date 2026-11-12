@@ -109,6 +109,27 @@ ktlint {
     filter { exclude { it.file.path.contains("build") } }
 }
 
+// Nothing about the use of Ruwano leaves the phone. MediaPipe's usage reporting is switched off in the manifest;
+// this fails the build if a library update brings the sending parts back.
+androidComponents {
+    onVariants { variant ->
+        val name = variant.name.replaceFirstChar { it.uppercase() }
+        val manifest = variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.MERGED_MANIFEST)
+        val check = tasks.register("verify${name}NoTelemetry") {
+            group = "verification"
+            inputs.file(manifest)
+            doLast {
+                val found = Regex("""com\.google\.(android\.datatransport|firebase|android\.gms)[A-Za-z0-9_.]*""")
+                    .findAll(manifest.get().asFile.readText()).map { it.value }.toSet()
+                if (found.isNotEmpty()) {
+                    throw GradleException("The merged manifest declares parts that send data off the phone: $found")
+                }
+            }
+        }
+        tasks.matching { it.name == "assemble$name" || it.name == "bundle$name" }.configureEach { dependsOn(check) }
+    }
+}
+
 val verifyReleaseSigning = tasks.register("verifyReleaseSigning") {
     group = "verification"
     doLast {

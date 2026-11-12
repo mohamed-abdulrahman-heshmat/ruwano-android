@@ -116,6 +116,22 @@
             android:exported="false"
             android:foregroundServiceType="mediaProjection" />
 
+        <!--
+            MediaPipe (the face and person models) brings Google's "datatransport" library and reports usage
+            counts to Google through it. Ruwano sends nothing about its use to anyone, so the parts that would
+            send are taken out: without them the library drops every report before it is stored or sent.
+            The build fails if they come back (see verifyNoTelemetry in app/build.gradle.kts).
+        -->
+        <service
+            android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery"
+            tools:node="remove" />
+        <service
+            android:name="com.google.android.datatransport.runtime.scheduling.jobscheduling.JobInfoSchedulerService"
+            tools:node="remove" />
+        <receiver
+            android:name="com.google.android.datatransport.runtime.scheduling.jobscheduling.AlarmManagerSchedulerBroadcastReceiver"
+            tools:node="remove" />
+
         <!-- Quick Settings button: shows whether the website filter runs, opens Ruwano. -->
         <service
             android:name=".data.ProtectionTileService"
