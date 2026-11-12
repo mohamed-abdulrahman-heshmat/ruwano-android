@@ -54,7 +54,13 @@ fun ClosedListPage(guardian: Boolean, onBack: () -> Unit) {
     BackHandler(onBack = onBack)
     val context = LocalContext.current
     val blocks by CustomBlocksStore.blocks.collectAsStateWithLifecycle()
-    val now = remember(blocks) { System.currentTimeMillis() }
+    // Ticks, so a waiting removal counts down and disappears while the page is open.
+    val now by androidx.compose.runtime.produceState(System.currentTimeMillis(), blocks) {
+        while (true) {
+            value = System.currentTimeMillis()
+            kotlinx.coroutines.delay(30_000)
+        }
+    }
     Column(Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding().padding(horizontal = 24.dp, vertical = 16.dp)) {
         PageHeader(stringResource(R.string.list_title), onBack)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {

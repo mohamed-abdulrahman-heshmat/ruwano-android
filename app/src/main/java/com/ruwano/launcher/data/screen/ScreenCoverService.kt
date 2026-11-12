@@ -163,9 +163,16 @@ class ScreenCoverService : Service() {
         val covers = tracker.update(grid(frame), found, System.currentTimeMillis()).map { CoverRules.grow(it) }
         val w = screenW
         val h = screenH
+        if (covers.isEmpty()) {
+            frame.recycle()
+            main.post { if (!stopped) windows?.clear() }
+            return
+        }
         main.post {
-            if (stopped) return@post
-            if (covers.isEmpty()) windows?.clear() else windows?.show(covers, w, h, frame, SCALE)
+            // The covers copy the parts they need, so the frame's memory is given back at once instead of
+            // waiting for the garbage collector (eight full frames arrive every second).
+            if (!stopped) windows?.show(covers, w, h, frame, SCALE)
+            frame.recycle()
         }
     }
 
