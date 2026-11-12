@@ -26,6 +26,12 @@ object CoverSettingsStore {
         }
     }
 
+    /** [settings], read from the phone first if this is the first use. */
+    fun loaded(context: Context): StateFlow<CoverSettings> {
+        init(context)
+        return settings
+    }
+
     fun update(context: Context, change: (CoverSettings) -> CoverSettings) {
         init(context)
         val next = change(_settings.value)

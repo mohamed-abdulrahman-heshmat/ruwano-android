@@ -277,8 +277,7 @@ private fun CoverOptions() {
     var open by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     MenuRow(stringResource(if (open) R.string.cover_options_hide else R.string.cover_options)) { open = !open }
     if (!open) return
-    remember(context) { com.ruwano.launcher.data.screen.CoverSettingsStore.init(context) }
-    val s by com.ruwano.launcher.data.screen.CoverSettingsStore.settings.collectAsStateWithLifecycle()
+    val s by remember(context) { com.ruwano.launcher.data.screen.CoverSettingsStore.loaded(context) }.collectAsStateWithLifecycle()
     fun change(f: (com.ruwano.launcher.core.CoverSettings) -> com.ruwano.launcher.core.CoverSettings) =
         com.ruwano.launcher.data.screen.CoverSettingsStore.update(context, f)
 
