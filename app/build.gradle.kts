@@ -17,6 +17,15 @@ val releaseSigningConfigured = listOf(
     releaseKeyPassword,
 ).all { !it.isNullOrBlank() }
 
+// A release build for testing on a phone only, never for Google Play: the same R8 and resource shrinking as the
+// store build, signed with a throwaway key kept outside the repository. It is used only when asked for by name:
+//   ./gradlew :app:assembleRelease -Pruwano.testOnlyKeystore=<file> -Pruwano.testOnlyPassword=<password> -Pruwano.testOnlyAlias=<alias>
+// The version name then ends in "-TEST-ONLY", and bundleRelease (the Play upload) refuses to run.
+val testOnlyKeystore = providers.gradleProperty("ruwano.testOnlyKeystore").orNull
+val testOnlyPassword = providers.gradleProperty("ruwano.testOnlyPassword").orNull
+val testOnlyAlias = providers.gradleProperty("ruwano.testOnlyAlias").orNull
+val testOnlySigning = !testOnlyKeystore.isNullOrBlank()
+
 android {
     namespace = "com.ruwano.launcher"
     compileSdk = 36
@@ -49,7 +58,14 @@ android {
             keyAlias = "androiddebugkey"
             keyPassword = "android"
         }
-        if (releaseSigningConfigured) {
+        if (testOnlySigning) {
+            create("testOnly") {
+                storeFile = file(testOnlyKeystore!!)
+                storePassword = testOnlyPassword
+                keyAlias = testOnlyAlias
+                keyPassword = testOnlyPassword
+            }
+        } else if (releaseSigningConfigured) {
             create("release") {
                 storeFile = file(releaseStoreFile!!)
                 storePassword = releaseStorePassword!!
@@ -67,7 +83,12 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            if (releaseSigningConfigured) {
+            // Never the debug key and never a silent fallback: without one of the two, the release tasks fail
+            // (verifyReleaseSigning below).
+            if (testOnlySigning) {
+                signingConfig = signingConfigs.getByName("testOnly")
+                versionNameSuffix = "-TEST-ONLY"
+            } else if (releaseSigningConfigured) {
                 signingConfig = signingConfigs.getByName("release")
             }
         }
@@ -132,7 +153,18 @@ androidComponents {
 
 val verifyReleaseSigning = tasks.register("verifyReleaseSigning") {
     group = "verification"
+    val forPlay = gradle.startParameter.taskNames.any { it.substringAfterLast(':').startsWith("bundle") }
     doLast {
+        if (testOnlySigning) {
+            if (forPlay) {
+                throw GradleException("ruwano.testOnlyKeystore is for a test APK only. A bundle for Google Play must be signed with the upload key.")
+            }
+            if (testOnlyPassword.isNullOrBlank() || testOnlyAlias.isNullOrBlank() || !file(testOnlyKeystore!!).isFile) {
+                throw GradleException("Test-only signing needs ruwano.testOnlyKeystore (an existing file), ruwano.testOnlyPassword and ruwano.testOnlyAlias.")
+            }
+            logger.warn("TEST ONLY: this release build is signed with a throwaway key. Not for Google Play.")
+            return@doLast
+        }
         if (!releaseSigningConfigured) {
             throw GradleException(
                 "Release signing is not configured. Set RUWANO_UPLOAD_STORE_FILE, RUWANO_UPLOAD_STORE_PASSWORD, RUWANO_UPLOAD_KEY_ALIAS, and RUWANO_UPLOAD_KEY_PASSWORD. Never use app/debug.keystore for release."

@@ -12,3 +12,4 @@ captures/
 *.aab
 
 !app/debug.keystore
+ruwano-apk*/
