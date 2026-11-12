@@ -55,15 +55,24 @@ class PeopleJudgeTest {
     @Test fun aPersonWithAFaceIsDecidedByTheFace() {
         val f = face(0.2f, 0.15f, 0.3f, 0.25f, 0.1f)
         val body = person(0.1f, 0.1f, 0.4f, 0.9f, 0.9f)
-        assertEquals(listOf(f), PeopleJudge.select(listOf(f, body), CoverGender.Men, JudgeLevel.Balanced, w))
+        // A man's face: he is covered with his body when men are chosen, and not at all when women are,
+        // whatever the body alone would have said.
+        assertEquals(listOf(f, body), PeopleJudge.select(listOf(f, body), CoverGender.Men, JudgeLevel.Balanced, w))
         assertTrue(PeopleJudge.select(listOf(f, body), CoverGender.Women, JudgeLevel.Balanced, w).isEmpty())
+    }
+
+    @Test fun aBoxWithAWomanAndAManIsLeftToTheirFaces() {
+        val woman = face(0.15f, 0.15f, 0.25f, 0.25f, 0.95f)
+        val man = face(0.15f, 0.55f, 0.25f, 0.65f, 0.03f)
+        val both = person(0.1f, 0.1f, 0.4f, 0.9f, 0.7f)
+        assertEquals(listOf(woman), PeopleJudge.select(listOf(woman, man, both), CoverGender.Women, JudgeLevel.Balanced, w))
     }
 
     @Test fun anUnsureFaceLeansOnItsBody() {
         // The face alone (0.47) is under the bar; with a clearly female body it is a woman.
         val f = face(0.2f, 0.15f, 0.3f, 0.25f, 0.47f)
         val body = person(0.1f, 0.1f, 0.4f, 0.9f, 0.97f)
-        assertEquals(listOf(f), PeopleJudge.select(listOf(f, body), CoverGender.Women, JudgeLevel.Balanced, w))
+        assertEquals(listOf(f, body), PeopleJudge.select(listOf(f, body), CoverGender.Women, JudgeLevel.Balanced, w))
         assertTrue(PeopleJudge.select(listOf(f), CoverGender.Women, JudgeLevel.Balanced, w).isEmpty())
     }
 
@@ -137,5 +146,101 @@ class PeopleJudgeTest {
                 }
             }
         }
+    }
+}
+
+class CoverTrackerTest {
+    private fun face(l: Float, t: Float, r: Float, b: Float) = CoverArea(l, t, r, b, 0.9f, CoverKind.Face)
+
+    /** A 16x16 grid, all [base], with the cells whose centre lies in the box set to [value]. */
+    private fun grid(base: Int, l: Float = 0f, t: Float = 0f, r: Float = 0f, b: Float = 0f, value: Int = base) = IntArray(256) { i ->
+        val cx = (i % 16 + 0.5f) / 16
+        val cy = (i / 16 + 0.5f) / 16
+        if (cx in l..r && cy in t..b) value else base
+    }
+
+    @Test fun anotherCoverComingDownDoesNotUncoverThisOne() {
+        val t = CoverTracker()
+        val woman = face(0.1f, 0.1f, 0.3f, 0.3f)
+        val man = face(0.6f, 0.6f, 0.8f, 0.8f)
+        t.update(grid(100), listOf(woman, man), 0)
+        t.update(grid(100), emptyList(), 100)
+        // CLIP clears the man: his cover comes down and the pixels under it change.
+        t.drop { it == man }
+        repeat(5) { i ->
+            val cells = grid(100, 0.55f, 0.5f, 0.85f, 0.85f, value = 200 - i * 20)
+            assertEquals(listOf(woman), t.update(cells, emptyList(), 200L + i * 100))
+        }
+    }
+
+    @Test fun movementFarAwayKeepsTheCoverMovementAroundItClearsIt() {
+        val t = CoverTracker()
+        val woman = face(0.1f, 0.1f, 0.3f, 0.3f)
+        t.update(grid(100), listOf(woman), 0)
+        // A video playing in the bottom half: not this cover's business.
+        repeat(4) { i -> assertEquals(1, t.update(grid(100, 0f, 0.6f, 1f, 1f, value = 150 + i * 30), emptyList(), 100L + i * 100).size) }
+        // The page scrolls: everything around the cover changes, twice in a row.
+        t.update(grid(30), emptyList(), 600)
+        assertEquals(0, t.update(grid(220), emptyList(), 700).size)
+    }
+
+    @Test fun wholeScreenCoverIsNotHeldByTheTracker() {
+        val t = CoverTracker()
+        val whole = CoverArea(0f, 0f, 1f, 1f, 1f, CoverKind.Person)
+        assertEquals(1, t.update(grid(100), listOf(whole), 0).size)
+        assertEquals(0, t.update(grid(100), emptyList(), 100).size)
+    }
+
+    @Test fun aStillCoverIsLetGoAfterHalfAMinute() {
+        val t = CoverTracker()
+        t.update(grid(100), listOf(face(0.1f, 0.1f, 0.3f, 0.3f)), 0)
+        assertEquals(1, t.update(grid(100), emptyList(), 29_000).size)
+        assertEquals(0, t.update(grid(100), emptyList(), 31_000).size)
+    }
+}
+
+class CoverTilesTest {
+    @Test fun oneFaceFoundInTwoPiecesIsOneFace() {
+        val whole = CoverArea(0.19f, 0.18f, 0.41f, 0.28f, 0.8f, CoverKind.Face)
+        val piece = CoverArea(0.19f, 0.14f, 0.39f, 0.24f, 0.6f, CoverKind.Face)
+        val wide = CoverArea(0.10f, 0.16f, 0.46f, 0.32f, 0.5f, CoverKind.Face)
+        assertEquals(listOf(whole), CoverRules.nonMax(listOf(whole, piece, wide)))
+        // Two faces side by side stay two.
+        val other = CoverArea(0.60f, 0.18f, 0.82f, 0.28f, 0.7f, CoverKind.Face)
+        assertEquals(2, CoverRules.nonMax(listOf(whole, other)).size)
+        // A person inside a group's box is still their own person.
+        val group = CoverArea(0f, 0.1f, 1f, 0.9f, 0.9f, CoverKind.Person)
+        val one = CoverArea(0.1f, 0.2f, 0.3f, 0.8f, 0.8f, CoverKind.Person)
+        assertEquals(2, CoverRules.nonMax(listOf(group, one)).size)
+    }
+
+    @Test fun memoryFollowsAFaceWhoseBoxChangesSize() {
+        val m = JudgeMemory()
+        m.store(CoverArea(0.19f, 0.18f, 0.41f, 0.28f, 0.8f, CoverKind.Face), 0.9f, 0.1f, 0)
+        assertEquals(0.9f, m.annotate(listOf(CoverArea(0.17f, 0.16f, 0.43f, 0.31f, 0.5f, CoverKind.Face)), 100).single().female)
+    }
+
+    @Test fun largeSquaresCoverATallScreenWithOverlap() {
+        val t = CoverTiles.large(540, 1200)
+        assertTrue(t.all { it.size == 540 && it.x == 0 })
+        assertEquals(0, t.first().y)
+        assertEquals(1200, t.last().y + t.last().size)
+        // Each next square starts before the previous one ends, by a quarter at least.
+        t.zipWithNext().forEach { (a, b) -> assertTrue(b.y <= a.y + a.size * 0.75f + 1) }
+    }
+
+    @Test fun smallSquaresCoverEveryPixelAndStayInside() {
+        val w = 540
+        val h = 1200
+        val t = CoverTiles.small(w, h)
+        assertTrue(t.all { it.size == 270 && it.x >= 0 && it.y >= 0 && it.x + it.size <= w && it.y + it.size <= h })
+        for (y in 0 until h step 7) for (x in 0 until w step 7) {
+            assertTrue(t.any { x >= it.x && x < it.x + it.size && y >= it.y && y < it.y + it.size })
+        }
+    }
+
+    @Test fun aNearlySquarePictureNeedsNoLargeSquares() {
+        assertTrue(CoverTiles.large(500, 520).isEmpty())
+        assertEquals(1200, CoverTiles.large(1200, 540).last().let { it.x + it.size })
     }
 }

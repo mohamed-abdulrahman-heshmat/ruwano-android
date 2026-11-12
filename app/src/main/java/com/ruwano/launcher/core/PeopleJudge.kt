@@ -151,7 +151,7 @@ object PeopleJudge {
         return areas.filter { a ->
             when {
                 faceCounts(a, frameW) -> faceCovered(a, people, choice, level)
-                personCounts(a) -> personCovered(a, faces, choice, level)
+                personCounts(a) -> personCovered(a, faces, people, choice, level)
                 // Too small to judge: left alone, as on Windows; at Strict, covered.
                 else -> level == JudgeLevel.Strict
             }
@@ -182,9 +182,18 @@ object PeopleJudge {
         }
     }
 
-    private fun personCovered(p: CoverArea, faces: List<CoverArea>, choice: CoverGender, level: JudgeLevel): Boolean {
-        // A person whose face counts is decided through that face.
-        if (holdsFace(p, faces)) return false
+    private fun personCovered(
+        p: CoverArea,
+        faces: List<CoverArea>,
+        people: List<CoverArea>,
+        choice: CoverGender,
+        level: JudgeLevel,
+    ): Boolean {
+        // A person whose face counts is decided through that face: covered with it, so the body is not left
+        // showing under a covered face. A box that holds faces judged both ways (two people in one box) is left
+        // to its faces, so the other person is not covered with it.
+        val own = faces.filter { holdsFace(p, listOf(it)) }
+        if (own.isNotEmpty()) return own.all { faceCovered(it, people, choice, level) }
         val fp = p.female ?: return true // not judged yet
         if ((p.child ?: 0f) >= CHILD_AT) return false
         val t = personThreshold(level)
@@ -234,7 +243,7 @@ object PeopleJudge {
  * (CLIP takes a fraction of a second on a phone). An area found again in about the same place takes the stored
  * answer; answers not seen for [keepMs] are forgotten.
  */
-class JudgeMemory(private val keepMs: Long = 3000) {
+class JudgeMemory(private val keepMs: Long = 6000) {
     private data class Seen(val area: CoverArea, val female: Float, val child: Float?, val at: Long)
 
     private var seen: List<Seen> = emptyList()
@@ -243,7 +252,7 @@ class JudgeMemory(private val keepMs: Long = 3000) {
     fun annotate(areas: List<CoverArea>, now: Long): List<CoverArea> {
         seen = seen.filter { now - it.at <= keepMs }
         return areas.map { a ->
-            val m = seen.filter { it.area.kind == a.kind && CoverRules.overlap(it.area, a) > MATCH }.maxByOrNull { CoverRules.overlap(it.area, a) }
+            val m = seen.filter { matches(it.area, a) }.maxByOrNull { CoverRules.overlap(it.area, a) }
                 ?: return@map a
             // Seen again: kept alive.
             seen = seen - m + m.copy(area = a, at = now)
@@ -253,7 +262,7 @@ class JudgeMemory(private val keepMs: Long = 3000) {
 
     @Synchronized
     fun store(area: CoverArea, female: Float, child: Float?, now: Long) {
-        seen = seen.filter { !(it.area.kind == area.kind && CoverRules.overlap(it.area, area) > MATCH) } + Seen(area, female, child, now)
+        seen = seen.filter { !matches(it.area, area) } + Seen(area, female, child, now)
         if (seen.size > MAX) seen = seen.sortedByDescending { it.at }.take(MAX)
     }
 
@@ -262,8 +271,16 @@ class JudgeMemory(private val keepMs: Long = 3000) {
         seen = emptyList()
     }
 
+    /**
+     * The same face or person as before. A person's box must overlap a lot: an answer must not pass to a
+     * different box that merely overlaps it (a box that also takes in the photo below is someone else).
+     */
+    private fun matches(a: CoverArea, b: CoverArea): Boolean =
+        CoverRules.same(a, b, if (a.kind == CoverKind.Face) FACE_MATCH else PERSON_MATCH)
+
     private companion object {
-        const val MATCH = 0.4f
+        const val FACE_MATCH = 0.45f
+        const val PERSON_MATCH = 0.6f
         const val MAX = 64
     }
 }

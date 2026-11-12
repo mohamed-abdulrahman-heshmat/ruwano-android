@@ -11,6 +11,7 @@ import com.google.mediapipe.tasks.vision.objectdetector.ObjectDetector
 import com.ruwano.launcher.core.CoverArea
 import com.ruwano.launcher.core.CoverKind
 import com.ruwano.launcher.core.CoverRules
+import com.ruwano.launcher.core.CoverTiles
 import com.ruwano.launcher.core.CoverWho
 
 /**
@@ -46,27 +47,58 @@ class PeopleDetector(private val context: Context) {
         )
     }.onFailure { Log.e(TAG, "Person model failed to load", it) }.getOrNull().also { people = it }
 
-    /** Called from one thread only (the capture loop). */
+    private var frameNo = 0
+
+    /**
+     * Called from one thread only (the capture loop).
+     *
+     * The face model sees every picture squeezed to 128 x 128 and the person model to 320 x 320, so on a whole
+     * tall screen a face in a feed is a dozen pixels and is missed. The screen is therefore also looked at in
+     * pieces ([CoverTiles]): large squares on every frame, the small ones by turns, and one large square per
+     * frame for people. Boxes come back in fractions of the whole picture; [CoverRules.keep] merges repeats.
+     */
     fun find(bitmap: Bitmap, who: CoverWho = CoverWho.Both): List<CoverArea> {
-        val w = bitmap.width.toFloat()
-        val h = bitmap.height.toFloat()
+        val w = bitmap.width
+        val h = bitmap.height
         if (w < 8 || h < 8) return emptyList()
-        val image = BitmapImageBuilder(bitmap).build()
+        val n = frameNo++
         val out = ArrayList<CoverArea>()
+        val large = CoverTiles.large(w, h)
+        val small = CoverTiles.small(w, h)
         if (who != CoverWho.People) {
-            runCatching { faces()?.detect(image) }.getOrNull()?.detections()?.forEach { d ->
-            val b = d.boundingBox()
-            out += CoverArea(b.left / w, b.top / h, b.right / w, b.bottom / h, d.categories().maxOfOrNull { it.score() } ?: 0f, CoverKind.Face)
-        }
+            detect(bitmap, null, CoverKind.Face, out)
+            large.forEach { detect(bitmap, it, CoverKind.Face, out) }
+            small.filterIndexed { i, _ -> i % SMALL_TURNS == n % SMALL_TURNS }.forEach { detect(bitmap, it, CoverKind.Face, out) }
         }
         if (who != CoverWho.Faces) {
-            runCatching { people()?.detect(image) }.getOrNull()?.detections()?.forEach { d ->
-            val b = d.boundingBox()
-            out += CoverArea(b.left / w, b.top / h, b.right / w, b.bottom / h, d.categories().maxOfOrNull { it.score() } ?: 0f, CoverKind.Person)
+            detect(bitmap, null, CoverKind.Person, out)
+            if (large.size > 1) detect(bitmap, large[n % large.size], CoverKind.Person, out)
         }
-        }
-        return out.map {
-            it.copy(left = it.left.coerceIn(0f, 1f), top = it.top.coerceIn(0f, 1f), right = it.right.coerceIn(0f, 1f), bottom = it.bottom.coerceIn(0f, 1f))
+        return out
+    }
+
+    /** Runs one model on [tile] of [frame] (the whole frame when null) and adds what it finds, in frame fractions. */
+    private fun detect(frame: Bitmap, tile: CoverTiles.Tile?, kind: CoverKind, out: MutableList<CoverArea>) {
+        val piece = if (tile == null) frame else runCatching { Bitmap.createBitmap(frame, tile.x, tile.y, tile.size, tile.size) }.getOrNull() ?: return
+        try {
+            val image = BitmapImageBuilder(piece).build()
+            val found = runCatching {
+                if (kind == CoverKind.Face) faces()?.detect(image)?.detections() else people()?.detect(image)?.detections()
+            }.getOrNull().orEmpty()
+            val ox = tile?.x ?: 0
+            val oy = tile?.y ?: 0
+            val fw = frame.width.toFloat()
+            val fh = frame.height.toFloat()
+            for (d in found) {
+                val b = d.boundingBox()
+                out += CoverArea(
+                    ((b.left + ox) / fw).coerceIn(0f, 1f), ((b.top + oy) / fh).coerceIn(0f, 1f),
+                    ((b.right + ox) / fw).coerceIn(0f, 1f), ((b.bottom + oy) / fh).coerceIn(0f, 1f),
+                    d.categories().maxOfOrNull { it.score() } ?: 0f, kind,
+                )
+            }
+        } finally {
+            if (piece !== frame) piece.recycle()
         }
     }
 
@@ -78,5 +110,8 @@ class PeopleDetector(private val context: Context) {
     private companion object {
         const val TAG = "Ruwano"
         const val FLOOR = 0.2f
+
+        /** The small squares are spread over this many frames. */
+        const val SMALL_TURNS = 2
     }
 }

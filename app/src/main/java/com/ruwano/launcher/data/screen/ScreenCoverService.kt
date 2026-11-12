@@ -226,10 +226,13 @@ class ScreenCoverService : Service() {
         val toJudge = annotated.filter { PeopleJudge.needsJudging(it, frameW) && it.female == null }.sortedByDescending { it.area }
         val selected = PeopleJudge.select(annotated, settings.gender, level, frameW)
         // A cover put up while its face was waiting for CLIP comes down once CLIP clears it: the face is
-        // under the cover now, so it would not be found again to say so.
+        // under the cover now, so it would not be found again to say so. Only a waiting cover (female == null)
+        // comes down this way. One that went up on CLIP's word stays until the screen around it changes: a
+        // later frame that finds the face without its body, or the body without its face, can judge the same
+        // person differently, and that must not uncover them.
         tracker.drop { cover ->
             val judged = w.memory.annotate(listOf(cover), now).single()
-            judged.female != null &&
+            cover.female == null && judged.female != null &&
                 PeopleJudge.select(listOf(judged), settings.gender, level, frameW).isEmpty() &&
                 selected.none { CoverRules.overlap(it, cover) > SAME_PERSON }
         }
