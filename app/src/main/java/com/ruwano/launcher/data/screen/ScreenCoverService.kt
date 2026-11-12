@@ -49,6 +49,7 @@ class ScreenCoverService : Service() {
     private var detector: PeopleDetector? = null
     private val tracker = CoverTracker()
     private var judge: PeopleJudgeWorker? = null
+    private val power by lazy { getSystemService(android.os.PowerManager::class.java) }
     private val debuggable by lazy { applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0 }
     private var lastDebugLog = 0L
     private val main = Handler(Looper.getMainLooper())
@@ -68,6 +69,11 @@ class ScreenCoverService : Service() {
     private val tick = object : Runnable {
         override fun run() {
             if (stopped) return
+            // Screen off: nothing to cover. Look again in a second instead of eight times a second.
+            if (!power.isInteractive) {
+                loop.postDelayed(this, IDLE_MS)
+                return
+            }
             val started = System.currentTimeMillis()
             try {
                 step()
@@ -296,6 +302,7 @@ class ScreenCoverService : Service() {
         private const val TAG = "Ruwano"
         private const val SCALE = 0.5f
         private const val GRID = 16
+        private const val IDLE_MS = 1000L
         private const val ACTION_STOP = "com.ruwano.launcher.STOP_COVER"
         private const val EXTRA_CODE = "code"
         private const val EXTRA_DATA = "data"
