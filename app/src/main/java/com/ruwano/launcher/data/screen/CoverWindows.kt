@@ -69,7 +69,8 @@ class CoverWindows(private val context: Context, private val wm: WindowManager) 
         private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = GRAY }
 
         /** No smoothing: the small picture is drawn large, which gives the pixel blocks. */
-        private val blocks = Paint()
+        // Since Android 10 a new Paint smooths bitmaps by default, which turned the blocks into a soft blur.
+        private val blocks = Paint().apply { isFilterBitmap = false }
 
         /** With smoothing: the same small picture drawn large reads as a blur. */
         private val smooth = Paint(Paint.FILTER_BITMAP_FLAG)

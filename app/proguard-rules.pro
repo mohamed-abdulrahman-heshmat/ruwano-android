@@ -3,6 +3,10 @@
 # MediaPipe tasks: classes are looked up from native code, and its protobuf-lite messages by field name.
 -keep class com.google.mediapipe.** { *; }
 -keepclassmembers class * extends com.google.protobuf.GeneratedMessageLite { <fields>; }
+# MediaPipe logs through Flogger, which finds its caller by class name on the stack; renamed, it throws
+# at start-up and no model loads (seen on the first R8 build).
+-keep class com.google.common.flogger.** { *; }
+-dontwarn com.google.common.flogger.**
 -dontwarn com.google.mediapipe.**
 -dontwarn com.google.protobuf.**
 -dontwarn javax.lang.model.**

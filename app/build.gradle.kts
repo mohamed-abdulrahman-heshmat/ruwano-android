@@ -125,7 +125,7 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
     // On-device face and person models for "Cover people on screen" (Apache 2.0).
-    implementation("com.google.mediapipe:tasks-vision:0.10.35")
+    implementation("com.google.mediapipe:tasks-vision:0.10.29")
     // Runs the explicit-picture model ("Cover people on screen"). LiteRT is TensorFlow Lite's successor; its
     // native code supports 16 KB memory pages, which Google Play requires.
     implementation("com.google.ai.edge.litert:litert:1.4.2")
