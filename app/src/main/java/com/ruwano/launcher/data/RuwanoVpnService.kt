@@ -32,6 +32,7 @@ class RuwanoVpnService : VpnService() {
     private var out: FileOutputStream? = null
 
     @Volatile private var running = false
+
     @Volatile private var revoked = false
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {

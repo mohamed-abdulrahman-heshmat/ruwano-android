@@ -3,12 +3,12 @@ package com.ruwano.launcher.data
 import android.content.Context
 import android.util.Log
 import com.ruwano.launcher.core.SiteList
-import org.json.JSONObject
-import javax.net.ssl.HttpsURLConnection
 import java.net.URL
 import java.net.URLEncoder
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
+import javax.net.ssl.HttpsURLConnection
+import org.json.JSONObject
 
 /**
  * The website filter's own list on top of the filtering resolver.
@@ -31,6 +31,7 @@ object SiteCheck {
     private val verdicts = ConcurrentHashMap<String, SiteList.Verdict>()
     private val pending = ConcurrentHashMap.newKeySet<String>()
     private val worker = Executors.newSingleThreadExecutor { Thread(it, "ruwano-sitecheck").apply { isDaemon = true } }
+
     @Volatile private var loaded = false
 
     private fun load(context: Context) {
@@ -84,7 +85,9 @@ object SiteCheck {
         c.readTimeout = TIMEOUT_MS
         c.setRequestProperty("Accept", "application/json")
         try {
-            if (c.responseCode != 200) null else {
+            if (c.responseCode != 200) {
+                null
+            } else {
                 val json = JSONObject(readBounded(c.inputStream))
                 val result = json.optJSONObject("result")?.let { r -> r.keys().asSequence().associateWith { r.optBoolean(it) } }
                 SiteList.parseAnswer(name, json.optBoolean("success"), result)

@@ -9,13 +9,13 @@ import android.util.Log
 import androidx.core.content.ContextCompat
 import com.ruwano.launcher.AppRepository
 import com.ruwano.launcher.core.AppInfo
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * One cached list of launchable apps for the whole process (launcher, approved-apps screen, app watcher).
@@ -56,7 +56,8 @@ object AppCatalog {
                             val label = pm.getApplicationLabel(info).toString()
                             val msg = c.getString(com.ruwano.launcher.R.string.app_installed_success, label)
                             android.widget.Toast.makeText(c, msg, android.widget.Toast.LENGTH_SHORT).show()
-                        } catch (t: Throwable) {
+                        } catch (expected: android.content.pm.PackageManager.NameNotFoundException) {
+                            // Removed again before its name could be read: say it with the package name.
                             val fallbackMsg = c.getString(com.ruwano.launcher.R.string.app_installed_success, pkg)
                             android.widget.Toast.makeText(c, fallbackMsg, android.widget.Toast.LENGTH_SHORT).show()
                         }

@@ -26,14 +26,16 @@ import com.ruwano.launcher.core.CoverArea
 import com.ruwano.launcher.core.CoverGender
 import com.ruwano.launcher.core.CoverKind
 import com.ruwano.launcher.core.CoverRules
+import com.ruwano.launcher.core.CoverSettings
 import com.ruwano.launcher.core.CoverTracker
 import com.ruwano.launcher.core.CoverWho
+import com.ruwano.launcher.core.JudgeLevel
 import com.ruwano.launcher.core.PeopleJudge
+import kotlin.math.max
+import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlin.math.max
-import kotlin.math.roundToInt
 
 /**
  * Covers faces and people on the screen. With the person's consent Android shares the screen with this
@@ -55,8 +57,11 @@ class ScreenCoverService : Service() {
     private val main = Handler(Looper.getMainLooper())
     private val worker = HandlerThread("ruwano-cover").apply { start() }
     private val loop = Handler(worker.looper)
+
     @Volatile private var stopped = false
+
     @Volatile private var screenW = 0
+
     @Volatile private var screenH = 0
 
     /** Guards [reader]: the capture loop reads it while a rotation replaces it. */
@@ -97,7 +102,8 @@ class ScreenCoverService : Service() {
         val data: Intent? = if (Build.VERSION.SDK_INT >= 33) {
             intent?.getParcelableExtra(EXTRA_DATA, Intent::class.java)
         } else {
-            @Suppress("DEPRECATION") intent?.getParcelableExtra(EXTRA_DATA)
+            @Suppress("DEPRECATION")
+            intent?.getParcelableExtra(EXTRA_DATA)
         }
         if (code != Activity.RESULT_OK || data == null || !begin(code, data)) stopSelf()
         return START_NOT_STICKY
@@ -176,46 +182,18 @@ class ScreenCoverService : Service() {
         val settings = CoverSettingsStore.settings.value
         val now = System.currentTimeMillis()
         val level = PeopleJudge.levelOf(settings.sensitivity)
-        val fw = frame.width
         // Faces and people are both looked for: women or men are judged from both, explicit pictures from people.
         val kept = CoverRules.keep(detector?.find(frame, CoverWho.Both).orEmpty(), settings.sensitivity.strictness)
         val w = judge
-        var toJudge = emptyList<CoverArea>()
-        val chosen = if (settings.gender == CoverGender.All || w == null || !w.clipUsable || !w.ready) {
-            // Everyone, or CLIP is not available yet (it loads in a few seconds) or at all: everyone is covered.
-            kept
-        } else {
-            val annotated = w.memory.annotate(kept, now)
-            toJudge = annotated.filter { PeopleJudge.needsJudging(it, fw) && it.female == null }.sortedByDescending { it.area }
-            val sel = PeopleJudge.select(annotated, settings.gender, level, fw)
-            // A cover put up while its face was waiting for CLIP comes down once CLIP clears it: the face is
-            // under the cover now, so it would not be found again to say so.
-            tracker.drop { c ->
-                val a = w.memory.annotate(listOf(c), now).single()
-                a.female != null && PeopleJudge.select(listOf(a), settings.gender, level, fw).isEmpty() && sel.none { CoverRules.overlap(it, c) > 0.4f }
-            }
-            sel
-        }
-        val byKind = chosen.filter {
-            when (settings.who) {
-                CoverWho.Both -> true
-                CoverWho.Faces -> it.kind == CoverKind.Face
-                CoverWho.People -> it.kind == CoverKind.Person
-            }
-        }
+        val (chosen, toJudge) = chooseByGender(kept, settings, level, frame.width, now)
+        val byKind = chosen.filter { settings.who.takes(it.kind) }
         val people = kept.filter { PeopleJudge.personCounts(it) }
-        val adultCheck = if (settings.adult && w != null && w.adultDue(now)) listOf(PeopleJudgeWorker.WHOLE) + people.take(3) else emptyList()
-        w?.submit(frame, toJudge, adultCheck, level)
+        val checkAdult = settings.adult && w != null && w.adultDue(now)
+        w?.submit(frame, toJudge, if (checkAdult) listOf(PeopleJudgeWorker.WHOLE) + people.take(ADULT_PEOPLE) else emptyList(), level)
         val adult = if (settings.adult && w != null) w.adultCovers(people, now) else emptyList()
-        val found = byKind + adult.filter { a -> byKind.none { CoverRules.overlap(it, a) > 0.8f } }
-        if (debuggable && now - lastDebugLog > 1000) {
-            // Debug builds only: boxes and scores, never pictures or app names.
-            lastDebugLog = now
-            val seen = w?.memory?.annotate(kept, now) ?: kept
-            Log.d("RuwanoCover", "ready=${w?.ready} usable=${w?.clipUsable} judge=${toJudge.size} covers=${found.size} adult=${adult.size} kept=" +
-                seen.joinToString { x -> "%s[%.2f,%.2f,%.2f,%.2f s=%.2f f=%s c=%s]".format(x.kind.name.take(1), x.left, x.top, x.right, x.bottom, x.score, x.female, x.child) })
-        }
-        val covers = tracker.update(grid(frame), found, now).map { if (it.area >= 0.99f) it else CoverRules.grow(it) }
+        val found = byKind + adult.filter { a -> byKind.none { CoverRules.overlap(it, a) > SAME_AREA } }
+        logDebug(kept, toJudge.size, found.size, adult.size, now)
+        val covers = tracker.update(grid(frame), found, now).map { if (it.area >= WHOLE_SCREEN) it else CoverRules.grow(it) }
         val sw = screenW
         val sh = screenH
         if (covers.isEmpty()) {
@@ -229,6 +207,50 @@ class ScreenCoverService : Service() {
             if (!stopped) windows?.show(covers, sw, sh, frame, SCALE, settings)
             frame.recycle()
         }
+    }
+
+    /**
+     * The areas the women / men choice covers, and the areas CLIP still has to judge (largest first).
+     * With "everyone", or while CLIP is not available (it loads in a few seconds) or at all, everyone is covered.
+     */
+    private fun chooseByGender(
+        kept: List<CoverArea>,
+        settings: CoverSettings,
+        level: JudgeLevel,
+        frameW: Int,
+        now: Long,
+    ): Pair<List<CoverArea>, List<CoverArea>> {
+        val w = judge
+        if (settings.gender == CoverGender.All || w == null || !w.ready) return kept to emptyList()
+        val annotated = w.memory.annotate(kept, now)
+        val toJudge = annotated.filter { PeopleJudge.needsJudging(it, frameW) && it.female == null }.sortedByDescending { it.area }
+        val selected = PeopleJudge.select(annotated, settings.gender, level, frameW)
+        // A cover put up while its face was waiting for CLIP comes down once CLIP clears it: the face is
+        // under the cover now, so it would not be found again to say so.
+        tracker.drop { cover ->
+            val judged = w.memory.annotate(listOf(cover), now).single()
+            judged.female != null &&
+                PeopleJudge.select(listOf(judged), settings.gender, level, frameW).isEmpty() &&
+                selected.none { CoverRules.overlap(it, cover) > SAME_PERSON }
+        }
+        return selected to toJudge
+    }
+
+    private fun CoverWho.takes(kind: CoverKind): Boolean = when (this) {
+        CoverWho.Both -> true
+        CoverWho.Faces -> kind == CoverKind.Face
+        CoverWho.People -> kind == CoverKind.Person
+    }
+
+    /** Debug builds only, once a second: boxes and scores, never pictures or app names. */
+    private fun logDebug(kept: List<CoverArea>, judging: Int, covers: Int, adult: Int, now: Long) {
+        if (!debuggable || now - lastDebugLog < DEBUG_LOG_MS) return
+        lastDebugLog = now
+        val w = judge
+        val seen = (w?.memory?.annotate(kept, now) ?: kept).joinToString { x ->
+            "%s[%.2f,%.2f,%.2f,%.2f s=%.2f f=%s c=%s]".format(x.kind.name.take(1), x.left, x.top, x.right, x.bottom, x.score, x.female, x.child)
+        }
+        Log.d("RuwanoCover", "ready=${w?.ready} judge=$judging covers=$covers adult=$adult kept=$seen")
     }
 
     /** Copies the newest frame into a bitmap (some phones pad each row). */
@@ -272,7 +294,8 @@ class ScreenCoverService : Service() {
             dm.heightPixels = b.height()
             dm.densityDpi = resources.displayMetrics.densityDpi
         } else {
-            @Suppress("DEPRECATION") wm.defaultDisplay.getRealMetrics(dm)
+            @Suppress("DEPRECATION")
+            wm.defaultDisplay.getRealMetrics(dm)
         }
         return dm
     }
@@ -302,6 +325,11 @@ class ScreenCoverService : Service() {
         private const val TAG = "Ruwano"
         private const val SCALE = 0.5f
         private const val GRID = 16
+        private const val ADULT_PEOPLE = 3
+        private const val SAME_AREA = 0.8f
+        private const val SAME_PERSON = 0.4f
+        private const val WHOLE_SCREEN = 0.99f
+        private const val DEBUG_LOG_MS = 1000L
         private const val IDLE_MS = 1000L
         private const val ACTION_STOP = "com.ruwano.launcher.STOP_COVER"
         private const val EXTRA_CODE = "code"

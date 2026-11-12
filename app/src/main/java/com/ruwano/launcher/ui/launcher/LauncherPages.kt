@@ -5,18 +5,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Call
-import androidx.compose.material.icons.outlined.CameraAlt
-import androidx.compose.material3.Icon
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextAlign
-import com.ruwano.launcher.ui.RuwanoOutline
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -31,14 +21,20 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Call
+import androidx.compose.material.icons.outlined.CameraAlt
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -49,17 +45,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -67,13 +61,11 @@ import com.ruwano.launcher.R
 import com.ruwano.launcher.core.AppInfo
 import com.ruwano.launcher.core.AppPrefs
 import com.ruwano.launcher.core.Mode
-import com.ruwano.launcher.core.Reason
-import com.ruwano.launcher.core.ProtectionStatus
 import com.ruwano.launcher.data.AppIconCache
 import com.ruwano.launcher.ui.RuwanoAccent
 import com.ruwano.launcher.ui.RuwanoAmber
-import com.ruwano.launcher.ui.RuwanoCoral
 import com.ruwano.launcher.ui.RuwanoMuted
+import com.ruwano.launcher.ui.RuwanoOutline
 import com.ruwano.launcher.ui.quantityString
 import java.util.Date
 
@@ -489,7 +481,10 @@ fun SupportPage(
             }
             Switch(
                 checked = prefs.dailyReminder,
-                onCheckedChange = { on -> if (on) askNotify(); onReminder(on) },
+                onCheckedChange = { on ->
+                    if (on) askNotify()
+                    onReminder(on)
+                },
                 colors = SwitchDefaults.colors(
                     checkedThumbColor = Color.Black, checkedTrackColor = RuwanoAccent,
                     uncheckedThumbColor = Color.Gray, uncheckedTrackColor = Color(0xFF222222),
@@ -773,8 +768,11 @@ fun VpnDisclosureDialog(onContinue: () -> Unit, onDismiss: () -> Unit) {
 
 /** "30 min" or "2 h", for daily limits. */
 fun minutesText(context: android.content.Context, minutes: Int): String =
-    if (minutes >= 60 && minutes % 60 == 0) context.getString(R.string.limit_hours, minutes / 60)
-    else context.getString(R.string.limit_minutes, minutes)
+    if (minutes >= 60 && minutes % 60 == 0) {
+        context.getString(R.string.limit_hours, minutes / 60)
+    } else {
+        context.getString(R.string.limit_minutes, minutes)
+    }
 
 /** Choose a daily limit: the offered lengths, or no limit. */
 @Composable
@@ -861,8 +859,11 @@ fun AppMenuDialog(
                         MenuRow(stringResource(R.string.menu_pause)) { pausing = true }
                         MenuRow(stringResource(R.string.menu_hide), onHide)
                         MenuRow(
-                            if (limitMin == null) stringResource(R.string.menu_limit)
-                            else stringResource(R.string.menu_limit_set, minutesText(context, limitMin)),
+                            if (limitMin == null) {
+                                stringResource(R.string.menu_limit)
+                            } else {
+                                stringResource(R.string.menu_limit_set, minutesText(context, limitMin))
+                            },
                         ) { limiting = true }
                         if (limitWaiting != null) {
                             Text(
@@ -891,7 +892,10 @@ fun AppMenuDialog(
 }
 
 /** Packages that can bring in new apps or contact strangers; the guardian sees a one-line warning (P8). */
-private val storePackages = setOf("com.android.vending", "com.huawei.appmarket", "com.sec.android.app.samsungapps", "com.xiaomi.market", "com.heytap.market", "com.oppo.market")
+private val storePackages = setOf(
+    "com.android.vending", "com.huawei.appmarket", "com.sec.android.app.samsungapps",
+    "com.xiaomi.market", "com.heytap.market", "com.oppo.market",
+)
 private val chatPackages = setOf(
     "com.whatsapp", "com.whatsapp.w4b", "com.google.android.apps.messaging", "com.android.mms", "com.samsung.android.messaging",
     "org.telegram.messenger", "com.facebook.orca", "com.instagram.android", "com.snapchat.android", "com.zhiliaoapp.musically",

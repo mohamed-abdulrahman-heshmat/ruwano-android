@@ -86,7 +86,8 @@ class ClipText(
                 v("female"), v("male"), v("bodyFemale"), v("bodyMale"),
                 v("faceW"), v("faceB").single(), v("childW"), v("childB").single(),
             )
-        } catch (e: RuntimeException) {
+        } catch (expected: RuntimeException) {
+            // A missing name, a number that is not one, or vectors of different sizes: the file is unusable.
             null
         }
     }

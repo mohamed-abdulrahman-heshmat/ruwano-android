@@ -394,7 +394,6 @@
     <string name="cover_style_black">أسود</string>
     <string name="cover_style_gray">رمادي</string>
     <string name="cover_strength">القوة: %1$d</string>
-    <string name="cover_colors">الألوان</string>
     <string name="cover_colors_keep">بالألوان</string>
     <string name="cover_colors_none">بلا ألوان</string>
     <string name="cover_who">ما الذي يُغطّى</string>

@@ -3,8 +3,8 @@ package com.ruwano.launcher.ui
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 
 // DESIGN.md's status colors (steady-jade / soft-amber / muted-coral). One source of truth: before this,
 // each screen declared its own copy under a different name (Amber, Red, Warn, or an inline hex literal).

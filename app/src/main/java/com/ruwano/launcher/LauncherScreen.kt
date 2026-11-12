@@ -4,26 +4,25 @@ package com.ruwano.launcher
 
 import android.app.Activity
 import android.app.role.RoleManager
-import android.content.BroadcastReceiver
-import android.content.IntentFilter
 import android.content.ActivityNotFoundException
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.net.Uri
-import android.net.VpnService
 import android.os.Build
-import android.util.Log
 import android.provider.AlarmClock
 import android.provider.MediaStore
 import android.provider.Settings
+import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.RequiresApi
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -32,32 +31,25 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Call
-import androidx.compose.material.icons.outlined.CameraAlt
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
@@ -70,7 +62,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -97,15 +88,15 @@ import com.ruwano.launcher.core.AppVisibility
 import com.ruwano.launcher.core.Decision
 import com.ruwano.launcher.core.Mode
 import com.ruwano.launcher.core.ProtectionStatus
+import com.ruwano.launcher.core.Reason
 import com.ruwano.launcher.core.RemainingTime
 import com.ruwano.launcher.core.RemovalStatus
 import com.ruwano.launcher.data.AppCatalog
 import com.ruwano.launcher.data.AppIconCache
 import com.ruwano.launcher.data.AppPrefsStore
-import com.ruwano.launcher.data.TAG
 import com.ruwano.launcher.data.Onboarding
+import com.ruwano.launcher.data.TAG
 import com.ruwano.launcher.data.UninstallGuard
-import com.ruwano.launcher.data.VpnController
 import com.ruwano.launcher.ui.RuwanoAccent
 import com.ruwano.launcher.ui.RuwanoAmber
 import com.ruwano.launcher.ui.RuwanoCoral
@@ -114,24 +105,23 @@ import com.ruwano.launcher.ui.launcher.GateClosedDialog
 import com.ruwano.launcher.ui.launcher.HelpPage
 import com.ruwano.launcher.ui.launcher.HiddenAppsPage
 import com.ruwano.launcher.ui.launcher.PausedCover
+import com.ruwano.launcher.ui.launcher.PrivacyPage
 import com.ruwano.launcher.ui.launcher.ReadyItem
 import com.ruwano.launcher.ui.launcher.ReadyPage
-import com.ruwano.launcher.ui.launcher.TutorialDialog
-import com.ruwano.launcher.core.Reason
-import com.ruwano.launcher.ui.launcher.PrivacyPage
 import com.ruwano.launcher.ui.launcher.SettingsPage
 import com.ruwano.launcher.ui.launcher.StepAwayPage
 import com.ruwano.launcher.ui.launcher.SupportPage
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import com.ruwano.launcher.ui.launcher.TutorialDialog
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private enum class Screen { Home, List, Settings, Support, Help, Hidden, Privacy, Ready, Journal }
 
@@ -286,13 +276,17 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                                 stringResource(R.string.ready_item_apps_none),
                                 approved > 0, input.onOpenProtection,
                             )
-                        } else null,
+                        } else {
+                            null
+                        },
                         if (mode == Mode.Guardian) {
                             ReadyItem(
                                 stringResource(R.string.ready_item_guard), stringResource(R.string.ready_item_guard_off),
                                 input.guardOn == true, input.onOpenProtection,
                             )
-                        } else null,
+                        } else {
+                            null
+                        },
                         // Observed tunnel state, not the saved preference (P5). Optional: off is neutral.
                         ReadyItem(
                             stringResource(R.string.ready_item_dns), stringResource(R.string.ready_item_dns_off),
@@ -309,7 +303,9 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                                 modifier = Modifier.padding(top = 12.dp),
                             )
                         }
-                    } else null,
+                    } else {
+                        null
+                    },
                     onDone = {
                         Onboarding.setReadyDone(context)
                         screen = Screen.Home
@@ -486,16 +482,13 @@ private fun startSafely(context: Context, intent: Intent) {
 private fun canUninstall(context: Context, pkg: String): Boolean = try {
     val flags = context.packageManager.getApplicationInfo(pkg, 0).flags
     pkg != context.packageName && flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM == 0
-} catch (e: android.content.pm.PackageManager.NameNotFoundException) {
+} catch (expected: android.content.pm.PackageManager.NameNotFoundException) {
     false
 }
 
 private fun openDialer(context: Context) = startSafely(context, Intent(Intent.ACTION_DIAL))
 
 private fun openCamera(context: Context) = startSafely(context, Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA))
-
-private fun openDefaultApps(context: Context) =
-    startSafely(context, Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS))
 
 private fun openAlarms(context: Context) = startSafely(context, Intent(AlarmClock.ACTION_SHOW_ALARMS))
 

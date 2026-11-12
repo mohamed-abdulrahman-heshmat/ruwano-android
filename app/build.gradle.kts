@@ -2,6 +2,8 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
+    id("io.gitlab.arturbosch.detekt")
+    id("org.jlleitschuh.gradle.ktlint")
 }
 
 val releaseStoreFile = providers.environmentVariable("RUWANO_UPLOAD_STORE_FILE").orNull
@@ -88,6 +90,24 @@ android {
     packaging {
         jniLibs.useLegacyPackaging = true
     }
+}
+
+// Static checks. `./gradlew detekt ktlintCheck` must stay green; rules are in config/detekt.yml and .editorconfig.
+detekt {
+    buildUponDefaultConfig = true
+    config.setFrom(rootProject.file("config/detekt.yml"))
+}
+
+lint {
+    // Phones only: the people models ship ARM code, so there is no x86_64 build for ChromeOS.
+    disable += "ChromeOsAbiSupport"
+    checkReleaseBuilds = true
+    abortOnError = true
+}
+
+ktlint {
+    android.set(true)
+    filter { exclude { it.file.path.contains("build") } }
 }
 
 val verifyReleaseSigning = tasks.register("verifyReleaseSigning") {

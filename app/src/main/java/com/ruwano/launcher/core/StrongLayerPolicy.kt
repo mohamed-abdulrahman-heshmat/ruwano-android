@@ -1,7 +1,9 @@
 package com.ruwano.launcher.core
 
 enum class ForegroundVerdict {
-    Ignore, Paused, NotAvailable,
+    Ignore,
+    Paused,
+    NotAvailable,
 
     /** The app's daily time limit is used up. */
     TimeUp,

@@ -12,6 +12,7 @@ object CoverSettingsStore {
     private const val FILE = "ruwano_cover"
     private const val KEY = "settings"
     private val _settings = MutableStateFlow(CoverSettings())
+
     @Volatile private var loaded = false
 
     val settings: StateFlow<CoverSettings> = _settings.asStateFlow()

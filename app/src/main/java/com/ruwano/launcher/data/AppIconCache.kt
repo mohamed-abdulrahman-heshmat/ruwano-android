@@ -44,8 +44,8 @@ object AppIconCache {
                 val drawable = pm.getApplicationIcon(pkg)
                 val bitmap = drawableToBitmap(drawable)
                 memoryCache[pkg] = bitmap.asImageBitmap()
-            } catch (e: Exception) {
-                // Ignore missing icons during preload
+            } catch (expected: Exception) {
+                // No icon for this app (removed meanwhile, or a broken icon): the list shows its first letter.
             }
         }
     }

@@ -223,7 +223,10 @@ class GateAndHealthTest {
 
     @org.junit.Test
     fun dnsOffIsNotAProblemButMissingGuardIsInGuardianMode() {
-        val base = HealthInputs(Mode.Guardian, isDefaultHome = true, vpn = VpnState.NotConsented, resolverReachable = null, pinSet = true, dnsWanted = false, guardOn = false)
+        val base = HealthInputs(
+            Mode.Guardian, isDefaultHome = true, vpn = VpnState.NotConsented, resolverReachable = null,
+            pinSet = true, dnsWanted = false, guardOn = false,
+        )
         org.junit.Assert.assertEquals(ProtectionStatus.NeedsAttention(listOf(Reason.LockPartial)), ProtectionHealth.evaluate(base))
         org.junit.Assert.assertEquals(ProtectionStatus.Active, ProtectionHealth.evaluate(base.copy(guardOn = true)))
         org.junit.Assert.assertEquals(ProtectionStatus.Active, ProtectionHealth.evaluate(base.copy(mode = Mode.SelfLock)))

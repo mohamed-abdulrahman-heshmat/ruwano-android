@@ -62,15 +62,18 @@ object DnsRules {
 
     fun decide(name: String, mode: Mode): DnsDecision {
         val host = name.trim('.').lowercase()
-        if (host.isEmpty()) return DnsDecision.Allow
-        if (encryptedDns.any { inDomain(host, it) }) return DnsDecision.Closed
-        if (googleHost.matches(host)) return DnsDecision.Rewrite(GOOGLE_SAFE)
-        if (host in bingHosts) return DnsDecision.Rewrite(BING_STRICT)
-        if (host in youtubeHosts) return DnsDecision.Rewrite(YOUTUBE_STRICT)
-        if (searchEngines.any { inDomain(host, it) }) return DnsDecision.Closed
-        if (gamblingAndDating.any { inDomain(host, it) }) return DnsDecision.Closed
-        if (mode == Mode.Guardian && guardianBlocked.any { inDomain(host, it) }) return DnsDecision.Closed
-        return DnsDecision.Allow
+        // Order matters: the first rule that fits decides.
+        return when {
+            host.isEmpty() -> DnsDecision.Allow
+            encryptedDns.any { inDomain(host, it) } -> DnsDecision.Closed
+            googleHost.matches(host) -> DnsDecision.Rewrite(GOOGLE_SAFE)
+            host in bingHosts -> DnsDecision.Rewrite(BING_STRICT)
+            host in youtubeHosts -> DnsDecision.Rewrite(YOUTUBE_STRICT)
+            searchEngines.any { inDomain(host, it) } -> DnsDecision.Closed
+            gamblingAndDating.any { inDomain(host, it) } -> DnsDecision.Closed
+            mode == Mode.Guardian && guardianBlocked.any { inDomain(host, it) } -> DnsDecision.Closed
+            else -> DnsDecision.Allow
+        }
     }
 
     /**

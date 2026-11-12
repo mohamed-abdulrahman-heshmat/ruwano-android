@@ -112,7 +112,8 @@ class CoverWindows(private val context: Context, private val wm: WindowManager) 
                 val small = Bitmap.createScaledBitmap(crop, max(1, w / block), max(1, h / block), settings.style == CoverStyle.Blur)
                 if (small !== crop) crop.recycle()
                 small
-            } catch (e: RuntimeException) {
+            } catch (expected: RuntimeException) {
+                // The frame was recycled meanwhile or memory is short: the cover is drawn as a plain fill.
                 null
             }
         }

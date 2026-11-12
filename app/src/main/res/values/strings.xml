@@ -398,7 +398,6 @@
     <string name="cover_style_black">Black</string>
     <string name="cover_style_gray">Gray</string>
     <string name="cover_strength">Strength: %1$d</string>
-    <string name="cover_colors">Colors</string>
     <string name="cover_colors_keep">Keep colors</string>
     <string name="cover_colors_none">No colors</string>
     <string name="cover_who">What to cover</string>

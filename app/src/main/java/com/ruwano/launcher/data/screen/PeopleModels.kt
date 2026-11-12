@@ -18,7 +18,6 @@ import com.ruwano.launcher.core.CoverArea
 import com.ruwano.launcher.core.JudgeLevel
 import com.ruwano.launcher.core.JudgeMemory
 import com.ruwano.launcher.core.PeopleJudge
-import org.tensorflow.lite.Interpreter
 import java.io.FileInputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -28,6 +27,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import org.tensorflow.lite.Interpreter
 
 /** CLIP ViT-B/32 (OpenAI, MIT; 4-bit ONNX build by Xenova), the same file Ruwano for Windows uses. */
 class ClipModel(context: Context) {
@@ -48,8 +48,9 @@ class ClipModel(context: Context) {
                 setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
             },
         )
-        text = ClipText.parse(context.assets.open(TEXT).bufferedReader().use { it.readText() })
-            ?: throw IllegalStateException("clip_text.txt is not usable")
+        text = checkNotNull(ClipText.parse(context.assets.open(TEXT).bufferedReader().use { it.readText() })) {
+            "clip_text.txt is not usable"
+        }
     }
 
     /** Image embeddings for up to [MAX_BATCH] 224 x 224 crops. */
@@ -132,12 +133,14 @@ class PeopleJudgeWorker(private val context: Context) {
     private val thread = HandlerThread("ruwano-judge").apply { start() }
     private val handler = Handler(thread.looper)
     private val busy = AtomicBoolean(false)
+
     @Volatile private var clip: ClipModel? = null
+
     @Volatile private var adultModel: AdultModel? = null
-    @Volatile private var clipFailed = false
 
     /** Explicit areas found, with the time each was last seen. Guarded by itself. */
     private val adultSeen = ArrayList<Pair<CoverArea, Long>>()
+
     @Volatile private var lastAdultCheck = 0L
 
     /** True when the explicit-image check should run on this frame. */
@@ -161,15 +164,11 @@ class PeopleJudgeWorker(private val context: Context) {
         out
     }
 
-    /** False when CLIP could not be loaded on this phone: the caller then covers everyone. */
-    val clipUsable: Boolean get() = !clipFailed
-
     init {
         handler.post {
             clip = try {
                 ClipModel(context)
             } catch (e: Throwable) {
-                clipFailed = true
                 Log.e(TAG, "CLIP failed to load", e)
                 null
             }
@@ -186,6 +185,7 @@ class PeopleJudgeWorker(private val context: Context) {
         }
     }
 
+    /** False while CLIP loads, and for good when it cannot be loaded on this phone: the caller then covers everyone. */
     val ready: Boolean get() = clip != null
 
     /**
@@ -270,7 +270,8 @@ class PeopleJudgeWorker(private val context: Context) {
                 val out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
                 Canvas(out).drawBitmap(frame, src, Rect(0, 0, size, size), paint)
                 out
-            } catch (e: RuntimeException) {
+            } catch (expected: RuntimeException) {
+                // Out of memory for one small picture, or a frame recycled meanwhile: this area waits for the next frame.
                 null
             }
         }

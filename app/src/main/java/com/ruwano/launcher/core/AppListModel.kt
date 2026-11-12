@@ -1,7 +1,7 @@
 package com.ruwano.launcher.core
 
-import java.text.Collator
 import java.text.CollationKey
+import java.text.Collator
 import java.util.Locale
 
 /** Order and search for the app list. No Android types, so it is unit-testable. */

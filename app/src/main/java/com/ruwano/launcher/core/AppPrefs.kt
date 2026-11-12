@@ -46,9 +46,13 @@ data class AppPrefs(
     }
 
     fun toggleFavorite(pkg: String): AppPrefs =
-        if (pkg in favorites) copy(favorites = favorites - pkg)
-        else if (favorites.size >= MAX_FAVORITES) this
-        else copy(favorites = favorites + pkg)
+        if (pkg in favorites) {
+            copy(favorites = favorites - pkg)
+        } else if (favorites.size >= MAX_FAVORITES) {
+            this
+        } else {
+            copy(favorites = favorites + pkg)
+        }
 
     fun hide(pkg: String) = copy(hidden = hidden + pkg, favorites = favorites - pkg)
     fun unhide(pkg: String) = copy(hidden = hidden - pkg)
@@ -197,8 +201,11 @@ object AppPrefsCodec {
                 val parts = it.split(':')
                 val m = parts.getOrNull(parts.size - 2)?.toIntOrNull()
                 val at = parts.lastOrNull()?.toLongOrNull()
-                if (parts.size < 3 || m == null || at == null || (m != 0 && m !in AppPrefs.LIMIT_MINUTES)) null
-                else parts.dropLast(2).joinToString(":") to PendingLimit(m, at)
+                if (parts.size < 3 || m == null || at == null || (m != 0 && m !in AppPrefs.LIMIT_MINUTES)) {
+                    null
+                } else {
+                    parts.dropLast(2).joinToString(":") to PendingLimit(m, at)
+                }
             }.toMap(),
             dailyLimitMin = list("limit").mapNotNull {
                 val i = it.lastIndexOf(':')

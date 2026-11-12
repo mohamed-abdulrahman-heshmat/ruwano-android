@@ -73,7 +73,7 @@ object DeviceProtection {
                 addCategory(Intent.CATEGORY_DEFAULT)
             }
             d.clearPackagePersistentPreferredActivities(a, context.packageName) // harden() runs often: no duplicates
-            d.addPersistentPreferredActivity(a, home,ComponentName(context, com.ruwano.launcher.MainActivity::class.java))
+            d.addPersistentPreferredActivity(a, home, ComponentName(context, com.ruwano.launcher.MainActivity::class.java))
             if (guardian) {
                 d.addUserRestriction(a, UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES)
             } else {

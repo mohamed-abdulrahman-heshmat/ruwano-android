@@ -1,9 +1,9 @@
 package com.ruwano.launcher.core
 
+import java.io.ByteArrayInputStream
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
-import java.io.ByteArrayInputStream
 
 class DnsTlsFramingTest {
     @Test fun frameUsesTwoByteBigEndianLengthPrefix() {

@@ -22,12 +22,12 @@ import com.ruwano.launcher.LauncherInputs
 import com.ruwano.launcher.core.Mode
 import com.ruwano.launcher.core.SetupEvent
 import com.ruwano.launcher.data.DeviceProtection
+import com.ruwano.launcher.ui.launcher.ApprovedAppsRoute
 import com.ruwano.launcher.ui.protection.FinishRemovalScreen
 import com.ruwano.launcher.ui.protection.ForgotPinScreen
 import com.ruwano.launcher.ui.protection.PinPromptScreen
 import com.ruwano.launcher.ui.protection.ProtectionActions
 import com.ruwano.launcher.ui.protection.ProtectionScreen
-import com.ruwano.launcher.ui.launcher.ApprovedAppsRoute
 import com.ruwano.launcher.ui.setup.SetupScreen
 import kotlinx.coroutines.delay
 

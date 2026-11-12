@@ -6,15 +6,15 @@ import android.security.keystore.KeyProperties
 import android.util.Log
 import com.ruwano.launcher.core.Journal
 import com.ruwano.launcher.core.JournalCodec
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import java.io.File
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * The journal, encrypted on the phone with a key kept in Android's Keystore (AES-GCM). The key never leaves
@@ -31,6 +31,7 @@ object JournalStore {
     /** False when the saved file could not be read; the page then says so instead of showing an empty list. */
     private val _readable = MutableStateFlow(true)
     val readable: StateFlow<Boolean> = _readable.asStateFlow()
+
     @Volatile private var loaded = false
 
     fun load(context: Context) {

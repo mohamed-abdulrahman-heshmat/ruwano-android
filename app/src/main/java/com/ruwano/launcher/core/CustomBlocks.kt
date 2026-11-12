@@ -127,6 +127,8 @@ data class CustomBlocks(val entries: Map<String, Long?> = emptyMap()) {
 
 /** One `key<TAB>due` line per entry; an empty due means it stays. */
 object CustomBlocksCodec {
+    private val PREFIXES = listOf("site:", "word:", "pack:")
+
     fun encode(b: CustomBlocks): String =
         b.entries.entries.sortedBy { it.key }.joinToString("\n") { "${it.key}\t${it.value ?: ""}" }
 
@@ -135,7 +137,8 @@ object CustomBlocksCodec {
         val map = text.lines().mapNotNull { line ->
             val parts = line.split('\t')
             val key = parts[0].trim()
-            if (key.isEmpty() || !(key == CustomBlocks.TABS || key == CustomBlocks.ONLINE_CHECK || key.startsWith("site:") || key.startsWith("word:") || key.startsWith("pack:"))) {
+            val known = key == CustomBlocks.TABS || key == CustomBlocks.ONLINE_CHECK || PREFIXES.any { key.startsWith(it) }
+            if (!known) {
                 null
             } else {
                 key to parts.getOrNull(1)?.toLongOrNull()

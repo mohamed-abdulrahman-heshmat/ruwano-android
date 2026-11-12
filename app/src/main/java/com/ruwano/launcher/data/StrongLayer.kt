@@ -132,7 +132,6 @@ object StrongLayer {
     }
 
     fun removalRunning(c: Context): Boolean = LockEngineProvider.get(c).removalStatus() != RemovalStatus.NotStarted
-
 }
 
 /**

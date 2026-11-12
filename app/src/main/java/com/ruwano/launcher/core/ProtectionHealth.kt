@@ -3,7 +3,12 @@ package com.ruwano.launcher.core
 enum class VpnState { Running, Revoked, NotConsented, Stopped, Unknown }
 
 enum class Reason {
-    NotDefaultHome, VpnRevoked, VpnNotConsented, VpnStopped, ResolverUnreachable, PinNotSet,
+    NotDefaultHome,
+    VpnRevoked,
+    VpnNotConsented,
+    VpnStopped,
+    ResolverUnreachable,
+    PinNotSet,
 
     /** Guardian mode without the Settings guard: blocked apps still open, and apps still install, from inside other apps (P2, P3). */
     LockPartial,

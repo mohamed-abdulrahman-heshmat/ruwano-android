@@ -53,13 +53,17 @@ class PeopleDetector(private val context: Context) {
         if (w < 8 || h < 8) return emptyList()
         val image = BitmapImageBuilder(bitmap).build()
         val out = ArrayList<CoverArea>()
-        if (who != CoverWho.People) runCatching { faces()?.detect(image) }.getOrNull()?.detections()?.forEach { d ->
+        if (who != CoverWho.People) {
+            runCatching { faces()?.detect(image) }.getOrNull()?.detections()?.forEach { d ->
             val b = d.boundingBox()
             out += CoverArea(b.left / w, b.top / h, b.right / w, b.bottom / h, d.categories().maxOfOrNull { it.score() } ?: 0f, CoverKind.Face)
         }
-        if (who != CoverWho.Faces) runCatching { people()?.detect(image) }.getOrNull()?.detections()?.forEach { d ->
+        }
+        if (who != CoverWho.Faces) {
+            runCatching { people()?.detect(image) }.getOrNull()?.detections()?.forEach { d ->
             val b = d.boundingBox()
             out += CoverArea(b.left / w, b.top / h, b.right / w, b.bottom / h, d.categories().maxOfOrNull { it.score() } ?: 0f, CoverKind.Person)
+        }
         }
         return out.map {
             it.copy(left = it.left.coerceIn(0f, 1f), top = it.top.coerceIn(0f, 1f), right = it.right.coerceIn(0f, 1f), bottom = it.bottom.coerceIn(0f, 1f))
