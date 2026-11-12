@@ -1,5 +1,38 @@
 # Changelog
 
+## 0.6.0 (versionCode 8)
+
+Store-readiness pass. Every check is green: detekt, ktlint, Android lint (0 errors), unit tests, debug and
+release builds; the R8 release build was run on an Android 14 emulator.
+
+### Play Store blockers fixed
+- Native libraries now support 16 KB memory pages (required for apps that target Android 15+): MediaPipe 0.10.29,
+  LiteRT 1.4.2 (replaces tensorflow-lite 2.16.1), ONNX Runtime 1.22.0. MediaPipe 0.10.35 was tried and crashed in
+  native code.
+- Release builds use R8 (code shrinking, obfuscation, resource shrinking) with keep rules in `app/proguard-rules.pro`.
+  Without the Flogger rule no model loaded; found and fixed on the emulator.
+
+### Security
+- HTTPS only (network security config, system certificate authorities only).
+- The online site check reads at most 16 KB, follows no redirects.
+- Debug and verbose logs are stripped from release builds.
+
+### Cover people on screen
+- Faces and people are also looked for in square pieces of the screen. Before, the whole tall screen was squeezed
+  into the models' small inputs and feed-sized faces were missed.
+- Each cover watches only the screen around itself. Before, one cover coming down uncovered all the others.
+- A cover that went up on CLIP's word stays until the screen around it changes.
+- A person is covered together with their covered face.
+- Pixelate draws real blocks (it drew a soft blur on Android 10+).
+- CLIP is memory-mapped from the APK instead of copied into memory (64 MB less RAM); the loop idles with the screen off.
+
+### Code quality
+- detekt and ktlint are set up (`config/detekt.yml`, `.editorconfig`) and run in CI with lint and tests.
+
+### Not verified
+- Speed, heat and battery on a real phone (the emulator translates ARM code and is many times slower).
+- The release bundle signed with the real upload key (a throwaway local key was used for the R8 check).
+
 ## 0.5.0 (versionCode 7)
 
 "Cover people on screen" now uses the same models and calibration as Ruwano for Windows.
