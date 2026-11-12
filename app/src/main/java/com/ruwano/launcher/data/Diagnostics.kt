@@ -37,7 +37,9 @@ internal fun startForegroundNotice(service: Service, id: Int, channelId: String,
         .setOngoing(true)
         .build()
     return try {
-        ServiceCompat.startForeground(service, id, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        // The "special use" type exists from Android 14; older versions take no type.
+        val type = if (android.os.Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
+        ServiceCompat.startForeground(service, id, notification, type)
         true
     } catch (e: RuntimeException) {
         Log.e(TAG, "Foreground start refused for ${service.javaClass.simpleName}", e)

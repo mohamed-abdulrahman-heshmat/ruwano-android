@@ -1,0 +1,100 @@
+package com.ruwano.launcher.data
+
+import android.content.Context
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import android.util.Log
+import com.ruwano.launcher.core.Journal
+import com.ruwano.launcher.core.JournalCodec
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import java.io.File
+import java.security.KeyStore
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
+
+/**
+ * The journal, encrypted on the phone with a key kept in Android's Keystore (AES-GCM). The key never leaves
+ * the Keystore, the file is excluded from backups (allowBackup is off), and nothing is sent anywhere.
+ */
+object JournalStore {
+    private const val FILE = "journal.bin"
+    private const val KEY_ALIAS = "ruwano_journal"
+    private const val IV_BYTES = 12
+
+    private val _journal = MutableStateFlow(Journal())
+    val journal: StateFlow<Journal> = _journal.asStateFlow()
+
+    /** False when the saved file could not be read; the page then says so instead of showing an empty list. */
+    private val _readable = MutableStateFlow(true)
+    val readable: StateFlow<Boolean> = _readable.asStateFlow()
+    @Volatile private var loaded = false
+
+    fun load(context: Context) {
+        if (loaded) return
+        synchronized(this) {
+            if (loaded) return
+            val f = File(context.applicationContext.filesDir, FILE)
+            if (f.exists()) {
+                try {
+                    _journal.value = JournalCodec.decode(decrypt(f.readBytes()))
+                } catch (e: Exception) {
+                    // Keep the file: a later version or a restored key may read it. Never log its content.
+                    Log.e(TAG, "Journal could not be read", e)
+                    _readable.value = false
+                }
+            }
+            loaded = true
+        }
+    }
+
+    @Synchronized
+    fun update(context: Context, change: (Journal) -> Journal) {
+        load(context)
+        if (!_readable.value) return // never overwrite a journal that could not be read
+        val next = change(_journal.value)
+        if (next == _journal.value) return
+        val f = File(context.applicationContext.filesDir, FILE)
+        try {
+            val tmp = File(f.parentFile, "$FILE.tmp")
+            tmp.writeBytes(encrypt(JournalCodec.encode(next)))
+            if (!tmp.renameTo(f)) {
+                f.delete()
+                tmp.renameTo(f)
+            }
+            _journal.value = next
+        } catch (e: Exception) {
+            Log.e(TAG, "Journal could not be saved", e)
+        }
+    }
+
+    private fun key(): SecretKey {
+        val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        (ks.getKey(KEY_ALIAS, null) as? SecretKey)?.let { return it }
+        val gen = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
+        gen.init(
+            KeyGenParameterSpec.Builder(KEY_ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                .setKeySize(256)
+                .build(),
+        )
+        return gen.generateKey()
+    }
+
+    private fun encrypt(text: String): ByteArray {
+        val c = Cipher.getInstance("AES/GCM/NoPadding")
+        c.init(Cipher.ENCRYPT_MODE, key())
+        return c.iv + c.doFinal(text.toByteArray(Charsets.UTF_8))
+    }
+
+    private fun decrypt(bytes: ByteArray): String {
+        require(bytes.size > IV_BYTES)
+        val c = Cipher.getInstance("AES/GCM/NoPadding")
+        c.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, bytes, 0, IV_BYTES))
+        return String(c.doFinal(bytes, IV_BYTES, bytes.size - IV_BYTES), Charsets.UTF_8)
+    }
+}

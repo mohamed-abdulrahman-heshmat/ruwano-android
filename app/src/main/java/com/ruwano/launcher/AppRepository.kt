@@ -88,7 +88,7 @@ object AppRepository {
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             context.startActivity(intent)
         } catch (e: Exception) {
-            Log.w(TAG, "Could not launch ${app.packageName}", e)
+            Log.w(TAG, "Could not launch an app", e)
         }
     }
 }

@@ -40,6 +40,7 @@ import com.ruwano.launcher.core.GuardPass
 import com.ruwano.launcher.core.Mode
 import com.ruwano.launcher.core.RemovalStatus
 import com.ruwano.launcher.core.SettingsGuard
+import com.ruwano.launcher.core.TimeLimits
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -154,6 +155,10 @@ class ForegroundWatcherService : Service() {
     private var apps: Map<String, AppInfo> = emptyMap()
     private var otherHomes: Set<String> = emptySet()
 
+    /** The app in front, remembered between polls (Android reports only changes). */
+    @Volatile private var front: String? = null
+    private var overlayKind: ForegroundVerdict? = null
+
     private val tick = object : Runnable {
         override fun run() {
             try {
@@ -206,14 +211,27 @@ class ForegroundWatcherService : Service() {
         VpnController.ensureThrottled(this)
         val gate = com.ruwano.launcher.core.Gate.healthy(AppPrefsStore.prefs.value.dnsEnabled, VpnStatus.running.value)
         val fg = foregroundScreen()
-        val verdict = ForegroundPolicy.check(
+        if (fg != null) front = fg.first
+        var verdict = ForegroundPolicy.check(
             fg?.first, packageName, apps, AppPrefsStore.prefs.value, mode, gate, now,
             homesToCover(this, fg?.first, otherHomes), fg?.second,
         )
+        if (verdict == ForegroundVerdict.Ignore) {
+            // Daily limits are checked against the app that is in front, even when nothing changed recently.
+            val pkg = front
+            val limit = TimeLimits.applies(pkg, packageName, apps, AppPrefsStore.prefs.value, now)
+            if (pkg != null && limit != null) {
+                when (val st = TimeLimits.state(limit, UsageToday.usedMs(this, pkg))) {
+                    TimeLimits.State.Used -> verdict = ForegroundVerdict.TimeUp
+                    is TimeLimits.State.Warn -> UsageToday.warnOnce(this, pkg, apps[pkg]?.label ?: pkg, st.leftMs)
+                    else -> Unit
+                }
+            }
+        }
         main.post {
             if (destroyed) return@post
             if (verdict == ForegroundVerdict.Ignore) {
-                if (fg != null) hideOverlay()
+                if (fg != null || overlayKind == ForegroundVerdict.TimeUp) hideOverlay()
             } else {
                 showOverlay(verdict)
             }
@@ -251,6 +269,7 @@ class ForegroundWatcherService : Service() {
                 when (verdict) {
                     ForegroundVerdict.Paused -> R.string.overlay_paused
                     ForegroundVerdict.OtherHome -> R.string.blocked_home_title
+                    ForegroundVerdict.TimeUp -> R.string.limit_title_plain
                     else -> R.string.overlay_unavailable
                 },
             )
@@ -272,7 +291,9 @@ class ForegroundWatcherService : Service() {
         )
         try {
             wm.addView(box, lp)
+            ClosedStats.appClosed(this, front)
             overlay = box
+            overlayKind = verdict
         } catch (e: RuntimeException) {
             // Usually the overlay permission was withdrawn; the next poll then reports the watcher as off.
             Log.w(TAG, "Could not show the cover screen", e)
@@ -287,6 +308,7 @@ class ForegroundWatcherService : Service() {
             Log.w(TAG, "Cover screen was already removed", e)
         }
         overlay = null
+        overlayKind = null
     }
 
     override fun onDestroy() {
@@ -369,6 +391,9 @@ class SettingsGuardService : AccessibilityService() {
         val blockHomePicker = !removalRunning && SettingsGuard.isHomeSettings(pkg, className) &&
             AppRepository.isDefaultHome(this)
         if (blockSettings || blockHomePicker) return block(BlockKind.Settings, guardian)
+        if (!removalRunning && SettingsGuard.isInAppBrowserTab(className) && CustomBlocksStore.tabsClosed(this)) {
+            return block(BlockKind.InAppBrowser, guardian)
+        }
 
         val currentApps = AppCatalog.apps.value
         if (currentApps !== appsSource) {
@@ -381,7 +406,14 @@ class SettingsGuardService : AccessibilityService() {
         val gate = com.ruwano.launcher.core.Gate.healthy(prefs.dnsEnabled, VpnStatus.running.value)
         val app = apps[pkg]
         when (ForegroundPolicy.check(pkg, packageName, apps, prefs, mode, gate, now, homesToCover(this, pkg, otherHomes), className)) {
-            ForegroundVerdict.Ignore -> Unit
+            ForegroundVerdict.Ignore -> {
+                // This runs on the main thread: use the last counts and refresh them in the background.
+                val limit = TimeLimits.applies(pkg, packageName, apps, prefs, now)
+                if (limit != null && TimeLimits.state(limit, UsageToday.usedMsCached(this, pkg)) == TimeLimits.State.Used) {
+                    block(BlockKind.TimeUp, guardian, app)
+                }
+            }
+            ForegroundVerdict.TimeUp -> block(BlockKind.TimeUp, guardian, app)
             ForegroundVerdict.OtherHome -> block(BlockKind.OtherHome, guardian)
             ForegroundVerdict.Paused -> block(BlockKind.Paused, guardian, app, prefs.pausedUntil(pkg, now))
             ForegroundVerdict.NotAvailable -> {
@@ -396,6 +428,7 @@ class SettingsGuardService : AccessibilityService() {
      * it raced with any cover that was already showing. Home is only the fallback when the page cannot open.
      */
     private fun block(kind: BlockKind, guardian: Boolean, app: AppInfo? = null, untilMs: Long? = null) {
+        if (kind != BlockKind.Settings && kind != BlockKind.Install) ClosedStats.appClosed(this, app?.packageName ?: kind.name)
         try {
             startActivity(BlockedActivity.intent(this, kind, guardian, app, untilMs))
         } catch (e: RuntimeException) {

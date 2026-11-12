@@ -1,5 +1,19 @@
 # WORKLOG
 
+## 0.4.0 (branch `feature/satr-features`, versionCode 5)
+
+Built on top of `fix/user-test-2`. Read `CHANGELOG.md` (0.4.0) and `COMPETITOR_GAPS.md`.
+
+- Features from Satr: site list and opt-in online check, daily time limits, Quick Settings button, "Cover people on screen" (MediaPipe).
+- Features from the competitor spec: "Your list" (site groups, in-app browser tabs, own sites and words), calm line and breathing on the "not available" page, best run, closed counts, encrypted journal, daily line, battery help.
+- Audit pass done on this version: see "Audit of this version" in the changelog.
+- Verified on the build machine: 217 unit tests, `assembleDebug`, `assembleDebugAndroidTest`, `lintDebug` (0 errors, 50 warnings: library updates, KTX style, launcher icon shape).
+- Not verified: nothing ran on a phone or emulator. The parts that most need a phone: screen cover (consent, rotation, battery), time limits, in-app browser tabs, journal encryption after a reboot.
+- Arabic app text is Standard Arabic; keep new text in that style.
+- Open for the owner: R8 is still off for release; release signing needs the upload-key secrets; library versions are behind (Compose BOM, activity, lifecycle).
+
+---
+
 ## User test 2 (branch `fix/user-test-2`, 0.3.1, versionCode 4)
 
 Read `USER_TEST_2.md` first: it has each finding (P1 to P14), its cause, its fix and the device checks.

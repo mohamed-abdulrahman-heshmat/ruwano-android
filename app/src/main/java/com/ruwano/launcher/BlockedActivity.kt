@@ -59,6 +59,12 @@ enum class BlockKind {
 
     /** Another home app is in front (Guardian). */
     OtherHome,
+
+    /** The app's daily time limit is used up; it opens again tomorrow. */
+    TimeUp,
+
+    /** An app opened a link in its own browser tab, and the person chose to close those. */
+    InAppBrowser,
 }
 
 /**
@@ -122,6 +128,9 @@ class BlockedActivity : ComponentActivity() {
             BlockKind.Settings -> stringResource(R.string.blocked_settings_title)
             BlockKind.Install -> stringResource(R.string.blocked_install_title)
             BlockKind.OtherHome -> stringResource(R.string.blocked_home_title)
+            BlockKind.TimeUp ->
+                if (label != null) stringResource(R.string.limit_title, label) else stringResource(R.string.limit_title_plain)
+            BlockKind.InAppBrowser -> stringResource(R.string.blocked_tab_title)
         }
         val body = when (r.kind) {
             BlockKind.App -> stringResource(if (r.guardian) R.string.blocked_app_body_guardian else R.string.blocked_app_body_self)
@@ -137,6 +146,8 @@ class BlockedActivity : ComponentActivity() {
             BlockKind.Settings -> stringResource(if (r.guardian) R.string.blocked_settings_body_guardian else R.string.blocked_settings_body_self)
             BlockKind.Install -> stringResource(R.string.blocked_install_body)
             BlockKind.OtherHome -> stringResource(R.string.blocked_home_body)
+            BlockKind.TimeUp -> stringResource(R.string.limit_body)
+            BlockKind.InAppBrowser -> stringResource(R.string.blocked_tab_body)
         }
         Column(
             Modifier
@@ -157,6 +168,21 @@ class BlockedActivity : ComponentActivity() {
                 Text(title, fontSize = 26.sp, lineHeight = 32.sp, color = Color.White)
                 Spacer(Modifier.height(12.dp))
                 Text(body, fontSize = 18.sp, lineHeight = 26.sp, color = Color.LightGray)
+                if (r.kind != BlockKind.Settings && r.kind != BlockKind.Install) {
+                    // A new calm line on each visit (spec: rotating supportive message).
+                    val line = remember(r) { com.ruwano.launcher.ui.calmLineIds.random() }
+                    Spacer(Modifier.height(24.dp))
+                    Text(stringResource(line), fontSize = 17.sp, lineHeight = 24.sp, color = RuwanoAccent)
+                }
+            }
+            if (r.kind != BlockKind.Settings && r.kind != BlockKind.Install) {
+                var breathing by remember { mutableStateOf(false) }
+                if (breathing) com.ruwano.launcher.ui.BreathingDialog(onDismiss = { breathing = false })
+                androidx.compose.material3.OutlinedButton(
+                    onClick = { breathing = true },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                ) { Text(stringResource(R.string.breathe_open), color = Color.White) }
+                Spacer(Modifier.height(8.dp))
             }
             Button(
                 onClick = onLeave,

@@ -23,9 +23,14 @@ android {
         applicationId = "com.ruwano.launcher"
         minSdk = 26
         targetSdk = 36
-        versionCode = 4
-        versionName = "0.3.1"
+        versionCode = 5
+        versionName = "0.4.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // MediaPipe ships native code per CPU (about 20 MB for x86 alone). Phones use ARM, so only ARM is kept;
+        // an x86 emulator needs an ARM system image to run this build.
+        ndk {
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+        }
     }
 
     signingConfigs {
@@ -72,6 +77,14 @@ android {
     buildFeatures {
         compose = true
     }
+    // The people models must stay uncompressed so MediaPipe can map them straight from the APK.
+    androidResources {
+        noCompress += "tflite"
+    }
+    // Compress native code in the APK (smaller download; Android unpacks it once at install).
+    packaging {
+        jniLibs.useLegacyPackaging = true
+    }
 }
 
 val verifyReleaseSigning = tasks.register("verifyReleaseSigning") {
@@ -108,6 +121,8 @@ dependencies {
     implementation("androidx.work:work-runtime-ktx:2.9.1")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
+    // On-device face and person models for "Cover people on screen" (Apache 2.0).
+    implementation("com.google.mediapipe:tasks-vision:0.10.20")
 
     testImplementation("junit:junit:4.13.2")
 

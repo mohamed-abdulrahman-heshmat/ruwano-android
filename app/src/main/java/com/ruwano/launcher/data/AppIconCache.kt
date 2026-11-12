@@ -30,7 +30,7 @@ object AppIconCache {
             memoryCache[packageName] = imageBitmap
             imageBitmap
         } catch (e: Exception) {
-            Log.w(TAG, "Failed to load icon for $packageName", e)
+            Log.w(TAG, "Failed to load an app icon", e)
             null
         }
     }

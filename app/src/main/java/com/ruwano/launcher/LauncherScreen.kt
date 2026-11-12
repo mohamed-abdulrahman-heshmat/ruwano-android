@@ -133,7 +133,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
 
-private enum class Screen { Home, List, Settings, Support, Help, Hidden, Privacy, Ready }
+private enum class Screen { Home, List, Settings, Support, Help, Hidden, Privacy, Ready, Journal }
 
 /**
  * What the launcher needs from the protection layer; the router builds it from the ViewModel state.
@@ -378,9 +378,15 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                     nowMs = nowMs,
                     onStepAway = { m -> AppPrefsStore.update { it.startStepAway(m, System.currentTimeMillis()) } },
                     onStartCounter = { AppPrefsStore.update { it.startCounter(System.currentTimeMillis()) } },
-                    onResetCounter = { AppPrefsStore.update { it.resetCounter() } },
+                    onResetCounter = { AppPrefsStore.update { it.restartCounter(System.currentTimeMillis()) } },
                     onBack = { screen = Screen.Settings },
+                    onJournal = { screen = Screen.Journal },
+                    onReminder = { on ->
+                        AppPrefsStore.update { it.setDailyReminder(on) }
+                        com.ruwano.launcher.data.DailyReminderWorker.set(context, on)
+                    },
                 )
+                Screen.Journal -> com.ruwano.launcher.ui.launcher.JournalPage(onBack = { screen = Screen.Support })
                 Screen.Help -> HelpPage(onBack = { screen = Screen.Settings })
                 Screen.Hidden -> HiddenAppsPage(
                     apps = apps,
@@ -396,6 +402,19 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                 app = app,
                 isFavorite = app.packageName in prefs.favorites,
                 guardian = mode == Mode.Guardian,
+                limitMin = prefs.limitFor(app.packageName, nowMs),
+                limitWaiting = prefs.waitingLimit(app.packageName, nowMs),
+                onLimit = { m ->
+                    // Self-lock: a longer limit, or none, starts tomorrow (asymmetric locking).
+                    val now = System.currentTimeMillis()
+                    AppPrefsStore.update {
+                        it.setDailyLimit(
+                            app.packageName, m, immediate = false, nowMs = now,
+                            effectiveAtMs = com.ruwano.launcher.data.UsageToday.nextMidnight(now),
+                        )
+                    }
+                    menuApp = null
+                },
                 onFavorite = {
                     AppPrefsStore.update { it.toggleFavorite(app.packageName) }
                     menuApp = null

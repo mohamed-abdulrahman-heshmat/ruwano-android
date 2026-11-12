@@ -203,6 +203,11 @@ class ProtectionActions(
 fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
     var pending by rememberSaveable { mutableStateOf<Pending?>(null) }
     val guardian = ui.mode == Mode.Guardian
+    var listOpen by rememberSaveable { mutableStateOf(false) }
+    if (listOpen) {
+        ClosedListPage(guardian = guardian, onBack = { listOpen = false })
+        return
+    }
     val removal = ui.removal
     val scroll = rememberScrollState()
     // The countdown appears at the top of the page: bring it into view when the wait starts or is cancelled.
@@ -251,6 +256,10 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
                 ActionButton(stringResource(R.string.protection_approved), enabled = !ui.saving, onClick = actions.onApproved)
                 ActionButton(stringResource(R.string.protection_change_pin), enabled = !ui.saving, onClick = actions.onChangePin)
             }
+
+            SectionTitle(stringResource(R.string.list_title))
+            Text(stringResource(R.string.list_summary), fontSize = 15.sp, lineHeight = 21.sp, color = RuwanoMuted)
+            ActionButton(stringResource(R.string.list_open), enabled = true) { listOpen = true }
 
             StrongLayerSection(guardian = guardian, guardWorking = ui.guardOn == true, onSystemScreen = actions.onSystemScreen)
 

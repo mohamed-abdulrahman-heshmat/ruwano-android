@@ -3,6 +3,9 @@ package com.ruwano.launcher.core
 enum class ForegroundVerdict {
     Ignore, Paused, NotAvailable,
 
+    /** The app's daily time limit is used up. */
+    TimeUp,
+
     /** Guardian mode: a different home app is in front, which would show every app (user test 2, P9). */
     OtherHome,
 }
@@ -107,6 +110,17 @@ object SettingsGuard {
         if (packageName == null || className == null) return false
         if (!packageName.contains("settings", ignoreCase = true)) return false
         return className.contains("HomeSettings", ignoreCase = true)
+    }
+
+    /**
+     * An in-app browser tab (Android Custom Tabs, used by apps to open links inside themselves). Matched by
+     * class name like every other screen (D-14): Chrome and its relatives call it CustomTabActivity, Firefox
+     * ExternalAppBrowserActivity. A web view drawn inside an app has no screen of its own and is not seen.
+     */
+    fun isInAppBrowserTab(className: String?): Boolean {
+        if (className == null) return false
+        val simple = className.substringAfterLast('.')
+        return simple.contains("CustomTab", ignoreCase = true) || simple.contains("ExternalAppBrowser", ignoreCase = true)
     }
 
     /** "Install unknown apps" settings screens (per-app and list), matched by class name like the others. */

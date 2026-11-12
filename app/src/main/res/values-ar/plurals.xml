@@ -24,14 +24,6 @@
         <item quantity="many">%1$d دقيقة</item>
         <item quantity="other">%1$d دقيقة</item>
     </plurals>
-    <plurals name="away_left">
-        <item quantity="zero">انتهى الوقت</item>
-        <item quantity="one">متبقٍ دقيقة واحدة</item>
-        <item quantity="two">متبقٍ دقيقتان</item>
-        <item quantity="few">متبقٍ %1$d دقائق</item>
-        <item quantity="many">متبقٍ %1$d دقيقة</item>
-        <item quantity="other">متبقٍ %1$d دقيقة</item>
-    </plurals>
     <plurals name="counter_days">
         <item quantity="zero">%1$d يوم</item>
         <item quantity="one">يوم واحد</item>

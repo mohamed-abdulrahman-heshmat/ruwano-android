@@ -1,5 +1,41 @@
 # Changelog
 
+## 0.4.0 (versionCode 5)
+
+Features brought over from Satr (the owner's own Kotlin rebuild of HaramBlur), written again to fit Ruwano.
+
+### Added
+- Website filter: a short list of adult sites shipped with the app. Optional, off by default ("Your list" → "Check new sites online"): each new site name is checked once by the public DNS for Family site check; a site it calls adult is closed from the next visit (answers kept a week on the phone).
+- Daily time limits per app (15 min to 3 h). A notice 5 minutes before; when the time is up the app is covered until midnight. In Self-lock a longer limit, or no limit, starts the next day. Self-lock: from the app's long-press menu. Child mode: in Approved apps. Needs Settings guard or the app watcher.
+- Quick Settings button: shows whether the website filter is running and opens Ruwano. It switches nothing off.
+- Settings → "Cover people on screen": with Android's screen-sharing consent, faces and people in any app are covered with pixel blocks, checked on the phone (MediaPipe face and person models, Apache 2.0). Nothing is recorded or sent.
+
+### Added from the competitor review (`COMPETITOR_GAPS.md`)
+- Protection → "Your list": optional site groups (AI chat and image sites, social media, shopping), closing in-app browser tabs, and your own sites and words in site names. Adding is instant; removing waits 24 hours in Self-lock and needs the PIN in child mode.
+- The "not available" page shows a calm line that changes each visit, and a one-minute breathing exercise.
+- Support: breathing exercise, best run of the day counter ("Start again" keeps it, no record of restarts), counts of sites and apps Ruwano closed (numbers only), an encrypted private journal with an optional mood word, and an opt-in daily calm line.
+- Help: what to do when the phone stops Ruwano to save battery (Xiaomi, Oppo, Samsung and others), with a button to Ruwano's app page.
+- Ruwano now asks for notification permission (Android 13+) when a time limit or the daily line is switched on.
+
+### Audit of this version
+- Self-lock: a time limit could be lifted in the moment it ran out. Loosening now waits for the next day (asymmetric locking).
+- The online site check sent site names to a second service by default. It is now opt-in (privacy rule D-21).
+- Time used today is worked out from the day's screen events; Android's ready-made totals are not cut at midnight.
+- "Sites closed" no longer counts browsers probing encrypted-DNS endpoints, and now counts sites the resolver closed.
+- "Cover people on screen" follows a rotated screen, and its covers allocate nothing while drawing.
+- The journal page is kept out of screenshots, Recents and screen sharing.
+- Nothing is copied to the cloud or to a new phone (Android 12+ data-extraction rules).
+- Logs no longer name an app that failed to open or load its icon (D-21).
+- The Settings guard checks time limits without reading Android's usage data on the main thread.
+- New Arabic text follows the app's Standard Arabic wording.
+- Removed 5 unused texts; lint: 0 errors.
+
+### Known limits
+- "Cover people on screen" cannot be locked: Android lets anyone stop screen sharing from the notification shade. It makes the APK about twice as big (34 MB instead of 16 MB), ARM phones only, and uses battery.
+- With the online check on, the first visit to a new adult site that the filtering resolver misses still opens; it is closed after the answer arrives.
+- In Self-lock, waits that use the phone's clock (list removals, looser limits, pauses) can be cut short by changing the phone's date. The protection lock itself does not use the clock.
+- This build has ARM code only, so the CI emulator step (x86_64) may not install it; that step was already allowed to fail.
+
 ## 0.3.1 (versionCode 4)
 
 Fixes from the second user test. Each finding, its cause and its fix are in `USER_TEST_2.md`.

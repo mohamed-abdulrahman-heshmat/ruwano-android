@@ -1,0 +1,185 @@
+package com.ruwano.launcher.ui.protection
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ruwano.launcher.R
+import com.ruwano.launcher.core.CustomBlocks
+import com.ruwano.launcher.core.RemainingTime
+import com.ruwano.launcher.core.SitePack
+import com.ruwano.launcher.data.CustomBlocksStore
+import com.ruwano.launcher.ui.PageHeader
+import com.ruwano.launcher.ui.RuwanoAccent
+import com.ruwano.launcher.ui.RuwanoAmber
+import com.ruwano.launcher.ui.RuwanoMuted
+import com.ruwano.launcher.ui.RuwanoSurface
+
+/**
+ * "Your list": site groups, in-app browser tabs, and the person's own sites and words. Reached from the
+ * Protection page, which is behind the PIN in Guardian mode. In Self-lock mode a removal waits a day.
+ */
+@Composable
+fun ClosedListPage(guardian: Boolean, onBack: () -> Unit) {
+    BackHandler(onBack = onBack)
+    val context = LocalContext.current
+    val blocks by CustomBlocksStore.blocks.collectAsStateWithLifecycle()
+    val now = remember(blocks) { System.currentTimeMillis() }
+    Column(Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding().padding(horizontal = 24.dp, vertical = 16.dp)) {
+        PageHeader(stringResource(R.string.list_title), onBack)
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            Text(
+                stringResource(if (guardian) R.string.list_hint_guardian else R.string.list_hint_self),
+                fontSize = 15.sp, lineHeight = 21.sp, color = Color.LightGray,
+            )
+            Text(stringResource(R.string.list_needs_filter), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoMuted)
+
+            Group(stringResource(R.string.list_group_packs))
+            SitePack.entries.forEach { p ->
+                val label = when (p) {
+                    SitePack.Ai -> R.string.pack_ai
+                    SitePack.Social -> R.string.pack_social
+                    SitePack.Shopping -> R.string.pack_shopping
+                }
+                ToggleRow(stringResource(label), blocks, CustomBlocks.packKey(p), now, context)
+            }
+
+            Group(stringResource(R.string.list_group_check))
+            ToggleRow(
+                stringResource(R.string.list_check), blocks, CustomBlocks.ONLINE_CHECK, now, context,
+                stringResource(R.string.list_check_hint),
+            )
+
+            Group(stringResource(R.string.list_group_tabs))
+            ToggleRow(stringResource(R.string.list_tabs), blocks, CustomBlocks.TABS, now, context, stringResource(R.string.list_tabs_hint))
+
+            Group(stringResource(R.string.list_group_sites))
+            AddField(stringResource(R.string.list_site_hint), CustomBlocks::cleanSite) { CustomBlocksStore.add(CustomBlocks.siteKey(it)) }
+            blocks.entries.keys.filter { it.startsWith("site:") }.sorted().forEach { key ->
+                EntryRow(key.removePrefix("site:"), blocks.removingAt(key), now) { CustomBlocksStore.remove(context, key) }
+            }
+
+            Group(stringResource(R.string.list_group_words))
+            Text(stringResource(R.string.list_words_hint), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoMuted)
+            AddField(stringResource(R.string.list_word_hint), CustomBlocks::cleanWord) { CustomBlocksStore.add(CustomBlocks.wordKey(it)) }
+            blocks.entries.keys.filter { it.startsWith("word:") }.sorted().forEach { key ->
+                EntryRow(key.removePrefix("word:"), blocks.removingAt(key), now) { CustomBlocksStore.remove(context, key) }
+            }
+            Spacer(Modifier.height(24.dp))
+        }
+    }
+}
+
+@Composable
+private fun Group(text: String) {
+    Text(text, fontSize = 20.sp, color = Color.White, modifier = Modifier.padding(top = 24.dp, bottom = 4.dp))
+}
+
+@Composable
+private fun RemovingText(at: Long, now: Long) {
+    val t = RemainingTime.of((at - now).coerceAtLeast(0))
+    Text(stringResource(R.string.list_removing, t.hours, t.minutes), fontSize = 13.sp, color = RuwanoAmber)
+}
+
+@Composable
+private fun ToggleRow(
+    label: String,
+    blocks: CustomBlocks,
+    key: String,
+    now: Long,
+    context: android.content.Context,
+    hint: String? = null,
+) {
+    val on = blocks.active(key, now)
+    val removing = blocks.removingAt(key)
+    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(label, fontSize = 18.sp, color = Color.White)
+            if (hint != null) Text(hint, fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoMuted)
+            if (removing != null) RemovingText(removing, now)
+        }
+        Switch(
+            // A pending removal still closes: the switch shows it as on, and turning it on again cancels the wait.
+            checked = on && removing == null,
+            onCheckedChange = { want -> if (want) CustomBlocksStore.add(key) else CustomBlocksStore.remove(context, key) },
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = Color.Black, checkedTrackColor = RuwanoAccent,
+                uncheckedThumbColor = Color.Gray, uncheckedTrackColor = Color(0xFF222222),
+            ),
+        )
+    }
+}
+
+@Composable
+private fun AddField(placeholder: String, clean: (String) -> String?, onAdd: (String) -> Unit) {
+    var text by rememberSaveable { mutableStateOf("") }
+    var bad by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        TextField(
+            value = text,
+            onValueChange = { text = it; bad = false },
+            placeholder = { Text(placeholder) },
+            singleLine = true,
+            isError = bad,
+            colors = TextFieldDefaults.colors(focusedContainerColor = RuwanoSurface, unfocusedContainerColor = RuwanoSurface),
+            modifier = Modifier.weight(1f),
+        )
+        TextButton(
+            onClick = {
+                val v = clean(text)
+                if (v == null) bad = true else { onAdd(v); text = "" }
+            },
+            modifier = Modifier.heightIn(min = 48.dp),
+        ) { Text(stringResource(R.string.list_add), color = RuwanoAccent) }
+    }
+    if (bad) Text(stringResource(R.string.list_bad_entry), fontSize = 14.sp, color = RuwanoAmber)
+}
+
+@Composable
+private fun EntryRow(text: String, removingAt: Long?, now: Long, onRemove: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(text, fontSize = 17.sp, color = Color.White)
+            if (removingAt != null) RemovingText(removingAt, now)
+        }
+        if (removingAt == null) {
+            TextButton(onClick = onRemove, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.list_remove), color = Color.LightGray)
+            }
+        }
+    }
+}
