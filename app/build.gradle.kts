@@ -153,15 +153,15 @@ tasks.configureEach {
 dependencies {
     val composeBom = platform("androidx.compose:compose-bom:2024.10.01")
     implementation(composeBom)
-    implementation("androidx.activity:activity-compose:1.9.3")
+    implementation("androidx.activity:activity-compose:1.10.1")
     implementation("androidx.compose.material3:material3")
     // Material icon sets: core has ArrowBack, extended adds Phone, CameraAlt, Settings etc.
     implementation("androidx.compose.material:material-icons-core")
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.foundation:foundation")
-    implementation("androidx.core:core-ktx:1.13.1")
-    implementation("androidx.work:work-runtime-ktx:2.9.1")
+    implementation("androidx.core:core-ktx:1.17.0")
+    implementation("androidx.work:work-runtime-ktx:2.10.5")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
     // On-device face and person models for "Cover people on screen" (Apache 2.0).
@@ -175,6 +175,13 @@ dependencies {
     // Runs CLIP, which judges women and men ("Cover people on screen"): the same model as Ruwano for Windows.
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.22.0")
     testImplementation("com.microsoft.onnxruntime:onnxruntime:1.22.0")
+
+    // MediaPipe brings old versions of these two with known weaknesses (CVE-2023-2976, CVE-2020-8908,
+    // CVE-2024-7254). Ruwano does not use the weak parts, but the fixed versions cost nothing.
+    constraints {
+        implementation("com.google.guava:guava:33.8.0-android")
+        implementation("com.google.protobuf:protobuf-javalite:4.28.2")
+    }
 
     testImplementation("junit:junit:4.13.2")
 
