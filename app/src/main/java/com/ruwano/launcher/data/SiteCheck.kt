@@ -2,6 +2,7 @@ package com.ruwano.launcher.data
 
 import android.content.Context
 import android.util.Log
+import com.ruwano.launcher.core.SiteCheckRequest
 import com.ruwano.launcher.core.SiteList
 import java.net.URL
 import java.net.URLEncoder
@@ -83,7 +84,8 @@ object SiteCheck {
         c.instanceFollowRedirects = false
         c.connectTimeout = TIMEOUT_MS
         c.readTimeout = TIMEOUT_MS
-        c.setRequestProperty("Accept", "application/json")
+        // A fixed set of headers: Android's default User-Agent would name the phone model and Android build.
+        SiteCheckRequest.HEADERS.forEach { (name, value) -> c.setRequestProperty(name, value) }
         try {
             if (c.responseCode != 200) {
                 null

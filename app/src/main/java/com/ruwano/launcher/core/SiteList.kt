@@ -82,3 +82,12 @@ object SiteList {
         return result.entries.any { (k, v) -> v && normalize(k).removePrefix("www.") == want }
     }
 }
+
+/**
+ * What the optional online check sends besides the site name: the same few headers from every phone. The
+ * User-Agent is a fixed word, so the service does not learn the phone model or the Android version.
+ */
+object SiteCheckRequest {
+    const val USER_AGENT = "Ruwano"
+    val HEADERS: Map<String, String> = mapOf("User-Agent" to USER_AGENT, "Accept" to "application/json")
+}
