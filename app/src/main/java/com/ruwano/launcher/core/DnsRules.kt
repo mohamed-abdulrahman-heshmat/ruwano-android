@@ -21,6 +21,9 @@ object DnsRules {
     const val RESOLVER_PRIMARY = "1.1.1.3"
     const val RESOLVER_SECONDARY = "1.0.0.3"
 
+    /** The name in the resolver's certificate. Lookups go to the two addresses above over HTTPS, see [DohClient]. */
+    const val RESOLVER_HOST = "family.cloudflare-dns.com"
+
     private const val GOOGLE_SAFE = "forcesafesearch.google.com"
     private const val BING_STRICT = "strict.bing.com"
     private const val YOUTUBE_STRICT = "restrict.youtube.com"

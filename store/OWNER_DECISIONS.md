@@ -52,3 +52,13 @@ them by telling the developer; nothing here is final.
 - **Shopping looks unrelated to the app's purpose** (protection from adult content). It is off by default, so it was left in. Options: keep as a self-control extra; move the three groups under a heading like "Self-control"; remove Shopping.
 - **The AI group also closes general assistants** (ChatGPT, Gemini, Claude, Copilot, Perplexity) and Hugging Face, not only companion and image sites. Left as is; option: split into "AI companions and image makers" and "AI assistants".
 - **Top line now says what waits and what does not:** adding an item is immediate; removing an item takes 24 hours and it stays closed until then. Defaults and the 24-hour logic were not changed.
+
+## Encrypted DNS (problem 6)
+
+- **Lookups now go by DNS over HTTPS to the same resolver** (Cloudflare for Families, `1.1.1.3` and `1.0.0.3`, certificate name `family.cloudflare-dns.com`). What is filtered is unchanged (the adult test name is closed on both paths). The resolver is reached by IP address, so no plain lookup is made at any point.
+- **No fallback to plain DNS.** When neither address answers, apps get SERVFAIL and the app shows the filter as not reachable; nothing leaves unencrypted. Why: a silent fallback would break the promise in the consent text and the Play declaration. Cost: on a network that blocks HTTPS to these addresses, sites do not open while the filter is on. Alternatives: fall back to plain DNS with a visible warning; add a second provider.
+- **It never hangs:** one lookup gets 5 seconds in all; an address that failed rests 15 seconds, so later lookups fail in about 0.1 s (measured on the emulator: first 5.1 s, then 0.14 s) and recover by themselves.
+- **Answers are remembered in memory** for the time the resolver gives, at most 5 minutes, at most 300 names, never written to storage. Why: a new encrypted connection costs several round trips. Alternative: no cache (slower, fewer names in memory).
+- **Latency, measured from the development PC to 1.1.1.3** (20 names, same protocol as the app): plain DNS median 36 ms; DNS over HTTPS on an open connection median 105 ms; with a new connection 249 ms. Not measured on a phone.
+- **No new library:** the HTTPS exchange is about 100 lines of the app's own code on Android's TLS. Alternative: add OkHttp (HTTP/2, larger app, one more dependency).
+- **Not verified:** Android 8-9 phones. The resolver's certificate is issued by SSL.com; if an old phone does not trust that issuer, every lookup fails (visible as "filter not reachable"), with no silent downgrade.
