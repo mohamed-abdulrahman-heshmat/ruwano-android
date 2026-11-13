@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.6.1 (versionCode 9)
+
+Final verification before the user test. No new features and no interface changes.
+
+### Privacy
+- MediaPipe (the face and person models) reported usage counts to Google through the `datatransport` library.
+  The parts that send are removed from the manifest; every report is now dropped. The build fails if they return.
+- `store/network-requests.md` lists every request the app makes.
+
+### Battery and stability of "Cover people on screen"
+- Looking at the screen in pieces costs about 2.6 times the old single look (emulator: 0.9 s to 2.4 s per frame),
+  and redrawing a cover made Android send a new frame, so the loop never stopped while a cover was up.
+  Now a still screen is looked at until every piece had its turn, then only while an answer from CLIP or the
+  explicit-picture check is owed, then not at all. With "Everyone" on a still page the emulator went from
+  constant work to 0% CPU.
+- The newest frame is kept, so an answer that arrives after the last frame is still applied. Before, a still
+  screen could keep a cover that CLIP had cleared, or miss the explicit-picture check.
+- A finding that lies under one of Ruwano's own covers is no longer covered a second time.
+- Severe / critical thermal status halves / quarters the rate.
+
+### Build and release
+- Guava 33.8.0-android and protobuf-javalite 4.28.2 replace the versions MediaPipe brings (4 advisories in the OSV scan).
+- activity-compose 1.10.1, core-ktx 1.17.0, work-runtime-ktx 2.10.5. Lifecycle, Compose and newer versions of
+  these stay: they need Kotlin 2.1, compileSdk 37 / AGP 9.1, or pull Compose 1.9.
+- A release APK for phone testing is signed with a throwaway key only on request (`-Pruwano.testOnlyKeystore`);
+  its version ends in `-TEST-ONLY` and it cannot be bundled for Play.
+- CI: read-only permissions, actions pinned to release commits, a clear error when a signing secret is missing.
+- `store/`: release steps, Play Console answers, privacy policy draft, review video script, tester notes.
+
 ## 0.6.0 (versionCode 8)
 
 Store-readiness pass. Every check is green: detekt, ktlint, Android lint (0 errors), unit tests, debug and

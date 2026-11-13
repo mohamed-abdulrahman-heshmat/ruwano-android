@@ -1,4 +1,4 @@
-# Play Console answers for Ruwano 0.6.0
+# Play Console answers for Ruwano 0.6.1
 
 Written from the code on `release/store-ready`. Policy pages read on 2026-11-13:
 AccessibilityService API (answer/10964491), VpnService (answer/12564964), foreground services (answer/13392821),

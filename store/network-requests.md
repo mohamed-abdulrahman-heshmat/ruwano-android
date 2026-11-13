@@ -1,4 +1,4 @@
-# Network requests made by Ruwano 0.6.0
+# Network requests made by Ruwano 0.6.1
 
 Source: a search of the code, the merged release manifest, the release dependency list (117 packages) and the
 strings in the release code, on branch `release/store-ready`. No analytics, crash reporting, ads, WebView,
