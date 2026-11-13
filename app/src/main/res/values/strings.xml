@@ -97,7 +97,7 @@
     <string name="home_camera">Camera</string>
     <string name="fix_vpn">Turn on the website filter</string>
     <string name="vpn_disclosure_title">Before you turn this on</string>
-    <string name="vpn_disclosure_body">Android will ask you to allow a VPN. Ruwano uses it only to check site names, never pages, photos or messages. Site names are checked by Cloudflare for Families instead of your internet provider.</string>
+    <string name="vpn_disclosure_body">Android will ask you to allow a VPN. Ruwano uses it only to check site names, never pages, photos or messages. Site names are sent encrypted to Cloudflare for Families, which checks them instead of your internet provider.</string>
     <string name="vpn_disclosure_continue">Continue</string>
     <string name="vpn_disclosure_cancel">Not now</string>
     <string name="menu_favorite">Add to favorites</string>
@@ -276,7 +276,7 @@
     <string name="privacy_h_phone">What is saved on this phone</string>
     <string name="privacy_p_phone">The protection mode, the PIN (saved only as a one-way code, never the PIN itself), the apps you approved, hid or paused, your favorites, the day counter and the step-away time. Nothing else is saved, and none of it leaves the phone.</string>
     <string name="privacy_h_filter">Website filter (optional)</string>
-    <string name="privacy_p_filter">The filter is off until you turn it on. While it is on, the names of the sites this phone looks up (for example example.com) are sent to Cloudflare for Families instead of your internet provider, so that adult sites can be refused. Ruwano does not record or keep these names, and it never sees pages, searches, messages or photos. Cloudflare handles the lookups under its own privacy policy.</string>
+    <string name="privacy_p_filter">The filter is off until you turn it on. While it is on, the names of the sites this phone looks up (for example example.com) are sent encrypted to Cloudflare for Families instead of your internet provider, so that adult sites can be refused. Ruwano does not record or keep these names, and it never sees pages, searches, messages or photos. Cloudflare handles the lookups under its own privacy policy.</string>
     <string name="privacy_h_guard">Settings guard and app watcher (optional)</string>
     <string name="privacy_p_guard">Settings guard receives the name of the app and of the screen that opens, so it can cover screens that turn protection off. App watcher reads which app is in front. Both work on this phone only, read nothing that is on the screen, and save or send nothing.</string>
     <string name="privacy_h_permissions">Permissions</string>

@@ -1,8 +1,42 @@
-# Play Console answers for Ruwano 0.6.1
+# Play Console answers for Ruwano 0.6.2
 
-Written from the code on `release/store-ready`. Policy pages read on 2026-11-13:
-AccessibilityService API (answer/10964491), VpnService (answer/12564964), foreground services (answer/13392821),
-target API level (answer/11926878). Items marked **NEEDS OWNER** are decisions or facts only the owner has.
+Written from the code on `release/store-ready`. Official pages read on 2026-11-13:
+
+- Permissions and APIs that Access Sensitive Information (answer/16558241)
+- Use of the AccessibilityService API (answer/10964491)
+- Use of VpnService (answer/12564964)
+- Foreground services (answer/13392821) and target API level (answer/11926878), read in the 0.6.1 pass
+
+Items marked **NEEDS OWNER** are decisions or facts only the owner has.
+
+## 0. What the policies require, and whether Ruwano honestly fits
+
+### VpnService
+
+| The policy requires | Ruwano 0.6.2 | Fit |
+|---|---|---|
+| VpnService only for apps where VPN is the core function, or for a listed exception: parental control, app usage tracking, device security, network tools, web browsing, enterprise, carrier | Not a VPN product. Uses a local tunnel for content filtering in a parental-control / self-control app. | **Fits the parental-control and device-security exceptions.** Declare it that way. |
+| "Document use of the VpnService in the Google Play listing" | Not written yet. | **NEEDS OWNER:** one sentence in the listing. |
+| "Must encrypt the data from the device to the VPN tunnel endpoint" | The tunnel ends on the phone. Since 0.6.2 the lookups that leave the phone go by DNS over HTTPS (TLS), with no plain fallback. | **Fits now** (it did not in 0.6.1). Checked on the emulator: packets on port 443 only, none on port 53. |
+| No collection of personal or sensitive data without prominent disclosure and consent | Dialog "Before you turn this on" with Continue / Not now before Android's VPN prompt. It names the data (site names) and the receiver (Cloudflare for Families). | **Fits.** |
+| Must not redirect or manipulate other apps' traffic for monetization | Only DNS lookups are answered; safe-search hosts are answered with the providers' own safe-search addresses. No ads, no monetization. | **Fits.** Mention safe search in the declaration so it is not a surprise. |
+| Declaration form with a video (90 s or less): opening the app, the disclosure, declining and re-triggering it, the VPN in use | Script A in `review-video-script.md`. | To record. |
+
+### AccessibilityService API
+
+| The policy requires | Ruwano 0.6.2 | Fit |
+|---|---|---|
+| Only tools for people with disabilities may set `isAccessibilityTool="true"` | `isAccessibilityTool="false"`. | **Fits.** |
+| Prominent in-app disclosure and consent: in the app, in normal use, says what data is accessed and how it is used, needs an affirmative action, separate from other disclosures | Dialog "Before you turn on Settings Guard" with its own continue action, shown before Android's accessibility settings. | **Fits**, a reviewer decides whether the Protection page counts as "normal use". |
+| Declaration form and a video | Script B. | To record. |
+| No autonomous actions: nothing that plans and executes actions on its own | The service performs no taps, gestures or input. One fixed rule: "this screen opened, show Ruwano's page over it". `canRetrieveWindowContent="false"`. | **Fits.** |
+| Cannot be used to "change user settings without their permission" | It changes no setting. | **Fits.** |
+| Cannot "prevent the ability for users to disable or uninstall any app or service", except when authorized by a parent or guardian, or by an administrator | Settings Guard covers the Android screens for accessibility, device admin, VPN, private DNS and developer options while protection is on. It never covers the uninstall screen, and stands down during a removal wait. | **Guardian mode: fits the parent/guardian exception. Self-lock mode: honest answer is "at risk".** There is no guardian; the user set the restriction for themselves. A reviewer can read this as preventing the user from disabling a service. **NEEDS OWNER**, options in `OWNER_DECISIONS.md` (keep and explain; in Self-lock cover closed apps only; ship the guard outside Play). |
+| Cannot "work around Android built-in platform security controls, privacy controls and notifications" | It does not dismiss or hide system dialogs or notifications. Covering a settings page could be argued to fall here. | Same risk as the row above. |
+| Cannot change the interface in a deceptive way | The cover is Ruwano's own page that says the screen is not available and why. | **Fits.** |
+
+What Ruwano does not do, in any mode: block uninstalling through accessibility, hide itself, or run hidden
+processes. "Forget VPN" and "Disconnect" in Android settings always work; see section 3.
 
 ## 1. Data safety
 
@@ -15,14 +49,13 @@ Use `store/network-requests.md` as the source.
     Processed ephemerally by Ruwano (not stored). Whether Google counts a DNS resolver as "sharing" is not
     stated on the policy pages. **NEEDS OWNER:** choose "shared with a service provider for app functionality"
     (the careful answer).
-  - The same data type goes to DNS for Family when the optional online check is on (plus the phone model in
-    the default User-Agent header, device info).
-- Encrypted in transit? **No for the DNS lookups** (plain DNS), yes for the online check. Answer "No" unless
-  the lookups are moved to DNS over TLS/HTTPS first. **NEEDS OWNER.**
+  - The same data type goes to DNS for Family when the optional online check is on. No device information is
+    sent with it since 0.6.2.
+- Encrypted in transit? **Yes**: DNS over HTTPS for the lookups, HTTPS for the online check.
 - Can users request deletion? Nothing is kept by Ruwano off the phone; there is no account. The answers of
   the online check on the phone are cleared when the filter is turned off.
-- Not collected: location, contacts, photos, messages, identifiers, app list, screen content (processed on
-  the phone only, in memory), diagnostics, crash logs.
+- Not collected: location, contacts, photos, messages, identifiers, device information, app list, screen
+  content (processed on the phone only, in memory), diagnostics, crash logs.
 
 ## 2. Accessibility API declaration
 
@@ -35,51 +68,55 @@ Use `store/network-requests.md` as the source.
 - Data: used on the phone at that moment; not stored, not sent.
 - In-app disclosure: a dialog "Before you turn on Settings Guard" with an explicit continue action is shown
   before Android's accessibility settings open.
-- **Honest risk:** the policy wants the disclosure "in the normal usage of the app", not behind a menu. The
-  dialog is on the Protection page at the moment the person turns the guard on, which is the usual pattern,
-  but a reviewer decides. Also, blocking system settings screens is a parental-control / self-control use; it
-  is not on Google's list of examples and may be questioned. **NEEDS OWNER:** be ready to explain it as
-  parental control, and to ship without the guard if refused.
+- Honest limits to state if asked: the guard recognises screens by class name, so a settings page reached by
+  walking through Android's Settings (shown by the generic `SubSettings` screen) is not recognised.
+- Risk: see section 0.
 
 ## 3. VpnService declaration
 
 - Is VPN the core functionality? **No.**
 - Permitted functionality: **parental control** (and device security: content filtering).
 - What it does: a local tunnel that receives DNS lookups only (one fake DNS address is routed; all other
-  traffic never enters the tunnel). Each lookup is checked against the lists on the phone and forwarded to
-  Cloudflare for Families.
+  traffic never enters the tunnel). Each lookup is checked against the lists on the phone and forwarded,
+  encrypted (DNS over HTTPS), to Cloudflare for Families.
 - In-app disclosure: dialog "Before you turn this on" with Continue / Not now, shown before Android's VPN prompt.
 - Store listing must mention the VPN use (policy requirement). **NEEDS OWNER:** add one sentence to the listing.
-- **Honest risk:** the policy says apps "must encrypt the data from the device to the VPN tunnel endpoint".
-  Ruwano's tunnel ends on the phone, and the forwarded lookups are plain DNS. **NEEDS OWNER** (see
-  `network-requests.md`, point 3).
+- The user can always end it: "Disconnect" and "Forget VPN" in Android settings work and Ruwano does not try
+  to prevent them. After that the tunnel is closed, Ruwano's notice says "The website filter is OFF", the home
+  screen says the filter is not running, and one tap on the notice starts turning it on again (Ruwano's
+  disclosure, then Android's prompt). The 24-hour wait applies only to turning the filter off inside Ruwano
+  in Self-lock mode. No text in the app or the listing may say that protection cannot be turned off.
 
 ## 4. Foreground services
 
 | Service | Type | Use to declare | If the system defers or stops it |
 |---------|------|----------------|----------------------------------|
-| `RuwanoVpnService` | `specialUse` | "On-device DNS filter that checks site names against the disclosed resolver". Started by the person turning on the website filter; must run while the filter is on. | Sites stop being filtered until it restarts; the app shows a "filter is off" notice. |
-| `ForegroundWatcherService` | `specialUse` | "Reads which app is in front to cover apps the guardian or the user closed". Started when the person turns on the strong layer. | A closed app could be opened without the cover. |
-| `ScreenCoverService` | `mediaProjection` | Screen capture started by the person from "Cover people on screen", after Android's own consent prompt each time. Frames are analysed on the phone to draw covers; nothing is recorded or sent. | Covers stop; the switch shows Off. |
+| `RuwanoVpnService` | `specialUse` | "On-device DNS filter that checks site names against the disclosed resolver". Started by the person turning on the website filter; must run while the filter is on. | Sites stop being filtered until it restarts; the app shows a "filter is OFF" notice. It is started again at the next start of the app's process and by a 15-minute check. |
+| `ForegroundWatcherService` | `specialUse` | "Reads which app is in front to cover apps the guardian or the user closed". Started when the person turns on the app watcher. | A closed app could be opened without the cover. Started again the same way. |
+| `ScreenCoverService` | `mediaProjection` | Screen capture started by the person from "Cover people on screen", after Ruwano's disclosure and Android's own consent prompt each time. Frames are analysed on the phone to draw covers; nothing is recorded or sent. | Covers stop; the switch shows Off and a notice says the cover is off. It cannot restart without the person. |
 
 Each needs a short video (see `review-video-script.md`). `specialUse` is reviewed case by case; Google may
 ask to use another type or refuse. No other type fits a DNS filter or an app watcher.
 
 ## 5. Other permissions
 
-- `PACKAGE_USAGE_STATS` (usage access): used only to know which app is in front. The card text says
-  "Ruwano only reads which app is open, and stores nothing". **NEEDS OWNER / to check on a phone:** confirm a
-  consent step with an explicit action is shown before Android's usage-access screen; if it is only the card
-  text, treat it as a possible gap in "prominent disclosure".
+- `PACKAGE_USAGE_STATS` (usage access): used to know which app is in front and how long each app was in front
+  today (closed apps, daily limits). In-app disclosure: dialog "Before you allow usage access" with an
+  explicit continue action, shown every time before Android's usage-access screen (new in 0.6.2).
+- Screen capture (MediaProjection): in-app disclosure "Before you turn on the screen cover" with an explicit
+  continue action, shown every time before Android's prompt (new in 0.6.2). It says that Ruwano sees
+  everything shown on the screen.
 - `SYSTEM_ALERT_WINDOW`: draws the covers over other apps. No form; describe in the listing.
 - `REQUEST_DELETE_PACKAGES`: opens Android's own uninstall dialog for an app the person chose in the launcher
   menu. No form at the time of reading; standard for launchers.
 - Device admin (`RuwanoAdminReceiver`): optional, so Android disables Uninstall for Ruwano while the lock is
   on. **Honest risk:** apps that make themselves hard to remove are looked at closely. It is opt-in, disclosed
   and can be turned off with the PIN or after the wait. **NEEDS OWNER:** describe it in the listing.
-- `RECEIVE_BOOT_COMPLETED`: restarts the filter after a restart.
+- `RECEIVE_BOOT_COMPLETED`: restarts the filter and the app watcher after a restart.
 - `QUERY_ALL_PACKAGES`: **not used**; the manifest lists narrow `<queries>` instead.
-- `POST_NOTIFICATIONS`: one ongoing protection notice and the "filter is off" alert.
+- `POST_NOTIFICATIONS`: one ongoing protection notice, the "filter is OFF" notice and the "screen cover is
+  OFF" notice.
+- No permission was added in 0.6.2.
 
 ## 6. Other App content items
 
@@ -94,11 +131,10 @@ ask to use another type or refuse. No other type fits a DNS filter or an app wat
   filter choice made by the user, runs on the phone, stores nothing. **NEEDS OWNER:** decide how to describe
   it in the listing.
 
-## 7. Blocker found
+## 7. Blockers
 
-- **BLOCKER (NEEDS OWNER): no separate disclosure and consent screen before screen capture.** "Cover people
-  on screen" shows its explanation as the text of its card ("Checked on the phone; nothing is recorded or
-  sent. Android asks before each start.") and then goes straight to Android's capture prompt. Accessibility
-  and VPN each have their own dialog with an explicit action; screen capture does not. Google's User Data
-  policy expects a prominent disclosure with affirmative consent for sensitive access. No screen was designed
-  in this pass.
+- The 0.6.1 blocker (no disclosure before screen capture) is **closed** in 0.6.2.
+- The 0.6.1 risk (plain DNS against the VPN encryption rule) is **closed** in 0.6.2.
+- **Open (NEEDS OWNER):** Settings Guard in Self-lock mode against the accessibility rule on preventing users
+  from disabling a service (section 0).
+- **Open (NEEDS OWNER):** the VPN sentence in the store listing; the privacy policy address.

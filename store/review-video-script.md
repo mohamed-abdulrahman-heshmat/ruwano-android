@@ -2,48 +2,62 @@
 
 One short screen recording per sensitive capability, on a real phone, English interface, release build.
 Show the whole path from opening the app. Do not cut between the disclosure and the Android prompt.
-Screen names below are the English labels in the app; check them on the phone before recording.
+Google asks for 90 seconds or less per video, and for the declining path as well as the accepting one.
+Screen names below are the English labels in the app (0.6.2); check them on the phone before recording.
 
 ## A. Website filter (VpnService, foreground service: specialUse)
 
 1. Open Ruwano. Go to the Protection page (enter the PIN if asked).
-2. Tap the switch of the website filter.
+2. Tap "Turn on the website filter".
 3. **The reviewer must see** the dialog "Before you turn this on": the text says Android will ask for a VPN,
-   that only site names are checked, and that Cloudflare for Families checks them. Pause two seconds.
-4. Tap "Continue". **Must see** Android's own VPN connection request. Tap OK.
-5. **Must see** the key icon in the status bar and Ruwano's ongoing notification.
-6. Open a browser, open a normal site (loads), then a site from the closed list (does not load).
-7. Back in Ruwano: turn the filter off. **Must see** the notification leave.
+   that only site names are checked, that Cloudflare for Families checks them, and that they are sent
+   encrypted. Pause two seconds.
+4. Tap "Not now". **Must see** that nothing starts. Tap "Turn on the website filter" again: the dialog returns.
+5. Tap "Continue". **Must see** Android's own VPN connection request. Tap OK.
+6. **Must see** the key icon in the status bar and Ruwano's ongoing notification "Ruwano protection is on".
+7. Open a browser, open a normal site (loads), then a site from the closed list (does not load).
+8. Show that the user stays in control: Android Settings > Network & internet > VPN > Ruwano > "Forget VPN".
+   **Must see** the key icon leave and Ruwano's notice "The website filter is OFF". Tap the notice: the
+   dialog from step 3 opens again.
 
 ## B. Settings Guard (AccessibilityService)
 
-1. Protection page > strong layer > Settings Guard switch.
+1. Protection page > "Settings guard" > turn on.
 2. **Must see** the dialog "Before you turn on Settings Guard": it says the service receives app package and
    settings screen class names, uses them on the phone only, and what for. Pause two seconds.
-3. Tap the continue action. **Must see** Android's accessibility settings; turn on "Ruwano"; accept Android's
-   own warning.
-4. Go back. Open a closed app or the screen that would remove the protection. **Must see** Ruwano's
-   "not available" page appear over it, and nothing being tapped or typed by the app.
-5. Show how to turn it off (PIN, or the wait in Self-lock).
+3. Tap "Not now" once (nothing opens), then turn on again and tap "Continue to Accessibility settings".
+   **Must see** Android's accessibility settings; turn on "Ruwano"; accept Android's own warning.
+4. Go back. Open a closed app. **Must see** Ruwano's "not available" page appear over it, and nothing being
+   tapped or typed by the app.
+5. Show how to turn it off (PIN in Guardian mode; Android's accessibility settings after the wait in Self-lock).
 
-## C. App cover (usage access, foreground service: specialUse)
+Record this one only after the owner decided the Self-lock question in `play-console-answers.md`, section 0.
 
-1. Protection page > strong layer. **Must see** the text "Ruwano only reads which app is open, and stores nothing".
-2. Turn it on. **Must see** Android's usage access screen; allow Ruwano.
-3. Close an app in Ruwano, then open that app from another place. **Must see** the black cover.
+## C. App watcher (usage access, foreground service: specialUse)
+
+1. Protection page > "App watcher" > "Step 1: Allow usage access".
+2. **Must see** the dialog "Before you allow usage access": Ruwano reads which app is in front and how long
+   each app was in front today, uses it on the phone only, saves and sends nothing. Pause two seconds.
+3. Tap "Not now" once (nothing opens), tap the step again, then "Continue to Usage access settings".
+   **Must see** Android's usage access screen; allow Ruwano.
+4. Back in Ruwano, allow "Display over other apps" (step 2), then turn the app watcher on.
+5. Close an app in Ruwano, then open that app from another place. **Must see** the black cover.
 
 ## D. Cover people on screen (MediaProjection, foreground service: mediaProjection, overlay)
 
-1. Settings (or Protection for a guardian) > "Cover people on screen". **Must see** the card text: covers
-   faces and people, checked on the phone, nothing recorded or sent, Android asks before each start.
-2. If asked, allow "Display over other apps" (**must see** Android's screen for it).
-3. Tap the switch. **Must see** Android's "start recording or casting" prompt; choose the entire screen; start.
-4. **Must see** Android's screen-sharing mark in the status bar and Ruwano's notification.
-5. Open a photo with people in a gallery or browser. **Must see** covers drawn over faces and people.
-6. Stop it from the switch (or from Android's mark). **Must see** covers and the mark disappear.
-
-**BLOCKER (NEEDS OWNER):** step D1 has no separate disclosure dialog with an explicit "I agree" action before
-Android's prompt, unlike A and B. Record this video only after that is decided.
+1. Settings (or Protection for a guardian) > "Cover people on screen". If asked, allow "Display over other
+   apps" first (**must see** Android's screen for it).
+2. Tap the switch. **Must see** the dialog "Before you turn on the screen cover": Android will ask to share
+   the screen; Ruwano sees everything shown on the screen in every app, including messages and
+   notifications; it is used on the phone only to find faces, people and explicit pictures; nothing is
+   saved, recorded or sent; how to stop it. Pause three seconds.
+3. Tap "Not now". **Must see** the switch stay off and no Android prompt. Tap the switch again.
+4. Tap "Continue to Android's screen sharing". **Must see** Android's own screen-sharing prompt; choose the
+   entire screen; start.
+5. **Must see** Android's screen-sharing mark in the status bar and Ruwano's notification.
+6. Open a photo with people in a gallery or browser. **Must see** covers drawn over faces and people only;
+   text and the rest of the page stay visible. Go to the home screen: no covers.
+7. Stop it from the switch (or from Android's mark). **Must see** covers and the mark disappear.
 
 ## E. Uninstall protection (device admin), if it is kept
 
