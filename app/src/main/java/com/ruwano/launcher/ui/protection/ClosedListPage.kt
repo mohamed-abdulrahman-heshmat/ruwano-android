@@ -74,13 +74,15 @@ fun ClosedListPage(guardian: Boolean, onBack: () -> Unit) {
             Text(stringResource(R.string.list_needs_filter), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoMuted)
 
             Group(stringResource(R.string.list_group_packs))
+            Text(stringResource(R.string.list_packs_hint), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoMuted)
             SitePack.entries.forEach { p ->
-                val label = when (p) {
-                    SitePack.Ai -> R.string.pack_ai
-                    SitePack.Social -> R.string.pack_social
-                    SitePack.Shopping -> R.string.pack_shopping
+                val (label, hint) = when (p) {
+                    SitePack.Ai -> R.string.pack_ai to R.string.pack_ai_hint
+                    SitePack.Social -> R.string.pack_social to R.string.pack_social_hint
+                    SitePack.Shopping -> R.string.pack_shopping to R.string.pack_shopping_hint
                 }
-                ToggleRow(stringResource(label), blocks, CustomBlocks.packKey(p), now, context)
+                // The line says what the list holds, with the number of names taken from the list itself.
+                ToggleRow(stringResource(label), blocks, CustomBlocks.packKey(p), now, context, stringResource(hint, p.domains.size))
             }
 
             Group(stringResource(R.string.list_group_check))
