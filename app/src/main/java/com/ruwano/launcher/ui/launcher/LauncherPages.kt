@@ -201,6 +201,22 @@ internal fun ScreenCoverRow() {
         }
     }
     val needsOverlay = !android.provider.Settings.canDrawOverlays(context)
+    // Android's own screen-sharing prompt is reached only through this notice (Play: prominent disclosure
+    // and consent before capture). It is shown every time, as Android asks every time.
+    var disclose by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    if (disclose) {
+        DisclosureDialog(
+            title = stringResource(R.string.cover_disclosure_title),
+            body = stringResource(R.string.cover_disclosure_body),
+            continueLabel = stringResource(R.string.cover_disclosure_continue),
+            onContinue = {
+                disclose = false
+                val mpm = context.getSystemService(android.media.projection.MediaProjectionManager::class.java)
+                runCatching { consent.launch(mpm.createScreenCaptureIntent()) }
+            },
+            onDismiss = { disclose = false },
+        )
+    }
     Row(
         modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -226,10 +242,7 @@ internal fun ScreenCoverRow() {
                             ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
                         )
                     }
-                    else -> {
-                        val mpm = context.getSystemService(android.media.projection.MediaProjectionManager::class.java)
-                        runCatching { consent.launch(mpm.createScreenCaptureIntent()) }
-                    }
+                    else -> disclose = true
                 }
             },
             colors = SwitchDefaults.colors(
@@ -763,6 +776,22 @@ fun GateClosedDialog(onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.prompt_ok)) } },
         text = { Text(stringResource(R.string.gate_closed)) },
+    )
+}
+
+/**
+ * What Ruwano will be able to see and what it does with it, shown before Android's own prompt or settings
+ * screen for a sensitive permission. Going on needs the explicit button; tapping outside only closes it.
+ */
+@Composable
+fun DisclosureDialog(title: String, body: String, continueLabel: String, onContinue: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title, color = Color.White) },
+        text = { Text(body, color = Color.LightGray) },
+        confirmButton = { TextButton(onClick = onContinue) { Text(continueLabel, color = Color.White) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.vpn_disclosure_cancel), color = Color.LightGray) } },
+        containerColor = com.ruwano.launcher.ui.RuwanoSurface,
     )
 }
 

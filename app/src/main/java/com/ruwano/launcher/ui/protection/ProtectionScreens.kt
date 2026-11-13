@@ -426,6 +426,7 @@ private fun FeatureCard(title: String, state: String, ok: Boolean?, description:
 private fun StrongLayerSection(guardian: Boolean, guardWorking: Boolean, onSystemScreen: () -> Unit) {
     val context = LocalContext.current
     var showGuardDisclosure by rememberSaveable { mutableStateOf(false) }
+    var showUsageDisclosure by rememberSaveable { mutableStateOf(false) }
     var refresh by remember { mutableIntStateOf(0) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         // Back from an Android screen: the usage-access window closes and the system state is read again.
@@ -570,12 +571,7 @@ private fun StrongLayerSection(guardian: Boolean, guardWorking: Boolean, onSyste
         description = stringResource(if (watcherSupported) R.string.strong_disclosure else R.string.strong_not_available),
     ) {
         if (watcherSupported) {
-            StepButton(stringResource(R.string.strong_need_usage), done = usage) {
-                // The Settings guard closes this Android screen for everyone else. The guardian, who is
-                // on this PIN-protected page, gets a short window to use it (user test 2, P2).
-                GuardState.pass.grant(GuardPass.Kind.UsageAccess, GuardPass.USAGE_MS)
-                open(SystemScreens.usageAccess(context))
-            }
+            StepButton(stringResource(R.string.strong_need_usage), done = usage) { showUsageDisclosure = true }
             StepButton(stringResource(R.string.strong_need_overlay), done = overlay) { open(SystemScreens.overlay(context)) }
             if (usage && overlay) {
                 if (watcherOn) {
@@ -585,6 +581,23 @@ private fun StrongLayerSection(guardian: Boolean, guardWorking: Boolean, onSyste
                 }
             }
         }
+    }
+
+    if (showUsageDisclosure) {
+        // Android's Usage access screen is reached only through this notice.
+        com.ruwano.launcher.ui.launcher.DisclosureDialog(
+            title = stringResource(R.string.usage_disclosure_title),
+            body = stringResource(R.string.usage_disclosure_body),
+            continueLabel = stringResource(R.string.usage_disclosure_continue),
+            onContinue = {
+                showUsageDisclosure = false
+                // The Settings guard closes this Android screen for everyone else. The guardian, who is
+                // on this PIN-protected page, gets a short window to use it (user test 2, P2).
+                GuardState.pass.grant(GuardPass.Kind.UsageAccess, GuardPass.USAGE_MS)
+                open(SystemScreens.usageAccess(context))
+            },
+            onDismiss = { showUsageDisclosure = false },
+        )
     }
 
     if (showGuardDisclosure) {

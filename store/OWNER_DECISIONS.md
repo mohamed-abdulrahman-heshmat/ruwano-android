@@ -20,3 +20,9 @@ them by telling the developer; nothing here is final.
 - Per-platform choice (Facebook, Instagram, YouTube, Google): **does not exist**. The cover works over every app.
 - In-app browser mode vs system-wide mode: **system-wide only**. Ruwano has no browser of its own.
 - Male / female choice: **exists** (Everyone, Women, Men), plus faces / people / both and a sensitivity level.
+
+## Consent screens (problem 2)
+
+- **The screen-capture notice is shown every time the cover is switched on**, not only the first time. Why: Android asks every time too, and "once" would need a stored flag that a reviewer cannot see. Alternative: show once and remember.
+- **The usage-access notice is shown every time the "Allow usage access" step is pressed.** Same reason.
+- **The capture notice says Ruwano "sees everything shown on the screen, in every app, including messages and notifications".** Why: that is what screen sharing gives, and the notice must not be softer than the truth. Alternative: softer wording.

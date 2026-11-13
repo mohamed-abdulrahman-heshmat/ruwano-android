@@ -158,6 +158,9 @@
     <string name="strong_guard_disclosure">Ruwano Accessibility service receives app package and settings screen class names when windows change. It uses them on this phone only to cover apps that are unavailable, or screens that can switch protection off, with a notice. It does not read screen content or save or send these names. It does not block the uninstall screen.</string>
     <string name="strong_guard_continue">Continue to Accessibility settings</string>
     <string name="strong_guard_cancel">Not now</string>
+    <string name="usage_disclosure_title">Before you allow usage access</string>
+    <string name="usage_disclosure_body">Android will open its Usage access settings. With this permission Ruwano reads which app is in front, and how long each app was in front today. It uses this on this phone only, to cover the apps that are closed in Ruwano and to keep daily time limits. It does not read what is inside the apps, and it does not save or send this information.</string>
+    <string name="usage_disclosure_continue">Continue to Usage access settings</string>
     <string name="strong_watcher">App watcher</string>
     <string name="strong_guard">Settings guard</string>
     <string name="strong_on">On</string>
@@ -301,6 +304,9 @@
     <string name="tile_on">Website filter on</string>
     <string name="tile_off">Website filter off</string>
     <string name="cover_title">Cover people on screen</string>
+    <string name="cover_disclosure_title">Before you turn on the screen cover</string>
+    <string name="cover_disclosure_body">Android will ask you to share your screen with Ruwano. While the cover is on, Ruwano sees everything shown on the screen, in every app, including messages and notifications. It uses this on this phone only, to find faces, people and explicit pictures and draw a cover over them. The screen is checked in memory: nothing is saved, recorded or sent. To stop, turn this switch off or stop the sharing from Android.</string>
+    <string name="cover_disclosure_continue">Continue to Android\'s screen sharing</string>
     <string name="cover_subtitle">Covers faces and people in photos and videos, in any app. Checked on the phone; nothing is recorded or sent. Android asks before each start. Uses more battery.</string>
     <string name="cover_needs_overlay">First allow \"Display over other apps\". Tap the switch.</string>
     <string name="blocked_tab_title">This link is closed</string>
