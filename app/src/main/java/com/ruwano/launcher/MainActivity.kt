@@ -21,12 +21,21 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        if (savedInstanceState == null) fixFilterIfAsked(intent)
         setContent { RootRouter(homeSignal) }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (intent.hasCategory(Intent.CATEGORY_HOME)) homeSignal++
+        fixFilterIfAsked(intent)
+    }
+
+    /** Opened from the "filter is OFF" notice. Turning the filter on adds protection, so it needs no PIN. */
+    private fun fixFilterIfAsked(intent: Intent?) {
+        if (intent?.getBooleanExtra(EXTRA_FIX_FILTER, false) != true) return
+        intent.removeExtra(EXTRA_FIX_FILTER)
+        com.ruwano.launcher.data.FilterFix.ask()
     }
 
     override fun onStart() {
@@ -42,6 +51,11 @@ class MainActivity : ComponentActivity() {
     }
 
     companion object {
+        private const val EXTRA_FIX_FILTER = "com.ruwano.launcher.FIX_FILTER"
+
+        /** [homeIntent], and the launcher starts turning the website filter on (its notice first, then Android's consent). */
+        fun fixFilterIntent(context: Context): Intent = homeIntent(context).putExtra(EXTRA_FIX_FILTER, true)
+
         /**
          * Opens Ruwano's own home page. Used instead of the system Home intent wherever another launcher
          * may have been made the default: that intent would open the other launcher.

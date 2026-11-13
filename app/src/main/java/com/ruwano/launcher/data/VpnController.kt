@@ -31,13 +31,19 @@ object VpnController {
 
     fun stop(context: Context) {
         prefs(context).edit().putBoolean(KEY, false).apply()
+        FilterOffAlert.clear(context.applicationContext)
         context.applicationContext.stopService(Intent(context.applicationContext, RuwanoVpnService::class.java))
     }
 
     /** Bring the tunnel back when it is wanted, allowed and not running (after reboot, process death). */
     fun ensure(context: Context) {
         if (!wanted(context) || VpnStatus.running.value) return
-        if (VpnService.prepare(context.applicationContext) != null) return
+        if (VpnService.prepare(context.applicationContext) != null) {
+            // Android no longer allows Ruwano's VPN (it was forgotten, or another VPN was chosen). Only the
+            // person can allow it again, so the phone says that the filter is off instead of staying silent.
+            FilterOffAlert.show(context.applicationContext)
+            return
+        }
         launch(context)
     }
 
@@ -62,6 +68,20 @@ object VpnController {
 
     private fun launch(context: Context) {
         startServiceSafely(context, Intent(context.applicationContext, RuwanoVpnService::class.java), "DNS filter")
+    }
+}
+
+/** The "filter is OFF" notice was tapped: the launcher starts the turn-on steps when it sees a new request. */
+object FilterFix {
+    private val _asked = kotlinx.coroutines.flow.MutableStateFlow(0)
+    val asked: kotlinx.coroutines.flow.StateFlow<Int> = _asked
+
+    fun ask() {
+        _asked.value++
+    }
+
+    fun done() {
+        _asked.value = 0
     }
 }
 

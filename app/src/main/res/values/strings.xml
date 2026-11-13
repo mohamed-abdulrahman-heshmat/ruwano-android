@@ -395,8 +395,11 @@
     <string name="dns_off_cancel">Keep the filter on</string>
     <string name="protection_notification">Ruwano protection is on</string>
     <string name="alert_channel">Protection alerts</string>
-    <string name="vpn_off_title">The website filter was turned off</string>
-    <string name="vpn_off_body">It was turned off from Android settings. Open Ruwano to turn it on again.</string>
+    <string name="protection_notification_filter_off">Website filter is OFF. Tap to turn it on.</string>
+    <string name="vpn_off_title">The website filter is OFF</string>
+    <string name="vpn_off_body">Sites are not being filtered now. Tap to turn the filter on again.</string>
+    <string name="watcher_off_waiting">The app watcher turns off in %1$d h %2$d min. It keeps working until then.</string>
+    <string name="watcher_off_cancel">Keep the app watcher on</string>
     <string name="cover_options">Cover options</string>
     <string name="cover_style">Style</string>
     <string name="cover_style_pixelate">Pixelate</string>

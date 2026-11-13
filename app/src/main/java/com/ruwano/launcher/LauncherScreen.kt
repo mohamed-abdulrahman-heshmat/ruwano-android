@@ -183,7 +183,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
     }
     val nowMs = maxOf(wallNow, awayEnded)
     // Self-lock: a "turn the filter off" wait that is over ends here.
-    LaunchedEffect(nowMs / 60_000, prefs.dnsOffAtMs) { com.ruwano.launcher.ui.settleDnsOff(context, System.currentTimeMillis()) }
+    LaunchedEffect(nowMs / 60_000, prefs.dnsOffAtMs) { com.ruwano.launcher.ui.settleDnsOff(context) }
     // First launch: everything already installed counts as seen. Afterwards drop entries for removed apps.
     LaunchedEffect(apps) {
         if (apps.isEmpty()) return@LaunchedEffect
@@ -241,6 +241,14 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
     val dnsRunning by com.ruwano.launcher.data.VpnStatus.running.collectAsStateWithLifecycle()
     val dnsReachable by com.ruwano.launcher.data.VpnStatus.resolverReachable.collectAsStateWithLifecycle()
     val fixVpn = com.ruwano.launcher.ui.rememberDnsEnabler()
+    // The "filter is OFF" notice was tapped: go straight to turning it on (the notice, then Android's consent).
+    val fixAsked by com.ruwano.launcher.data.FilterFix.asked.collectAsStateWithLifecycle()
+    LaunchedEffect(fixAsked) {
+        if (fixAsked > 0) {
+            com.ruwano.launcher.data.FilterFix.done()
+            if (!com.ruwano.launcher.data.VpnStatus.running.value) fixVpn()
+        }
+    }
 
     BackHandler(enabled = screen != Screen.Home) {
         val from = screenEnteredFrom ?: Screen.Home

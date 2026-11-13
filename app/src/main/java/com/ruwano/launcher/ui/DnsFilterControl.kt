@@ -64,11 +64,13 @@ fun turnOffDnsFilter(context: Context) {
 /** Self-lock mode: the filter keeps working for a day after "turn off", so a hard moment cannot end it. */
 const val DNS_OFF_DELAY_MS = 24L * 3600 * 1000
 
-fun requestDnsOff(nowMs: Long = System.currentTimeMillis()) {
-    AppPrefsStore.update { it.requestDnsOff(nowMs + DNS_OFF_DELAY_MS) }
+/** The wait runs on the guarded clock ([com.ruwano.launcher.data.WaitClock]): changing the phone's date does not end it. */
+fun requestDnsOff(context: Context) {
+    val now = com.ruwano.launcher.data.WaitClock.now(context)
+    AppPrefsStore.update { it.requestDnsOff(now + DNS_OFF_DELAY_MS) }
 }
 
 /** Ends a wait that is over. Called while Ruwano's screens are open. */
-fun settleDnsOff(context: Context, nowMs: Long) {
-    if (AppPrefsStore.prefs.value.dnsOffDue(nowMs)) turnOffDnsFilter(context)
+fun settleDnsOff(context: Context) {
+    if (AppPrefsStore.prefs.value.dnsOffDue(com.ruwano.launcher.data.WaitClock.now(context))) turnOffDnsFilter(context)
 }

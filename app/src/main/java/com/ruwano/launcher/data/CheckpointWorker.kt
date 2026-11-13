@@ -12,6 +12,7 @@ import java.util.concurrent.TimeUnit
 class CheckpointWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
     override fun doWork(): Result {
         LockEngineProvider.get(applicationContext).checkpoint()
+        WaitClock.checkpoint(applicationContext)
         return Result.success()
     }
 

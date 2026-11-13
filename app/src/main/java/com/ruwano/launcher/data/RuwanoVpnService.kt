@@ -79,6 +79,8 @@ class RuwanoVpnService : VpnService() {
         running = true
         VpnStatus.started()
         FilterOffAlert.clear(this)
+        // Again, now that the filter runs: the notice was built before the tunnel was up.
+        startForegroundNotice(this)
         reader = Thread({ readLoop(FileInputStream(fd.fileDescriptor)) }, "ruwano-dns").also { it.start() }
         pool?.execute { probeResolver() }
     }
@@ -200,8 +202,9 @@ class RuwanoVpnService : VpnService() {
     override fun onRevoke() {
         revoked = true
         shutdown()
-        // Disconnected from Android's VPN screens, or another VPN took over. If the filter should be on,
-        // say so; the guard and the watcher bring it back within seconds when Android still allows it.
+        // Disconnected or forgotten in Android's VPN screens, or another VPN took over. Android lets every
+        // person do that and no app can stop it. If the filter should be on, say that it is off; the guard
+        // and the watcher bring it back within seconds when Android still allows it.
         if (AppPrefsStore.prefs.value.dnsEnabled) FilterOffAlert.show(this)
         stopSelf()
         super.onRevoke()
@@ -229,6 +232,7 @@ class RuwanoVpnService : VpnService() {
         pool?.shutdownNow()
         pool = null
         VpnStatus.stopped(revoked)
+        refreshProtectionNotice(this)
     }
 
     private companion object {

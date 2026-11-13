@@ -391,8 +391,11 @@
     <string name="dns_off_cancel">إبقاء المرشّح يعمل</string>
     <string name="protection_notification">حماية روانو تعمل</string>
     <string name="alert_channel">تنبيهات الحماية</string>
-    <string name="vpn_off_title">أُوقف مرشّح المواقع</string>
-    <string name="vpn_off_body">أُوقف من إعدادات أندرويد. افتح روانو لتشغيله من جديد.</string>
+    <string name="protection_notification_filter_off">مرشّح المواقع متوقف. اضغط لتشغيله.</string>
+    <string name="vpn_off_title">مرشّح المواقع متوقف</string>
+    <string name="vpn_off_body">المواقع لا تُفحص الآن. اضغط لتشغيل المرشّح من جديد.</string>
+    <string name="watcher_off_waiting">يتوقف مراقب التطبيقات بعد %1$d س %2$d د. يبقى يعمل حتى ذلك الحين.</string>
+    <string name="watcher_off_cancel">إبقاء مراقب التطبيقات يعمل</string>
     <string name="cover_options">خيارات التغطية</string>
     <string name="cover_style">شكل التغطية</string>
     <string name="cover_style_pixelate">مربعات</string>

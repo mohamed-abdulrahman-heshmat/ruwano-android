@@ -32,17 +32,37 @@ internal fun protectionNotice(context: Context): Notification {
     )
     // Channels of earlier versions, one per service.
     listOf("ruwano_dns", "ruwano_watcher", "ruwano_cover").forEach { runCatching { nm.deleteNotificationChannel(it) } }
+    // The notice is shared: the app watcher or the screen cover can keep it up while the website filter is
+    // down. It then says so, and a tap goes straight to turning the filter on. It never says "on" for a
+    // filter that is wanted and not running.
+    val filterDown = AppPrefsStore.prefs.value.dnsEnabled && !VpnStatus.running.value
     // Tapping the notice opens Ruwano, where the real state is shown and changes ask for the PIN.
     val open = android.app.PendingIntent.getActivity(
-        context, NoticeIds.PROTECTION, com.ruwano.launcher.MainActivity.homeIntent(context),
+        context, NoticeIds.PROTECTION,
+        if (filterDown) com.ruwano.launcher.MainActivity.fixFilterIntent(context) else com.ruwano.launcher.MainActivity.homeIntent(context),
         android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT,
     )
+    val title = if (filterDown) com.ruwano.launcher.R.string.protection_notification_filter_off else com.ruwano.launcher.R.string.protection_notification
     return Notification.Builder(context, PROTECTION_CHANNEL)
-        .setContentTitle(context.getString(com.ruwano.launcher.R.string.protection_notification))
+        .setContentTitle(context.getString(title))
         .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
         .setContentIntent(open)
         .setOngoing(true)
         .build()
+}
+
+/**
+ * The website filter stopped: when the app watcher or the screen cover keeps the shared notice up, it now
+ * says that the filter is off. With no other service running the notice goes away with the filter.
+ */
+internal fun refreshProtectionNotice(context: Context) {
+    if (!ForegroundWatcherService.alive && !com.ruwano.launcher.data.screen.ScreenCoverService.running.value) return
+    try {
+        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        nm.notify(NoticeIds.PROTECTION, protectionNotice(context))
+    } catch (e: RuntimeException) {
+        Log.w(TAG, "Could not refresh the protection notice", e)
+    }
 }
 
 /**
@@ -62,8 +82,10 @@ internal fun startForegroundNotice(service: Service): Boolean {
 }
 
 /**
- * The website filter was disconnected from Android's own screens while it should be on. The person holding
- * the phone, and the guardian who picks it up later, see it; nothing is sent anywhere.
+ * The website filter should be on and is not: it was disconnected or forgotten in Android's own screens, or
+ * Android no longer allows Ruwano's VPN. The notice stays until the filter runs again or is turned off inside
+ * Ruwano, and a tap goes straight to turning it on. The person holding the phone, and the guardian who picks
+ * it up later, see it; nothing is sent anywhere.
  */
 internal object FilterOffAlert {
     fun show(context: Context) {
@@ -73,7 +95,7 @@ internal object FilterOffAlert {
                 NotificationChannel(ALERT_CHANNEL, context.getString(com.ruwano.launcher.R.string.alert_channel), NotificationManager.IMPORTANCE_HIGH),
             )
             val open = android.app.PendingIntent.getActivity(
-                context, NoticeIds.FILTER_OFF, com.ruwano.launcher.MainActivity.homeIntent(context),
+                context, NoticeIds.FILTER_OFF, com.ruwano.launcher.MainActivity.fixFilterIntent(context),
                 android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT,
             )
             nm.notify(
@@ -83,7 +105,8 @@ internal object FilterOffAlert {
                     .setContentText(context.getString(com.ruwano.launcher.R.string.vpn_off_body))
                     .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
                     .setContentIntent(open)
-                    .setAutoCancel(true)
+                    .setOngoing(true)
+                    .setOnlyAlertOnce(true)
                     .build(),
             )
         } catch (e: RuntimeException) {

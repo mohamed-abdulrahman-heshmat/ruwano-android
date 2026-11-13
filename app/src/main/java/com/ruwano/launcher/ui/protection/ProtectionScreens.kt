@@ -521,11 +521,13 @@ private fun StrongLayerSection(guardian: Boolean, guardWorking: Boolean, onSyste
     val dnsRunning by VpnStatus.running.collectAsStateWithLifecycle()
     val enableDns = rememberDnsEnabler()
     val offAt = prefs.dnsOffAtMs
+    val watcherOffAt = remember(refresh) { StrongLayer.watcherOffAt(context) }
     // Ticks while a turn-off wait runs, so the time left counts down and the wait ends on this page.
-    val now by androidx.compose.runtime.produceState(System.currentTimeMillis(), offAt) {
+    val now by androidx.compose.runtime.produceState(com.ruwano.launcher.data.WaitClock.now(context), offAt, watcherOffAt) {
         while (true) {
-            value = System.currentTimeMillis()
-            com.ruwano.launcher.ui.settleDnsOff(context, value)
+            value = com.ruwano.launcher.data.WaitClock.now(context)
+            com.ruwano.launcher.ui.settleDnsOff(context)
+            if (StrongLayer.settleWatcherOff(context)) refresh++
             kotlinx.coroutines.delay(30_000)
         }
     }
@@ -548,7 +550,7 @@ private fun StrongLayerSection(guardian: Boolean, guardWorking: Boolean, onSyste
                 guardian -> ActionButton(stringResource(R.string.dns_turn_off), true, danger = true) { turnOffDnsFilter(context) }
                 // Self-lock: loosening costs a wait (asymmetric locking; user test 3, item 5).
                 offAt == null -> ActionButton(stringResource(R.string.dns_turn_off_wait), true, danger = true) {
-                    com.ruwano.launcher.ui.requestDnsOff()
+                    com.ruwano.launcher.ui.requestDnsOff(context)
                 }
                 else -> {
                     val left = com.ruwano.launcher.core.RemainingTime.of(offAt - now)
@@ -575,7 +577,26 @@ private fun StrongLayerSection(guardian: Boolean, guardWorking: Boolean, onSyste
             StepButton(stringResource(R.string.strong_need_overlay), done = overlay) { open(SystemScreens.overlay(context)) }
             if (usage && overlay) {
                 if (watcherOn) {
-                    ActionButton(stringResource(R.string.strong_turn_off_watcher), true) { StrongLayer.stopWatcher(context); refresh++ }
+                    when {
+                        // The guardian is behind the PIN on this page: off at once.
+                        guardian -> ActionButton(stringResource(R.string.strong_turn_off_watcher), true) { StrongLayer.stopWatcher(context); refresh++ }
+                        // Self-lock: loosening costs a wait, like the website filter.
+                        watcherOffAt == null -> ActionButton(stringResource(R.string.dns_turn_off_wait), true, danger = true) {
+                            StrongLayer.requestWatcherOff(context)
+                            refresh++
+                        }
+                        else -> {
+                            val left = com.ruwano.launcher.core.RemainingTime.of(watcherOffAt - now)
+                            Text(
+                                stringResource(R.string.watcher_off_waiting, left.hours, left.minutes),
+                                fontSize = 15.sp, lineHeight = 21.sp, color = RuwanoAmber,
+                            )
+                            ActionButton(stringResource(R.string.watcher_off_cancel), true, primary = true) {
+                                StrongLayer.cancelWatcherOff(context)
+                                refresh++
+                            }
+                        }
+                    }
                 } else {
                     ActionButton(stringResource(R.string.strong_turn_on_watcher), true, primary = true) { StrongLayer.startWatcher(context); refresh++ }
                 }

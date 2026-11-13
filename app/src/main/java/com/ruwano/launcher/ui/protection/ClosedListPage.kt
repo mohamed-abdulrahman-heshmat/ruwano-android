@@ -56,9 +56,9 @@ fun ClosedListPage(guardian: Boolean, onBack: () -> Unit) {
     val context = LocalContext.current
     val blocks by CustomBlocksStore.blocks.collectAsStateWithLifecycle()
     // Ticks, so a waiting removal counts down and disappears while the page is open.
-    val now by androidx.compose.runtime.produceState(System.currentTimeMillis(), blocks) {
+    val now by androidx.compose.runtime.produceState(com.ruwano.launcher.data.WaitClock.now(context), blocks) {
         while (true) {
-            value = System.currentTimeMillis()
+            value = com.ruwano.launcher.data.WaitClock.now(context)
             kotlinx.coroutines.delay(30_000)
         }
     }

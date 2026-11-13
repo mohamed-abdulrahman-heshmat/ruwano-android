@@ -1,0 +1,53 @@
+package com.ruwano.launcher.core
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class GuardedClockTest {
+    private val hour = 3_600_000L
+    private val day = 24 * hour
+    private val start = 1_800_000_000_000L
+
+    @Test fun withoutAMarkItIsThePhonesTime() {
+        assertEquals(start, GuardedClock.now(null, start, 5 * hour, "bc1"))
+    }
+
+    @Test fun itFollowsThePhoneWhileNothingIsChanged() {
+        val m = GuardedClock.mark(null, start, 5 * hour, "bc1")
+        assertEquals(start + 3 * hour, GuardedClock.now(m, start + 3 * hour, 8 * hour, "bc1"))
+    }
+
+    @Test fun settingTheDateADayAheadDoesNotEndAWait() {
+        val m = GuardedClock.mark(null, start, 5 * hour, "bc1")
+        val dueAt = start + day
+        // One minute later the date is set a day ahead.
+        val now = GuardedClock.now(m, start + day + 60_000, 5 * hour + 60_000, "bc1")
+        assertEquals(start + 60_000, now)
+        assertEquals(false, now >= dueAt)
+        // After 24 real hours the wait is over, whatever the date says.
+        assertEquals(true, GuardedClock.now(m, start + 2 * day, 5 * hour + day, "bc1") >= dueAt)
+    }
+
+    @Test fun settingTheDateBackOnlyMakesAWaitLonger() {
+        val m = GuardedClock.mark(null, start, 5 * hour, "bc1")
+        assertEquals(start - day, GuardedClock.now(m, start - day, 6 * hour, "bc1"))
+    }
+
+    @Test fun aRestartAddsNothingForTheTimeThePhoneWasOff() {
+        var m = GuardedClock.mark(null, start, 5 * hour, "bc1")
+        m = GuardedClock.mark(m, start + 2 * hour, 7 * hour, "bc1")
+        // Restarted with the date set a day ahead: guarded time stays where the last mark left it.
+        assertEquals(start + 2 * hour, GuardedClock.now(m, start + day, 60_000, "bc2"))
+        // From the first mark after the restart it runs again.
+        val after = GuardedClock.mark(m, start + day, 60_000, "bc2")
+        assertEquals(start + 3 * hour, GuardedClock.now(after, start + day + hour, 60_000 + hour, "bc2"))
+    }
+
+    @Test fun aMarkSurvivesSaving() {
+        val m = ClockMark(start, 123, "bc7")
+        assertEquals(m, GuardedClock.decode(GuardedClock.encode(m)))
+        assertNull(GuardedClock.decode(null))
+        assertNull(GuardedClock.decode("x|y"))
+    }
+}

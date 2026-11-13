@@ -76,6 +76,8 @@ private fun homesToCover(context: Context, pkg: String?, otherHomes: Set<String>
 object StrongLayer {
     private const val FILE = "ruwano_strong"
     private const val KEY_WATCHER = "watcher"
+    private const val KEY_WATCHER_OFF_AT = "watcher_off_at"
+    private const val WATCHER_OFF_DELAY_MS = 24L * 3600 * 1000
 
     private fun prefs(c: Context) = c.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
@@ -116,12 +118,33 @@ object StrongLayer {
     fun watcherRunning(c: Context): Boolean = watcherWanted(c) && hasUsageAccess(c) && hasOverlay(c)
 
     fun startWatcher(c: Context) {
-        prefs(c).edit().putBoolean(KEY_WATCHER, true).apply()
+        prefs(c).edit().putBoolean(KEY_WATCHER, true).remove(KEY_WATCHER_OFF_AT).apply()
         ensure(c)
     }
 
+    /** Self-lock: when the wait before the watcher goes off ends (guarded time), or null when none runs. */
+    fun watcherOffAt(c: Context): Long? = prefs(c).getLong(KEY_WATCHER_OFF_AT, 0L).takeIf { it > 0L }
+
+    /** Starts the wait. A second request does not restart or shorten it. */
+    fun requestWatcherOff(c: Context) {
+        if (!watcherWanted(c) || watcherOffAt(c) != null) return
+        prefs(c).edit().putLong(KEY_WATCHER_OFF_AT, WaitClock.now(c) + WATCHER_OFF_DELAY_MS).apply()
+    }
+
+    fun cancelWatcherOff(c: Context) {
+        prefs(c).edit().remove(KEY_WATCHER_OFF_AT).apply()
+    }
+
+    /** Ends a wait that is over. Returns true when the watcher was turned off. */
+    fun settleWatcherOff(c: Context): Boolean {
+        val at = watcherOffAt(c) ?: return false
+        if (WaitClock.now(c) < at) return false
+        stopWatcher(c)
+        return true
+    }
+
     fun stopWatcher(c: Context) {
-        prefs(c).edit().putBoolean(KEY_WATCHER, false).apply()
+        prefs(c).edit().putBoolean(KEY_WATCHER, false).remove(KEY_WATCHER_OFF_AT).apply()
         c.applicationContext.stopService(Intent(c.applicationContext, ForegroundWatcherService::class.java))
     }
 
@@ -178,12 +201,14 @@ class ForegroundWatcherService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
+        alive = true
         background.removeCallbacks(tick)
         background.post(tick)
         return START_STICKY
     }
 
     private fun poll() {
+        StrongLayer.settleWatcherOff(this)
         if (!StrongLayer.watcherRunning(this)) {
             main.post { hideOverlay() }
             stopSelf()
@@ -309,14 +334,19 @@ class ForegroundWatcherService : Service() {
 
     override fun onDestroy() {
         destroyed = true
+        alive = false
         background.removeCallbacks(tick)
         worker.quitSafely()
         hideOverlay()
         super.onDestroy()
     }
 
-    private companion object {
-        const val POLL_MS = 1000L
+    companion object {
+        private const val POLL_MS = 1000L
+
+        /** True while the service runs; it is one of the services that keep the shared notice up. */
+        @Volatile var alive = false
+            private set
     }
 }
 
