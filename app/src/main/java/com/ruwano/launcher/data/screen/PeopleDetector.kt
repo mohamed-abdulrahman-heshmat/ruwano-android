@@ -72,6 +72,7 @@ class PeopleDetector(private val context: Context) {
             detect(bitmap, null, CoverKind.Face, out)
             large.forEach { detect(bitmap, it, CoverKind.Face, out) }
             small.filterIndexed { i, _ -> i % SMALL_TURNS == n % SMALL_TURNS }.forEach { detect(bitmap, it, CoverKind.Face, out) }
+            secondLook(bitmap, out)
         }
         if (who != CoverWho.Faces) {
             detect(bitmap, null, CoverKind.Person, out)
@@ -79,6 +80,28 @@ class PeopleDetector(private val context: Context) {
         }
         return out
     }
+
+    /**
+     * Doubtful faces (see [CoverRules.SURE]) are looked at again, each alone in its own square, and dropped
+     * when the second look finds no face there. Only the best [MAX_SECOND_LOOKS] are checked; the rest stay.
+     */
+    private fun secondLook(frame: Bitmap, out: MutableList<CoverArea>) {
+        val sure = out.filter { it.score >= CoverRules.SURE }
+        val doubtful = CoverRules.nonMax(out.filter { it.score >= CoverRules.SECOND_LOOK_MIN && it.score < CoverRules.SURE })
+            // The same face found for sure in another piece needs no second look.
+            .filter { d -> sure.none { CoverRules.same(it, d, CoverRules.OVERLAP) } }
+            .take(MAX_SECOND_LOOKS)
+        for (d in doubtful) {
+            val again = ArrayList<CoverArea>()
+            detect(frame, CoverTiles.around(d, frame.width, frame.height), CoverKind.Face, again)
+            if (again.none { CoverRules.confirms(d, it) }) {
+                out.removeAll { it.kind == CoverKind.Face && it.score < CoverRules.SURE && CoverRules.same(it, d, CoverRules.OVERLAP) }
+            }
+            if (debuggable) Log.d("RuwanoCover", "second look %.2f -> %s".format(d.score, again.joinToString { "%.2f".format(it.score) }))
+        }
+    }
+
+    private val debuggable = context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0
 
     /** Runs one model on [tile] of [frame] (the whole frame when null) and adds what it finds, in frame fractions. */
     private fun detect(frame: Bitmap, tile: CoverTiles.Tile?, kind: CoverKind, out: MutableList<CoverArea>) {
@@ -116,5 +139,6 @@ class PeopleDetector(private val context: Context) {
 
         /** The small squares are spread over this many frames. */
         const val SMALL_TURNS = 2
+        const val MAX_SECOND_LOOKS = 8
     }
 }

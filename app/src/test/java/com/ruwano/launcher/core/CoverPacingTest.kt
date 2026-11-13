@@ -53,7 +53,65 @@ class CoverPacingTest {
     }
 }
 
+class CoverGhostsTest {
+    private val cover = CoverArea(0.1f, 0.1f, 0.3f, 0.3f, 0.9f, CoverKind.Face)
+    private val under = CoverArea(0.12f, 0.12f, 0.28f, 0.28f, 0.5f, CoverKind.Face)
+    private val elsewhere = CoverArea(0.6f, 0.6f, 0.8f, 0.8f, 0.5f, CoverKind.Face)
+    private val ms = 1_000_000L
+
+    @Test fun aFindingUnderACoverThatJustCameDownWaitsForAFrameDrawnAfterIt() {
+        val g = CoverGhosts()
+        val change = g.changing(listOf(cover), emptyList())
+        // Asked, not done yet: any frame can still show the cover.
+        assertEquals(false, g.settled(100 * ms, 101 * ms))
+        assertTrue(g.hides(under))
+        assertEquals(false, g.hides(elsewhere))
+        g.applied(change, 110 * ms)
+        // A frame drawn before the cover was gone.
+        assertEquals(false, g.settled(105 * ms, 120 * ms))
+        assertTrue(g.hides(under))
+        // The frame drawn after it: what is found there now is the screen.
+        assertTrue(g.settled(125 * ms, 130 * ms))
+        assertEquals(false, g.hides(under))
+    }
+
+    @Test fun aCoverThatOnlyGoesUpLeavesNothingBehind() {
+        val g = CoverGhosts()
+        g.changing(emptyList(), listOf(cover))
+        assertTrue(g.settled(null, 0))
+        assertEquals(false, g.hides(under))
+    }
+
+    @Test fun withoutANewFrameTheWaitEnds() {
+        val g = CoverGhosts(maxWaitNs = 1000 * ms)
+        g.applied(g.changing(listOf(cover), emptyList()), 100 * ms)
+        assertEquals(false, g.settled(null, 600 * ms))
+        assertTrue(g.settled(null, 1200 * ms))
+    }
+
+    @Test fun aFrameTimeFromAnotherClockIsReplacedByTheTimeItWasTaken() {
+        val g = CoverGhosts()
+        g.applied(g.changing(listOf(cover), emptyList()), 100_000 * ms)
+        assertTrue(g.settled(0, 100_050 * ms))
+    }
+}
+
 class FrameCellsTest {
+    @Test fun anotherAppIsANewScreenABlinkingCursorIsNot() {
+        val n = FrameCells.GRID * FrameCells.GRID
+        val page = IntArray(n) { it }
+        val other = IntArray(n) { it + 1000 }
+        val cursor = page.copyOf().also { it[5] = -1 }
+        assertTrue(FrameCells.newScreen(page, other, emptyList()))
+        assertFalse(FrameCells.newScreen(page, cursor, emptyList()))
+        assertFalse(FrameCells.newScreen(page, page, emptyList()))
+        // Only what no cover touches counts: here the top half is covered and the rest did not change.
+        val top = CoverArea(0f, 0f, 1f, 0.5f, 1f, CoverKind.Person)
+        val half = IntArray(n) { if (it < n / 2) it + 1000 else it }
+        assertFalse(FrameCells.newScreen(page, half, listOf(top)))
+        assertTrue(FrameCells.newScreen(page, half, emptyList()))
+    }
+
     private val w = 48
     private val h = 96
 

@@ -89,6 +89,20 @@ object CoverRules {
         return under >= area.area * share
     }
 
+    /**
+     * A face found with a score under [SURE] is looked at a second time, alone in its own square. Text, app
+     * icons and patterns can score like a face in one piece of the screen; a real face is a face in both looks.
+     */
+    const val SURE = 0.6f
+
+    /** The lowest score the second look must give. The lowest strictness a person can choose. */
+    const val SECOND_LOOK_MIN = 0.3f
+
+    /** Whether [again], found in the second look, is the doubtful face [first]. */
+    fun confirms(first: CoverArea, again: CoverArea): Boolean =
+        again.kind == first.kind && again.score >= SECOND_LOOK_MIN && (overlap(first, again) > SECOND_LOOK_OVERLAP || inside(first, again) > FACE_INSIDE)
+
+    private const val SECOND_LOOK_OVERLAP = 0.25f
     private const val HIDDEN_SHARE = 0.5f
     private const val EDGE = 0.002f
     private const val FACE_INSIDE = 0.55f
@@ -128,6 +142,19 @@ object CoverTiles {
     /** Squares half as wide as the short side, over the whole picture. */
     fun small(w: Int, h: Int): List<Tile> = squares(w, h, max(2, min(w, h) / 2))
 
+    /**
+     * The square to look at again for a doubtful face: [SECOND_LOOK] times as wide as the face, around it,
+     * moved to stay inside the picture. There the face is as large as the face model expects one to be.
+     */
+    fun around(area: CoverArea, w: Int, h: Int): Tile {
+        val side = (max(area.width * w, area.height * h) * SECOND_LOOK).roundToInt().coerceIn(min(8, min(w, h)), min(w, h))
+        val x = ((area.left + area.right) / 2 * w - side / 2f).roundToInt().coerceIn(0, w - side)
+        val y = ((area.top + area.bottom) / 2 * h - side / 2f).roundToInt().coerceIn(0, h - side)
+        return Tile(x, y, side)
+    }
+
+    private const val SECOND_LOOK = 2.5f
+
     private fun squares(w: Int, h: Int, side: Int): List<Tile> {
         val out = ArrayList<Tile>()
         for (y in starts(h, side)) for (x in starts(w, side)) out += Tile(x, y, side)
@@ -146,14 +173,20 @@ object CoverTiles {
 /**
  * Which covers stay on screen. The capture also sees Ruwano's own covers, so a covered face is not found
  * again on the next frame. Each cover therefore watches the ring of screen just around itself, on a 16x16
- * brightness grid: while that ring is still, the cover stays; when it moves (a scroll, a new video frame), the
- * cover goes after a few frames unless the face is found again.
+ * brightness grid: while that ring looks as it did when the cover went up, the cover stays; when it no longer
+ * does (a scroll, a new video frame, another app), the cover goes after a few frames unless the face is found
+ * again.
+ *
+ * The ring is compared with how it looked when the cover went up, not with the frame before: a phone that
+ * looks at the screen once a second sees a switch to another app as one change followed by a still screen,
+ * and a cover that only counted changes between neighbouring frames stayed up over the new screen.
  *
  * Only the ring counts, and never a cell that is or just was under any cover: another cover going up or coming
  * down elsewhere on the screen must not uncover this one.
  */
 class CoverTracker(private val grid: Int = 16, private val cellDiff: Int = 24) {
-    private class Held(val area: CoverArea, val confirmedAt: Long, var movedFrames: Int = 0)
+    /** [ring] is the screen as it was when the cover went up; -1 marks a cell not seen without a cover yet. */
+    private class Held(val area: CoverArea, val confirmedAt: Long, val ring: IntArray, var movedFrames: Int = 0, var leaving: Int = STAYS)
 
     private var previous: IntArray? = null
     private var held: List<Held> = emptyList()
@@ -175,14 +208,26 @@ class CoverTracker(private val grid: Int = 16, private val cellDiff: Int = 24) {
                 // The whole screen is held by whoever asked for it, never by a ring (it has none).
                 h.area.area >= WHOLE -> false
                 now - h.confirmedAt > HOLD_MS -> false
+                // Put up for a screen that is gone: one more look, and it goes unless it was found again.
+                h.leaving != STAYS -> h.leaving-- > 0
                 else -> {
-                    if (prev == null || ringMoved(prev, cells, h.area, covered)) h.movedFrames++ else h.movedFrames = 0
+                    if (prev == null || ringMoved(h.ring, cells, h.area, covered)) h.movedFrames++ else h.movedFrames = 0
                     h.movedFrames < CoverRules.CLEAR_AFTER_EMPTY_FRAMES
                 }
             }
         }
-        held = (found.map { Held(it, now) } + kept).take(CoverRules.MAX_AREAS)
+        held = (found.map { Held(it, now, cells.copyOf()) } + kept).take(CoverRules.MAX_AREAS)
         return current
+    }
+
+    /**
+     * The screen is a different one (see [FrameCells.newScreen]). Call before [update] with the first frame
+     * of the new screen: the covers that are up then belong to the old one and come down on the look after
+     * this one, unless they are found again. The ring alone cannot tell: where covers overlap it is hidden,
+     * and two screens can be equally bright around a cover.
+     */
+    fun newScreen() {
+        held.forEach { if (it.leaving == STAYS) it.leaving = 1 }
     }
 
     /** Takes down covers that [gone] says are no longer needed. */
@@ -196,8 +241,12 @@ class CoverTracker(private val grid: Int = 16, private val cellDiff: Int = 24) {
         recent = emptyList()
     }
 
-    /** Whether the screen just around [area] changed: at least two cells and a quarter of its ring. */
-    private fun ringMoved(a: IntArray, b: IntArray, area: CoverArea, covered: List<CoverArea>): Boolean {
+    /**
+     * Whether the screen just around [area] no longer looks like [was]: at least two cells and a quarter of
+     * its ring. A cell under a cover is forgotten and learnt again once it is open, so another cover coming
+     * down next to this one is not taken for a change of the screen.
+     */
+    private fun ringMoved(was: IntArray, b: IntArray, area: CoverArea, covered: List<CoverArea>): Boolean {
         val box = CoverRules.grow(area)
         var ring = 0
         var changed = 0
@@ -205,9 +254,18 @@ class CoverTracker(private val grid: Int = 16, private val cellDiff: Int = 24) {
             val cx = (x + 0.5f) / grid
             val cy = (y + 0.5f) / grid
             val near = cx in (box.left - RING)..(box.right + RING) && cy in (box.top - RING)..(box.bottom + RING)
-            if (!near || covered.any { cx in it.left..it.right && cy in it.top..it.bottom }) continue
+            if (!near) continue
+            val i = y * grid + x
+            if (covered.any { cx in it.left..it.right && cy in it.top..it.bottom }) {
+                was[i] = UNKNOWN
+                continue
+            }
+            if (was[i] == UNKNOWN) {
+                was[i] = b[i]
+                continue
+            }
             ring++
-            if (abs(a[y * grid + x] - b[y * grid + x]) > cellDiff) changed++
+            if (abs(was[i] - b[i]) > cellDiff) changed++
         }
         return changed >= max(2, (ring + 3) / 4)
     }
@@ -215,6 +273,8 @@ class CoverTracker(private val grid: Int = 16, private val cellDiff: Int = 24) {
     private companion object {
         const val SAME = 0.1f
         const val WHOLE = 0.99f
+        const val UNKNOWN = -1
+        const val STAYS = -1
 
         /** Width of the watched ring, as a share of the screen (a little over one grid cell). */
         const val RING = 0.08f

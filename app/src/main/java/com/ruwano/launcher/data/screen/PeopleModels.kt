@@ -133,6 +133,7 @@ class PeopleJudgeWorker(private val context: Context) {
     private val thread = HandlerThread("ruwano-judge").apply { start() }
     private val handler = Handler(thread.looper)
     private val busy = AtomicBoolean(false)
+    private val debuggable = context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0
 
     @Volatile private var clip: ClipModel? = null
 
@@ -233,7 +234,12 @@ class PeopleJudgeWorker(private val context: Context) {
                 }
                 val m = adultModel
                 if (m != null && adultCrops.isNotEmpty()) {
-                    val found = adultCrops.filter { (_, b) -> AdultRule.adult(m.classify(b), level) }.map { it.first }
+                    val found = adultCrops.filter { (a, b) ->
+                        val p = m.classify(b)
+                        // Debug builds only: the five scores and the size of the area, never the picture.
+                        if (debuggable) Log.d("RuwanoCover", "explicit area=%.2f scores=%s".format(a.area, p.joinToString { "%.2f".format(it) }))
+                        AdultRule.adult(p, level)
+                    }.map { it.first }
                     val at = System.currentTimeMillis()
                     synchronized(adultSeen) { found.forEach { adultSeen += it to at } }
                 }

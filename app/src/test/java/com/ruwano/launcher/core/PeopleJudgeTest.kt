@@ -184,6 +184,52 @@ class CoverTrackerTest {
         assertEquals(0, t.update(grid(220), emptyList(), 700).size)
     }
 
+    @Test fun aSwitchToAnotherScreenSeenAsOneChangeClearsTheCover() {
+        val t = CoverTracker()
+        t.update(grid(100), listOf(face(0.1f, 0.1f, 0.3f, 0.3f)), 0)
+        assertEquals(1, t.update(grid(100), emptyList(), 1000).size)
+        // A slow phone: the other app is there from one look to the next, and then the screen is still.
+        t.update(grid(20), emptyList(), 2000)
+        assertEquals(0, t.update(grid(20), emptyList(), 3000).size)
+    }
+
+    @Test fun aCoverComingDownRightNextToThisOneDoesNotUncoverIt() {
+        val t = CoverTracker()
+        val woman = face(0.1f, 0.1f, 0.3f, 0.3f)
+        val man = face(0.36f, 0.1f, 0.56f, 0.3f)
+        // Both found on the open screen; from the next frame on, the capture shows their covers (value 180).
+        t.update(grid(100), listOf(woman, man), 0)
+        t.update(grid(100, 0.33f, 0.05f, 0.6f, 0.33f, value = 180), emptyList(), 100)
+        t.drop { it == man }
+        t.update(grid(100, 0.33f, 0.05f, 0.6f, 0.33f, value = 180), emptyList(), 200)
+        // A second later the man's cover is long gone and the screen under it shows (value 40).
+        repeat(4) { i ->
+            assertEquals(listOf(woman), t.update(grid(100, 0.33f, 0.05f, 0.6f, 0.33f, value = 40), emptyList(), 1200L + i * 100))
+        }
+    }
+
+    @Test fun aNewScreenTakesTheOldCoversDownOnTheNextLookEvenWhenTheirRingLooksTheSame() {
+        val t = CoverTracker()
+        val old = face(0.1f, 0.1f, 0.3f, 0.3f)
+        val fresh = face(0.6f, 0.6f, 0.8f, 0.8f)
+        t.update(grid(100), listOf(old), 0)
+        // Another app, as bright as the last one around the cover. Something is found on it.
+        t.newScreen()
+        assertEquals(listOf(fresh, old), t.update(grid(100), listOf(fresh), 1000))
+        // One look later the old cover is gone; the one found on the new screen stays.
+        assertEquals(listOf(fresh), t.update(grid(100), emptyList(), 2000))
+        assertEquals(listOf(fresh), t.update(grid(100), emptyList(), 3000))
+    }
+
+    @Test fun aCoverFoundAgainOnTheNewScreenStays() {
+        val t = CoverTracker()
+        val a = face(0.1f, 0.1f, 0.3f, 0.3f)
+        t.update(grid(100), listOf(a), 0)
+        t.newScreen()
+        t.update(grid(100), listOf(a), 1000)
+        repeat(3) { i -> assertEquals(listOf(a), t.update(grid(100), emptyList(), 2000L + i * 1000)) }
+    }
+
     @Test fun wholeScreenCoverIsNotHeldByTheTracker() {
         val t = CoverTracker()
         val whole = CoverArea(0f, 0f, 1f, 1f, 1f, CoverKind.Person)

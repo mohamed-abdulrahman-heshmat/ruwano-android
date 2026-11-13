@@ -24,6 +24,7 @@ import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import com.ruwano.launcher.core.CoverArea
 import com.ruwano.launcher.core.CoverGender
+import com.ruwano.launcher.core.CoverGhosts
 import com.ruwano.launcher.core.CoverKind
 import com.ruwano.launcher.core.CoverPacing
 import com.ruwano.launcher.core.CoverPass
@@ -54,6 +55,7 @@ class ScreenCoverService : Service() {
     private var detector: PeopleDetector? = null
     private val tracker = CoverTracker()
     private val pacing = CoverPacing()
+    private val ghosts = CoverGhosts()
     private var judge: PeopleJudgeWorker? = null
 
     // The fields below belong to the capture loop thread.
@@ -212,6 +214,7 @@ class ScreenCoverService : Service() {
             seen = emptyList()
             shown = emptyList()
             lately.clear()
+            ghosts.reset()
         }
     }
 
@@ -221,25 +224,27 @@ class ScreenCoverService : Service() {
      * from CLIP or the explicit-picture check is owed), or nothing.
      */
     private fun pass() {
+        if (OwnScreens.showing) {
+            ownScreen()
+            return
+        }
         val fresh = grab()
         if (fresh != null) {
             held?.release()
-            held = Frame(fresh)
+            held = Frame(fresh.bitmap)
         }
+        // A cover that just came down can still be in the frame: see [CoverGhosts].
+        val settled = ghosts.settled(fresh?.drawnNs, System.nanoTime())
         val frame = held ?: return
         val settings = CoverSettingsStore.settings.value
         val w = judge
         var changed = settings != lastSettings
         var relook = false
         lastSettings = settings
-        if (fresh != null) {
-            val cells = cells(fresh)
-            val last = lastCells
-            // Putting up, moving or redrawing a cover also gives a new frame; only a change outside the
-            // covers is a new screen.
-            if (last == null || !FrameCells.same(last, cells, lately.flatten())) changed = true
-            lastCells = cells
-            relook = revealed
+        if (fresh != null && differs(fresh.bitmap)) changed = true
+        // What a cover hid is looked at on the first frame that shows the screen without it.
+        if (revealed && settled) {
+            relook = true
             revealed = false
         }
         val answers = w?.answers ?: 0
@@ -250,7 +255,8 @@ class ScreenCoverService : Service() {
             CoverPass.Detect -> {
                 // Faces and people are both looked for: women or men are judged from both, explicit pictures from people.
                 // What lies under a cover is the cover, not the screen: it is not found a second time.
-                val found = detector?.find(frame.bitmap, CoverWho.Both).orEmpty().filterNot { CoverRules.hidden(it, shown) }
+                val found = detector?.find(frame.bitmap, CoverWho.Both).orEmpty()
+                    .filterNot { CoverRules.hidden(it, shown) || ghosts.hides(it) }
                 // A still screen gives the same findings again; only new ones are added.
                 seen = if (changed) found else (seen + found).distinct().takeLast(MAX_SEEN)
             }
@@ -259,6 +265,47 @@ class ScreenCoverService : Service() {
         if (changed || relook) adultChecked = false
         appliedAnswers = answers
         owed = step(frame, settings, changed)
+    }
+
+    /**
+     * Whether [fresh] shows something else than the frame before it. Putting up, moving or redrawing a cover
+     * also gives a new frame; only a change outside the covers counts. Tells the tracker when the change is
+     * a whole new screen.
+     */
+    private fun differs(fresh: Bitmap): Boolean {
+        val cells = cells(fresh)
+        val last = lastCells
+        lastCells = cells
+        if (last == null) return true
+        val covered = lately.flatten()
+        if (FrameCells.newScreen(last, cells, covered)) tracker.newScreen()
+        return !FrameCells.same(last, cells, covered)
+    }
+
+    /**
+     * One of Ruwano's own screens is in front: nothing is looked for and nothing is covered. What was found
+     * before belongs to another screen and is forgotten, so the next screen starts clean.
+     */
+    private fun ownScreen() {
+        if (shown.isNotEmpty() || seen.isNotEmpty() || lastCells != null) {
+            val change = ghosts.changing(shown, emptyList())
+            shown = emptyList()
+            seen = emptyList()
+            lately.clear()
+            lastCells = null
+            revealed = false
+            owed = false
+            tracker.reset()
+            pacing.reset()
+            main.post {
+                if (!stopped) windows?.clear()
+                ghosts.applied(change, System.nanoTime())
+            }
+        }
+        held?.release()
+        held = null
+        // Frames are still taken so that the first one after leaving is a new one.
+        grab()?.bitmap?.recycle()
     }
 
     /** Chooses and shows the covers for [seen]. Returns true when a later tick has something left to do. */
@@ -289,11 +336,15 @@ class ScreenCoverService : Service() {
 
     private fun show(frame: Frame, covers: List<CoverArea>, settings: CoverSettings) {
         if (CoverRules.uncovers(shown, covers)) revealed = true
+        val change = ghosts.changing(shown, covers)
         shown = covers
         lately.addLast(covers)
         if (lately.size > LATELY) lately.removeFirst()
         if (covers.isEmpty()) {
-            main.post { if (!stopped) windows?.clear() }
+            main.post {
+                if (!stopped) windows?.clear()
+                ghosts.applied(change, System.nanoTime())
+            }
             return
         }
         val sw = screenW
@@ -303,6 +354,7 @@ class ScreenCoverService : Service() {
             // The covers copy the parts they need; the frame is given back as soon as nobody uses it.
             if (!stopped) windows?.show(covers, sw, sh, frame.bitmap, SCALE, settings)
             frame.release()
+            ghosts.applied(change, System.nanoTime())
         }
     }
 
@@ -387,19 +439,23 @@ class ScreenCoverService : Service() {
         Log.d("RuwanoCover", "ready=${w?.ready} judge=$judging covers=$covers adult=$adult kept=$seen")
     }
 
+    /** A copy of a captured frame and the time Android drew it (on the clock of System.nanoTime). */
+    private class Grabbed(val bitmap: Bitmap, val drawnNs: Long)
+
     /** Copies the newest frame into a bitmap (some phones pad each row). */
-    private fun grab(): Bitmap? {
+    private fun grab(): Grabbed? {
         return synchronized(readerLock) { grabLocked() }
     }
 
-    private fun grabLocked(): Bitmap? {
+    private fun grabLocked(): Grabbed? {
         val image = runCatching { reader?.acquireLatestImage() }.getOrNull() ?: return null
         return try {
             val plane = image.planes[0]
             val padding = plane.rowStride - plane.pixelStride * image.width
             val padded = Bitmap.createBitmap(image.width + padding / plane.pixelStride, image.height, Bitmap.Config.ARGB_8888)
             padded.copyPixelsFromBuffer(plane.buffer)
-            if (padding == 0) padded else Bitmap.createBitmap(padded, 0, 0, image.width, image.height).also { padded.recycle() }
+            val bitmap = if (padding == 0) padded else Bitmap.createBitmap(padded, 0, 0, image.width, image.height).also { padded.recycle() }
+            Grabbed(bitmap, image.timestamp)
         } catch (e: RuntimeException) {
             Log.w(TAG, "Frame copy failed", e)
             null
