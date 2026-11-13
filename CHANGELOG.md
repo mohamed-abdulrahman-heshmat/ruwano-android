@@ -1,5 +1,45 @@
 # Changelog
 
+## 0.6.2 (versionCode 10)
+
+Fixes from the owner's test of 0.6.1 on a phone. Decisions taken along the way are in `store/OWNER_DECISIONS.md`.
+
+### Cover people on screen
+- Covers no longer stay over the launcher, Settings or text pages. A cover was held while the screen around it
+  looked still from one look to the next; on a phone that looks about once a second, a switch to another app
+  is one change followed by a still screen, so the covers of the old screen stayed. Now the screen around a
+  cover is compared with how it looked when the cover went up, and a wholly new screen takes the old covers
+  down on the next look.
+- A cover that was just taken down could still be in the next captured frame, be found as a face, and get a
+  cover of its own over nothing. Findings under a cover that just came down now wait for a frame drawn after it.
+- Ruwano's own screens are not scanned and never covered.
+- A doubtful face (score under 0.60) is looked at a second time, alone; text and patterns no longer pass.
+- Memory: CLIP is loaded only for the women / men choice, the explicit-picture model only while its switch is
+  on. Emulator, "Everyone": 485 MB to 300 MB.
+- A notice says when the cover ended without being switched off (Android asks again at every start).
+
+### Consent
+- A notice with an explicit continue action is shown before Android's screen-sharing prompt and before
+  Android's Usage access screen, every time.
+
+### Website filter
+- Lookups leave the phone encrypted (DNS over HTTPS) to the same resolver. No fallback to plain DNS.
+- After "Forget VPN" or "Disconnect" in Android settings the app says that the filter is OFF (notice, home
+  screen, shared notice), and one tap starts turning it on again.
+- The filter and the app watcher are started again at every start of the app's process and by the 15-minute
+  check; Android 14 did not restart the filter by itself after ending the process.
+
+### 24-hour waits
+- The waits run on a guarded clock: setting the phone's date ahead no longer ends them.
+- Self-lock: turning the app watcher off takes 24 hours, like the website filter.
+
+### Privacy
+- The optional online site check sends a fixed User-Agent instead of the phone model and Android build.
+
+### "Your list"
+- Each site group has a line that says what it closes; the top line says that adding is immediate and
+  removing takes 24 hours.
+
 ## 0.6.1 (versionCode 9)
 
 Final verification before the user test. No new features and no interface changes.
