@@ -425,6 +425,8 @@
     <string name="cover_options_hide">إخفاء خيارات التغطية</string>
     <string name="cover_state_on">يعمل الآن.</string>
     <string name="cover_state_off">متوقف.</string>
+    <string name="cover_off_title">تغطية الشاشة متوقفة</string>
+    <string name="cover_off_body">يطلب أندرويد إذنك في كل مرة تبدأ فيها. افتح إعدادات روانو لتشغيلها من جديد.</string>
     <string name="cover_guardian_hint">تشغيله وإيقافه وخياراته في صفحة الحماية (تطلب رمز PIN).</string>
     <string name="cover_open_protection">فتح صفحة الحماية</string>
     <string name="cover_adult">الصور الفاضحة</string>

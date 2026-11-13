@@ -429,6 +429,8 @@
     <string name="cover_options_hide">Hide cover options</string>
     <string name="cover_state_on">On now.</string>
     <string name="cover_state_off">Off.</string>
+    <string name="cover_off_title">The screen cover is OFF</string>
+    <string name="cover_off_body">Android asks for your permission every time it starts. Open Ruwano settings to turn it on again.</string>
     <string name="cover_guardian_hint">Turning it on or off, and its choices, are on the Protection page (asks for the PIN).</string>
     <string name="cover_open_protection">Open Protection</string>
     <string name="cover_adult">Explicit pictures</string>

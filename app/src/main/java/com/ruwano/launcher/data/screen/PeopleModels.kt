@@ -45,6 +45,10 @@ class ClipModel(context: Context) {
             model,
             OrtSession.SessionOptions().apply {
                 setIntraOpNumThreads(THREADS)
+                // Without these, ONNX Runtime keeps the largest amount of working memory it ever needed for
+                // good. With them it gives the memory back after each run; the answers are the same.
+                setCPUArenaAllocator(false)
+                setMemoryPatternOptimization(false)
                 setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
             },
         )
@@ -179,26 +183,53 @@ class PeopleJudgeWorker(private val context: Context) {
         out
     }
 
-    init {
-        handler.post {
+    @Volatile private var clipWanted = false
+
+    @Volatile private var adultWanted = false
+
+    // The two below belong to the judge thread. A model that failed to load is not tried again.
+    private var clipFailed = false
+    private var adultFailed = false
+
+    /**
+     * Says which models the person's choices need now. CLIP is the largest thing Ruwano holds in memory
+     * (about 200 MB while loaded) and is only needed for the women / men choice; the explicit-picture model
+     * only while that switch is on. A model is loaded when it becomes needed and let go when it no longer is.
+     * Called on every pass of the capture loop; does nothing when nothing changed.
+     */
+    fun want(clip: Boolean, adult: Boolean) {
+        if (clip == clipWanted && adult == adultWanted) return
+        clipWanted = clip
+        adultWanted = adult
+        handler.post { loadOrFree() }
+    }
+
+    private fun loadOrFree() {
+        if (clipWanted && clip == null && !clipFailed) {
             clip = try {
                 ClipModel(context)
             } catch (e: Throwable) {
                 Log.e(TAG, "CLIP failed to load", e)
+                clipFailed = true
                 null
             }
-            adultModel = if (AdultModel.available(context)) {
-                try {
-                    AdultModel(context)
-                } catch (e: Throwable) {
-                    Log.e(TAG, "Explicit-image model failed to load", e)
-                    null
-                }
-            } else {
-                null
-            }
-            done.incrementAndGet()
+        } else if (!clipWanted) {
+            clip?.close()
+            clip = null
         }
+        if (adultWanted && adultModel == null && !adultFailed && AdultModel.available(context)) {
+            adultModel = try {
+                AdultModel(context)
+            } catch (e: Throwable) {
+                Log.e(TAG, "Explicit-image model failed to load", e)
+                adultFailed = true
+                null
+            }
+        } else if (!adultWanted) {
+            adultModel?.close()
+            adultModel = null
+        }
+        done.incrementAndGet()
     }
 
     /** False while CLIP loads, and for good when it cannot be loaded on this phone: the caller then covers everyone. */

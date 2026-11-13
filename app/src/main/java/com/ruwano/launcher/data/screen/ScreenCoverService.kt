@@ -101,8 +101,14 @@ class ScreenCoverService : Service() {
     /** Guards [reader]: the capture loop reads it while a rotation replaces it. */
     private val readerLock = Any()
 
+    /** Android ended the screen sharing (its own stop control, a lock, another capture), not Ruwano's switch. */
+    @Volatile private var endedByAndroid = false
+
     private val onStop = object : MediaProjection.Callback() {
-        override fun onStop() = stopSelf()
+        override fun onStop() {
+            endedByAndroid = true
+            stopSelf()
+        }
     }
 
     private val tick = object : Runnable {
@@ -179,6 +185,8 @@ class ScreenCoverService : Service() {
         judge = PeopleJudgeWorker(applicationContext)
         if (Build.VERSION.SDK_INT >= 29) thermalWatch = ThermalWatch(power) { thermal = it }.also { it.start() }
         _running.value = true
+        CoverReminder.started(this)
+        com.ruwano.launcher.data.clearCoverOffNotice(this)
         loop.post(tick)
         return true
     }
@@ -238,6 +246,7 @@ class ScreenCoverService : Service() {
         val frame = held ?: return
         val settings = CoverSettingsStore.settings.value
         val w = judge
+        w?.want(clip = settings.gender != CoverGender.All, adult = settings.adult)
         var changed = settings != lastSettings
         var relook = false
         lastSettings = settings
@@ -253,9 +262,8 @@ class ScreenCoverService : Service() {
         when (pacing.next(changed || relook, waiting, turns)) {
             CoverPass.Rest -> return
             CoverPass.Detect -> {
-                // Faces and people are both looked for: women or men are judged from both, explicit pictures from people.
                 // What lies under a cover is the cover, not the screen: it is not found a second time.
-                val found = detector?.find(frame.bitmap, CoverWho.Both).orEmpty()
+                val found = detector?.find(frame.bitmap, looksFor(settings)).orEmpty()
                     .filterNot { CoverRules.hidden(it, shown) || ghosts.hides(it) }
                 // A still screen gives the same findings again; only new ones are added.
                 seen = if (changed) found else (seen + found).distinct().takeLast(MAX_SEEN)
@@ -266,6 +274,14 @@ class ScreenCoverService : Service() {
         appliedAnswers = answers
         owed = step(frame, settings, changed)
     }
+
+    /**
+     * What the detectors look for. Women or men are judged from faces and people, and explicit pictures
+     * from people, so both are needed then. With "everyone" and explicit pictures off, only what the person
+     * chose to cover is looked for, and the other model is never loaded.
+     */
+    private fun looksFor(settings: CoverSettings): CoverWho =
+        if (settings.gender == CoverGender.All && !settings.adult) settings.who else CoverWho.Both
 
     /**
      * Whether [fresh] shows something else than the frame before it. Putting up, moving or redrawing a cover
@@ -510,6 +526,7 @@ class ScreenCoverService : Service() {
             worker.quitSafely()
         }
         tracker.reset()
+        if (_running.value) CoverReminder.stopped(this, byAndroid = endedByAndroid)
         _running.value = false
         super.onDestroy()
     }

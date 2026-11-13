@@ -44,7 +44,23 @@ object VpnController {
             FilterOffAlert.show(context.applicationContext)
             return
         }
-        launch(context)
+        // Refused: Android does not let this start from the background right now. The phone says that the
+        // filter is off; opening Ruwano, or the next check, starts it.
+        if (!launch(context)) FilterOffAlert.show(context.applicationContext)
+    }
+
+    /**
+     * [ensure] for places that must never fail: the start of the app's process and the periodic check.
+     * Android does not always restart the filter by itself after it ended the app's process to free memory
+     * (seen on Android 14: the service stays listed and is never started again), so every start of the
+     * process, for whatever reason, brings the filter back.
+     */
+    fun ensureQuietly(context: Context) {
+        try {
+            ensure(context)
+        } catch (e: RuntimeException) {
+            android.util.Log.w(TAG, "Could not restart the DNS filter", e)
+        }
     }
 
     /**
@@ -66,9 +82,8 @@ object VpnController {
     @Volatile private var lastEnsureMs = 0L
     private const val ENSURE_EVERY_MS = 5_000L
 
-    private fun launch(context: Context) {
+    private fun launch(context: Context): Boolean =
         startServiceSafely(context, Intent(context.applicationContext, RuwanoVpnService::class.java), "DNS filter")
-    }
 }
 
 /** The "filter is OFF" notice was tapped: the launcher starts the turn-on steps when it sees a new request. */

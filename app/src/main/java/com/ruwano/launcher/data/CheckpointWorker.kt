@@ -13,6 +13,9 @@ class CheckpointWorker(context: Context, params: WorkerParameters) : Worker(cont
     override fun doWork(): Result {
         LockEngineProvider.get(applicationContext).checkpoint()
         WaitClock.checkpoint(applicationContext)
+        // Also the periodic health check: a filter or watcher that should run and does not is started again.
+        VpnController.ensureQuietly(applicationContext)
+        runCatching { StrongLayer.ensure(applicationContext) }
         return Result.success()
     }
 

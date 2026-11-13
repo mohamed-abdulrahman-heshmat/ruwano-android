@@ -19,6 +19,7 @@ internal const val TAG = "Ruwano"
 internal object NoticeIds {
     const val PROTECTION = 41
     const val FILTER_OFF = 46
+    const val COVER_OFF = 47
 }
 
 private const val PROTECTION_CHANNEL = "ruwano_protection"
@@ -119,13 +120,51 @@ internal object FilterOffAlert {
     }
 }
 
-/** Starts a foreground service; a refusal from the background is logged and retried at the next app start. */
-internal fun startServiceSafely(context: Context, intent: android.content.Intent, what: String) {
+/** The screen cover ended without the person switching it off; see [com.ruwano.launcher.data.screen.CoverReminder]. */
+internal fun showCoverOffNotice(context: Context) {
     try {
+        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        nm.createNotificationChannel(
+            NotificationChannel(ALERT_CHANNEL, context.getString(com.ruwano.launcher.R.string.alert_channel), NotificationManager.IMPORTANCE_HIGH),
+        )
+        val open = android.app.PendingIntent.getActivity(
+            context, NoticeIds.COVER_OFF, com.ruwano.launcher.MainActivity.homeIntent(context),
+            android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        nm.notify(
+            NoticeIds.COVER_OFF,
+            Notification.Builder(context, ALERT_CHANNEL)
+                .setContentTitle(context.getString(com.ruwano.launcher.R.string.cover_off_title))
+                .setContentText(context.getString(com.ruwano.launcher.R.string.cover_off_body))
+                .setStyle(Notification.BigTextStyle().bigText(context.getString(com.ruwano.launcher.R.string.cover_off_body)))
+                .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
+                .setContentIntent(open)
+                .setAutoCancel(true)
+                .setOnlyAlertOnce(true)
+                .build(),
+        )
+    } catch (e: RuntimeException) {
+        Log.w(TAG, "Could not show the cover notice", e)
+    }
+}
+
+internal fun clearCoverOffNotice(context: Context) {
+    runCatching { (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(NoticeIds.COVER_OFF) }
+}
+
+/**
+ * Starts a foreground service; a refusal from the background is logged and retried at the next app start.
+ * Returns false when Android refused.
+ */
+internal fun startServiceSafely(context: Context, intent: android.content.Intent, what: String): Boolean {
+    return try {
         androidx.core.content.ContextCompat.startForegroundService(context.applicationContext, intent)
+        true
     } catch (e: IllegalStateException) {
         Log.w(TAG, "$what start refused", e)
+        false
     } catch (e: SecurityException) {
         Log.w(TAG, "$what start refused", e)
+        false
     }
 }
