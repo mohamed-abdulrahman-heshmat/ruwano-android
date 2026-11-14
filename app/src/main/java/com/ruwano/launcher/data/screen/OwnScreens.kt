@@ -2,7 +2,6 @@ package com.ruwano.launcher.data.screen
 
 import android.app.Activity
 import android.app.Application
-import android.os.Build
 import android.os.Bundle
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -16,7 +15,7 @@ object OwnScreens : Application.ActivityLifecycleCallbacks {
 
     val showing: Boolean get() = inFront.get() > 0
 
-    private fun alone(activity: Activity) = Build.VERSION.SDK_INT < 24 || !activity.isInMultiWindowMode
+    private fun alone(activity: Activity) = !activity.isInMultiWindowMode
 
     private val counted = java.util.Collections.newSetFromMap(java.util.WeakHashMap<Activity, Boolean>())
 
