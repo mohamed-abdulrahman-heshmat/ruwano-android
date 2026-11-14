@@ -1,6 +1,6 @@
 # Ruwano privacy policy
 
-Draft for version 0.6.2. It matches `store/network-requests.md`; change both together.
+Draft for version 0.6.3. It matches `store/network-requests.md`; change both together.
 **NEEDS OWNER:** owner or company name, contact email, effective date, and the public address where this is published.
 
 ## Short version

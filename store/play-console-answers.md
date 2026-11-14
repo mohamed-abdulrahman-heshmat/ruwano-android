@@ -1,4 +1,4 @@
-# Play Console answers for Ruwano 0.6.2
+# Play Console answers for Ruwano 0.6.3
 
 Written from the code on `release/store-ready`. Official pages read on 2026-11-13; the two accessibility pages
 re-read on 2026-11-14 for the Settings Guard decision:
@@ -16,7 +16,7 @@ Items marked **NEEDS OWNER** are decisions or facts only the owner has.
 
 ### VpnService
 
-| The policy requires | Ruwano 0.6.2 | Fit |
+| The policy requires | Ruwano 0.6.3 | Fit |
 |---|---|---|
 | VpnService only for apps where VPN is the core function, or for a listed exception: parental control, app usage tracking, device security, network tools, web browsing, enterprise, carrier | Not a VPN product. Uses a local tunnel for content filtering in a parental-control / self-control app. | **Fits the parental-control and device-security exceptions.** Declare it that way. |
 | "Document use of the VpnService in the Google Play listing" | Not written yet. | **NEEDS OWNER:** one sentence in the listing. |
@@ -27,7 +27,7 @@ Items marked **NEEDS OWNER** are decisions or facts only the owner has.
 
 ### AccessibilityService API
 
-| The policy requires | Ruwano 0.6.2 | Fit |
+| The policy requires | Ruwano 0.6.3 | Fit |
 |---|---|---|
 | Only tools for people with disabilities may set `isAccessibilityTool="true"` | `isAccessibilityTool="false"`. | **Fits.** |
 | Prominent in-app disclosure and consent: in the app, in normal use, says what data is accessed and how it is used, needs an affirmative action, separate from other disclosures | Dialog "Before you turn on Settings Guard" with its own continue action, shown before Android's accessibility settings. One text per mode, each listing exactly what is covered in that mode. | **Fits**, a reviewer decides whether the Protection page counts as "normal use". |
@@ -144,7 +144,7 @@ ask to use another type or refuse. No other type fits a DNS filter or an app wat
 - `QUERY_ALL_PACKAGES`: **not used**; the manifest lists narrow `<queries>` instead.
 - `POST_NOTIFICATIONS`: one ongoing protection notice, the "filter is OFF" notice and the "screen cover is
   OFF" notice.
-- No permission was added in 0.6.2.
+- No permission was added in 0.6.2 or 0.6.3.
 
 ## 6. Other App content items
 

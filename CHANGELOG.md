@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.6.3 (versionCode 11)
+
+### Settings Guard (Play Accessibility API policy)
+- Self-lock mode: Settings Guard no longer covers any Android Settings screen (Accessibility, Device admin
+  apps, VPN and its disconnect dialog, Private DNS, Developer options, Usage access, home app choice) and no
+  longer turns the website filter back on after "Disconnect". Guardian mode is unchanged. Nothing new is
+  covered in any mode; the in-app 24-hour waits are unchanged. Decision and alternatives in
+  `store/OWNER_DECISIONS.md`.
+- The text shown before Android's Accessibility settings is now one per mode and lists exactly what is
+  covered in that mode; the card, the service description and the privacy text say the same (EN, AR).
+
+### Small fixes
+- Privacy text: repeated word removed.
+
 ## 0.6.2 (versionCode 10)
 
 Fixes from the owner's test of 0.6.1 on a phone. Decisions taken along the way are in `store/OWNER_DECISIONS.md`.
