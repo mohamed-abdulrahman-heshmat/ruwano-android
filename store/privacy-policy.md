@@ -42,7 +42,8 @@ kept on your phone for one week so the question is not repeated.
 - **Which app is open.** With the app watcher on, Ruwano reads which app is in front and how long each app was
   in front today (usage access), to cover apps you or a guardian closed and to keep daily time limits. With
   Settings Guard on, it receives the name of the app and of the screen that opened (accessibility service),
-  to cover closed apps and the settings screens that would switch the protection off. It cannot read the
+  to cover closed apps and, only in child mode set up by a parent, the Android settings screens that would
+  switch the protection off. It cannot read the
   text on the screen or what you type. Nothing of this is stored or sent. Ruwano shows what each of these
   permissions gives it, and asks you to continue, before Android's own screen opens.
 - **Your settings**, PIN (stored as a salted hash), your lists, journal and counters. They are not included in

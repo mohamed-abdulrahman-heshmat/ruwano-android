@@ -69,10 +69,39 @@ class StrongLayerPolicyTest {
     @Test fun settingsGuardStandsDownDuringRemovalOrWhenOff() {
         val s = "com.android.settings"
         val c = "com.android.settings.DeviceAdminSettings"
-        assertFalse(SettingsGuard.shouldBlock(s, c, protectionOn = true, removalRunning = true))
-        assertFalse(SettingsGuard.shouldBlock(s, c, protectionOn = false, removalRunning = false))
+        assertFalse(SettingsGuard.shouldBlock(s, c, guardian = true, removalRunning = true))
         assertFalse(SettingsGuard.shouldBlock(null, c, true, false))
         assertFalse(SettingsGuard.shouldBlock(s, null, true, false))
+    }
+
+    /** Play's Accessibility API policy: without a parent or guardian, no Android settings screen is covered. */
+    @Test fun selfLockNeverCoversAnAndroidSettingsScreen() {
+        val s = "com.android.settings"
+        val screens = listOf(
+            s to "com.android.settings.DeviceAdminSettings",
+            s to "com.android.settings.accessibility.AccessibilitySettings",
+            s to "com.android.settings.vpn2.VpnSettings",
+            s to "com.android.settings.Settings\$PrivateDnsSettingsActivity",
+            s to "com.android.settings.Settings\$DevelopmentSettingsDashboardActivity",
+            s to "com.android.settings.Settings\$UsageAccessSettingsActivity",
+            "com.android.vpndialogs" to "com.android.vpndialogs.ManageDialog",
+        )
+        for ((pkg, cls) in screens) {
+            assertTrue(cls, SettingsGuard.shouldBlock(pkg, cls, guardian = true, removalRunning = false))
+            assertFalse(cls, SettingsGuard.shouldBlock(pkg, cls, guardian = false, removalRunning = false))
+        }
+        val home = "com.android.settings.Settings\$HomeSettingsActivity"
+        assertTrue(SettingsGuard.shouldBlockHomePicker(s, home, guardian = true, removalRunning = false, ruwanoIsHome = true))
+        assertFalse(SettingsGuard.shouldBlockHomePicker(s, home, guardian = false, removalRunning = false, ruwanoIsHome = true))
+        assertFalse(SettingsGuard.shouldBlockInstall("com.google.android.packageinstaller", "x.PackageInstallerActivity", false, false))
+    }
+
+    @Test fun homePickerStaysOpenWhenItIsNeededOrDuringRemoval() {
+        val s = "com.android.settings"
+        val home = "com.android.settings.Settings\$HomeSettingsActivity"
+        assertFalse(SettingsGuard.shouldBlockHomePicker(s, home, guardian = true, removalRunning = false, ruwanoIsHome = false))
+        assertFalse(SettingsGuard.shouldBlockHomePicker(s, home, guardian = true, removalRunning = true, ruwanoIsHome = true))
+        assertFalse(SettingsGuard.shouldBlockHomePicker(s, "com.android.settings.Settings", true, false, true))
     }
 }
 
@@ -83,7 +112,7 @@ class UserTest2GuardTest {
 
     @Test fun usageAccessOpensOnlyForTheGuardiansWindow() {
         val cls = "com.android.settings.Settings\$UsageAccessSettingsActivity"
-        assertTrue(SettingsGuard.shouldBlock(settings, cls, protectionOn = true, removalRunning = false))
+        assertTrue(SettingsGuard.shouldBlock(settings, cls, guardian = true, removalRunning = false))
         assertFalse(SettingsGuard.shouldBlock(settings, cls, true, false, allowUsageAccess = true))
         // The window is for usage access only: every other guarded screen stays closed.
         assertTrue(SettingsGuard.shouldBlock(settings, "com.android.settings.DeviceAdminSettings", true, false, allowUsageAccess = true))
@@ -95,7 +124,7 @@ class UserTest2GuardTest {
         assertTrue(SettingsGuard.shouldBlock(dialogs, "com.android.vpndialogs.ManageDialog", true, false))
         assertFalse(SettingsGuard.shouldBlock(dialogs, "com.android.vpndialogs.ConfirmDialog", true, false))
         assertFalse(SettingsGuard.shouldBlock(dialogs, "com.android.vpndialogs.ManageDialog", true, removalRunning = true))
-        assertFalse(SettingsGuard.shouldBlock(dialogs, "com.android.vpndialogs.ManageDialog", protectionOn = false, removalRunning = false))
+        assertFalse(SettingsGuard.shouldBlock(dialogs, "com.android.vpndialogs.ManageDialog", guardian = false, removalRunning = false))
     }
 
     @Test fun homeAppPickerIsRecognisedByClassName() {

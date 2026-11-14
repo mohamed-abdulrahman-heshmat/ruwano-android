@@ -151,11 +151,12 @@
     <string name="overlay_paused">This app is paused for now.</string>
     <string name="overlay_unavailable">This app is not available right now.</string>
     <string name="overlay_home">Go to home screen</string>
-    <string name="guard_service_description">Covers a screen that can turn off the protection of Ruwano, or an app that is not available, with a notice. It reads app and screen names only, never what is on the screen.</string>
+    <string name="guard_service_description">Covers an app that is not available in Ruwano with a notice. Only in child mode, set up by a parent, it also covers the Android screens that can turn the protection off. It reads app and screen names only, never what is on the screen.</string>
     <string name="strong_title">Extra protection</string>
     <string name="strong_disclosure">Covers a blocked app with a black screen if it opens some other way. Ruwano only reads which app is open, and stores nothing.</string>
     <string name="strong_guard_disclosure_title">Before you turn on Settings Guard</string>
-    <string name="strong_guard_disclosure">Ruwano Accessibility service receives app package and settings screen class names when windows change. It uses them on this phone only to cover apps that are unavailable, or screens that can switch protection off, with a notice. It does not read screen content or save or send these names. It does not block the uninstall screen.</string>
+    <string name="strong_guard_disclosure_guardian">Settings Guard is an Android Accessibility service. When a window changes, it receives only the name of the app and the name of the screen. It cannot read the text on the screen or what is typed, and it does not save or send these names.\n\nIn child mode (set up by the parent behind the PIN) it uses them on this phone to cover the following with a Ruwano page that says why:\n• apps that are not available (for example not approved, paused, out of daily time, or closed while the website filter is not running), also when opened from inside another app\n• in-app browser tabs, if they are closed in the list\n• these Android settings screens, which can switch protection off: Accessibility, Device admin apps, VPN and the VPN disconnect dialog, Private DNS, Developer options, Usage access, and the default home app choice\n• screens that install apps from outside Play Store\n• another home app\nIt also turns the website filter back on if it was disconnected in Android settings.\n\nIt never taps, types or changes a setting, and never covers the uninstall screen. It does not cover the settings and install screens during the removal wait, or while the parent allows usage access or installing with the PIN.</string>
+    <string name="strong_guard_disclosure_self">Settings Guard is an Android Accessibility service. When a window changes, it receives only the name of the app and the name of the screen. It cannot read the text on the screen or what is typed, and it does not save or send these names.\n\nIn Self-lock mode it uses them on this phone only to cover the following with a Ruwano page that says why:\n• apps that are not available (hidden, paused or out of daily time), also when opened from inside another app\n• in-app browser tabs, if you closed them in your list\n\nIt never covers Android settings screens or the uninstall screen, and never taps, types or changes a setting. You can turn it off in Android Accessibility settings at any time.</string>
     <string name="strong_guard_continue">Continue to Accessibility settings</string>
     <string name="strong_guard_cancel">Not now</string>
     <string name="usage_disclosure_title">Before you allow usage access</string>
@@ -203,7 +204,8 @@
     <string name="privacy_dns">If you turn on the optional website filter, site names are checked by Cloudflare for Families.</string>
     <string name="protection_group_child">Your child’s apps</string>
     <string name="protection_group_danger">Change mode or turn off</string>
-    <string name="strong_guard_desc">Recommended. Stops blocked apps from opening from inside other apps, stops installing apps from outside Play Store, keeps protection settings closed, and covers another home app if one is chosen.</string>
+    <string name="strong_guard_desc_guardian">Recommended. Stops blocked apps from opening from inside other apps, stops installing apps from outside Play Store, keeps the Android settings screens that can switch protection off closed, and covers another home app.</string>
+    <string name="strong_guard_desc_self">Optional. Stops apps you hid or paused from opening from inside other apps. In Self-lock mode it never closes Android settings screens.</string>
     <string name="strong_step_done">✓ Done</string>
     <string name="strong_not_available">This phone does not support the app watcher. Turn on Settings guard instead: it blocks the same apps.</string>
     <string name="screen_not_available">This phone does not have that settings screen. Open Android Settings and search for it by name.</string>
@@ -247,7 +249,6 @@
     <string name="blocked_gate_body">Apps are closed while the website filter is not running. Go to the home screen and turn the filter on again.</string>
     <string name="blocked_settings_title">This page is locked</string>
     <string name="blocked_settings_body_guardian">This Android page can turn protection off, so Ruwano keeps it closed. Parent: change protection from the Protection page in Ruwano, with your PIN.</string>
-    <string name="blocked_settings_body_self">This Android page can turn protection off, so Ruwano keeps it closed. To leave, turn off protection in Ruwano and wait for the countdown.</string>
     <string name="blocked_install_title">Installing is locked</string>
     <string name="blocked_install_body">Apps from outside Play Store cannot be installed on this phone. Parent: open Protection in Ruwano and choose “Allow installing for 10 minutes”.</string>
     <string name="blocked_home_title">Ruwano is the home screen here</string>
@@ -278,7 +279,7 @@
     <string name="privacy_h_filter">Website filter (optional)</string>
     <string name="privacy_p_filter">The filter is off until you turn it on. While it is on, the names of the sites this phone looks up (for example example.com) are sent encrypted to Cloudflare for Families instead of your internet provider, so that adult sites can be refused. Ruwano does not record or keep these names, and it never sees pages, searches, messages or photos. Cloudflare handles the lookups under its own privacy policy.</string>
     <string name="privacy_h_guard">Settings guard and app watcher (optional)</string>
-    <string name="privacy_p_guard">Settings guard receives the name of the app and of the screen that opens, so it can cover screens that turn protection off. App watcher reads which app is in front. Both work on this phone only, read nothing that is on the screen, and save or send nothing.</string>
+    <string name="privacy_p_guard">Settings guard receives the name of the app and of the screen that opens, so it can cover apps that are not available and, in child mode only, the screens that turn protection off. App watcher reads which app is in front. Both work on this phone only, read nothing that is on the screen, and save or send nothing.</string>
     <string name="privacy_h_permissions">Permissions</string>
     <string name="privacy_p_permissions">Device admin is used only so that Ruwano cannot be uninstalled by accident or by a child. The list of installed apps is used only to show your apps. Notifications show that a protection service is running.</string>
     <string name="privacy_h_child">Children</string>

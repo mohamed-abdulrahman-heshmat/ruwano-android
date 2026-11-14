@@ -31,7 +31,7 @@ them by telling the developer; nothing here is final.
 
 - **"Forget VPN" in Android settings cannot be blocked, and is not.** Android gives every user this control and no normal app can take it away. Ruwano now answers honestly: the tunnel closes cleanly, a lasting "The website filter is OFF" notice appears (also when Android's permission is found missing later, for example after a restart), the shared notice no longer says "on", the home screen says "not running", and one tap on the notice starts turning it on again. Alternative: device-owner mode (already supported, set up over USB) keeps the VPN locked on.
 - **Why Settings Guard did not react in the owner's test:** it matches Android screens by class name. The VPN page opened by walking through Settings is the generic `SubSettings` screen, which the guard cannot tell from any other settings page; only the page opened directly (`Settings$VpnSettingsActivity`) is recognised (both checked on the Android 14 emulator). Not changed: widening the guard would mean blocking more settings screens through accessibility, which the rules for this pass forbid.
-- **POLICY RISK, existing behaviour, not changed:** Settings Guard covers the Android screens for accessibility, device admin, VPN, private DNS and developer options. Google's policy says the Accessibility API cannot be used to "prevent the ability for users to disable or uninstall any app or service", except when "authorized by a parent or guardian". That fits Guardian mode; in Self-lock mode there is no guardian. Options: (a) keep and explain it to the reviewer as self-chosen control; (b) in Self-lock mode let the guard cover closed apps only, not settings screens; (c) ship the guard outside Play only.
+- **Policy risk of Settings Guard in Self-lock mode:** decided by the owner after 0.6.2, see "Settings Guard: Android settings screens in Guardian mode only" below.
 - **The 24-hour waits now run on a guarded clock** (website filter off, app watcher off, taking an entry off "Your list"). Before, setting the phone's date a day ahead ended a wait at once. Guarded time advances only while the phone runs, so time the phone is switched off is not counted: a wait can take longer than 24 hours, never less. Alternative: trust the phone's date.
 - **Turning the app watcher off in Self-lock mode now takes 24 hours**, like the website filter. Before it was immediate, which let closed apps and daily limits be bypassed in one tap. Guardian mode is unchanged (behind the PIN, at once).
 - **Not changed, by design or by Android:** pauses, daily limits and "step away" still follow the phone's date (a new day gives a new daily limit; changing the date can end them early). "Show" on the Hidden apps page is immediate (hiding is tidying, pausing is the lock). The screen cover can be switched off at once (Android itself offers "stop sharing" at any time, and consent is needed every session). Clearing the app's data in Android settings, or revoking usage access / overlay / accessibility there, removes protection at once unless uninstall protection or device-owner mode is on; Ruwano then shows the item as off.
@@ -69,3 +69,61 @@ them by telling the developer; nothing here is final.
 - **Options for the site check, not built:** (a) send nothing: remove the check and rely on the resolver and the built-in list; (b) ask per use: a prompt before each new name (many prompts); (c) resolve through the encrypted resolver only: the same question answered by Cloudflare for Families, which Ruwano already uses, so the second service is no longer needed; (d) keep as is (current).
 - **Every outgoing request was checked** (search of the code and of the release dependencies): there are two, the DNS-over-HTTPS lookups (no User-Agent, no cookie, no identifier; headers are covered by a test) and the site check. No device identifier, advertising id, account or install id exists anywhere in the app.
 - **Models are not downloaded.** All four are inside the app (so there is no download to protect with HTTPS or a hash): CLIP 60.7 MB, explicit-picture model 8.3 MB, person model 4.4 MB, face model 0.2 MB, the same for every phone. Native libraries per CPU type: arm64-v8a 31.7 MB, armeabi-v7a 21.8 MB (uncompressed). Play delivers one CPU type per phone; the test APK carries both.
+
+## Settings Guard: Android settings screens in Guardian mode only (owner decision, after 0.6.2)
+
+**Decision (the owner's):** in Self-lock mode Settings Guard no longer covers any Android Settings screen. It
+covers them in Guardian mode only, where a parent or guardian set the protection up behind a PIN.
+
+**Why:** Google's policy page "Permissions and APIs that Access Sensitive Information" (answer/16558241, re-read
+on 2026-11-14) says the Accessibility API cannot be used to "Change user settings without their permission or
+prevent the ability for users to disable or uninstall any app or service unless authorized by a parent or
+guardian through a parental control app or by authorized administrators through enterprise management
+software". In Self-lock mode nobody but the person authorised the restriction, so the exception does not
+apply. The page on the AccessibilityService API (answer/10964491) does not carry this list; it covers the
+`isAccessibilityTool` flag, the disclosure, the declaration and autonomous actions.
+
+**What changed (nothing new is covered in any mode):**
+- Self-lock mode: these are no longer covered: Accessibility, Device admin apps, VPN, Private DNS, Developer
+  options, Usage access, the default home app choice, and Android's VPN disconnect dialog
+  (`vpndialogs.ManageDialog`). Install screens were already Guardian-only.
+- Self-lock mode: the guard no longer turns the website filter back on after a window change. It did this
+  within 5 seconds of "Disconnect", which undid the person's choice through accessibility events. The person
+  now sees the "website filter is OFF" notice and decides.
+- Guardian mode: unchanged.
+- Still covered in Self-lock mode (apps, not Android settings screens): apps the person hid or paused or whose
+  daily time is used up, also when opened from inside another app, and in-app browser tabs when the person
+  closed them in "Your list". Another home app was already not covered in Self-lock.
+- The disclosure before Android's Accessibility settings is now one text per mode and lists exactly what is
+  covered in that mode. The card text, the service description in Android's Accessibility settings and the
+  in-app privacy text say the same.
+- The 24-hour waits inside Ruwano are unchanged: turning off the website filter, turning off the app watcher
+  and removing an entry from "Your list" still take 24 hours in Self-lock mode.
+
+**What this means in Self-lock mode, said plainly:** Android's own Settings can now switch the protection off at
+once (turn off the Accessibility service, forget the VPN, take back usage access, deactivate device admin).
+The 24-hour wait is a delay on Ruwano's own switches, not a lock on the phone. The texts in the app and the
+store already say so.
+
+**Applies to every build.** There are no build flavors; one APK/AAB goes everywhere, so the side-loaded test
+build behaves the same as the Play build.
+
+**Alternatives that were open:**
+- (a) Keep the old behaviour and explain it to the reviewer as self-chosen control. Rejected: the policy text
+  names only a parent/guardian or an enterprise administrator; a refusal or a later removal from Play is likely.
+- (b) Guardian-only for Android settings screens. **Chosen.**
+- (c) Ship the old Self-lock behaviour outside Play only, in a second build flavor. Not built: two builds to
+  test and sign, and the side-loaded one would still behave differently from what the Play listing says.
+  Can be added later if the owner wants it.
+- (d) Remove Settings Guard from Self-lock mode entirely. Not chosen: covering hidden/paused apps opened from
+  inside other apps is not a settings screen and is what the person asked Ruwano to do; it stays opt-in and
+  can be turned off in Android at any time.
+- (e) Replace it in Self-lock with a 24-hour wait on Android's settings screens. Not possible honestly: a wait
+  on an Android screen would still be accessibility blocking it.
+
+**Still worth knowing (not changed, outside the accessibility service):** in both modes the app watcher (usage
+access, not accessibility), the start of the app's process and the 15-minute check start the website filter
+again if it is wanted and Android still allows Ruwano's VPN. After "Forget VPN" Android does not allow it, so
+the filter stays off and the OFF notice is shown. After a plain "Disconnect" the filter can come back within
+seconds while the app watcher runs. The VpnService policy does not forbid this; if the owner wants
+"Disconnect" in Self-lock to stay disconnected too, that is a separate small change.

@@ -143,7 +143,8 @@ class BlockedActivity : ComponentActivity() {
                 }
             }
             BlockKind.Gate -> stringResource(R.string.blocked_gate_body)
-            BlockKind.Settings -> stringResource(if (r.guardian) R.string.blocked_settings_body_guardian else R.string.blocked_settings_body_self)
+            // Android's settings screens are covered in Guardian mode only.
+            BlockKind.Settings -> stringResource(R.string.blocked_settings_body_guardian)
             BlockKind.Install -> stringResource(R.string.blocked_install_body)
             BlockKind.OtherHome -> stringResource(R.string.blocked_home_body)
             BlockKind.TimeUp -> stringResource(R.string.limit_body)

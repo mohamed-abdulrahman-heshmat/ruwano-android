@@ -351,10 +351,11 @@ class ForegroundWatcherService : Service() {
 }
 
 /**
- * The settings guard (brief 9.2, D-14). When a screen that can switch protection off, an install screen
- * (Guardian mode) or an app that is not available comes to the front, it covers it with Ruwano's own
- * "not available" page, which stays until the person leaves it (user test 2, P14). It reads package and
- * window class names only, never on-screen text.
+ * The settings guard (brief 9.2, D-14). When an app that is not available comes to the front, or, in
+ * Guardian mode only, an Android screen that can switch protection off or an install screen, it covers it
+ * with Ruwano's own "not available" page, which stays until the person leaves it (user test 2, P14). It
+ * reads package and window class names only, never on-screen text. In Self-lock mode it never covers an
+ * Android Settings screen and never undoes what the person did there.
  */
 class SettingsGuardService : AccessibilityService() {
     // Cache only the app catalog: non-launchable system surfaces (including keyboards) are never gated.
@@ -396,11 +397,12 @@ class SettingsGuardService : AccessibilityService() {
     }
 
     private fun handle(pkg: String, className: String?) {
-        // A filter that was disconnected from Android's VPN screens comes back on its own (user test 2, P11).
-        VpnController.ensureThrottled(this)
         val mode = LockEngineProvider.get(this).mode ?: return
         val removalRunning = StrongLayer.removalRunning(this)
         val guardian = mode == Mode.Guardian
+        // Guardian mode: a filter that was disconnected from Android's VPN screens comes back on its own
+        // (user test 2, P11). In Self-lock mode the guard does not undo it; the person sees the OFF notice.
+        if (guardian) VpnController.ensureThrottled(this)
         val pass = GuardState.pass
 
         if (SettingsGuard.shouldBlockInstall(pkg, className, guardian, removalRunning, pass.active(GuardPass.Kind.Install))) {
@@ -409,13 +411,14 @@ class SettingsGuardService : AccessibilityService() {
         val blockSettings = SettingsGuard.shouldBlock(
             packageName = pkg,
             className = className,
-            protectionOn = true,
+            guardian = guardian,
             removalRunning = removalRunning,
             allowUsageAccess = pass.active(GuardPass.Kind.UsageAccess),
         )
         // The home-app picker closes only while Ruwano is the home app; otherwise it is needed to fix that.
-        val blockHomePicker = !removalRunning && SettingsGuard.isHomeSettings(pkg, className) &&
-            AppRepository.isDefaultHome(this)
+        val blockHomePicker = SettingsGuard.isHomeSettings(pkg, className) && SettingsGuard.shouldBlockHomePicker(
+            pkg, className, guardian, removalRunning, AppRepository.isDefaultHome(this),
+        )
         if (blockSettings || blockHomePicker) return block(BlockKind.Settings, guardian)
         if (!removalRunning && SettingsGuard.isInAppBrowserTab(className) && CustomBlocksStore.tabsClosed(this)) {
             return block(BlockKind.InAppBrowser, guardian)

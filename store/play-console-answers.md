@@ -1,9 +1,12 @@
 # Play Console answers for Ruwano 0.6.2
 
-Written from the code on `release/store-ready`. Official pages read on 2026-11-13:
+Written from the code on `release/store-ready`. Official pages read on 2026-11-13; the two accessibility pages
+re-read on 2026-11-14 for the Settings Guard decision:
 
-- Permissions and APIs that Access Sensitive Information (answer/16558241)
-- Use of the AccessibilityService API (answer/10964491)
+- Permissions and APIs that Access Sensitive Information (answer/16558241); it holds the list of what the
+  Accessibility API "cannot be used to" do
+- Use of the AccessibilityService API (answer/10964491); `isAccessibilityTool`, disclosure, declaration,
+  autonomous actions (it does not repeat that list)
 - Use of VpnService (answer/12564964)
 - Foreground services (answer/13392821) and target API level (answer/11926878), read in the 0.6.1 pass
 
@@ -27,12 +30,12 @@ Items marked **NEEDS OWNER** are decisions or facts only the owner has.
 | The policy requires | Ruwano 0.6.2 | Fit |
 |---|---|---|
 | Only tools for people with disabilities may set `isAccessibilityTool="true"` | `isAccessibilityTool="false"`. | **Fits.** |
-| Prominent in-app disclosure and consent: in the app, in normal use, says what data is accessed and how it is used, needs an affirmative action, separate from other disclosures | Dialog "Before you turn on Settings Guard" with its own continue action, shown before Android's accessibility settings. | **Fits**, a reviewer decides whether the Protection page counts as "normal use". |
+| Prominent in-app disclosure and consent: in the app, in normal use, says what data is accessed and how it is used, needs an affirmative action, separate from other disclosures | Dialog "Before you turn on Settings Guard" with its own continue action, shown before Android's accessibility settings. One text per mode, each listing exactly what is covered in that mode. | **Fits**, a reviewer decides whether the Protection page counts as "normal use". |
 | Declaration form and a video | Script B. | To record. |
 | No autonomous actions: nothing that plans and executes actions on its own | The service performs no taps, gestures or input. One fixed rule: "this screen opened, show Ruwano's page over it". `canRetrieveWindowContent="false"`. | **Fits.** |
 | Cannot be used to "change user settings without their permission" | It changes no setting. | **Fits.** |
-| Cannot "prevent the ability for users to disable or uninstall any app or service", except when authorized by a parent or guardian, or by an administrator | Settings Guard covers the Android screens for accessibility, device admin, VPN, private DNS and developer options while protection is on. It never covers the uninstall screen, and stands down during a removal wait. | **Guardian mode: fits the parent/guardian exception. Self-lock mode: honest answer is "at risk".** There is no guardian; the user set the restriction for themselves. A reviewer can read this as preventing the user from disabling a service. **NEEDS OWNER**, options in `OWNER_DECISIONS.md` (keep and explain; in Self-lock cover closed apps only; ship the guard outside Play). |
-| Cannot "work around Android built-in platform security controls, privacy controls and notifications" | It does not dismiss or hide system dialogs or notifications. Covering a settings page could be argued to fall here. | Same risk as the row above. |
+| Cannot "Change user settings without their permission or prevent the ability for users to disable or uninstall any app or service unless authorized by a parent or guardian through a parental control app or by authorized administrators through enterprise management software" (exact wording, answer/16558241) | **Guardian mode** (set up by a parent behind a PIN): covers Android's screens for Accessibility, Device admin apps, VPN and the VPN disconnect dialog, Private DNS, Developer options, Usage access and the default home app choice. **Self-lock mode: covers no Android settings screen at all**, and does not turn the filter back on after "Disconnect". In both modes it never covers the uninstall screen, and stands down during a removal wait. | **Fits.** Guardian mode is the parent/guardian exception of a parental control app. Self-lock mode does not use the exception, because it prevents nothing in Android's settings. |
+| Cannot "Work around Android built-in platform security controls, privacy controls and notifications" | It does not dismiss or hide system dialogs or notifications. Settings screens are covered in Guardian mode only, under the exception above. | **Fits.** |
 | Cannot change the interface in a deceptive way | The cover is Ruwano's own page that says the screen is not available and why. | **Fits.** |
 
 What Ruwano does not do, in any mode: block uninstalling through accessibility, hide itself, or run hidden
@@ -62,15 +65,40 @@ Use `store/network-requests.md` as the source.
 - Service: `SettingsGuardService`. `isAccessibilityTool="false"` (it is not a tool for people with disabilities).
 - What it reads: window-changed events only (`typeWindowStateChanged`), i.e. the package name and the screen
   class name. `canRetrieveWindowContent="false"`: it cannot read text, fields or what is typed.
-- What it does: when a closed app or a system screen that can switch the protection off comes to the front,
-  it opens Ruwano's own "not available" page over it. It performs no taps, gestures or input. Deterministic
-  rule: "this screen opened, show the cover".
+- What it does depends on the mode the person chose at setup. It performs no taps, gestures or input in any
+  mode. Deterministic rule: "this screen opened, show Ruwano's 'not available' page over it".
+  - **Guardian mode (parental control, set up by a parent behind a PIN):** covers apps that are not available
+    (not approved, paused, out of daily time, or closed while the website filter is not running), also when
+    opened from inside another app; in-app browser tabs if the parent closed them; Android's screens that can
+    switch the protection off (Accessibility, Device admin apps, VPN and the VPN disconnect dialog, Private
+    DNS, Developer options, Usage access, default home app choice); screens that install apps from outside
+    Play Store; another home app. Turns the website filter back on if it was disconnected. The parent opens
+    short windows for usage access and installing with the PIN.
+  - **Self-lock mode (an adult on their own phone):** covers only apps the person hid or paused or whose daily
+    time is used up, also when opened from inside another app, and in-app browser tabs if the person closed
+    them. **It covers no Android settings screen**, so the person can turn the service, the VPN and every
+    permission off in Android at any time.
+  - Both modes: never covers the uninstall screen; stands down during the removal wait.
 - Data: used on the phone at that moment; not stored, not sent.
 - In-app disclosure: a dialog "Before you turn on Settings Guard" with an explicit continue action is shown
-  before Android's accessibility settings open.
+  before Android's accessibility settings open. Its text is chosen by mode and lists exactly what is covered
+  in that mode (the lists above).
+
+**Text for the declaration form** (paste; about 900 characters):
+
+> Ruwano is a parental control and self-control launcher. Its accessibility service, Settings Guard, is
+> optional and off by default. It receives window-changed events only (package name and screen class name);
+> canRetrieveWindowContent is false, so it cannot read screen text or input. It performs no taps, gestures
+> or input and changes no setting. When a screen that Ruwano must not show comes to the front, it opens
+> Ruwano's own page saying why. In parental control mode, set up by a parent behind a PIN, this includes
+> Android's screens that could switch the protection off (Accessibility, Device admin, VPN, Private DNS,
+> Developer options, Usage access, home app choice) and app install screens; this is the parent/guardian
+> authorization the policy allows. In self-control mode it only covers apps the user hid, paused or limited,
+> and never covers any Android settings screen. It never covers the uninstall screen. Nothing is stored or
+> sent. A prominent disclosure with an explicit continue action is shown before Android's settings open.
 - Honest limits to state if asked: the guard recognises screens by class name, so a settings page reached by
   walking through Android's Settings (shown by the generic `SubSettings` screen) is not recognised.
-- Risk: see section 0.
+- Risk: none known after the Guardian-only change; see section 0.
 
 ## 3. VpnService declaration
 
@@ -135,6 +163,7 @@ ask to use another type or refuse. No other type fits a DNS filter or an app wat
 
 - The 0.6.1 blocker (no disclosure before screen capture) is **closed** in 0.6.2.
 - The 0.6.1 risk (plain DNS against the VPN encryption rule) is **closed** in 0.6.2.
-- **Open (NEEDS OWNER):** Settings Guard in Self-lock mode against the accessibility rule on preventing users
-  from disabling a service (section 0).
+- **Closed:** Settings Guard in Self-lock mode against the accessibility rule on preventing users from
+  disabling a service. The owner decided: Android settings screens are covered in Guardian mode only
+  (`OWNER_DECISIONS.md`).
 - **Open (NEEDS OWNER):** the VPN sentence in the store listing; the privacy policy address.

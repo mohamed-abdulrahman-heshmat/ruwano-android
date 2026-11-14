@@ -461,7 +461,7 @@ private fun StrongLayerSection(guardian: Boolean, guardWorking: Boolean, onSyste
             else -> off
         },
         ok = if (guardOn) true else if (guardian || guardStuck) false else null,
-        description = stringResource(R.string.strong_guard_desc),
+        description = stringResource(if (guardian) R.string.strong_guard_desc_guardian else R.string.strong_guard_desc_self),
     ) {
         if (guardStuck) {
             Text(stringResource(R.string.strong_guard_stuck), fontSize = 15.sp, lineHeight = 21.sp, color = RuwanoAmber)
@@ -625,7 +625,15 @@ private fun StrongLayerSection(guardian: Boolean, guardWorking: Boolean, onSyste
         AlertDialog(
             onDismissRequest = { showGuardDisclosure = false },
             title = { Text(stringResource(R.string.strong_guard_disclosure_title), color = Color.White) },
-            text = { Text(stringResource(R.string.strong_guard_disclosure), color = Color.LightGray) },
+            // Says exactly what the guard covers in this mode; Android settings screens in child mode only.
+            text = {
+                val body = if (guardian) R.string.strong_guard_disclosure_guardian else R.string.strong_guard_disclosure_self
+                Text(
+                    stringResource(body),
+                    color = Color.LightGray,
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                )
+            },
             confirmButton = {
                 TextButton(onClick = {
                     showGuardDisclosure = false

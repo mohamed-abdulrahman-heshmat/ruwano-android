@@ -22,16 +22,37 @@ Screen names below are the English labels in the app (0.6.2); check them on the 
 
 ## B. Settings Guard (AccessibilityService)
 
-1. Protection page > "Settings guard" > turn on.
-2. **Must see** the dialog "Before you turn on Settings Guard": it says the service receives app package and
-   settings screen class names, uses them on the phone only, and what for. Pause two seconds.
+Record it twice, once per mode, because the guard does different things in each. Use a phone set up in
+Guardian mode ("Protecting a child") for B1, and one set up in Self-lock mode for B2.
+
+### B1. Guardian mode (parental control)
+
+1. Protection page (enter the PIN) > "Settings guard" > "Turn on settings guard".
+2. **Must see** the dialog "Before you turn on Settings Guard". Scroll it slowly: it says the service receives
+   only app and screen names, cannot read the screen, saves and sends nothing, and lists what it covers in
+   child mode, including the Android settings screens that can switch protection off, and that it never
+   covers the uninstall screen. Pause on the list.
 3. Tap "Not now" once (nothing opens), then turn on again and tap "Continue to Accessibility settings".
    **Must see** Android's accessibility settings; turn on "Ruwano"; accept Android's own warning.
-4. Go back. Open a closed app. **Must see** Ruwano's "not available" page appear over it, and nothing being
-   tapped or typed by the app.
-5. Show how to turn it off (PIN in Guardian mode; Android's accessibility settings after the wait in Self-lock).
+4. Go back. Open an app that is not approved. **Must see** Ruwano's "not available" page over it, and nothing
+   being tapped or typed by the app.
+5. Open Android's VPN page directly (for example long-press a VPN quick settings tile, if the phone has one,
+   or a Settings search result that opens it), or Settings > Accessibility. **Must see** Ruwano's page
+   "This page is locked ... Parent: change protection from the Protection page in Ruwano, with your PIN."
+   Check the path on the phone first: a page reached by walking through Settings menus is shown by the generic
+   `SubSettings` screen and is not recognised (see `play-console-answers.md`, section 2).
+6. Show how the parent turns it off: Protection page with the PIN.
 
-Record this one only after the owner decided the Self-lock question in `play-console-answers.md`, section 0.
+### B2. Self-lock mode
+
+1. Protection page > "Settings guard" > "Turn on settings guard".
+2. **Must see** the dialog: it lists only apps that are not available and in-app browser tabs, and says that
+   it never covers Android settings screens and can be turned off in Android at any time. Pause on it.
+3. "Continue to Accessibility settings", turn on "Ruwano", accept Android's warning.
+4. Hide an app in Ruwano, then open it from another app. **Must see** Ruwano's page over it.
+5. Open Android Settings > Accessibility. **Must see** the screen open normally, with no Ruwano page; turn
+   "Ruwano" off there. **Must see** it go off at once.
+6. Open Android Settings > VPN directly. **Must see** it open normally.
 
 ## C. App watcher (usage access, foreground service: specialUse)
 

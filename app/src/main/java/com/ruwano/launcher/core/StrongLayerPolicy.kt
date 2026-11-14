@@ -81,6 +81,11 @@ object SettingsGuard {
     )
 
     /**
+     * Android's own screens that can switch protection off. Closed in Guardian mode only: there a parent or
+     * guardian set the protection up behind a PIN. In Self-lock mode nobody but the person authorised it, so
+     * every Android screen stays open to them (Play's Accessibility API policy; see store/OWNER_DECISIONS.md).
+     *
+     * @param guardian the phone is in Guardian mode.
      * @param allowUsageAccess the guardian just tapped "Allow usage access" on the PIN-protected Protection
      * screen. Without this the guard sent the guardian Home from the very screen Ruwano had opened
      * (user test 2, P2).
@@ -88,11 +93,11 @@ object SettingsGuard {
     fun shouldBlock(
         packageName: String?,
         className: String?,
-        protectionOn: Boolean,
+        guardian: Boolean,
         removalRunning: Boolean,
         allowUsageAccess: Boolean = false,
     ): Boolean {
-        if (!protectionOn || removalRunning) return false
+        if (!guardian || removalRunning) return false
         if (packageName == null || className == null) return false
         // Android's "Disconnect / Forget VPN" dialog, reached from the notification shade (user test 2, P10).
         // The consent dialog (ConfirmDialog) is in the same package and stays open: it turns the filter on.
@@ -113,6 +118,15 @@ object SettingsGuard {
         if (!packageName.contains("settings", ignoreCase = true)) return false
         return className.contains("HomeSettings", ignoreCase = true)
     }
+
+    /** The home-app picker is an Android Settings screen too: closed in Guardian mode only, like [shouldBlock]. */
+    fun shouldBlockHomePicker(
+        packageName: String?,
+        className: String?,
+        guardian: Boolean,
+        removalRunning: Boolean,
+        ruwanoIsHome: Boolean,
+    ): Boolean = guardian && !removalRunning && ruwanoIsHome && isHomeSettings(packageName, className)
 
     /**
      * An in-app browser tab (Android Custom Tabs, used by apps to open links inside themselves). Matched by
