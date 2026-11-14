@@ -11,6 +11,12 @@
 - The text shown before Android's Accessibility settings is now one per mode and lists exactly what is
   covered in that mode; the card, the service description and the privacy text say the same (EN, AR).
 
+### Website filter
+- The resolver is also reached at its IPv6 addresses (`2606:4700:4700::1113`, `::1003`), alternating with the
+  IPv4 ones, and the address that answered last is asked first. A network that blocks Cloudflare's IPv4
+  addresses (seen on the development PC's home network on 2026-11-14) no longer leaves the phone without
+  any site names. Same resolver, same certificate check, still no plain fallback.
+
 ### Small fixes
 - Privacy text: repeated word removed.
 

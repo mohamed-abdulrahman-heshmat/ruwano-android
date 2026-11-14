@@ -16,7 +16,7 @@ names sent to a second checking service.
 
 Every app asks a "DNS resolver" for the address of a site before connecting. While the website filter is on,
 Ruwano sends these questions (the site name, for example `example.com`) to **Cloudflare for Families**
-(`family.cloudflare-dns.com`, at `1.1.1.3` and `1.0.0.3`) instead of your internet provider's resolver. The
+(`family.cloudflare-dns.com`, at `1.1.1.3` and `1.0.0.3`, or its IPv6 addresses) instead of your internet provider's resolver. The
 questions are sent encrypted (DNS over HTTPS). If the encrypted connection cannot be made, Ruwano does not
 send them unencrypted; sites then do not open until the connection works again or you turn the filter off.
 Cloudflare sees the site name and your IP address, as any DNS resolver does. Ruwano does not see or send the

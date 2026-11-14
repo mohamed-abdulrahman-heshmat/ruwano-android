@@ -21,7 +21,18 @@ object DnsRules {
     const val RESOLVER_PRIMARY = "1.1.1.3"
     const val RESOLVER_SECONDARY = "1.0.0.3"
 
-    /** The name in the resolver's certificate. Lookups go to the two addresses above over HTTPS, see [DohClient]. */
+    /** The same resolver's published IPv6 addresses, for networks that cannot reach the IPv4 ones. */
+    const val RESOLVER_PRIMARY_V6 = "2606:4700:4700::1113"
+    const val RESOLVER_SECONDARY_V6 = "2606:4700:4700::1003"
+
+    /**
+     * The order the lookups try them in. IPv4 and IPv6 alternate, so a network that blocks one family
+     * still gets an answer within one lookup's time (seen on a home network that dropped every Cloudflare
+     * IPv4 address while IPv6 worked).
+     */
+    val RESOLVER_ADDRESSES = listOf(RESOLVER_PRIMARY, RESOLVER_PRIMARY_V6, RESOLVER_SECONDARY, RESOLVER_SECONDARY_V6)
+
+    /** The name in the resolver's certificate. Lookups go to the addresses above over HTTPS, see [DohClient]. */
     const val RESOLVER_HOST = "family.cloudflare-dns.com"
 
     private const val GOOGLE_SAFE = "forcesafesearch.google.com"

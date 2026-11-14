@@ -221,7 +221,7 @@ class RuwanoVpnService : VpnService() {
         }
     }
 
-    private val doh = DohClient(dialer, listOf(DnsRules.RESOLVER_PRIMARY, DnsRules.RESOLVER_SECONDARY), DnsRules.RESOLVER_HOST)
+    private val doh = DohClient(dialer, DnsRules.RESOLVER_ADDRESSES, DnsRules.RESOLVER_HOST)
 
     /**
      * Asks the filtering resolver, encrypted (DNS over HTTPS). There is no plain fallback: when the resolver

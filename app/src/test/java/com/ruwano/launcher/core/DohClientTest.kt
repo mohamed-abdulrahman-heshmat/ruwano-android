@@ -126,11 +126,37 @@ class DohClientTest {
         // The next lookup does not pay for the dead address again.
         assertNotNull(c.resolve(query("b.example")))
         assertEquals(listOf("10.0.0.1", "10.0.0.2"), r.dials)
-        // Later it is tried again, and used when it is back.
-        r.down.clear()
+        // While the backup works it stays first: the dead address is not paid for every time its rest ends.
         clock += DohClient.RETRY_AFTER_MS + 1
         assertNotNull(c.resolve(query("c.example")))
+        assertEquals(listOf("10.0.0.1", "10.0.0.2"), r.dials)
+        // When the backup fails, the first address is tried again, and used when it is back.
+        r.down.clear()
+        r.down += "10.0.0.2"
+        r.dead += r.open
+        assertNotNull(c.resolve(query("d.example")))
         assertEquals("10.0.0.1", r.dials.last())
+    }
+
+    @Test fun aNetworkThatBlocksOneAddressFamilyIsAnsweredWithinOneLookup() {
+        val r = FakeResolver { _, wire -> answerTo(wire) }
+        r.down += listOf("1.1.1.3", "1.0.0.3")
+        val c = client(r, DnsRules.RESOLVER_ADDRESSES)
+        assertNotNull(c.resolve(query("a.example")))
+        // IPv4 and IPv6 alternate: one dead IPv4 address, then the IPv6 one answers.
+        assertEquals(listOf("1.1.1.3", "2606:4700:4700::1113"), r.dials)
+        // Rests end, but the address that works is asked first: no new attempt at the dead ones.
+        clock += DohClient.RETRY_AFTER_MS + 1
+        assertNotNull(c.resolve(query("b.example")))
+        assertEquals(listOf("1.1.1.3", "2606:4700:4700::1113"), r.dials)
+    }
+
+    @Test fun theResolverAddressesAreTheFamilyResolversOnly() {
+        assertEquals(
+            listOf("1.1.1.3", "2606:4700:4700::1113", "1.0.0.3", "2606:4700:4700::1003"),
+            DnsRules.RESOLVER_ADDRESSES,
+        )
+        assertEquals("family.cloudflare-dns.com", DnsRules.RESOLVER_HOST)
     }
 
     @Test fun withNoResolverReachableItFailsAtOnceAndNeverFallsBackToAnythingElse() {

@@ -31,6 +31,8 @@ fun interface DohDialer {
  *   answers SERVFAIL: a failure is visible instead of quietly unencrypted.
  * - It never hangs: one lookup is given [TOTAL_MS] in all, and an address that just failed is not tried
  *   again for [RETRY_AFTER_MS], so lookups fail fast while the network is down.
+ * - The address that answered last is asked first, so a network that cannot reach some addresses does not
+ *   pay for them again every time their rest ends.
  * - Connections are kept open and reused, and answers are remembered in memory for as long as the resolver
  *   allows (at most [MAX_TTL_S]), because a new encrypted connection costs several round trips.
  *
@@ -51,6 +53,8 @@ class DohClient(
     private val lock = Any()
     private val idle = ArrayDeque<Live>()
     private val failedAt = HashMap<String, Long>()
+
+    @Volatile private var lastGood: String? = null
     private val cache = object : LinkedHashMap<String, Cached>(64, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Cached>?): Boolean = size > MAX_CACHED
     }
@@ -67,7 +71,9 @@ class DohClient(
             it[0] = 0
             it[1] = 0
         }
-        for (address in addresses) {
+        val good = lastGood
+        val order = if (good == null) addresses else listOf(good) + (addresses - good)
+        for (address in order) {
             if (synchronized(lock) { failedAt[address]?.let { elapsedMs() - it < RETRY_AFTER_MS } == true }) continue
             val answer = ask(address, wire, deadline)
             if (answer != null) {
@@ -116,6 +122,7 @@ class DohClient(
             throw IOException("resolver answered ${response.status}")
         }
         synchronized(lock) { failedAt.remove(live.address) }
+        lastGood = live.address
         if (response.keepAlive) give(live) else drop(live)
         return response.body
     }

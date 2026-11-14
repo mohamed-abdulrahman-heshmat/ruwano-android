@@ -127,3 +127,16 @@ again if it is wanted and Android still allows Ruwano's VPN. After "Forget VPN" 
 the filter stays off and the OFF notice is shown. After a plain "Disconnect" the filter can come back within
 seconds while the app watcher runs. The VpnService policy does not forbid this; if the owner wants
 "Disconnect" in Self-lock to stay disconnected too, that is a separate small change.
+
+## Resolver reachable over IPv6 too (audit, 0.6.3)
+
+- **Found during the final audit:** on 2026-11-14 the development PC's home network stopped reaching every
+  Cloudflare IPv4 address (1.1.1.3, 1.0.0.3, 1.1.1.1, 104.16.248.249, 162.159.36.1: all time out after the
+  router), while the same resolver answered over IPv6. With only the two IPv4 addresses, a phone on such a
+  network gets no site names at all while the filter is on (safe, but no internet).
+- **Done:** the resolver's published IPv6 addresses are added, alternating with IPv4
+  (`1.1.1.3`, `2606:4700:4700::1113`, `1.0.0.3`, `2606:4700:4700::1003`), and the address that answered
+  last is asked first. Same resolver, same certificate name check, no plain fallback.
+- **Limit:** a network that blocks Cloudflare on both IPv4 and IPv6, or a phone with no IPv6 on a network
+  that blocks the IPv4 addresses, still gets no names (the OFF state is visible in the app). Alternative not
+  built: a second filtering resolver (another company, to disclose in the app and the privacy policy).
