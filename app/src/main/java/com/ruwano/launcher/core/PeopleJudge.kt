@@ -14,9 +14,10 @@ import kotlin.math.sqrt
 enum class JudgeLevel { Relaxed, Balanced, Strict }
 
 /**
- * The text side of CLIP ViT-B/32 as Ruwano for Windows ships it (blur/clip-text.json), for the same 4-bit image
- * model: unit vectors for "a photo of a woman" / "a photo of a man", the body vectors (means of woman, female,
- * lady / man, male, gentleman), and two linear layers fitted on FairFace faces: woman or man, and child or adult.
+ * The text side of CLIP ViT-B/32 as Ruwano for Windows ships it (blur/clip-text.json), for the same image model
+ * (Windows' 4-bit file, run here in 8-bit math: see tools/clip-int8): unit vectors for "a photo of a woman" /
+ * "a photo of a man", the body vectors (means of woman, female, lady / man, male, gentleman), and two linear
+ * layers fitted on FairFace faces: woman or man, and child or adult.
  */
 class ClipText(
     val female: FloatArray,
@@ -270,33 +271,113 @@ object PeopleJudge {
  * Remembers CLIP's answers between frames, so each face or person is judged once while it stays on the screen
  * (CLIP takes a fraction of a second on a phone). An area found again in about the same place takes the stored
  * answer; answers not seen for [keepMs] are forgotten.
+ *
+ * Answers are kept by place, and a place can get another face: a list of profile pictures scrolled by one row
+ * faster than a scroll can be measured gave a woman the "man" of the picture before her, and she stayed open
+ * while the answer was renewed on every frame. So each answer keeps the look of its place ([FaceLook]), and
+ * every frame that shows the place checks it there, at the same coordinates ([verify]): when the picture there
+ * changed, the answer goes. The look is not compared between two findings of a face, because the detector
+ * draws a slightly different box each time (up to a fifth of a small face on the owner's phone), and that
+ * alone made answers go and come back. A measured scroll ([shift]) moves the answers and their places with the
+ * page. A picture cut out for CLIP goes through the scrolls that came after it was cut ([mark], [place]), so
+ * its answer lands where that face is when the answer is ready, and is checked there like any other.
  */
 class JudgeMemory(private val keepMs: Long = 6000) {
-    private data class Seen(val area: CoverArea, val female: Float, val child: Float?, val at: Long)
+    private class Seen(val area: CoverArea, val female: Float, val child: Float?, val at: Long, val look: FloatArray?)
+
+    /** A change of the page: a scroll by [dy], or everything ([all]). Number [n], in order. */
+    private class Event(val n: Long, val dy: Float, val all: Boolean = false)
 
     private var seen: List<Seen> = emptyList()
+    private val events = ArrayDeque<Event>()
+    private var count = 0L
 
+    /**
+     * [areas] with the answers stored for them by place; a matched answer is kept alive. With [lookAt] (the
+     * look of an area on this frame), the answer moves to the area found and its look starts again from there;
+     * where the frame does not show enough of that area, the answer stays where it was, with its look.
+     */
     @Synchronized
-    fun annotate(areas: List<CoverArea>, now: Long): List<CoverArea> {
+    fun annotate(areas: List<CoverArea>, now: Long, lookAt: ((CoverArea) -> FloatArray?)? = null): List<CoverArea> {
         seen = seen.filter { now - it.at <= keepMs }
         return areas.map { a ->
-            val m = seen.filter { matches(it.area, a) }.maxByOrNull { CoverRules.overlap(it.area, a) }
-                ?: return@map a
-            // Seen again: kept alive.
-            seen = seen - m + m.copy(area = a, at = now)
+            val m = seen.filter { matches(it.area, a) }.maxByOrNull { CoverRules.overlap(it.area, a) } ?: return@map a
+            val look = if (lookAt == null) m.look else lookAt(a)
+            seen = seen - m + if (lookAt == null || look != null) Seen(a, m.female, m.child, now, look) else Seen(m.area, m.female, m.child, now, m.look)
             a.copy(female = m.female, child = m.child)
         }
     }
 
+    /**
+     * Checks every answer's place on this frame, at the coordinates it was kept for. Its look now ([lookAt],
+     * the parts under covers left out) must be the look kept, on the parts both show; when it is not, the
+     * picture there changed (another face came, or the page did) and the answer goes. A kept look follows slow
+     * changes (a person talking, the light) while the whole place shows. A place mostly under a cover
+     * ([underCover]) cannot be checked and is kept alive: it is that face's cover, and when it comes down the
+     * face is checked and found again with its answer, not judged again. A place that cannot be told now (a
+     * blank, too small, too little in common) keeps its answer until a frame tells. Returns how many went.
+     */
     @Synchronized
-    fun store(area: CoverArea, female: Float, child: Float?, now: Long) {
-        seen = seen.filter { !matches(it.area, area) } + Seen(area, female, child, now)
+    fun verify(now: Long, underCover: (CoverArea) -> Boolean, lookAt: (CoverArea) -> FloatArray?): Int {
+        val before = seen.size
+        seen = seen.mapNotNull { s ->
+            if (underCover(s.area)) return@mapNotNull Seen(s.area, s.female, s.child, maxOf(s.at, now), s.look)
+            val look = lookAt(s.area) ?: return@mapNotNull s
+            val was = s.look ?: return@mapNotNull Seen(s.area, s.female, s.child, s.at, look)
+            val alike = FaceLook.compare(was, look) ?: return@mapNotNull s
+            when {
+                alike < FaceLook.SAME -> null
+                FaceLook.whole(look) -> Seen(s.area, s.female, s.child, s.at, look)
+                else -> s
+            }
+        }
+        return before - seen.size
+    }
+
+    /**
+     * The answer stored for [area] by place alone, without keeping it alive or moving it: for a cover's own
+     * area (the frame shows the cover, not the face) and for the diagnostic line.
+     */
+    @Synchronized
+    fun peek(area: CoverArea, now: Long): CoverArea {
+        val m = seen.filter { now - it.at <= keepMs && matches(it.area, area) }.maxByOrNull { CoverRules.overlap(it.area, area) }
+        return if (m == null) area else area.copy(female = m.female, child = m.child)
+    }
+
+    /** To keep with a picture cut out now: [store] and [place] then know which changes came after it. */
+    @Synchronized
+    fun mark(): Long = count
+
+    /**
+     * The answer for [area], cut out when [mark] gave [since] (null: just now), with its [look]. Stored where
+     * that area is now; dropped when it left the screen since then.
+     */
+    @Synchronized
+    fun store(area: CoverArea, female: Float, child: Float?, now: Long, since: Long? = null, look: FloatArray? = null) {
+        val here = place(area, since ?: count) ?: return
+        seen = seen.filter { !matches(it.area, here) } + Seen(here, female, child, now, look)
         if (seen.size > MAX) seen = seen.sortedByDescending { it.at }.take(MAX)
     }
 
+    /** Where [area], cut out when [mark] gave [since], is now; null when it left the screen, or too much happened since to tell. */
+    @Synchronized
+    fun place(area: CoverArea, since: Long): CoverArea? {
+        if (since < count - events.size || since > count) return null
+        var a = area
+        for (e in events) {
+            if (e.n <= since) continue
+            if (e.all) return null
+            a = a.copy(top = a.top - e.dy, bottom = a.bottom - e.dy)
+            if (a.bottom <= 0f || a.top >= 1f) return null
+        }
+        return a
+    }
+
+    /** Everything changed (another screen, a rotation): every answer goes, and so do answers being worked out. */
     @Synchronized
     fun reset() {
         seen = emptyList()
+        log(Event(++count, 0f, all = true))
     }
 
     /**
@@ -308,8 +389,14 @@ class JudgeMemory(private val keepMs: Long = 6000) {
     fun shift(dy: Float) {
         seen = seen.mapNotNull { s ->
             val a = s.area.copy(top = s.area.top - dy, bottom = s.area.bottom - dy)
-            if (a.bottom <= 0f || a.top >= 1f) null else s.copy(area = a)
+            if (a.bottom <= 0f || a.top >= 1f) null else Seen(a, s.female, s.child, s.at, s.look)
         }
+        log(Event(++count, dy))
+    }
+
+    private fun log(e: Event) {
+        events.addLast(e)
+        while (events.size > MAX_EVENTS) events.removeFirst()
     }
 
     /**
@@ -323,6 +410,9 @@ class JudgeMemory(private val keepMs: Long = 6000) {
         const val FACE_MATCH = 0.45f
         const val PERSON_MATCH = 0.6f
         const val MAX = 64
+
+        /** Changes kept for pictures being judged: 16 seconds of scrolling at the capture's pace (8 a second). */
+        const val MAX_EVENTS = 128
     }
 }
 
@@ -366,5 +456,104 @@ object AdultRule {
         if (p.size != 5 || !p.all { it.isFinite() }) return false
         val b = bars(level)
         return p[PORN] >= b.porn || p[HENTAI] >= b.hentai || p[SEXY] >= b.sexy || p[HENTAI] + p[PORN] + p[SEXY] >= b.sum
+    }
+}
+
+/**
+ * The look of a place on the screen: its brightness in [N] x [N] blocks. Blocks under Ruwano's covers are
+ * left out (the frame shows the cover there), and two looks are compared on the blocks both show, each made
+ * independent of light and contrast there. CLIP's answer for a place stays only while the place keeps its look
+ * ([JudgeMemory.verify]). Measured on 600 FairFace faces of 56 px (the size of a face on the capture), at
+ * [SAME]: the same face moved by 2 px and grown by 1 % (a person talking, frame to frame) always passes; moved
+ * by 4 px and grown by 3 % (fast movement) fails 3 % of the time, and is then judged again; a different face
+ * passes 1.5 % of the time.
+ */
+object FaceLook {
+    const val N = 8
+    const val SAME = 0.75f
+
+    /** Blocks two looks must both show to be compared: half the place. */
+    private const val MIN_BLOCKS = N * N / 2
+
+    /** Less spread than this (out of 255) over the blocks compared is a flat place: a blank or a plain colour. */
+    private const val FLAT = 2f
+
+    /** Samples per block side at most: a large box is read sparsely, a face of 56 px pixel by pixel. */
+    private const val SAMPLES = 7
+
+    /**
+     * The look of [area] in a [w] x [h] ARGB frame: the mean brightness of each block, NaN for a block whose
+     * middle lies under one of [covers]. Null when the area is too small, or less than half of it can be seen.
+     */
+    fun of(px: IntArray, w: Int, h: Int, area: CoverArea, covers: List<CoverArea> = emptyList()): FloatArray? {
+        if (w <= 0 || h <= 0 || px.size < w * h) return null
+        val left = area.left * w
+        val top = area.top * h
+        val bw = area.width * w / N
+        val bh = area.height * h / N
+        if (bw < 1f || bh < 1f) return null
+        val v = FloatArray(N * N)
+        var shown = 0
+        for (i in 0 until N) {
+            val y0 = (top + i * bh).toInt().coerceIn(0, h - 1)
+            val y1 = (top + (i + 1) * bh).toInt().coerceIn(y0 + 1, h)
+            val sy = maxOf(1, (y1 - y0) / SAMPLES)
+            val cy = (y0 + y1) / 2f / h
+            for (j in 0 until N) {
+                val x0 = (left + j * bw).toInt().coerceIn(0, w - 1)
+                val x1 = (left + (j + 1) * bw).toInt().coerceIn(x0 + 1, w)
+                val cx = (x0 + x1) / 2f / w
+                if (covers.any { cx >= it.left && cx <= it.right && cy >= it.top && cy <= it.bottom }) {
+                    v[i * N + j] = Float.NaN
+                    continue
+                }
+                val sx = maxOf(1, (x1 - x0) / SAMPLES)
+                var sum = 0
+                var n = 0
+                var y = y0
+                while (y < y1) {
+                    var x = x0
+                    val row = y * w
+                    while (x < x1) {
+                        val c = px[row + x]
+                        sum += (((c shr 16) and 0xFF) * 299 + ((c shr 8) and 0xFF) * 587 + (c and 0xFF) * 114) / 1000
+                        n++
+                        x += sx
+                    }
+                    y += sy
+                }
+                v[i * N + j] = sum.toFloat() / n
+                shown++
+            }
+        }
+        return if (shown < MIN_BLOCKS) null else v
+    }
+
+    /** Whether [look] shows every block (no cover on any of it). */
+    fun whole(look: FloatArray): Boolean = look.none { it.isNaN() }
+
+    /**
+     * How alike two looks of the same place are (-1..1), on the blocks both show. Null when that cannot be told:
+     * too few blocks in common, or the place is flat now (a blank: the next look decides). A place that was flat
+     * and is not now has changed (0); one flat both times is the same (1).
+     */
+    fun compare(was: FloatArray, now: FloatArray): Float? {
+        if (was.size != now.size) return null
+        val common = was.indices.filter { !was[it].isNaN() && !now[it].isNaN() }
+        if (common.size < MIN_BLOCKS) return null
+        val (ma, sa) = spread(was, common)
+        val (mb, sb) = spread(now, common)
+        return when {
+            sa < FLAT && sb < FLAT -> 1f
+            sb < FLAT -> null
+            sa < FLAT -> 0f
+            else -> common.sumOf { ((was[it] - ma) / sa * (now[it] - mb) / sb).toDouble() }.toFloat() / common.size
+        }
+    }
+
+    private fun spread(v: FloatArray, at: List<Int>): Pair<Float, Float> {
+        val mean = at.sumOf { v[it].toDouble() }.toFloat() / at.size
+        val sd = kotlin.math.sqrt(at.sumOf { ((v[it] - mean) * (v[it] - mean)).toDouble() }.toFloat() / at.size)
+        return mean to sd
     }
 }

@@ -32,4 +32,20 @@
         <item quantity="many">%1$d يومًا</item>
         <item quantity="other">%1$d يوم</item>
     </plurals>
+    <plurals name="pack_ai_hint">
+        <item quantity="zero">تُغلق مواقع رفقاء الذكاء الاصطناعي ولعب الأدوار ومولّدات الصور الشائع استخدامها للصور الصريحة، مثل Character.AI و JanitorAI و Replika و Civitai (%1$d اسم). المساعدات العامة مثل ChatGPT تبقى مفتوحة.</item>
+        <item quantity="one">تُغلق مواقع رفقاء الذكاء الاصطناعي ولعب الأدوار ومولّدات الصور الشائع استخدامها للصور الصريحة، مثل Character.AI و JanitorAI و Replika و Civitai (اسم واحد). المساعدات العامة مثل ChatGPT تبقى مفتوحة.</item>
+        <item quantity="two">تُغلق مواقع رفقاء الذكاء الاصطناعي ولعب الأدوار ومولّدات الصور الشائع استخدامها للصور الصريحة، مثل Character.AI و JanitorAI و Replika و Civitai (اسمان). المساعدات العامة مثل ChatGPT تبقى مفتوحة.</item>
+        <item quantity="few">تُغلق مواقع رفقاء الذكاء الاصطناعي ولعب الأدوار ومولّدات الصور الشائع استخدامها للصور الصريحة، مثل Character.AI و JanitorAI و Replika و Civitai (%1$d أسماء). المساعدات العامة مثل ChatGPT تبقى مفتوحة.</item>
+        <item quantity="many">تُغلق مواقع رفقاء الذكاء الاصطناعي ولعب الأدوار ومولّدات الصور الشائع استخدامها للصور الصريحة، مثل Character.AI و JanitorAI و Replika و Civitai (%1$d اسمًا). المساعدات العامة مثل ChatGPT تبقى مفتوحة.</item>
+        <item quantity="other">تُغلق مواقع رفقاء الذكاء الاصطناعي ولعب الأدوار ومولّدات الصور الشائع استخدامها للصور الصريحة، مثل Character.AI و JanitorAI و Replika و Civitai (%1$d اسم). المساعدات العامة مثل ChatGPT تبقى مفتوحة.</item>
+    </plurals>
+    <plurals name="pack_social_hint">
+        <item quantity="zero">تُغلق الصفحات التي يظهر فيها المحتوى الصريح دون بحث عنه: Facebook و Instagram و TikTok و Snapchat و X و Reddit و Pinterest وما يشبهها (%1$d اسم). تطبيقاتها لا تتصل أيضًا.</item>
+        <item quantity="one">تُغلق الصفحات التي يظهر فيها المحتوى الصريح دون بحث عنه: Facebook و Instagram و TikTok و Snapchat و X و Reddit و Pinterest وما يشبهها (اسم واحد). تطبيقاتها لا تتصل أيضًا.</item>
+        <item quantity="two">تُغلق الصفحات التي يظهر فيها المحتوى الصريح دون بحث عنه: Facebook و Instagram و TikTok و Snapchat و X و Reddit و Pinterest وما يشبهها (اسمان). تطبيقاتها لا تتصل أيضًا.</item>
+        <item quantity="few">تُغلق الصفحات التي يظهر فيها المحتوى الصريح دون بحث عنه: Facebook و Instagram و TikTok و Snapchat و X و Reddit و Pinterest وما يشبهها (%1$d أسماء). تطبيقاتها لا تتصل أيضًا.</item>
+        <item quantity="many">تُغلق الصفحات التي يظهر فيها المحتوى الصريح دون بحث عنه: Facebook و Instagram و TikTok و Snapchat و X و Reddit و Pinterest وما يشبهها (%1$d اسمًا). تطبيقاتها لا تتصل أيضًا.</item>
+        <item quantity="other">تُغلق الصفحات التي يظهر فيها المحتوى الصريح دون بحث عنه: Facebook و Instagram و TikTok و Snapchat و X و Reddit و Pinterest وما يشبهها (%1$d اسم). تطبيقاتها لا تتصل أيضًا.</item>
+    </plurals>
 </resources>

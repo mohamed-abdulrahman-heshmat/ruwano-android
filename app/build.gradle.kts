@@ -34,8 +34,8 @@ android {
         applicationId = "com.ruwano.launcher"
         minSdk = 26
         targetSdk = 36
-        versionCode = 14
-        versionName = "0.6.6"
+        versionCode = 15
+        versionName = "0.6.7"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // MediaPipe ships native code per CPU (about 20 MB for x86 alone). Phones use ARM, so only ARM is kept;
         // an x86 emulator needs an ARM system image to run this build.

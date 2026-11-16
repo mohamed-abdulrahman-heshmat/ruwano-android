@@ -1,0 +1,18 @@
+# Code Android compiles ahead of time when Ruwano is installed (Google Play sends this with the app; on
+# Android 9 and later it is used at install). The libraries bring their own lists, but those left out Ruwano's
+# own code and most of what draws and scrolls a list. On the owner's phone (Helio P35, Android 9) the app list
+# scrolled with 23.6% slow frames when nothing was compiled ahead and 9-12% when everything was.
+#
+# H: hot, S: used at startup, P: used after startup. ** matches any number of path parts.
+
+# Ruwano: Home, the app list, the pages and the services.
+HSPLcom/ruwano/launcher/**->**(**)**
+Lcom/ruwano/launcher/**;
+
+# Compose: layout, drawing, input, lists, text and the components the pages use.
+HSPLandroidx/compose/runtime/**->**(**)**
+HSPLandroidx/compose/ui/**->**(**)**
+HSPLandroidx/compose/foundation/**->**(**)**
+HSPLandroidx/compose/material3/**->**(**)**
+HSPLandroidx/compose/animation/**->**(**)**
+Landroidx/compose/**;

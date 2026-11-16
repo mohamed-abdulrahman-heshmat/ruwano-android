@@ -3,7 +3,7 @@
 One short screen recording per sensitive capability, on a real phone, English interface, release build.
 Show the whole path from opening the app. Do not cut between the disclosure and the Android prompt.
 Google asks for 90 seconds or less per video, and for the declining path as well as the accepting one.
-Screen names below are the English labels in the app (0.6.6); check them on the phone before recording.
+Screen names below are the English labels in the app (0.6.7); check them on the phone before recording.
 
 ## A. Website filter (VpnService, foreground service: specialUse)
 

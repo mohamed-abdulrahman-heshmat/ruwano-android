@@ -126,7 +126,7 @@ class PeopleJudgeTest {
 
     /** The shipped CLIP file and text file work together on the JVM build of the same ONNX Runtime. */
     @Test fun shippedClipRunsAndGivesAnAnswer() {
-        val model = File("src/main/assets/models/clip_vision_q4.onnx")
+        val model = File("src/main/assets/models/clip_vision_int8.onnx")
         val textFile = File("src/main/assets/models/clip_text.txt")
         if (!model.exists()) return
         val text = assertNotNull(ClipText.parse(textFile.readText())).let { ClipText.parse(textFile.readText())!! }
@@ -157,6 +157,21 @@ class CoverTrackerTest {
         val cx = (i % 16 + 0.5f) / 16
         val cy = (i / 16 + 0.5f) / 16
         if (cx in l..r && cy in t..b) value else base
+    }
+
+    @Test fun aMeasuredScrollMovesTheCoversWithTheirFaces() {
+        val t = CoverTracker()
+        val woman = face(0.1f, 0.5f, 0.3f, 0.6f)
+        val nearTop = face(0.6f, 0.02f, 0.8f, 0.08f)
+        t.update(grid(100), listOf(woman, nearTop), 0)
+        // Scrolled down by a tenth of the screen: the woman is 0.1 higher, the face at the top left the screen.
+        t.shift(0.1f)
+        val moved = t.update(grid(100), emptyList(), 100)
+        assertEquals(1, moved.size)
+        assertEquals(0.4f, moved.single().top, 1e-6f)
+        assertEquals(0.5f, moved.single().bottom, 1e-6f)
+        // At its new place it is held as before: a still screen keeps it.
+        repeat(3) { i -> assertEquals(1, t.update(grid(100), emptyList(), 200L + i * 100).size) }
     }
 
     @Test fun anotherCoverComingDownDoesNotUncoverThisOne() {

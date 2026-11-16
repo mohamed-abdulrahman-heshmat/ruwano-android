@@ -229,7 +229,11 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
                     SetupResult.InvalidPin, SetupResult.InvalidDelay, SetupResult.StoreFailed -> failed()
                 }
                 Route.SwitchGuardian -> when (e.switchMode(Mode.Guardian, newPin = effect.pin)) {
-                    SwitchResult.Ok, SwitchResult.Same -> done(e, Route.Launcher)
+                    SwitchResult.Ok, SwitchResult.Same -> {
+                        // Self-lock's waits do not carry over: in Guardian mode they would end protection unseen.
+                        com.ruwano.launcher.data.LooseningWaits.drop(getApplication())
+                        done(e, Route.Launcher)
+                    }
                     else -> failed()
                 }
                 Route.ChangePin -> when (e.setPin(sessionPin, effect.pin ?: "")) {

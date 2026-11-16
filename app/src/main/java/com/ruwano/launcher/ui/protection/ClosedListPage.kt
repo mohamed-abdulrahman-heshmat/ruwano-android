@@ -45,6 +45,7 @@ import com.ruwano.launcher.ui.RuwanoAccent
 import com.ruwano.launcher.ui.RuwanoAmber
 import com.ruwano.launcher.ui.RuwanoMuted
 import com.ruwano.launcher.ui.RuwanoSurface
+import com.ruwano.launcher.ui.quantityString
 
 /**
  * "Your list": site groups, in-app browser tabs, and the person's own sites and words. Reached from the
@@ -77,11 +78,12 @@ fun ClosedListPage(guardian: Boolean, onBack: () -> Unit) {
             Text(stringResource(R.string.list_packs_hint), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoMuted)
             SitePack.entries.forEach { p ->
                 val (label, hint) = when (p) {
-                    SitePack.Ai -> R.string.pack_ai to R.string.pack_ai_hint
-                    SitePack.Social -> R.string.pack_social to R.string.pack_social_hint
+                    SitePack.Ai -> R.string.pack_ai to R.plurals.pack_ai_hint
+                    SitePack.Social -> R.string.pack_social to R.plurals.pack_social_hint
                 }
-                // The line says what the list holds, with the number of names taken from the list itself.
-                ToggleRow(stringResource(label), blocks, CustomBlocks.packKey(p), now, context, stringResource(hint, p.domains.size))
+                // The line says what the list holds, with the number of names taken from the list itself (a
+                // plural: Arabic says the noun differently for 3-10, 11-99 and 100 names).
+                ToggleRow(stringResource(label), blocks, CustomBlocks.packKey(p), now, context, quantityString(hint, p.domains.size.toLong()))
             }
 
             Group(stringResource(R.string.list_group_check))

@@ -323,8 +323,6 @@
     <string name="pack_ai">AI for sexual chat and pictures</string>
     <string name="pack_social">Social media</string>
     <string name="list_packs_hint">Optional. Each switch closes a fixed list of sites, in every browser and app. They are off until you turn them on.</string>
-    <string name="pack_ai_hint">Closes AI companion and role-play chat sites and picture makers widely used for explicit images, such as Character.AI, JanitorAI, Replika and Civitai (%1$d names). General assistants like ChatGPT stay open.</string>
-    <string name="pack_social_hint">Closes the feeds where explicit content appears without being searched for: Facebook, Instagram, TikTok, Snapchat, X, Reddit, Pinterest and similar (%1$d names). Their apps cannot connect either.</string>
     <string name="list_group_tabs">Links inside apps</string>
     <string name="list_tabs">Close in-app browser tabs</string>
     <string name="list_tabs_hint">When an app opens a link in its own browser tab. Needs Settings guard. Some apps use these tabs to sign in. Pages drawn inside an app itself are not seen, but the sites they open still pass through the website filter.</string>

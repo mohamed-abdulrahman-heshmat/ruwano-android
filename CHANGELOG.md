@@ -1,5 +1,76 @@
 # Changelog
 
+## 0.6.7 (versionCode 15)
+
+### Screen cover: women / men judging (owner: "faces missed, covers stay, slow")
+- **CLIP runs 2.2-2.5 times faster.** `clip_vision_int8.onnx` replaces `clip_vision_q4.onnx`: the same
+  weights in 8-bit integer math (`tools/clip-int8`: SmoothQuant folded into the layer norms, dynamic int8;
+  fc2 of layers 0 and 9 stay 4-bit). The owner's phone (Helio P35, Cortex-A53, no fast float or int8 dot
+  product) took 730-957 ms a face, now 337-388 ms. Checked on that phone on 1515 FairFace faces against the
+  4-bit file: embeddings cosine 0.998 (lowest 0.993); face answers changed on 7, 4 and 9 faces at Relaxed,
+  Balanced and Strict, and child answers on none. The 4-bit file's own answers change on 33-60 of the same
+  faces when each is cut 2-3 pixels further over, as between two screen frames. Costs 31 MB more in the APK
+  (94 MB file) and about 30 MB more memory while Women or Men is chosen. The tool rebuilds the file byte for
+  byte; `check_int8.py` and `Embed.java` repeat the phone check.
+- **Faces are judged from the frame that shows them.** A face that was not judged on the frame where it was
+  found (CLIP busy, more than four faces, CLIP still loading) was judged later from the newest frame, where
+  Ruwano had covered it: CLIP saw the blur or the plain colour, and its answer about that could uncover a
+  woman or keep a man covered. Faces are now cut out the moment they are found and wait in a queue (eight at
+  most); a face under a cover is never cut out. Each answer is used as soon as it is ready, one face at a
+  time (in 8-bit math a face's answer must not depend on the faces sent with it).
+- **An answer stays only while its place shows the same picture.** Answers are kept by place; after a scroll
+  too fast to measure, the next profile picture in a list sat where the one before had been and took its answer
+  (a woman took a man's and stayed open, renewed on every frame). Each answer now keeps the look of its place
+  (8 x 8 brightness, independent of light), and every frame checks the place at the same coordinates: when the
+  picture there changed, the answer goes and the face is judged itself. Blocks under covers are left out of
+  the look; a place mostly under its own cover is not checked and its answer stays alive, so a covered woman is
+  not judged again when her cover comes down. On 600 FairFace faces: a person talking frame to frame always
+  keeps the answer, fast movement loses it 3% of the time (judged again), another face keeps it 1.5% of the time
+  (every time before). Answers for pictures still being judged go through the scrolls measured meanwhile.
+  A first version compared the looks of two findings of a face instead: on the owner's phone the detector draws
+  each face's box a little differently every time (up to a fifth of a small face), answers came and went, and a
+  man whose two boxes differed stayed covered. Checking the place itself fixed both (seen on the phone).
+- **Covers that came down no longer hide the whole screen from the detector.** What is found under a cover
+  that just came down is not believed until a frame drawn without it arrives. That wait was shared by all
+  covers and ended only when the last change had been drawn; while covers kept changing it never ended, the
+  list grew until it took in the whole screen, and nothing found was believed: on a list of profile pictures a
+  woman stayed open 20 s and more after a jump (owner's phone). Each cover now waits on its own, 1.5 s at most.
+- **The status bar no longer counts as the page changing.** The phone's network speed in the status bar
+  changes every second or two; every still page counted as changed, was looked at again from scratch, and the
+  covers kept changing. The status bar rows are left out of the change test.
+- **Quick looks while the screen moves.** A full look takes 1.5-2.2 s on the owner's phone and the capture
+  stands still meanwhile. Every other look was a full one, so during and right after a swipe the covers stood
+  still for two seconds. Now a changing screen gets quick looks (sure faces, 0.15-0.3 s) and the full look comes
+  once it is still, or after four quick ones on a screen that never stops (a video).
+- **Covers move with a measured scroll** and stay over their faces (they stayed where they were on the screen,
+  over whatever scrolled in under them). In every mode, not only Women or Men.
+- **A face is cut out for CLIP only with no cover on it.** A fifth of a blur over a woman's face made CLIP
+  answer 0.30 for a face it answers 0.78-0.88 for when clear.
+- Measured on the owner's phone, a list of profile pictures with different names, women and men alternating,
+  screenshots about once a second: on the still page the women stayed covered and the men open for the whole
+  minute; after a finger swipe some women showed for 1-3 s before their covers came back (before these fixes:
+  up to 8 s, and 20 s on a jump). Most scrolls are still not measured on that page (1 of 15), so covers do not
+  follow a swipe there yet; the next step is in `.claude/progress.md`.
+- Diagnostics (`setprop log.tag.RuwanoCover DEBUG`): one line per judged face with CLIP's time and how long the
+  face waited; per pass, what the look found and dropped (under a cover, just came down), answers dropped by
+  the place check, why covers came down, and why a scroll was not measured.
+
+### Launcher speed
+- Ruwano's own code and the Compose parts that draw and scroll lists are now in the app's baseline profile
+  (`app/src/main/baseline-prof.txt`), which Google Play uses to compile them at install. On the owner's phone,
+  installed the way Play does (APK with its `.dm`), the app list's first scroll after install had 13.7% slow
+  frames instead of 19.9%, later scrolls 12.3% instead of 13.7% (near the noise). For scale: 23.6% with
+  nothing compiled ahead, 9.3-11.9% with everything compiled.
+
+### Protection
+- **Fix: a Self-lock wait no longer ends protection in Guardian mode.** Turning off the website filter or the
+  app watcher, or taking an entry off the list, waits a day in Self-lock mode. A wait started before a switch to
+  Guardian kept running there, where those pages show no countdown, and turned the protection off a day later
+  unseen (a likely cause of the app watcher found off on the owner's phone; not provable from the phone). The
+  switch to Guardian now calls those waits off, and so does every start of the app, and every wait that comes
+  due, in Guardian mode. What they would have turned off stays on.
+- The CLIP file now ships with its MIT licence notice, as the explicit-picture model's does.
+
 ## 0.6.6 (versionCode 14)
 
 ### Every feature serves protection from adult content (owner review)

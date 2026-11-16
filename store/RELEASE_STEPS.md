@@ -56,8 +56,9 @@ any of the four secrets is missing.
 git push -u origin release/store-ready
 ```
 
-GitHub prints a warning that `app/src/main/assets/models/clip_vision_q4.onnx` (61 MB) is larger than the
-recommended 50 MB. This is expected; the limit is 100 MB and the push succeeds. The local tag
+GitHub prints a warning that `app/src/main/assets/models/clip_vision_int8.onnx` (90 MB) is larger than the
+recommended 50 MB. This is expected; the limit is 100 MB and the push succeeds. A model file above 100 MB
+would be refused: build it smaller or move it to Git LFS first. The local tag
 `pre-final-verify` is only a safety mark; do not push it.
 
 ## 5. Build the bundle on your machine (optional, instead of CI)
@@ -76,9 +77,9 @@ Result: `app/build/outputs/bundle/release/app-release.aab`.
 
 ## 6. Before uploading
 
-- Version: `versionCode 14`, `versionName 0.6.6` (in `app/build.gradle.kts`). Every upload needs a higher
+- Version: `versionCode 15`, `versionName 0.6.7` (in `app/build.gradle.kts`). Every upload needs a higher
   `versionCode` than the last one.
-- Size: the bundle is about 88 MB. Google Play's limit for the download of the base module is 200 MB.
+- Size: the bundle is about 113 MB (0.6.7; 88 MB before CLIP moved to 8-bit math). Google Play's limit for the download of the base module is 200 MB.
   The download for one phone is smaller than the bundle (one CPU type only). Exact per-phone size was not
   measured here (needs `bundletool`); Play Console shows it after upload.
 - Target API level 36, which Google Play requires for new apps and updates since August 31, 2026.

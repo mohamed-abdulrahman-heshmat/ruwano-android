@@ -138,6 +138,8 @@ object StrongLayer {
     /** Ends a wait that is over. Returns true when the watcher was turned off. */
     fun settleWatcherOff(c: Context): Boolean {
         val at = watcherOffAt(c) ?: return false
+        // A Self-lock wait left over in Guardian mode is called off, never carried out ([LooseningWaits]).
+        if (LooseningWaits.dropInGuardian(c)) return false
         if (WaitClock.now(c) < at) return false
         stopWatcher(c)
         return true

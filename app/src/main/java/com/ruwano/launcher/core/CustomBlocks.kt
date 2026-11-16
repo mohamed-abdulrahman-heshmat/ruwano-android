@@ -87,6 +87,9 @@ data class CustomBlocks(val entries: Map<String, Long?> = emptyMap()) {
 
     fun removingAt(key: String): Long? = entries[key]
 
+    /** Every pending removal is called off: the entries stay ([com.ruwano.launcher.data.LooseningWaits]). */
+    fun keepAll(): CustomBlocks = if (entries.values.all { it == null }) this else copy(entries = entries.mapValues { null })
+
     /** Drop entries whose removal time has come. */
     fun prune(nowMs: Long): CustomBlocks {
         val keep = entries.filterValues { it == null || it > nowMs }

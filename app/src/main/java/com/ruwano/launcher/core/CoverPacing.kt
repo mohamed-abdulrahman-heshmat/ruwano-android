@@ -58,12 +58,16 @@ class CoverPacing {
 object FrameCells {
     const val GRID = 24
 
-    /** One number per cell for a [w] x [h] picture given as ARGB pixels, row by row. */
-    fun of(px: IntArray, w: Int, h: Int, grid: Int = GRID): IntArray {
+    /**
+     * One number per cell for a [w] x [h] picture given as ARGB pixels, row by row. The first [skipTop] rows
+     * are left out: Android's status bar, whose clock and network speed change on their own every second or
+     * two on some phones and made every still page count as changed.
+     */
+    fun of(px: IntArray, w: Int, h: Int, grid: Int = GRID, skipTop: Int = 0): IntArray {
         val cells = IntArray(grid * grid)
         if (w <= 0 || h <= 0) return cells
         val column = IntArray(w) { x -> x * grid / w }
-        for (y in 0 until h) {
+        for (y in skipTop.coerceIn(0, h) until h) {
             val row = (y * grid / h) * grid
             val start = y * w
             for (x in 0 until w) {
@@ -118,23 +122,36 @@ object FrameCells {
  * sit over nothing and keep itself alive. So what is found under a cover that just came down is not believed
  * until a frame arrives that was drawn after the cover was gone.
  *
+ * Each cover that came down waits on its own, at most [maxWaitNs] after it was gone. Before, they all waited
+ * until the last change of the covers had been drawn; while the covers kept changing (a page whose status bar
+ * shows the network speed changes every second or two), that never happened, the list grew until it took in
+ * the whole screen, nothing found was believed, and women whose covers came down were not covered again for
+ * 20 seconds and more (owner's phone, 2026-11-16).
+ *
  * [changing], [settled] and [hides] belong to the capture thread; [applied] is called by the thread that owns
  * the cover windows.
  */
 class CoverGhosts(private val maxWaitNs: Long = MAX_WAIT_NS) {
-    private var areas: List<CoverArea> = emptyList()
+    /** A cover that came down with change number [change]; [goneNs] is when the windows were seen to show that. */
+    private class Ghost(val area: CoverArea, val change: Int, var goneNs: Long = 0L)
+
+    private var ghosts: List<Ghost> = emptyList()
+
+    /** Covers that came down but may still be in the frame. */
+    val areas: List<CoverArea> get() = ghosts.map { it.area }
     private var asked = 0
 
     @Volatile private var doneNs = 0L
 
     @Volatile private var done = 0
 
-    val pending: Boolean get() = areas.isNotEmpty()
+    val pending: Boolean get() = ghosts.isNotEmpty()
 
     /** The covers on screen go from [before] to [after]. Returns the number to hand to [applied]. */
     fun changing(before: List<CoverArea>, after: List<CoverArea>): Int {
-        if (CoverRules.uncovers(before, after)) areas = (areas + before).takeLast(CoverRules.MAX_AREAS * 2)
-        return ++asked
+        val change = ++asked
+        if (CoverRules.uncovers(before, after)) ghosts = (ghosts + before.map { Ghost(it, change) }).takeLast(CoverRules.MAX_AREAS * 2)
+        return change
     }
 
     /** The cover windows now show what change number [change] asked for. */
@@ -144,28 +161,31 @@ class CoverGhosts(private val maxWaitNs: Long = MAX_WAIT_NS) {
     }
 
     /**
-     * True once the frames show the screen without the covers that came down: the newest frame ([frameNs],
-     * null when there is no new one) was drawn after the last change was applied, or the wait is over.
+     * Lets go of each cover that came down once the frames show the screen without it: the newest frame
+     * ([frameNs], null when there is no new one) was drawn after that cover was gone, or its wait is over.
+     * True when none is left.
      */
     fun settled(frameNs: Long?, nowNs: Long): Boolean {
-        if (areas.isEmpty()) return true
-        if (done != asked) return false
+        if (ghosts.isEmpty()) return true
+        // done is read before doneNs: doneNs is then the time of that change or of a later one, never earlier.
+        val applied = done
         val at = doneNs
         // A frame time that is not on this clock (zero, in the future, long ago) says nothing: the time the
         // frame was taken is used instead.
         val drawn = frameNs?.let { if (it in (nowNs - TRUSTED_NS)..nowNs) it else nowNs }
-        if ((drawn != null && drawn >= at) || nowNs - at > maxWaitNs) {
-            areas = emptyList()
-            return true
+        ghosts = ghosts.filterNot { g ->
+            if (g.change > applied) return@filterNot false
+            if (g.goneNs == 0L) g.goneNs = at
+            (drawn != null && drawn >= g.goneNs) || nowNs - g.goneNs > maxWaitNs
         }
-        return false
+        return ghosts.isEmpty()
     }
 
     /** True when [area] lies under a cover that may still be in the frame. */
-    fun hides(area: CoverArea): Boolean = areas.isNotEmpty() && CoverRules.hidden(area, areas)
+    fun hides(area: CoverArea): Boolean = ghosts.isNotEmpty() && CoverRules.hidden(area, areas)
 
     fun reset() {
-        areas = emptyList()
+        ghosts = emptyList()
     }
 
     private companion object {
@@ -269,6 +289,10 @@ object OpenView {
 object ScrollShift {
     const val BLOCKS = 8
 
+    /** Diagnostics only: why the last [estimate] gave no shift, with its scores. */
+    @Volatile var lastWhy: String = ""
+        private set
+
     /** Rows are taken every [ROW_STEP] pixels. */
     const val ROW_STEP = 2
     private const val MIN_BLOCKS = 120
@@ -321,8 +345,17 @@ object ScrollShift {
                 best = d
             }
         }
-        if (best == 0 || bestScore < MIN_SCORE || bestScore - still < MIN_GAIN) return null
-        return if (ambiguous(scores, limit, best, bestScore)) null else best * ROW_STEP
+        val why = "best=${best * ROW_STEP} score=%.2f still=%.2f detail=%d/%d".format(bestScore, still, detailA.count { it }, detailB.count { it })
+        if (best == 0 || bestScore < MIN_SCORE || bestScore - still < MIN_GAIN) {
+            lastWhy = "weak $why"
+            return null
+        }
+        if (ambiguous(scores, limit, best, bestScore)) {
+            lastWhy = "ambiguous $why"
+            return null
+        }
+        lastWhy = ""
+        return best * ROW_STEP
     }
 
     /**

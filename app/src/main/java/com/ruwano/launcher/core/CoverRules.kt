@@ -196,26 +196,34 @@ class CoverTracker(private val grid: Int = 16, private val cellDiff: Int = 24) {
 
     val current: List<CoverArea> get() = held.map { it.area }
 
+    /** Diagnostics only: why held covers went on the last [update] (held over 30 s, new screen, ring). */
+    var lastLetGo: String = ""
+        private set
+
     fun update(cells: IntArray, found: List<CoverArea>, now: Long): List<CoverArea> {
         val prev = previous
         previous = cells
         recent = (recent.filter { now - it.second <= RECENT_MS } + held.map { it.area to now } + found.map { it to now })
         val covered = recent.map { CoverRules.grow(it.first) }
+        var hold = 0
+        var leave = 0
+        var ring = 0
         val kept = held.filter { h ->
             when {
                 // Found again: the new finding takes its place.
                 found.any { CoverRules.overlap(it, h.area) > SAME } -> false
                 // The whole screen is held by whoever asked for it, never by a ring (it has none).
                 h.area.area >= WHOLE -> false
-                now - h.confirmedAt > HOLD_MS -> false
+                now - h.confirmedAt > HOLD_MS -> false.also { hold++ }
                 // Put up for a screen that is gone: one more look, and it goes unless it was found again.
-                h.leaving != STAYS -> h.leaving-- > 0
+                h.leaving != STAYS -> (h.leaving-- > 0).also { if (!it) leave++ }
                 else -> {
                     if (prev == null || ringMoved(h.ring, cells, h.area, covered)) h.movedFrames++ else h.movedFrames = 0
-                    h.movedFrames < CoverRules.CLEAR_AFTER_EMPTY_FRAMES
+                    (h.movedFrames < CoverRules.CLEAR_AFTER_EMPTY_FRAMES).also { if (!it) ring++ }
                 }
             }
         }
+        lastLetGo = if (hold + leave + ring == 0) "" else "letGo=hold$hold/new$leave/ring$ring"
         held = (found.map { Held(it, now, cells.copyOf()) } + kept).take(CoverRules.MAX_AREAS)
         return current
     }
@@ -228,6 +236,24 @@ class CoverTracker(private val grid: Int = 16, private val cellDiff: Int = 24) {
      */
     fun newScreen() {
         held.forEach { if (it.leaving == STAYS) it.leaving = 1 }
+    }
+
+    /**
+     * The page scrolled by [dy] (a share of the screen's height; positive: up, as when scrolling down), as
+     * [ScrollShift] measured it: every cover moves with it and stays over its face. Before, a cover stayed
+     * where it was on the screen, over whatever scrolled in under it, while its face scrolled away open; where
+     * the covers around it hid its ring, it stayed there up to [HOLD_MS] (owner's phone, 2026-11-16). Its
+     * ring is learnt again at the new place. A cover that left the screen goes.
+     */
+    fun shift(dy: Float) {
+        held = held.mapNotNull { h ->
+            // The whole screen is held by whoever asked for it, and does not move.
+            if (h.area.area >= WHOLE) return@mapNotNull h
+            val top = h.area.top - dy
+            val bottom = h.area.bottom - dy
+            if (bottom <= 0f || top >= 1f) return@mapNotNull null
+            Held(h.area.copy(top = top.coerceAtLeast(0f), bottom = bottom.coerceAtMost(1f)), h.confirmedAt, IntArray(h.ring.size) { UNKNOWN }, 0, h.leaving)
+        }
     }
 
     /** Takes down covers that [gone] says are no longer needed. */

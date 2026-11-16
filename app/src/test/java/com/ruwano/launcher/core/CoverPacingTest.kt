@@ -94,6 +94,33 @@ class CoverGhostsTest {
         g.applied(g.changing(listOf(cover), emptyList()), 100_000 * ms)
         assertTrue(g.settled(0, 100_050 * ms))
     }
+
+    @Test fun eachCoverThatCameDownClearsOnItsOwnWhileOtherCoversKeepChanging() {
+        // Owner's phone: the covers changed on almost every look, so the last change was never drawn yet, the
+        // old rule never let go, and nothing found under any cover that ever came down was believed.
+        val g = CoverGhosts(maxWaitNs = 1000 * ms)
+        g.applied(g.changing(listOf(cover), emptyList()), 100 * ms)
+        // Another cover comes down and is not drawn yet; then a frame drawn after the first one was gone.
+        g.changing(listOf(elsewhere), emptyList())
+        g.settled(150 * ms, 160 * ms)
+        assertEquals(false, g.hides(under))
+        // The second one still waits: it has not been drawn.
+        assertTrue(g.hides(CoverArea(0.62f, 0.62f, 0.78f, 0.78f, 0.5f, CoverKind.Face)))
+    }
+
+    @Test fun aCoverThatCameDownNeverWaitsLongerThanTheLimitEvenWhileOthersChange() {
+        val g = CoverGhosts(maxWaitNs = 1000 * ms)
+        g.applied(g.changing(listOf(cover), emptyList()), 100 * ms)
+        g.settled(null, 200 * ms)
+        // Covers keep changing every quarter second and no new frame comes: the first one still goes on time.
+        var t = 200L
+        while (t <= 1200) {
+            g.applied(g.changing(emptyList(), listOf(elsewhere)), t * ms)
+            g.settled(null, t * ms)
+            t += 250
+        }
+        assertEquals(false, g.hides(under))
+    }
 }
 
 class FrameCellsTest {
@@ -118,6 +145,16 @@ class FrameCellsTest {
     private fun frame(change: (IntArray) -> Unit = {}): IntArray = IntArray(w * h) { it * 7 }.also(change)
 
     private fun cover(l: Float, t: Float, r: Float, b: Float) = CoverArea(l, t, r, b, 1f, CoverKind.Face)
+
+    @Test
+    fun theStatusBarRowsCanBeLeftOut() {
+        // The phone's network speed in the status bar changes every second or two; it is not the page.
+        val a = FrameCells.of(frame(), w, h, skipTop = 4)
+        val b = FrameCells.of(frame { for (x in 0 until w) it[2 * w + x] = 0 }, w, h, skipTop = 4)
+        assertTrue(FrameCells.same(a, b, emptyList()))
+        val c = FrameCells.of(frame { it[4 * w + 3] = 0 }, w, h, skipTop = 4)
+        assertFalse(FrameCells.same(a, c, emptyList()))
+    }
 
     @Test
     fun theSameFrameIsTheSame() {

@@ -68,7 +68,7 @@ them by telling the developer; nothing here is final.
 - **The optional online check now sends a fixed `User-Agent: Ruwano`** instead of Android's default (which named the phone model and Android build). The service answered normally with it (HTTP 200, checked with a public test name). What the check sends was not changed: the main part of the site name, to `dnsforfamily.com`, at most once a week per name, only when the person turned the check on.
 - **Options for the site check, not built:** (a) send nothing: remove the check and rely on the resolver and the built-in list; (b) ask per use: a prompt before each new name (many prompts); (c) resolve through the encrypted resolver only: the same question answered by Cloudflare for Families, which Ruwano already uses, so the second service is no longer needed; (d) keep as is (current).
 - **Every outgoing request was checked** (search of the code and of the release dependencies): there are two, the DNS-over-HTTPS lookups (no User-Agent, no cookie, no identifier; headers are covered by a test) and the site check. No device identifier, advertising id, account or install id exists anywhere in the app.
-- **Models are not downloaded.** All four are inside the app (so there is no download to protect with HTTPS or a hash): CLIP 60.7 MB, explicit-picture model 8.3 MB, person model 4.4 MB, face model 0.2 MB, the same for every phone. Native libraries per CPU type: arm64-v8a 31.7 MB, armeabi-v7a 21.8 MB (uncompressed). Play delivers one CPU type per phone; the test APK carries both.
+- **Models are not downloaded.** All four are inside the app (so there is no download to protect with HTTPS or a hash): CLIP 90.0 MB (8-bit since 0.6.7; it was 60.7 MB in 4 bits), explicit-picture model 8.3 MB, person model 4.4 MB, face model 0.2 MB, the same for every phone. Native libraries per CPU type: arm64-v8a 31.7 MB, armeabi-v7a 21.8 MB (uncompressed). Play delivers one CPU type per phone; the test APK carries both.
 
 ## Settings Guard: Android settings screens in Guardian mode only (owner decision, after 0.6.2)
 
@@ -180,3 +180,38 @@ Stopping it only keeps protection on, so it now needs no PIN in either mode, and
 on" under the countdown. Known consequence: in Guardian mode the child can also stop a wait the parent started
 because the parent forgot the PIN; the parent then starts it again. The owner accepted this: it errs on the
 side of protection.
+
+## CLIP in 8-bit math, and answers tied to the face (0.6.7)
+
+- **CLIP runs in 8-bit integer math.** 2.2-2.5 times faster on the owner's phone (730-957 -> 337-388 ms a face).
+  Its answers differ from the 4-bit file's on 4-9 of 1515 faces, fewer than the 4-bit file's own answers move
+  when a face is cut 2-3 pixels further over (33-60). Costs: the APK grows by 31 MB and CLIP holds about 30 MB
+  more memory while Women or Men is chosen. Alternatives measured and not taken: the 4-bit file on 8 threads
+  (456 ms, but it takes every core while the person uses the phone); 8-bit everywhere without the two 4-bit
+  layers (326 ms, but 2-3 times more changed answers); 8-bit without SmoothQuant (answers changed on about 2% of
+  faces, mostly towards covering fewer women).
+- **A face under a cover is never judged.** It waits, covered, until the screen shows it again. Before, it was
+  judged from the cover. A face that waits longest when more than eight wait at once is let go, also covered.
+- **An answer stays only while its place shows the same picture.** Measured on 600 faces: another face keeps
+  the answer 1.5% of the time (before: every time it came to the same place), and a fast-moving face loses its
+  answer 3% of the time and is covered while it is judged again. A stricter check would let fewer faces keep
+  another's answer but cover moving men more often. The place is checked at its own coordinates, not by
+  comparing two findings of the face: the detector's boxes differ from look to look, which made answers come
+  and go on the owner's phone.
+- **Known, not solved yet:** after a finger swipe on a list of profile pictures, some women show for 1-3 s
+  before covered again (the owner's phone needs 0.15-0.3 s for a quick look and 0.35-0.4 s for CLIP, and most
+  swipes there are not measured, so covers do not follow them). Before 0.6.7 it was up to 8 s, and 20 s on a
+  jump.
+- **Known, not changed:** on a page of large face photos, in "Whole people only", the person detector draws
+  person boxes in different places on each look; each new box is covered while CLIP judges it (about half a
+  second), so large covers come and go there. The explicit-picture model also flagged one portrait on the test
+  page as explicit (porn 0.65) for a few seconds. Both come from how the detectors see that page; 0.6.7 did
+  not change the detectors or their thresholds.
+
+## A Self-lock wait never carries over into Guardian mode (0.6.7)
+
+- Waits started in Self-lock (website filter off, app watcher off, an entry off the list) are called off when
+  the phone switches to Guardian, at every start of the app in Guardian mode, and when one comes due in
+  Guardian mode. The guardian loosens at once behind the PIN, and Guardian pages show no countdown, so such a
+  wait could only end protection unseen.
+
