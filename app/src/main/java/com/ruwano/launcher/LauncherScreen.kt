@@ -68,6 +68,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.onLongClick
@@ -92,7 +93,6 @@ import com.ruwano.launcher.core.Reason
 import com.ruwano.launcher.core.RemainingTime
 import com.ruwano.launcher.core.RemovalStatus
 import com.ruwano.launcher.data.AppCatalog
-import com.ruwano.launcher.data.AppIconCache
 import com.ruwano.launcher.data.AppPrefsStore
 import com.ruwano.launcher.data.Onboarding
 import com.ruwano.launcher.data.TAG
@@ -144,6 +144,11 @@ data class LauncherInputs(
     val onEnableGuard: () -> Unit,
     /** The person may have changed the default Home app: re-run the system checks now. */
     val onDefaultsChanged: () -> Unit,
+    /** Guardian: the PIN was entered from this app's menu; its full options are shown. */
+    val unlockedApp: String? = null,
+    /** Guardian: ask for the PIN, then show this app's full options. */
+    val onAppOptions: (String) -> Unit = {},
+    val onAppOptionsDone: () -> Unit = {},
 )
 
 /**
@@ -205,6 +210,12 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
     // The Ready screen opens once, right after setup.
     LaunchedEffect(Unit) {
         if (!Onboarding.readyDone(context)) screen = Screen.Ready
+    }
+    // The app list is built in the background once Home has been drawn (see below).
+    var listBuilt by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(LIST_PREBUILD_MS)
+        listBuilt = true
     }
 
     val listed = remember(apps, prefs, mode, input.gateHealthy, nowMs / 60_000) {
@@ -338,18 +349,8 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                     onFixVpn = fixVpn,
                     onRequestHome = requestHome,
                 )
-                Screen.List -> AppListScreen(
-                    apps = listed,
-                    recent = recent,
-                    loading = catalogLoading,
-                    loadError = catalogLoadError,
-                    onRetry = {},
-                    mode = mode,
-                    onOpenApp = ::open,
-                    onLongPressApp = { menuApp = it },
-                    onSettings = { enterScreen(Screen.Settings) },
-                    onOpenProtection = input.onOpenProtection,
-                )
+                // Drawn below: the list is kept composed so that it opens without being built again.
+                Screen.List -> Unit
                 Screen.Settings -> SettingsPage(
                     mode = mode,
                     dnsEnabled = prefs.dnsEnabled,
@@ -394,6 +395,23 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                     onBack = { screen = Screen.Settings },
                 )
             }
+            // The app list is built once, shortly after Home is shown, and then only shown or hidden. Building it
+            // on every swipe up took 100-130 ms a time on a slow phone (owner's phone, 2026-11-16).
+            if (listBuilt || screen == Screen.List) {
+                AppListScreen(
+                    apps = listed,
+                    recent = recent,
+                    loading = catalogLoading,
+                    loadError = catalogLoadError,
+                    onRetry = {},
+                    mode = mode,
+                    onOpenApp = ::open,
+                    onLongPressApp = { menuApp = it },
+                    onSettings = { enterScreen(Screen.Settings) },
+                    onOpenProtection = input.onOpenProtection,
+                    visible = screen == Screen.List,
+                )
+            }
         }
 
         menuApp?.let { app ->
@@ -404,7 +422,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                 canUninstall = remember(app.packageName) { canUninstall(context, app.packageName) },
                 onGuardianOptions = {
                     menuApp = null
-                    input.onOpenProtection()
+                    input.onAppOptions(app.packageName)
                 },
                 limitMin = prefs.limitFor(app.packageName, nowMs),
                 limitWaiting = prefs.waitingLimit(app.packageName, nowMs),
@@ -444,6 +462,44 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                 },
                 onDismiss = { menuApp = null },
             )
+        }
+        input.unlockedApp?.let { pkg ->
+            val app = apps.firstOrNull { it.packageName == pkg }
+            if (app == null) {
+                // Removed meanwhile (for example just uninstalled): nothing left to show.
+                LaunchedEffect(pkg) { input.onAppOptionsDone() }
+            } else {
+                com.ruwano.launcher.ui.launcher.GuardianAppOptionsDialog(
+                    app = app,
+                    limitMin = prefs.limitFor(app.packageName, nowMs),
+                    canUninstall = remember(app.packageName) { canUninstall(context, app.packageName) },
+                    onPause = { d ->
+                        AppPrefsStore.update { it.pause(app.packageName, d, System.currentTimeMillis()) }
+                        input.onAppOptionsDone()
+                    },
+                    // The guardian's limits apply at once, as on the Approved apps page.
+                    onLimit = { m ->
+                        AppPrefsStore.update { it.setDailyLimit(app.packageName, m, immediate = true, nowMs = System.currentTimeMillis()) }
+                        input.onAppOptionsDone()
+                    },
+                    onRemoveFromChild = {
+                        AppPrefsStore.update { it.setAllowed(app.packageName, false).copy(favorites = it.favorites - app.packageName) }
+                        input.onAppOptionsDone()
+                    },
+                    onUninstall = {
+                        input.onAppOptionsDone()
+                        startSafely(context, Intent(Intent.ACTION_DELETE, Uri.fromParts("package", app.packageName, null)))
+                    },
+                    onInfo = {
+                        input.onAppOptionsDone()
+                        startSafely(
+                            context,
+                            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", app.packageName, null)),
+                        )
+                    },
+                    onDismiss = input.onAppOptionsDone,
+                )
+            }
         }
         pausedApp?.let { app ->
             PausedCover(
@@ -589,7 +645,7 @@ private fun HomeScreen(
             }
             Spacer(Modifier.height(32.dp))
             favorites.forEach { app ->
-                val icon = remember(app.packageName) { AppIconCache.get(app.packageName) }
+                val icon = com.ruwano.launcher.data.rememberAppIcon(app.packageName)
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
@@ -753,16 +809,27 @@ private fun AppListScreen(
     onLongPressApp: (AppInfo) -> Unit,
     onSettings: () -> Unit,
     onOpenProtection: () -> Unit,
+    visible: Boolean = true,
 ) {
     val context = LocalContext.current
     var query by remember { mutableStateOf("") }
     val shown = remember(query, apps) { AppListModel.search(apps, query) }
     val showRecent = query.isBlank() && recent.isNotEmpty()
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val focus = androidx.compose.ui.platform.LocalFocusManager.current
+    // Hidden again: it opens next time as a new list did before (empty search, at the top, no keyboard).
+    LaunchedEffect(visible) {
+        if (!visible) {
+            focus.clearFocus()
+            query = ""
+            listState.scrollToItem(0)
+        }
+    }
 
     // One column on the page margins (user test 2, P7): the search field and the Settings button share the
     // top row, and the list uses the full width and height below them. The side strip of letters is gone:
     // testers did not know what it was for, and search does the same job.
-    Column(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
+    Column(Modifier.fillMaxSize().shownWhen(visible).padding(horizontal = 24.dp)) {
         Row(
             Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -795,6 +862,7 @@ private fun AppListScreen(
         // App list. The bottom padding lets the last row scroll fully clear of the screen edge.
         LazyColumn(
             modifier = Modifier.weight(1f),
+            state = listState,
             contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 32.dp),
         ) {
             if (showRecent) {
@@ -890,7 +958,7 @@ private fun AppListScreen(
 
 @Composable
 private fun AppRow(app: AppInfo, onOpen: (AppInfo) -> Unit, onLongPress: (AppInfo) -> Unit) {
-    val icon = remember(app.packageName) { AppIconCache.get(app.packageName) }
+    val icon = com.ruwano.launcher.data.rememberAppIcon(app.packageName)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -915,3 +983,17 @@ private fun AppRow(app: AppInfo, onOpen: (AppInfo) -> Unit, onLongPress: (AppInf
         )
     }
 }
+
+/** How long after Home appears the app list is built in the background (Home is drawn first). */
+private const val LIST_PREBUILD_MS = 600L
+
+/**
+ * Measured always, placed only when [visible]: a hidden screen stays composed (so it shows at once) but is not
+ * drawn, cannot be touched and is not read by TalkBack.
+ */
+private fun Modifier.shownWhen(visible: Boolean): Modifier = this.then(
+    Modifier.layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints)
+        layout(placeable.width, placeable.height) { if (visible) placeable.place(0, 0) }
+    },
+)

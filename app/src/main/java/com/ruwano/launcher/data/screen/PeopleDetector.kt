@@ -49,8 +49,19 @@ class PeopleDetector(private val context: Context) {
 
     private var frameNo = 0
 
-    /** How many calls of [find] it takes until every piece of a [w] x [h] screen was looked at. */
-    fun turns(w: Int, h: Int): Int = maxOf(SMALL_TURNS, CoverTiles.large(w, h).size)
+    /**
+     * How many calls of [find] it takes until every piece of a [w] x [h] screen was looked at: one quick look
+     * (see [find]) and then the full ones.
+     */
+    fun turns(w: Int, h: Int): Int = maxOf(SMALL_TURNS, CoverTiles.large(w, h).size) + 1
+
+    /** Time spent in the models during the last [find], for the diagnostic line. Numbers only. */
+    var lastStats: String = ""
+        private set
+    private var faceNs = 0L
+    private var faceRuns = 0
+    private var personNs = 0L
+    private var personRuns = 0
 
     /**
      * Called from one thread only (the capture loop).
@@ -60,24 +71,43 @@ class PeopleDetector(private val context: Context) {
      * pieces ([CoverTiles]): large squares on every frame, the small ones by turns, and one large square per
      * frame for people. Boxes come back in fractions of the whole picture; [CoverRules.keep] merges repeats.
      */
-    fun find(bitmap: Bitmap, who: CoverWho = CoverWho.Both): List<CoverArea> {
+    fun find(bitmap: Bitmap, who: CoverWho = CoverWho.Both, quick: Boolean = false): List<CoverArea> {
         val w = bitmap.width
         val h = bitmap.height
         if (w < 8 || h < 8) return emptyList()
-        val n = frameNo++
+        faceNs = 0L
+        faceRuns = 0
+        personNs = 0L
+        personRuns = 0
         val out = ArrayList<CoverArea>()
         val large = CoverTiles.large(w, h)
-        val small = CoverTiles.small(w, h)
-        if (who != CoverWho.People) {
-            detect(bitmap, null, CoverKind.Face, out)
-            large.forEach { detect(bitmap, it, CoverKind.Face, out) }
-            small.filterIndexed { i, _ -> i % SMALL_TURNS == n % SMALL_TURNS }.forEach { detect(bitmap, it, CoverKind.Face, out) }
-            secondLook(bitmap, out)
+        if (quick) {
+            // The first look at a screen that just changed: only what can be found fast and for sure. On a slow
+            // phone a full look took 1-2 s (owner's phone, 2026-11-16), and the new screen stayed open that long.
+            if (who != CoverWho.People) {
+                detect(bitmap, null, CoverKind.Face, out)
+                large.forEach { detect(bitmap, it, CoverKind.Face, out) }
+                // Doubtful faces wait for the full look, which looks at them a second time.
+                out.removeAll { it.kind == CoverKind.Face && it.score < CoverRules.SURE }
+            }
+            // The person model takes 0.35-0.7 s a run on a slow phone (the face model 0.05 s): it waits for the
+            // full look unless only people are looked for.
+            if (who == CoverWho.People) detect(bitmap, null, CoverKind.Person, out)
+        } else {
+            val n = frameNo++
+            val small = CoverTiles.small(w, h)
+            if (who != CoverWho.People) {
+                detect(bitmap, null, CoverKind.Face, out)
+                large.forEach { detect(bitmap, it, CoverKind.Face, out) }
+                small.filterIndexed { i, _ -> i % SMALL_TURNS == n % SMALL_TURNS }.forEach { detect(bitmap, it, CoverKind.Face, out) }
+                secondLook(bitmap, out)
+            }
+            if (who != CoverWho.Faces) {
+                detect(bitmap, null, CoverKind.Person, out)
+                if (large.size > 1) detect(bitmap, large[n % large.size], CoverKind.Person, out)
+            }
         }
-        if (who != CoverWho.Faces) {
-            detect(bitmap, null, CoverKind.Person, out)
-            if (large.size > 1) detect(bitmap, large[n % large.size], CoverKind.Person, out)
-        }
+        lastStats = "quick=$quick face=${faceRuns}x${faceNs / 1_000_000}ms person=${personRuns}x${personNs / 1_000_000}ms"
         return out
     }
 
@@ -108,9 +138,18 @@ class PeopleDetector(private val context: Context) {
         val piece = if (tile == null) frame else runCatching { Bitmap.createBitmap(frame, tile.x, tile.y, tile.size, tile.size) }.getOrNull() ?: return
         try {
             val image = BitmapImageBuilder(piece).build()
+            val t0 = System.nanoTime()
             val found = runCatching {
                 if (kind == CoverKind.Face) faces()?.detect(image)?.detections() else people()?.detect(image)?.detections()
             }.getOrNull().orEmpty()
+            val took = System.nanoTime() - t0
+            if (kind == CoverKind.Face) {
+                faceNs += took
+                faceRuns++
+            } else {
+                personNs += took
+                personRuns++
+            }
             val ox = tile?.x ?: 0
             val oy = tile?.y ?: 0
             val fw = frame.width.toFloat()

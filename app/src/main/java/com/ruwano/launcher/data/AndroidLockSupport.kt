@@ -18,11 +18,18 @@ class AndroidClock(private val context: Context) : Clock {
     override fun elapsedMs(): Long = SystemClock.elapsedRealtime()
 
     override fun bootId(): String {
+        bootCount?.let { return it }
         val count = Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, -1)
-        if (count >= 0) return "bc$count"
+        // A process never outlives a restart of the phone, so the count is read once. It is asked every
+        // second while the app is open and on every window change, and each read is a call into Android.
+        if (count >= 0) return "bc$count".also { bootCount = it }
         // Fallback: an estimated boot time. If the wall clock is changed this looks like a reboot, which only
         // costs the interval since the last checkpoint (conservative), never extra credit.
         return "bt${(System.currentTimeMillis() - SystemClock.elapsedRealtime()) / 120_000L}"
+    }
+
+    private companion object {
+        @Volatile var bootCount: String? = null
     }
 }
 

@@ -81,7 +81,10 @@ class RuwanoVpnService : VpnService() {
         }
         tun = fd
         out = FileOutputStream(fd.fileDescriptor)
-        pool = Executors.newFixedThreadPool(4)
+        // Lookups wait on the network, not the processor. A page asks for dozens of names at once; with four
+        // threads the last ones waited for the first. Not more threads than the connections the resolver
+        // client keeps open (8): with 16, every burst opened encrypted connections that were closed again.
+        pool = Executors.newFixedThreadPool(LOOKUP_THREADS)
         running = true
         VpnStatus.started()
         FilterOffAlert.clear(this)
@@ -289,5 +292,6 @@ class RuwanoVpnService : VpnService() {
         const val CLIENT_IP = "10.111.222.1"
         const val DNS_IP = "10.111.222.2"
         const val HTTPS_PORT = 443
+        const val LOOKUP_THREADS = 8
     }
 }

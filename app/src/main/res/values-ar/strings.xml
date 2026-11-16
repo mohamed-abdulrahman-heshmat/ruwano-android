@@ -387,6 +387,8 @@
     <string name="list_check">فحص المواقع الجديدة عبر الإنترنت</string>
     <string name="list_check_hint">يُرسَل اسم كل موقع جديد (لا الصفحة أبدًا) مرة واحدة إلى خدمة DNS for Family. الموقع الذي تعرفه موقعًا للبالغين يُغلق من الزيارة التالية. تُحفظ الإجابات على هذا الهاتف أسبوعًا.</string>
     <string name="menu_guardian_options">خيارات وليّ الأمر (يطلب رمز PIN)</string>
+    <string name="guardian_options_hint">تم قبول رمز PIN. هذه الخيارات لهذا التطبيق فقط، وتُغلق عند الخروج من روانو.</string>
+    <string name="menu_remove_child">إزالته من تطبيقات الطفل</string>
     <string name="menu_open_content">لا يستطيع روانو ترشيح ما يُعرض داخل هذا التطبيق. يمكنك إخفاؤه أو تحديد وقت يومي له.</string>
     <string name="approved_warn_open">غير مرشَّح من الداخل: البحث فيه قد يصل إلى محتوى للبالغين</string>
     <string name="dns_turn_on_short">تشغيل</string>

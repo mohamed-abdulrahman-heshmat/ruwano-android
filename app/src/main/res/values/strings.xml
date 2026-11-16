@@ -391,6 +391,8 @@
     <string name="list_check">Check new sites online</string>
     <string name="list_check_hint">The name of each new site (never the page) is sent once to the DNS for Family service. A site it knows as adult is closed from the next visit. Answers are kept on this phone for a week.</string>
     <string name="menu_guardian_options">Guardian options (asks for the PIN)</string>
+    <string name="guardian_options_hint">PIN accepted. These options are for this app only and close when you leave Ruwano.</string>
+    <string name="menu_remove_child">Remove from the child\'s apps</string>
     <string name="menu_open_content">Ruwano cannot filter what is shown inside this app. You can hide it or give it a daily time limit.</string>
     <string name="approved_warn_open">Not filtered inside: its search can reach adult content</string>
     <string name="dns_turn_on_short">Turn on</string>

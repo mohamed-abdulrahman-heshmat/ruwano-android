@@ -90,6 +90,10 @@ data class ProtectionUi(
     val guardOn: Boolean? = null,
     /** Android lists the Settings guard as switched on, but it is not running. */
     val guardStuck: Boolean = false,
+    /** Guardian: the app whose options the PIN prompt opens instead of Protection (long-press menu). */
+    val pinForApp: String? = null,
+    /** Guardian: the PIN was entered for this app; its full options show on the launcher until closed. */
+    val unlockedApp: String? = null,
 )
 
 /**
@@ -276,13 +280,37 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
                 when (e.mode) {
                     Mode.Guardian -> cur.copy(
                         route = Route.PinPrompt, pinEntry = "", pinError = null,
-                        lockSeconds = e.lockSecondsLeft(), saveFailed = false,
+                        lockSeconds = e.lockSecondsLeft(), saveFailed = false, pinForApp = null, unlockedApp = null,
                     )
                     Mode.SelfLock -> cur.copy(route = Route.Protection, saveFailed = false, removal = removalOf(e))
                     null -> cur
                 }
             }
         }
+    }
+
+    /**
+     * Guardian, long-press menu: the PIN is asked, then the launcher shows this app's full options (uninstall,
+     * pause, daily limit, remove from the child's apps, Android's app page). Nothing else is unlocked.
+     */
+    fun openAppOptions(packageName: String) {
+        val e = engine ?: return
+        if (e.mode != Mode.Guardian) return
+        _ui.update { cur ->
+            if (cur.route != Route.Launcher) {
+                cur
+            } else {
+                cur.copy(
+                    route = Route.PinPrompt, pinEntry = "", pinError = null, lockSeconds = e.lockSecondsLeft(),
+                    saveFailed = false, pinForApp = packageName, unlockedApp = null,
+                )
+            }
+        }
+    }
+
+    /** The guardian closed the app's options, or used one of them. */
+    fun closeAppOptions() {
+        _ui.update { if (it.unlockedApp == null) it else it.copy(unlockedApp = null) }
     }
 
     /** The banner on Home when a removal is Eligible: finishing needs no PIN (the wait was the gate). */
@@ -320,16 +348,24 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
         _ui.update { it.copy(saving = true) }
         viewModelScope.launch(Dispatchers.Default) {
             val result = e.verifyPin(pin)
-            if (result == PinResult.Ok && _ui.value.route == Route.PinPrompt) sessionPin = pin
+            if (result == PinResult.Ok && _ui.value.route == Route.PinPrompt && _ui.value.pinForApp == null) sessionPin = pin
             _ui.update { s ->
                 if (s.route != Route.PinPrompt) {
                     s.copy(saving = false)
                 } else {
                     when (result) {
-                        PinResult.Ok -> s.copy(
-                            saving = false, pinEntry = "", pinError = null, route = Route.Protection,
-                            removal = removalOf(e), lockSeconds = 0,
-                        )
+                        // Asked from an app's menu: back to the launcher with that app's options, nothing else.
+                        PinResult.Ok -> if (s.pinForApp != null) {
+                            s.copy(
+                                saving = false, pinEntry = "", pinError = null, route = Route.Launcher,
+                                lockSeconds = 0, unlockedApp = s.pinForApp, pinForApp = null,
+                            )
+                        } else {
+                            s.copy(
+                                saving = false, pinEntry = "", pinError = null, route = Route.Protection,
+                                removal = removalOf(e), lockSeconds = 0,
+                            )
+                        }
                         PinResult.Wrong -> s.copy(saving = false, pinEntry = "", pinError = PinError.Wrong, lockSeconds = e.lockSecondsLeft())
                         is PinResult.Locked -> s.copy(
                             saving = false, pinEntry = "", pinError = PinError.Locked, lockSeconds = result.secondsLeft,
@@ -341,7 +377,9 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     fun forgotPin() {
-        _ui.update { if (it.route == Route.PinPrompt && !it.saving) it.copy(route = Route.ForgotPin, pinEntry = "", pinError = null) else it }
+        _ui.update {
+            if (it.route == Route.PinPrompt && !it.saving) it.copy(route = Route.ForgotPin, pinEntry = "", pinError = null, pinForApp = null) else it
+        }
     }
 
     /** Forgot PIN: starts the 48-hour wait without a PIN. Anyone holding the phone can do this (an honest limit). */
@@ -475,12 +513,14 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
         systemScreenUntil = 0L
         com.ruwano.launcher.data.GuardState.pass.revoke(com.ruwano.launcher.core.GuardPass.Kind.UsageAccess)
         _ui.update { cur ->
-            when (cur.route) {
-                Route.Loading, Route.Launcher -> cur
-                Route.Setup -> if (cur.saving) cur else cur.copy(setup = SetupFlow.initial(), saveFailed = false)
-                else -> cur.copy(
+            // Leaving the app also closes an app's guardian options: the next visit asks for the PIN again.
+            val c = if (cur.unlockedApp != null || cur.pinForApp != null) cur.copy(unlockedApp = null, pinForApp = null) else cur
+            when (c.route) {
+                Route.Loading, Route.Launcher -> c
+                Route.Setup -> if (c.saving) c else c.copy(setup = SetupFlow.initial(), saveFailed = false)
+                else -> c.copy(
                     route = Route.Launcher, setup = SetupFlow.initial(), pinEntry = "", pinError = null,
-                    saveFailed = false, saving = cur.saving,
+                    saveFailed = false, saving = c.saving,
                 )
             }
         }
@@ -493,7 +533,7 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
             Route.Loading, Route.Launcher -> Unit
             Route.Setup -> setupEvent(SetupEvent.Back)
             Route.PinPrompt, Route.FinishRemoval -> {
-                _ui.update { it.copy(route = Route.Launcher, pinEntry = "", pinError = null, saveFailed = false) }
+                _ui.update { it.copy(route = Route.Launcher, pinEntry = "", pinError = null, saveFailed = false, pinForApp = null) }
             }
             Route.ForgotPin -> _ui.update { it.copy(route = Route.PinPrompt, saveFailed = false) }
             Route.ApprovedApps -> _ui.update { it.copy(route = Route.Protection) }

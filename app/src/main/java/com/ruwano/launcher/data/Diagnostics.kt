@@ -23,16 +23,26 @@ internal object NoticeIds {
 }
 
 private const val PROTECTION_CHANNEL = "ruwano_protection"
+
+/** The language the protection channel was last made in; null until it was made in this process. */
+@Volatile private var channelsLocale: String? = null
 private const val ALERT_CHANNEL = "ruwano_alert"
 
 /** The one silent, ongoing notice shared by the website filter, the app watcher and the screen cover. */
 internal fun protectionNotice(context: Context): Notification {
-    val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-    nm.createNotificationChannel(
-        NotificationChannel(PROTECTION_CHANNEL, context.getString(com.ruwano.launcher.R.string.watcher_channel), NotificationManager.IMPORTANCE_MIN),
-    )
-    // Channels of earlier versions, one per service.
-    listOf("ruwano_dns", "ruwano_watcher", "ruwano_cover").forEach { runCatching { nm.deleteNotificationChannel(it) } }
+    // The channel is made, and the channels of earlier versions removed, once per process and again when the
+    // language changes (the channel's name is translated): each is a call into Android, and this notice is
+    // built on the main thread every time a protection service starts. Marked done only once it worked.
+    val locale = context.resources.configuration.locales[0].toLanguageTag()
+    if (channelsLocale != locale) {
+        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        nm.createNotificationChannel(
+            NotificationChannel(PROTECTION_CHANNEL, context.getString(com.ruwano.launcher.R.string.watcher_channel), NotificationManager.IMPORTANCE_MIN),
+        )
+        // Channels of earlier versions, one per service.
+        listOf("ruwano_dns", "ruwano_watcher", "ruwano_cover").forEach { runCatching { nm.deleteNotificationChannel(it) } }
+        channelsLocale = locale
+    }
     // The notice is shared: the app watcher or the screen cover can keep it up while the website filter is
     // down. It then says so, and a tap goes straight to turning the filter on. It never says "on" for a
     // filter that is wanted and not running.

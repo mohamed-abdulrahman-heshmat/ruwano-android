@@ -268,7 +268,9 @@ class PeopleJudgeWorker(private val context: Context) {
                     val found = adultCrops.filter { (a, b) ->
                         val p = m.classify(b)
                         // Debug builds only: the five scores and the size of the area, never the picture.
-                        if (debuggable) Log.d("RuwanoCover", "explicit area=%.2f scores=%s".format(a.area, p.joinToString { "%.2f".format(it) }))
+                        if (debuggable || Log.isLoggable("RuwanoCover", Log.DEBUG)) {
+                            Log.i("RuwanoCover", "explicit area=%.2f scores=%s".format(a.area, p.joinToString { "%.2f".format(it) }))
+                        }
                         AdultRule.adult(p, level)
                     }.map { it.first }
                     val at = System.currentTimeMillis()

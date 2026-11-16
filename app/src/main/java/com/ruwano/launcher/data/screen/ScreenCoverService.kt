@@ -25,7 +25,6 @@ import androidx.core.content.ContextCompat
 import com.ruwano.launcher.core.CoverArea
 import com.ruwano.launcher.core.CoverGender
 import com.ruwano.launcher.core.CoverGhosts
-import com.ruwano.launcher.core.CoverKind
 import com.ruwano.launcher.core.CoverPacing
 import com.ruwano.launcher.core.CoverPass
 import com.ruwano.launcher.core.CoverRules
@@ -34,6 +33,7 @@ import com.ruwano.launcher.core.CoverTracker
 import com.ruwano.launcher.core.CoverWho
 import com.ruwano.launcher.core.FrameCells
 import com.ruwano.launcher.core.JudgeLevel
+import com.ruwano.launcher.core.OpenView
 import com.ruwano.launcher.core.PeopleJudge
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -64,6 +64,17 @@ class ScreenCoverService : Service() {
     private var held: Frame? = null
     private var lastCells: IntArray? = null
     private var pixels = IntArray(0)
+
+    /** The pixels of the frame before [pixels], for [OpenView]. */
+    private var prevPixels = IntArray(0)
+
+    /** Since when the covers leave nothing of the page open (0 when they do). See [BLIND_HOLD_MS]. */
+    private var blindSince = 0L
+
+    /** How long the last search for people took, and the last look between covers: for the diagnostic line. */
+    private var lastDetectMs = 0L
+    private var lastQuick = false
+    private var lastOpen: OpenView.Change? = null
 
     /** What was found on the screen as it is now; grows while a still screen is looked at piece by piece. */
     private var seen: List<CoverArea> = emptyList()
@@ -185,6 +196,7 @@ class ScreenCoverService : Service() {
         judge = PeopleJudgeWorker(applicationContext)
         if (Build.VERSION.SDK_INT >= 29) thermalWatch = ThermalWatch(power) { thermal = it }.also { it.start() }
         _running.value = true
+        if (diagnostics()) watchMainThread()
         CoverReminder.started(this)
         com.ruwano.launcher.data.clearCoverOffNotice(this)
         loop.post(tick)
@@ -219,6 +231,7 @@ class ScreenCoverService : Service() {
             judge?.memory?.reset()
             pacing.reset()
             lastCells = null
+            blindSince = 0L
             seen = emptyList()
             shown = emptyList()
             lately.clear()
@@ -259,20 +272,33 @@ class ScreenCoverService : Service() {
         val answers = w?.answers ?: 0
         val waiting = owed || answers != appliedAnswers || w?.isBusy == true
         val turns = detector?.turns(frame.bitmap.width, frame.bitmap.height) ?: 1
-        when (pacing.next(changed || relook, waiting, turns)) {
+        val decision = pacing.next(changed || relook, waiting, turns)
+        logPass(decision, fresh != null, changed, waiting)
+        when (decision) {
             CoverPass.Rest -> return
-            CoverPass.Detect -> {
-                // What lies under a cover is the cover, not the screen: it is not found a second time.
-                val found = detector?.find(frame.bitmap, looksFor(settings)).orEmpty()
-                    .filterNot { CoverRules.hidden(it, shown) || ghosts.hides(it) }
-                // A still screen gives the same findings again; only new ones are added.
-                seen = if (changed) found else (seen + found).distinct().takeLast(MAX_SEEN)
-            }
+            CoverPass.Detect -> look(frame.bitmap, settings, changed, changed || relook)
             CoverPass.Reuse -> Unit
         }
         if (changed || relook) adultChecked = false
         appliedAnswers = answers
         owed = step(frame, settings, changed)
+    }
+
+    /**
+     * Looks for people on [bitmap]. A screen that just changed ([fresh]) gets a quick look first, so its covers
+     * go up fast; the full looks follow. At most every other look is a quick one, so a screen that keeps
+     * changing is still looked at fully.
+     */
+    private fun look(bitmap: Bitmap, settings: CoverSettings, changed: Boolean, fresh: Boolean) {
+        val t0 = android.os.SystemClock.elapsedRealtime()
+        val quick = fresh && !lastQuick
+        lastQuick = quick
+        // What lies under a cover is the cover, not the screen: it is not found a second time.
+        val found = detector?.find(bitmap, looksFor(settings), quick).orEmpty()
+            .filterNot { CoverRules.hidden(it, shown) || ghosts.hides(it) }
+        lastDetectMs = android.os.SystemClock.elapsedRealtime() - t0
+        // A still screen gives the same findings again; only new ones are added.
+        seen = if (changed) found else (seen + found).distinct().takeLast(MAX_SEEN)
     }
 
     /**
@@ -289,13 +315,55 @@ class ScreenCoverService : Service() {
      * a whole new screen.
      */
     private fun differs(fresh: Bitmap): Boolean {
+        val swap = prevPixels
+        prevPixels = pixels
+        pixels = swap
         val cells = cells(fresh)
         val last = lastCells
         lastCells = cells
         if (last == null) return true
         val covered = lately.flatten()
         if (FrameCells.newScreen(last, cells, covered)) tracker.newScreen()
-        return !FrameCells.same(last, cells, covered)
+        if (!FrameCells.same(last, cells, covered)) {
+            blindSince = 0L
+            return true
+        }
+        // The cells saw no change, but covers may hide most of the screen: look at the real pixels between them.
+        return shown.isNotEmpty() && prevPixels.size == pixels.size && movedUnderCovers(fresh.width, fresh.height, covered)
+    }
+
+    /**
+     * For a screen the covers fill (see [OpenView]): true when the page moved under them, or when nothing of it
+     * is open and the covers have not been looked at again for [BLIND_HOLD_MS]. The covers then come down on
+     * the next look unless found again.
+     */
+    private fun movedUnderCovers(w: Int, h: Int, covered: List<CoverArea>): Boolean {
+        val open = OpenView.compare(prevPixels, pixels, w, h, covered)
+        lastOpen = open
+        if (!OpenView.mostlyCovered(open, w, h)) {
+            blindSince = 0L
+            return false
+        }
+        if (OpenView.moved(open)) {
+            // The page moved under covers that fill the screen: they belong to what was there before.
+            logOpen("moved-under-covers", open)
+            blindSince = 0L
+            tracker.newScreen()
+            return true
+        }
+        if (!OpenView.blind(open, w, h)) {
+            blindSince = 0L
+            return false
+        }
+        // Nothing of the page is open, so a scroll cannot be seen at all. The covers are looked at again after a
+        // while instead of staying for good. Android sends frames only when something on the screen changed.
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (blindSince == 0L) blindSince = now
+        if (now - blindSince < BLIND_HOLD_MS) return false
+        logOpen("blind-recheck", open)
+        blindSince = 0L
+        tracker.newScreen()
+        return true
     }
 
     /**
@@ -309,6 +377,7 @@ class ScreenCoverService : Service() {
             seen = emptyList()
             lately.clear()
             lastCells = null
+            blindSince = 0L
             revealed = false
             owed = false
             tracker.reset()
@@ -332,7 +401,7 @@ class ScreenCoverService : Service() {
         val kept = CoverRules.keep(seen, settings.sensitivity.strictness)
         val w = judge
         val (chosen, toJudge) = chooseByGender(kept, settings, level, bitmap.width, now)
-        val byKind = chosen.filter { settings.who.takes(it.kind) }
+        val byKind = PeopleJudge.byWho(chosen, settings.who)
         val people = kept.filter { PeopleJudge.personCounts(it) }
         val checkAdult = settings.adult && w != null && w.adultDue(now)
         val adultAsked = w?.submit(bitmap, toJudge, if (checkAdult) listOf(PeopleJudgeWorker.WHOLE) + people.take(ADULT_PEOPLE) else emptyList(), level)
@@ -438,22 +507,72 @@ class ScreenCoverService : Service() {
         return selected to toJudge
     }
 
-    private fun CoverWho.takes(kind: CoverKind): Boolean = when (this) {
-        CoverWho.Both -> true
-        CoverWho.Faces -> kind == CoverKind.Face
-        CoverWho.People -> kind == CoverKind.Person
-    }
-
     /** Debug builds only, once a second: boxes and scores, never pictures or app names. */
     private fun logDebug(kept: List<CoverArea>, judging: Int, covers: Int, adult: Int, now: Long) {
-        if (!debuggable || now - lastDebugLog < DEBUG_LOG_MS) return
+        if (!diagnostics() || now - lastDebugLog < DEBUG_LOG_MS) return
         lastDebugLog = now
         val w = judge
         val seen = (w?.memory?.annotate(kept, now) ?: kept).joinToString { x ->
             "%s[%.2f,%.2f,%.2f,%.2f s=%.2f f=%s c=%s]".format(x.kind.name.take(1), x.left, x.top, x.right, x.bottom, x.score, x.female, x.child)
         }
-        Log.d("RuwanoCover", "ready=${w?.ready} judge=$judging covers=$covers adult=$adult kept=$seen")
+        val open = lastOpen?.let { "${it.changed}/${it.open}" } ?: "-"
+        Log.i(DIAG_TAG, "detectMs=$lastDetectMs ${detector?.lastStats} open=$open ready=${w?.ready} judge=$judging covers=$covers adult=$adult kept=$seen")
     }
+
+    /**
+     * Diagnostics only: logs every task on the main thread that takes 30 ms or more (the task's class name and
+     * its time), and once every 5 seconds how busy the main thread was. Never content.
+     */
+    private fun watchMainThread() {
+        watchingMain = true
+        var startedNs = 0L
+        var what = ""
+        var busyNs = 0L
+        var windowStart = System.nanoTime()
+        Looper.getMainLooper().setMessageLogging { line ->
+            val now = System.nanoTime()
+            if (line.startsWith(">>>>>")) {
+                startedNs = now
+                what = line.substringAfter("} ", line).take(MAIN_LOG_CHARS)
+            } else if (line.startsWith("<<<<<") && startedNs != 0L) {
+                val took = now - startedNs
+                busyNs += took
+                if (took >= SLOW_MAIN_NS) Log.i(DIAG_TAG, "main slow ms=${took / 1_000_000} $what")
+                if (now - windowStart >= MAIN_WINDOW_NS) {
+                    Log.i(DIAG_TAG, "main busy=${busyNs * 100 / (now - windowStart)}%")
+                    busyNs = 0L
+                    windowStart = now
+                }
+            }
+        }
+    }
+
+    /** One line per pass that does work (diagnostics only; numbers, never pictures). */
+    private fun logPass(decision: CoverPass, fresh: Boolean, changed: Boolean, waiting: Boolean) {
+        if (decision == CoverPass.Rest || !diagnostics()) return
+        Log.i(DIAG_TAG, "pass=$decision fresh=$fresh changed=$changed waiting=$waiting shown=${shown.size} lastDetectMs=$lastDetectMs")
+    }
+
+    /** One line when the look between covers decides something (diagnostics only; numbers, never pictures). */
+    private fun logOpen(what: String, open: OpenView.Change) {
+        if (diagnostics()) Log.i(DIAG_TAG, "$what changed=${open.changed} open=${open.open} covers=${shown.size}")
+    }
+
+    /** Debug builds, or any build after `adb shell setprop log.tag.RuwanoCover DEBUG` (read at most once a second). */
+    private fun diagnostics(): Boolean {
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (now - diagCheckedAt > DEBUG_LOG_MS) {
+            diagCheckedAt = now
+            diagOn = debuggable || Log.isLoggable(DIAG_TAG, Log.DEBUG)
+        }
+        return diagOn
+    }
+
+    private var diagCheckedAt = 0L
+    private var diagOn = false
+
+    /** The main thread's message log was set by [watchMainThread]; it is taken off when the cover stops. */
+    private var watchingMain = false
 
     /** A copy of a captured frame and the time Android drew it (on the clock of System.nanoTime). */
     private class Grabbed(val bitmap: Bitmap, val drawnNs: Long)
@@ -508,6 +627,7 @@ class ScreenCoverService : Service() {
 
     override fun onDestroy() {
         stopped = true
+        if (watchingMain) Looper.getMainLooper().setMessageLogging(null)
         loop.removeCallbacks(tick)
         main.post { windows?.clear() }
         display?.release()
@@ -543,6 +663,15 @@ class ScreenCoverService : Service() {
         private const val WHOLE_SCREEN = 0.99f
         private const val DEBUG_LOG_MS = 1000L
         private const val IDLE_MS = 1000L
+
+        /** Covers that leave nothing of the page open are looked at again after this long (see differs()). */
+        private const val BLIND_HOLD_MS = 10_000L
+
+        /** `adb shell setprop log.tag.RuwanoCover DEBUG` turns the once-a-second diagnostic line on in any build. */
+        private const val DIAG_TAG = "RuwanoCover"
+        private const val SLOW_MAIN_NS = 30_000_000L
+        private const val MAIN_WINDOW_NS = 5_000_000_000L
+        private const val MAIN_LOG_CHARS = 160
         private const val ACTION_STOP = "com.ruwano.launcher.STOP_COVER"
         private const val EXTRA_CODE = "code"
         private const val EXTRA_DATA = "data"

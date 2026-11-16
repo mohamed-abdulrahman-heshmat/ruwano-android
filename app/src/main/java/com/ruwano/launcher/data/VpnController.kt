@@ -86,6 +86,29 @@ object VpnController {
         startServiceSafely(context, Intent(context.applicationContext, RuwanoVpnService::class.java), "DNS filter")
 }
 
+/**
+ * Starts the website filter and the app watcher when they are wanted, on a background thread. Each start is
+ * several calls into Android (permission checks, starting a service). Done on the main thread they delayed
+ * the first frame after the app starts and every return to the home screen.
+ */
+object ProtectionStarter {
+    private val worker = java.util.concurrent.Executors.newSingleThreadExecutor { r ->
+        Thread(r, "ruwano-start").apply { isDaemon = true }
+    }
+
+    fun ensureAsync(context: Context) {
+        val app = context.applicationContext
+        worker.execute {
+            VpnController.ensureQuietly(app)
+            try {
+                StrongLayer.ensure(app)
+            } catch (e: RuntimeException) {
+                android.util.Log.w(TAG, "Could not start the app watcher", e)
+            }
+        }
+    }
+}
+
 /** The "filter is OFF" notice was tapped: the launcher starts the turn-on steps when it sees a new request. */
 object FilterFix {
     private val _asked = kotlinx.coroutines.flow.MutableStateFlow(0)
@@ -104,8 +127,13 @@ object FilterFix {
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action == Intent.ACTION_BOOT_COMPLETED) {
-            VpnController.ensure(context)
-            StrongLayer.ensure(context)
+            // Never crash at boot: a refused start only means the next check (or opening Ruwano) starts it.
+            VpnController.ensureQuietly(context)
+            try {
+                StrongLayer.ensure(context)
+            } catch (e: RuntimeException) {
+                android.util.Log.w(TAG, "Could not start the app watcher at boot", e)
+            }
         }
     }
 }

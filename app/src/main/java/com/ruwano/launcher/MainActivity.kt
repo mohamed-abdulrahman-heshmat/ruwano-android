@@ -10,8 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import com.ruwano.launcher.data.LockEngineProvider
-import com.ruwano.launcher.data.StrongLayer
-import com.ruwano.launcher.data.VpnController
+import com.ruwano.launcher.data.ProtectionStarter
 import com.ruwano.launcher.ui.RootRouter
 
 class MainActivity : ComponentActivity() {
@@ -40,8 +39,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        VpnController.ensure(this)
-        StrongLayer.ensure(this)
+        // Off the main thread: coming back to the home screen must not wait for these checks.
+        ProtectionStarter.ensureAsync(this)
     }
 
     override fun onStop() {

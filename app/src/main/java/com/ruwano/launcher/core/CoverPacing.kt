@@ -173,3 +173,82 @@ class CoverGhosts(private val maxWaitNs: Long = MAX_WAIT_NS) {
         const val TRUSTED_NS = 10_000_000_000L
     }
 }
+
+/**
+ * The part of the screen that no cover hides, compared pixel by pixel between two frames.
+ *
+ * [FrameCells] works on large cells, and a cell that any cover touches does not count. When covers fill most
+ * of the screen (a feed of full-width photos of people), the only open parts are thin gaps between covers,
+ * narrower than a cell, so a scroll was never seen: the covers stayed over the old content and the new one
+ * moved in under them (owner's phone, 2026-11-16). This looks at the real pixels of those gaps.
+ *
+ * The status bar and the navigation bar are left out: they never show the page, and the clock changes.
+ */
+object OpenView {
+    data class Change(val open: Int, val changed: Int)
+
+    /** Every [STEP]-th pixel in both directions is compared. */
+    const val STEP = 2
+
+    /** Pixels kept away from a cover's edge: its rounded corners and smoothing must not count as the page. */
+    const val MARGIN = 2
+
+    /** A pixel changed when one of its colors moved by more than this (out of 255). */
+    const val PIXEL_DIFF = 24
+    const val TOP_BAR = 0.04f
+    const val BOTTOM_BAR = 0.06f
+
+    /** Below this share of open pixels the screen is "mostly covered": the cells cannot follow it. */
+    const val MOSTLY_COVERED = 0.25f
+
+    /** Below this share nothing of the page is open at all. */
+    const val BLIND = 0.005f
+    private const val MIN_CHANGED = 30
+
+    fun compare(a: IntArray, b: IntArray, w: Int, h: Int, covers: List<CoverArea>): Change {
+        if (w <= 0 || h <= 0 || a.size != w * h || b.size != w * h) return Change(0, 0)
+        val rects = covers.map {
+            intArrayOf(
+                (it.left * w).toInt() - MARGIN,
+                (it.top * h).toInt() - MARGIN,
+                kotlin.math.ceil(it.right * w).toInt() + MARGIN,
+                kotlin.math.ceil(it.bottom * h).toInt() + MARGIN,
+            )
+        }
+        val y0 = (h * TOP_BAR).toInt()
+        val y1 = (h * (1 - BOTTOM_BAR)).toInt()
+        var open = 0
+        var changed = 0
+        var y = y0
+        while (y < y1) {
+            var x = 0
+            while (x < w) {
+                if (rects.none { x >= it[0] && x < it[2] && y >= it[1] && y < it[3] }) {
+                    open++
+                    if (differs(a[y * w + x], b[y * w + x])) changed++
+                }
+                x += STEP
+            }
+            y += STEP
+        }
+        return Change(open, changed)
+    }
+
+    /** How many pixels [compare] looks at on a [w] x [h] frame with nothing covered. */
+    fun samples(w: Int, h: Int): Int {
+        val rows = ((h * (1 - BOTTOM_BAR)).toInt() - (h * TOP_BAR).toInt() + STEP - 1) / STEP
+        return ((w + STEP - 1) / STEP) * rows.coerceAtLeast(0)
+    }
+
+    /** The open part changed enough to be the page moving, not a blinking cursor. */
+    fun moved(c: Change): Boolean = c.changed >= maxOf(MIN_CHANGED, c.open / 20)
+
+    fun mostlyCovered(c: Change, w: Int, h: Int): Boolean = c.open < samples(w, h) * MOSTLY_COVERED
+
+    fun blind(c: Change, w: Int, h: Int): Boolean = c.open < samples(w, h) * BLIND
+
+    private fun differs(p: Int, q: Int): Boolean =
+        kotlin.math.abs(((p shr 16) and 0xFF) - ((q shr 16) and 0xFF)) > PIXEL_DIFF ||
+            kotlin.math.abs(((p shr 8) and 0xFF) - ((q shr 8) and 0xFF)) > PIXEL_DIFF ||
+            kotlin.math.abs((p and 0xFF) - (q and 0xFF)) > PIXEL_DIFF
+}

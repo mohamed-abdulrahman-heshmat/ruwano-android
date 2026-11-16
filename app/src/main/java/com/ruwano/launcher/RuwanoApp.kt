@@ -14,8 +14,7 @@ class RuwanoApp : Application() {
         AppCatalog.init(this)
         CheckpointWorker.schedule(this)
         // The process was started again (by the person, a restart of the phone, or the periodic check).
-        com.ruwano.launcher.data.VpnController.ensureQuietly(this)
-        runCatching { com.ruwano.launcher.data.StrongLayer.ensure(this) }
+        com.ruwano.launcher.data.ProtectionStarter.ensureAsync(this)
         com.ruwano.launcher.data.screen.CoverReminder.check(this)
     }
 }

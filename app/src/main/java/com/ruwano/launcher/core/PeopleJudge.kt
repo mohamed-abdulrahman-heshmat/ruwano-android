@@ -205,6 +205,21 @@ object PeopleJudge {
     }
 
     /** Whether box [b] holds one of [faces]: its centre, or a good part of it. */
+    /**
+     * The covers [who] keeps from [chosen]. With [CoverWho.People] a person is covered as a whole; a chosen face
+     * that no chosen person holds is covered as a face, since the person model often finds no body around a
+     * small face (a profile picture in a feed). Before, such a face was left open: a woman's profile picture
+     * stayed uncovered in "Women" with "Whole people only" (owner's phone, 2026-11-16).
+     */
+    fun byWho(chosen: List<CoverArea>, who: CoverWho): List<CoverArea> = when (who) {
+        CoverWho.Both -> chosen
+        CoverWho.Faces -> chosen.filter { it.kind == CoverKind.Face }
+        CoverWho.People -> {
+            val people = chosen.filter { it.kind == CoverKind.Person }
+            people + chosen.filter { it.kind == CoverKind.Face && people.none { p -> holdsFace(p, listOf(it)) } }
+        }
+    }
+
     fun holdsFace(b: CoverArea, faces: List<CoverArea>): Boolean = faces.any { f ->
         val cx = (f.left + f.right) / 2
         val cy = (f.top + f.bottom) / 2

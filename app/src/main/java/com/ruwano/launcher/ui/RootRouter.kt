@@ -123,6 +123,9 @@ fun RootRouter(homeSignal: Int, vm: ProtectionViewModel = viewModel()) {
                     onOpenFinish = openFinish,
                     onEnableGuard = enableGuard,
                     onDefaultsChanged = recheck,
+                    unlockedApp = ui.unlockedApp,
+                    onAppOptions = vm::openAppOptions,
+                    onAppOptionsDone = vm::closeAppOptions,
                 ),
             )
         }

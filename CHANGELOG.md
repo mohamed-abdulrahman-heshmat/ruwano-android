@@ -1,5 +1,72 @@
 # Changelog
 
+## 0.6.5 (versionCode 13)
+
+### Guardian options for one app (owner report)
+- Guardian mode, long-press an app > "Guardian options": after the PIN the launcher now shows that app's own
+  options: Pause, Daily time limit (applies at once), Remove from the child's apps, Uninstall (apps that can be
+  uninstalled) and App info. Before, the PIN opened the general Protection page and the app's options never
+  showed, so the guardian could not uninstall the app from there.
+- Only that app is unlocked: the options close when one is used, on Close, or when the person leaves Ruwano,
+  and the next time the PIN is asked again. The PIN is not kept for this (unlike the Protection page).
+- EN and AR texts.
+
+### Launcher and battery (audit on the owner's phone)
+- **The app list opens about 3x faster.** It was built again on every swipe up: 100-133 ms frames on the
+  owner's phone. It is now built once in the background after Home is drawn and then only shown or hidden;
+  measured 36-53 ms. It still opens empty-searched, at the top and without the keyboard; while hidden it is
+  not drawn, cannot be touched and is not read by TalkBack (checked: taps on Home do not reach it).
+- App icons are kept at 96 px at most (adaptive icons came at up to 192 px): less memory and less to upload.
+- The app watcher skips its once-a-second check while the screen is off.
+- Measured, no change needed: back to Home from another app 86-116 ms; no crash or ANR from Ruwano in the
+  phone's records; no wake lock held by Ruwano; about 6% of one core at rest on Home with the cover on;
+  website names resolve in 0.24-0.44 s (0.14-0.19 s cached, including the network round trip).
+
+### Screen cover (owner report: covers in wrong places, faces missed, slow, covers stay)
+Measured on the owner's phone (Infinix X650C, Helio P35, Android 9, 720x1600) with a test feed page.
+- **Covers no longer freeze.** When covers filled most of the screen (a feed of large photos of people), the
+  only open parts were thin gaps between them, too thin for the change check; the loop then rested, and the
+  covers stayed over content that had scrolled away (measured: 8+ s, page moved ~1000 px). The gaps are now
+  compared pixel by pixel (`OpenView`), and covers that leave nothing open are looked at again after 10 s
+  instead of never. Seen on the phone: the re-check fires on the scroll and the covers follow.
+- **Covers go up about 10x faster after a change.** A full look took 1.1-2.5 s on this phone (the person model
+  alone 0.35-0.7 s a run). The first look at a screen that just changed is now a quick one: faces on the whole
+  screen and the large pieces, sure faces only. Measured: about 0.18 s. The full look (small faces, doubtful
+  faces looked at twice, whole people) follows on the next passes; at most every other look is a quick one.
+- **"Whole people only" covers a face that has no body around it.** The person model finds no body around a
+  small face (a profile picture), so in "Women" + "Whole people only" a woman's profile picture stayed open
+  even when judged a woman (f=0.66-0.71). Such a face is now covered as a face. Seen on the phone.
+- Diagnostics for a connected phone: `adb shell setprop log.tag.RuwanoCover DEBUG` turns on a short line per
+  look (times, counts, boxes, explicit scores; never pictures or app names) in any build. Off by default.
+- Known, not changed: judging women/men (CLIP) takes seconds on this phone, so a box waiting for it stays
+  covered meanwhile (the safe side). 1 of 43 explicit checks on ordinary portraits scored above the Medium bar.
+
+## 0.6.4 (versionCode 12)
+
+### Speed (owner report: the app feels slow)
+- Coming back to the home screen no longer waits for the protection checks. Starting the website filter
+  and the app watcher (permission checks, service starts) now runs on a background thread, at app start and
+  at every return to the home screen. The app watcher is no longer started again while it already runs:
+  that repeated its start, and its notice, on the main thread at every Home press.
+- The protection notice's channel is made, and old channels removed, once per process (and again after a
+  language change) instead of at every service start (four calls into Android each time, on the main thread).
+- The boot count behind the waits and the PIN lock is read once per process instead of every second while
+  the app is open and on every window change.
+- Website filter: up to 8 lookups are answered at once (was 4) and up to 8 open connections to the resolver
+  are kept (was 4), so a page that asks for many names queues them less. Threads and kept connections are
+  equal on purpose: 16 threads were tried and opened connections in every burst that were closed again.
+  Same resolver, same encryption, no plain fallback.
+- Measured on the Android 14 emulator, 12 runs each, alternating builds: cold start 1195 ms average (0.6.3:
+  1271 ms); return to the home screen with the app watcher on 254 ms (0.6.3: 302 ms). The emulator is noisy;
+  a real phone is not measured yet.
+
+### Fixes
+- App icons that were not loaded yet when the list was drawn stayed as first letters until the row was
+  drawn again. Rows now show each icon as soon as it is loaded, the first ones after a dozen icons.
+- Starting the protection after the phone boots can no longer crash the app when Android refuses a start.
+- Any app installed, updated or removed (also background updates by the store) dropped every icon at once.
+  Now only that app's icon is loaded again.
+
 ## 0.6.3 (versionCode 11)
 
 ### Settings Guard (Play Accessibility API policy)

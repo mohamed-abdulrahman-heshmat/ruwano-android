@@ -150,6 +150,8 @@ object StrongLayer {
 
     /** Start the watcher when it is wanted and Android has granted both special accesses. */
     fun ensure(c: Context) {
+        // Already running: starting it again only repeated its start on the main thread at every Home press.
+        if (ForegroundWatcherService.alive) return
         if (!watcherRunning(c)) return
         startServiceSafely(c, Intent(c.applicationContext, ForegroundWatcherService::class.java), "App watcher")
     }
@@ -207,7 +209,11 @@ class ForegroundWatcherService : Service() {
         return START_STICKY
     }
 
+    private val power by lazy { getSystemService(android.os.PowerManager::class.java) }
+
     private fun poll() {
+        // Screen off: no app can be in front. The next poll after the screen comes on (within a second) checks.
+        if (power?.isInteractive == false) return
         StrongLayer.settleWatcherOff(this)
         if (!StrongLayer.watcherRunning(this)) {
             main.post { hideOverlay() }

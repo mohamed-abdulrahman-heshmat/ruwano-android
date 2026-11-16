@@ -62,7 +62,9 @@ object AppCatalog {
                             android.widget.Toast.makeText(c, fallbackMsg, android.widget.Toast.LENGTH_SHORT).show()
                         }
                     }
-                    AppIconCache.clear()
+                    // Only the app that changed gets a new icon; the others stay, so the list never goes
+                    // back to letters while the phone updates apps in the background.
+                    if (pkg != null) AppIconCache.forget(pkg)
                     refresh(app)
                 }
             }

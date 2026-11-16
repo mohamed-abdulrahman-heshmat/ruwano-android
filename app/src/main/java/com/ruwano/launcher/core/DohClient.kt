@@ -191,7 +191,9 @@ class DohClient(
         const val MAX_TTL_S = 300L
         private const val NEGATIVE_TTL_S = 30L
         private const val IDLE_MS = 25_000L
-        private const val MAX_IDLE = 4
+
+        /** As many as the filter's lookup threads, so a burst of lookups reuses open connections. */
+        private const val MAX_IDLE = 8
         private const val MAX_CACHED = 300
         private const val HTTP_OK = 200
         private const val DNS_HEADER = 12

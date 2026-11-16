@@ -61,7 +61,6 @@ import com.ruwano.launcher.R
 import com.ruwano.launcher.core.AppInfo
 import com.ruwano.launcher.core.AppPrefs
 import com.ruwano.launcher.core.Mode
-import com.ruwano.launcher.data.AppIconCache
 import com.ruwano.launcher.ui.RuwanoAccent
 import com.ruwano.launcher.ui.RuwanoAmber
 import com.ruwano.launcher.ui.RuwanoMuted
@@ -398,7 +397,7 @@ fun HiddenAppsPage(apps: List<AppInfo>, prefs: AppPrefs, onShow: (AppInfo) -> Un
     PageFrame(stringResource(R.string.hidden_title), onBack) {
         if (hidden.isEmpty()) Text(stringResource(R.string.hidden_empty), color = RuwanoMuted)
         hidden.forEach { app ->
-            val icon = remember(app.packageName) { AppIconCache.get(app.packageName) }
+            val icon = com.ruwano.launcher.data.rememberAppIcon(app.packageName)
             Row(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -725,7 +724,7 @@ fun PausedCover(
             .padding(horizontal = 24.dp, vertical = 48.dp),
         verticalArrangement = Arrangement.Center,
     ) {
-        val icon = remember(app.packageName) { AppIconCache.get(app.packageName) }
+        val icon = com.ruwano.launcher.data.rememberAppIcon(app.packageName)
         if (icon != null) {
             Image(bitmap = icon, contentDescription = null, modifier = Modifier.size(56.dp).clip(RoundedCornerShape(12.dp)))
             Spacer(Modifier.height(16.dp))
@@ -869,7 +868,7 @@ fun AppMenuDialog(
         return
     }
     val context = androidx.compose.ui.platform.LocalContext.current
-    val icon = remember(app.packageName) { AppIconCache.get(app.packageName) }
+    val icon = com.ruwano.launcher.data.rememberAppIcon(app.packageName)
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.menu_close)) } },
@@ -926,6 +925,72 @@ fun AppMenuDialog(
                         if (canUninstall) MenuRow(stringResource(R.string.menu_uninstall), onUninstall)
                         MenuRow(stringResource(R.string.menu_info), onInfo)
                     }
+                }
+            }
+        },
+    )
+}
+
+/**
+ * Guardian, after the PIN was entered from an app's long-press menu: everything the guardian can do with this
+ * one app. Closes when an option is used, on Close, and when the person leaves Ruwano.
+ */
+@Composable
+fun GuardianAppOptionsDialog(
+    app: AppInfo,
+    limitMin: Int?,
+    canUninstall: Boolean,
+    onPause: (durationMs: Long) -> Unit,
+    onLimit: (Int?) -> Unit,
+    onRemoveFromChild: () -> Unit,
+    onUninstall: () -> Unit,
+    onInfo: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var pausing by remember { mutableStateOf(false) }
+    var limiting by remember { mutableStateOf(false) }
+    if (limiting) {
+        LimitDialog(app.label, limitMin, onPick = { limiting = false; onLimit(it) }, onDismiss = { limiting = false })
+        return
+    }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val icon = com.ruwano.launcher.data.rememberAppIcon(app.packageName)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.menu_close)) } },
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (icon != null) {
+                    Image(bitmap = icon, contentDescription = null, modifier = Modifier.size(32.dp).clip(RoundedCornerShape(8.dp)))
+                    Spacer(Modifier.width(12.dp))
+                }
+                Text(app.label)
+            }
+        },
+        text = {
+            Column {
+                Text(stringResource(R.string.guardian_options_hint), fontSize = 14.sp, lineHeight = 20.sp, color = Color.LightGray)
+                Spacer(Modifier.height(4.dp))
+                if (pausing) {
+                    val hour = 3_600_000L
+                    MenuRow(stringResource(R.string.pause_1h)) { onPause(hour) }
+                    MenuRow(stringResource(R.string.pause_1d)) { onPause(24 * hour) }
+                    MenuRow(stringResource(R.string.pause_7d)) { onPause(7 * 24 * hour) }
+                    MenuRow(stringResource(R.string.pause_30d)) { onPause(30 * 24 * hour) }
+                } else {
+                    if (!app.essential) {
+                        MenuRow(stringResource(R.string.menu_pause)) { pausing = true }
+                        MenuRow(
+                            if (limitMin == null) {
+                                stringResource(R.string.menu_limit)
+                            } else {
+                                stringResource(R.string.menu_limit_set, minutesText(context, limitMin))
+                            },
+                        ) { limiting = true }
+                        MenuRow(stringResource(R.string.menu_remove_child), onRemoveFromChild)
+                    }
+                    if (canUninstall) MenuRow(stringResource(R.string.menu_uninstall), onUninstall)
+                    MenuRow(stringResource(R.string.menu_info), onInfo)
                 }
             }
         },
@@ -1015,7 +1080,7 @@ fun ApprovedAppsPage(
         LazyColumn(Modifier.fillMaxSize()) {
             items(shown, key = { it.packageName }) { app ->
                 val checked = app.packageName in prefs.allowed
-                val icon = remember(app.packageName) { AppIconCache.get(app.packageName) }
+                val icon = com.ruwano.launcher.data.rememberAppIcon(app.packageName)
                 val warning = when (app.packageName) {
                     in storePackages -> R.string.approved_warn_store
                     in openContentPackages -> R.string.approved_warn_open

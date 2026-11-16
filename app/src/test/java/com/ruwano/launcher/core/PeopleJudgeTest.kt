@@ -289,4 +289,22 @@ class CoverTilesTest {
         assertTrue(CoverTiles.large(500, 520).isEmpty())
         assertEquals(1200, CoverTiles.large(1200, 540).last().let { it.x + it.size })
     }
+
+    @Test
+    fun wholePeopleOnlyCoversAFaceThatNoPersonHolds() {
+        val avatar = CoverArea(0.04f, 0.24f, 0.13f, 0.28f, 0.92f, CoverKind.Face, female = 0.71f)
+        val face = CoverArea(0.4f, 0.3f, 0.6f, 0.4f, 0.9f, CoverKind.Face, female = 0.8f)
+        val body = CoverArea(0.3f, 0.25f, 0.7f, 0.9f, 0.8f, CoverKind.Person, female = 0.8f)
+        val covers = PeopleJudge.byWho(listOf(avatar, face, body), CoverWho.People)
+        // The body is covered whole, its face goes with it; the profile picture with no body is covered alone.
+        assertEquals(setOf(body, avatar), covers.toSet())
+    }
+
+    @Test
+    fun facesOnlyAndBothAreUnchanged() {
+        val face = CoverArea(0.4f, 0.3f, 0.6f, 0.4f, 0.9f, CoverKind.Face)
+        val body = CoverArea(0.3f, 0.25f, 0.7f, 0.9f, 0.8f, CoverKind.Person)
+        assertEquals(listOf(face), PeopleJudge.byWho(listOf(face, body), CoverWho.Faces))
+        assertEquals(listOf(face, body), PeopleJudge.byWho(listOf(face, body), CoverWho.Both))
+    }
 }
