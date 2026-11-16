@@ -448,10 +448,22 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
+    /**
+     * Home, the line that counts down the removal: "Keep protection on". No PIN and no Protection page: stopping
+     * the wait only keeps protection on.
+     */
+    fun keepProtection() {
+        val e = engine ?: return
+        if (_ui.value.saving) return
+        viewModelScope.launch(Dispatchers.Default) {
+            e.cancelRemoval()
+            _ui.update { it.copy(removal = removalOf(e)) }
+        }
+    }
+
     fun cancelRemoval() = onProtection { e ->
-        when (e.cancelRemoval(pin = sessionPin)) {
+        when (e.cancelRemoval()) {
             CancelResult.Ok, CancelResult.NothingToCancel -> done(e, Route.Protection)
-            is CancelResult.PinRejected -> done(e, Route.Launcher)
             CancelResult.StoreFailed -> failed()
         }
     }

@@ -391,15 +391,17 @@ class LockEngineTest {
     }
 
     // ---- cancelling ----
-    @Test fun guardianCancelNeedsThePin() {
+    @Test fun guardianCancelNeedsNoPin() {
+        // A child who chose "Forgot PIN" can take it back: cancelling only keeps protection on.
         val e = guardian()
         e.startRemoval(forgotPin = true)
         clock.advance(10 * hour)
-        assertEquals(CancelResult.PinRejected(PinResult.Wrong), e.cancelRemoval())
-        assertEquals(CancelResult.PinRejected(PinResult.Wrong), e.cancelRemoval("0000"))
         assertTrue(e.removalStatus() is RemovalStatus.Counting)
-        assertEquals(CancelResult.Ok, e.cancelRemoval("1234"))
+        assertEquals(CancelResult.Ok, e.cancelRemoval())
         assertEquals(RemovalStatus.NotStarted, e.removalStatus())
+        // Protection itself is untouched: still Guardian, the PIN still works.
+        assertEquals(Mode.Guardian, e.mode)
+        assertEquals(PinResult.Ok, e.verifyPin("1234"))
     }
 
     @Test fun selfLockCancelIsImmediate() {
@@ -412,7 +414,7 @@ class LockEngineTest {
 
     @Test fun nothingToCancelSpendsNoAttempt() {
         val e = guardian()
-        assertEquals(CancelResult.NothingToCancel, e.cancelRemoval("0000"))
+        assertEquals(CancelResult.NothingToCancel, e.cancelRemoval())
         assertEquals(CancelResult.NothingToCancel, unset().cancelRemoval())
         assertEquals(0, e.state.fails)
     }
@@ -421,7 +423,7 @@ class LockEngineTest {
         val e = guardian()
         e.startRemoval(forgotPin = true)
         clock.advance(48 * hour)
-        assertEquals(CancelResult.NothingToCancel, e.cancelRemoval("1234"))
+        assertEquals(CancelResult.NothingToCancel, e.cancelRemoval())
         assertEquals(RemovalStatus.Eligible, e.removalStatus())
     }
 

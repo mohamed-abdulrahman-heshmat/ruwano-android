@@ -171,7 +171,7 @@ class BlockedActivity : ComponentActivity() {
                 Text(body, fontSize = 18.sp, lineHeight = 26.sp, color = Color.LightGray)
                 if (r.kind != BlockKind.Settings && r.kind != BlockKind.Install) {
                     // A new calm line on each visit (spec: rotating supportive message).
-                    val line = remember(r) { com.ruwano.launcher.ui.calmLineIds.random() }
+                    val line = remember(r) { com.ruwano.launcher.ui.calmLinesFor(r.guardian).random() }
                     Spacer(Modifier.height(24.dp))
                     Text(stringResource(line), fontSize = 17.sp, lineHeight = 24.sp, color = RuwanoAccent)
                 }

@@ -252,3 +252,157 @@ object OpenView {
             kotlin.math.abs(((p shr 8) and 0xFF) - ((q shr 8) and 0xFF)) > PIXEL_DIFF ||
             kotlin.math.abs((p and 0xFF) - (q and 0xFF)) > PIXEL_DIFF
 }
+
+/**
+ * How far the page scrolled up or down between two frames, when that can be told for sure.
+ *
+ * CLIP's answers (woman or man) are kept by place on the screen. After a scroll every face is somewhere else,
+ * so the answers were lost and every face waited for CLIP again, covered meanwhile; on a slow phone that took
+ * seconds after each scroll (owner's phone, 2026-11-16). With the shift known, the answers move with the page.
+ *
+ * Each sampled row becomes [BLOCKS] brightness numbers; parts under Ruwano's covers are left out. Only rows
+ * with detail are compared (an edge of a picture, a line of text): blank rows fit every shift. A shift scores
+ * the share of those blocks that match the other frame; bars that do not scroll (a title bar) and covers only
+ * lower the score of the right shift a little, where an average error was spoilt by them. The best shift is
+ * used only when it matches most blocks, clearly more than no shift, and no other shift comes close.
+ */
+object ScrollShift {
+    const val BLOCKS = 8
+
+    /** Rows are taken every [ROW_STEP] pixels. */
+    const val ROW_STEP = 2
+    private const val MIN_BLOCKS = 120
+    private const val MIN_OPEN = 0.5f
+
+    /** Two blocks match when their brightness differs by at most this (out of 255). */
+    private const val MATCH = 8f
+
+    /** A row has detail when it differs from the next sampled row by this much over its blocks. */
+    private const val DETAIL = 40f
+
+    /** The best shift must match at least this share of blocks... */
+    private const val MIN_SCORE = 0.5f
+
+    /** ...this much more than no shift (bars that do not scroll, like a title bar, fit no shift too)... */
+    private const val MIN_GAIN = 0.12f
+
+    /** ...and every other shift (not next to it) must score this much less. */
+    private const val MARGIN = 0.1f
+
+    /** Shifts this close to the best (in sampled rows) are the same answer, not a second one. */
+    private const val NEAR = 3
+
+    /**
+     * The shift in pixels (positive: the page moved up, as when scrolling down), or null when it cannot be
+     * told for sure or there is none. [a] and [b] are [w] x [h] ARGB frames; [covers] are left out. Frames come
+     * 8 times a second, so a page does not move more than [maxShift] between two; a feed whose posts look alike
+     * would otherwise also fit a shift of one post, in either direction.
+     */
+    fun estimate(a: IntArray, b: IntArray, w: Int, h: Int, covers: List<CoverArea>, maxShift: Int = h / 4): Int? {
+        if (w < BLOCKS || h < ROW_STEP * 40 || a.size != w * h || b.size != w * h) return null
+        val sa = signature(a, w, h, covers)
+        val sb = signature(b, w, h, covers)
+        val rows = h / ROW_STEP
+        val detailA = detailRows(sa, rows)
+        val detailB = detailRows(sb, rows)
+        val limit = (maxShift / ROW_STEP).coerceAtMost(rows / 2)
+        if (limit < 1) return null
+        // No rows with detail in both at the same place: "no shift" fits nothing.
+        val still = score(sa, sb, rows, detailA, detailB, 0) ?: 0f
+        val scores = FloatArray(2 * limit + 1) { -1f }
+        var best = 0
+        var bestScore = still
+        for (d in -limit..limit) {
+            if (d == 0) continue
+            val v = score(sa, sb, rows, detailA, detailB, d) ?: continue
+            scores[d + limit] = v
+            if (v > bestScore) {
+                bestScore = v
+                best = d
+            }
+        }
+        if (best == 0 || bestScore < MIN_SCORE || bestScore - still < MIN_GAIN) return null
+        return if (ambiguous(scores, limit, best, bestScore)) null else best * ROW_STEP
+    }
+
+    /**
+     * Another shift, not next to the best, that scores about as well: rows that repeat (lines of text), so the
+     * page could have moved by either. Not sure, so nothing moves.
+     */
+    private fun ambiguous(scores: FloatArray, limit: Int, best: Int, bestScore: Float): Boolean {
+        for (d in -limit..limit) {
+            if (kotlin.math.abs(d - best) <= NEAR || d == 0) continue
+            if (scores[d + limit] > bestScore - MARGIN) return true
+        }
+        return false
+    }
+
+    /** Rows of [a] with detail: they differ from the next sampled row. */
+    internal fun detailRows(a: FloatArray, rows: Int): BooleanArray = BooleanArray(rows) { y ->
+        if (y + 1 >= rows) return@BooleanArray false
+        var diff = 0f
+        var n = 0
+        for (k in 0 until BLOCKS) {
+            val u = a[y * BLOCKS + k]
+            val v = a[(y + 1) * BLOCKS + k]
+            if (u < 0f || v < 0f) continue
+            diff += kotlin.math.abs(u - v)
+            n++
+        }
+        n >= BLOCKS / 2 && diff >= DETAIL
+    }
+
+    /**
+     * Share of blocks that match when row y of [a] is laid on row y - [d] of [b]; only rows with detail in both
+     * count, so a plain band of colour fits nothing, and an edge only where an edge lies in the other frame.
+     * Null with too few to tell.
+     */
+    internal fun score(a: FloatArray, b: FloatArray, rows: Int, detailA: BooleanArray, detailB: BooleanArray, d: Int): Float? {
+        var match = 0
+        var n = 0
+        val from = maxOf(0, d)
+        val to = minOf(rows, rows + d)
+        for (y in from until to) {
+            if (!detailA[y] || !detailB[y - d]) continue
+            val ia = y * BLOCKS
+            val ib = (y - d) * BLOCKS
+            for (k in 0 until BLOCKS) {
+                val va = a[ia + k]
+                val vb = b[ib + k]
+                if (va < 0f || vb < 0f) continue
+                if (kotlin.math.abs(va - vb) <= MATCH) match++
+                n++
+            }
+        }
+        return if (n < MIN_BLOCKS) null else match.toFloat() / n
+    }
+
+    /** [BLOCKS] mean brightnesses per sampled row; -1 for a block mostly under a cover. */
+    internal fun signature(px: IntArray, w: Int, h: Int, covers: List<CoverArea>): FloatArray {
+        val rows = h / ROW_STEP
+        val out = FloatArray(rows * BLOCKS) { -1f }
+        val blockW = w / BLOCKS
+        val rects = covers.map {
+            intArrayOf((it.left * w).toInt(), (it.top * h).toInt(), kotlin.math.ceil(it.right * w).toInt(), kotlin.math.ceil(it.bottom * h).toInt())
+        }
+        for (r in 0 until rows) {
+            val y = r * ROW_STEP
+            for (k in 0 until BLOCKS) {
+                var sum = 0
+                var n = 0
+                var x = k * blockW
+                val end = x + blockW
+                while (x < end) {
+                    if (rects.none { x >= it[0] && x < it[2] && y >= it[1] && y < it[3] }) {
+                        val c = px[y * w + x]
+                        sum += (((c shr 16) and 0xFF) * 299 + ((c shr 8) and 0xFF) * 587 + (c and 0xFF) * 114) / 1000
+                        n++
+                    }
+                    x += 2
+                }
+                if (n >= blockW / 2 * MIN_OPEN) out[r * BLOCKS + k] = sum.toFloat() / n
+            }
+        }
+        return out
+    }
+}

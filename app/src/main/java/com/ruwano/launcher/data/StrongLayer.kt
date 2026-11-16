@@ -320,6 +320,7 @@ class ForegroundWatcherService : Service() {
             wm.addView(box, lp)
             ClosedStats.appClosed(this, front)
             overlay = box
+            com.ruwano.launcher.data.screen.OwnScreens.watcherOverlay = true
             overlayKind = verdict
         } catch (e: RuntimeException) {
             // Usually the overlay permission was withdrawn; the next poll then reports the watcher as off.
@@ -335,6 +336,7 @@ class ForegroundWatcherService : Service() {
             Log.w(TAG, "Cover screen was already removed", e)
         }
         overlay = null
+        com.ruwano.launcher.data.screen.OwnScreens.watcherOverlay = false
         overlayKind = null
     }
 

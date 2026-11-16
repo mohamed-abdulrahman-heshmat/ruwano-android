@@ -35,6 +35,7 @@ import com.ruwano.launcher.core.FrameCells
 import com.ruwano.launcher.core.JudgeLevel
 import com.ruwano.launcher.core.OpenView
 import com.ruwano.launcher.core.PeopleJudge
+import com.ruwano.launcher.core.ScrollShift
 import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -74,6 +75,9 @@ class ScreenCoverService : Service() {
     /** How long the last search for people took, and the last look between covers: for the diagnostic line. */
     private var lastDetectMs = 0L
     private var lastQuick = false
+
+    /** The last scroll [followScroll] measured, in frame pixels, for the diagnostic line. */
+    private var lastShift = 0
     private var lastOpen: OpenView.Change? = null
 
     /** What was found on the screen as it is now; grows while a still screen is looked at piece by piece. */
@@ -245,7 +249,9 @@ class ScreenCoverService : Service() {
      * from CLIP or the explicit-picture check is owed), or nothing.
      */
     private fun pass() {
-        if (OwnScreens.showing) {
+        // Ruwano's own screens and Android's lock screen are never covered: the owner asked for nothing to be
+        // covered there, and the lock screen's clock and face-unlock picture were taken for faces.
+        if (OwnScreens.showing || locked()) {
             ownScreen()
             return
         }
@@ -326,10 +332,23 @@ class ScreenCoverService : Service() {
         if (FrameCells.newScreen(last, cells, covered)) tracker.newScreen()
         if (!FrameCells.same(last, cells, covered)) {
             blindSince = 0L
+            followScroll(fresh.width, fresh.height, covered)
             return true
         }
         // The cells saw no change, but covers may hide most of the screen: look at the real pixels between them.
         return shown.isNotEmpty() && prevPixels.size == pixels.size && movedUnderCovers(fresh.width, fresh.height, covered)
+    }
+
+    /**
+     * The page scrolled: CLIP's answers move with it, so faces keep them instead of waiting (covered) for CLIP
+     * again ([ScrollShift]). Only with women or men chosen, the only time answers are used.
+     */
+    private fun followScroll(w: Int, h: Int, covered: List<CoverArea>) {
+        val memory = judge?.memory ?: return
+        if (CoverSettingsStore.settings.value.gender == CoverGender.All || prevPixels.size != pixels.size) return
+        val dy = ScrollShift.estimate(prevPixels, pixels, w, h, covered) ?: return
+        memory.shift(dy.toFloat() / h)
+        lastShift = dy
     }
 
     /**
@@ -491,7 +510,7 @@ class ScreenCoverService : Service() {
         val w = judge
         if (settings.gender == CoverGender.All || w == null || !w.ready) return kept to emptyList()
         val annotated = w.memory.annotate(kept, now)
-        val toJudge = annotated.filter { PeopleJudge.needsJudging(it, frameW) && it.female == null }.sortedByDescending { it.area }
+        val toJudge = PeopleJudge.judgeOrder(annotated.filter { it.female == null }, frameW)
         val selected = PeopleJudge.select(annotated, settings.gender, level, frameW)
         // A cover put up while its face was waiting for CLIP comes down once CLIP clears it: the face is
         // under the cover now, so it would not be found again to say so. Only a waiting cover (female == null)
@@ -516,7 +535,11 @@ class ScreenCoverService : Service() {
             "%s[%.2f,%.2f,%.2f,%.2f s=%.2f f=%s c=%s]".format(x.kind.name.take(1), x.left, x.top, x.right, x.bottom, x.score, x.female, x.child)
         }
         val open = lastOpen?.let { "${it.changed}/${it.open}" } ?: "-"
-        Log.i(DIAG_TAG, "detectMs=$lastDetectMs ${detector?.lastStats} open=$open ready=${w?.ready} judge=$judging covers=$covers adult=$adult kept=$seen")
+        Log.i(
+            DIAG_TAG,
+            "detectMs=$lastDetectMs ${detector?.lastStats} open=$open shift=$lastShift ready=${w?.ready} judge=$judging " +
+                "covers=$covers adult=$adult kept=$seen",
+        )
     }
 
     /**
@@ -546,6 +569,20 @@ class ScreenCoverService : Service() {
             }
         }
     }
+
+    /** Android's lock screen is showing. Asked at most twice a second (it is a call into Android). */
+    private fun locked(): Boolean {
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (now - lockCheckedAt >= LOCK_CHECK_MS) {
+            lockCheckedAt = now
+            lockShown = runCatching { getSystemService(android.app.KeyguardManager::class.java)?.isKeyguardLocked == true }
+                .getOrDefault(false)
+        }
+        return lockShown
+    }
+
+    private var lockCheckedAt = 0L
+    private var lockShown = false
 
     /** One line per pass that does work (diagnostics only; numbers, never pictures). */
     private fun logPass(decision: CoverPass, fresh: Boolean, changed: Boolean, waiting: Boolean) {
@@ -666,6 +703,7 @@ class ScreenCoverService : Service() {
 
         /** Covers that leave nothing of the page open are looked at again after this long (see differs()). */
         private const val BLIND_HOLD_MS = 10_000L
+        private const val LOCK_CHECK_MS = 500L
 
         /** `adb shell setprop log.tag.RuwanoCover DEBUG` turns the once-a-second diagnostic line on in any build. */
         private const val DIAG_TAG = "RuwanoCover"

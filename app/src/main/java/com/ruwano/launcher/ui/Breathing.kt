@@ -75,3 +75,9 @@ fun BreathingDialog(onDismiss: () -> Unit) {
 val calmLineIds = listOf(
     R.string.calm_1, R.string.calm_2, R.string.calm_3, R.string.calm_4, R.string.calm_5, R.string.calm_6,
 )
+
+/**
+ * The calm lines that fit the person in front of the phone. "You set this up on a calm day" is said to someone
+ * who protects themselves; in Guardian mode the child did not set anything up, so it is left out.
+ */
+fun calmLinesFor(guardian: Boolean): List<Int> = if (guardian) calmLineIds - R.string.calm_5 else calmLineIds

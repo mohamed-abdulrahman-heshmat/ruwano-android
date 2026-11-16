@@ -79,7 +79,6 @@ fun ClosedListPage(guardian: Boolean, onBack: () -> Unit) {
                 val (label, hint) = when (p) {
                     SitePack.Ai -> R.string.pack_ai to R.string.pack_ai_hint
                     SitePack.Social -> R.string.pack_social to R.string.pack_social_hint
-                    SitePack.Shopping -> R.string.pack_shopping to R.string.pack_shopping_hint
                 }
                 // The line says what the list holds, with the number of names taken from the list itself.
                 ToggleRow(stringResource(label), blocks, CustomBlocks.packKey(p), now, context, stringResource(hint, p.domains.size))

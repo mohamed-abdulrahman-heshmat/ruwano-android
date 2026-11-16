@@ -204,7 +204,19 @@ object PeopleJudge {
         }
     }
 
-    /** Whether box [b] holds one of [faces]: its centre, or a good part of it. */
+    /**
+     * The order in which [areas] are sent to CLIP, which judges a few at a time and takes seconds on a slow
+     * phone: faces first (a person whose face shows is decided by the face), then people with no face, then
+     * people whose face is also waiting (their body only helps). Largest first in each group. Before, the
+     * largest went first, so big body boxes kept faces waiting and their covers up (owner's phone, 2026-11-16).
+     */
+    fun judgeOrder(areas: List<CoverArea>, frameW: Int): List<CoverArea> {
+        val faces = areas.filter { faceCounts(it, frameW) }.sortedByDescending { it.area }
+        val people = areas.filter { personCounts(it) }.sortedByDescending { it.area }
+        val (withFace, alone) = people.partition { holdsFace(it, faces) }
+        return faces + alone + withFace
+    }
+
     /**
      * The covers [who] keeps from [chosen]. With [CoverWho.People] a person is covered as a whole; a chosen face
      * that no chosen person holds is covered as a face, since the person model often finds no body around a
@@ -220,6 +232,7 @@ object PeopleJudge {
         }
     }
 
+    /** Whether box [b] holds one of [faces]: its centre, or a good part of it. */
     fun holdsFace(b: CoverArea, faces: List<CoverArea>): Boolean = faces.any { f ->
         val cx = (f.left + f.right) / 2
         val cy = (f.top + f.bottom) / 2
@@ -284,6 +297,19 @@ class JudgeMemory(private val keepMs: Long = 6000) {
     @Synchronized
     fun reset() {
         seen = emptyList()
+    }
+
+    /**
+     * The page moved by [dy] (a share of the screen's height; positive: up, as when scrolling down): every
+     * stored answer moves with it, so the faces keep their answers ([ScrollShift]). Answers that left the
+     * screen are dropped.
+     */
+    @Synchronized
+    fun shift(dy: Float) {
+        seen = seen.mapNotNull { s ->
+            val a = s.area.copy(top = s.area.top - dy, bottom = s.area.bottom - dy)
+            if (a.bottom <= 0f || a.top >= 1f) null else s.copy(area = a)
+        }
     }
 
     /**

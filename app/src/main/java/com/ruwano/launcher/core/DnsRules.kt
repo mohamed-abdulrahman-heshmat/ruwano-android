@@ -56,7 +56,7 @@ object DnsRules {
     /** Other search engines (Google stays open). */
     private val searchEngines = listOf(
         "duckduckgo.com", "yandex.com", "yandex.ru", "search.brave.com", "startpage.com", "ecosia.org",
-        "search.yahoo.com", "yahoo.com", "ask.com", "baidu.com",
+        "search.yahoo.com", "ask.com", "baidu.com",
     )
 
     private val imageHosts = listOf("pinterest.com", "pinimg.com", "imgur.com", "tumblr.com")
@@ -67,11 +67,10 @@ object DnsRules {
         "snapchat.com", "snap.com", "sc-cdn.net",
     )
 
-    private val gambling = listOf("bet365.com", "1xbet.com", "pokerstars.com", "888casino.com", "betway.com", "stake.com")
+    /** Hook-up and dating sites. Gambling is not closed: not the app's purpose (owner decision, 0.6.6). */
     private val dating = listOf("tinder.com", "bumble.com", "badoo.com", "okcupid.com", "match.com", "hinge.co")
 
     // Pre-computed lists to eliminate allocations in the high-frequency packet loop
-    private val gamblingAndDating = gambling + dating
     private val guardianBlocked = imageHosts + appPacks
 
     fun decide(name: String, mode: Mode): DnsDecision {
@@ -84,7 +83,7 @@ object DnsRules {
             host in bingHosts -> DnsDecision.Rewrite(BING_STRICT)
             host in youtubeHosts -> DnsDecision.Rewrite(YOUTUBE_STRICT)
             searchEngines.any { inDomain(host, it) } -> DnsDecision.Closed
-            gamblingAndDating.any { inDomain(host, it) } -> DnsDecision.Closed
+            dating.any { inDomain(host, it) } -> DnsDecision.Closed
             mode == Mode.Guardian && guardianBlocked.any { inDomain(host, it) } -> DnsDecision.Closed
             else -> DnsDecision.Allow
         }

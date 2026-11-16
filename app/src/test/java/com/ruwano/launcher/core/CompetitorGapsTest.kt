@@ -27,7 +27,9 @@ class CustomBlocksTest {
         assertTrue(b.closes("cdn.bad.com", 0))
         assertFalse(b.closes("notbad.com", 0))
         assertTrue(b.closes("www.bestcasino.net", 0))
-        assertTrue(b.closes("chat.openai.com", 0))
+        assertTrue(b.closes("www.janitorai.com", 0))
+        // General assistants are not in the AI pack (owner decision, 0.6.6).
+        assertFalse(b.closes("chatgpt.com", 0))
         assertFalse(b.closes("www.google.com", 0))
     }
 
@@ -134,5 +136,20 @@ class JournalTest {
         val j = Journal().save(JournalEntry(1, 5, Mood.Strong, text)).save(JournalEntry(2, 6, null, "عربي"))
         assertEquals(j, JournalCodec.decode(JournalCodec.encode(j)))
         assertEquals(Journal(), JournalCodec.decode("broken line"))
+    }
+
+    @Test fun onlyAdultRelatedSitesAreClosedByTheFilterRules() {
+        // Owner decisions, 0.6.6: dating stays closed, gambling does not, Yahoo Mail opens, Yahoo search does not.
+        assertEquals(DnsDecision.Closed, DnsRules.decide("www.tinder.com", Mode.SelfLock))
+        assertEquals(DnsDecision.Allow, DnsRules.decide("www.bet365.com", Mode.SelfLock))
+        assertEquals(DnsDecision.Allow, DnsRules.decide("www.bet365.com", Mode.Guardian))
+        assertEquals(DnsDecision.Allow, DnsRules.decide("mail.yahoo.com", Mode.Guardian))
+        assertEquals(DnsDecision.Closed, DnsRules.decide("search.yahoo.com", Mode.SelfLock))
+    }
+
+    @Test fun thereIsNoShoppingPack() {
+        assertEquals(listOf("ai", "social"), SitePack.entries.map { it.key })
+        assertNull(SitePack.of("shopping"))
+        assertFalse(CustomBlocks().add("pack:shopping").closes("www.amazon.com", 0))
     }
 }

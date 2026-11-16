@@ -41,7 +41,7 @@
     <string name="prompt_forgot">نسيت الرمز</string>
 
     <string name="forgot_title">نسيت الرمز؟</string>
-    <string name="forgot_body">يمكن إيقاف الحماية بعد انتظار 48 ساعة. يجب أن يبقى الهاتف يعمل أثناء الانتظار، ويمكنك الإلغاء برمزك إن تذكرته.</string>
+    <string name="forgot_body">يمكن إيقاف الحماية بعد انتظار 48 ساعة، ويجب أن يبقى الهاتف يعمل خلالها. وحتى تنتهي، يستطيع أي أحد إيقاف الانتظار من الصفحة الرئيسية بلمسة واحدة دون الرمز.</string>
     <string name="forgot_limits">أي شخص يحمل الهاتف يستطيع بدء هذا الانتظار. هذه طريقة خروج وليست قفلًا.</string>
     <string name="forgot_start">ابدأ انتظار 48 ساعة</string>
 
@@ -64,6 +64,7 @@
 
     <string name="banner_counting">تتوقف الحماية بعد %1$d ساعة و%2$d دقيقة. اضغط للإدارة.</string>
     <string name="banner_eligible">يمكن الآن إيقاف الحماية. اضغط للإتمام.</string>
+    <string name="keep_protection">إلغاء الإيقاف والإبقاء على الحماية</string>
     <string name="finish_title">إيقاف الحماية؟</string>
     <string name="finish_body">يعود التطبيق إلى الإعداد الأول ولا يحمي هذا الهاتف حتى تعدّه من جديد.</string>
     <string name="finish_confirm">إتمام الإيقاف</string>
@@ -114,7 +115,7 @@
     <string name="hidden_empty">لا توجد تطبيقات مخفية.</string>
     <string name="hidden_show">إظهار</string>
     <string name="away_title">ابتعد قليلًا</string>
-    <string name="away_body">أوقف روانو لبعض الوقت. يبقى الهاتف والكاميرا متاحين.</string>
+    <string name="away_body">استراحة من الهاتف: حتى تنتهي لا يفتح إلا الهاتف والكاميرا. الحماية تبقى تعمل.</string>
     <string name="tips_title">عندما تأتي الرغبة</string>
     <string name="tips_body">الرغبة تمرّ مثل موجة. غيّر مكانك. تواصل مع شخص تثق به. التوقف قرار يتخذه الجزء الهادئ منك.</string>
     <string name="counter_title">عدّاد الأيام</string>
@@ -132,7 +133,7 @@
     <string name="help_q3">كيف أغيّر إعدادًا؟</string>
     <string name="help_a3">اضغط مطولًا على الساعة. في وضع حماية طفل تُدخل رمز PIN أولًا.</string>
     <string name="help_q4">نسيت رمز PIN.</string>
-    <string name="help_a4">اختر «نسيت الرمز» في شاشة الرمز. يمكن إيقاف الحماية بعد انتظار 48 ساعة والهاتف يعمل. يمكنك الإلغاء برمزك إن تذكرته.</string>
+    <string name="help_a4">اختر «نسيت الرمز» في شاشة الرمز. يمكن إيقاف الحماية بعد انتظار 48 ساعة والهاتف يعمل. وحتى ذلك الحين، يوقف زر «الإبقاء على الحماية» في الصفحة الرئيسية الانتظار دون الرمز.</string>
     <string name="help_q5">كيف أحذف روانو؟</string>
     <string name="help_a5">أوقف الحماية وانتظر 48 ساعة ثم أتمّ. عندها يرفع روانو حماية مدير الجهاز ويسمح أندرويد بحذفه.</string>
     <string name="help_q6">تطبيق لا يفتح.</string>
@@ -315,20 +316,18 @@
     <string name="list_hint_self">إضافة أي عنصر تُغلقه فورًا. إزالة أي عنصر تستغرق 24 ساعة، ويبقى مغلقًا خلالها، حتى لا تلغيه لحظة صعبة.</string>
     <string name="list_needs_filter">المواقع والكلمات تعمل ما دام مرشّح المواقع مفعّلًا.</string>
     <string name="list_group_packs">مجموعات مواقع</string>
-    <string name="pack_ai">مواقع الذكاء الاصطناعي للمحادثة والصور</string>
+    <string name="pack_ai">الذكاء الاصطناعي للمحادثة والصور الجنسية</string>
     <string name="pack_social">وسائل التواصل الاجتماعي</string>
-    <string name="pack_shopping">التسوق</string>
     <string name="list_packs_hint">اختيارية. كل مفتاح يُغلق قائمة ثابتة من المواقع في كل المتصفحات والتطبيقات. تبقى متوقفة حتى تشغّلها أنت.</string>
-    <string name="pack_ai_hint">تُغلق مواقع المحادثة مع الذكاء الاصطناعي وصنع الصور به، مثل ChatGPT و Gemini و Character.AI و Midjourney (%1$d اسمًا).</string>
-    <string name="pack_social_hint">تُغلق Facebook و Instagram و TikTok و Snapchat و X و Reddit و Pinterest وما يشبهها (%1$d اسمًا). تطبيقاتها لا تتصل أيضًا.</string>
-    <string name="pack_shopping_hint">تُغلق Amazon و Noon و AliExpress و Temu و Shein و Jumia و eBay وما يشبهها (%1$d اسمًا).</string>
+    <string name="pack_ai_hint">تُغلق مواقع رفقاء الذكاء الاصطناعي ولعب الأدوار ومولّدات الصور الشائع استخدامها للصور الصريحة، مثل Character.AI و JanitorAI و Replika و Civitai (%1$d اسمًا). المساعدات العامة مثل ChatGPT تبقى مفتوحة.</string>
+    <string name="pack_social_hint">تُغلق الصفحات التي يظهر فيها المحتوى الصريح دون بحث عنه: Facebook و Instagram و TikTok و Snapchat و X و Reddit و Pinterest وما يشبهها (%1$d اسمًا). تطبيقاتها لا تتصل أيضًا.</string>
     <string name="list_group_tabs">الروابط داخل التطبيقات</string>
     <string name="list_tabs">إغلاق المتصفح داخل التطبيقات</string>
     <string name="list_tabs_hint">عندما يفتح تطبيق رابطًا في متصفح بداخله. يحتاج إلى حارس الإعدادات. بعض التطبيقات تستخدمه لتسجيل الدخول. الصفحات التي يرسمها التطبيق بنفسه لا تُرى، لكن المواقع التي تفتحها تمرّ أيضًا عبر مرشّح المواقع.</string>
-    <string name="list_group_sites">مواقع</string>
+    <string name="list_group_sites">إغلاق موقع</string>
     <string name="list_site_hint">example.com</string>
-    <string name="list_group_words">كلمات في أسماء المواقع</string>
-    <string name="list_words_hint">يُغلق أي موقع يحتوي اسمه على هذه الكلمة. حروف لاتينية وأرقام وشرطة، 3 أو أكثر.</string>
+    <string name="list_group_words">إغلاق كل موقع يحتوي اسمه على كلمة</string>
+    <string name="list_words_hint">مثل porn أو xxx: تُغلق أيضًا المواقع الجديدة التي يحتوي اسمها على الكلمة. حروف لاتينية وأرقام وشرطة، 3 أو أكثر. الكلمة القصيرة قد تُغلق موقعًا بريئًا أيضًا.</string>
     <string name="list_word_hint">كلمة</string>
     <string name="list_add">إضافة</string>
     <string name="list_remove">إزالة</string>
@@ -336,7 +335,7 @@
     <string name="list_removing">يفتح من جديد بعد %1$d س %2$d د</string>
     <string name="breathe_title">تنفّس لدقيقة</string>
     <string name="breathe_intro">التنفس البطيء يساعد الرغبة القوية على أن تمرّ.</string>
-    <string name="breathe_open">تنفّس لدقيقة</string>
+    <string name="breathe_open">ابدأ التنفّس</string>
     <string name="breathe_in">شهيق</string>
     <string name="breathe_hold">انتظر</string>
     <string name="breathe_out">زفير ببطء</string>

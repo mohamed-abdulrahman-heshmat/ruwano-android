@@ -307,4 +307,15 @@ class CoverTilesTest {
         assertEquals(listOf(face), PeopleJudge.byWho(listOf(face, body), CoverWho.Faces))
         assertEquals(listOf(face, body), PeopleJudge.byWho(listOf(face, body), CoverWho.Both))
     }
+
+    @Test
+    fun facesAreJudgedBeforeBodies() {
+        val bigBody = CoverArea(0.0f, 0.1f, 1.0f, 0.9f, 0.9f, CoverKind.Person)
+        val face = CoverArea(0.4f, 0.15f, 0.6f, 0.3f, 0.9f, CoverKind.Face)
+        val lonelyBody = CoverArea(0.0f, 0.85f, 0.3f, 1.0f, 0.8f, CoverKind.Person)
+        val tinyFace = CoverArea(0.0f, 0.0f, 0.01f, 0.01f, 0.9f, CoverKind.Face)
+        val order = PeopleJudge.judgeOrder(listOf(bigBody, tinyFace, lonelyBody, face), 360)
+        // The face first, the body with no face next, the body that holds the face last; too small: not judged.
+        assertEquals(listOf(face, lonelyBody, bigBody), order)
+    }
 }

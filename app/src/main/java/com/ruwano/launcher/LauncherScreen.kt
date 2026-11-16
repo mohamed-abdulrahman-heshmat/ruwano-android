@@ -141,6 +141,8 @@ data class LauncherInputs(
     val guardStuck: Boolean = false,
     val onOpenProtection: () -> Unit,
     val onOpenFinish: () -> Unit,
+    /** Stops a removal wait from Home (no PIN: it keeps protection on). */
+    val onKeepProtection: () -> Unit = {},
     val onEnableGuard: () -> Unit,
     /** The person may have changed the default Home app: re-run the system checks now. */
     val onDefaultsChanged: () -> Unit,
@@ -341,6 +343,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                     onOpenList = { enterScreen(Screen.List) },
                     onOpenProtection = input.onOpenProtection,
                     onOpenFinish = input.onOpenFinish,
+                    onKeepProtection = input.onKeepProtection,
                     guard = input.guard,
                     newAppsWaiting = mode == Mode.Guardian && prefs.seen.isNotEmpty() &&
                         apps.any { !it.essential && it.packageName !in prefs.seen && it.packageName !in prefs.allowed },
@@ -578,6 +581,7 @@ private fun HomeScreen(
     onOpenList: () -> Unit,
     onOpenProtection: () -> Unit,
     onOpenFinish: () -> Unit,
+    onKeepProtection: () -> Unit,
     guard: UninstallGuard,
     newAppsWaiting: Boolean,
     onEnableGuard: () -> Unit,
@@ -589,7 +593,9 @@ private fun HomeScreen(
     val now = remember(nowMs) { LocalDateTime.ofInstant(Instant.ofEpochMilli(nowMs), ZoneId.systemDefault()) }
     val locale = Locale.getDefault()
     val time = now.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale))
-    val date = now.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale))
+    // Short and in each locale's own order and words: weekday, day and month, no year ("Mon, Nov 16").
+    val datePattern = remember(locale) { android.text.format.DateFormat.getBestDateTimePattern(locale, "EEEMMMd") }
+    val date = now.format(DateTimeFormatter.ofPattern(datePattern, locale))
 
     var dragAccumulated by remember { mutableFloatStateOf(0f) }
 
@@ -682,6 +688,16 @@ private fun HomeScreen(
                 removal, showHomeNotice, guard, newAppsWaiting, dnsDown, guardStuck,
                 onOpenProtection, onOpenFinish, onEnableGuard, onRequestHome, onFixVpn,
             )
+            if (removal is RemovalStatus.Counting) {
+                // Right under the countdown: taking it back needs nothing, so a weak moment is easy to undo.
+                Button(
+                    onClick = onKeepProtection,
+                    colors = ButtonDefaults.buttonColors(containerColor = RuwanoAccent, contentColor = Color.Black),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                ) {
+                    Text(stringResource(R.string.keep_protection), fontSize = 16.sp)
+                }
+            }
         }
     }
 }

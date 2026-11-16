@@ -13,7 +13,10 @@ import java.util.concurrent.atomic.AtomicInteger
 object OwnScreens : Application.ActivityLifecycleCallbacks {
     private val inFront = AtomicInteger()
 
-    val showing: Boolean get() = inFront.get() > 0
+    /** The app watcher's "not available" screen is up (a window of Ruwano's own, not an activity). */
+    @Volatile var watcherOverlay: Boolean = false
+
+    val showing: Boolean get() = inFront.get() > 0 || watcherOverlay
 
     private fun alone(activity: Activity) = !activity.isInMultiWindowMode
 

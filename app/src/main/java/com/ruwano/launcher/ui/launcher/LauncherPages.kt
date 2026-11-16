@@ -272,7 +272,12 @@ private fun CoverGuardianRow(onProtection: () -> Unit) {
             fontSize = 14.sp, lineHeight = 20.sp, color = if (running) RuwanoAccent else RuwanoMuted,
         )
         Text(stringResource(R.string.cover_guardian_hint), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoMuted)
-        TextButton(onClick = onProtection, modifier = Modifier.heightIn(min = 48.dp)) {
+        // No inner padding: the link lines up with the text above it.
+        TextButton(
+            onClick = onProtection,
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
+            modifier = Modifier.heightIn(min = 48.dp),
+        ) {
             Text(stringResource(R.string.cover_open_protection), color = RuwanoAccent)
         }
     }
@@ -441,6 +446,10 @@ fun SupportPage(
     val askNotify = com.ruwano.launcher.ui.rememberNotificationAsk()
     if (breathing) com.ruwano.launcher.ui.BreathingDialog(onDismiss = { breathing = false })
     PageFrame(stringResource(R.string.settings_support), onBack) {
+        // What helps in a hard moment comes first; the counter, the numbers and the journal follow.
+        Text(stringResource(R.string.tips_title), fontSize = 22.sp, color = Color.White)
+        Text(stringResource(R.string.tips_body), fontSize = 16.sp, lineHeight = 23.sp, color = Color.LightGray)
+        Spacer(Modifier.height(16.dp))
         Text(stringResource(R.string.breathe_title), fontSize = 22.sp, color = Color.White)
         Text(stringResource(R.string.breathe_intro), fontSize = 15.sp, color = Color.LightGray)
         FixButton(stringResource(R.string.breathe_open)) { breathing = true }
@@ -515,9 +524,6 @@ fun SupportPage(
                 ),
             )
         }
-        Spacer(Modifier.height(16.dp))
-        Text(stringResource(R.string.tips_title), fontSize = 22.sp, color = Color.White)
-        Text(stringResource(R.string.tips_body), fontSize = 16.sp, color = Color.LightGray)
     }
 }
 

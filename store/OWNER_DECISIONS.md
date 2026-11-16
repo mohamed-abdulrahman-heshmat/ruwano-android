@@ -140,3 +140,43 @@ seconds while the app watcher runs. The VpnService policy does not forbid this; 
 - **Limit:** a network that blocks Cloudflare on both IPv4 and IPv6, or a phone with no IPv6 on a network
   that blocks the IPv4 addresses, still gets no names (the OFF state is visible in the app). Alternative not
   built: a second filtering resolver (another company, to disclose in the app and the privacy policy).
+
+## Every feature serves protection from adult content (owner decisions, 0.6.6)
+
+The owner reviewed every feature against the app's purpose (people with a problem with pornography) and decided:
+
+- **"Your list" > AI group:** split. It now holds only AI made for sexual chat and pictures: companion and
+  role-play chat (Character.AI, JanitorAI, CrushOn, Candy.ai, Replika, Chai, SpicyChat, Perchance) and picture
+  makers widely used for explicit images (Civitai, PixAI, Tensor.art, SeaArt, NovelAI, Promptchan). General
+  assistants (ChatGPT, Gemini, Claude, Copilot, Perplexity, Grok, DeepSeek) and general picture makers
+  (Midjourney, Leonardo, DreamStudio...) and Hugging Face were taken out. Anyone can still add a site by hand.
+- **"Your list" > Social media:** kept, optional; its line now says it closes the feeds where explicit content
+  appears without being searched for.
+- **"Your list" > Shopping:** removed (not related to adult content). A saved Shopping switch from an older
+  version no longer closes anything; it was off by default.
+- **"Your list" > Sites and Words:** kept; renamed "Close a site" and "Close every site whose name has a word",
+  with examples and a warning that a short word can close an innocent site.
+- **Gambling sites:** no longer closed (they were closed for everyone, in both modes). Dating and hook-up sites
+  stay closed.
+- **Yahoo:** only Yahoo search is closed (it cannot be forced to SafeSearch). Before, all of yahoo.com was
+  closed, Yahoo Mail included, by mistake.
+- **Screen cover:** never covers Android's lock screen, nor the app watcher's "not available" screen, as on
+  every other Ruwano screen.
+
+Side effect, said plainly: in Self-lock mode, a person who had the AI group or Shopping on gets the removed sites
+back at once, without the 24-hour wait. The owner accepted this: those sites are not adult content.
+
+Reviewed and kept as serving the purpose: the website filter (Cloudflare for Families), SafeSearch and YouTube
+Restricted, closing search engines without SafeSearch, closing encrypted DNS and in-app browser tabs (ways
+around the filter), dating sites, the child-mode app and picture-host packs (Telegram, Discord, Reddit, X,
+Snapchat, Pinterest, Imgur, Tumblr), Settings guard, uninstall protection, the app watcher, the screen cover and
+explicit-picture check, pause and daily limits (for apps that bring temptation), and the recovery tools (step
+away, urge tips, breathing, day counter, journal, what Ruwano closed).
+
+## Stopping a removal wait needs no PIN (owner decision, 0.6.6)
+
+A child who chose "Forgot PIN" in a weak moment could not take it back: stopping the wait asked for the PIN.
+Stopping it only keeps protection on, so it now needs no PIN in either mode, and Home shows "Keep protection
+on" under the countdown. Known consequence: in Guardian mode the child can also stop a wait the parent started
+because the parent forgot the PIN; the parent then starts it again. The owner accepted this: it errs on the
+side of protection.

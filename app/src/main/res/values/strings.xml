@@ -42,7 +42,7 @@
 
     <!-- Forgot PIN -->
     <string name="forgot_title">Forgot the PIN?</string>
-    <string name="forgot_body">Protection can be turned off after a 48-hour wait. The phone must stay on during the wait, and you can cancel with your PIN if you remember it.</string>
+    <string name="forgot_body">Protection can be turned off after a 48-hour wait. The phone must stay on during the wait. Until it ends, anyone can stop it from the home page with one tap, without the PIN.</string>
     <string name="forgot_limits">Anyone holding the phone can start this wait. It is a way out, not a lock.</string>
     <string name="forgot_start">Start the 48-hour wait</string>
 
@@ -67,6 +67,7 @@
     <!-- Banner and finish -->
     <string name="banner_counting">Protection turns off in %1$d h %2$d min. Tap to manage.</string>
     <string name="banner_eligible">Protection can now be turned off. Tap to finish.</string>
+    <string name="keep_protection">Keep protection on</string>
     <string name="finish_title">Turn off protection?</string>
     <string name="finish_body">Ruwano returns to first setup and no longer protects this phone until you set it up again.</string>
     <string name="finish_confirm">Finish turning off</string>
@@ -118,7 +119,7 @@
     <string name="hidden_empty">No hidden apps.</string>
     <string name="hidden_show">Show</string>
     <string name="away_title">Step away</string>
-    <string name="away_body">Pause Ruwano for a while. Phone and camera stay available.</string>
+    <string name="away_body">A break from the phone: until it ends only Phone and Camera open. Protection stays on.</string>
     <string name="tips_title">When an urge comes</string>
     <string name="tips_body">Urges pass like a wave. Change your place. Contact someone you trust. Pausing is a choice made by the calm part of you.</string>
     <string name="counter_title">Day counter</string>
@@ -130,13 +131,13 @@
     <string name="counter_reset_no">Keep count</string>
     <string name="counter_note">Private. Stored only on this phone. Not proof of anything.</string>
     <string name="help_q1">Why is an app or site not available?</string>
-    <string name="help_a1">It is Closed by your protection mode or by the filtering service. Names of sites are checked; pages are not read.</string>
+    <string name="help_a1">It is closed by your protection mode or by the filtering service. Names of sites are checked; pages are not read.</string>
     <string name="help_q2">Does Ruwano record my browsing?</string>
     <string name="help_a2">No. Ruwano keeps no history, links or photos and uploads nothing. If the website filter is on, site names are checked by Cloudflare for Families.</string>
     <string name="help_q3">How do I change a setting?</string>
     <string name="help_a3">Long-press the clock. In protecting-a-child mode you enter the PIN first.</string>
     <string name="help_q4">I forgot the PIN.</string>
-    <string name="help_a4">Choose Forgot PIN on the PIN screen. Protection can be turned off after a 48-hour wait with the phone on. You can cancel with your PIN if you remember it.</string>
+    <string name="help_a4">Choose Forgot PIN on the PIN screen. Protection can be turned off after a 48-hour wait with the phone on. Until then, "Keep protection on" on the home page stops the wait, without the PIN.</string>
     <string name="help_q5">How do I uninstall Ruwano?</string>
     <string name="help_a5">Turn off protection and wait 48 hours, then finish. Ruwano then releases its device-admin hold and Android lets you uninstall it.</string>
     <string name="help_q6">An app will not open.</string>
@@ -319,20 +320,18 @@
     <string name="list_hint_self">Adding an item closes it at once. Removing an item takes 24 hours, and it stays closed until then, so a hard moment cannot undo it.</string>
     <string name="list_needs_filter">Sites and words work while the website filter is on.</string>
     <string name="list_group_packs">Groups of sites</string>
-    <string name="pack_ai">AI chat and image sites</string>
+    <string name="pack_ai">AI for sexual chat and pictures</string>
     <string name="pack_social">Social media</string>
-    <string name="pack_shopping">Shopping</string>
     <string name="list_packs_hint">Optional. Each switch closes a fixed list of sites, in every browser and app. They are off until you turn them on.</string>
-    <string name="pack_ai_hint">Closes sites for chatting with AI and making pictures with it, such as ChatGPT, Gemini, Character.AI and Midjourney (%1$d names).</string>
-    <string name="pack_social_hint">Closes Facebook, Instagram, TikTok, Snapchat, X, Reddit, Pinterest and similar sites (%1$d names). Their apps cannot connect either.</string>
-    <string name="pack_shopping_hint">Closes Amazon, Noon, AliExpress, Temu, Shein, Jumia, eBay and similar shops (%1$d names).</string>
+    <string name="pack_ai_hint">Closes AI companion and role-play chat sites and picture makers widely used for explicit images, such as Character.AI, JanitorAI, Replika and Civitai (%1$d names). General assistants like ChatGPT stay open.</string>
+    <string name="pack_social_hint">Closes the feeds where explicit content appears without being searched for: Facebook, Instagram, TikTok, Snapchat, X, Reddit, Pinterest and similar (%1$d names). Their apps cannot connect either.</string>
     <string name="list_group_tabs">Links inside apps</string>
     <string name="list_tabs">Close in-app browser tabs</string>
     <string name="list_tabs_hint">When an app opens a link in its own browser tab. Needs Settings guard. Some apps use these tabs to sign in. Pages drawn inside an app itself are not seen, but the sites they open still pass through the website filter.</string>
-    <string name="list_group_sites">Sites</string>
+    <string name="list_group_sites">Close a site</string>
     <string name="list_site_hint">example.com</string>
-    <string name="list_group_words">Words in site names</string>
-    <string name="list_words_hint">Any site whose name has this word is closed. Latin letters, digits and dashes, 3 or more.</string>
+    <string name="list_group_words">Close every site whose name has a word</string>
+    <string name="list_words_hint">For example porn or xxx: new sites with the word in their name are closed too. Latin letters, digits and dashes, 3 or more. A short word can also close an innocent site.</string>
     <string name="list_word_hint">word</string>
     <string name="list_add">Add</string>
     <string name="list_remove">Remove</string>
@@ -340,7 +339,7 @@
     <string name="list_removing">Opens again in %1$d h %2$d min</string>
     <string name="breathe_title">Breathe for a minute</string>
     <string name="breathe_intro">Slow breathing helps a strong urge pass.</string>
-    <string name="breathe_open">Breathe for a minute</string>
+    <string name="breathe_open">Start breathing</string>
     <string name="breathe_in">Breathe in</string>
     <string name="breathe_hold">Hold</string>
     <string name="breathe_out">Breathe out slowly</string>

@@ -1,5 +1,43 @@
 # Changelog
 
+## 0.6.6 (versionCode 14)
+
+### Every feature serves protection from adult content (owner review)
+- "Your list" > AI group now holds only AI for sexual chat and pictures (16 names). General assistants such as
+  ChatGPT, Gemini and Claude, and general picture makers, are no longer closed by it.
+- "Your list" > Social media: same list, its line says why (feeds where explicit content appears unasked).
+- "Your list" > Shopping group removed.
+- "Your list" > Sites and Words renamed "Close a site" and "Close every site whose name has a word", with
+  examples and a warning about short words (EN, AR).
+- Gambling sites are no longer closed. Dating and hook-up sites stay closed.
+- Fix: only Yahoo search is closed; Yahoo Mail and the rest of yahoo.com were closed by mistake.
+- Screen cover: never on Android's lock screen (its clock and face-unlock picture got covers on the owner's
+  phone), nor on the app watcher's "not available" screen.
+- Decisions and the Self-lock side effect in `store/OWNER_DECISIONS.md`.
+
+### Taking back a removal, and the home page
+- Stopping a removal wait needs no PIN in either mode (it only keeps protection on), and Home shows a
+  "Keep protection on" button right under the countdown. A child who chose "Forgot PIN" in a weak moment can
+  take it back at once (owner request). Help and the Forgot PIN page say so (EN, AR). Checked on the phone.
+- The date on Home is short and in each locale's own order and words ("Mon, Nov 16"), from Android's
+  best pattern for weekday, day and month.
+- Support page: "When an urge comes" and breathing come first; "Step away" now says what it does (a break
+  from the phone, only Phone and Camera open, protection stays on) instead of "Pause Ruwano".
+- Settings: the "Open Protection" link lines up with its text.
+
+### Screen cover
+- Women/men judging: faces are sent to CLIP first, then people with no face, then people whose face is also
+  waiting. Before, the largest areas went first, so big body boxes kept faces waiting and their covers up for
+  seconds on a slow phone.
+- Women/men answers move with the page: the scroll between two frames is measured (`ScrollShift`: rows with
+  detail in both frames, matched by brightness, the parts under covers left out) and the stored answers shift
+  with it, so a face keeps its answer instead of waiting for CLIP again, covered. Used only when the measure is
+  clearly sure (one shift fits best, by a margin, at most a quarter screen per frame); otherwise nothing moves
+  and faces wait as before. On the owner's phone: 102 px measured on two real frames; shifts measured live while
+  scrolling. Faces that appear new still wait for CLIP (seconds on that phone): covered meanwhile.
+- Child mode: the "not available" page no longer shows "You set this up on a calm day" (said to someone who
+  protects themselves), nor does the daily line.
+
 ## 0.6.5 (versionCode 13)
 
 ### Guardian options for one app (owner report)

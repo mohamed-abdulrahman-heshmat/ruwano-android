@@ -121,6 +121,7 @@ fun RootRouter(homeSignal: Int, vm: ProtectionViewModel = viewModel()) {
                     guardStuck = ui.guardStuck,
                     onOpenProtection = openProtection,
                     onOpenFinish = openFinish,
+                    onKeepProtection = vm::keepProtection,
                     onEnableGuard = enableGuard,
                     onDefaultsChanged = recheck,
                     unlockedApp = ui.unlockedApp,

@@ -76,7 +76,7 @@ Result: `app/build/outputs/bundle/release/app-release.aab`.
 
 ## 6. Before uploading
 
-- Version: `versionCode 13`, `versionName 0.6.5` (in `app/build.gradle.kts`). Every upload needs a higher
+- Version: `versionCode 14`, `versionName 0.6.6` (in `app/build.gradle.kts`). Every upload needs a higher
   `versionCode` than the last one.
 - Size: the bundle is about 88 MB. Google Play's limit for the download of the base module is 200 MB.
   The download for one phone is smaller than the bundle (one CPU type only). Exact per-phone size was not
