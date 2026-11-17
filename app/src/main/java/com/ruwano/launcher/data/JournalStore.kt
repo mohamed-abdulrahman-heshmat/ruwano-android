@@ -34,6 +34,22 @@ object JournalStore {
 
     @Volatile private var loaded = false
 
+    /**
+     * Reads and writes run here, in order, never on the main thread: Android's Keystore can take a while on some
+     * phones, and a save that was queued is never dropped when the page closes.
+     */
+    private val worker = java.util.concurrent.Executors.newSingleThreadExecutor { Thread(it, "ruwano-journal").apply { isDaemon = true } }
+
+    fun loadAsync(context: Context) {
+        val app = context.applicationContext
+        worker.execute { load(app) }
+    }
+
+    fun updateAsync(context: Context, change: (Journal) -> Journal) {
+        val app = context.applicationContext
+        worker.execute { update(app, change) }
+    }
+
     fun load(context: Context) {
         if (loaded) return
         synchronized(this) {

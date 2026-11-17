@@ -37,9 +37,9 @@ kept on your phone for one week so the question is not repeated.
 - **Screen cover.** When you turn on "Cover people on screen", Ruwano first shows what it will see and asks
   you to continue; then Android asks for your permission to share the screen, each time. While it is on,
   Ruwano sees everything shown on the screen, in every app. It looks at the picture in memory, on the phone,
-  to find faces, people and explicit pictures and draw covers over them. If you choose apps for the cover,
-  it looks for people only while one of them is on the screen. Pictures are never saved, recorded, logged or
-  sent.
+  to find faces, people and explicit pictures and draw covers over them. It looks for people only while one of
+  the apps you chose for the cover is on the screen (in every app while it cannot tell which app is open, or
+  when every chosen app was removed). Pictures are never saved, recorded, logged or sent.
 - **Which app is open.** With the app watcher on, Ruwano reads which app is in front and how long each app was
   in front today (usage access), to cover apps you or a guardian closed, to keep daily time limits and, if
   you chose apps for the screen cover, to cover people only in those apps. With
@@ -50,8 +50,8 @@ kept on your phone for one week so the question is not repeated.
   Android shows them fully only from this service. It cannot read the
   text on the screen or what you type. Nothing of this is stored or sent. Ruwano shows what each of these
   permissions gives it, and asks you to continue, before Android's own screen opens.
-- **Your settings**, PIN (stored as a salted hash), your lists, journal and counters. They are not included in
-  Android backups.
+- **Your settings**, PIN (stored as a salted hash), your lists, the apps chosen for the screen cover, journal
+  (encrypted with a key kept in Android's keystore) and counters. They are not included in Android backups.
 
 ## You stay in control
 

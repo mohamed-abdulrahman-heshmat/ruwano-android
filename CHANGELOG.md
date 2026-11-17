@@ -123,6 +123,37 @@
   cause in Ruwano: a full look holds the capture loop 1.2-2.7 s on that phone, and a swipe that starts during
   it is not followed. Next step in `.claude/progress.md`.
 
+### Final pre-release audit (2026-11-17)
+- **Language row fixed on Android 13 and later.** Ruwano did not list its languages (`localeConfig`), so Android
+  refused to show the app's language page ("Not allow to display Locale Settings UI") and the row did nothing.
+  Now English and Arabic are listed; Android 14 and 16 emulators show the page and switch Ruwano to Arabic.
+- **Only English and Arabic texts are shipped** (`localeFilters`): the libraries' texts in some 80 more languages
+  are left out (the debug APK is about 650 KB smaller, the release about 240 KB).
+- **A frame that does not fit in memory is dropped** instead of ending the process that also runs the home
+  screen, the website filter and the settings guard (the cover loop caught only other errors).
+- The journal is read and written on a thread of its own (Android's Keystore can be slow on some phones); a
+  save that was started is never dropped.
+- The app picker keeps clear of the system bars and the keyboard on every Android version; "and N more" uses
+  plural forms (Arabic has six); the "80%" in the guard's notices is no longer read as a format code.
+- After Android's VPN consent the filter is locked the same way as without it (device owner only).
+- **The privacy page inside the app was out of date:** it did not mention the screen cover (which sees the
+  screen) or the optional online check, and said that nothing but a few settings is saved. It now matches
+  `store/privacy-policy.md`: what is saved (the journal encrypted), the website filter, the online check, the
+  screen cover, the settings guard and the app watcher, the permissions. The store policy now says the cover
+  looks only in the chosen apps.
+- **"Turn off protection" named the wrong wait in Self-lock:** the confirmation always said 48 hours, while
+  Self-lock waits the time chosen at setup (24 hours, 48 hours or 7 days). It now names the real one; the help
+  answer about uninstalling says the same.
+- Removed code nothing used: the DNS-over-TLS framing (replaced by HTTPS), and two helpers only tests called;
+  the rules they checked are now tested on the code in use.
+- Checked and found fine: 16 KB memory pages (every 64-bit native library aligned; the models load and run on an
+  Android 16 emulator with 16 KB pages), every component's `exported` flag and permission, backups off, HTTPS
+  only, every notification intent immutable, no site or app name in logs, PIN hashing (PBKDF2, constant-time
+  compare, growing lockout), the journal's encryption, PIN and journal screens kept out of screenshots, no secret
+  in the repository, English and Arabic texts complete (433 each, matching placeholders). On Android 16: upgrade
+  from 0.6.2 keeps the saved state, screen sharing survives lock and unlock, covers drawn by the settings guard are
+  fully opaque, a daily limit survives an update of its app.
+
 ### Speed (code audit, 2026-11-17)
 - **The screen cover reuses its frame pictures**: a new 2.6 MB picture for every captured frame, several a
   second while the page moves, kept Android collecting garbage every few seconds on the owner's phone.

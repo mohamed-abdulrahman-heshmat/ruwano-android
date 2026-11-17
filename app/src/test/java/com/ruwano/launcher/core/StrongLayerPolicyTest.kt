@@ -22,10 +22,11 @@ class StrongLayerPolicyTest {
         assertEquals(ForegroundVerdict.Ignore, check(null, AppPrefs(), Mode.Guardian))
     }
 
-    @Test fun accessibilityAppGateIgnoresNonLaunchableSystemPackages() {
-        assertFalse(AccessibilityAppPolicy.shouldBlock("com.android.systemui", own, apps, AppPrefs(), Mode.Guardian, true, 0))
-        assertFalse(AccessibilityAppPolicy.shouldBlock("com.google.android.inputmethod.latin", own, apps, AppPrefs(), Mode.Guardian, true, 0))
-        assertTrue(AccessibilityAppPolicy.shouldBlock("game", own, apps, AppPrefs(), Mode.Guardian, true, 0))
+    @Test fun theGuardIgnoresNonLaunchableSystemPackages() {
+        // Window changes reach the guard from keyboards and system UI too: only launchable apps are gated.
+        assertEquals(ForegroundVerdict.Ignore, check("com.android.systemui", AppPrefs(), Mode.Guardian))
+        assertEquals(ForegroundVerdict.Ignore, check("com.google.android.inputmethod.latin", AppPrefs(), Mode.Guardian))
+        assertEquals(ForegroundVerdict.NotAvailable, check("game", AppPrefs(), Mode.Guardian))
     }
 
     @Test fun guardianCoversUnapprovedAppsAndClosedGate() {

@@ -49,19 +49,6 @@ object ForegroundPolicy {
     }
 }
 
-object AccessibilityAppPolicy {
-    /** Accessibility events can include keyboards and system UI; only launchable apps from [apps] are gated. */
-    fun shouldBlock(
-        pkg: String?,
-        ownPackage: String,
-        apps: Map<String, AppInfo>,
-        prefs: AppPrefs,
-        mode: Mode,
-        gateHealthy: Boolean,
-        nowMs: Long,
-    ): Boolean = ForegroundPolicy.check(pkg, ownPackage, apps, prefs, mode, gateHealthy, nowMs) != ForegroundVerdict.Ignore
-}
-
 /**
  * Brief D-14 and 9.2: the settings guard covers permission screens only, matched by screen class name and
  * never by on-screen text (text fails in Arabic and across OEMs). It never covers uninstall or system essentials,

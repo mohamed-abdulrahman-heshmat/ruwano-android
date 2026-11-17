@@ -185,6 +185,16 @@ class ScreenCoverService : Service() {
                 pass()
             } catch (e: RuntimeException) {
                 Log.w(TAG, "Screen cover frame failed", e)
+            } catch (e: OutOfMemoryError) {
+                // A 2.6 MB frame or a cut-out did not fit on a phone short of memory. This frame is let go, and the
+                // ones kept for later too; the cover goes on with the next frame instead of taking down the process
+                // that also runs the home screen, the website filter and the settings guard.
+                Log.w(TAG, "Screen cover frame skipped: out of memory", e)
+                held?.release()
+                held = null
+                pending?.bitmap?.recycle()
+                pending = null
+                bitmaps.clear()
             }
             val spent = System.currentTimeMillis() - started
             loop.postDelayed(this, max(10L, CoverPacing.intervalMs(thermal) - spent))

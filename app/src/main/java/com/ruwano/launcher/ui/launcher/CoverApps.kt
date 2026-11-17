@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -101,7 +102,9 @@ internal fun CoverAppsBlock(s: CoverSettings, running: Boolean, onChoose: () -> 
                     // Off, turning it on asks for the apps first; on with none (all removed), it covers every app.
                     s.apps.isEmpty() && !running -> stringResource(R.string.cover_apps_none_yet)
                     s.apps.isEmpty() -> stringResource(R.string.cover_apps_none)
-                    labels.size > NAMED -> stringResource(R.string.cover_apps_more, named, labels.size - NAMED)
+                    labels.size > NAMED -> androidx.compose.ui.res.pluralStringResource(
+                        R.plurals.cover_apps_more, labels.size - NAMED, named, labels.size - NAMED,
+                    )
                     else -> named
                 },
                 fontSize = 15.sp, lineHeight = 21.sp,
@@ -218,7 +221,9 @@ internal fun CoverAppsDialog(starting: Boolean, onClose: (Boolean) -> Unit) {
     fun toggle(pkg: String, on: Boolean) = CoverSettingsStore.update(context) { it.copy(apps = if (on) it.apps + pkg else it.apps - pkg) }
 
     Dialog(onDismissRequest = { close(!starting) }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Column(Modifier.fillMaxSize().background(Color.Black).padding(horizontal = 24.dp, vertical = 16.dp)) {
+        Column(
+            Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding().padding(horizontal = 24.dp, vertical = 16.dp),
+        ) {
             PageHeader(stringResource(if (starting) R.string.cover_apps_start_title else R.string.cover_apps_title)) { close(!starting) }
             Text(stringResource(R.string.cover_apps_hint), fontSize = 15.sp, lineHeight = 21.sp, color = Color.LightGray)
             Spacer(Modifier.size(12.dp))

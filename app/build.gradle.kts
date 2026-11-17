@@ -106,6 +106,10 @@ android {
     // The people models must stay uncompressed so MediaPipe can map them straight from the APK.
     androidResources {
         noCompress += listOf("tflite", "onnx")
+        // Ruwano is written in English and Arabic (res/xml/locales_config.xml). The libraries bring their own
+        // texts in some 80 more languages, which only made the app larger and let a library's text show in a third
+        // language next to Ruwano's own.
+        localeFilters += listOf("en", "ar")
     }
     // Compress native code in the APK (smaller download; Android unpacks it once at install).
     packaging {

@@ -153,7 +153,9 @@ ask to use another type or refuse. No other type fits a DNS filter or an app wat
   on. **Honest risk:** apps that make themselves hard to remove are looked at closely. It is opt-in, disclosed
   and can be turned off with the PIN or after the wait. **NEEDS OWNER:** describe it in the listing.
 - `RECEIVE_BOOT_COMPLETED`: restarts the filter and the app watcher after a restart.
-- `QUERY_ALL_PACKAGES`: **not used**; the manifest lists narrow `<queries>` instead.
+- `QUERY_ALL_PACKAGES`: **not used**; the manifest lists narrow `<queries>` instead: launchable apps, the dialer,
+  the camera, Settings, home apps, and (0.6.8) apps that open web links, so browsers are suggested first when the
+  person chooses the apps the screen cover works in.
 - `POST_NOTIFICATIONS`: one ongoing protection notice, the "filter is OFF" notice, the "screen cover is
   OFF" notice and the reminder that an app chosen for the cover opened while the cover is off.
 - No permission was added in 0.6.2, 0.6.3, 0.6.4, 0.6.5, 0.6.6, 0.6.7 or 0.6.8.

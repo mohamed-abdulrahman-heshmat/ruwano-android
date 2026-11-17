@@ -1,3 +1,31 @@
+# Final pre-release audit (0.6.8, 2026-11-17)
+
+Scope: the whole app (84 Kotlin files, about 14,300 lines), its manifest, build, resources and store documents,
+before the first store release. Method: reading the code (core logic, services, screens), Android lint and the
+unit tests, a 16 KB page check of every native library in the release APK, and runs of the release build on the
+owner's phone (Android 9), an Android 14 emulator and an Android 16 emulator with 16 KB memory pages.
+
+**Fixed:** the Language row did nothing on Android 13+ (no `localeConfig`); library texts in ~80 unused languages;
+an out-of-memory error in the cover loop could end the whole process; journal disk and Keystore work on the main
+thread; the app picker's insets; plural forms for "and N more"; "80%" read as a format code; the VPN lock after
+consent (device owner); dead code; the in-app privacy page (it left out the screen cover and the online check);
+the turn-off confirmation and a help answer that named 48 hours for every Self-lock wait. Details in CHANGELOG.md,
+0.6.8, "Final pre-release audit".
+
+**Checked, fine:** 16 KB pages (all arm64 libraries aligned 0x4000; models load and run on Android 16 / 16 KB),
+manifest (explicit `exported`, BIND_* permissions, no backup, HTTPS only, FGS types and special-use subtypes),
+immutable PendingIntents, logs without names, PIN hashing and lockout, journal encryption, FLAG_SECURE on PIN and
+journal screens, no secrets in the repository (the old SEC-1 token is no longer in the remote URL), complete
+English and Arabic strings, upgrade from 0.6.2, screen sharing across lock and unlock on Android 16, opaque
+guard-drawn covers on Android 16, a daily limit kept across an app update.
+
+**Left for the owner (cannot be done in code):** see `go-live-checklist.md` — upload key and Play App Signing,
+building the bundle, the hosted privacy policy URL, Data safety, the Accessibility, VPN and special-use
+foreground service declarations with their videos, and the store listing. Known limits are in
+`store/OWNER_DECISIONS.md`.
+
+---
+
 # Ruwano audit report (2026-11-11)
 
 Scope: the `main` branch at a64ed66, checked against `USABILITY_FINDINGS.md` (P1 to P11) plus my own review.

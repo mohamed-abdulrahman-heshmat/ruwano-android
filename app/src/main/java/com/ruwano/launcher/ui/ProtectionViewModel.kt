@@ -81,6 +81,8 @@ data class ProtectionUi(
     val pinError: PinError? = null,
     val lockSeconds: Long = 0,
     val removal: RemovalStatus = RemovalStatus.NotStarted,
+    /** How long turning protection off waits (Self-lock: chosen at setup), for the confirmation's wording. */
+    val delayMs: Long = LockEngine.REMOVAL_MS,
     val guard: UninstallGuard = UninstallGuard.Off,
     val health: ProtectionStatus = ProtectionStatus.Checking,
     val vpn: VpnState = VpnState.Unknown,
@@ -131,7 +133,7 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
                 // The Settings guard connecting or dropping changes what the screens may claim (P13).
                 launch { com.ruwano.launcher.data.GuardState.connected.collect { refresh(full = true) } }
                 e.mode?.let { DeviceProtection.harden(getApplication<Application>(), guardian = it == Mode.Guardian) }
-                _ui.update { it.copy(route = routeFor(e.mode), mode = e.mode, removal = removalOf(e)) }
+                _ui.update { it.copy(route = routeFor(e.mode), mode = e.mode, removal = removalOf(e), delayMs = e.state.delayMs) }
             } catch (t: Throwable) {
                 // Protective default (design: unreadable means Guardian), even for an Error, so the
                 // launcher keeps working and the essentials stay reachable.
@@ -164,7 +166,7 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
      */
     fun refresh(full: Boolean) {
         val e = engine ?: return
-        _ui.update { it.copy(mode = e.mode, lockSeconds = e.lockSecondsLeft(), removal = removalOf(e)) }
+        _ui.update { it.copy(mode = e.mode, lockSeconds = e.lockSecondsLeft(), removal = removalOf(e), delayMs = e.state.delayMs) }
         if (!full) return
         val app = getApplication<Application>()
         viewModelScope.launch(Dispatchers.Default) {
@@ -263,6 +265,7 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
                 route = if (e.mode == null) Route.Setup else route,
                 mode = e.mode,
                 removal = removalOf(e),
+                delayMs = e.state.delayMs,
                 lockSeconds = e.lockSecondsLeft(),
             )
         }

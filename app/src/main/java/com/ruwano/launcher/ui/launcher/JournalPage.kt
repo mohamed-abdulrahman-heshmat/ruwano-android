@@ -61,15 +61,15 @@ fun JournalPage(onBack: () -> Unit) {
     val context = LocalContext.current
     // Keeps the journal out of screenshots, Recents and screen sharing.
     com.ruwano.launcher.ui.pin.SecureWindow()
-    LaunchedEffect(Unit) { JournalStore.load(context) }
+    LaunchedEffect(Unit) { JournalStore.loadAsync(context) }
     val journal by JournalStore.journal.collectAsStateWithLifecycle()
     val readable by JournalStore.readable.collectAsStateWithLifecycle()
     // -1 = list, 0 = new entry, otherwise the id being edited.
-    var editing by rememberSaveable { mutableStateOf(-1L) }
+    var editing by rememberSaveable { androidx.compose.runtime.mutableLongStateOf(-1L) }
     if (editing >= 0) {
         val existing = journal.entries.firstOrNull { it.id == editing }
-        JournalEditor(existing, onDone = { editing = -1L }, onSave = { e -> JournalStore.update(context) { it.save(e) } }, onDelete = { id ->
-            JournalStore.update(context) { it.delete(id) }
+        JournalEditor(existing, onDone = { editing = -1L }, onSave = { e -> JournalStore.updateAsync(context) { it.save(e) } }, onDelete = { id ->
+            JournalStore.updateAsync(context) { it.delete(id) }
         }, nextId = journal.nextId())
         return
     }

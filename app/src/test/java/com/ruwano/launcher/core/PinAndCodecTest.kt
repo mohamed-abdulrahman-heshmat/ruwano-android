@@ -3,6 +3,7 @@ package com.ruwano.launcher.core
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -118,15 +119,16 @@ class PinAndCodecTest {
         assertEquals(Mode.Guardian, LockStateCodec.decode("mode=GUARDIAN\n").mode) // exact match only
     }
 
-    @Test fun unreadableModeNeverLooksLikeFirstRun() {
-        val state = LockStateCodec.decode("mode=banana\n")
-        assertEquals(Startup.SetUp, Startup.from(state))
+    @Test fun theTurnOffConfirmationNamesTheWaitThisPhoneHas() {
+        assertEquals(RemovalWait.Day, RemovalWait.of(24L * 3600 * 1000))
+        assertEquals(RemovalWait.TwoDays, RemovalWait.of(LockEngine.REMOVAL_MS))
+        assertEquals(RemovalWait.Week, RemovalWait.of(7L * 24 * 3600 * 1000))
+        // Every wait a Self-lock setup can choose has its own wording.
+        assertEquals(3, LockEngine.ALLOWED_DELAYS_MS.map { RemovalWait.of(it) }.toSet().size)
     }
 
-    // ---- startup route ----
-    @Test fun startupFollowsTheMode() {
-        assertEquals(Startup.FirstRun, Startup.from(LockState()))
-        assertEquals(Startup.SetUp, Startup.from(LockState(mode = Mode.Guardian)))
-        assertEquals(Startup.SetUp, Startup.from(LockState(mode = Mode.SelfLock)))
+    @Test fun unreadableModeNeverLooksLikeFirstRun() {
+        // First run (setup) is shown only when no mode is saved; an unreadable one is not "none".
+        assertNotNull(LockStateCodec.decode("mode=banana\n").mode)
     }
 }

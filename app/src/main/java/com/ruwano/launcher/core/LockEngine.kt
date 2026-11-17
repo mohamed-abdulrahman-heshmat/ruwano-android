@@ -2,6 +2,22 @@ package com.ruwano.launcher.core
 
 data class RemovalState(val creditedMs: Long, val totalMs: Long)
 
+/** How long turning protection off waits, as the screens name it. Self-lock chose one at setup; Guardian is 48 hours. */
+enum class RemovalWait {
+    Day,
+    TwoDays,
+    Week,
+    ;
+
+    companion object {
+        fun of(delayMs: Long): RemovalWait = when (delayMs) {
+            24L * 3600 * 1000 -> Day
+            7L * 24 * 3600 * 1000 -> Week
+            else -> TwoDays
+        }
+    }
+}
+
 /** [mode] is null on a fresh install (first run); a non-null mode means setup is done. */
 data class LockState(
     val pinHash: String? = null,

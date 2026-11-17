@@ -32,6 +32,7 @@ fun rememberDnsEnabler(): () -> Unit {
         if (VpnService.prepare(context) == null) {
             AppPrefsStore.update { p -> p.setDnsEnabled(true) }
             VpnController.start(context)
+            com.ruwano.launcher.data.DeviceProtection.lockVpn(context, on = true)
         } else {
             AppPrefsStore.update { p -> p.setDnsEnabled(false) }
         }
