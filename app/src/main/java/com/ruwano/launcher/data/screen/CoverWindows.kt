@@ -13,6 +13,7 @@ import android.graphics.PixelFormat
 import android.graphics.RectF
 import android.os.Build
 import android.provider.Settings
+import android.util.Log
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
@@ -25,35 +26,83 @@ import kotlin.math.roundToInt
 
 /**
  * One small window per covered area, so taps outside the covers still reach the app underneath. Each cover
- * shows the area as large pixel blocks, taken from the last screen capture.
+ * shows the area as large pixel blocks, taken from the last screen capture. The windows are Ruwano's own, or
+ * the Settings guard's where only those are drawn fully ([CoverHost]). Used on the main thread only.
  */
-class CoverWindows(private val context: Context, private val wm: WindowManager) {
+class CoverWindows(private val app: Context) {
+    private companion object {
+        const val TAG = "Ruwano"
+    }
+
     private val views = ArrayList<CoverView>()
+    private var host: Context? = null
+    private var wm: WindowManager? = null
+
+    @Volatile private var type = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+
+    /** Whether the covers are the Settings guard's windows now, for the diagnostic line. */
+    val byGuard: Boolean get() = type != WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+
+    /** [CoverHost.changes] when Android refused a cover as the guard's window: Ruwano's own are used until it changes. */
+    private var guardRefused = -1
+
+    /** Where the covers go now ([CoverHost]). Covers drawn at the other place come down first. */
+    private fun ready(): WindowManager? {
+        val guard = CoverHost.guard()?.takeIf { CoverHost.changes != guardRefused }
+        val want = guard ?: app
+        if (want !== host) {
+            clear()
+            host = want
+            wm = want.getSystemService(WindowManager::class.java)
+            type = if (guard != null) WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY else WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+        }
+        // The guard's windows need no permission; Ruwano's own need "Display over other apps".
+        return if (guard == null && !Settings.canDrawOverlays(app)) null else wm
+    }
 
     fun show(covers: List<CoverArea>, screenW: Int, screenH: Int, frame: Bitmap, scale: Float, settings: CoverSettings = CoverSettings()) {
-        if (!Settings.canDrawOverlays(context)) return
+        val wm = ready() ?: return
+        val context = host ?: return
         while (views.size > covers.size) runCatching { wm.removeView(views.removeAt(views.size - 1)) }
+        var refused = false
         covers.forEachIndexed { i, d ->
             val x = (d.left * screenW).roundToInt()
             val y = (d.top * screenH).roundToInt()
             val w = (d.width * screenW).roundToInt().coerceAtLeast(8)
             val h = (d.height * screenH).roundToInt().coerceAtLeast(8)
             val lp = params(x, y, w, h)
-            val view = views.getOrNull(i) ?: CoverView(context).also { v -> runCatching { wm.addView(v, lp) }.onSuccess { views += v } }
+            val old = views.getOrNull(i)
+            val view = old ?: CoverView(context).also { v ->
+                runCatching { wm.addView(v, lp) }.onSuccess { views += v }.onFailure { refused = true }
+            }
             view.set(RectF(x.toFloat(), y.toFloat(), (x + w).toFloat(), (y + h).toFloat()), frame, scale, settings)
-            runCatching { wm.updateViewLayout(view, lp) }
+            // Moving a window asks Android to lay it out again, which took up to 0.17 s a frame for a few covers on
+            // the owner's phone. A cover that stays where it is only draws its new picture.
+            val moved = old == null || old.isAt(x, y, w, h) || runCatching { wm.updateViewLayout(old, lp) }.isSuccess
+            if (moved) view.placed(x, y, w, h)
+        }
+        // A cover that Android did not take as the guard's window must not leave a face open: the covers are drawn
+        // again as Ruwano's own windows.
+        if (refused && byGuard) {
+            Log.w(TAG, "Cover window refused for the settings guard; using Ruwano's own")
+            guardRefused = CoverHost.changes
+            show(covers, screenW, screenH, frame, scale, settings)
         }
     }
 
+    /** A window the guard took away with it (it was turned off) is already gone: removing it fails quietly. */
     fun clear() {
-        views.forEach { runCatching { wm.removeView(it) } }
+        views.forEach { runCatching { wm?.removeView(it) } }
         views.clear()
     }
 
     private fun params(x: Int, y: Int, w: Int, h: Int) = WindowManager.LayoutParams(
-        w, h, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+        w, h, type,
+        // Drawn by the GPU: a window a service adds is otherwise drawn by the main thread, and scaling the cover's
+        // picture up took 0.1-0.4 s a frame there on the owner's phone (the covers lagged behind the page).
         WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
-            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
+            WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
         PixelFormat.TRANSLUCENT,
     ).apply {
         gravity = Gravity.TOP or Gravity.START
@@ -77,6 +126,16 @@ class CoverWindows(private val context: Context, private val wm: WindowManager) 
         private val noColor = ColorMatrixColorFilter(ColorMatrix().apply { setSaturation(0f) })
         private var picture = blocks
         private var pixels: Bitmap? = null
+        private val at = IntArray(4) { -1 }
+
+        fun isAt(x: Int, y: Int, w: Int, h: Int) = at[0] == x && at[1] == y && at[2] == w && at[3] == h
+
+        fun placed(x: Int, y: Int, w: Int, h: Int) {
+            at[0] = x
+            at[1] = y
+            at[2] = w
+            at[3] = h
+        }
 
         /** Prepares the cover here, once per frame, so drawing allocates nothing. */
         fun set(r: RectF, frame: Bitmap, scale: Float, settings: CoverSettings) {

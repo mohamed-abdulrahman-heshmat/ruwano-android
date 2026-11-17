@@ -3,7 +3,7 @@
 One short screen recording per sensitive capability, on a real phone, English interface, release build.
 Show the whole path from opening the app. Do not cut between the disclosure and the Android prompt.
 Google asks for 90 seconds or less per video, and for the declining path as well as the accepting one.
-Screen names below are the English labels in the app (0.6.7); check them on the phone before recording.
+Screen names below are the English labels in the app (0.6.8); check them on the phone before recording.
 
 ## A. Website filter (VpnService, foreground service: specialUse)
 
@@ -68,7 +68,8 @@ Guardian mode ("Protecting a child") for B1, and one set up in Self-lock mode fo
 
 1. Settings (or Protection for a guardian) > "Cover people on screen". If asked, allow "Display over other
    apps" first (**must see** Android's screen for it).
-2. Tap the switch. **Must see** the dialog "Before you turn on the screen cover": Android will ask to share
+2. Tap the switch. The first time, **must see** "Where should the cover work?": tick a browser (or "Add all
+   suggested") and tap "Continue". **Must see** the dialog "Before you turn on the screen cover": Android will ask to share
    the screen; Ruwano sees everything shown on the screen in every app, including messages and
    notifications; it is used on the phone only to find faces, people and explicit pictures; nothing is
    saved, recorded or sent; how to stop it. Pause three seconds.

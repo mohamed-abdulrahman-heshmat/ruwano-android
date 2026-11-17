@@ -49,7 +49,9 @@ object AppCatalog {
                 override fun onReceive(c: Context, i: Intent) {
                     val action = i.action
                     val pkg = i.data?.schemeSpecificPart
-                    if (action == Intent.ACTION_PACKAGE_ADDED && pkg != null) {
+                    // An update arrives as "added" too, marked as replacing: nothing new was installed then.
+                    val update = i.getBooleanExtra(Intent.EXTRA_REPLACING, false)
+                    if (action == Intent.ACTION_PACKAGE_ADDED && pkg != null && !update) {
                         try {
                             val pm = c.packageManager
                             val info = pm.getApplicationInfo(pkg, 0)
@@ -62,9 +64,19 @@ object AppCatalog {
                             android.widget.Toast.makeText(c, fallbackMsg, android.widget.Toast.LENGTH_SHORT).show()
                         }
                     }
-                    // Only the app that changed gets a new icon; the others stay, so the list never goes
-                    // back to letters while the phone updates apps in the background.
+                    // Only the app that changed gets a new icon and name; the others stay, so the list never goes
+                    // back to letters while the phone updates apps in the background. A new language: every name.
                     if (pkg != null) AppIconCache.forget(pkg)
+                    if (action == Intent.ACTION_LOCALE_CHANGED) {
+                        com.ruwano.launcher.AppRepository.forgetLabels(null)
+                    } else if (pkg != null) {
+                        com.ruwano.launcher.AppRepository.forgetLabels(pkg)
+                    }
+                    // A removed app is no longer one the screen cover works in (see CoverSettingsStore).
+                    if (action == Intent.ACTION_PACKAGE_REMOVED && !update) {
+                        runCatching { com.ruwano.launcher.data.screen.CoverSettingsStore.forgetRemoved(app) }
+                            .onFailure { Log.w(TAG, "Could not update the cover's apps", it) }
+                    }
                     refresh(app)
                 }
             }

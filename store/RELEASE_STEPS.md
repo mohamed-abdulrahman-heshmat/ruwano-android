@@ -77,9 +77,11 @@ Result: `app/build/outputs/bundle/release/app-release.aab`.
 
 ## 6. Before uploading
 
-- Version: `versionCode 15`, `versionName 0.6.7` (in `app/build.gradle.kts`). Every upload needs a higher
+- Version: `versionCode 16`, `versionName 0.6.8` (in `app/build.gradle.kts`). Every upload needs a higher
   `versionCode` than the last one.
-- Size: the bundle is about 113 MB (0.6.7; 88 MB before CLIP moved to 8-bit math). Google Play's limit for the download of the base module is 200 MB.
+- Size: the bundle is about 113 MB (113.4 MB measured for 0.6.7; 0.6.8 adds code and text only, no model or
+  library; 88 MB before CLIP moved to 8-bit math). The 0.6.8 bundle was not built here: a bundle needs the
+  upload key, and the build refuses the test key for it. Google Play's limit for the download of the base module is 200 MB.
   The download for one phone is smaller than the bundle (one CPU type only). Exact per-phone size was not
   measured here (needs `bundletool`); Play Console shows it after upload.
 - Target API level 36, which Google Play requires for new apps and updates since August 31, 2026.

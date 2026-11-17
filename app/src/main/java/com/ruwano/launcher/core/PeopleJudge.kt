@@ -281,11 +281,26 @@ object PeopleJudge {
  * alone made answers go and come back. A measured scroll ([shift]) moves the answers and their places with the
  * page. A picture cut out for CLIP goes through the scrolls that came after it was cut ([mark], [place]), so
  * its answer lands where that face is when the answer is ready, and is checked there like any other.
+ *
+ * When the page moved, every place may show another face now: the move could not be measured ([unsure]), or a
+ * page that repeats itself was measured one repeat off ([shift]). On a list the look of a place is mostly the
+ * list's own layout (a picture in the same frame on white), so a woman who scrolled into a man's place looked like
+ * him (0.78) and took his answer for good (owner's phone, 2026-11-17). After a move, an answer is given to no face,
+ * and no cover comes down on its word, until its place shows its look again closely ([FaceLook.SURE]); otherwise
+ * the face there is judged again, covered while it waits. A face whose move was measured right passes at once.
  */
 class JudgeMemory(private val keepMs: Long = 6000) {
-    private class Seen(val area: CoverArea, val female: Float, val child: Float?, val at: Long, val look: FloatArray?)
+    private class Seen(
+        val area: CoverArea,
+        val female: Float,
+        val child: Float?,
+        val at: Long,
+        val look: FloatArray?,
+        /** False after a move of the page, until the place shows the look again closely. */
+        val sure: Boolean = true,
+    )
 
-    /** A change of the page: a scroll by [dy], or everything ([all]). Number [n], in order. */
+    /** A change of the page: a scroll by [dy], everything ([all]), or a move that was not measured. Number [n], in order. */
     private class Event(val n: Long, val dy: Float, val all: Boolean = false)
 
     private var seen: List<Seen> = emptyList()
@@ -301,7 +316,7 @@ class JudgeMemory(private val keepMs: Long = 6000) {
     fun annotate(areas: List<CoverArea>, now: Long, lookAt: ((CoverArea) -> FloatArray?)? = null): List<CoverArea> {
         seen = seen.filter { now - it.at <= keepMs }
         return areas.map { a ->
-            val m = seen.filter { matches(it.area, a) }.maxByOrNull { CoverRules.overlap(it.area, a) } ?: return@map a
+            val m = seen.filter { it.sure && matches(it.area, a) }.maxByOrNull { CoverRules.overlap(it.area, a) } ?: return@map a
             val look = if (lookAt == null) m.look else lookAt(a)
             seen = seen - m + if (lookAt == null || look != null) Seen(a, m.female, m.child, now, look) else Seen(m.area, m.female, m.child, now, m.look)
             a.copy(female = m.female, child = m.child)
@@ -315,23 +330,36 @@ class JudgeMemory(private val keepMs: Long = 6000) {
      * changes (a person talking, the light) while the whole place shows. A place mostly under a cover
      * ([underCover]) cannot be checked and is kept alive: it is that face's cover, and when it comes down the
      * face is checked and found again with its answer, not judged again. A place that cannot be told now (a
-     * blank, too small, too little in common) keeps its answer until a frame tells. Returns how many went.
+     * blank, too small, too little in common) keeps its answer until a frame tells. After a move of the page
+     * ([shift], [unsure]) the look must match closely ([FaceLook.SURE]) before the answer is used again. Returns
+     * how many went.
      */
     @Synchronized
     fun verify(now: Long, underCover: (CoverArea) -> Boolean, lookAt: (CoverArea) -> FloatArray?): Int {
         val before = seen.size
         seen = seen.mapNotNull { s ->
-            if (underCover(s.area)) return@mapNotNull Seen(s.area, s.female, s.child, maxOf(s.at, now), s.look)
+            if (underCover(s.area)) return@mapNotNull Seen(s.area, s.female, s.child, maxOf(s.at, now), s.look, s.sure)
             val look = lookAt(s.area) ?: return@mapNotNull s
-            val was = s.look ?: return@mapNotNull Seen(s.area, s.female, s.child, s.at, look)
+            // No look to check against: kept as it is, unless the page moved since (nothing can show it is there).
+            val was = s.look ?: return@mapNotNull if (s.sure) Seen(s.area, s.female, s.child, s.at, look) else null
             val alike = FaceLook.compare(was, look) ?: return@mapNotNull s
             when {
-                alike < FaceLook.SAME -> null
+                alike < (if (s.sure) FaceLook.SAME else FaceLook.SURE) -> null
                 FaceLook.whole(look) -> Seen(s.area, s.female, s.child, s.at, look)
-                else -> s
+                else -> Seen(s.area, s.female, s.child, s.at, s.look)
             }
         }
         return before - seen.size
+    }
+
+    /**
+     * The page moved and the move could not be measured: every place may show another face now. No answer is
+     * used again until [verify] finds its look at its place closely; answers being worked out land unsure too.
+     */
+    @Synchronized
+    fun unsure() {
+        seen = seen.map { Seen(it.area, it.female, it.child, it.at, it.look, sure = false) }
+        log(Event(++count, 0f))
     }
 
     /**
@@ -340,7 +368,7 @@ class JudgeMemory(private val keepMs: Long = 6000) {
      */
     @Synchronized
     fun peek(area: CoverArea, now: Long): CoverArea {
-        val m = seen.filter { now - it.at <= keepMs && matches(it.area, area) }.maxByOrNull { CoverRules.overlap(it.area, area) }
+        val m = seen.filter { it.sure && now - it.at <= keepMs && matches(it.area, area) }.maxByOrNull { CoverRules.overlap(it.area, area) }
         return if (m == null) area else area.copy(female = m.female, child = m.child)
     }
 
@@ -354,8 +382,11 @@ class JudgeMemory(private val keepMs: Long = 6000) {
      */
     @Synchronized
     fun store(area: CoverArea, female: Float, child: Float?, now: Long, since: Long? = null, look: FloatArray? = null) {
-        val here = place(area, since ?: count) ?: return
-        seen = seen.filter { !matches(it.area, here) } + Seen(here, female, child, now, look)
+        val from = since ?: count
+        val here = place(area, from) ?: return
+        // Cut before the page moved: the face may not be where it was taken to be, so [verify] checks it first.
+        val sure = events.none { it.n > from }
+        seen = seen.filter { !matches(it.area, here) } + Seen(here, female, child, now, look, sure)
         if (seen.size > MAX) seen = seen.sortedByDescending { it.at }.take(MAX)
     }
 
@@ -382,14 +413,14 @@ class JudgeMemory(private val keepMs: Long = 6000) {
 
     /**
      * The page moved by [dy] (a share of the screen's height; positive: up, as when scrolling down): every
-     * stored answer moves with it, so the faces keep their answers ([ScrollShift]). Answers that left the
-     * screen are dropped.
+     * stored answer moves with it, so the faces keep their answers ([ScrollShift]), once [verify] finds each at its
+     * new place. Answers that left the screen are dropped.
      */
     @Synchronized
     fun shift(dy: Float) {
         seen = seen.mapNotNull { s ->
             val a = s.area.copy(top = s.area.top - dy, bottom = s.area.bottom - dy)
-            if (a.bottom <= 0f || a.top >= 1f) null else Seen(a, s.female, s.child, s.at, s.look)
+            if (a.bottom <= 0f || a.top >= 1f) null else Seen(a, s.female, s.child, s.at, s.look, sure = false)
         }
         log(Event(++count, dy))
     }
@@ -471,6 +502,13 @@ object AdultRule {
 object FaceLook {
     const val N = 8
     const val SAME = 0.75f
+
+    /**
+     * After a move of the page ([JudgeMemory.shift], [JudgeMemory.unsure]). On the owner's phone, a list of profile
+     * pictures: the same face at the same place read 0.93-1.0, and 0.92-1.0 moved by up to 4 px; a woman in the
+     * place of a man read 0.78.
+     */
+    const val SURE = 0.9f
 
     /** Blocks two looks must both show to be compared: half the place. */
     private const val MIN_BLOCKS = N * N / 2

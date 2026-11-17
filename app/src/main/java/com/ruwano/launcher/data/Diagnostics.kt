@@ -20,6 +20,7 @@ internal object NoticeIds {
     const val PROTECTION = 41
     const val FILTER_OFF = 46
     const val COVER_OFF = 47
+    const val COVER_REMIND = 48
 }
 
 private const val PROTECTION_CHANNEL = "ruwano_protection"
@@ -156,6 +157,41 @@ internal fun showCoverOffNotice(context: Context) {
     } catch (e: RuntimeException) {
         Log.w(TAG, "Could not show the cover notice", e)
     }
+}
+
+/**
+ * One of the apps chosen for the cover opened while the cover is off ([com.ruwano.launcher.data.screen.CoverReminder]).
+ * A tap opens Ruwano, where the cover is turned on (behind the PIN in child mode).
+ */
+internal fun showCoverRemindNotice(context: Context, appLabel: String) {
+    try {
+        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        nm.createNotificationChannel(
+            NotificationChannel(ALERT_CHANNEL, context.getString(com.ruwano.launcher.R.string.alert_channel), NotificationManager.IMPORTANCE_HIGH),
+        )
+        val open = android.app.PendingIntent.getActivity(
+            context, NoticeIds.COVER_REMIND, com.ruwano.launcher.MainActivity.homeIntent(context),
+            android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val body = context.getString(com.ruwano.launcher.R.string.cover_remind_body, appLabel)
+        nm.notify(
+            NoticeIds.COVER_REMIND,
+            Notification.Builder(context, ALERT_CHANNEL)
+                .setContentTitle(context.getString(com.ruwano.launcher.R.string.cover_off_title))
+                .setContentText(body)
+                .setStyle(Notification.BigTextStyle().bigText(body))
+                .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
+                .setContentIntent(open)
+                .setAutoCancel(true)
+                .build(),
+        )
+    } catch (e: RuntimeException) {
+        Log.w(TAG, "Could not show the cover reminder", e)
+    }
+}
+
+internal fun clearCoverRemindNotice(context: Context) {
+    runCatching { (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(NoticeIds.COVER_REMIND) }
 }
 
 internal fun clearCoverOffNotice(context: Context) {

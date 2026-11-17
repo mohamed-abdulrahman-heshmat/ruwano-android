@@ -104,6 +104,7 @@ object CoverRules {
 
     private const val SECOND_LOOK_OVERLAP = 0.25f
     private const val HIDDEN_SHARE = 0.5f
+    private const val WHOLE_AREA = 0.99f
     private const val EDGE = 0.002f
     private const val FACE_INSIDE = 0.55f
     private const val FACE_SIZE_RATIO = 3f
@@ -115,6 +116,18 @@ object CoverRules {
         right = (d.right + d.width * f).coerceIn(0f, 1f),
         bottom = (d.bottom + d.height * f).coerceIn(0f, 1f),
     )
+
+    /**
+     * [a] on a page that scrolled by [dy] (a share of the screen's height; positive: up). Null when it left the
+     * screen. The whole screen is held by whoever asked for it, and does not move: [a] itself is returned.
+     */
+    fun shift(a: CoverArea, dy: Float): CoverArea? {
+        if (a.area >= WHOLE_AREA) return a
+        val top = a.top - dy
+        val bottom = a.bottom - dy
+        if (bottom <= 0f || top >= 1f) return null
+        return a.copy(top = top.coerceAtLeast(0f), bottom = bottom.coerceAtMost(1f))
+    }
 
     fun cornerRadius(w: Float, h: Float): Int {
         val s = min(w, h)
@@ -200,7 +213,15 @@ class CoverTracker(private val grid: Int = 16, private val cellDiff: Int = 24) {
     var lastLetGo: String = ""
         private set
 
-    fun update(cells: IntArray, found: List<CoverArea>, now: Long): List<CoverArea> {
+    /**
+     * [looked] says that [found] comes from a look at this frame. Without one ([found] is what an earlier look
+     * saw), no cover comes down for a new screen or a changed ring: it waits until the screen as it is now has
+     * been looked at, so a face that moved under it is covered anew in the same update that takes it down.
+     * Before, the covers of a page that moved came down on the ticks that waited for a frame without the old
+     * covers, before any look, and the faces then under them stayed open until the next look (about 0.5 s on
+     * the emulator, 0.6.8).
+     */
+    fun update(cells: IntArray, found: List<CoverArea>, now: Long, looked: Boolean = true): List<CoverArea> {
         val prev = previous
         previous = cells
         recent = (recent.filter { now - it.second <= RECENT_MS } + held.map { it.area to now } + found.map { it to now })
@@ -215,6 +236,7 @@ class CoverTracker(private val grid: Int = 16, private val cellDiff: Int = 24) {
                 // The whole screen is held by whoever asked for it, never by a ring (it has none).
                 h.area.area >= WHOLE -> false
                 now - h.confirmedAt > HOLD_MS -> false.also { hold++ }
+                !looked -> true
                 // Put up for a screen that is gone: one more look, and it goes unless it was found again.
                 h.leaving != STAYS -> (h.leaving-- > 0).also { if (!it) leave++ }
                 else -> {
@@ -247,12 +269,9 @@ class CoverTracker(private val grid: Int = 16, private val cellDiff: Int = 24) {
      */
     fun shift(dy: Float) {
         held = held.mapNotNull { h ->
-            // The whole screen is held by whoever asked for it, and does not move.
-            if (h.area.area >= WHOLE) return@mapNotNull h
-            val top = h.area.top - dy
-            val bottom = h.area.bottom - dy
-            if (bottom <= 0f || top >= 1f) return@mapNotNull null
-            Held(h.area.copy(top = top.coerceAtLeast(0f), bottom = bottom.coerceAtMost(1f)), h.confirmedAt, IntArray(h.ring.size) { UNKNOWN }, 0, h.leaving)
+            val moved = CoverRules.shift(h.area, dy) ?: return@mapNotNull null
+            // The whole screen does not move: it keeps what it learnt.
+            if (moved === h.area) h else Held(moved, h.confirmedAt, IntArray(h.ring.size) { UNKNOWN }, 0, h.leaving)
         }
     }
 

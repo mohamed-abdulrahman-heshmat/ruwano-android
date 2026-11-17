@@ -1,5 +1,152 @@
 # Changelog
 
+## 0.6.8 (versionCode 16)
+
+### Screen cover: only in the apps you choose (owner's request)
+- **The cover works in the apps the person chooses** (owner: choosing is better than every app by default).
+  "Apps to cover" sits right under the cover's switch, with the chosen apps and "Choose apps". Turning the cover
+  on with no app chosen opens "Where should the cover work?" first, and the cover starts only with one app or
+  more. The page shows the chosen apps, then suggested ones (browsers, apps Android files as social, video,
+  photos or news, and a few well-known apps full of pictures of people) with "Add all suggested", then the
+  rest A to Z, with a search; nothing is chosen for the person. In every other app, on the Home screen and in
+  Ruwano nothing is looked for, which also saves battery; the covers of a chosen app come down when it leaves
+  the front. When every chosen app was removed from the phone, the cover works in every app and says so.
+  Earlier test builds had a choice "All apps / Chosen apps"; it is gone. Emulator: the suggestions showed
+  Chrome, Messages, Photos and YouTube; "Continue" stayed off until an app was ticked, then Android's
+  screen-sharing notice came.
+- **Which app is in front comes from Android's usage events** (Usage access, which the app watcher and the
+  daily limits already use). They are read every 0.25 s on a thread of their own, so a look that holds the
+  capture loop for seconds cannot keep a chosen app's covers over the next app: the change is seen 0.1-0.25 s
+  after the next app comes to the front (emulator log). The covers then come down as soon as the main thread
+  is free: 0.4-1.3 s after the start command on the emulator, read with `dumpsys` (itself 0.2-0.4 s a reading),
+  and up to 4 s while the emulator was short of memory (2.5 GB, swapping) and drawing covers took its main
+  thread 1-2 s. With the reading inside the capture loop it took up to 3.7 s. Not measured on a phone yet.
+- **What sits over an app keeps it covered:** the keyboard, the notification shade, system dialogs and the
+  share sheet, and Recents (its pictures of the apps are covered while a chosen app was in front). A link
+  that a chosen app opens inside itself (Custom Tab) stays covered.
+- **Without Usage access the cover works in every app**, and the page says so with a button that shows
+  Ruwano's usage-access notice and opens Android's screen.
+- **The settings guard does not decide it.** On the emulator (Android 14), an app brought back to the front
+  sent the guard no window change of its own, only the keyboard's; trusting the guard left a chosen app
+  uncovered for 8 s in a test. The guard is used for the reminder only (below).
+- When the cover starts working again in a chosen app, it looks at the screen as it is at once: Android sends
+  a frame only when the screen changes, and a still page might have sent none.
+- A chosen app that was removed from the phone leaves the list at once (also when the cover starts). Before,
+  only the cover's options page dropped it: with every chosen app removed and that page not opened, the cover
+  covered nothing. Owner's phone: with the only chosen app removed, the cover worked in every app again.
+- On the owner's phone (Android 9): covers in the chosen test app (3, 2 and 4 cover windows), none in the
+  other test app, in Settings or on Home; leaving the chosen app, its covers were gone in 0.27-0.52 s (six
+  rounds).
+- Tested on the emulator with two copies of a test app showing the same faces, one of them chosen: covers in
+  the chosen one each time it came back (8, 6, 6 cover windows), none in the other one (also with the keyboard
+  up) and none on the Home screen; covers kept with the keyboard up and on Recents; with Usage access taken
+  away, covers in both. 12 new unit tests (`CoverPlacesTest`).
+
+### Reminder when a chosen app opens while the cover is off
+- With "Remind me when the cover is off" (on by default), opening one of the chosen apps
+  while the cover is off shows a notice: "You opened (app) while the screen cover is off. Open Ruwano to turn
+  it on." At most once in 15 minutes per app. It needs the Settings guard or the App watcher, which see apps
+  open while the cover is off; the page says so when both are off. On Android 13 and later Ruwano asks for
+  the notification permission when the reminder or the app list is set, and a reminder that could not show
+  does not count. Tested on the emulator: shown for the chosen app (opened anew and brought back), not for
+  the other. The Settings guard's descriptions (in-app notice and Android's service text) now say it shows
+  this reminder.
+
+### Screen cover: fully opaque on Android 12 and later
+- Android 13 and later draw a window that an app puts over other apps, and that lets touches through, at 80%
+  opacity (Android's log: "setting alpha to 0.80 to let touches pass through"); Android 12 stops the touches
+  instead. Under every cover the face showed faintly on the Android 14 emulator.
+- **While the Settings guard is on, on Android 12 and later, the covers are the guard's windows**
+  (`TYPE_ACCESSIBILITY_OVERLAY`, `CoverHost`), which Android draws fully and which let touches through.
+  Without the guard they stay Ruwano's own windows, as before; turning the guard off or on moves them on the
+  next pass (emulator: back as Ruwano's windows 0.1 s after the guard went off). A cover that Android refuses
+  as the guard's window is drawn as Ruwano's own. Android 9-11 are unchanged.
+- Tested on the emulator (Android 14): `alpha=1.0` on all 8 covers of the test page, in place over the faces;
+  no cover over the notification shade 1 s after it opened; covering in chosen apps unchanged (7, 5 and 6 covers
+  in the chosen app, none in the other app and on Home; covers gone from the other app 0.6-1.4 s after it came
+  to the front).
+- The Settings guard's descriptions (in-app notices in English and Arabic, Android's service text) and the
+  Play declaration text say so. No permission was added. Decided under the owner's go-ahead of 2026-11-17 (see
+  `store/OWNER_DECISIONS.md`).
+
+### Android 14 and later: the whole screen is shared
+- Android 14 offers to share a single app instead of the screen. The cover needs the whole screen (it
+  chooses apps itself), so Ruwano asks for the whole screen and that choice is not offered.
+
+### Screen cover: scrolls and swipes
+- **Scrolls are measured from the edges of the picture** (`ScrollShift.ByEdges`): only blocks where the
+  picture changes from one row to the next are compared, to the pixel. On frames of a real scroll of a
+  comment list with covers on the screen, 51 of 81 scrolls were measured (15 before) and none wrongly; 0 of
+  728 pairs of different screens were taken for a scroll; 3.4 ms a comparison on the PC (5.3 ms before).
+- **After a move of the page that could not be measured, answers are checked strictly** before they are used
+  again (`FaceLook.SURE` 0.9): on a list, a woman who scrolled into a man's place read 0.78 against his look
+  and took his answer. Moving men are judged again more often.
+- **A cover that just came down gets a quick look** at what it hid, on the first frame drawn without it,
+  instead of a full one that held the loop up to 2 s.
+- **Covers are drawn by the GPU** (`FLAG_HARDWARE_ACCELERATED`) and are not moved again when already in place.
+- **A full look on a still screen stops when the page starts to move.** Before each model run it checks the
+  newest frame; when 30% or more of the page outside the covers changed (`FrameCells.moved`), the look ends and
+  the next pass follows the move with a quick look. The full look after four quick ones on a screen that never
+  stops (a video) still runs to the end, and a video in a part of the page does not stop a look. Emulator, the
+  same swipe test recorded frame by frame, twice each: pictures open in 45 and 48 of 181-189 frames (67 and 70
+  without the change); women open in 44 and 43 frames (45 and 45), so no gain there yet. The log shows why: after
+  a scroll that could not be measured, the faces found at their new places lay partly under the old covers and
+  were taken for the covers themselves, then the old covers came down, and the faces stayed open until the next
+  look (about 1 s). The changes below follow from that log.
+- **A long scroll that was measured keeps its covers.** It changes most of the screen, so it was also taken
+  for a new screen: the covers that had moved with their faces were marked to go, and two looks later they came
+  down while their faces, under them and so not found again, stayed open. Now only a move that could not be
+  measured counts as a new screen.
+- **The covers of a page that moved stay until the page has been looked at** (`CoverTracker.update`, `looked`).
+  Before, they came down on the ticks that only waited for a frame without the old covers, before any look.
+- **After a move that could not be measured, a face found half under a cover that stayed where it was counts**;
+  only one that lies almost wholly (90%) under the covers is taken for a picture of a cover. What was found
+  before such a move is forgotten (it kept the old covers up as if found again), and what was found before a
+  measured scroll moves with it (before, a tick without a look put the covers back where they were).
+- **The faces of a full look are covered as soon as the face model is done**, before the person model runs
+  (0.7-1.6 s more on the emulator).
+- Emulator, a timed test: the test page's frames streamed to the PC and stamped as they arrive, two swipes and a
+  fling in 17 s, the seconds in which a woman's picture is fully open (covers drawn fully, see below): 3.76 s
+  on average before these changes (10 runs, median 3.79) and 2.72 s after (13 runs, median 2.58), 28% less
+  (one-sided permutation test p = 0.04). Runs vary a lot (0.8-6.2 s), mostly with how many swipes could be
+  measured on the slow emulator. What is left: the quick look after a swipe finds the sure faces only, the
+  small ones wait for the full look.
+- The owner's phone (Android 9), the same page and swipes, the build with and without these changes, cover
+  set to women: timed (frames streamed over the cable, which loads that phone) 6.19 s against 7.85 s on
+  average (four runs each: 6.19, 7.79, 5.58, 5.18 against 8.55, 8.30, 4.99, 9.55; 21% less, p = 0.11 with so
+  few runs); frame by frame on the phone, a woman open in 34% of the frames against 36% (three runs each).
+  A gain, smaller than on the emulator, and not yet certain on that phone.
+- Measured on the owner's phone with screenshots about once a second: a woman open in 2 of 46 shots (7 of 46
+  in 0.6.7). A frame-by-frame recording of the same test afterwards showed that screenshots miss most of a
+  swipe: a woman was fully open in 113 of 301 and 136 of 295 recorded frames. For comparison, another
+  covering app on the same phone and page: 83 of 155 (it takes its covers off while the page moves). The
+  cause in Ruwano: a full look holds the capture loop 1.2-2.7 s on that phone, and a swipe that starts during
+  it is not followed. Next step in `.claude/progress.md`.
+
+### Speed (code audit, 2026-11-17)
+- **The screen cover reuses its frame pictures**: a new 2.6 MB picture for every captured frame, several a
+  second while the page moves, kept Android collecting garbage every few seconds on the owner's phone.
+- **App names are kept between reloads of the app list**: the list is loaded again after any install, update
+  or removal, and reading every app's name loads its resources; now only the app that changed (or all of them
+  after a change of language) is read again.
+- **The app watcher asks Android for its two accesses every 5 s**, not every second all day.
+- The home clock's formats are made once per language, not at every redraw.
+- Read and found fine: the website filter (answers kept for their lifetime, encrypted connections reused,
+  strict timeouts), the settings guard (memory reads only per window change), the refresh while Ruwano is open
+  (cheap every second, Android checked every 15 s), the app list (built once, icons cached). Not changed: the
+  scroll measurement of the cover (0.2-0.4 s a frame on slow phones), tuned on recorded swipes; changing it
+  needs measuring on the phone first.
+
+### Launcher
+- Black system bars with light icons on every Ruwano screen.
+- Updating an app no longer shows the "new app" notice.
+- Home: its content scrolls when it does not fit (large font or display size); a long swipe up opens the app
+  list. The app menu says when Home is full instead of offering "Add", and offers "Move up on Home".
+- App list: pulling down at the top closes it; dragging the list hides the keyboard; the keyboard's Go key
+  opens the first result; no autocorrect in the search.
+- The text of the app menu, the guardian's app options and the limit dialog scrolls on small screens.
+- Logs name only the kind of an error, never an app, a site or the error's message.
+
 ## 0.6.7 (versionCode 15)
 
 ### Screen cover: women / men judging (owner: "faces missed, covers stay, slow")

@@ -39,5 +39,19 @@ object CoverSettingsStore {
         prefs(context).edit { putString(KEY, next.encode()) }
     }
 
+    /**
+     * Drops chosen apps that are no longer on the phone ([CoverPlaces.installedOnly]); called when an app is
+     * removed and when the cover starts. With none left, the cover works in every app.
+     */
+    fun forgetRemoved(context: Context) {
+        init(context)
+        val pm = context.packageManager
+        val now = _settings.value
+        val kept = com.ruwano.launcher.core.CoverPlaces.installedOnly(now) { pkg ->
+            runCatching { pm.getPackageInfo(pkg, 0) }.isSuccess
+        }
+        if (kept !== now) update(context) { it.copy(apps = it.apps.intersect(kept.apps)) }
+    }
+
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 }

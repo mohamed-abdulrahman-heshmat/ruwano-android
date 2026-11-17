@@ -264,7 +264,7 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
             // Child mode: the cover's switch and choices live here, behind the PIN.
             if (guardian) {
                 SectionTitle(stringResource(R.string.cover_title))
-                com.ruwano.launcher.ui.launcher.CoverSection()
+                com.ruwano.launcher.ui.launcher.CoverSection(onSystemScreen = actions.onSystemScreen)
             }
 
             if (removalFree) {

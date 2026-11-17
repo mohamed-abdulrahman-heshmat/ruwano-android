@@ -185,10 +185,12 @@ fun SettingsPage(
 
 /**
  * "Cover people on screen" (from Satr). Android asks before sharing the screen each time it starts, and shows
- * its own mark while it runs. Needs "display over other apps" for the covers.
+ * its own mark while it runs. Needs "display over other apps" for the covers. Turning it on goes to
+ * [onTurnOn], which asks for the apps first when none are chosen; [disclose] shows the notice before Android's
+ * screen-sharing question.
  */
 @Composable
-internal fun ScreenCoverRow() {
+private fun ScreenCoverRow(disclose: Boolean, onDisclose: (Boolean) -> Unit, onTurnOn: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val running by com.ruwano.launcher.data.screen.ScreenCoverService.running.collectAsStateWithLifecycle()
     val consent = androidx.activity.compose.rememberLauncherForActivityResult(
@@ -202,18 +204,24 @@ internal fun ScreenCoverRow() {
     val needsOverlay = !android.provider.Settings.canDrawOverlays(context)
     // Android's own screen-sharing prompt is reached only through this notice (Play: prominent disclosure
     // and consent before capture). It is shown every time, as Android asks every time.
-    var disclose by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     if (disclose) {
         DisclosureDialog(
             title = stringResource(R.string.cover_disclosure_title),
             body = stringResource(R.string.cover_disclosure_body),
             continueLabel = stringResource(R.string.cover_disclosure_continue),
             onContinue = {
-                disclose = false
+                onDisclose(false)
                 val mpm = context.getSystemService(android.media.projection.MediaProjectionManager::class.java)
-                runCatching { consent.launch(mpm.createScreenCaptureIntent()) }
+                // Android 14 and later offer to share one app instead of the screen. The cover needs the whole
+                // screen (it chooses the apps itself, see "Apps to cover"), so that choice is not offered.
+                val ask = if (android.os.Build.VERSION.SDK_INT >= 34) {
+                    mpm.createScreenCaptureIntent(android.media.projection.MediaProjectionConfig.createConfigForDefaultDisplay())
+                } else {
+                    mpm.createScreenCaptureIntent()
+                }
+                runCatching { consent.launch(ask) }
             },
-            onDismiss = { disclose = false },
+            onDismiss = { onDisclose(false) },
         )
     }
     Row(
@@ -241,7 +249,7 @@ internal fun ScreenCoverRow() {
                             ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
                         )
                     }
-                    else -> disclose = true
+                    else -> onTurnOn()
                 }
             },
             colors = SwitchDefaults.colors(
@@ -254,12 +262,34 @@ internal fun ScreenCoverRow() {
     }
 }
 
-/** The switch and its choices, together. In Guardian mode this lives on the Protection page only. */
+/**
+ * The switch and its choices, together. In Guardian mode this lives on the Protection page only.
+ * [onSystemScreen]: an Android settings screen is about to open from here (the Protection page keeps its PIN).
+ */
 @Composable
-internal fun CoverSection() {
-    ScreenCoverRow()
+internal fun CoverSection(onSystemScreen: () -> Unit = {}) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val s by remember(context) { com.ruwano.launcher.data.screen.CoverSettingsStore.loaded(context) }.collectAsStateWithLifecycle()
+    var picking by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(PICK_NONE) }
+    var disclose by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    // The person chooses the apps before the cover first works (owner, 2026-11-17): a cover in every app was the
+    // default before, and most people want it where they meet pictures, not in their bank or calendar.
+    ScreenCoverRow(disclose, { disclose = it }) { if (s.apps.isEmpty()) picking = PICK_TO_START else disclose = true }
+    val running by com.ruwano.launcher.data.screen.ScreenCoverService.running.collectAsStateWithLifecycle()
+    CoverAppsBlock(s, running, onChoose = { picking = PICK_TO_CHANGE }, onSystemScreen = onSystemScreen)
     CoverOptions()
+    if (picking != PICK_NONE) {
+        val starting = picking == PICK_TO_START
+        CoverAppsDialog(starting) { done ->
+            picking = PICK_NONE
+            if (starting && done) disclose = true
+        }
+    }
 }
+
+private const val PICK_NONE = 0
+private const val PICK_TO_CHANGE = 1
+private const val PICK_TO_START = 2
 
 /** Child mode, in Settings: whether the cover runs, and where the guardian changes it. */
 @Composable
@@ -284,8 +314,8 @@ private fun CoverGuardianRow(onProtection: () -> Unit) {
 }
 
 /**
- * The cover's choices, most important first: whose pictures, explicit pictures, faces or whole people, how
- * strict, then how the cover looks. A change shows on the running cover at once.
+ * The cover's other choices, most important first: the reminder, whose pictures, explicit pictures, faces or
+ * whole people, how strict, then how the cover looks. A change shows on the running cover at once.
  */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
@@ -322,6 +352,8 @@ private fun CoverOptions() {
     }
 
     Column(Modifier.fillMaxWidth().padding(start = 4.dp, bottom = 8.dp)) {
+        CoverRemindRow(s) { f -> change(f) }
+
         Group(stringResource(R.string.cover_gender), stringResource(R.string.cover_gender_note))
         Chips(listOf(R.string.cover_gender_all, R.string.cover_gender_women, R.string.cover_gender_men), s.gender.ordinal) { i ->
             change { it.copy(gender = com.ruwano.launcher.core.CoverGender.entries[i]) }
@@ -830,7 +862,7 @@ fun LimitDialog(appLabel: String, current: Int?, onPick: (Int?) -> Unit, onDismi
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.menu_close)) } },
         title = { Text(stringResource(R.string.limit_pick_title, appLabel)) },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(stringResource(R.string.limit_pick_hint), fontSize = 15.sp, color = Color.LightGray)
                 if (selfLock && current != null) {
                     Text(stringResource(R.string.limit_looser_tomorrow), fontSize = 14.sp, color = RuwanoAmber)
@@ -855,6 +887,11 @@ fun AppMenuDialog(
     app: AppInfo,
     isFavorite: Boolean,
     guardian: Boolean,
+    /** Home holds [AppPrefs.MAX_FAVORITES]: an app that is not one of them cannot be added. */
+    favoritesFull: Boolean = false,
+    /** A favorite with another one above it on Home. */
+    canMoveUp: Boolean = false,
+    onMoveUp: () -> Unit = {},
     onFavorite: () -> Unit,
     onPause: (durationMs: Long) -> Unit,
     onHide: () -> Unit,
@@ -892,7 +929,8 @@ fun AppMenuDialog(
             }
         },
         text = {
-            Column {
+            // Scrolls with a large font or on a small screen instead of cutting off the last rows.
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 if (pausing) {
                     val hour = 3_600_000L
                     MenuRow(stringResource(R.string.pause_1h)) { onPause(hour) }
@@ -900,7 +938,19 @@ fun AppMenuDialog(
                     MenuRow(stringResource(R.string.pause_7d)) { onPause(7 * 24 * hour) }
                     MenuRow(stringResource(R.string.pause_30d)) { onPause(30 * 24 * hour) }
                 } else {
-                    MenuRow(stringResource(if (isFavorite) R.string.menu_unfavorite else R.string.menu_favorite), onFavorite)
+                    if (isFavorite || !favoritesFull) {
+                        MenuRow(stringResource(if (isFavorite) R.string.menu_unfavorite else R.string.menu_favorite), onFavorite)
+                    } else {
+                        // Said, instead of a row that does nothing when tapped.
+                        Text(
+                            stringResource(R.string.menu_favorites_full, AppPrefs.MAX_FAVORITES),
+                            fontSize = 15.sp,
+                            lineHeight = 21.sp,
+                            color = RuwanoMuted,
+                            modifier = Modifier.padding(vertical = 10.dp),
+                        )
+                    }
+                    if (canMoveUp) MenuRow(stringResource(R.string.menu_move_up), onMoveUp)
                     if (!guardian && !app.essential) {
                         MenuRow(stringResource(R.string.menu_pause)) { pausing = true }
                         MenuRow(stringResource(R.string.menu_hide), onHide)
@@ -974,7 +1024,7 @@ fun GuardianAppOptionsDialog(
             }
         },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(stringResource(R.string.guardian_options_hint), fontSize = 14.sp, lineHeight = 20.sp, color = Color.LightGray)
                 Spacer(Modifier.height(4.dp))
                 if (pausing) {

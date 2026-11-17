@@ -1,6 +1,6 @@
 # Ruwano privacy policy
 
-Draft for version 0.6.7. It matches `store/network-requests.md`; change both together.
+Draft for version 0.6.8. It matches `store/network-requests.md`; change both together.
 **NEEDS OWNER:** owner or company name, contact email, effective date, and the public address where this is published.
 
 ## Short version
@@ -37,13 +37,17 @@ kept on your phone for one week so the question is not repeated.
 - **Screen cover.** When you turn on "Cover people on screen", Ruwano first shows what it will see and asks
   you to continue; then Android asks for your permission to share the screen, each time. While it is on,
   Ruwano sees everything shown on the screen, in every app. It looks at the picture in memory, on the phone,
-  to find faces, people and explicit pictures and draw covers over them. Pictures are never saved, recorded,
-  logged or sent.
+  to find faces, people and explicit pictures and draw covers over them. If you choose apps for the cover,
+  it looks for people only while one of them is on the screen. Pictures are never saved, recorded, logged or
+  sent.
 - **Which app is open.** With the app watcher on, Ruwano reads which app is in front and how long each app was
-  in front today (usage access), to cover apps you or a guardian closed and to keep daily time limits. With
+  in front today (usage access), to cover apps you or a guardian closed, to keep daily time limits and, if
+  you chose apps for the screen cover, to cover people only in those apps. With
   Settings Guard on, it receives the name of the app and of the screen that opened (accessibility service),
   to cover closed apps and, only in child mode set up by a parent, the Android settings screens that would
-  switch the protection off. It cannot read the
+  switch the protection off, and to remind you when an app you chose for the screen cover opens while the
+  cover is off. On Android 12 and later it also draws the screen cover's blocks while the cover runs, because
+  Android shows them fully only from this service. It cannot read the
   text on the screen or what you type. Nothing of this is stored or sent. Ruwano shows what each of these
   permissions gives it, and asks you to continue, before Android's own screen opens.
 - **Your settings**, PIN (stored as a salted hash), your lists, journal and counters. They are not included in

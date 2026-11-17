@@ -5,13 +5,13 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import com.ruwano.launcher.data.LockEngineProvider
 import com.ruwano.launcher.data.ProtectionStarter
 import com.ruwano.launcher.ui.RootRouter
+import com.ruwano.launcher.ui.blackSystemBars
 
 class MainActivity : ComponentActivity() {
     /** Bumped each time the system delivers a Home intent to this already-running activity. */
@@ -19,7 +19,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        blackSystemBars()
         if (savedInstanceState == null) fixFilterIfAsked(intent)
         setContent { RootRouter(homeSignal) }
     }

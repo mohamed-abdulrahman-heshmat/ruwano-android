@@ -139,6 +139,25 @@ class FrameCellsTest {
         assertTrue(FrameCells.newScreen(page, half, emptyList()))
     }
 
+    @Test fun aPageThatMovesStopsAFullLookAVideoInAPartOfItDoesNot() {
+        val n = FrameCells.GRID * FrameCells.GRID
+        val page = IntArray(n) { it }
+        // A swipe: four in ten cells changed, under the half a new screen needs.
+        val swiped = IntArray(n) { if (it % 10 < 4) it + 1000 else it }
+        assertTrue(FrameCells.moved(page, swiped, emptyList()))
+        assertFalse(FrameCells.newScreen(page, swiped, emptyList()))
+        // A video in the top fifth of the page.
+        val video = IntArray(n) { if (it < n / 5) it + 1000 else it }
+        assertFalse(FrameCells.moved(page, video, emptyList()))
+        assertFalse(FrameCells.moved(page, page, emptyList()))
+        // What changed under Ruwano's own covers does not count.
+        val top = CoverArea(0f, 0f, 1f, 0.5f, 1f, CoverKind.Person)
+        val underCovers = IntArray(n) { if (it < n / 2) it + 1000 else it }
+        assertFalse(FrameCells.moved(page, underCovers, listOf(top)))
+        // Frames that cannot be compared count as moved.
+        assertTrue(FrameCells.moved(page, IntArray(4), emptyList()))
+    }
+
     private val w = 48
     private val h = 96
 

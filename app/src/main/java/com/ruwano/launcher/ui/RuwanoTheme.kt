@@ -1,5 +1,8 @@
 package com.ruwano.launcher.ui
 
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
@@ -67,3 +70,13 @@ internal fun quantityString(id: Int, count: Long): String {
     val n = count.coerceIn(0, Int.MAX_VALUE.toLong()).toInt()
     return LocalContext.current.resources.getQuantityString(id, n, n)
 }
+
+/**
+ * Draws behind see-through system bars with light icons. Ruwano is black whatever the phone's theme; the default
+ * follows the phone's theme, and on a phone in light theme the status bar icons were dark on black (unseen) and
+ * the 3-button navigation bar a white strip under the black page (owner's phone, 2026-11-17).
+ */
+fun ComponentActivity.blackSystemBars() = enableEdgeToEdge(
+    statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+    navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+)

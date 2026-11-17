@@ -17,7 +17,8 @@ them by telling the developer; nothing here is final.
 - Smart blur / Full blur: **partly**. Ruwano has cover styles Pixelate, Blur, Black, Gray over the found areas only; there is no "blur the whole picture" style.
 - Grayscale: **exists** ("No colors" for Pixelate and Blur).
 - Images / videos / both: **does not exist**. Ruwano covers what is on the screen, picture or video alike.
-- Per-platform choice (Facebook, Instagram, YouTube, Google): **does not exist**. The cover works over every app.
+- Per-platform choice (Facebook, Instagram, YouTube, Google): **exists since 0.6.8**. The cover works only in the
+  apps the person chooses ("Apps to cover"), and asks for them before it first starts.
 - In-app browser mode vs system-wide mode: **system-wide only**. Ruwano has no browser of its own.
 - Male / female choice: **exists** (Everyone, Women, Men), plus faces / people / both and a sensitivity level.
 
@@ -201,12 +202,69 @@ side of protection.
 - **Known, not solved yet:** after a finger swipe on a list of profile pictures, some women show for 1-3 s
   before covered again (the owner's phone needs 0.15-0.3 s for a quick look and 0.35-0.4 s for CLIP, and most
   swipes there are not measured, so covers do not follow them). Before 0.6.7 it was up to 8 s, and 20 s on a
-  jump.
+  jump. 0.6.8 measures more scrolls and checks moved answers strictly (screenshots: 2 of 46 with a woman open,
+  7 of 46 before), but a frame-by-frame recording shows more: a woman fully open in 113 of 301 and 136 of 295
+  frames of the swipe test. The cause is a full look that holds the capture loop 1.2-2.7 s on that phone; see
+  "Covering in chosen apps" below for the comparison with another app.
 - **Known, not changed:** on a page of large face photos, in "Whole people only", the person detector draws
   person boxes in different places on each look; each new box is covered while CLIP judges it (about half a
   second), so large covers come and go there. The explicit-picture model also flagged one portrait on the test
   page as explicit (porn 0.65) for a few seconds. Both come from how the detectors see that page; 0.6.7 did
   not change the detectors or their thresholds.
+
+## Covering in chosen apps (owner request, 0.6.8)
+
+- **The person chooses the apps** (owner, 2026-11-17: "All apps" as the default was not the best). Turning the
+  cover on with no app chosen asks "Where should the cover work?" first; suggested apps (browsers, social, video,
+  photos, news) come first and can be added with one tap, but nothing is chosen for the person. In the other apps
+  nothing is looked for (less battery), and their screens are not covered. Settings saved before have no apps
+  yet, so the next start asks. With every chosen app removed, the cover works in every app (the safe mistake)
+  and the page says so.
+- **Which app is in front comes from usage events only** (Usage access, already disclosed for the app watcher
+  and daily limits; its notice now names this use too). Not from the Settings guard: on the emulator an app
+  brought back to the front sent the guard no window change of its own, only the keyboard's, and a chosen app
+  stayed uncovered for 8 s in a test that trusted it. Read every 0.25 s on a thread of its own.
+- **When Ruwano cannot tell which app is in front** (no Usage access, nothing read yet), the cover works in
+  every app, and the cover options say so. Covering too much is the safe mistake.
+- **Kept over an app:** the keyboard, the notification shade, system dialogs and the share sheet keep the app
+  under them; Recents keeps the app before it (its pictures of a chosen app are covered); a Custom Tab opened
+  from a chosen app counts as that app. A chosen app's picture-in-picture video over another app, and split
+  screen, are not handled: the app that came to the front last decides.
+- **Reminder** (on by default with Chosen apps): a notice when a chosen app opens while the cover is off, at most
+  once in 15 minutes per app. It comes from the Settings guard or the App watcher, which see apps open while the
+  cover is off; the guard's descriptions (in-app notice, Android's service text, Play declaration text) now
+  name it. The notice opens Ruwano; in child mode turning the cover on still needs the PIN.
+- **Android 14 and later share the whole screen.** Android's "single app" choice is not offered: the cover
+  draws over the whole screen and chooses apps itself.
+- **Compared with that other app on the owner's phone** (black-box: its settings file, its window list, the same
+  swipe test; none of its code was used). It runs one detector that tells women from men in one pass on the
+  GPU, draws all covers in one full-screen accessibility overlay, and takes its covers off while the page moves.
+  Frame by frame on the swipe test: a woman fully open in 83 of 155 frames there, 113 of 301 and 136 of 295 in
+  Ruwano 0.6.8 before this change. Its covers sat to the right of the faces on that phone and it covered men
+  too with the owner's settings. Ruwano's face and person models on the phone's GPU (MediaPipe) were not
+  faster: faces 41 ms against 31 ms on the processor, and the person model failed. So Ruwano stays on the
+  processor. 0.6.8 stops a full look when the page starts to move (see the changelog for the emulator numbers).
+- **Decided 2026-11-17 (the owner left the decisions to Claude): on Android 12 and later the Settings guard
+  draws the covers.** Android draws a window that another app puts over the screen without taking touches at
+  80% opacity (`alpha=0.8` on every cover on the Android 14 emulator, and Android logs that it lowered it), so
+  under a pixelated or black cover the face showed faintly; Android 12 stops the touches on such a window
+  instead. While the Settings guard is on, the covers are now its windows, which Android draws fully and which
+  let touches through, as the other app does. Without the guard nothing changes. The owner's Android 9 phone
+  was never affected. No new permission.
+  - **Owner action before the next upload:** paste the new declaration text from
+    `store/play-console-answers.md` section 2 into Play Console (App content > Accessibility API), and in the
+    review video (script B) let the guard's notice show its new sentence.
+  - **Risk:** a reviewer could read it as going around Android's 80% limit, which protects taps. Ruwano's
+    covers lie only over faces and people the screen cover found, pass every touch to the app, run only while
+    the person's own screen cover runs, and the declaration says so. If Play objects, set
+    `ACCESSIBILITY_COVERS_FROM` in `CoverHost.kt` above any Android version: the covers go back to Ruwano's own
+    windows and the texts can return to the 0.6.7 wording.
+- **Swipes (0.6.8):** a long scroll that was measured no longer takes its covers down two looks later; old
+  covers stay until the moved page was looked at; faces of a full look are covered before the person model
+  runs. Emulator timed test: a woman's picture open 2.72 s per test instead of 3.76 s on average (13 and 10
+  runs, 28% less, varies a lot); on the owner's phone 6.19 s instead of 7.85 s (four runs each, 21% less, not
+  yet certain with so few runs; see the changelog). Still open: the quick look after a swipe finds only sure faces, small ones wait for the full look
+  (about 1-2 s on the emulator). Not measured on a phone yet.
 
 ## A Self-lock wait never carries over into Guardian mode (0.6.7)
 

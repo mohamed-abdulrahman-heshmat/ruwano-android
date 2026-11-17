@@ -12,6 +12,20 @@ import com.ruwano.launcher.core.AppListModel
 import com.ruwano.launcher.data.TAG
 
 object AppRepository {
+    /** An app's name as last read, with the file it was read from (an update installs a new one). */
+    private class Label(val source: String?, val text: String)
+
+    private val labels = java.util.concurrent.ConcurrentHashMap<String, Label>()
+
+    /**
+     * Reading an app's name loads that app's resources, the slow part of [loadApps]; the list is loaded again
+     * after every install, update or removal of any app. Names are kept, and read again only for the app that
+     * changed ([forgetLabels]) or for all of them when the phone's language changes.
+     */
+    fun forgetLabels(pkg: String?) {
+        if (pkg == null) labels.clear() else labels.keys.removeIf { it.startsWith("$pkg/") }
+    }
+
     /**
      * All apps with a launcher icon, ordered by [AppListModel]. Own package excluded.
      * Apps that handle the dialer, camera or Settings intents are marked essential (brief D-19).
@@ -22,8 +36,13 @@ object AppRepository {
         val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
         val all = pm.queryIntentActivities(intent, 0)
             .map {
-                val pkg = it.activityInfo.packageName
-                AppInfo(it.loadLabel(pm).toString(), pkg, essential = pkg in essentials)
+                val activity = it.activityInfo
+                val pkg = activity.packageName
+                val key = pkg + "/" + activity.name
+                val source = activity.applicationInfo?.sourceDir
+                val label = labels[key]?.takeIf { l -> l.source == source }?.text
+                    ?: it.loadLabel(pm).toString().also { text -> labels[key] = Label(source, text) }
+                AppInfo(label, pkg, essential = pkg in essentials)
             }
             .filter { it.packageName != context.packageName }
             .distinctBy { it.packageName }
@@ -88,7 +107,8 @@ object AppRepository {
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             context.startActivity(intent)
         } catch (e: Exception) {
-            Log.w(TAG, "Could not launch an app", e)
+            // Not the error itself: its message names the app.
+            Log.w(TAG, "Could not launch an app: ${e.javaClass.simpleName}")
         }
     }
 }

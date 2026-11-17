@@ -3,6 +3,7 @@ package com.ruwano.launcher.core
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Measuring a scroll so CLIP's answers can move with the page (owner's phone: faces re-covered after each scroll). */
@@ -60,14 +61,70 @@ class ScrollShiftTest {
         assertEquals(40, ScrollShift.estimate(a, b, w, h, listOf(cover)))
     }
 
+    /**
+     * A list of comments: mostly white, a picture and two short lines of text per row. (On real frames of such a
+     * list, drawn smooth by the phone, the way used before 0.6.8 measured 1 scroll in 5 with covers on the screen;
+     * these clean frames cannot show that, but they check every pixel of a shift is found, odd ones too.)
+     */
+    private fun comments(scroll: Int) = IntArray(w * h) { i ->
+        val y = i / w + scroll
+        val x = i % w
+        val row = y / 120
+        val inRow = y % 120
+        val v = when {
+            // The picture: its own pattern for every row.
+            x in 16 until 112 && inRow in 12 until 108 -> 60 + ((x / 12 + inRow / 12 + row * 5) % 7) * 25
+            // A name (bold) and a comment line, of a length that changes from row to row.
+            inRow in 20 until 32 && x in 128 until 128 + 60 + (row * 37) % 120 && x % 7 < 4 -> 30
+            inRow in 46 until 56 && x in 128 until 128 + 90 + (row * 53) % 140 && x % 6 < 2 -> 90
+            inRow == 119 -> 220
+            else -> 255
+        }
+        (0xFF shl 24) or (v shl 16) or (v shl 8) or v
+    }
+
+    @Test
+    fun aMostlyWhiteListWithCoversIsMeasured() {
+        // Every other picture covered; the covers stay where they are on the screen while the page moves.
+        val covers = (0 until 7).filter { it % 2 == 1 }.map { r ->
+            CoverArea(8f / w, (r * 120 + 4f) / h, 120f / w, (r * 120 + 116f) / h, 0.9f, CoverKind.Face)
+        }
+        for (d in listOf(13, 37, 71, -29)) {
+            val from = if (d > 0) 200 else 300
+            assertEquals("scroll by $d", d, ScrollShift.estimate(comments(from), comments(from + d), w, h, covers))
+        }
+        assertNull(ScrollShift.estimate(comments(200), comments(200), w, h, covers))
+    }
+
+    @Test
+    fun twoDifferentScreensAreNoScroll() {
+        assertNull(ScrollShift.estimate(comments(0), page(0), w, h, emptyList()))
+        assertNull(ScrollShift.estimate(page(0), text(0), w, h, emptyList()))
+    }
+
+    @Test
+    fun aPartThatChangesLeavesThePageStillAndASwipeDoesNot() {
+        // A video in the middle of a page that stays: most edges are where they were.
+        val a = page(0)
+        val b = page(0)
+        for (y in 300 until 450) for (x in 60 until 300) b[y * w + x] = 0xFF000000.toInt() or ((x * 7 + y * 3) % 256 * 0x010101)
+        assertNull(ScrollShift.estimate(a, b, w, h, emptyList()))
+        assertTrue("still ${ScrollShift.lastStill}", ScrollShift.lastStill >= 0.5f)
+        // Another page: few edges stayed.
+        assertNull(ScrollShift.estimate(comments(0), page(0), w, h, emptyList()))
+        assertTrue("still ${ScrollShift.lastStill}", ScrollShift.lastStill < 0.5f)
+    }
+
     @Test
     fun answersMoveWithThePage() {
         val memory = JudgeMemory()
         val face = CoverArea(0.4f, 0.5f, 0.6f, 0.6f, 0.9f, CoverKind.Face)
-        memory.store(face, female = 0.9f, child = 0.0f, now = 0)
-        // Scrolled down by a tenth of the screen: the same face is now 0.1 higher.
+        val look = FloatArray(FaceLook.N * FaceLook.N) { i -> 100f + 50f * kotlin.math.sin(i.toFloat()) }
+        memory.store(face, female = 0.9f, child = 0.0f, now = 0, look = look)
+        // Scrolled down by a tenth of the screen: the same face is now 0.1 higher, and shows there.
         memory.shift(0.1f)
         val moved = face.copy(top = 0.4f, bottom = 0.5f)
+        memory.verify(50, { false }) { look }
         val annotated = memory.annotate(listOf(moved), now = 100).single()
         assertNotNull(annotated.female)
         assertEquals(0.9f, annotated.female!!, 0.0001f)

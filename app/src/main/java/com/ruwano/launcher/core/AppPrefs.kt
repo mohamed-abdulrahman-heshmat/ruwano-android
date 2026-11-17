@@ -54,6 +54,20 @@ data class AppPrefs(
             copy(favorites = favorites + pkg)
         }
 
+    /**
+     * Moves a favorite one place up on Home: above the favorite shown before it ([shown], Home's order). A saved
+     * favorite that Home does not show (paused out of the list, not approved) is passed over, so the move is seen.
+     */
+    fun moveFavoriteUp(pkg: String, shown: List<String> = favorites): AppPrefs {
+        val at = favorites.indexOf(pkg)
+        val above = shown.indexOf(pkg).takeIf { it > 0 }?.let { favorites.indexOf(shown[it - 1]) } ?: return this
+        if (at < 0 || above < 0 || above > at) return this
+        val list = favorites.toMutableList()
+        list.removeAt(at)
+        list.add(above, pkg)
+        return copy(favorites = list)
+    }
+
     fun hide(pkg: String) = copy(hidden = hidden + pkg, favorites = favorites - pkg)
     fun unhide(pkg: String) = copy(hidden = hidden - pkg)
 

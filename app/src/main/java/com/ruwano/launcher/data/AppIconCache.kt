@@ -49,7 +49,8 @@ object AppIconCache {
             bump()
             imageBitmap
         } catch (e: Exception) {
-            Log.w(TAG, "Failed to load an app icon", e)
+            // Not the error itself: its message names the app.
+            Log.w(TAG, "Failed to load an app icon: ${e.javaClass.simpleName}")
             null
         }
     }

@@ -123,10 +123,13 @@ class JudgeMemoryPlaceTest {
     fun anAnswerForAPictureCutBeforeAScrollLandsWhereTheFaceIsNow() {
         val memory = JudgeMemory()
         val cut = face(top = 0.5f)
+        val now = face(top = 0.4f)
         val since = memory.mark()
         memory.shift(0.1f)
-        memory.store(cut, female = 0.1f, child = 0f, now = 0, since = since)
-        assertEquals(0.1f, memory.annotate(listOf(face(top = 0.4f)), now = 1).single().female!!, 1e-6f)
+        memory.store(cut, female = 0.1f, child = 0f, now = 0, since = since, look = listLook)
+        // Checked at the place the scroll took it to, where the face is.
+        memory.verify(1, open) { a -> if (a.top == now.top) listLook else null }
+        assertEquals(0.1f, memory.annotate(listOf(now), now = 1).single().female!!, 1e-6f)
         assertNull("the place the face left keeps no answer", memory.annotate(listOf(cut), now = 1).single().female)
     }
 
@@ -216,5 +219,75 @@ class JudgeMemoryPlaceTest {
         // Covered for longer than answers are kept: still known when the cover comes down.
         for (t in 50L..500L step 50L) memory.verify(t, { true }, lookOn(frame(place, faceB)))
         assertEquals(0.9f, memory.annotate(listOf(place), now = 520, lookAt = lookOn(frame(place, faceA()))).single().female!!, 1e-6f)
+    }
+
+    /** Two looks that are alike, but not closely: like two profile pictures in the same frame of a list (0.78). */
+    private val listLook = FloatArray(FaceLook.N * FaceLook.N) { i -> 120f + 60f * kotlin.math.sin(i * 0.7f) }
+    private val neighbourLook = FloatArray(listLook.size) { i -> listLook[i] + 38f * kotlin.math.cos(i * 2.3f) }
+
+    @Test
+    fun theFixtureLooksAreAlikeButNotClose() {
+        val alike = FaceLook.compare(listLook, neighbourLook)!!
+        assertTrue("alike $alike", alike >= FaceLook.SAME && alike < FaceLook.SURE)
+    }
+
+    @Test
+    fun afterAnUnmeasuredMoveAnAnswerWaitsUntilItsFaceShowsAgain() {
+        val memory = JudgeMemory()
+        val place = face(top = 0.3f)
+        memory.store(place, female = 0.05f, child = 0f, now = 0, look = listLook)
+        memory.unsure()
+        // Not given to a face, and no cover comes down on its word.
+        assertNull(memory.annotate(listOf(place), now = 1).single().female)
+        assertNull(memory.peek(place, now = 1).female)
+        // The place shows the same picture: the answer is used again.
+        memory.verify(2, open) { listLook }
+        assertNotNull(memory.annotate(listOf(place), now = 2).single().female)
+    }
+
+    @Test
+    fun afterAnUnmeasuredMoveAPlaceThatOnlyLooksAlikeLosesItsAnswer() {
+        // Before the move the same check lets the answer stay: the look is alike enough for a face that moved.
+        val still = JudgeMemory()
+        val place = face(top = 0.3f)
+        still.store(place, female = 0.05f, child = 0f, now = 0, look = listLook)
+        still.verify(1, open) { neighbourLook }
+        assertNotNull(still.peek(place, now = 1).female)
+        // After a move nobody measured, the woman who came to the man's place must be judged herself.
+        val moved = JudgeMemory()
+        moved.store(place, female = 0.05f, child = 0f, now = 0, look = listLook)
+        moved.unsure()
+        assertEquals(1, moved.verify(1, open) { neighbourLook })
+        assertNull(moved.annotate(listOf(place), now = 1).single().female)
+    }
+
+    @Test
+    fun aPictureCutBeforeAnUnmeasuredMoveIsCheckedBeforeItsAnswerIsUsed() {
+        val memory = JudgeMemory()
+        val place = face(top = 0.3f)
+        val since = memory.mark()
+        memory.unsure()
+        memory.store(place, female = 0.05f, child = 0f, now = 1, since = since, look = listLook)
+        assertNull(memory.peek(place, now = 1).female)
+        memory.verify(2, open) { listLook }
+        assertNotNull(memory.peek(place, now = 2).female)
+    }
+
+    @Test
+    fun afterAMeasuredScrollTheAnswerIsCheckedAtItsNewPlace() {
+        val place = face(top = 0.5f)
+        val moved = face(top = 0.4f)
+        // Measured right: the face is at the new place, and keeps its answer on that frame.
+        val right = JudgeMemory()
+        right.store(place, female = 0.05f, child = 0f, now = 0, look = listLook)
+        right.shift(0.1f)
+        right.verify(1, open) { a -> if (a.top == moved.top) listLook else null }
+        assertNotNull(right.annotate(listOf(moved), now = 1).single().female)
+        // Measured one repeat off on a page that repeats: a picture that is only alike is there, judged itself.
+        val off = JudgeMemory()
+        off.store(place, female = 0.05f, child = 0f, now = 0, look = listLook)
+        off.shift(0.1f)
+        off.verify(1, open) { neighbourLook }
+        assertNull(off.annotate(listOf(moved), now = 1).single().female)
     }
 }

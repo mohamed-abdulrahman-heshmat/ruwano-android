@@ -63,6 +63,13 @@ class PeopleDetector(private val context: Context) {
     private var personNs = 0L
     private var personRuns = 0
 
+    /** Asked before each model run of the current [find]; true ends it ([stopped]). */
+    private var stopIf: (() -> Boolean)? = null
+
+    /** The last [find] ended early because [stopIf] said so; what it returned is incomplete. */
+    var stopped = false
+        private set
+
     /**
      * Called from one thread only (the capture loop).
      *
@@ -70,11 +77,23 @@ class PeopleDetector(private val context: Context) {
      * tall screen a face in a feed is a dozen pixels and is missed. The screen is therefore also looked at in
      * pieces ([CoverTiles]): large squares on every frame, the small ones by turns, and one large square per
      * frame for people. Boxes come back in fractions of the whole picture; [CoverRules.keep] merges repeats.
+     *
+     * [stopIf] is asked before each model run (a full look makes 15-20 on a tall screen, 1.2-2.7 s on the
+     * owner's phone): when it says yes, the look ends there and [stopped] is set. The faces come first and the
+     * person model, the slowest, last; [onFaces] gets the faces of a full look before the person model runs.
      */
-    fun find(bitmap: Bitmap, who: CoverWho = CoverWho.Both, quick: Boolean = false): List<CoverArea> {
+    fun find(
+        bitmap: Bitmap,
+        who: CoverWho = CoverWho.Both,
+        quick: Boolean = false,
+        stopIf: (() -> Boolean)? = null,
+        onFaces: ((List<CoverArea>) -> Unit)? = null,
+    ): List<CoverArea> {
         val w = bitmap.width
         val h = bitmap.height
+        stopped = false
         if (w < 8 || h < 8) return emptyList()
+        this.stopIf = stopIf
         faceNs = 0L
         faceRuns = 0
         personNs = 0L
@@ -101,13 +120,16 @@ class PeopleDetector(private val context: Context) {
                 large.forEach { detect(bitmap, it, CoverKind.Face, out) }
                 small.filterIndexed { i, _ -> i % SMALL_TURNS == n % SMALL_TURNS }.forEach { detect(bitmap, it, CoverKind.Face, out) }
                 secondLook(bitmap, out)
+                if (who != CoverWho.Faces && !stopped) onFaces?.invoke(out.toList())
             }
             if (who != CoverWho.Faces) {
                 detect(bitmap, null, CoverKind.Person, out)
                 if (large.size > 1) detect(bitmap, large[n % large.size], CoverKind.Person, out)
             }
         }
-        lastStats = "quick=$quick face=${faceRuns}x${faceNs / 1_000_000}ms person=${personRuns}x${personNs / 1_000_000}ms"
+        this.stopIf = null
+        lastStats = "quick=$quick face=${faceRuns}x${faceNs / 1_000_000}ms person=${personRuns}x${personNs / 1_000_000}ms" +
+            if (stopped) " stopped" else ""
         return out
     }
 
@@ -122,6 +144,8 @@ class PeopleDetector(private val context: Context) {
             .filter { d -> sure.none { CoverRules.same(it, d, CoverRules.OVERLAP) } }
             .take(MAX_SECOND_LOOKS)
         for (d in doubtful) {
+            // A stopped look is thrown away; a second look that did not run must not drop a face either.
+            if (stopped) break
             val again = ArrayList<CoverArea>()
             detect(frame, CoverTiles.around(d, frame.width, frame.height), CoverKind.Face, again)
             if (again.none { CoverRules.confirms(d, it) }) {
@@ -135,6 +159,11 @@ class PeopleDetector(private val context: Context) {
 
     /** Runs one model on [tile] of [frame] (the whole frame when null) and adds what it finds, in frame fractions. */
     private fun detect(frame: Bitmap, tile: CoverTiles.Tile?, kind: CoverKind, out: MutableList<CoverArea>) {
+        if (stopped) return
+        if (stopIf?.invoke() == true) {
+            stopped = true
+            return
+        }
         val piece = if (tile == null) frame else runCatching { Bitmap.createBitmap(frame, tile.x, tile.y, tile.size, tile.size) }.getOrNull() ?: return
         try {
             val image = BitmapImageBuilder(piece).build()

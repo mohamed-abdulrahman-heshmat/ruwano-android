@@ -236,6 +236,42 @@ class CoverTrackerTest {
         assertEquals(listOf(fresh), t.update(grid(100), emptyList(), 3000))
     }
 
+    @Test fun theCoversOfAPageThatMovedStayUntilTheNewPageWasLookedAt() {
+        val t = CoverTracker()
+        val old = face(0.1f, 0.1f, 0.3f, 0.3f)
+        val moved = face(0.1f, 0.35f, 0.3f, 0.55f)
+        t.update(grid(100), listOf(old), 0)
+        // A swipe that could not be measured: ticks that only wait for a clean frame do not take the cover down.
+        t.newScreen()
+        repeat(3) { i -> assertEquals(listOf(old), t.update(grid(40), emptyList(), 100L + i * 100, looked = false)) }
+        // The first look at the moved page finds the face at its new place: it is covered before the old one goes.
+        assertEquals(listOf(moved, old), t.update(grid(40), listOf(moved), 500))
+        assertEquals(listOf(moved), t.update(grid(40), emptyList(), 600))
+    }
+
+    @Test fun aRingThatChangedTakesTheCoverDownOnlyOnLooks() {
+        val t = CoverTracker()
+        t.update(grid(100), listOf(face(0.1f, 0.1f, 0.3f, 0.3f)), 0)
+        t.update(grid(30), emptyList(), 100, looked = false)
+        assertEquals(1, t.update(grid(220), emptyList(), 200, looked = false).size)
+        t.update(grid(220), emptyList(), 300)
+        assertEquals(0, t.update(grid(220), emptyList(), 400).size)
+    }
+
+    @Test fun aShiftedAreaMovesIsCutAtTheEdgeOrLeaves() {
+        val a = face(0.1f, 0.5f, 0.3f, 0.6f)
+        val up = CoverRules.shift(a, 0.1f)!!
+        assertEquals(0.4f, up.top, 1e-6f)
+        assertEquals(0.5f, up.bottom, 1e-6f)
+        val cut = CoverRules.shift(a, 0.55f)!!
+        assertEquals(0f, cut.top, 1e-6f)
+        assertEquals(0.05f, cut.bottom, 1e-6f)
+        assertNull(CoverRules.shift(a, 0.7f))
+        assertNull(CoverRules.shift(a, -0.5f))
+        val whole = CoverArea(0f, 0f, 1f, 1f, 1f, CoverKind.Person)
+        assertEquals(whole, CoverRules.shift(whole, 0.3f))
+    }
+
     @Test fun aCoverFoundAgainOnTheNewScreenStays() {
         val t = CoverTracker()
         val a = face(0.1f, 0.1f, 0.3f, 0.3f)

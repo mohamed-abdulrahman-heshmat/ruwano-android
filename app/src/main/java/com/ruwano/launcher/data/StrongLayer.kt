@@ -213,11 +213,25 @@ class ForegroundWatcherService : Service() {
 
     private val power by lazy { getSystemService(android.os.PowerManager::class.java) }
 
+    /** When the special accesses were last asked of Android, and the answer. See [PERMS_CHECK_MS]. */
+    private var permsCheckedAt = 0L
+    private var permsOk = false
+
+    /** Switched off in Ruwano: seen at once (read from memory). An access taken away in Android: within seconds. */
+    private fun allowed(): Boolean {
+        val tick = SystemClock.elapsedRealtime()
+        if (permsCheckedAt == 0L || tick - permsCheckedAt >= PERMS_CHECK_MS) {
+            permsCheckedAt = tick
+            permsOk = StrongLayer.hasUsageAccess(this) && StrongLayer.hasOverlay(this)
+        }
+        return StrongLayer.watcherWanted(this) && permsOk
+    }
+
     private fun poll() {
         // Screen off: no app can be in front. The next poll after the screen comes on (within a second) checks.
         if (power?.isInteractive == false) return
         StrongLayer.settleWatcherOff(this)
-        if (!StrongLayer.watcherRunning(this)) {
+        if (!allowed()) {
             main.post { hideOverlay() }
             stopSelf()
             return
@@ -241,6 +255,8 @@ class ForegroundWatcherService : Service() {
         val gate = com.ruwano.launcher.core.Gate.healthy(AppPrefsStore.prefs.value.dnsEnabled, VpnStatus.running.value)
         val fg = foregroundScreen()
         if (fg != null) front = fg.first
+        // A chosen app opened while the screen cover is off gets a reminder (only then are the events read twice).
+        if (com.ruwano.launcher.data.screen.CoverReminder.wanted(this)) com.ruwano.launcher.data.screen.FrontApp.poll(this)
         var verdict = ForegroundPolicy.check(
             fg?.first, packageName, apps, AppPrefsStore.prefs.value, mode, gate, now,
             homesToCover(this, fg?.first, otherHomes), fg?.second,
@@ -315,7 +331,8 @@ class ForegroundWatcherService : Service() {
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            // Drawn by the GPU like an activity's window (a service's window is drawn by the main thread otherwise).
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
             PixelFormat.OPAQUE,
         )
         try {
@@ -354,6 +371,12 @@ class ForegroundWatcherService : Service() {
     companion object {
         private const val POLL_MS = 1000L
 
+        /**
+         * Usage access and "display over other apps" are asked of Android this often, not on every poll: two
+         * calls into Android a second, all day, for an answer that changes only in Android's settings.
+         */
+        private const val PERMS_CHECK_MS = 5_000L
+
         /** True while the service runs; it is one of the services that keep the shared notice up. */
         @Volatile var alive = false
             private set
@@ -381,15 +404,19 @@ class SettingsGuardService : AccessibilityService() {
             flags = 0
         }
         GuardState.setConnected(true)
+        // Android 12+: the screen cover draws its covers as this service's windows, which Android draws fully.
+        com.ruwano.launcher.data.screen.CoverHost.guardUp(this)
     }
 
     override fun onUnbind(intent: Intent?): Boolean {
         GuardState.setConnected(false)
+        com.ruwano.launcher.data.screen.CoverHost.guardDown(this)
         return super.onUnbind(intent)
     }
 
     override fun onDestroy() {
         GuardState.setConnected(false)
+        com.ruwano.launcher.data.screen.CoverHost.guardDown(this)
         super.onDestroy()
     }
 
@@ -398,6 +425,8 @@ class SettingsGuardService : AccessibilityService() {
         if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val pkg = event.packageName?.toString() ?: return
         if (pkg == packageName) return
+        // An app chosen for the screen cover opened while the cover is off: a reminder (see CoverReminder).
+        runCatching { com.ruwano.launcher.data.screen.CoverReminder.opened(this, pkg) }.onFailure { Log.w(TAG, "Cover reminder failed", it) }
         try {
             handle(pkg, event.className?.toString())
         } catch (e: RuntimeException) {

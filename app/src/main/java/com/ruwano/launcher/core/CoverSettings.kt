@@ -26,6 +26,13 @@ data class CoverSettings(
     val gender: CoverGender = CoverGender.All,
     /** Explicit pictures are covered whatever [gender] and [who] say. */
     val adult: Boolean = true,
+    /**
+     * The apps the cover works in (package names; [CoverPlaces]). The person chooses them before the cover first
+     * starts. Empty only before that, or when every chosen app was removed: the cover then works in every app.
+     */
+    val apps: Set<String> = emptySet(),
+    /** A notice when one of [apps] opens while the cover is off. */
+    val remind: Boolean = true,
 ) {
     /**
      * Size of one pixel block (Pixelate) or of the smoothing step (Blur) for a cover that is [w] x [h]
@@ -33,10 +40,24 @@ data class CoverSettings(
      */
     fun block(w: Int, h: Int): Int = max(2, (max(w, h) * (0.02f + 0.02f * strength.coerceIn(1, 10))).roundToInt())
 
-    fun encode(): String = listOf(style.name, strength, sensitivity.name, who.name, gray, gender.name, adult).joinToString(",")
+    fun encode(): String =
+        listOf(style.name, strength, sensitivity.name, who.name, gray, gender.name, adult, CHOSEN, apps.sorted().joinToString(APPS), remind)
+            .joinToString(",")
 
     companion object {
         const val DEFAULT_STRENGTH = 5
+
+        /** Between package names in [encode]; a package name has letters, digits, "_" and "." only. */
+        private const val APPS = "|"
+
+        /**
+         * The eighth part. Test builds of 0.6.8 had a choice there, "Everywhere" or "ChosenApps"; an app list
+         * saved with "Everywhere" was not in use, so it is not read.
+         */
+        private const val CHOSEN = "ChosenApps"
+        private const val EVERYWHERE = "Everywhere"
+
+        private val PACKAGE = Regex("[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+")
 
         /** Unknown or damaged parts fall back to the default, one by one. */
         fun decode(text: String?): CoverSettings {
@@ -50,6 +71,8 @@ data class CoverSettings(
                 gray = p.getOrNull(4)?.toBooleanStrictOrNull() ?: d.gray,
                 gender = CoverGender.entries.firstOrNull { it.name == p.getOrNull(5) } ?: d.gender,
                 adult = p.getOrNull(6)?.toBooleanStrictOrNull() ?: d.adult,
+                apps = if (p.getOrNull(7) == EVERYWHERE) d.apps else p.getOrNull(8)?.split(APPS)?.filter { it.matches(PACKAGE) }?.toSet() ?: d.apps,
+                remind = p.getOrNull(9)?.toBooleanStrictOrNull() ?: d.remind,
             )
         }
     }

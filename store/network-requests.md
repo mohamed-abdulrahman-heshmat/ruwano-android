@@ -1,4 +1,4 @@
-# Network requests made by Ruwano 0.6.7
+# Network requests made by Ruwano 0.6.8
 
 Source: a search of the code, the merged release manifest, the release dependency list and the strings in the
 release code, on branch `release/store-ready`. No analytics, crash reporting, ads, WebView, Play services or

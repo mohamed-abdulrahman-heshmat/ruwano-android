@@ -41,7 +41,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Button
@@ -62,21 +66,29 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -85,6 +97,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ruwano.launcher.core.AppInfo
 import com.ruwano.launcher.core.AppListModel
+import com.ruwano.launcher.core.AppPrefs
 import com.ruwano.launcher.core.AppVisibility
 import com.ruwano.launcher.core.Decision
 import com.ruwano.launcher.core.Mode
@@ -412,15 +425,23 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                     onLongPressApp = { menuApp = it },
                     onSettings = { enterScreen(Screen.Settings) },
                     onOpenProtection = input.onOpenProtection,
+                    onClose = { if (screen == Screen.List) screen = Screen.Home },
                     visible = screen == Screen.List,
                 )
             }
         }
 
         menuApp?.let { app ->
+            val homeOrder = favorites.map { it.packageName }
             AppMenuDialog(
                 app = app,
                 isFavorite = app.packageName in prefs.favorites,
+                favoritesFull = prefs.favorites.size >= AppPrefs.MAX_FAVORITES,
+                canMoveUp = homeOrder.indexOf(app.packageName) > 0,
+                onMoveUp = {
+                    AppPrefsStore.update { it.moveFavoriteUp(app.packageName, homeOrder) }
+                    menuApp = null
+                },
                 guardian = mode == Mode.Guardian,
                 canUninstall = remember(app.packageName) { canUninstall(context, app.packageName) },
                 onGuardianOptions = {
@@ -541,7 +562,8 @@ private fun startSafely(context: Context, intent: Intent) {
     try {
         context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     } catch (e: Exception) {
-        Log.w(TAG, "No activity for ${intent.action}", e)
+        // Not the error itself: its message can name the app (package:...).
+        Log.w(TAG, "No activity for ${intent.action}: ${e.javaClass.simpleName}")
     }
 }
 
@@ -590,29 +612,41 @@ private fun HomeScreen(
     onRequestHome: () -> Unit,
 ) {
     val context = LocalContext.current
-    val now = remember(nowMs) { LocalDateTime.ofInstant(Instant.ofEpochMilli(nowMs), ZoneId.systemDefault()) }
     val locale = Locale.getDefault()
-    val time = now.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale))
+    val timeFormat = remember(locale) { DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale) }
     // Short and in each locale's own order and words: weekday, day and month, no year ("Mon, Nov 16").
-    val datePattern = remember(locale) { android.text.format.DateFormat.getBestDateTimePattern(locale, "EEEMMMd") }
-    val date = now.format(DateTimeFormatter.ofPattern(datePattern, locale))
+    val dateFormat = remember(locale) {
+        DateTimeFormatter.ofPattern(android.text.format.DateFormat.getBestDateTimePattern(locale, "EEEMMMd"), locale)
+    }
+    val (time, date) = remember(nowMs, timeFormat, dateFormat) {
+        val now = LocalDateTime.ofInstant(Instant.ofEpochMilli(nowMs), ZoneId.systemDefault())
+        now.format(timeFormat) to now.format(dateFormat)
+    }
 
     var dragAccumulated by remember { mutableFloatStateOf(0f) }
+    val density = LocalDensity.current
+    val openAtEnd = with(density) { SWIPE_OPEN_END.toPx() }
+    val openAtOnce = with(density) { SWIPE_OPEN_AT_ONCE.toPx() }
+    // The clock and favorites scroll when they do not fit (a large font, eight favorites, banners). A swipe up
+    // that has nothing left to scroll opens the app list, as a swipe anywhere else on the page does.
+    // Kept for the page's life (a new one mid-swipe would start counting again); it calls the newest onOpenList.
+    val openList by rememberUpdatedState(onOpenList)
+    val upToList = remember(openAtEnd, openAtOnce) { SwipeUpToList(openAtEnd, openAtOnce) { openList() } }
 
     Column(
         Modifier
             .fillMaxSize()
-            .pointerInput(Unit) {
+            .pointerInput(openAtEnd, openAtOnce) {
                 detectVerticalDragGestures(
                     onDragStart = { dragAccumulated = 0f },
                     onDragEnd = {
-                        if (dragAccumulated < -40f) onOpenList()
+                        if (dragAccumulated < -openAtEnd) onOpenList()
                         dragAccumulated = 0f
                     },
                     onDragCancel = { dragAccumulated = 0f },
                 ) { _, dragAmount ->
                     dragAccumulated += dragAmount
-                    if (dragAccumulated < -100f) {
+                    if (dragAccumulated < -openAtOnce) {
                         dragAccumulated = 0f
                         onOpenList()
                     }
@@ -624,7 +658,7 @@ private fun HomeScreen(
         // Main content: clock, date, favorites with app icons. Nothing sits beside the clock: the status
         // ring that used to be there was pushed off the edge by the date and covered its last digits
         // (user test 2, P5). What needs attention is said in words at the bottom of the page instead.
-        Column(Modifier.weight(1f)) {
+        Column(Modifier.weight(1f).nestedScroll(upToList).verticalScroll(rememberScrollState())) {
             val protectionLabel = stringResource(R.string.open_protection)
             Column(
                 Modifier
@@ -758,6 +792,80 @@ private fun clockText(time: String, scale: Float = 1f): AnnotatedString = buildA
 
 private const val MIN_CLOCK_SCALE = 0.6f
 
+/** A swipe up this long opens the app list when the finger lifts... */
+private val SWIPE_OPEN_END = 20.dp
+
+/** ...and this long opens it while the finger is still moving. */
+private val SWIPE_OPEN_AT_ONCE = 50.dp
+
+/**
+ * Home's content scrolls when it does not fit. What a swipe up leaves over once nothing is left to scroll opens the
+ * app list, by the same distances as a swipe on the rest of the page. One swipe opens it once.
+ */
+private class SwipeUpToList(private val atEnd: Float, private val atOnce: Float, private val open: () -> Unit) : NestedScrollConnection {
+    private var left = 0f
+    private var opened = false
+
+    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+        if (source != NestedScrollSource.UserInput) return Offset.Zero
+        if (available.y < 0f) {
+            left += available.y
+            if (!opened && left < -atOnce) {
+                opened = true
+                open()
+            }
+        }
+        // Home does not stretch at its ends: what is left over is used here.
+        return Offset(0f, available.y)
+    }
+
+    override suspend fun onPreFling(available: Velocity): Velocity {
+        if (!opened && left < -atEnd) open()
+        left = 0f
+        opened = false
+        return Velocity.Zero
+    }
+}
+
+/**
+ * The app list, while it is shown: a drag hides the keyboard (the rows under it can be reached), and a pull down
+ * at the top of the list goes back Home. One pull closes it once.
+ */
+private class ListGestures(private val closeAt: Float, private val hideKeyboard: () -> Unit, private val close: () -> Unit) :
+    NestedScrollConnection {
+    private var pulled = 0f
+    private var closed = false
+
+    override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+        if (source == NestedScrollSource.UserInput && available.y != 0f) hideKeyboard()
+        return Offset.Zero
+    }
+
+    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+        if (source != NestedScrollSource.UserInput) return Offset.Zero
+        if (available.y <= 0f) {
+            if (consumed.y != 0f) pulled = 0f
+            return Offset.Zero
+        }
+        pulled += available.y
+        if (!closed && pulled > closeAt) {
+            closed = true
+            close()
+        }
+        // Used here: left to the list, the pull would stretch it, and the stretch takes the rest of the pull.
+        return Offset(0f, available.y)
+    }
+
+    override suspend fun onPreFling(available: Velocity): Velocity {
+        pulled = 0f
+        closed = false
+        return Velocity.Zero
+    }
+}
+
+/** A pull this long at the top of the app list goes back Home. */
+private val PULL_TO_CLOSE = 96.dp
+
 private fun openHomeSettings(context: Context) = startSafely(context, Intent(Settings.ACTION_HOME_SETTINGS))
 
 @RequiresApi(29)
@@ -825,6 +933,7 @@ private fun AppListScreen(
     onLongPressApp: (AppInfo) -> Unit,
     onSettings: () -> Unit,
     onOpenProtection: () -> Unit,
+    onClose: () -> Unit = {},
     visible: Boolean = true,
 ) {
     val context = LocalContext.current
@@ -833,6 +942,9 @@ private fun AppListScreen(
     val showRecent = query.isBlank() && recent.isNotEmpty()
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     val focus = androidx.compose.ui.platform.LocalFocusManager.current
+    val closeAt = with(LocalDensity.current) { PULL_TO_CLOSE.toPx() }
+    val close by rememberUpdatedState(onClose)
+    val gestures = remember(focus, closeAt) { ListGestures(closeAt, { focus.clearFocus() }) { close() } }
     // Hidden again: it opens next time as a new list did before (empty search, at the top, no keyboard).
     LaunchedEffect(visible) {
         if (!visible) {
@@ -855,6 +967,9 @@ private fun AppListScreen(
                 onValueChange = { query = it },
                 placeholder = { Text(stringResource(R.string.search_apps)) },
                 singleLine = true,
+                // The keyboard's action key opens the first app found, so a search ends in one tap.
+                keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Go),
+                keyboardActions = KeyboardActions(onGo = { if (query.isNotBlank()) shown.firstOrNull()?.let(onOpenApp) }),
                 shape = RoundedCornerShape(12.dp),
                 colors = TextFieldDefaults.colors(
                     focusedContainerColor = com.ruwano.launcher.ui.RuwanoSurface,
@@ -877,7 +992,7 @@ private fun AppListScreen(
 
         // App list. The bottom padding lets the last row scroll fully clear of the screen edge.
         LazyColumn(
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).nestedScroll(gestures),
             state = listState,
             contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 32.dp),
         ) {
