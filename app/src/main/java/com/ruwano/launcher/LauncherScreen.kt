@@ -79,6 +79,9 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -658,11 +661,22 @@ private fun HomeScreen(
         // (user test 2, P5). What needs attention is said in words at the bottom of the page instead.
         Column(Modifier.weight(1f).nestedScroll(upToList).verticalScroll(rememberScrollState())) {
             val protectionLabel = stringResource(R.string.open_protection)
+            // TalkBack takes one-finger swipes for itself, so swiping up cannot open the app list. The same
+            // action sits on the clock and on every favorite, in TalkBack's actions menu.
+            val allAppsLabel = stringResource(R.string.a11y_all_apps)
+            val allAppsAction = remember(allAppsLabel) {
+                listOf(CustomAccessibilityAction(allAppsLabel) { openList(); true })
+            }
+            val openLabel = stringResource(R.string.a11y_open_app)
+            val optionsLabel = stringResource(R.string.a11y_app_options)
             Column(
                 Modifier
                     .fillMaxWidth()
                     .padding(top = 46.dp)
-                    .semantics { onLongClick(label = protectionLabel) { onOpenProtection(); true } }
+                    .semantics {
+                        onLongClick(label = protectionLabel) { onOpenProtection(); true }
+                        customActions = allAppsAction
+                    }
                     .pointerInput(Unit) {
                         detectTapGestures(onTap = { openAlarms(context) }, onLongPress = { onOpenProtection() })
                     },
@@ -689,7 +703,13 @@ private fun HomeScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 48.dp)
-                        .combinedClickable(onClick = { onOpenApp(app) }, onLongClick = { onLongPressApp(app) })
+                        .combinedClickable(
+                            onClickLabel = openLabel,
+                            onLongClickLabel = optionsLabel,
+                            onClick = { onOpenApp(app) },
+                            onLongClick = { onLongPressApp(app) },
+                        )
+                        .semantics { customActions = allAppsAction }
                         .padding(vertical = 10.dp),
                 ) {
                     Text(
@@ -1021,7 +1041,13 @@ private fun AppListScreen(
                                 )
                             }
                             loadError != null -> {
-                                Text("\u26A0", color = RuwanoCoral, fontSize = 24.sp, modifier = Modifier.size(24.dp))
+                                // Visual only: the message below says it in words (DESIGN.md: marks hidden from TalkBack).
+                                Text(
+                                    "\u26A0",
+                                    color = RuwanoCoral,
+                                    fontSize = 24.sp,
+                                    modifier = Modifier.size(24.dp).clearAndSetSemantics {},
+                                )
                                 Spacer(Modifier.height(12.dp))
                                 Text(
                                     stringResource(R.string.apps_load_failed),
@@ -1083,7 +1109,12 @@ private fun AppRow(app: AppInfo, onOpen: (AppInfo) -> Unit, onLongPress: (AppInf
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
-            .combinedClickable(onClick = { onOpen(app) }, onLongClick = { onLongPress(app) })
+            .combinedClickable(
+                onClickLabel = stringResource(R.string.a11y_open_app),
+                onLongClickLabel = stringResource(R.string.a11y_app_options),
+                onClick = { onOpen(app) },
+                onLongClick = { onLongPress(app) },
+            )
             .padding(vertical = 8.dp),
     ) {
         Text(
