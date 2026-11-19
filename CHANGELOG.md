@@ -24,6 +24,11 @@
 - DESIGN.md names the 20sp "Settings row" role (menu rows and switch-row labels), so it is not read as a
   wrong title size.
 
+### Speed
+- **Journal and "Your list" draw only the rows on screen.** The journal has no size limit, and own sites and
+  words can reach 500 entries; both pages built every row at once. They are lazy lists now, and the sites
+  and words are sorted once per change instead of on every redraw.
+
 ## 0.6.8 (versionCode 16)
 
 ### Screen cover: only in the apps you choose (owner's request)

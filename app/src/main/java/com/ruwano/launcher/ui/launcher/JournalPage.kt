@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
@@ -73,29 +75,45 @@ fun JournalPage(onBack: () -> Unit) {
         }, nextId = journal.nextId())
         return
     }
-    PageFrame(stringResource(R.string.journal_title), onBack) {
-        Text(stringResource(R.string.journal_note), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoMuted)
-        if (!readable) {
-            Text(stringResource(R.string.journal_unreadable), fontSize = 15.sp, lineHeight = 21.sp, color = RuwanoAmber)
-            return@PageFrame
-        }
-        Spacer(Modifier.height(8.dp))
-        Button(
-            onClick = { editing = 0L },
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = RuwanoAccent, contentColor = Color.Black),
-        ) { Text(stringResource(R.string.journal_new)) }
-        if (journal.entries.isEmpty()) {
-            Spacer(Modifier.height(16.dp))
-            Text(stringResource(R.string.journal_empty), fontSize = 16.sp, color = Color.LightGray)
-        }
-        journal.entries.forEach { e ->
-            Column(
-                Modifier.fillMaxWidth().clickable { editing = e.id }.padding(vertical = 12.dp),
-            ) {
-                val date = DateFormat.getMediumDateFormat(context).format(Date(e.atMs))
-                Text(date + (e.mood?.let { "  ·  " + moodText(it) } ?: ""), fontSize = 14.sp, color = RuwanoAccent)
-                Text(e.text, fontSize = 17.sp, lineHeight = 24.sp, color = Color.White, maxLines = 3)
+    // The journal has no size limit (one entry a day is 365 a year), so entries are a lazy list: only the rows
+    // on screen are composed.
+    val dateFormat = androidx.compose.runtime.remember(context) { DateFormat.getMediumDateFormat(context) }
+    PageFrameWithoutScroll(stringResource(R.string.journal_title), onBack) {
+        LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
+            item {
+                Text(stringResource(R.string.journal_note), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoMuted)
+            }
+            if (!readable) {
+                item {
+                    Text(stringResource(R.string.journal_unreadable), fontSize = 15.sp, lineHeight = 21.sp, color = RuwanoAmber)
+                }
+                return@LazyColumn
+            }
+            item {
+                Button(
+                    onClick = { editing = 0L },
+                    modifier = Modifier.padding(top = 8.dp).fillMaxWidth().heightIn(min = 48.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = RuwanoAccent, contentColor = Color.Black),
+                ) { Text(stringResource(R.string.journal_new)) }
+            }
+            if (journal.entries.isEmpty()) {
+                item {
+                    Text(
+                        stringResource(R.string.journal_empty),
+                        fontSize = 16.sp,
+                        color = Color.LightGray,
+                        modifier = Modifier.padding(top = 16.dp),
+                    )
+                }
+            }
+            items(journal.entries, key = { it.id }) { e ->
+                Column(
+                    Modifier.fillMaxWidth().clickable { editing = e.id }.padding(vertical = 12.dp),
+                ) {
+                    val date = dateFormat.format(Date(e.atMs))
+                    Text(date + (e.mood?.let { "  ·  " + moodText(it) } ?: ""), fontSize = 14.sp, color = RuwanoAccent)
+                    Text(e.text, fontSize = 17.sp, lineHeight = 24.sp, color = Color.White, maxLines = 3)
+                }
             }
         }
     }

@@ -13,8 +13,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -69,16 +69,23 @@ fun ClosedListPage(guardian: Boolean, onBack: () -> Unit) {
         Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding().imePadding().padding(horizontal = 24.dp, vertical = 16.dp),
     ) {
         PageHeader(stringResource(R.string.list_title), onBack)
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            Text(
-                stringResource(if (guardian) R.string.list_hint_guardian else R.string.list_hint_self),
-                fontSize = 15.sp, lineHeight = 21.sp, color = Color.LightGray,
-            )
-            Text(stringResource(R.string.list_needs_filter), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoMuted)
+        // Own sites and words can reach CustomBlocks.MAX_ENTRIES (500), so the page is a lazy list: only the
+        // rows on screen are composed. Sorted once per change of the list, not on every recomposition.
+        val sites = remember(blocks) { blocks.entries.keys.filter { it.startsWith("site:") }.sorted() }
+        val words = remember(blocks) { blocks.entries.keys.filter { it.startsWith("word:") }.sorted() }
+        // One composable per item: an item lays its children on top of each other, not in a column.
+        LazyColumn(Modifier.weight(1f)) {
+            item {
+                Text(
+                    stringResource(if (guardian) R.string.list_hint_guardian else R.string.list_hint_self),
+                    fontSize = 15.sp, lineHeight = 21.sp, color = Color.LightGray,
+                )
+            }
+            item { Text(stringResource(R.string.list_needs_filter), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoMuted) }
 
-            Group(stringResource(R.string.list_group_packs))
-            Text(stringResource(R.string.list_packs_hint), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoMuted)
-            SitePack.entries.forEach { p ->
+            item { Group(stringResource(R.string.list_group_packs)) }
+            item { Text(stringResource(R.string.list_packs_hint), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoMuted) }
+            items(SitePack.entries, key = { it.name }) { p ->
                 val (label, hint) = when (p) {
                     SitePack.Ai -> R.string.pack_ai to R.plurals.pack_ai_hint
                     SitePack.Social -> R.string.pack_social to R.plurals.pack_social_hint
@@ -88,29 +95,37 @@ fun ClosedListPage(guardian: Boolean, onBack: () -> Unit) {
                 ToggleRow(stringResource(label), blocks, CustomBlocks.packKey(p), now, context, quantityString(hint, p.domains.size.toLong()))
             }
 
-            Group(stringResource(R.string.list_group_check))
-            ToggleRow(
-                stringResource(R.string.list_check), blocks, CustomBlocks.ONLINE_CHECK, now, context,
-                stringResource(R.string.list_check_hint),
-            )
+            item { Group(stringResource(R.string.list_group_check)) }
+            item {
+                ToggleRow(
+                    stringResource(R.string.list_check), blocks, CustomBlocks.ONLINE_CHECK, now, context,
+                    stringResource(R.string.list_check_hint),
+                )
+            }
 
-            Group(stringResource(R.string.list_group_tabs))
-            ToggleRow(stringResource(R.string.list_tabs), blocks, CustomBlocks.TABS, now, context, stringResource(R.string.list_tabs_hint))
+            item { Group(stringResource(R.string.list_group_tabs)) }
+            item {
+                ToggleRow(stringResource(R.string.list_tabs), blocks, CustomBlocks.TABS, now, context, stringResource(R.string.list_tabs_hint))
+            }
 
-            Group(stringResource(R.string.list_group_sites))
-            AddField(stringResource(R.string.list_site_hint), CustomBlocks::cleanSite) { CustomBlocksStore.add(CustomBlocks.siteKey(it)) }
-            blocks.entries.keys.filter { it.startsWith("site:") }.sorted().forEach { key ->
+            item { Group(stringResource(R.string.list_group_sites)) }
+            item {
+                AddField(stringResource(R.string.list_site_hint), CustomBlocks::cleanSite) { CustomBlocksStore.add(CustomBlocks.siteKey(it)) }
+            }
+            items(sites, key = { it }) { key ->
                 EntryRow(key.removePrefix("site:"), blocks.removingAt(key), now) { CustomBlocksStore.remove(context, key) }
             }
 
-            Group(stringResource(R.string.list_group_words))
-            Text(stringResource(R.string.list_words_hint), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoMuted)
-            AddField(stringResource(R.string.list_word_hint), CustomBlocks::cleanWord) { CustomBlocksStore.add(CustomBlocks.wordKey(it)) }
-            blocks.entries.keys.filter { it.startsWith("word:") }.sorted().forEach { key ->
+            item { Group(stringResource(R.string.list_group_words)) }
+            item { Text(stringResource(R.string.list_words_hint), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoMuted) }
+            item {
+                AddField(stringResource(R.string.list_word_hint), CustomBlocks::cleanWord) { CustomBlocksStore.add(CustomBlocks.wordKey(it)) }
+            }
+            items(words, key = { it }) { key ->
                 EntryRow(key.removePrefix("word:"), blocks.removingAt(key), now) { CustomBlocksStore.remove(context, key) }
             }
             // Room under the last row, so it is never cut by the edge of the screen (user test 3, item 6).
-            Spacer(Modifier.height(72.dp))
+            item { Spacer(Modifier.height(72.dp)) }
         }
     }
 }
@@ -165,25 +180,28 @@ private fun ToggleRow(
 private fun AddField(placeholder: String, clean: (String) -> String?, onAdd: (String) -> Unit) {
     var text by rememberSaveable { mutableStateOf("") }
     var bad by remember { mutableStateOf(false) }
-    Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        TextField(
-            value = text,
-            onValueChange = { text = it; bad = false },
-            placeholder = { Text(placeholder) },
-            singleLine = true,
-            isError = bad,
-            colors = TextFieldDefaults.colors(focusedContainerColor = RuwanoSurface, unfocusedContainerColor = RuwanoSurface),
-            modifier = Modifier.weight(1f),
-        )
-        TextButton(
-            onClick = {
-                val v = clean(text)
-                if (v == null) bad = true else { onAdd(v); text = "" }
-            },
-            modifier = Modifier.heightIn(min = 48.dp),
-        ) { Text(stringResource(R.string.list_add), color = RuwanoAccent) }
+    // One root, so the error line sits under the field inside a lazy list item.
+    Column(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            TextField(
+                value = text,
+                onValueChange = { text = it; bad = false },
+                placeholder = { Text(placeholder) },
+                singleLine = true,
+                isError = bad,
+                colors = TextFieldDefaults.colors(focusedContainerColor = RuwanoSurface, unfocusedContainerColor = RuwanoSurface),
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(
+                onClick = {
+                    val v = clean(text)
+                    if (v == null) bad = true else { onAdd(v); text = "" }
+                },
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) { Text(stringResource(R.string.list_add), color = RuwanoAccent) }
+        }
+        if (bad) Text(stringResource(R.string.list_bad_entry), fontSize = 14.sp, color = RuwanoAmber)
     }
-    if (bad) Text(stringResource(R.string.list_bad_entry), fontSize = 14.sp, color = RuwanoAmber)
 }
 
 @Composable
