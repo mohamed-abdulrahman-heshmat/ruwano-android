@@ -30,7 +30,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ruwano.launcher.core.AppInfo
-import com.ruwano.launcher.ui.AppIcon
 import com.ruwano.launcher.ui.CoverAppIcon
 import com.ruwano.launcher.ui.RuwanoAccent
 import com.ruwano.launcher.ui.RuwanoBlack
