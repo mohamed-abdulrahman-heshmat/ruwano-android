@@ -15,22 +15,16 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Call
-import androidx.compose.material.icons.outlined.CameraAlt
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -43,7 +37,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -66,6 +59,7 @@ import com.ruwano.launcher.ui.RuwanoMuted
 import com.ruwano.launcher.ui.RuwanoOutline
 import com.ruwano.launcher.ui.RuwanoWhite
 import com.ruwano.launcher.ui.quantityString
+import com.ruwano.launcher.ui.readingWidth
 import com.ruwano.launcher.ui.ruwanoCheckboxColors
 import com.ruwano.launcher.ui.ruwanoSwitchColors
 import java.util.Date
@@ -73,7 +67,7 @@ import java.util.Date
 /** Shared frame for the secondary pages: back arrow + title, then the scrolling body. */
 @Composable
 fun PageFrame(title: String, onBack: () -> Unit, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 16.dp)) {
+    Column(Modifier.fillMaxSize().readingWidth().padding(horizontal = 24.dp, vertical = 16.dp)) {
         com.ruwano.launcher.ui.PageHeader(title, onBack)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), content = content)
     }
@@ -82,7 +76,7 @@ fun PageFrame(title: String, onBack: () -> Unit, content: @Composable androidx.c
 /** Page frame without inner vertical scroll, suitable for LazyColumn children. */
 @Composable
 fun PageFrameWithoutScroll(title: String, onBack: () -> Unit, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 16.dp)) {
+    Column(Modifier.fillMaxSize().readingWidth().padding(horizontal = 24.dp, vertical = 16.dp)) {
         com.ruwano.launcher.ui.PageHeader(title, onBack)
         Column(Modifier.weight(1f), content = content)
     }
@@ -610,8 +604,8 @@ fun StepAwayPage(untilMs: Long, nowMs: Long, onPhone: () -> Unit, onCamera: () -
             Modifier.fillMaxWidth().padding(bottom = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(48.dp, Alignment.CenterHorizontally),
         ) {
-            AwayShortcut(Icons.Outlined.Call, stringResource(R.string.home_phone), onPhone)
-            AwayShortcut(Icons.Outlined.CameraAlt, stringResource(R.string.home_camera), onCamera)
+            AwayShortcut(stringResource(R.string.home_phone), onPhone)
+            AwayShortcut(stringResource(R.string.home_camera), onCamera)
         }
     }
 }
@@ -619,24 +613,19 @@ fun StepAwayPage(untilMs: Long, nowMs: Long, onPhone: () -> Unit, onCamera: () -
 /** U+00A0, written as a number so no invisible character sits in the source. */
 private val NO_BREAK_SPACE: Char = 0x00A0.toChar()
 
-/** A round outlined icon button with its label underneath; the whole column is the touch target. */
+/** An outlined text button: the word is the button (DESIGN.md: no icons on launcher surfaces). */
 @Composable
-private fun AwayShortcut(icon: ImageVector, label: String, onClick: () -> Unit) {
-    Column(
+private fun AwayShortcut(label: String, onClick: () -> Unit) {
+    Box(
         Modifier
-            .clip(RoundedCornerShape(16.dp))
+            .heightIn(min = 48.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .border(1.dp, RuwanoOutline, RoundedCornerShape(24.dp))
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+            .padding(horizontal = 24.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center,
     ) {
-        Box(
-            Modifier.size(56.dp).border(1.dp, RuwanoOutline, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(icon, contentDescription = null, tint = RuwanoWhite, modifier = Modifier.size(26.dp))
-        }
-        Spacer(Modifier.height(6.dp))
-        Text(label, fontSize = 14.sp, color = RuwanoWhite)
+        Text(label, fontSize = 20.sp, color = RuwanoWhite)
     }
 }
 
@@ -1200,7 +1189,7 @@ class ReadyItem(
 @Composable
 fun ReadyPage(items: List<ReadyItem>, extra: (@Composable () -> Unit)? = null, onDone: () -> Unit) {
     val allOk = items.all { it.ok || it.optional }
-    Column(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 16.dp)) {
+    Column(Modifier.fillMaxSize().readingWidth().padding(horizontal = 24.dp, vertical = 16.dp)) {
         com.ruwano.launcher.ui.PageHeader(stringResource(if (allOk) R.string.ready_title else R.string.ready_title_todo), onDone)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             Text(stringResource(R.string.ready_hint), fontSize = 15.sp, lineHeight = 21.sp, color = RuwanoMuted)

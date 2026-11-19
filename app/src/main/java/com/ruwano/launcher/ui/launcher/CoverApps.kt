@@ -65,6 +65,7 @@ import com.ruwano.launcher.ui.RuwanoLightGray
 import com.ruwano.launcher.ui.RuwanoMuted
 import com.ruwano.launcher.ui.RuwanoSurface
 import com.ruwano.launcher.ui.RuwanoWhite
+import com.ruwano.launcher.ui.readingWidth
 import com.ruwano.launcher.ui.ruwanoCheckboxColors
 import com.ruwano.launcher.ui.ruwanoSwitchColors
 import kotlinx.coroutines.Dispatchers
@@ -217,7 +218,7 @@ internal fun CoverAppsDialog(starting: Boolean, onClose: (Boolean) -> Unit) {
 
     Dialog(onDismissRequest = { close(!starting) }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Column(
-            Modifier.fillMaxSize().background(RuwanoBlack).safeDrawingPadding().padding(horizontal = 24.dp, vertical = 16.dp),
+            Modifier.fillMaxSize().background(RuwanoBlack).safeDrawingPadding().readingWidth().padding(horizontal = 24.dp, vertical = 16.dp),
         ) {
             PageHeader(stringResource(if (starting) R.string.cover_apps_start_title else R.string.cover_apps_title)) { close(!starting) }
             Text(stringResource(R.string.cover_apps_hint), fontSize = 15.sp, lineHeight = 21.sp, color = RuwanoLightGray)
