@@ -76,6 +76,120 @@ class StrongLayerPolicyTest {
     }
 }
 
+/** User test 2: the guard's own blind spots and the guardian's short windows. */
+class UserTest2GuardTest {
+    private val settings = "com.android.settings"
+    private val installer = "com.google.android.packageinstaller"
+
+    @Test fun usageAccessOpensOnlyForTheGuardiansWindow() {
+        val cls = "com.android.settings.Settings\$UsageAccessSettingsActivity"
+        assertTrue(SettingsGuard.shouldBlock(settings, cls, protectionOn = true, removalRunning = false))
+        assertFalse(SettingsGuard.shouldBlock(settings, cls, true, false, allowUsageAccess = true))
+        // The window is for usage access only: every other guarded screen stays closed.
+        assertTrue(SettingsGuard.shouldBlock(settings, "com.android.settings.DeviceAdminSettings", true, false, allowUsageAccess = true))
+        assertTrue(SettingsGuard.shouldBlock(settings, "x.VpnSettings", true, false, allowUsageAccess = true))
+    }
+
+    @Test fun vpnDisconnectDialogIsClosedButConsentDialogIsNot() {
+        val dialogs = "com.android.vpndialogs"
+        assertTrue(SettingsGuard.shouldBlock(dialogs, "com.android.vpndialogs.ManageDialog", true, false))
+        assertFalse(SettingsGuard.shouldBlock(dialogs, "com.android.vpndialogs.ConfirmDialog", true, false))
+        assertFalse(SettingsGuard.shouldBlock(dialogs, "com.android.vpndialogs.ManageDialog", true, removalRunning = true))
+        assertFalse(SettingsGuard.shouldBlock(dialogs, "com.android.vpndialogs.ManageDialog", protectionOn = false, removalRunning = false))
+    }
+
+    @Test fun homeAppPickerIsRecognisedByClassName() {
+        assertTrue(SettingsGuard.isHomeSettings(settings, "com.android.settings.Settings\$HomeSettingsActivity"))
+        assertFalse(SettingsGuard.isHomeSettings(settings, "com.android.settings.Settings"))
+        assertFalse(SettingsGuard.isHomeSettings("com.some.app", "com.some.app.HomeSettings"))
+        assertFalse(SettingsGuard.isHomeSettings(null, null))
+    }
+
+    @Test fun everyInstallScreenIsCoveredWhateverItIsCalled() {
+        for (cls in listOf("InstallInstalling", "InstallStaging", "InstallSuccess", "InstallFailed", "DeleteStagedFileOnResult")) {
+            val covered = SettingsGuard.shouldBlockInstall(installer, "com.android.packageinstaller.$cls", true, false)
+            assertEquals(cls, cls.startsWith("Install"), covered)
+        }
+    }
+
+    @Test fun permissionPromptsInTheInstallerPackageStayOpen() {
+        // On Android 9 the runtime-permission dialog lives in the installer package.
+        val grant = "com.android.packageinstaller.permission.ui.GrantPermissionsActivity"
+        assertFalse(SettingsGuard.shouldBlockInstall(installer, grant, true, false))
+        assertFalse(SettingsGuard.shouldBlockInstall(installer, "com.android.packageinstaller.permission.ui.ManagePermissionsActivity", true, false))
+    }
+
+    @Test fun installWindowLetsTheGuardianInstall() {
+        val cls = "com.android.packageinstaller.PackageInstallerActivity"
+        assertTrue(SettingsGuard.shouldBlockInstall(installer, cls, guardian = true, removalRunning = false))
+        assertFalse(SettingsGuard.shouldBlockInstall(installer, cls, true, false, installPass = true))
+    }
+
+    private val apps = mapOf(
+        "launcher" to AppInfo("Other launcher", "launcher"),
+        "settings" to AppInfo("Settings", "settings", essential = true),
+        "game" to AppInfo("Game", "game"),
+    )
+    private val homes = setOf("launcher", "systemhome", "settings")
+
+    private fun check(pkg: String, mode: Mode, prefs: AppPrefs = AppPrefs(), cls: String? = null) =
+        ForegroundPolicy.check(pkg, "com.ruwano.launcher", apps, prefs, mode, true, 0, homes, cls)
+
+    @Test fun anotherHomeAppIsCoveredInChildMode() {
+        assertEquals(ForegroundVerdict.OtherHome, check("launcher", Mode.Guardian))
+        // A home app with no launcher icon is covered too.
+        assertEquals(ForegroundVerdict.OtherHome, check("systemhome", Mode.Guardian, cls = "com.android.launcher3.Launcher"))
+    }
+
+    @Test fun recentsScreenAndEssentialsAreNeverTreatedAsAnotherHome() {
+        assertEquals(ForegroundVerdict.Ignore, check("systemhome", Mode.Guardian, cls = "com.android.quickstep.RecentsActivity"))
+        assertEquals(ForegroundVerdict.Ignore, check("settings", Mode.Guardian))
+    }
+
+    @Test fun selfLockAndApprovedLaunchersKeepTheOldRules() {
+        assertEquals(ForegroundVerdict.Ignore, check("launcher", Mode.SelfLock))
+        assertEquals(ForegroundVerdict.Ignore, check("launcher", Mode.Guardian, AppPrefs().setAllowed("launcher", true)))
+        // Not a home app: the normal rule applies.
+        assertEquals(ForegroundVerdict.NotAvailable, check("game", Mode.Guardian))
+    }
+}
+
+class GuardPassTest {
+    private var now = 1_000L
+    private val pass = GuardPass { now }
+
+    @Test fun aWindowEndsByItself() {
+        assertFalse(pass.active(GuardPass.Kind.Install))
+        pass.grant(GuardPass.Kind.Install, 10_000)
+        assertTrue(pass.active(GuardPass.Kind.Install))
+        assertEquals(10_000, pass.remainingMs(GuardPass.Kind.Install))
+        now += 9_999
+        assertTrue(pass.active(GuardPass.Kind.Install))
+        now += 1
+        assertFalse(pass.active(GuardPass.Kind.Install))
+        assertEquals(0, pass.remainingMs(GuardPass.Kind.Install))
+    }
+
+    @Test fun windowsAreSeparateAndCanBeClosedEarly() {
+        pass.grant(GuardPass.Kind.UsageAccess, 5_000)
+        assertFalse(pass.active(GuardPass.Kind.Install))
+        pass.revoke(GuardPass.Kind.UsageAccess)
+        assertFalse(pass.active(GuardPass.Kind.UsageAccess))
+        pass.grant(GuardPass.Kind.Install, 5_000)
+        pass.grant(GuardPass.Kind.UsageAccess, 5_000)
+        pass.revokeAll()
+        assertFalse(pass.active(GuardPass.Kind.Install))
+        assertFalse(pass.active(GuardPass.Kind.UsageAccess))
+    }
+
+    @Test fun aWindowIsNeverLongerThanTheCap() {
+        pass.grant(GuardPass.Kind.Install, Long.MAX_VALUE)
+        assertEquals(GuardPass.MAX_MS, pass.remainingMs(GuardPass.Kind.Install))
+        pass.grant(GuardPass.Kind.Install, -5)
+        assertFalse(pass.active(GuardPass.Kind.Install))
+    }
+}
+
 class InstallGuardTest {
     @org.junit.Test
     fun blocksUnknownSourcesScreenOnlyInGuardianMode() {

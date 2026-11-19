@@ -73,5 +73,14 @@ object DnsRules {
         return DnsDecision.Allow
     }
 
+    /**
+     * Encrypted-DNS endpoints are closed all day by browsers probing them. That is the filter keeping lookups
+     * on the tunnel, not a site the person tried to open, so it is not counted as "closed".
+     */
+    fun isPlumbing(name: String): Boolean {
+        val host = name.trim('.').lowercase()
+        return encryptedDns.any { inDomain(host, it) }
+    }
+
     private fun inDomain(host: String, domain: String) = host == domain || host.endsWith(".$domain")
 }

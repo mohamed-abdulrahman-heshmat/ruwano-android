@@ -1,5 +1,6 @@
 package com.ruwano.launcher
 
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -38,5 +39,17 @@ class MainActivity : ComponentActivity() {
         super.onStop()
         // Off the main thread: the engine lock can be held during a PIN check.
         LockEngineProvider.checkpointAsync(this)
+    }
+
+    companion object {
+        /**
+         * Opens Ruwano's own home page. Used instead of the system Home intent wherever another launcher
+         * may have been made the default: that intent would open the other launcher.
+         */
+        fun homeIntent(context: Context): Intent =
+            Intent(Intent.ACTION_MAIN)
+                .addCategory(Intent.CATEGORY_HOME)
+                .setClass(context, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
 }

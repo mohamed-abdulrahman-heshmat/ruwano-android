@@ -3,7 +3,18 @@ package com.ruwano.launcher.ui.launcher
 import android.text.format.DateFormat
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Call
+import androidx.compose.material.icons.outlined.CameraAlt
+import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
+import com.ruwano.launcher.ui.RuwanoOutline
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Column
@@ -94,88 +105,9 @@ fun MenuRow(text: String, onClick: () -> Unit) {
     )
 }
 
-/** The protection ring beside the clock: green active, amber checking, red needs attention. */
-@Composable
-fun ProtectionRing(status: ProtectionStatus, onClick: () -> Unit) {
-    val color = when (status) {
-        ProtectionStatus.Active -> RuwanoAccent
-        ProtectionStatus.Checking -> RuwanoAmber
-        is ProtectionStatus.NeedsAttention -> RuwanoCoral
-    }
-    val description = stringResource(
-        when (status) {
-            ProtectionStatus.Active -> R.string.status_active
-            ProtectionStatus.Checking -> R.string.status_checking
-            is ProtectionStatus.NeedsAttention -> R.string.status_attention
-        },
-    )
-    Column(
-        Modifier
-            .size(48.dp)
-            .semantics { contentDescription = description }
-            .clickable(onClick = onClick)
-            .drawBehind {
-                val w = 4.dp.toPx()
-                drawArc(
-                    color = color,
-                    startAngle = -90f,
-                    sweepAngle = if (status is ProtectionStatus.NeedsAttention) 270f else 360f,
-                    useCenter = false,
-                    topLeft = Offset(w / 2, w / 2),
-                    size = Size(size.width - w, size.height - w),
-                    style = Stroke(width = w, cap = StrokeCap.Round),
-                )
-            },
-    ) {}
-}
-
-@Composable
-fun StatusPage(
-    status: ProtectionStatus,
-    onFixHome: () -> Unit,
-    onFixVpn: () -> Unit,
-    onFixPin: () -> Unit,
-    onFixGuard: () -> Unit,
-    onBack: () -> Unit,
-) {
-    PageFrame(stringResource(R.string.settings_status), onBack) {
-        Text(
-            stringResource(
-                when (status) {
-                    ProtectionStatus.Active -> R.string.status_active
-                    ProtectionStatus.Checking -> R.string.status_checking
-                    is ProtectionStatus.NeedsAttention -> R.string.status_attention
-                },
-            ),
-            fontSize = 20.sp,
-            color = Color.White,
-        )
-        if (status is ProtectionStatus.NeedsAttention) {
-            Spacer(Modifier.height(12.dp))
-            status.reasons.forEach { reason ->
-                Text(stringResource(reasonText(reason)), fontSize = 17.sp, color = RuwanoAmber, modifier = Modifier.padding(vertical = 4.dp))
-                when (reason) {
-                    Reason.NotDefaultHome -> FixButton(stringResource(R.string.fix_home), onFixHome)
-                    Reason.VpnNotConsented, Reason.VpnStopped, Reason.VpnRevoked ->
-                        FixButton(stringResource(R.string.fix_vpn), onFixVpn)
-                    Reason.PinNotSet -> FixButton(stringResource(R.string.fix_pin), onFixPin)
-                    Reason.LockPartial -> FixButton(stringResource(R.string.fix_guard), onFixGuard)
-                    else -> Unit
-                }
-            }
-        }
-    }
-}
-
-private fun reasonText(r: Reason): Int = when (r) {
-    Reason.NotDefaultHome -> R.string.reason_home
-    Reason.VpnNotConsented -> R.string.reason_vpn_not_consented
-    Reason.VpnStopped -> R.string.reason_vpn_stopped
-    Reason.VpnRevoked -> R.string.reason_vpn_revoked
-    Reason.ResolverUnreachable -> R.string.reason_resolver
-    Reason.PinNotSet -> R.string.reason_pin
-    Reason.LockPartial -> R.string.reason_lock_partial
-}
+// The status ring and the "Protection status" page were removed (user test 2, P5 and P6). The ring was an
+// unexplained shape beside the clock; the page repeated the Protection page and contradicted Settings.
+// What needs attention is now a plain sentence on the home page, and each state is shown where it is changed.
 
 @Composable
 private fun FixButton(text: String, onClick: () -> Unit) {
@@ -189,8 +121,9 @@ fun SettingsPage(
     mode: Mode,
     dnsEnabled: Boolean,
     dnsRunning: Boolean,
+    /** `false` when the last lookup could not reach the filtering service (usually no internet). */
+    dnsReachable: Boolean?,
     onToggleDns: (Boolean) -> Unit,
-    onStatus: () -> Unit,
     onSupport: () -> Unit,
     onHidden: () -> Unit,
     onHelp: () -> Unit,
@@ -202,7 +135,6 @@ fun SettingsPage(
 ) {
     PageFrame(stringResource(R.string.settings_title), onBack) {
         SectionLabel(stringResource(R.string.settings_group_protection), first = true)
-        MenuRow(stringResource(R.string.settings_status), onStatus)
         MenuRow(stringResource(R.string.settings_protection), onProtection)
 
         Row(
@@ -212,15 +144,28 @@ fun SettingsPage(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(modifier = Modifier.weight(1f)) {
+            Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
                 Text(stringResource(R.string.dns_filter_title), fontSize = 20.sp, color = Color.White)
-                Text(stringResource(R.string.dns_filter_subtitle), fontSize = 14.sp, color = RuwanoMuted)
+                Text(stringResource(R.string.dns_filter_subtitle), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoMuted)
                 if (dnsEnabled) {
+                    // One line, one truth: "Running" is not shown beside a service that cannot be reached (P6).
+                    val unreachable = dnsRunning && dnsReachable == false
                     Text(
-                        stringResource(if (dnsRunning) R.string.dns_filter_running else R.string.dns_filter_not_running),
+                        stringResource(
+                            when {
+                                unreachable -> R.string.dns_filter_unreachable
+                                dnsRunning -> R.string.dns_filter_running
+                                else -> R.string.dns_filter_not_running
+                            },
+                        ),
                         fontSize = 14.sp,
-                        color = if (dnsRunning) RuwanoAccent else RuwanoAmber,
+                        lineHeight = 20.sp,
+                        color = if (dnsRunning && !unreachable) RuwanoAccent else RuwanoAmber,
                     )
+                    // Child mode: switching the filter off opens the PIN screen (P12).
+                    if (mode == Mode.Guardian) {
+                        Text(stringResource(R.string.dns_filter_off_needs_pin), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoMuted)
+                    }
                 }
             }
             Switch(
@@ -235,6 +180,8 @@ fun SettingsPage(
             )
         }
 
+        ScreenCoverRow()
+
         SectionLabel(stringResource(R.string.settings_group_general))
         if (mode == Mode.SelfLock) MenuRow(stringResource(R.string.settings_hidden), onHidden)
         MenuRow(stringResource(R.string.settings_language), onLanguage)
@@ -244,6 +191,64 @@ fun SettingsPage(
         MenuRow(stringResource(R.string.settings_support), onSupport)
         MenuRow(stringResource(R.string.settings_help), onHelp)
         MenuRow(stringResource(R.string.settings_replay_tutorial), onReplayTutorial)
+    }
+}
+
+/**
+ * "Cover people on screen" (from Satr). Android asks before sharing the screen each time it starts, and shows
+ * its own mark while it runs. Needs "display over other apps" for the covers.
+ */
+@Composable
+private fun ScreenCoverRow() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val running by com.ruwano.launcher.data.screen.ScreenCoverService.running.collectAsStateWithLifecycle()
+    val consent = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult(),
+    ) { r ->
+        val data = r.data
+        if (r.resultCode == android.app.Activity.RESULT_OK && data != null) {
+            com.ruwano.launcher.data.screen.ScreenCoverService.start(context, r.resultCode, data)
+        }
+    }
+    val needsOverlay = !android.provider.Settings.canDrawOverlays(context)
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(stringResource(R.string.cover_title), fontSize = 20.sp, color = Color.White)
+            Text(stringResource(R.string.cover_subtitle), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoMuted)
+            if (needsOverlay) {
+                Text(stringResource(R.string.cover_needs_overlay), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoAmber)
+            }
+        }
+        Switch(
+            checked = running,
+            onCheckedChange = { on ->
+                when {
+                    !on -> com.ruwano.launcher.data.screen.ScreenCoverService.stop(context)
+                    needsOverlay -> runCatching {
+                        context.startActivity(
+                            android.content.Intent(
+                                android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                android.net.Uri.parse("package:" + context.packageName),
+                            ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                        )
+                    }
+                    else -> {
+                        val mpm = context.getSystemService(android.media.projection.MediaProjectionManager::class.java)
+                        runCatching { consent.launch(mpm.createScreenCaptureIntent()) }
+                    }
+                }
+            },
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = Color.Black,
+                checkedTrackColor = RuwanoAccent,
+                uncheckedThumbColor = Color.Gray,
+                uncheckedTrackColor = Color(0xFF222222),
+            ),
+        )
     }
 }
 
@@ -292,9 +297,20 @@ fun SupportPage(
     onStartCounter: () -> Unit,
     onResetCounter: () -> Unit,
     onBack: () -> Unit,
+    onJournal: () -> Unit = {},
+    onReminder: (Boolean) -> Unit = {},
 ) {
     var confirmReset by remember { mutableStateOf(false) }
+    var restarted by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var breathing by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val askNotify = com.ruwano.launcher.ui.rememberNotificationAsk()
+    if (breathing) com.ruwano.launcher.ui.BreathingDialog(onDismiss = { breathing = false })
     PageFrame(stringResource(R.string.settings_support), onBack) {
+        Text(stringResource(R.string.breathe_title), fontSize = 22.sp, color = Color.White)
+        Text(stringResource(R.string.breathe_intro), fontSize = 15.sp, color = Color.LightGray)
+        FixButton(stringResource(R.string.breathe_open)) { breathing = true }
+        Spacer(Modifier.height(16.dp))
         Text(stringResource(R.string.away_title), fontSize = 22.sp, color = Color.White)
         Text(stringResource(R.string.away_body), fontSize = 15.sp, color = Color.LightGray)
         Spacer(Modifier.height(8.dp))
@@ -309,6 +325,13 @@ fun SupportPage(
             fontSize = 17.sp,
             color = RuwanoAccent,
         )
+        val best = prefs.bestDays(nowMs)
+        if (best > 0) {
+            Text(stringResource(R.string.counter_best, quantityString(R.plurals.counter_days, best)), fontSize = 15.sp, color = Color.LightGray)
+        }
+        if (restarted) {
+            Text(stringResource(R.string.counter_restarted), fontSize = 15.sp, lineHeight = 21.sp, color = RuwanoAccent)
+        }
         Text(stringResource(R.string.counter_note), fontSize = 14.sp, color = RuwanoMuted)
         Spacer(Modifier.height(8.dp))
         if (days == null) {
@@ -320,10 +343,40 @@ fun SupportPage(
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 TextButton(onClick = { confirmReset = false }) { Text(stringResource(R.string.counter_reset_no), color = Color.White) }
                 Button(
-                    onClick = { confirmReset = false; onResetCounter() },
+                    onClick = { confirmReset = false; restarted = true; onResetCounter() },
                     colors = ButtonDefaults.buttonColors(containerColor = RuwanoAccent, contentColor = Color.Black),
                 ) { Text(stringResource(R.string.counter_reset_yes)) }
             }
+        }
+        Spacer(Modifier.height(16.dp))
+        val stats = remember { com.ruwano.launcher.data.ClosedStats.read(context) }
+        Text(stringResource(R.string.stats_title), fontSize = 22.sp, color = Color.White)
+        if (stats.sinceMs == 0L) {
+            Text(stringResource(R.string.stats_none), fontSize = 15.sp, color = Color.LightGray)
+        } else {
+            val since = android.text.format.DateFormat.getMediumDateFormat(context).format(java.util.Date(stats.sinceMs))
+            Text(stringResource(R.string.stats_sites, stats.sites), fontSize = 17.sp, color = RuwanoAccent)
+            Text(stringResource(R.string.stats_apps, stats.apps), fontSize = 17.sp, color = RuwanoAccent)
+            Text(stringResource(R.string.stats_since, since), fontSize = 14.sp, color = RuwanoMuted)
+        }
+        Spacer(Modifier.height(16.dp))
+        Text(stringResource(R.string.journal_title), fontSize = 22.sp, color = Color.White)
+        Text(stringResource(R.string.journal_note), fontSize = 14.sp, color = RuwanoMuted)
+        FixButton(stringResource(R.string.journal_open), onJournal)
+        Spacer(Modifier.height(16.dp))
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                Text(stringResource(R.string.remind_title), fontSize = 20.sp, color = Color.White)
+                Text(stringResource(R.string.remind_subtitle), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoMuted)
+            }
+            Switch(
+                checked = prefs.dailyReminder,
+                onCheckedChange = { on -> if (on) askNotify(); onReminder(on) },
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = Color.Black, checkedTrackColor = RuwanoAccent,
+                    uncheckedThumbColor = Color.Gray, uncheckedTrackColor = Color(0xFF222222),
+                ),
+            )
         }
         Spacer(Modifier.height(16.dp))
         Text(stringResource(R.string.tips_title), fontSize = 22.sp, color = Color.White)
@@ -331,28 +384,138 @@ fun SupportPage(
     }
 }
 
-/** Shown while a step-away is running. Phone and camera stay reachable from the caller's corners. */
+/**
+ * Shown while a step-away is running (user test 2, P8). One message, centered: you are away from the
+ * phone, and for how long. The time left is the large element; the end time is one short line that cannot
+ * break between the time and AM/PM. Phone and Camera stay, because a call or a photo may be needed, and
+ * they are real icon buttons with labels instead of two small words on the bottom edge.
+ */
 @Composable
 fun StepAwayPage(untilMs: Long, nowMs: Long, onPhone: () -> Unit, onCamera: () -> Unit) {
     val context = LocalContext.current
-    val time = DateFormat.getTimeFormat(context).format(Date(untilMs))
-    val minutes = ((untilMs - nowMs).coerceAtLeast(0) + 59_999) / 60_000
+    // A no-break space keeps "4:12 AM" together on one line.
+    val time = DateFormat.getTimeFormat(context).format(Date(untilMs)).replace(' ', NO_BREAK_SPACE)
     Column(
-        Modifier.fillMaxSize().background(Color.Black).padding(24.dp),
-        verticalArrangement = Arrangement.SpaceBetween,
+        Modifier.fillMaxSize().background(Color.Black).padding(horizontal = 24.dp, vertical = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Column {
-            Spacer(Modifier.height(48.dp))
-            Text(stringResource(R.string.away_active, time), fontSize = 26.sp, color = Color.White)
-            Spacer(Modifier.height(8.dp))
-            Text(quantityString(R.plurals.away_left, minutes), fontSize = 18.sp, color = RuwanoAccent)
-            Spacer(Modifier.height(24.dp))
-            Text(stringResource(R.string.tips_body), fontSize = 16.sp, color = Color.LightGray)
+        // Centered when it fits; scrolls on a small screen or with a large font instead of being cut.
+        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                stringResource(R.string.away_heading),
+                fontSize = 20.sp,
+                lineHeight = 26.sp,
+                color = Color.White,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(20.dp))
+            Text(
+                timeLeftText(untilMs - nowMs),
+                fontSize = 56.sp,
+                lineHeight = 64.sp,
+                color = RuwanoAccent,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                stringResource(R.string.away_until, time),
+                fontSize = 16.sp,
+                lineHeight = 22.sp,
+                color = RuwanoMuted,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(40.dp))
+            listOf(R.string.away_tip_1, R.string.away_tip_2, R.string.away_tip_3).forEach { tip ->
+                Text(
+                    stringResource(tip),
+                    fontSize = 17.sp,
+                    lineHeight = 24.sp,
+                    color = Color.LightGray,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(vertical = 4.dp),
+                )
+            }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            TextButton(onClick = onPhone) { Text(stringResource(R.string.home_phone), color = Color.White) }
-            TextButton(onClick = onCamera) { Text(stringResource(R.string.home_camera), color = Color.White) }
         }
+        Text(
+            stringResource(R.string.away_still_available),
+            fontSize = 14.sp,
+            lineHeight = 20.sp,
+            color = RuwanoMuted,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 16.dp, bottom = 12.dp),
+        )
+        Row(
+            Modifier.fillMaxWidth().padding(bottom = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(48.dp, Alignment.CenterHorizontally),
+        ) {
+            AwayShortcut(Icons.Outlined.Call, stringResource(R.string.home_phone), onPhone)
+            AwayShortcut(Icons.Outlined.CameraAlt, stringResource(R.string.home_camera), onCamera)
+        }
+    }
+}
+
+/** U+00A0, written as a number so no invisible character sits in the source. */
+private val NO_BREAK_SPACE: Char = 0x00A0.toChar()
+
+/** A round outlined icon button with its label underneath; the whole column is the touch target. */
+@Composable
+private fun AwayShortcut(icon: ImageVector, label: String, onClick: () -> Unit) {
+    Column(
+        Modifier
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            Modifier.size(56.dp).border(1.dp, RuwanoOutline, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(26.dp))
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(label, fontSize = 14.sp, color = Color.White)
+    }
+}
+
+/**
+ * The privacy policy, inside the app (user test 2, P3). The Settings row used to open a web page that was
+ * empty, and a child phone may have no approved browser at all. Every sentence here describes what the
+ * code does; change the text whenever that changes.
+ */
+@Composable
+fun PrivacyPage(onBack: () -> Unit) {
+    val sections = listOf(
+        R.string.privacy_h_phone to R.string.privacy_p_phone,
+        R.string.privacy_h_filter to R.string.privacy_p_filter,
+        R.string.privacy_h_guard to R.string.privacy_p_guard,
+        R.string.privacy_h_permissions to R.string.privacy_p_permissions,
+        R.string.privacy_h_child to R.string.privacy_p_child,
+        R.string.privacy_h_delete to R.string.privacy_p_delete,
+    )
+    PageFrame(stringResource(R.string.settings_privacy), onBack) {
+        Text(stringResource(R.string.privacy_intro), fontSize = 17.sp, lineHeight = 24.sp, color = Color.White)
+        sections.forEach { (heading, body) ->
+            Text(
+                stringResource(heading),
+                fontSize = 19.sp,
+                lineHeight = 25.sp,
+                color = Color.White,
+                modifier = Modifier.padding(top = 24.dp, bottom = 6.dp),
+            )
+            Text(stringResource(body), fontSize = 16.sp, lineHeight = 23.sp, color = Color.LightGray)
+        }
+        Text(
+            stringResource(R.string.privacy_updated),
+            fontSize = 14.sp,
+            color = RuwanoMuted,
+            modifier = Modifier.padding(top = 24.dp, bottom = 16.dp),
+        )
     }
 }
 
@@ -365,11 +528,23 @@ fun HelpPage(onBack: () -> Unit) {
         R.string.help_q4 to R.string.help_a4,
         R.string.help_q5 to R.string.help_a5,
         R.string.help_q6 to R.string.help_a6,
+        R.string.help_q7 to R.string.help_a7,
     )
+    val context = LocalContext.current
     PageFrame(stringResource(R.string.settings_help), onBack) {
         items.forEach { (q, a) ->
             Text(stringResource(q), fontSize = 18.sp, color = Color.White)
             Text(stringResource(a), fontSize = 15.sp, color = Color.LightGray, modifier = Modifier.padding(bottom = 16.dp))
+        }
+        // Phone makers stop background apps to save battery; this opens Android's own page for Ruwano.
+        FixButton(stringResource(R.string.help_battery_button)) {
+            runCatching {
+                context.startActivity(
+                    android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                        .setData(android.net.Uri.parse("package:" + context.packageName))
+                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                )
+            }
         }
     }
 }
@@ -467,6 +642,37 @@ fun VpnDisclosureDialog(onContinue: () -> Unit, onDismiss: () -> Unit) {
     )
 }
 
+/** "30 min" or "2 h", for daily limits. */
+fun minutesText(context: android.content.Context, minutes: Int): String =
+    if (minutes >= 60 && minutes % 60 == 0) context.getString(R.string.limit_hours, minutes / 60)
+    else context.getString(R.string.limit_minutes, minutes)
+
+/** Choose a daily limit: the offered lengths, or no limit. */
+@Composable
+fun LimitDialog(appLabel: String, current: Int?, onPick: (Int?) -> Unit, onDismiss: () -> Unit, selfLock: Boolean = false) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val askNotify = com.ruwano.launcher.ui.rememberNotificationAsk()
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.menu_close)) } },
+        title = { Text(stringResource(R.string.limit_pick_title, appLabel)) },
+        text = {
+            Column {
+                Text(stringResource(R.string.limit_pick_hint), fontSize = 15.sp, color = Color.LightGray)
+                if (selfLock && current != null) {
+                    Text(stringResource(R.string.limit_looser_tomorrow), fontSize = 14.sp, color = RuwanoAmber)
+                }
+                Spacer(Modifier.height(8.dp))
+                AppPrefs.LIMIT_MINUTES.forEach { m ->
+                    val text = minutesText(context, m) + if (m == current) "  ✓" else ""
+                    MenuRow(text) { askNotify(); onPick(m) }
+                }
+                MenuRow(stringResource(R.string.limit_none) + if (current == null) "  ✓" else "") { onPick(null) }
+            }
+        },
+    )
+}
+
 /** Long-press menu. [guardian] limits it to favorites, uninstall and app info (pause and hide are the guardian's). */
 @Composable
 fun AppMenuDialog(
@@ -479,8 +685,17 @@ fun AppMenuDialog(
     onUninstall: () -> Unit,
     onInfo: () -> Unit,
     onDismiss: () -> Unit,
+    limitMin: Int? = null,
+    onLimit: (Int?) -> Unit = {},
+    limitWaiting: com.ruwano.launcher.core.PendingLimit? = null,
 ) {
     var pausing by remember { mutableStateOf(false) }
+    var limiting by remember { mutableStateOf(false) }
+    if (limiting) {
+        LimitDialog(app.label, limitMin, onPick = { limiting = false; onLimit(it) }, onDismiss = { limiting = false }, selfLock = true)
+        return
+    }
+    val context = androidx.compose.ui.platform.LocalContext.current
     val icon = remember(app.packageName) { AppIconCache.get(app.packageName) }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -511,6 +726,20 @@ fun AppMenuDialog(
                     if (!guardian && !app.essential) {
                         MenuRow(stringResource(R.string.menu_pause)) { pausing = true }
                         MenuRow(stringResource(R.string.menu_hide), onHide)
+                        MenuRow(
+                            if (limitMin == null) stringResource(R.string.menu_limit)
+                            else stringResource(R.string.menu_limit_set, minutesText(context, limitMin)),
+                        ) { limiting = true }
+                        if (limitWaiting != null) {
+                            Text(
+                                stringResource(
+                                    R.string.limit_waiting,
+                                    if (limitWaiting.minutes > 0) minutesText(context, limitWaiting.minutes) else stringResource(R.string.limit_none),
+                                ),
+                                fontSize = 14.sp,
+                                color = RuwanoAmber,
+                            )
+                        }
                     }
                     MenuRow(stringResource(R.string.menu_uninstall), onUninstall)
                     MenuRow(stringResource(R.string.menu_info), onInfo)
@@ -537,9 +766,19 @@ fun ApprovedAppsPage(
     onSetAll: (List<AppInfo>, Boolean) -> Unit,
     onResume: (AppInfo) -> Unit,
     onBack: () -> Unit,
+    onLimit: (AppInfo, Int?) -> Unit = { _, _ -> },
 ) {
-    var query by remember { mutableStateOf("") }
     val nowMs = remember(prefs) { System.currentTimeMillis() }
+    var query by remember { mutableStateOf("") }
+    var limitApp by remember { mutableStateOf<AppInfo?>(null) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    limitApp?.let { a ->
+        LimitDialog(
+            a.label, prefs.limitFor(a.packageName, nowMs),
+            onPick = { onLimit(a, it); limitApp = null },
+            onDismiss = { limitApp = null },
+        )
+    }
     val candidates = remember(apps) {
         com.ruwano.launcher.core.AppListModel.sorted(apps.filter { !it.essential })
     }
@@ -632,6 +871,15 @@ fun ApprovedAppsPage(
                             Text(stringResource(warning), fontSize = 13.sp, color = RuwanoAmber)
                         }
                     }
+                    if (checked) {
+                        val limit = prefs.limitFor(app.packageName, nowMs)
+                        TextButton(onClick = { limitApp = app }, modifier = Modifier.heightIn(min = 48.dp)) {
+                            Text(
+                                if (limit == null) stringResource(R.string.limit_add) else minutesText(context, limit),
+                                color = if (limit == null) Color.LightGray else RuwanoAccent,
+                            )
+                        }
+                    }
                     val pausedUntil = prefs.pausedUntil(app.packageName, nowMs)
                     if (pausedUntil != null) {
                         TextButton(onClick = { onResume(app) }, modifier = Modifier.heightIn(min = 48.dp)) {
@@ -672,6 +920,9 @@ fun ApprovedAppsRoute(onBack: () -> Unit) {
             }
         },
         onResume = { app -> com.ruwano.launcher.data.AppPrefsStore.update { it.endPause(app.packageName) } },
+        onLimit = { app, m ->
+            com.ruwano.launcher.data.AppPrefsStore.update { it.setDailyLimit(app.packageName, m, immediate = true, nowMs = System.currentTimeMillis()) }
+        },
         onBack = reviewedThenBack,
     )
     }
@@ -742,14 +993,15 @@ fun ReadyPage(items: List<ReadyItem>, extra: (@Composable () -> Unit)? = null, o
     }
 }
 
-/** Brief 7.5 step 10: four coach marks, one at a time, over the real home screen. */
+/** Brief 7.5 step 10: coach marks, one at a time, over the real home screen. */
 @Composable
 fun TutorialDialog(step: Int, onNext: () -> Unit, onSkip: () -> Unit) {
-    val texts = listOf(R.string.tutorial_1, R.string.tutorial_2, R.string.tutorial_3, R.string.tutorial_4)
+    val texts = listOf(R.string.tutorial_1, R.string.tutorial_2, R.string.tutorial_3)
+    val shown = step.coerceIn(0, texts.lastIndex)
     AlertDialog(
         onDismissRequest = onSkip,
-        title = { Text(stringResource(R.string.tutorial_title, step + 1, texts.size)) },
-        text = { Text(stringResource(texts[step])) },
+        title = { Text(stringResource(R.string.tutorial_title, shown + 1, texts.size)) },
+        text = { Text(stringResource(texts[shown])) },
         confirmButton = {
             TextButton(onClick = onNext) {
                 Text(stringResource(if (step == texts.lastIndex) R.string.ready_done else R.string.setup_next))

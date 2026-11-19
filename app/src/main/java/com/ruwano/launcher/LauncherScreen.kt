@@ -117,10 +117,9 @@ import com.ruwano.launcher.ui.launcher.PausedCover
 import com.ruwano.launcher.ui.launcher.ReadyItem
 import com.ruwano.launcher.ui.launcher.ReadyPage
 import com.ruwano.launcher.ui.launcher.TutorialDialog
-import com.ruwano.launcher.ui.launcher.VpnDisclosureDialog
-import com.ruwano.launcher.ui.launcher.ProtectionRing
+import com.ruwano.launcher.core.Reason
+import com.ruwano.launcher.ui.launcher.PrivacyPage
 import com.ruwano.launcher.ui.launcher.SettingsPage
-import com.ruwano.launcher.ui.launcher.StatusPage
 import com.ruwano.launcher.ui.launcher.StepAwayPage
 import com.ruwano.launcher.ui.launcher.SupportPage
 import kotlinx.coroutines.Dispatchers
@@ -134,7 +133,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
 
-private enum class Screen { Home, List, Settings, Support, Help, Hidden, Status, Ready }
+private enum class Screen { Home, List, Settings, Support, Help, Hidden, Privacy, Ready, Journal }
 
 /**
  * What the launcher needs from the protection layer; the router builds it from the ViewModel state.
@@ -146,8 +145,10 @@ data class LauncherInputs(
     val health: ProtectionStatus,
     val gateHealthy: Boolean,
     val guard: UninstallGuard,
-    /** Settings guard (accessibility) on; `null` until checked. Without it the Guardian lock is partial (P2, P3). */
+    /** Settings guard on and really running; `null` until checked. Without it the Guardian lock is partial (P2, P3). */
     val guardOn: Boolean? = null,
+    /** Android lists the Settings guard as switched on, but it is not running: it needs to be switched off and on. */
+    val guardStuck: Boolean = false,
     val onOpenProtection: () -> Unit,
     val onOpenFinish: () -> Unit,
     val onEnableGuard: () -> Unit,
@@ -243,29 +244,11 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
         screen = to
     }
 
-    // Start the tunnel only if Android really granted the VPN; a refusal turns the opt-in switch back off,
-    // so no screen claims a filter that is not running (P5).
-    val vpnLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        if (VpnService.prepare(context) == null) {
-            AppPrefsStore.update { p -> p.setDnsEnabled(true) }
-            VpnController.start(context)
-        } else {
-            AppPrefsStore.update { p -> p.setDnsEnabled(false) }
-        }
-    }
+    // The disclosure, then Android's consent. The tunnel starts only if Android really granted the VPN; a
+    // refusal turns the opt-in switch back off, so no screen claims a filter that is not running (P5).
     val dnsRunning by com.ruwano.launcher.data.VpnStatus.running.collectAsStateWithLifecycle()
-    var showVpnDisclosure by remember { mutableStateOf(false) }
-    val fixVpn = { showVpnDisclosure = true }
-    val proceedVpn = {
-        showVpnDisclosure = false
-        val consent = VpnService.prepare(context)
-        if (consent == null) {
-            AppPrefsStore.update { p -> p.setDnsEnabled(true) }
-            VpnController.start(context)
-        } else {
-            vpnLauncher.launch(consent)
-        }
-    }
+    val dnsReachable by com.ruwano.launcher.data.VpnStatus.resolverReachable.collectAsStateWithLifecycle()
+    val fixVpn = com.ruwano.launcher.ui.rememberDnsEnabler()
 
     BackHandler(enabled = screen != Screen.Home) {
         val from = screenEnteredFrom ?: Screen.Home
@@ -274,7 +257,6 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
     }
 
     Box(Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding()) {
-        val privacyUrl = stringResource(R.string.privacy_url)
         if (prefs.stepAwayActive(nowMs)) {
             StepAwayPage(
                 untilMs = prefs.stepAwayUntil ?: nowMs,
@@ -346,7 +328,8 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                     newAppsWaiting = mode == Mode.Guardian && prefs.seen.isNotEmpty() &&
                         apps.any { !it.essential && it.packageName !in prefs.seen && it.packageName !in prefs.allowed },
                     onEnableGuard = input.onEnableGuard,
-                    onStatus = { enterScreen(Screen.Status) },
+                    guardStuck = input.guardStuck,
+                    onFixVpn = fixVpn,
                     onRequestHome = requestHome,
                 )
                 Screen.List -> AppListScreen(
@@ -365,21 +348,23 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                     mode = mode,
                     dnsEnabled = prefs.dnsEnabled,
                     dnsRunning = dnsRunning,
+                    dnsReachable = dnsReachable,
                     onToggleDns = { enabled ->
-                        if (enabled) {
-                            // The disclosure, then Android's consent; the switch turns on only once it runs.
-                            fixVpn()
-                        } else {
-                            AppPrefsStore.update { it.setDnsEnabled(false) }
-                            VpnController.stop(context)
+                        when {
+                            // Turning the filter on adds protection: free in both modes.
+                            enabled -> fixVpn()
+                            // Turning it off weakens protection. In child mode that needs the PIN: the PIN
+                            // screen opens, and the switch-off button is on the Protection page (P12).
+                            mode == Mode.Guardian -> input.onOpenProtection()
+                            else -> com.ruwano.launcher.ui.turnOffDnsFilter(context)
                         }
                     },
-                    onStatus = { enterScreen(Screen.Status) },
                     onSupport = { enterScreen(Screen.Support) },
                     onHidden = { enterScreen(Screen.Hidden) },
                     onHelp = { enterScreen(Screen.Help) },
                     onLanguage = { openLanguage(context) },
-                    onPrivacy = { openWeb(context, privacyUrl) },
+                    // Shown inside the app: the web page was empty, and a child phone may have no browser (P3).
+                    onPrivacy = { enterScreen(Screen.Privacy) },
                     onProtection = input.onOpenProtection,
                     onReplayTutorial = {
                         screen = Screen.Home
@@ -387,22 +372,21 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                     },
                     onBack = { screen = Screen.Home },
                 )
-                Screen.Status -> StatusPage(
-                    status = input.health,
-                    onFixHome = requestHome,
-                    onFixVpn = fixVpn,
-                    onFixPin = input.onOpenProtection,
-                    onFixGuard = input.onOpenProtection,
-                    onBack = { screen = Screen.Settings },
-                )
+                Screen.Privacy -> PrivacyPage(onBack = { screen = Screen.Settings })
                 Screen.Support -> SupportPage(
                     prefs = prefs,
                     nowMs = nowMs,
                     onStepAway = { m -> AppPrefsStore.update { it.startStepAway(m, System.currentTimeMillis()) } },
                     onStartCounter = { AppPrefsStore.update { it.startCounter(System.currentTimeMillis()) } },
-                    onResetCounter = { AppPrefsStore.update { it.resetCounter() } },
+                    onResetCounter = { AppPrefsStore.update { it.restartCounter(System.currentTimeMillis()) } },
                     onBack = { screen = Screen.Settings },
+                    onJournal = { screen = Screen.Journal },
+                    onReminder = { on ->
+                        AppPrefsStore.update { it.setDailyReminder(on) }
+                        com.ruwano.launcher.data.DailyReminderWorker.set(context, on)
+                    },
                 )
+                Screen.Journal -> com.ruwano.launcher.ui.launcher.JournalPage(onBack = { screen = Screen.Support })
                 Screen.Help -> HelpPage(onBack = { screen = Screen.Settings })
                 Screen.Hidden -> HiddenAppsPage(
                     apps = apps,
@@ -418,6 +402,19 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                 app = app,
                 isFavorite = app.packageName in prefs.favorites,
                 guardian = mode == Mode.Guardian,
+                limitMin = prefs.limitFor(app.packageName, nowMs),
+                limitWaiting = prefs.waitingLimit(app.packageName, nowMs),
+                onLimit = { m ->
+                    // Self-lock: a longer limit, or none, starts tomorrow (asymmetric locking).
+                    val now = System.currentTimeMillis()
+                    AppPrefsStore.update {
+                        it.setDailyLimit(
+                            app.packageName, m, immediate = false, nowMs = now,
+                            effectiveAtMs = com.ruwano.launcher.data.UsageToday.nextMidnight(now),
+                        )
+                    }
+                    menuApp = null
+                },
                 onFavorite = {
                     AppPrefsStore.update { it.toggleFavorite(app.packageName) }
                     menuApp = null
@@ -457,14 +454,11 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
             ) { pausedApp = null }
         }
         if (gateNotice) GateClosedDialog { gateNotice = false }
-        if (showVpnDisclosure) {
-            VpnDisclosureDialog(onContinue = proceedVpn, onDismiss = { showVpnDisclosure = false })
-        }
         if (tutorialStep >= 0 && screen == Screen.Home) {
             TutorialDialog(
                 step = tutorialStep,
                 onNext = {
-                    if (tutorialStep >= 3) {
+                    if (tutorialStep >= TUTORIAL_LAST_STEP) {
                         Onboarding.setTutorialDone(context)
                         tutorialStep = -1
                     } else {
@@ -504,9 +498,8 @@ private fun openLanguage(context: Context) {
     startSafely(context, intent)
 }
 
-private fun openWeb(context: Context, url: String) {
-    startSafely(context, Intent(Intent.ACTION_VIEW).setData(Uri.parse(url)))
-}
+/** Index of the last tutorial card (three cards: the ring and the side letters are gone). */
+private const val TUTORIAL_LAST_STEP = 2
 
 @Composable
 private fun HomeScreen(
@@ -523,7 +516,8 @@ private fun HomeScreen(
     guard: UninstallGuard,
     newAppsWaiting: Boolean,
     onEnableGuard: () -> Unit,
-    onStatus: () -> Unit,
+    guardStuck: Boolean,
+    onFixVpn: () -> Unit,
     onRequestHome: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -556,32 +550,33 @@ private fun HomeScreen(
             .padding(horizontal = 24.dp),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        // Main content: clock, date, ring, favorites with app icons
+        // Main content: clock, date, favorites with app icons. Nothing sits beside the clock: the status
+        // ring that used to be there was pushed off the edge by the date and covered its last digits
+        // (user test 2, P5). What needs attention is said in words at the bottom of the page instead.
         Column(Modifier.weight(1f)) {
             val protectionLabel = stringResource(R.string.open_protection)
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 46.dp)) {
-                Column(
-                    Modifier
-                        .semantics { onLongClick(label = protectionLabel) { onOpenProtection(); true } }
-                        .pointerInput(Unit) {
-                            detectTapGestures(onTap = { openAlarms(context) }, onLongPress = { onOpenProtection() })
-                        },
-                ) {
-                    var clockScale by remember { mutableFloatStateOf(1f) }
-                    Text(
-                        clockText(time, clockScale),
-                        color = Color.White,
-                        maxLines = 1,
-                        softWrap = false,
-                        onTextLayout = { result ->
-                            if (result.didOverflowWidth && clockScale > MIN_CLOCK_SCALE) {
-                                clockScale = (clockScale - 0.1f).coerceAtLeast(MIN_CLOCK_SCALE)
-                            }
-                        },
-                    )
-                    Text(date, fontSize = 20.sp, color = com.ruwano.launcher.ui.RuwanoMuted)
-                }
-                ProtectionRing(health, onStatus)
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(top = 46.dp)
+                    .semantics { onLongClick(label = protectionLabel) { onOpenProtection(); true } }
+                    .pointerInput(Unit) {
+                        detectTapGestures(onTap = { openAlarms(context) }, onLongPress = { onOpenProtection() })
+                    },
+            ) {
+                var clockScale by remember { mutableFloatStateOf(1f) }
+                Text(
+                    clockText(time, clockScale),
+                    color = Color.White,
+                    maxLines = 1,
+                    softWrap = false,
+                    onTextLayout = { result ->
+                        if (result.didOverflowWidth && clockScale > MIN_CLOCK_SCALE) {
+                            clockScale = (clockScale - 0.1f).coerceAtLeast(MIN_CLOCK_SCALE)
+                        }
+                    },
+                )
+                Text(date, fontSize = 20.sp, lineHeight = 26.sp, color = com.ruwano.launcher.ui.RuwanoMuted)
             }
             Spacer(Modifier.height(32.dp))
             favorites.forEach { app ->
@@ -614,7 +609,14 @@ private fun HomeScreen(
 
         // Pinned bottom: banners
         Column(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
-            Banner(removal, showHomeNotice, guard, newAppsWaiting, onOpenProtection, onOpenFinish, onEnableGuard, onRequestHome)
+            // The website filter was switched on but is not running (stopped, replaced, or its permission taken away).
+            val dnsDown = (health as? ProtectionStatus.NeedsAttention)?.reasons.orEmpty().any {
+                it == Reason.VpnStopped || it == Reason.VpnRevoked || it == Reason.VpnNotConsented
+            }
+            Banner(
+                removal, showHomeNotice, guard, newAppsWaiting, dnsDown, guardStuck,
+                onOpenProtection, onOpenFinish, onEnableGuard, onRequestHome, onFixVpn,
+            )
         }
     }
 }
@@ -625,14 +627,19 @@ private fun Banner(
     showHomeNotice: Boolean,
     guard: UninstallGuard,
     newAppsWaiting: Boolean,
+    dnsDown: Boolean,
+    guardStuck: Boolean,
     onOpenProtection: () -> Unit,
     onOpenFinish: () -> Unit,
     onEnableGuard: () -> Unit,
     onRequestHome: () -> Unit,
+    onFixVpn: () -> Unit,
 ) {
     val banners = buildList {
         if (newAppsWaiting) add(stringResource(R.string.banner_new_apps) to onOpenProtection)
         if (showHomeNotice) add(stringResource(R.string.home_notice) to onRequestHome)
+        if (dnsDown) add(stringResource(R.string.banner_dns_down) to onFixVpn)
+        if (guardStuck) add(stringResource(R.string.banner_guard_stuck) to onOpenProtection)
         if (guard == UninstallGuard.Off) add(stringResource(R.string.banner_guard_off) to onEnableGuard)
         when (removal) {
             RemovalStatus.NotStarted -> Unit
@@ -741,171 +748,131 @@ private fun AppListScreen(
     val context = LocalContext.current
     var query by remember { mutableStateOf("") }
     val shown = remember(query, apps) { AppListModel.search(apps, query) }
-    val listState = rememberLazyListState()
-    val scope = rememberCoroutineScope()
     val showRecent = query.isBlank() && recent.isNotEmpty()
 
-    // Arabic/Latin alphabet scroller: letters that actually occur in the current list.
-    val letters = remember(shown) { AppListModel.scrollerLetters(shown) }
-    val letterIndices = letters.associateWith { letter ->
-        shown.indexOfFirst { AppListModel.initialOf(it.label) == letter }
-    }
-
-    Row(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
-        // Arabic/Latin alphabet scroller on the leading edge (right in Arabic RTL).
-        LazyColumn(
-            modifier = Modifier
-                .width(32.dp)
-                .fillMaxHeight()
-                .padding(top = 8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
+    // One column on the page margins (user test 2, P7): the search field and the Settings button share the
+    // top row, and the list uses the full width and height below them. The side strip of letters is gone:
+    // testers did not know what it was for, and search does the same job.
+    Column(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
+        Row(
+            Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            items(letters) { letter ->
-                Text(
-                    letter.toString(),
-                    fontSize = 12.sp,
-                    color = Color.LightGray,
-                    modifier = Modifier
-                        .clickable {
-                            val index = letterIndices[letter]
-                            if (index != null) {
-                                scope.launch { listState.animateScrollToItem(index) }
-                            }
-                        }
-                        .padding(vertical = 6.dp, horizontal = 8.dp),
-                )
-            }
-        }
-
-        Column(
-            Modifier
-                .weight(1f)
-                .padding(top = 8.dp, bottom = 8.dp),
-        ) {
-            // Search bar at the top
             TextField(
                 value = query,
                 onValueChange = { query = it },
                 placeholder = { Text(stringResource(R.string.search_apps)) },
                 singleLine = true,
+                shape = RoundedCornerShape(12.dp),
                 colors = TextFieldDefaults.colors(
-                    focusedContainerColor = Color(0xFF111111),
-                    unfocusedContainerColor = Color(0xFF111111),
+                    focusedContainerColor = com.ruwano.launcher.ui.RuwanoSurface,
+                    unfocusedContainerColor = com.ruwano.launcher.ui.RuwanoSurface,
+                    focusedIndicatorColor = Color.Transparent,
+                    unfocusedIndicatorColor = Color.Transparent,
                 ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 8.dp, bottom = 8.dp),
-            )
-
-            // App list
-            LazyColumn(
-                state = listState,
                 modifier = Modifier.weight(1f),
-            ) {
-                if (showRecent) {
-                    item(key = "recent-title") {
-                        Text(
-                            stringResource(R.string.recent_title),
-                            fontSize = 14.sp,
-                            color = RuwanoAccent,
-                            modifier = Modifier.padding(vertical = 6.dp),
-                        )
-                    }
-                    items(recent, key = { "recent-" + it.packageName }) { app ->
-                        AppRow(app, onOpenApp, onLongPressApp)
-                    }
-                    item(key = "recent-gap") { Spacer(Modifier.height(8.dp)) }
+            )
+            Spacer(Modifier.width(4.dp))
+            IconButton(onClick = onSettings, modifier = Modifier.size(48.dp)) {
+                Icon(
+                    Icons.Outlined.Settings,
+                    contentDescription = stringResource(R.string.home_settings),
+                    tint = Color.White,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
+        }
+
+        // App list. The bottom padding lets the last row scroll fully clear of the screen edge.
+        LazyColumn(
+            modifier = Modifier.weight(1f),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 32.dp),
+        ) {
+            if (showRecent) {
+                item(key = "recent-title") {
+                    Text(
+                        stringResource(R.string.recent_title),
+                        fontSize = 14.sp,
+                        color = RuwanoAccent,
+                        modifier = Modifier.padding(vertical = 6.dp),
+                    )
                 }
-                items(shown, key = { it.packageName }) { app ->
+                items(recent, key = { "recent-" + it.packageName }) { app ->
                     AppRow(app, onOpenApp, onLongPressApp)
                 }
-                if (shown.isEmpty()) {
-                    item(key = "empty") {
-                        Column(
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(top = 32.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            when {
-                                loading -> {
-                                    CircularProgressIndicator(modifier = Modifier.height(24.dp))
-                                    Spacer(Modifier.height(12.dp))
-                                    Text(
-                                        stringResource(R.string.loading_apps),
-                                        color = Color.LightGray,
-                                        fontSize = 16.sp,
-                                    )
+                item(key = "recent-gap") { Spacer(Modifier.height(8.dp)) }
+            }
+            items(shown, key = { it.packageName }) { app ->
+                AppRow(app, onOpenApp, onLongPressApp)
+            }
+            if (shown.isEmpty()) {
+                item(key = "empty") {
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(top = 32.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        when {
+                            loading -> {
+                                CircularProgressIndicator(modifier = Modifier.height(24.dp))
+                                Spacer(Modifier.height(12.dp))
+                                Text(
+                                    stringResource(R.string.loading_apps),
+                                    color = Color.LightGray,
+                                    fontSize = 16.sp,
+                                )
+                            }
+                            loadError != null -> {
+                                Text("\u26A0", color = RuwanoCoral, fontSize = 24.sp, modifier = Modifier.size(24.dp))
+                                Spacer(Modifier.height(12.dp))
+                                Text(
+                                    stringResource(R.string.apps_load_failed),
+                                    color = RuwanoCoral,
+                                    fontSize = 16.sp,
+                                )
+                                Spacer(Modifier.height(12.dp))
+                                Button(
+                                    onClick = { AppCatalog.refresh(context); onRetry() },
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = RuwanoAccent,
+                                        contentColor = Color.Black,
+                                    ),
+                                ) {
+                                    Text(stringResource(R.string.retry))
                                 }
-                                loadError != null -> {
-                                    Text("\u26A0", color = RuwanoCoral, fontSize = 24.sp, modifier = Modifier.size(24.dp))
-                                    Spacer(Modifier.height(12.dp))
-                                    Text(
-                                        stringResource(R.string.apps_load_failed),
-                                        color = RuwanoCoral,
-                                        fontSize = 16.sp,
-                                    )
-                                    Spacer(Modifier.height(12.dp))
-                                    Button(
-                                        onClick = { AppCatalog.refresh(context); onRetry() },
-                                        colors = ButtonDefaults.buttonColors(
-                                            containerColor = RuwanoAccent,
-                                            contentColor = Color.Black,
-                                        ),
-                                    ) {
-                                        Text(stringResource(R.string.retry))
-                                    }
-                                }
-                                mode == Mode.Guardian -> {
-                                    Text(
-                                        stringResource(R.string.no_apps_found),
-                                        color = com.ruwano.launcher.ui.RuwanoMuted,
-                                        fontSize = 16.sp,
-                                    )
-                                    Spacer(Modifier.height(16.dp))
-                                    Text(
-                                        stringResource(R.string.approved_hint),
-                                        fontSize = 14.sp,
-                                        color = Color.LightGray,
-                                        modifier = Modifier.padding(horizontal = 16.dp),
-                                    )
-                                    Spacer(Modifier.height(12.dp))
-                                    Button(
-                                        onClick = onOpenProtection,
-                                        colors = ButtonDefaults.buttonColors(
-                                            containerColor = RuwanoAccent,
-                                            contentColor = Color.Black,
-                                        ),
-                                    ) {
-                                        Text(stringResource(R.string.protection_approved))
-                                    }
-                                }
-                                else -> Text(
+                            }
+                            mode == Mode.Guardian -> {
+                                Text(
                                     stringResource(R.string.no_apps_found),
                                     color = com.ruwano.launcher.ui.RuwanoMuted,
                                     fontSize = 16.sp,
                                 )
+                                Spacer(Modifier.height(16.dp))
+                                Text(
+                                    stringResource(R.string.approved_hint),
+                                    fontSize = 14.sp,
+                                    color = Color.LightGray,
+                                    modifier = Modifier.padding(horizontal = 16.dp),
+                                )
+                                Spacer(Modifier.height(12.dp))
+                                Button(
+                                    onClick = onOpenProtection,
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = RuwanoAccent,
+                                        contentColor = Color.Black,
+                                    ),
+                                ) {
+                                    Text(stringResource(R.string.protection_approved))
+                                }
                             }
+                            else -> Text(
+                                stringResource(R.string.no_apps_found),
+                                color = com.ruwano.launcher.ui.RuwanoMuted,
+                                fontSize = 16.sp,
+                            )
                         }
                     }
-                }
-            }
-
-            // Bottom bar: Settings gear icon on the end
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 4.dp),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                IconButton(onClick = onSettings) {
-                    Icon(
-                        Icons.Outlined.Settings,
-                        contentDescription = stringResource(R.string.home_settings),
-                        tint = com.ruwano.launcher.ui.RuwanoMuted,
-                        modifier = Modifier.size(24.dp),
-                    )
                 }
             }
         }

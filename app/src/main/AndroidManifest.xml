@@ -12,6 +12,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- "Cover people on screen": Android asks the person each time before the screen is shared. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
 
     <!-- Lets the app list launchable apps without the broad QUERY_ALL_PACKAGES permission. -->
     <queries>
@@ -38,6 +40,8 @@
     <application
         android:name=".RuwanoApp"
         android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="false"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/app_name"
@@ -59,6 +63,13 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- The "not available" page the Settings guard opens over a closed app or screen. Ruwano only. -->
+        <activity
+            android:name=".BlockedActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:excludeFromRecents="true" />
 
         <service
             android:name=".data.RuwanoVpnService"
@@ -93,6 +104,23 @@
             <meta-data
                 android:name="android.accessibilityservice"
                 android:resource="@xml/settings_guard" />
+        </service>
+
+        <service
+            android:name=".data.screen.ScreenCoverService"
+            android:exported="false"
+            android:foregroundServiceType="mediaProjection" />
+
+        <!-- Quick Settings button: shows whether the website filter runs, opens Ruwano. -->
+        <service
+            android:name=".data.ProtectionTileService"
+            android:exported="true"
+            android:icon="@android:drawable/ic_lock_idle_lock"
+            android:label="@string/tile_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
         </service>
 
         <receiver android:name=".data.BootReceiver" android:exported="true">

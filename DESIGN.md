@@ -136,7 +136,9 @@ Almost entirely shapeless: text sits directly on black with no containers to giv
 
 ## Components
 
-### Protection Ring (signature component)
+### Protection Ring (removed in 0.3.1)
+**Removed by the owner's decision after user test 2 (P5, P6).** On the phone the ring was pushed against the screen edge by the clock and date, covered the last digits of the date, and read as an unexplained pink shape. The home page now states a problem as one amber sentence at the bottom, and each state is shown on the page where it is changed. The principle below still holds for every state the app shows: never "On" or "Active" without a real check. The original spec is kept for reference:
+
 The one piece of chrome the whole brand is built around. A thin 4dp-stroke arc, 28dp box, drawn beside the clock: a full closed circle in Steady Jade when status is Active, a full closed circle in Soft Amber while Checking, and a 270°-open arc in Muted Coral when Needs Attention — the gap in the ring is itself the "something is wrong" signal, not just the color change. Tapping it opens the status detail with a one-tap fix. Never render it as a closed green circle unless a real check passed (Product Principle: never show "Active" without verification).
 
 ### Buttons

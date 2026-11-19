@@ -68,6 +68,9 @@ sealed interface Route {
 
 enum class PinError { Wrong, Locked }
 
+/** How long Protection stays open while the guardian is on an Android screen Ruwano opened. */
+private const val SYSTEM_SCREEN_MS = 2 * 60_000L
+
 data class ProtectionUi(
     val route: Route = Route.Loading,
     val mode: Mode? = null,
@@ -85,6 +88,8 @@ data class ProtectionUi(
     val gateHealthy: Boolean = false,
     /** Settings guard (accessibility) on; Guardian lock is partial without it (P2, P3). `null` until checked. */
     val guardOn: Boolean? = null,
+    /** Android lists the Settings guard as switched on, but it is not running. */
+    val guardStuck: Boolean = false,
 )
 
 /**
@@ -119,6 +124,8 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
                         .distinctUntilChanged()
                         .collect { refresh(full = true) }
                 }
+                // The Settings guard connecting or dropping changes what the screens may claim (P13).
+                launch { com.ruwano.launcher.data.GuardState.connected.collect { refresh(full = true) } }
                 e.mode?.let { DeviceProtection.harden(getApplication<Application>(), guardian = it == Mode.Guardian) }
                 _ui.update { it.copy(route = routeFor(e.mode), mode = e.mode, removal = removalOf(e)) }
             } catch (t: Throwable) {
@@ -160,7 +167,8 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
             val guard = DeviceProtection.status(app)
             val vpn = VpnStatus.state(VpnService.prepare(app) == null)
             val dnsWanted = com.ruwano.launcher.data.AppPrefsStore.prefs.value.dnsEnabled
-            val guardOn = com.ruwano.launcher.data.StrongLayer.guardEnabled(app)
+            // Switched on and really running: a guard Android lists as on but has not connected blocks nothing.
+            val guardOn = com.ruwano.launcher.data.StrongLayer.guardWorking(app)
             val health = e.mode?.let { m ->
                 ProtectionHealth.evaluate(
                     HealthInputs(
@@ -178,6 +186,7 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
                 it.copy(
                     mode = e.mode, lockSeconds = e.lockSecondsLeft(), removal = removalOf(e), guard = guard,
                     health = health, vpn = vpn, guardOn = guardOn,
+                    guardStuck = !guardOn && com.ruwano.launcher.data.StrongLayer.guardEnabled(app),
                     gateHealthy = com.ruwano.launcher.core.Gate.healthy(dnsWanted, vpn == VpnState.Running),
                 )
             }
@@ -418,6 +427,7 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
         viewModelScope.launch(Dispatchers.Default) {
             when (e.confirmRemoval()) {
                 ConfirmResult.Ok -> {
+                    com.ruwano.launcher.data.GuardState.pass.revokeAll()
                     DeviceProtection.release(getApplication<Application>())
                     VpnController.stop(getApplication<Application>())
                     com.ruwano.launcher.data.AppPrefsStore.update { it.setDnsEnabled(false) }
@@ -432,12 +442,38 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
 
     // ---- Home, stop and Back ----
 
+    /** Monotonic time until which leaving the app does not close Protection; 0 when no system screen is open. */
+    @Volatile private var systemScreenUntil = 0L
+
+    /**
+     * Ruwano is about to open an Android settings screen (a permission step). Protection stays open for a
+     * short while, so the guardian comes back to the same screen and sees the step change to done
+     * (user test 2, P2). Pressing Home still closes it at once.
+     */
+    fun expectSystemScreen() {
+        systemScreenUntil = android.os.SystemClock.elapsedRealtime() + SYSTEM_SCREEN_MS
+    }
+
+    /** The app is no longer visible. */
+    fun onStop() {
+        if (android.os.SystemClock.elapsedRealtime() >= systemScreenUntil) onHome()
+    }
+
+    /** The app is visible again: a return after the allowed time closes Protection. */
+    fun onStart() {
+        val until = systemScreenUntil
+        systemScreenUntil = 0L
+        if (until != 0L && android.os.SystemClock.elapsedRealtime() >= until) onHome()
+    }
+
     /**
      * Home pressed or the app stopped: every PIN entry is dropped and any Protection screen closes.
      * An unfinished first-run setup returns to the picker.
      */
     fun onHome() {
         sessionPin = null
+        systemScreenUntil = 0L
+        com.ruwano.launcher.data.GuardState.pass.revoke(com.ruwano.launcher.core.GuardPass.Kind.UsageAccess)
         _ui.update { cur ->
             when (cur.route) {
                 Route.Loading, Route.Launcher -> cur

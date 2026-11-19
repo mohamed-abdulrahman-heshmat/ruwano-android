@@ -1,5 +1,8 @@
 package com.ruwano.launcher.core
 
+/** A looser daily limit chosen in Self-lock mode. It replaces the current one at [atMs]. 0 minutes = no limit. */
+data class PendingLimit(val minutes: Int, val atMs: Long)
+
 /**
  * Everything the person chose about apps and support features. Times are wall-clock epoch milliseconds,
  * because a pause can last 30 days and the monotonic clock restarts at every reboot. (Changing the phone's
@@ -21,11 +24,23 @@ data class AppPrefs(
      * already saved a value keep it; only a missing value now means off.
      */
     val dnsEnabled: Boolean = false,
+    /** Daily time limit in minutes per app. When used up, the app closes until midnight. */
+    val dailyLimitMin: Map<String, Int> = emptyMap(),
+    /** Looser limits that wait for the next day (asymmetric locking: loosening always costs a delay or the PIN). */
+    val pendingLimit: Map<String, PendingLimit> = emptyMap(),
+    /** Longest run of the day counter so far, in whole days. Kept when the counter starts again. */
+    val bestDays: Long = 0,
+    /** Opt-in: one calm line as a notification each day. */
+    val dailyReminder: Boolean = false,
 ) {
     companion object {
         const val MAX_FAVORITES = 8
         const val MAX_PAUSE_MS = 30L * 24 * 3600 * 1000
         val STEP_AWAY_MINUTES = listOf(15, 30, 60)
+        val LIMIT_MINUTES = listOf(15, 30, 60, 120, 180)
+
+        /** A warning is shown this many minutes before a daily limit ends. */
+        const val LIMIT_WARN_MINUTES = 5
     }
 
     fun toggleFavorite(pkg: String): AppPrefs =
@@ -58,8 +73,57 @@ data class AppPrefs(
     fun startCounter(nowMs: Long) = copy(counterStart = nowMs)
     fun resetCounter() = copy(counterStart = null)
 
+    /** Start again from now. The best run is kept; nothing records that a restart happened. */
+    fun restartCounter(nowMs: Long): AppPrefs = copy(counterStart = nowMs, bestDays = bestDays(nowMs))
+
+    /** The best run, counting the current one. */
+    fun bestDays(nowMs: Long): Long = maxOf(bestDays, counterDays(nowMs) ?: 0)
+
+    fun setDailyReminder(on: Boolean) = copy(dailyReminder = on)
+
     /** Whole days since the counter started; null when it is not running. */
     fun counterDays(nowMs: Long): Long? = counterStart?.let { ((nowMs - it).coerceAtLeast(0)) / 86_400_000L }
+
+    /**
+     * Sets or clears ([minutes] null) the daily limit of [pkg]. Only the offered lengths are accepted.
+     *
+     * A first limit or a shorter one applies at once. A longer limit, or none, applies at once only when
+     * [immediate] (Guardian mode: the page is behind the PIN). Otherwise it waits until [effectiveAtMs],
+     * the next midnight, so a limit that just ran out cannot be lifted in the same moment.
+     */
+    fun setDailyLimit(pkg: String, minutes: Int?, immediate: Boolean = true, nowMs: Long = 0, effectiveAtMs: Long = 0): AppPrefs {
+        if (minutes != null && minutes !in LIMIT_MINUTES) return this
+        val settled = settleLimits(nowMs)
+        val current = settled.dailyLimitMin[pkg]
+        if (current == null && minutes == null) return settled.copy(pendingLimit = settled.pendingLimit - pkg)
+        val stricter = current == null || (minutes != null && minutes <= current)
+        return if (immediate || stricter) {
+            settled.copy(
+                dailyLimitMin = if (minutes == null) settled.dailyLimitMin - pkg else settled.dailyLimitMin + (pkg to minutes),
+                pendingLimit = settled.pendingLimit - pkg,
+            )
+        } else {
+            settled.copy(pendingLimit = settled.pendingLimit + (pkg to PendingLimit(minutes ?: 0, effectiveAtMs)))
+        }
+    }
+
+    /** Moves looser limits whose day has come into [dailyLimitMin]. */
+    fun settleLimits(nowMs: Long): AppPrefs {
+        val due = pendingLimit.filterValues { nowMs >= it.atMs }
+        if (due.isEmpty()) return this
+        var limits = dailyLimitMin
+        for ((pkg, p) in due) limits = if (p.minutes > 0) limits + (pkg to p.minutes) else limits - pkg
+        return copy(dailyLimitMin = limits, pendingLimit = pendingLimit - due.keys)
+    }
+
+    /** The limit in force now, in minutes; null when there is none. */
+    fun limitFor(pkg: String, nowMs: Long): Int? {
+        val p = pendingLimit[pkg]
+        return if (p != null && nowMs >= p.atMs) p.minutes.takeIf { it > 0 } else dailyLimitMin[pkg]
+    }
+
+    /** A looser limit that has not started yet. */
+    fun waitingLimit(pkg: String, nowMs: Long): PendingLimit? = pendingLimit[pkg]?.takeIf { nowMs < it.atMs }
 
     fun setDnsEnabled(enabled: Boolean): AppPrefs = copy(dnsEnabled = enabled)
 
@@ -70,6 +134,8 @@ data class AppPrefs(
         allowed = allowed.filter { it in installed }.toSet(),
         seen = seen.filter { it in installed }.toSet(),
         pausedUntil = pausedUntil.filter { it.key in installed && it.value > nowMs },
+        dailyLimitMin = dailyLimitMin.filter { it.key in installed },
+        pendingLimit = pendingLimit.filter { it.key in installed },
     )
 }
 
@@ -84,6 +150,10 @@ object AppPrefsCodec {
         appendLine("away=" + (p.stepAwayUntil ?: ""))
         appendLine("counter=" + (p.counterStart ?: ""))
         appendLine("dns=" + p.dnsEnabled)
+        appendLine("best=" + p.bestDays)
+        appendLine("remind=" + p.dailyReminder)
+        appendLine("plimit=" + p.pendingLimit.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value.minutes}:${it.value.atMs}" })
+        appendLine("limit=" + p.dailyLimitMin.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value}" })
     }
 
     /**
@@ -110,6 +180,20 @@ object AppPrefsCodec {
             stepAwayUntil = map["away"]?.toLongOrNull(),
             counterStart = map["counter"]?.toLongOrNull(),
             dnsEnabled = map["dns"]?.toBooleanStrictOrNull() ?: legacyDnsOn,
+            bestDays = map["best"]?.toLongOrNull()?.coerceAtLeast(0) ?: 0,
+            dailyReminder = map["remind"]?.toBooleanStrictOrNull() ?: false,
+            pendingLimit = list("plimit").mapNotNull {
+                val parts = it.split(':')
+                val m = parts.getOrNull(parts.size - 2)?.toIntOrNull()
+                val at = parts.lastOrNull()?.toLongOrNull()
+                if (parts.size < 3 || m == null || at == null || (m != 0 && m !in AppPrefs.LIMIT_MINUTES)) null
+                else parts.dropLast(2).joinToString(":") to PendingLimit(m, at)
+            }.toMap(),
+            dailyLimitMin = list("limit").mapNotNull {
+                val i = it.lastIndexOf(':')
+                val m = if (i > 0) it.substring(i + 1).toIntOrNull() else null
+                if (m == null || m !in AppPrefs.LIMIT_MINUTES) null else it.substring(0, i) to m
+            }.toMap(),
         )
     }
 }

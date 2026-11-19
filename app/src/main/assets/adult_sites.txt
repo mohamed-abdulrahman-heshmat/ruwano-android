@@ -1,0 +1,27 @@
+# Adult websites closed by the website filter, also when the filtering service misses them.
+# One domain per line; sub-domains are covered too.
+pornhub.com
+xvideos.com
+xnxx.com
+xhamster.com
+redtube.com
+youporn.com
+tube8.com
+spankbang.com
+chaturbate.com
+stripchat.com
+onlyfans.com
+fansly.com
+brazzers.com
+eporner.com
+txxx.com
+hqporner.com
+porn.com
+beeg.com
+motherless.com
+rule34.xxx
+e-hentai.org
+nhentai.net
+livejasmin.com
+bongacams.com
+cam4.com

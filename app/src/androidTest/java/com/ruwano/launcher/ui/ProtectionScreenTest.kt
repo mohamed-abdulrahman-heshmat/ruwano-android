@@ -1,34 +1,34 @@
 package com.ruwano.launcher.ui.protection
 
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import org.junit.Rule
-import org.junit.Test
+import androidx.compose.ui.test.performScrollTo
+import androidx.test.platform.app.InstrumentationRegistry
 import com.ruwano.launcher.R
 import com.ruwano.launcher.core.Mode
 import com.ruwano.launcher.core.RemovalStatus
 import com.ruwano.launcher.data.UninstallGuard
 import com.ruwano.launcher.ui.ProtectionUi
+import com.ruwano.launcher.ui.RuwanoTheme
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
 
 class ProtectionScreenTest {
+    @get:Rule
+    val composeRule = createComposeRule()
 
-    @Rule
-    val composeRule = createAndroidComposeRule<com.ruwano.launcher.LauncherApp>()
+    private fun string(id: Int): String = InstrumentationRegistry.getInstrumentation().targetContext.getString(id)
 
-    @Test
-    fun protectionScreenShowsTitleAndMode() {
-        val ui = ProtectionUi(
-            mode = Mode.Guardian,
-            removal = RemovalStatus.NotStarted,
-            guard = UninstallGuard.Off,
-            saving = false,
-        )
+    private fun show(onTurnOff: () -> Unit = {}) {
+        val ui = ProtectionUi(mode = Mode.Guardian, removal = RemovalStatus.NotStarted, guard = UninstallGuard.Off)
         val actions = ProtectionActions(
             onSwitchToGuardian = {},
             onSwitchToSelfLock = {},
             onChangePin = {},
-            onTurnOff = {},
+            onTurnOff = onTurnOff,
             onCancelTurnOff = {},
             onFinish = {},
             onApproved = {},
@@ -36,11 +36,25 @@ class ProtectionScreenTest {
             guard = ui.guard,
             onEnableGuard = {},
         )
+        composeRule.setContent { RuwanoTheme { ProtectionScreen(ui = ui, actions = actions) } }
+    }
 
-        composeRule.setContent {
-            ProtectionScreen(ui = ui, actions = actions)
-        }
+    @Test
+    fun protectionScreenShowsTitleAndMode() {
+        show()
+        composeRule.onNodeWithText(string(R.string.protection_title)).assertExists()
+        composeRule.onNodeWithText(string(R.string.protection_mode_guardian)).assertExists()
+    }
 
-        composeRule.onNodeWithText(R.string.protection_title).assertExists()
+    /** User test 2, P4: the button answers with a visible question, and confirming it starts the wait. */
+    @Test
+    fun turnOffProtectionAsksInADialogThenStartsTheWait() {
+        var started = 0
+        show(onTurnOff = { started++ })
+        composeRule.onNodeWithText(string(R.string.protection_turn_off)).performScrollTo().performClick()
+        composeRule.onNodeWithText(string(R.string.confirm_turn_off)).assertIsDisplayed()
+        assertEquals(0, started)
+        composeRule.onNodeWithText(string(R.string.confirm_start_wait)).performClick()
+        assertEquals(1, started)
     }
 }

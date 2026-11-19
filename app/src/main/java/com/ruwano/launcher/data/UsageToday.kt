@@ -1,0 +1,123 @@
+package com.ruwano.launcher.data
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.usage.UsageEvents
+import android.app.usage.UsageStatsManager
+import android.content.Context
+import android.util.Log
+import com.ruwano.launcher.R
+import com.ruwano.launcher.core.TimeLimits
+import com.ruwano.launcher.ui.launcher.minutesText
+import java.util.Calendar
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
+
+/**
+ * Time each app spent in front today, worked out from Android's screen events since midnight (Usage Access).
+ * Android's ready-made daily totals are not cut at midnight, so they can carry yesterday's time into today.
+ * Nothing is stored by Ruwano. Answers are kept for a few seconds, because the watcher asks every second.
+ */
+object UsageToday {
+    private const val CACHE_MS = 15_000L
+    private const val CHANNEL = "ruwano_limits"
+    private const val NOTICE_ID = 43
+
+    private class Entry(val atMs: Long, val day: Int, val usedMs: Map<String, Long>)
+
+    @Volatile private var cache: Entry? = null
+    private val warned = ConcurrentHashMap<String, Int>()
+    private val refreshing = AtomicBoolean(false)
+    private val worker = Executors.newSingleThreadExecutor { Thread(it, "ruwano-usage").apply { isDaemon = true } }
+
+    fun startOfToday(nowMs: Long): Long = Calendar.getInstance().apply {
+        timeInMillis = nowMs
+        set(Calendar.HOUR_OF_DAY, 0)
+        set(Calendar.MINUTE, 0)
+        set(Calendar.SECOND, 0)
+        set(Calendar.MILLISECOND, 0)
+    }.timeInMillis
+
+    /** The next local midnight after [nowMs] (a looser limit starts then). */
+    fun nextMidnight(nowMs: Long): Long = Calendar.getInstance().apply {
+        timeInMillis = startOfToday(nowMs)
+        add(Calendar.DAY_OF_YEAR, 1)
+    }.timeInMillis
+
+    private fun dayOf(nowMs: Long) = Calendar.getInstance().apply { timeInMillis = nowMs }.get(Calendar.DAY_OF_YEAR)
+
+    private fun fresh(nowMs: Long): Entry? = cache?.takeIf { it.day == dayOf(nowMs) && nowMs - it.atMs < CACHE_MS }
+
+    /** Milliseconds [pkg] was in front since midnight; 0 without Usage Access. Reads Android: not for the main thread. */
+    fun usedMs(context: Context, pkg: String): Long {
+        val now = System.currentTimeMillis()
+        return (fresh(now) ?: load(context, now)).usedMs[pkg] ?: 0L
+    }
+
+    /** For the main thread: the last counts of today at once, refreshed in the background when they are old. */
+    fun usedMsCached(context: Context, pkg: String): Long {
+        val now = System.currentTimeMillis()
+        fresh(now)?.let { return it.usedMs[pkg] ?: 0L }
+        if (refreshing.compareAndSet(false, true)) {
+            val app = context.applicationContext
+            worker.execute {
+                try {
+                    load(app, System.currentTimeMillis())
+                } finally {
+                    refreshing.set(false)
+                }
+            }
+        }
+        return cache?.takeIf { it.day == dayOf(now) }?.usedMs?.get(pkg) ?: 0L
+    }
+
+    private fun load(context: Context, now: Long): Entry {
+        val start = startOfToday(now)
+        val map = try {
+            val usm = context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
+            val events = usm.queryEvents(start, now)
+            val list = ArrayList<TimeLimits.Event>()
+            val e = UsageEvents.Event()
+            while (events.hasNextEvent()) {
+                events.getNextEvent(e)
+                when (e.eventType) {
+                    UsageEvents.Event.ACTIVITY_RESUMED -> list += TimeLimits.Event(e.packageName, e.className, true, e.timeStamp)
+                    // ACTIVITY_STOPPED (API 29+) also closes a screen that never reported a pause.
+                    UsageEvents.Event.ACTIVITY_PAUSED, STOPPED -> list += TimeLimits.Event(e.packageName, e.className, false, e.timeStamp)
+                }
+            }
+            TimeLimits.usedMs(list, start, now)
+        } catch (ex: RuntimeException) {
+            Log.w(TAG, "Usage counts unavailable", ex)
+            emptyMap()
+        }
+        return Entry(now, dayOf(now), map).also { cache = it }
+    }
+
+    /** UsageEvents.Event.ACTIVITY_STOPPED; the constant itself needs API 29. */
+    private const val STOPPED = 23
+
+    /** One notice per app per day, a few minutes before its limit ends. */
+    fun warnOnce(context: Context, pkg: String, label: String, leftMs: Long) {
+        val day = dayOf(System.currentTimeMillis())
+        if (warned.put(pkg, day) == day) return
+        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL, context.getString(R.string.limit_channel), NotificationManager.IMPORTANCE_DEFAULT),
+        )
+        val minutes = ((leftMs + 59_999) / 60_000).toInt().coerceAtLeast(1)
+        val n = Notification.Builder(context, CHANNEL)
+            .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+            .setContentTitle(context.getString(R.string.limit_warn_title, label))
+            .setContentText(context.getString(R.string.limit_warn_body, minutesText(context, minutes)))
+            .setAutoCancel(true)
+            .build()
+        try {
+            nm.notify(NOTICE_ID, n)
+        } catch (e: SecurityException) {
+            Log.w(TAG, "Notifications not allowed", e)
+        }
+    }
+}

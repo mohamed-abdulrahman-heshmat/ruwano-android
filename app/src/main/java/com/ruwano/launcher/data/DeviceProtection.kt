@@ -66,6 +66,14 @@ object DeviceProtection {
             d.setUninstallBlocked(a, context.packageName, true)
             d.addUserRestriction(a, UserManager.DISALLOW_APPS_CONTROL)
             d.addUserRestriction(a, UserManager.DISALLOW_SAFE_BOOT)
+            // Android keeps Ruwano as the home app; choosing another launcher in settings has no effect
+            // (user test 2, P9). Only a device owner can do this.
+            val home = android.content.IntentFilter(Intent.ACTION_MAIN).apply {
+                addCategory(Intent.CATEGORY_HOME)
+                addCategory(Intent.CATEGORY_DEFAULT)
+            }
+            d.clearPackagePersistentPreferredActivities(a, context.packageName) // harden() runs often: no duplicates
+            d.addPersistentPreferredActivity(a, home,ComponentName(context, com.ruwano.launcher.MainActivity::class.java))
             if (guardian) {
                 d.addUserRestriction(a, UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES)
             } else {
@@ -86,6 +94,7 @@ object DeviceProtection {
                 d.clearUserRestriction(a, UserManager.DISALLOW_APPS_CONTROL)
                 d.clearUserRestriction(a, UserManager.DISALLOW_SAFE_BOOT)
                 d.clearUserRestriction(a, UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES)
+                d.clearPackagePersistentPreferredActivities(a, context.packageName)
                 d.setUninstallBlocked(a, context.packageName, false)
                 // Deprecated, but still the only way for a device owner to step down without a factory reset,
                 // which is what the documented removal path needs.
