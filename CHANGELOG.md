@@ -4,7 +4,8 @@
 
 ### Text only again (owner's decision)
 - **App icons are gone from every screen**: Home favorites, the app list, Hidden apps, Approved apps, the
-  screen cover's app picker, the app menu title, the paused cover and the closed-app cover. DESIGN.md calls the
+  screen cover's app picker, the app menu title, the paused cover, the closed-app cover and the
+  Step Away page (Phone and Camera are outlined words now, not round icon buttons). DESIGN.md calls the
   text-only design a confirmed choice; icons had come back in an earlier performance pass.
 - **App names on Home and in the app list are one size again, 26sp** (DESIGN.md "Tappable row"). They were
   24sp on Home and 22sp in the list. Each row is at least 48dp tall.
