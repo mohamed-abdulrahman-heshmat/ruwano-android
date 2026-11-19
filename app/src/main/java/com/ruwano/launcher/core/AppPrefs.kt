@@ -34,6 +34,8 @@ data class AppPrefs(
     val bestDays: Long = 0,
     /** Opt-in: one calm line as a notification each day. */
     val dailyReminder: Boolean = false,
+    /** Opt-in: app icons beside the names on Home and in the app list. Off by default (DESIGN.md: text only). */
+    val showIcons: Boolean = false,
 ) {
     companion object {
         const val MAX_FAVORITES = 8
@@ -100,6 +102,8 @@ data class AppPrefs(
     fun bestDays(nowMs: Long): Long = maxOf(bestDays, counterDays(nowMs) ?: 0)
 
     fun setDailyReminder(on: Boolean) = copy(dailyReminder = on)
+
+    fun setShowIcons(on: Boolean) = copy(showIcons = on)
 
     /** Whole days since the counter started; null when it is not running. */
     fun counterDays(nowMs: Long): Long? = counterStart?.let { ((nowMs - it).coerceAtLeast(0)) / 86_400_000L }
@@ -180,6 +184,7 @@ object AppPrefsCodec {
         appendLine("dnsoff=" + (p.dnsOffAtMs ?: ""))
         appendLine("best=" + p.bestDays)
         appendLine("remind=" + p.dailyReminder)
+        appendLine("icons=" + p.showIcons)
         appendLine("plimit=" + p.pendingLimit.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value.minutes}:${it.value.atMs}" })
         appendLine("limit=" + p.dailyLimitMin.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value}" })
     }
@@ -211,6 +216,7 @@ object AppPrefsCodec {
             dnsOffAtMs = map["dnsoff"]?.toLongOrNull(),
             bestDays = map["best"]?.toLongOrNull()?.coerceAtLeast(0) ?: 0,
             dailyReminder = map["remind"]?.toBooleanStrictOrNull() ?: false,
+            showIcons = map["icons"]?.toBooleanStrictOrNull() ?: false,
             pendingLimit = list("plimit").mapNotNull {
                 val parts = it.split(':')
                 val m = parts.getOrNull(parts.size - 2)?.toIntOrNull()

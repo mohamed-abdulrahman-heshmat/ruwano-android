@@ -107,10 +107,12 @@ import com.ruwano.launcher.core.Reason
 import com.ruwano.launcher.core.RemainingTime
 import com.ruwano.launcher.core.RemovalStatus
 import com.ruwano.launcher.data.AppCatalog
+import com.ruwano.launcher.data.AppIconCache
 import com.ruwano.launcher.data.AppPrefsStore
 import com.ruwano.launcher.data.Onboarding
 import com.ruwano.launcher.data.TAG
 import com.ruwano.launcher.data.UninstallGuard
+import com.ruwano.launcher.ui.AppIcon
 import com.ruwano.launcher.ui.RuwanoAccent
 import com.ruwano.launcher.ui.RuwanoAmber
 import com.ruwano.launcher.ui.RuwanoBlack
@@ -193,6 +195,15 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
     val catalogLoadError by AppCatalog.loadError.collectAsStateWithLifecycle()
     // Cached for the whole process and reloaded only when apps change (see AppCatalog).
     val apps by AppCatalog.apps.collectAsStateWithLifecycle()
+    // "Show app icons" is off by default (DESIGN.md: text only). Icons are loaded only while it is on, off the
+    // main thread, and let go when it is turned off.
+    LaunchedEffect(prefs.showIcons, apps) {
+        if (prefs.showIcons) {
+            withContext(Dispatchers.Default) { AppIconCache.preload(context, apps.map { it.packageName }) }
+        } else {
+            AppIconCache.clear()
+        }
+    }
 
     // Wall time from the system's minute tick and time/zone change broadcasts, refreshed when the app comes
     // back: correct after sleep or a manual time change, and no per-second recomposition.
@@ -377,6 +388,8 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                     dnsEnabled = prefs.dnsEnabled,
                     dnsRunning = dnsRunning,
                     dnsReachable = dnsReachable,
+                    showIcons = prefs.showIcons,
+                    onShowIcons = { on -> AppPrefsStore.update { it.setShowIcons(on) } },
                     // Turning the filter on adds protection: free in both modes. Turning it off is on the
                     // Protection page only (PIN in Guardian mode, a day's wait in Self-lock mode).
                     onTurnOnDns = fixVpn,
@@ -716,6 +729,7 @@ private fun HomeScreen(
                         .semantics { customActions = allAppsAction }
                         .padding(vertical = 10.dp),
                 ) {
+                    AppIcon(app.packageName)
                     Text(
                         app.label,
                         fontSize = 26.sp,
@@ -1121,6 +1135,7 @@ private fun AppRow(app: AppInfo, onOpen: (AppInfo) -> Unit, onLongPress: (AppInf
             )
             .padding(vertical = 8.dp),
     ) {
+        AppIcon(app.packageName)
         Text(
             app.label,
             fontSize = 26.sp,

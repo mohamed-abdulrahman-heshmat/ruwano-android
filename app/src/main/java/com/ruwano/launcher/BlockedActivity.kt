@@ -31,6 +31,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ruwano.launcher.core.AppInfo
+import com.ruwano.launcher.ui.AppIcon
+import com.ruwano.launcher.ui.COVER_ICON
 import com.ruwano.launcher.ui.RuwanoAccent
 import com.ruwano.launcher.ui.RuwanoBlack
 import com.ruwano.launcher.ui.RuwanoLightGray
@@ -158,6 +160,7 @@ class BlockedActivity : ComponentActivity() {
                 Modifier.weight(1f).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.Center,
             ) {
+                r.pkg?.let { AppIcon(it, size = COVER_ICON, above = true) }
                 Text(title, fontSize = 26.sp, lineHeight = 32.sp, color = RuwanoWhite)
                 Spacer(Modifier.height(12.dp))
                 Text(body, fontSize = 18.sp, lineHeight = 26.sp, color = RuwanoLightGray)

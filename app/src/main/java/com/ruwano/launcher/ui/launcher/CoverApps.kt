@@ -57,6 +57,7 @@ import com.ruwano.launcher.data.StrongLayer
 import com.ruwano.launcher.data.SystemScreens
 import com.ruwano.launcher.data.screen.CoverSettingsStore
 import com.ruwano.launcher.data.screen.CoverSuggestions
+import com.ruwano.launcher.ui.AppIcon
 import com.ruwano.launcher.ui.PageHeader
 import com.ruwano.launcher.ui.RuwanoAccent
 import com.ruwano.launcher.ui.RuwanoAmber
@@ -315,6 +316,7 @@ private fun AppRow(app: AppInfo, checked: Boolean, onToggle: (Boolean) -> Unit) 
             colors = ruwanoCheckboxColors(),
         )
         Spacer(Modifier.width(12.dp))
+        AppIcon(app.packageName)
         Text(app.label, fontSize = 18.sp, color = RuwanoWhite, modifier = Modifier.weight(1f))
     }
 }
