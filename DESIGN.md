@@ -184,5 +184,6 @@ Material 3 dialog chrome on the Near-Black Surface (see the Complete-Scheme Rule
 ### Don't:
 - **Don't** introduce a shadow, card, or elevated surface anywhere; this system is flat by design (see The Flat-By-Default Rule).
 - **Don't** add icons, imagery, or color gradients to the launcher surfaces — the brief's text-only, calm-friction identity is a confirmed rejection of iconography, not an unfinished state. The one named exception is the back-navigation arrow (see Back Button); it does not open the door to icons anywhere else.
+- **Opt-in app icons (owner's decision, 2026-11-19).** Settings → General → "Show app icons" puts each app's own icon (32dp, 8dp corners, 16dp before the name) on Home favorites and app-list rows. It is **off by default** and stays off until the person turns it on; the text-only launcher above is what everyone sees first. Icons are decorative (TalkBack reads the name only), never replace the name, and appear on those two surfaces only: not in Hidden apps, Approved apps, covers, dialogs or Step Away.
 - **Don't** use a hard/saturated red for warnings; Muted Coral exists specifically to avoid alarming or shaming tone (D-20).
 - **Don't** add a second accent color. One accent, one meaning, is the whole point of The One Accent Rule.

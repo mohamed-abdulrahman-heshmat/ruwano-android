@@ -153,3 +153,17 @@ class JournalTest {
         assertFalse(CustomBlocks().add("pack:shopping").closes("www.amazon.com", 0))
     }
 }
+
+class ShowIconsTest {
+    @Test fun offByDefaultAndForOldSaves() {
+        assertFalse(AppPrefs().showIcons)
+        // A value saved before the setting existed has no `icons` line: still off.
+        assertFalse(AppPrefsCodec.decode("fav=a.b\nremind=true").showIcons)
+    }
+
+    @Test fun codecKeepsTheChoice() {
+        val on = AppPrefs().setShowIcons(true)
+        assertTrue(AppPrefsCodec.decode(AppPrefsCodec.encode(on)).showIcons)
+        assertFalse(AppPrefsCodec.decode(AppPrefsCodec.encode(on.setShowIcons(false))).showIcons)
+    }
+}

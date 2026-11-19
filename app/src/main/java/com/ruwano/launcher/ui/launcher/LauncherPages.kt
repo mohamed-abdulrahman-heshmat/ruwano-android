@@ -110,6 +110,8 @@ fun SettingsPage(
     dnsRunning: Boolean,
     /** `false` when the last lookup could not reach the filtering service (usually no internet). */
     dnsReachable: Boolean?,
+    showIcons: Boolean,
+    onShowIcons: (Boolean) -> Unit,
     onTurnOnDns: () -> Unit,
     onSupport: () -> Unit,
     onHidden: () -> Unit,
@@ -168,6 +170,7 @@ fun SettingsPage(
         }
 
         SectionLabel(stringResource(R.string.settings_group_general))
+        ShowIconsRow(showIcons, onShowIcons)
         if (mode == Mode.SelfLock) MenuRow(stringResource(R.string.settings_hidden), onHidden)
         MenuRow(stringResource(R.string.settings_language), onLanguage)
         MenuRow(stringResource(R.string.settings_privacy), onPrivacy)
@@ -176,6 +179,26 @@ fun SettingsPage(
         MenuRow(stringResource(R.string.settings_support), onSupport)
         MenuRow(stringResource(R.string.settings_help), onHelp)
         MenuRow(stringResource(R.string.settings_replay_tutorial), onReplayTutorial)
+    }
+}
+
+/** Opt-in app icons (off by default: DESIGN.md's text-only launcher). The whole row is the switch. */
+@Composable
+private fun ShowIconsRow(on: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(value = on, role = Role.Switch, onValueChange = onChange)
+            .padding(vertical = 8.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(stringResource(R.string.settings_show_icons), fontSize = 20.sp, color = RuwanoWhite)
+            Text(stringResource(R.string.settings_show_icons_hint), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoMuted)
+        }
+        // Null: the row handles the touch, so TalkBack reads label, hint and state as one switch.
+        Switch(checked = on, onCheckedChange = null, colors = ruwanoSwitchColors())
     }
 }
 

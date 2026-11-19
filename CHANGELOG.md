@@ -3,6 +3,8 @@
 ## Unreleased
 
 ### Text only again (owner's decision)
+- **"Show app icons" in Settings → General, off at first.** Anyone who wants icons turns it on; they show on
+  Home and in the app list only. While it is off no icon is loaded, and turning it off lets the loaded ones go.
 - **App icons are gone from every screen**: Home favorites, the app list, Hidden apps, Approved apps, the
   screen cover's app picker, the app menu title, the paused cover, the closed-app cover and the
   Step Away page (Phone and Camera are outlined words now, not round icon buttons). DESIGN.md calls the
