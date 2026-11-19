@@ -18,10 +18,8 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
@@ -36,7 +34,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -63,8 +60,13 @@ import com.ruwano.launcher.data.screen.CoverSuggestions
 import com.ruwano.launcher.ui.PageHeader
 import com.ruwano.launcher.ui.RuwanoAccent
 import com.ruwano.launcher.ui.RuwanoAmber
+import com.ruwano.launcher.ui.RuwanoBlack
+import com.ruwano.launcher.ui.RuwanoLightGray
 import com.ruwano.launcher.ui.RuwanoMuted
 import com.ruwano.launcher.ui.RuwanoSurface
+import com.ruwano.launcher.ui.RuwanoWhite
+import com.ruwano.launcher.ui.ruwanoCheckboxColors
+import com.ruwano.launcher.ui.ruwanoSwitchColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -89,7 +91,7 @@ internal fun CoverAppsBlock(s: CoverSettings, running: Boolean, onChoose: () -> 
         apps.filter { it.packageName in s.apps }.map { it.label }.sortedWith(String.CASE_INSENSITIVE_ORDER)
     }
     Column(Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
-        Text(stringResource(R.string.cover_apps_title), fontSize = 17.sp, color = Color.White, modifier = Modifier.padding(top = 4.dp))
+        Text(stringResource(R.string.cover_apps_title), fontSize = 17.sp, color = RuwanoWhite, modifier = Modifier.padding(top = 4.dp))
         Text(stringResource(R.string.cover_apps_block_hint), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoMuted)
         val named = labels.take(NAMED).joinToString(stringResource(R.string.cover_apps_separator))
         if (s.apps.isEmpty() || labels.isNotEmpty()) {
@@ -104,12 +106,12 @@ internal fun CoverAppsBlock(s: CoverSettings, running: Boolean, onChoose: () -> 
                     else -> named
                 },
                 fontSize = 15.sp, lineHeight = 21.sp,
-                color = if (s.apps.isEmpty() && running) RuwanoAmber else if (s.apps.isEmpty()) RuwanoMuted else Color.White,
+                color = if (s.apps.isEmpty() && running) RuwanoAmber else if (s.apps.isEmpty()) RuwanoMuted else RuwanoWhite,
                 modifier = Modifier.padding(top = 8.dp),
             )
         }
         OutlinedButton(onClick = onChoose, modifier = Modifier.padding(top = 8.dp).heightIn(min = 48.dp)) {
-            Text(stringResource(R.string.cover_apps_choose), color = Color.White)
+            Text(stringResource(R.string.cover_apps_choose), color = RuwanoWhite)
         }
         if (s.apps.isNotEmpty() && !usage) {
             Text(
@@ -170,7 +172,7 @@ internal fun CoverRemindRow(s: CoverSettings, change: ((CoverSettings) -> CoverS
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f).padding(end = 12.dp)) {
-            Text(stringResource(R.string.cover_remind), fontSize = 17.sp, color = Color.White)
+            Text(stringResource(R.string.cover_remind), fontSize = 17.sp, color = RuwanoWhite)
             Text(stringResource(R.string.cover_remind_hint), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoMuted)
             if (s.remind && !guard && !watcher) {
                 Text(stringResource(R.string.cover_remind_needs), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoAmber)
@@ -179,10 +181,7 @@ internal fun CoverRemindRow(s: CoverSettings, change: ((CoverSettings) -> CoverS
         Switch(
             checked = s.remind,
             onCheckedChange = null,
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = Color.Black, checkedTrackColor = RuwanoAccent,
-                uncheckedThumbColor = Color.Gray, uncheckedTrackColor = Color(0xFF222222),
-            ),
+            colors = ruwanoSwitchColors(),
         )
     }
 }
@@ -218,10 +217,10 @@ internal fun CoverAppsDialog(starting: Boolean, onClose: (Boolean) -> Unit) {
 
     Dialog(onDismissRequest = { close(!starting) }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Column(
-            Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding().padding(horizontal = 24.dp, vertical = 16.dp),
+            Modifier.fillMaxSize().background(RuwanoBlack).safeDrawingPadding().padding(horizontal = 24.dp, vertical = 16.dp),
         ) {
             PageHeader(stringResource(if (starting) R.string.cover_apps_start_title else R.string.cover_apps_title)) { close(!starting) }
-            Text(stringResource(R.string.cover_apps_hint), fontSize = 15.sp, lineHeight = 21.sp, color = Color.LightGray)
+            Text(stringResource(R.string.cover_apps_hint), fontSize = 15.sp, lineHeight = 21.sp, color = RuwanoLightGray)
             Spacer(Modifier.size(12.dp))
             TextField(
                 value = query,
@@ -238,7 +237,7 @@ internal fun CoverAppsDialog(starting: Boolean, onClose: (Boolean) -> Unit) {
             ) {
                 Text(
                     if (canFinish) stringResource(R.string.cover_apps_count, count) else stringResource(R.string.cover_apps_need_one),
-                    fontSize = 15.sp, color = if (canFinish) Color.White else RuwanoAmber, modifier = Modifier.weight(1f),
+                    fontSize = 15.sp, color = if (canFinish) RuwanoWhite else RuwanoAmber, modifier = Modifier.weight(1f),
                 )
                 TextButton(onClick = { close(true) }, enabled = canFinish, modifier = Modifier.heightIn(min = 48.dp)) {
                     Text(
@@ -312,9 +311,9 @@ private fun AppRow(app: AppInfo, checked: Boolean, onToggle: (Boolean) -> Unit) 
         Checkbox(
             checked = checked,
             onCheckedChange = null,
-            colors = CheckboxDefaults.colors(checkedColor = RuwanoAccent, uncheckedColor = Color.LightGray, checkmarkColor = Color.Black),
+            colors = ruwanoCheckboxColors(),
         )
         Spacer(Modifier.width(12.dp))
-        Text(app.label, fontSize = 18.sp, color = Color.White, modifier = Modifier.weight(1f))
+        Text(app.label, fontSize = 18.sp, color = RuwanoWhite, modifier = Modifier.weight(1f))
     }
 }
