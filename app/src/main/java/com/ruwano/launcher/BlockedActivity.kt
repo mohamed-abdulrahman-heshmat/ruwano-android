@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -32,7 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ruwano.launcher.core.AppInfo
 import com.ruwano.launcher.ui.AppIcon
-import com.ruwano.launcher.ui.COVER_ICON
+import com.ruwano.launcher.ui.CoverAppIcon
 import com.ruwano.launcher.ui.RuwanoAccent
 import com.ruwano.launcher.ui.RuwanoBlack
 import com.ruwano.launcher.ui.RuwanoLightGray
@@ -40,6 +39,7 @@ import com.ruwano.launcher.ui.RuwanoTheme
 import com.ruwano.launcher.ui.RuwanoWhite
 import com.ruwano.launcher.ui.blackSystemBars
 import com.ruwano.launcher.ui.launcher.timeLeftText
+import com.ruwano.launcher.ui.ruwanoAccentButtonColors
 
 /** Why the page is shown. The page says what happened and what the person can do next. */
 enum class BlockKind {
@@ -160,7 +160,7 @@ class BlockedActivity : ComponentActivity() {
                 Modifier.weight(1f).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.Center,
             ) {
-                r.pkg?.let { AppIcon(it, size = COVER_ICON, above = true) }
+                r.pkg?.let { CoverAppIcon(it) }
                 Text(title, fontSize = 26.sp, lineHeight = 32.sp, color = RuwanoWhite)
                 Spacer(Modifier.height(12.dp))
                 Text(body, fontSize = 18.sp, lineHeight = 26.sp, color = RuwanoLightGray)
@@ -183,7 +183,7 @@ class BlockedActivity : ComponentActivity() {
             Button(
                 onClick = onLeave,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = RuwanoAccent, contentColor = RuwanoBlack),
+                colors = ruwanoAccentButtonColors(),
             ) { Text(stringResource(R.string.overlay_home)) }
         }
     }

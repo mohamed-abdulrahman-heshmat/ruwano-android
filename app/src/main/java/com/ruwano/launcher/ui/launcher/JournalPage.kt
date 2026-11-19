@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Text
@@ -26,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -46,6 +46,7 @@ import com.ruwano.launcher.ui.RuwanoLightGray
 import com.ruwano.launcher.ui.RuwanoMuted
 import com.ruwano.launcher.ui.RuwanoSurface
 import com.ruwano.launcher.ui.RuwanoWhite
+import com.ruwano.launcher.ui.ruwanoAccentButtonColors
 import java.util.Date
 
 @Composable
@@ -79,7 +80,7 @@ fun JournalPage(onBack: () -> Unit) {
     }
     // The journal has no size limit (one entry a day is 365 a year), so entries are a lazy list: only the rows
     // on screen are composed.
-    val dateFormat = androidx.compose.runtime.remember(context) { DateFormat.getMediumDateFormat(context) }
+    val dateFormat = remember(context) { DateFormat.getMediumDateFormat(context) }
     PageFrameWithoutScroll(stringResource(R.string.journal_title), onBack) {
         LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
             item {
@@ -95,7 +96,7 @@ fun JournalPage(onBack: () -> Unit) {
                 Button(
                     onClick = { editing = 0L },
                     modifier = Modifier.padding(top = 8.dp).fillMaxWidth().heightIn(min = 48.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = RuwanoAccent, contentColor = RuwanoBlack),
+                    colors = ruwanoAccentButtonColors(),
                 ) { Text(stringResource(R.string.journal_new)) }
             }
             if (journal.entries.isEmpty()) {
@@ -163,7 +164,7 @@ private fun JournalEditor(
             },
             enabled = text.isNotBlank(),
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = RuwanoAccent, contentColor = RuwanoBlack),
+            colors = ruwanoAccentButtonColors(),
         ) { Text(stringResource(R.string.journal_save)) }
         if (existing != null) {
             if (!confirmDelete) {

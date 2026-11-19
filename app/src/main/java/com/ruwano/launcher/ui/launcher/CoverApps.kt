@@ -19,7 +19,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
@@ -66,9 +65,9 @@ import com.ruwano.launcher.ui.RuwanoLightGray
 import com.ruwano.launcher.ui.RuwanoMuted
 import com.ruwano.launcher.ui.RuwanoSurface
 import com.ruwano.launcher.ui.RuwanoWhite
-import com.ruwano.launcher.ui.readingWidth
+import com.ruwano.launcher.ui.SwitchRow
+import com.ruwano.launcher.ui.pageBody
 import com.ruwano.launcher.ui.ruwanoCheckboxColors
-import com.ruwano.launcher.ui.ruwanoSwitchColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -158,33 +157,19 @@ internal fun CoverRemindRow(s: CoverSettings, change: ((CoverSettings) -> CoverS
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { refresh++ }
     val watcher = remember(refresh) { StrongLayer.watcherRunning(context) }
     val askNotifications = com.ruwano.launcher.ui.rememberNotificationAsk()
-    // One switch for a screen reader: the label, its explanation and the state are read together.
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(top = 20.dp)
-            .toggleable(
-                value = s.remind,
-                role = Role.Switch,
-                onValueChange = { on ->
-                    change { it.copy(remind = on) }
-                    if (on) askNotifications()
-                },
-            ),
-        verticalAlignment = Alignment.CenterVertically,
+    SwitchRow(
+        label = stringResource(R.string.cover_remind),
+        checked = s.remind,
+        onCheckedChange = { on ->
+            change { it.copy(remind = on) }
+            if (on) askNotifications()
+        },
+        modifier = Modifier.padding(top = 12.dp),
+        hint = stringResource(R.string.cover_remind_hint),
     ) {
-        Column(Modifier.weight(1f).padding(end = 12.dp)) {
-            Text(stringResource(R.string.cover_remind), fontSize = 17.sp, color = RuwanoWhite)
-            Text(stringResource(R.string.cover_remind_hint), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoMuted)
-            if (s.remind && !guard && !watcher) {
-                Text(stringResource(R.string.cover_remind_needs), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoAmber)
-            }
+        if (s.remind && !guard && !watcher) {
+            Text(stringResource(R.string.cover_remind_needs), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoAmber)
         }
-        Switch(
-            checked = s.remind,
-            onCheckedChange = null,
-            colors = ruwanoSwitchColors(),
-        )
     }
 }
 
@@ -219,7 +204,7 @@ internal fun CoverAppsDialog(starting: Boolean, onClose: (Boolean) -> Unit) {
 
     Dialog(onDismissRequest = { close(!starting) }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Column(
-            Modifier.fillMaxSize().background(RuwanoBlack).safeDrawingPadding().readingWidth().padding(horizontal = 24.dp, vertical = 16.dp),
+            Modifier.fillMaxSize().background(RuwanoBlack).safeDrawingPadding().pageBody(),
         ) {
             PageHeader(stringResource(if (starting) R.string.cover_apps_start_title else R.string.cover_apps_title)) { close(!starting) }
             Text(stringResource(R.string.cover_apps_hint), fontSize = 15.sp, lineHeight = 21.sp, color = RuwanoLightGray)

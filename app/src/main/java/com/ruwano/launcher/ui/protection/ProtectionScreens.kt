@@ -65,12 +65,13 @@ import com.ruwano.launcher.ui.RuwanoMuted
 import com.ruwano.launcher.ui.RuwanoOutline
 import com.ruwano.launcher.ui.RuwanoSurface
 import com.ruwano.launcher.ui.RuwanoWhite
+import com.ruwano.launcher.ui.pageBody
 import com.ruwano.launcher.ui.pin.DigitPad
 import com.ruwano.launcher.ui.pin.PinDots
 import com.ruwano.launcher.ui.pin.SecureWindow
 import com.ruwano.launcher.ui.quantityString
-import com.ruwano.launcher.ui.readingWidth
 import com.ruwano.launcher.ui.rememberDnsEnabler
+import com.ruwano.launcher.ui.ruwanoAccentButtonColors
 import com.ruwano.launcher.ui.turnOffDnsFilter
 import java.util.Date
 import kotlinx.coroutines.delay
@@ -82,8 +83,7 @@ private fun ScreenFrame(content: @Composable androidx.compose.foundation.layout.
             .fillMaxSize()
             .background(RuwanoBlack)
             .safeDrawingPadding()
-            .readingWidth()
-            .padding(horizontal = 24.dp, vertical = 16.dp),
+            .pageBody(),
         content = content,
     )
 }
@@ -124,7 +124,7 @@ fun PinPromptScreen(
             Button(
                 onClick = onSubmit,
                 enabled = ui.pinEntry.isNotEmpty() && !ui.saving && ui.lockSeconds <= 0,
-                colors = ButtonDefaults.buttonColors(containerColor = RuwanoAccent, contentColor = RuwanoBlack),
+                colors = ruwanoAccentButtonColors(),
             ) { Text(stringResource(R.string.prompt_ok)) }
         }
     }
@@ -149,7 +149,7 @@ fun ForgotPinScreen(ui: ProtectionUi, onConfirm: () -> Unit, onBack: () -> Unit)
             Button(
                 onClick = onConfirm,
                 enabled = !ui.saving,
-                colors = ButtonDefaults.buttonColors(containerColor = RuwanoAccent, contentColor = RuwanoBlack),
+                colors = ruwanoAccentButtonColors(),
             ) { Text(stringResource(R.string.forgot_start)) }
         }
     }
@@ -173,7 +173,7 @@ fun FinishRemovalScreen(ui: ProtectionUi, onFinish: () -> Unit, onBack: () -> Un
             Button(
                 onClick = onFinish,
                 enabled = !ui.saving,
-                colors = ButtonDefaults.buttonColors(containerColor = RuwanoAccent, contentColor = RuwanoBlack),
+                colors = ruwanoAccentButtonColors(),
             ) { Text(stringResource(R.string.finish_confirm)) }
         }
     }
@@ -388,7 +388,7 @@ private fun ActionButton(
             onClick = onClick,
             enabled = enabled,
             modifier = modifier,
-            colors = ButtonDefaults.buttonColors(containerColor = RuwanoAccent, contentColor = RuwanoBlack),
+            colors = ruwanoAccentButtonColors(),
         ) { Text(text) }
     } else {
         OutlinedButton(

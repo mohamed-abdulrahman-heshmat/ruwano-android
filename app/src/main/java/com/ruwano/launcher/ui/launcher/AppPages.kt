@@ -1,0 +1,243 @@
+package com.ruwano.launcher.ui.launcher
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ruwano.launcher.R
+import com.ruwano.launcher.core.AppInfo
+import com.ruwano.launcher.core.AppPrefs
+import com.ruwano.launcher.ui.AppIcon
+import com.ruwano.launcher.ui.RuwanoAccent
+import com.ruwano.launcher.ui.RuwanoAmber
+import com.ruwano.launcher.ui.RuwanoBlack
+import com.ruwano.launcher.ui.RuwanoLightGray
+import com.ruwano.launcher.ui.RuwanoMuted
+import com.ruwano.launcher.ui.RuwanoWhite
+import com.ruwano.launcher.ui.ruwanoCheckboxColors
+
+@Composable
+fun HiddenAppsPage(apps: List<AppInfo>, prefs: AppPrefs, onShow: (AppInfo) -> Unit, onBack: () -> Unit) {
+    val hidden = apps.filter { it.packageName in prefs.hidden }
+    PageFrame(stringResource(R.string.hidden_title), onBack) {
+        if (hidden.isEmpty()) Text(stringResource(R.string.hidden_empty), color = RuwanoMuted)
+        hidden.forEach { app ->
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f).padding(vertical = 12.dp),
+                ) {
+                    AppIcon(app.packageName)
+                    Text(app.label, fontSize = 19.sp, color = RuwanoWhite)
+                }
+                TextButton(onClick = { onShow(app) }) { Text(stringResource(R.string.hidden_show), color = RuwanoAccent) }
+            }
+        }
+    }
+}
+
+/** Packages that can bring in new apps or contact strangers; the guardian sees a one-line warning (P8). */
+private val storePackages = setOf(
+    "com.android.vending", "com.huawei.appmarket", "com.sec.android.app.samsungapps",
+    "com.xiaomi.market", "com.heytap.market", "com.oppo.market",
+)
+private val chatPackages = setOf(
+    "com.whatsapp", "com.whatsapp.w4b", "com.google.android.apps.messaging", "com.android.mms", "com.samsung.android.messaging",
+    "org.telegram.messenger", "com.facebook.orca", "com.instagram.android", "com.snapchat.android", "com.zhiliaoapp.musically",
+    "com.discord", "com.viber.voip", "jp.naver.line.android", "com.imo.android.imoim", "org.thoughtcrime.securesms",
+)
+
+/**
+ * Apps that show other people's posts, channels and searches inside themselves. The website filter cannot see
+ * inside an app, and Ruwano never reads the screen (D-14), so the guardian and the self-locker are told plainly
+ * (user test 3, items 3 and 4).
+ */
+internal val openContentPackages = setOf(
+    "org.telegram.messenger", "org.telegram.messenger.web", "org.telegram.plus", "org.thunderdog.challegram",
+    "com.twitter.android", "com.reddit.frontpage", "com.discord", "com.tumblr", "com.vkontakte.android",
+)
+
+/** Guardian only: the apps the child sees (finding P8). */
+@Composable
+fun ApprovedAppsPage(
+    apps: List<AppInfo>,
+    prefs: AppPrefs,
+    onToggle: (AppInfo, Boolean) -> Unit,
+    onSetAll: (List<AppInfo>, Boolean) -> Unit,
+    onResume: (AppInfo) -> Unit,
+    onBack: () -> Unit,
+    onLimit: (AppInfo, Int?) -> Unit = { _, _ -> },
+) {
+    val nowMs = remember(prefs) { System.currentTimeMillis() }
+    var query by remember { mutableStateOf("") }
+    var limitApp by remember { mutableStateOf<AppInfo?>(null) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    limitApp?.let { a ->
+        LimitDialog(
+            a.label, prefs.limitFor(a.packageName, nowMs),
+            onPick = { onLimit(a, it); limitApp = null },
+            onDismiss = { limitApp = null },
+        )
+    }
+    val candidates = remember(apps) {
+        com.ruwano.launcher.core.AppListModel.sorted(apps.filter { !it.essential })
+    }
+    val shown = remember(candidates, query) { com.ruwano.launcher.core.AppListModel.search(candidates, query) }
+    val approvedCount = candidates.count { it.packageName in prefs.allowed }
+    PageFrameWithoutScroll(stringResource(R.string.approved_title), onBack) {
+        Text(stringResource(R.string.approved_hint), fontSize = 15.sp, lineHeight = 21.sp, color = RuwanoLightGray)
+        Spacer(Modifier.height(12.dp))
+        androidx.compose.material3.TextField(
+            value = query,
+            onValueChange = { query = it },
+            placeholder = { Text(stringResource(R.string.search_apps)) },
+            singleLine = true,
+            colors = androidx.compose.material3.TextFieldDefaults.colors(
+                focusedContainerColor = com.ruwano.launcher.ui.RuwanoSurface,
+                unfocusedContainerColor = com.ruwano.launcher.ui.RuwanoSurface,
+            ),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Row(
+            Modifier.fillMaxWidth().padding(top = 8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                stringResource(R.string.approved_count, approvedCount, candidates.size),
+                fontSize = 15.sp,
+                color = RuwanoWhite,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = { onSetAll(shown, true) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.approved_all), color = RuwanoAccent)
+            }
+            TextButton(onClick = { onSetAll(shown, false) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.approved_none), color = RuwanoWhite)
+            }
+        }
+        LazyColumn(Modifier.fillMaxSize()) {
+            items(shown, key = { it.packageName }) { app ->
+                val checked = app.packageName in prefs.allowed
+                val warning = when (app.packageName) {
+                    in storePackages -> R.string.approved_warn_store
+                    in openContentPackages -> R.string.approved_warn_open
+                    in chatPackages -> R.string.approved_warn_chat
+                    else -> null
+                }
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 56.dp)
+                        .toggleable(
+                            value = checked,
+                            role = androidx.compose.ui.semantics.Role.Checkbox,
+                            onValueChange = { onToggle(app, it) },
+                        )
+                        .padding(vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    androidx.compose.material3.Checkbox(
+                        checked = checked,
+                        onCheckedChange = null,
+                        colors = ruwanoCheckboxColors(),
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    AppIcon(app.packageName)
+                    Column(Modifier.weight(1f)) {
+                        Text(app.label, fontSize = 18.sp, color = RuwanoWhite)
+                        if (app.packageName !in prefs.seen) {
+                            Text(stringResource(R.string.approved_new), fontSize = 13.sp, color = RuwanoAccent)
+                        }
+                        if (warning != null) {
+                            Text(stringResource(warning), fontSize = 13.sp, color = RuwanoAmber)
+                        }
+                    }
+                    if (checked) {
+                        val limit = prefs.limitFor(app.packageName, nowMs)
+                        TextButton(onClick = { limitApp = app }, modifier = Modifier.heightIn(min = 48.dp)) {
+                            Text(
+                                if (limit == null) stringResource(R.string.limit_add) else minutesText(context, limit),
+                                color = if (limit == null) RuwanoLightGray else RuwanoAccent,
+                            )
+                        }
+                    }
+                    val pausedUntil = prefs.pausedUntil(app.packageName, nowMs)
+                    if (pausedUntil != null) {
+                        TextButton(onClick = { onResume(app) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                            Text(stringResource(R.string.approved_resume), color = RuwanoAmber)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Loads the installed apps and the saved choices for [ApprovedAppsPage]. */
+@Composable
+fun ApprovedAppsRoute(onBack: () -> Unit) {
+    val apps by com.ruwano.launcher.data.AppCatalog.apps.collectAsStateWithLifecycle()
+    val prefs by com.ruwano.launcher.data.AppPrefsStore.prefs.collectAsStateWithLifecycle()
+    // Pressing Back means the guardian has reviewed the list: "New" marks and the Home notice clear.
+    // (Not on dispose: a rotation or an incoming call would then count as a review.)
+    val reviewedThenBack = {
+        val all = apps.map { it.packageName }
+        if (all.isNotEmpty()) com.ruwano.launcher.data.AppPrefsStore.update { it.markSeen(all) }
+        onBack()
+    }
+    androidx.activity.compose.BackHandler(onBack = reviewedThenBack)
+    // This route is drawn outside the launcher's frame, so it applies the system-bar and keyboard insets
+    // itself; without them the first and last rows sat under the bars (P8).
+    Column(Modifier.fillMaxSize().background(RuwanoBlack).safeDrawingPadding()) {
+    ApprovedAppsPage(
+        apps = apps,
+        prefs = prefs,
+        onToggle = { app, allow ->
+            com.ruwano.launcher.data.AppPrefsStore.update { it.setAllowed(app.packageName, allow).markSeen(listOf(app.packageName)) }
+        },
+        onSetAll = { list, allow ->
+            com.ruwano.launcher.data.AppPrefsStore.update { p ->
+                list.fold(p) { acc, app -> acc.setAllowed(app.packageName, allow) }.markSeen(list.map { it.packageName })
+            }
+        },
+        onResume = { app -> com.ruwano.launcher.data.AppPrefsStore.update { it.endPause(app.packageName) } },
+        onLimit = { app, m ->
+            com.ruwano.launcher.data.AppPrefsStore.update { it.setDailyLimit(app.packageName, m, immediate = true, nowMs = System.currentTimeMillis()) }
+        },
+        onBack = reviewedThenBack,
+    )
+    }
+}

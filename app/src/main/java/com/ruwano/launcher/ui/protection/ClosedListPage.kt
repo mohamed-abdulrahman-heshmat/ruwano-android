@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
@@ -48,9 +47,9 @@ import com.ruwano.launcher.ui.RuwanoLightGray
 import com.ruwano.launcher.ui.RuwanoMuted
 import com.ruwano.launcher.ui.RuwanoSurface
 import com.ruwano.launcher.ui.RuwanoWhite
+import com.ruwano.launcher.ui.SwitchRow
+import com.ruwano.launcher.ui.pageBody
 import com.ruwano.launcher.ui.quantityString
-import com.ruwano.launcher.ui.readingWidth
-import com.ruwano.launcher.ui.ruwanoSwitchColors
 
 /**
  * "Your list": site groups, in-app browser tabs, and the person's own sites and words. Reached from the
@@ -69,13 +68,13 @@ fun ClosedListPage(guardian: Boolean, onBack: () -> Unit) {
         }
     }
     Column(
-        Modifier.fillMaxSize().background(RuwanoBlack).safeDrawingPadding().imePadding().readingWidth().padding(horizontal = 24.dp, vertical = 16.dp),
+        Modifier.fillMaxSize().background(RuwanoBlack).safeDrawingPadding().imePadding().pageBody(),
     ) {
         PageHeader(stringResource(R.string.list_title), onBack)
         // Own sites and words can reach CustomBlocks.MAX_ENTRIES (500), so the page is a lazy list: only the
         // rows on screen are composed. Sorted once per change of the list, not on every recomposition.
-        val sites = remember(blocks) { blocks.entries.keys.filter { it.startsWith("site:") }.sorted() }
-        val words = remember(blocks) { blocks.entries.keys.filter { it.startsWith("word:") }.sorted() }
+        val sites = remember(blocks) { blocks.siteKeys() }
+        val words = remember(blocks) { blocks.wordKeys() }
         // One composable per item: an item lays its children on top of each other, not in a column.
         LazyColumn(Modifier.weight(1f)) {
             item {
@@ -116,7 +115,7 @@ fun ClosedListPage(guardian: Boolean, onBack: () -> Unit) {
                 AddField(stringResource(R.string.list_site_hint), CustomBlocks::cleanSite) { CustomBlocksStore.add(CustomBlocks.siteKey(it)) }
             }
             items(sites, key = { it }) { key ->
-                EntryRow(key.removePrefix("site:"), blocks.removingAt(key), now) { CustomBlocksStore.remove(context, key) }
+                EntryRow(CustomBlocks.entryOf(key), blocks.removingAt(key), now) { CustomBlocksStore.remove(context, key) }
             }
 
             item { Group(stringResource(R.string.list_group_words)) }
@@ -125,7 +124,7 @@ fun ClosedListPage(guardian: Boolean, onBack: () -> Unit) {
                 AddField(stringResource(R.string.list_word_hint), CustomBlocks::cleanWord) { CustomBlocksStore.add(CustomBlocks.wordKey(it)) }
             }
             items(words, key = { it }) { key ->
-                EntryRow(key.removePrefix("word:"), blocks.removingAt(key), now) { CustomBlocksStore.remove(context, key) }
+                EntryRow(CustomBlocks.entryOf(key), blocks.removingAt(key), now) { CustomBlocksStore.remove(context, key) }
             }
             // Room under the last row, so it is never cut by the edge of the screen (user test 3, item 6).
             item { Spacer(Modifier.height(72.dp)) }
@@ -161,18 +160,14 @@ private fun ToggleRow(
 ) {
     val on = blocks.active(key, now)
     val removing = blocks.removingAt(key)
-    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f).padding(end = 12.dp)) {
-            Text(label, fontSize = 18.sp, color = RuwanoWhite)
-            if (hint != null) Text(hint, fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoMuted)
-            if (removing != null) RemovingText(removing, now)
-        }
-        Switch(
-            // A pending removal still closes: the switch shows it as on, and turning it on again cancels the wait.
-            checked = on && removing == null,
-            onCheckedChange = { want -> if (want) CustomBlocksStore.add(key) else CustomBlocksStore.remove(context, key) },
-            colors = ruwanoSwitchColors(),
-        )
+    SwitchRow(
+        label = label,
+        // A pending removal still closes: the switch shows it as on, and turning it on again cancels the wait.
+        checked = on && removing == null,
+        onCheckedChange = { want -> if (want) CustomBlocksStore.add(key) else CustomBlocksStore.remove(context, key) },
+        hint = hint,
+    ) {
+        if (removing != null) RemovingText(removing, now)
     }
 }
 

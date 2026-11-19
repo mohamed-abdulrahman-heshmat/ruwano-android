@@ -13,17 +13,39 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 /**
  * In-memory cache of app icons as Compose [ImageBitmap], used only while "Show app icons" is on (off by default).
- * The launcher preloads every icon on a background thread when the setting is turned on, so scrolling makes no
- * binder calls, and clears the cache when it is turned off.
+ * [start] is the one place icons are loaded: on its own thread, for every app in [AppCatalog], whenever the setting
+ * is on or the list changes; turning the setting off lets them go. Screens only read the cache, so scrolling makes
+ * no binder calls, and a cover in another activity finds the icon already there.
  */
 object AppIconCache {
+    private val started = AtomicBoolean(false)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    /** Once per process, from [com.ruwano.launcher.RuwanoApp]. */
+    fun start(context: Context) {
+        if (!started.compareAndSet(false, true)) return
+        val app = context.applicationContext
+        scope.launch {
+            combine(AppPrefsStore.showIcons, AppCatalog.apps) { on, apps -> on to apps }.collectLatest { (on, apps) ->
+                if (on) preload(app, apps.map { it.packageName }) else clear()
+            }
+        }
+    }
+
     private val memoryCache = ConcurrentHashMap<String, ImageBitmap>()
 
     /**
@@ -38,24 +60,7 @@ object AppIconCache {
     /** Atomic: icons are added on the loading thread while a package change drops one on the main thread. */
     private fun bump() = _version.update { it + 1 }
 
-    fun load(context: Context, packageName: String): ImageBitmap? {
-        memoryCache[packageName]?.let { return it }
-        return try {
-            val pm = context.packageManager
-            val drawable = pm.getApplicationIcon(packageName)
-            val bitmap = drawableToBitmap(drawable)
-            val imageBitmap = bitmap.asImageBitmap()
-            memoryCache[packageName] = imageBitmap
-            bump()
-            imageBitmap
-        } catch (e: Exception) {
-            // Not the error itself: its message names the app.
-            Log.w(TAG, "Failed to load an app icon: ${e.javaClass.simpleName}")
-            null
-        }
-    }
-
-    /** Preload a collection of package icons on a background thread. */
+    /** Loads the icons not loaded yet. Blocking: called on [scope]'s thread only. */
     fun preload(context: Context, packageNames: Collection<String>) {
         val pm = context.packageManager
         var added = 0

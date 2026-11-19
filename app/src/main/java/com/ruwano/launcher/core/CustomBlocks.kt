@@ -50,12 +50,20 @@ data class CustomBlocks(val entries: Map<String, Long?> = emptyMap()) {
          */
         const val ONLINE_CHECK = "check"
         const val MAX_ENTRIES = 500
+
+        /** Key prefixes: an own site name, an own word, a site group. The text after the prefix is the entry. */
+        const val SITE = "site:"
+        const val WORD = "word:"
+        const val PACK = "pack:"
         private val siteName = Regex("^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$")
         private val wordShape = Regex("^[a-z0-9-]{3,40}$")
 
-        fun siteKey(s: String) = "site:$s"
-        fun wordKey(w: String) = "word:$w"
-        fun packKey(p: SitePack) = "pack:${p.key}"
+        fun siteKey(s: String) = SITE + s
+        fun wordKey(w: String) = WORD + w
+        fun packKey(p: SitePack) = PACK + p.key
+
+        /** The site name or word a key stands for ("site:example.com" gives "example.com"). */
+        fun entryOf(key: String): String = key.substringAfter(':')
 
         /** "https://www.Example.com/page" gives "example.com"; null when it is not a site name. */
         fun cleanSite(input: String): String? {
@@ -96,9 +104,15 @@ data class CustomBlocks(val entries: Map<String, Long?> = emptyMap()) {
         return if (keep.size == entries.size) this else copy(entries = keep)
     }
 
-    fun sites(nowMs: Long): List<String> = keys("site:", nowMs)
-    fun words(nowMs: Long): List<String> = keys("word:", nowMs)
-    fun packs(nowMs: Long): List<SitePack> = keys("pack:", nowMs).mapNotNull { SitePack.of(it) }
+    fun sites(nowMs: Long): List<String> = keys(SITE, nowMs)
+    fun words(nowMs: Long): List<String> = keys(WORD, nowMs)
+    fun packs(nowMs: Long): List<SitePack> = keys(PACK, nowMs).mapNotNull { SitePack.of(it) }
+
+    /** Keys of every own site, A to Z, including those whose removal is waiting (the list page shows them). */
+    fun siteKeys(): List<String> = entries.keys.filter { it.startsWith(SITE) }.sorted()
+
+    /** Keys of every own word, A to Z, including those whose removal is waiting. */
+    fun wordKeys(): List<String> = entries.keys.filter { it.startsWith(WORD) }.sorted()
     fun tabsClosed(nowMs: Long) = active(TABS, nowMs)
     fun onlineCheck(nowMs: Long) = active(ONLINE_CHECK, nowMs)
 
@@ -114,9 +128,9 @@ data class CustomBlocks(val entries: Map<String, Long?> = emptyMap()) {
         for ((key, due) in entries) {
             if (due != null && due <= nowMs) continue
             val hit = when {
-                key.startsWith("site:") -> key.substring(5) in suffixes
-                key.startsWith("word:") -> host.contains(key.substring(5))
-                key.startsWith("pack:") -> SitePack.of(key.substring(5))?.domains?.any { it in suffixes } == true
+                key.startsWith(SITE) -> key.removePrefix(SITE) in suffixes
+                key.startsWith(WORD) -> host.contains(key.removePrefix(WORD))
+                key.startsWith(PACK) -> SitePack.of(key.removePrefix(PACK))?.domains?.any { it in suffixes } == true
                 else -> false
             }
             if (hit) return true
@@ -127,7 +141,7 @@ data class CustomBlocks(val entries: Map<String, Long?> = emptyMap()) {
 
 /** One `key<TAB>due` line per entry; an empty due means it stays. */
 object CustomBlocksCodec {
-    private val PREFIXES = listOf("site:", "word:", "pack:")
+    private val PREFIXES = listOf(CustomBlocks.SITE, CustomBlocks.WORD, CustomBlocks.PACK)
 
     fun encode(b: CustomBlocks): String =
         b.entries.entries.sortedBy { it.key }.joinToString("\n") { "${it.key}\t${it.value ?: ""}" }
