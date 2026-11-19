@@ -34,19 +34,6 @@ import com.ruwano.launcher.ui.RuwanoWhite
 import com.ruwano.launcher.ui.pageBody
 import com.ruwano.launcher.ui.ruwanoAccentButtonColors
 
-/**
- * One line of the Ready screen. [ok] is the observed state (never assumed). [optional] lines do not hold the
- * screen back from "All set" and use a neutral color when off.
- */
-class ReadyItem(
-    val okText: String,
-    val offText: String,
-    val ok: Boolean,
-    val fix: (() -> Unit)?,
-    val optional: Boolean = false,
-    val fixLabel: Int = R.string.ready_fix,
-)
-
 /** Finding P6: the title follows the real state, every line says on or off, and Continue ends the page. */
 @Composable
 fun ReadyPage(items: List<ReadyItem>, extra: (@Composable () -> Unit)? = null, onDone: () -> Unit) {
@@ -118,3 +105,16 @@ fun TutorialDialog(step: Int, onNext: () -> Unit, onSkip: () -> Unit) {
         },
     )
 }
+
+/**
+ * One line of the Ready screen. [ok] is the observed state (never assumed). [optional] lines do not hold the
+ * screen back from "All set" and use a neutral color when off.
+ */
+class ReadyItem(
+    val okText: String,
+    val offText: String,
+    val ok: Boolean,
+    val fix: (() -> Unit)?,
+    val optional: Boolean = false,
+    val fixLabel: Int = R.string.ready_fix,
+)
