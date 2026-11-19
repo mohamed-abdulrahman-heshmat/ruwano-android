@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from the Ruwano brand mark. Art stays inside the 66dp safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFEFEFE"
+        android:pathData="M33.129,77.531 Q40.086,74.888 47.043,77.531 L47.043,68.626 Q40.086,71.270 33.129,68.626 Z" />
+    <path
+        android:fillColor="#FFFEFEFE"
+        android:pathData="M64.058,63.255 Q69.826,67.958 71.015,75.305 L78.727,70.853 Q72.959,66.150 71.770,58.803 Z" />
+    <path
+        android:fillColor="#FFFEFEFE"
+        android:pathData="M50.899,51.205 Q52.127,46.436 53.581,43.917 L48.158,40.787 Q46.704,43.305 43.187,46.753 Z" />
+    <path
+        android:fillColor="#FFFEFEFE"
+        android:pathData="M28.491,73.079 a4.638,4.638 0 1,0 9.276,0 a4.638,4.638 0 1,0 -9.276,0 Z" />
+    <path
+        android:fillColor="#FFFEFEFE"
+        android:pathData="M42.405,73.079 a4.638,4.638 0 1,0 9.276,0 a4.638,4.638 0 1,0 -9.276,0 Z" />
+    <path
+        android:fillColor="#FFFEFEFE"
+        android:pathData="M56.319,73.079 a4.638,4.638 0 1,0 9.276,0 a4.638,4.638 0 1,0 -9.276,0 Z" />
+    <path
+        android:fillColor="#FFFEFEFE"
+        android:pathData="M70.233,73.079 a4.638,4.638 0 1,0 9.276,0 a4.638,4.638 0 1,0 -9.276,0 Z" />
+    <path
+        android:fillColor="#FFFEFEFE"
+        android:pathData="M35.448,61.029 a4.638,4.638 0 1,0 9.276,0 a4.638,4.638 0 1,0 -9.276,0 Z" />
+    <path
+        android:fillColor="#FFFEFEFE"
+        android:pathData="M49.362,61.029 a4.638,4.638 0 1,0 9.276,0 a4.638,4.638 0 1,0 -9.276,0 Z" />
+    <path
+        android:fillColor="#FFFEFEFE"
+        android:pathData="M63.276,61.029 a4.638,4.638 0 1,0 9.276,0 a4.638,4.638 0 1,0 -9.276,0 Z" />
+    <path
+        android:fillColor="#FFFEFEFE"
+        android:pathData="M42.405,48.979 a4.638,4.638 0 1,0 9.276,0 a4.638,4.638 0 1,0 -9.276,0 Z" />
+    <path
+        android:fillColor="#FFFEFEFE"
+        android:pathData="M56.319,48.979 a4.638,4.638 0 1,0 9.276,0 a4.638,4.638 0 1,0 -9.276,0 Z" />
+    <path
+        android:fillColor="#FF42FFF8"
+        android:pathData="M50.522,34.921 a4.638,4.638 0 1,0 9.276,0 a4.638,4.638 0 1,0 -9.276,0 Z" />
+</vector>
