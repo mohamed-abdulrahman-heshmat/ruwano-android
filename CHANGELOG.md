@@ -31,6 +31,11 @@
   wrong title size.
 
 ### Speed
+- **"Cover people on screen" no longer makes a new 2.6 MB picture for every frame on phones that pad rows.**
+  The reuse added earlier did not work there: the trimmed copy could not go back into the pool. Fewer pauses
+  for garbage collection while the cover runs.
+- **Debug builds are smaller and build faster.** The very large material-icons-extended library was used for
+  one camera icon; that icon is now part of Ruwano and the library is gone.
 - **Journal and "Your list" draw only the rows on screen.** The journal has no size limit, and own sites and
   words can reach 500 entries; both pages built every row at once. They are lazy lists now, and the sites
   and words are sorted once per change instead of on every redraw.

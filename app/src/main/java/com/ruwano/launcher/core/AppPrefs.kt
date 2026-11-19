@@ -34,7 +34,7 @@ data class AppPrefs(
     val bestDays: Long = 0,
     /** Opt-in: one calm line as a notification each day. */
     val dailyReminder: Boolean = false,
-    /** Opt-in: app icons beside the names on Home and in the app list. Off by default (DESIGN.md: text only). */
+    /** Opt-in: app icons beside app names wherever they appear (see `AppIcon`). Off by default (DESIGN.md). */
     val showIcons: Boolean = false,
 ) {
     companion object {

@@ -191,9 +191,8 @@ dependencies {
     implementation(composeBom)
     implementation("androidx.activity:activity-compose:1.10.1")
     implementation("androidx.compose.material3:material3")
-    // Material icon sets: core has ArrowBack, extended adds Phone, CameraAlt, Settings etc.
+    // Material icons-core only: back arrow, Settings, Call. The one camera icon is copied into RuwanoIcons.kt.
     implementation("androidx.compose.material:material-icons-core")
-    implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.core:core-ktx:1.17.0")

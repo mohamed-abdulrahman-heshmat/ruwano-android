@@ -714,7 +714,7 @@ private fun HomeScreen(
             }
             Spacer(Modifier.height(32.dp))
             favorites.forEach { app ->
-                // Text only (DESIGN.md: no icons on launcher surfaces). Tappable row: 26sp, same as the app list.
+                // Name first; its icon only when "Show app icons" is on (DESIGN.md). Tappable row: 26sp, same as the app list.
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier

@@ -124,7 +124,7 @@ A near-monochrome black-and-grayscale system with three status colors reserved e
 
 ## Layout
 
-Every screen is a single vertical column, left-aligned (mirrored under RTL), on a full-black canvas with no grid or card structure. Content opens with generous side padding (24dp horizontal is the standard screen margin, paired with 16dp vertical rhythm around major blocks) and falls back to tighter 8–12dp steps between closely related lines (a label and the value under it, or rows in a list). There is no responsive breakpoint system — the app is phone-only, single-column, and density stays constant regardless of screen size; RTL mirroring (via `LocalLayoutDirection`) is the one layout dimension that actually changes per context, used specifically to keep the digit pad left-to-right even when the rest of the UI is RTL.
+Every screen is a single vertical column, left-aligned (mirrored under RTL), on a full-black canvas with no grid or card structure. Content opens with generous side padding (24dp horizontal is the standard screen margin, paired with 16dp vertical rhythm around major blocks) and falls back to tighter 8–12dp steps between closely related lines (a label and the value under it, or rows in a list). There is no breakpoint system — the app stays single-column and density stays constant at every size; on a wide screen (landscape, tablet, unfolded phone) the column stops at 600dp and is centered (`Modifier.readingWidth()`), and the PIN pad stops at 400dp; RTL mirroring (via `LocalLayoutDirection`) is the one layout dimension that actually changes per context, used specifically to keep the digit pad left-to-right even when the rest of the UI is RTL.
 
 ## Elevation & Depth
 
@@ -160,7 +160,7 @@ A row of filled circular glyphs (`●`, 22sp, Steady Jade), 48dp tall, centered.
 A 3×3 grid of equal-weight number keys plus a bottom row (blank spacer, 0, delete). Forced to LTR layout even inside an RTL screen, so digit order never flips. No visible key background or border — purely typographic, matching the text-only brand rule.
 
 ### Back Button (confirmed exception to text-only)
-Every screen's back control is `Icons.AutoMirrored.Filled.ArrowBack` (Material icons-core) in an `IconButton`, White when enabled / Dark Gray when disabled, 24dp glyph. This is the one piece of iconography in the system, added deliberately after the text-label back control ("‹ Back" / "رجوع ›") read as broken rather than minimal — confirmed by direct request, not a drift back toward icon-dense chrome. It stays scoped to back navigation only; do not extend it to menu rows, the app list, or any other control.
+Every screen's back control is `Icons.AutoMirrored.Filled.ArrowBack` (Material icons-core) in an `IconButton`, White when enabled / Dark Gray when disabled, 24dp glyph. It was added deliberately after the text-label back control ("‹ Back" / "رجوع ›") read as broken rather than minimal — confirmed by direct request, not a drift back toward icon-dense chrome. It is one of the few control icons; see "Two kinds of icon" under Do's and Don'ts for the full list and for opt-in app icons.
 
 ### Page Header
 `PageHeader`: the back arrow, then the Headline title, on one row. The arrow's 48dp target is shifted 12dp outward so its glyph sits on the 24dp content edge.
@@ -183,7 +183,7 @@ Material 3 dialog chrome on the Near-Black Surface (see the Complete-Scheme Rule
 
 ### Don't:
 - **Don't** introduce a shadow, card, or elevated surface anywhere; this system is flat by design (see The Flat-By-Default Rule).
-- **Don't** add icons, imagery, or color gradients to the launcher surfaces — the brief's text-only, calm-friction identity is a confirmed rejection of iconography, not an unfinished state. The one named exception is the back-navigation arrow (see Back Button); it does not open the door to icons anywhere else.
+- **Don't** add icons, imagery, or color gradients to the launcher surfaces — the brief's text-only, calm-friction identity is a confirmed rejection of iconography, not an unfinished state. The named exceptions are the control icons and the opt-in app icons in the next bullet; they do not open the door to icons anywhere else.
 - **Two kinds of icon, two rules (owner's decision, 2026-11-19).**
   - *Control icons* are always shown, whatever the setting: the back arrow, the Settings gear beside app search, and the Phone and Camera buttons on Step Away. They name an action, sit beside or above a word where there is room, and are never app logos.
   - *App icons* are **off by default** and appear only when the person turns on Settings → General → "Show app icons". When on, they appear wherever an app is named, so the choice reads the same everywhere: Home, the app list, Hidden apps, Approved apps, the screen cover's app picker, app menu titles, and the paused and closed covers. All go through one composable, `AppIcon` (32dp in rows and titles, 56dp over a cover title, corners a quarter of the size). They are decorative (TalkBack reads the name only) and never replace the name.
