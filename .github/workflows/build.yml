@@ -24,6 +24,9 @@ jobs:
         with:
           name: ruwano-debug-apk
           path: app/build/outputs/apk/debug/*.apk
+          # A debug APK is about 120 MB; at the 90-day default a few dozen runs fill the artifact quota
+          # and every later upload fails. Test builds are only needed for a week.
+          retention-days: 7
       - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         continue-on-error: true
         with:
