@@ -99,6 +99,8 @@ A near-monochrome black-and-grayscale system with three status colors reserved e
 
 **The Complete-Scheme Rule.** `RuwanoTheme` sets every Material 3 color role (`primary` is Steady Jade, containers are Near-Black Surface, `outline` is Outline Gray, `error` is Muted Coral), so a dialog, switch, checkbox or text field without explicit `colors =` still lands on this palette. Before this, unset roles fell back to stock Material purple (the purple "OK" in the old pause dialog).
 
+**The Named-Token Rule.** Screens never write `Color.White`, `Color.LightGray`, `Color.Gray` or an inline hex. Every color comes from a token in `RuwanoTheme.kt`: `RuwanoWhite`, `RuwanoBlack`, `RuwanoLightGray`, `RuwanoMuted`, `RuwanoDarkGray`, `RuwanoSurface`, `RuwanoOutline`, `RuwanoAccent`, `RuwanoAmber`, `RuwanoCoral`. Every Switch uses `ruwanoSwitchColors()` and every Checkbox `ruwanoCheckboxColors()`. The off switch's thumb (`#888888`) and track (`#222222`) exist only inside `ruwanoSwitchColors()`; they are control parts, not text colors.
+
 ## Typography
 
 **Body Font:** Roboto (Android system default; no custom font family is bundled).

@@ -18,7 +18,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
@@ -29,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ruwano.launcher.R
 import com.ruwano.launcher.ui.RuwanoAccent
+import com.ruwano.launcher.ui.RuwanoWhite
 import com.ruwano.launcher.ui.quantityString
 import java.util.Locale
 
@@ -66,7 +66,7 @@ private fun RowScope.Key(text: String, description: String, onClick: () -> Unit)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, fontSize = 28.sp, color = Color.White)
+        Text(text, fontSize = 28.sp, color = RuwanoWhite)
     }
 }
 

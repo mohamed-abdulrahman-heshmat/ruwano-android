@@ -32,7 +32,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -58,10 +57,14 @@ import com.ruwano.launcher.ui.PinError
 import com.ruwano.launcher.ui.ProtectionUi
 import com.ruwano.launcher.ui.RuwanoAccent
 import com.ruwano.launcher.ui.RuwanoAmber
+import com.ruwano.launcher.ui.RuwanoBlack
 import com.ruwano.launcher.ui.RuwanoCoral
+import com.ruwano.launcher.ui.RuwanoDarkGray
+import com.ruwano.launcher.ui.RuwanoLightGray
 import com.ruwano.launcher.ui.RuwanoMuted
 import com.ruwano.launcher.ui.RuwanoOutline
 import com.ruwano.launcher.ui.RuwanoSurface
+import com.ruwano.launcher.ui.RuwanoWhite
 import com.ruwano.launcher.ui.pin.DigitPad
 import com.ruwano.launcher.ui.pin.PinDots
 import com.ruwano.launcher.ui.pin.SecureWindow
@@ -76,7 +79,7 @@ private fun ScreenFrame(content: @Composable androidx.compose.foundation.layout.
     Column(
         Modifier
             .fillMaxSize()
-            .background(Color.Black)
+            .background(RuwanoBlack)
             .safeDrawingPadding()
             .padding(horizontal = 24.dp, vertical = 16.dp),
         content = content,
@@ -96,7 +99,7 @@ fun PinPromptScreen(
     SecureWindow()
     ScreenFrame {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            Text(stringResource(R.string.prompt_title), fontSize = 26.sp, lineHeight = 31.sp, color = Color.White)
+            Text(stringResource(R.string.prompt_title), fontSize = 26.sp, lineHeight = 31.sp, color = RuwanoWhite)
             Spacer(Modifier.height(8.dp))
             PinDots(count = ui.pinEntry.length)
             val message = when {
@@ -114,12 +117,12 @@ fun PinPromptScreen(
         ) {
             com.ruwano.launcher.ui.BackButton(onClick = onBack)
             TextButton(onClick = onForgot, enabled = !ui.saving) {
-                Text(stringResource(R.string.prompt_forgot), color = Color.LightGray)
+                Text(stringResource(R.string.prompt_forgot), color = RuwanoLightGray)
             }
             Button(
                 onClick = onSubmit,
                 enabled = ui.pinEntry.isNotEmpty() && !ui.saving && ui.lockSeconds <= 0,
-                colors = ButtonDefaults.buttonColors(containerColor = RuwanoAccent, contentColor = Color.Black),
+                colors = ButtonDefaults.buttonColors(containerColor = RuwanoAccent, contentColor = RuwanoBlack),
             ) { Text(stringResource(R.string.prompt_ok)) }
         }
     }
@@ -129,9 +132,9 @@ fun PinPromptScreen(
 fun ForgotPinScreen(ui: ProtectionUi, onConfirm: () -> Unit, onBack: () -> Unit) {
     ScreenFrame {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            Text(stringResource(R.string.forgot_title), fontSize = 26.sp, lineHeight = 31.sp, color = Color.White)
+            Text(stringResource(R.string.forgot_title), fontSize = 26.sp, lineHeight = 31.sp, color = RuwanoWhite)
             Spacer(Modifier.height(16.dp))
-            Text(stringResource(R.string.forgot_body), fontSize = 17.sp, color = Color.LightGray)
+            Text(stringResource(R.string.forgot_body), fontSize = 17.sp, color = RuwanoLightGray)
             Spacer(Modifier.height(12.dp))
             Text(stringResource(R.string.forgot_limits), fontSize = 14.sp, color = RuwanoMuted)
             if (ui.saveFailed) {
@@ -144,7 +147,7 @@ fun ForgotPinScreen(ui: ProtectionUi, onConfirm: () -> Unit, onBack: () -> Unit)
             Button(
                 onClick = onConfirm,
                 enabled = !ui.saving,
-                colors = ButtonDefaults.buttonColors(containerColor = RuwanoAccent, contentColor = Color.Black),
+                colors = ButtonDefaults.buttonColors(containerColor = RuwanoAccent, contentColor = RuwanoBlack),
             ) { Text(stringResource(R.string.forgot_start)) }
         }
     }
@@ -155,20 +158,20 @@ fun ForgotPinScreen(ui: ProtectionUi, onConfirm: () -> Unit, onBack: () -> Unit)
 fun FinishRemovalScreen(ui: ProtectionUi, onFinish: () -> Unit, onBack: () -> Unit) {
     ScreenFrame {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            Text(stringResource(R.string.finish_title), fontSize = 26.sp, lineHeight = 31.sp, color = Color.White)
+            Text(stringResource(R.string.finish_title), fontSize = 26.sp, lineHeight = 31.sp, color = RuwanoWhite)
             Spacer(Modifier.height(16.dp))
-            Text(stringResource(R.string.finish_body), fontSize = 17.sp, color = Color.LightGray)
+            Text(stringResource(R.string.finish_body), fontSize = 17.sp, color = RuwanoLightGray)
             if (ui.saveFailed) {
                 Spacer(Modifier.height(12.dp))
                 Text(stringResource(R.string.save_failed), fontSize = 15.sp, color = RuwanoCoral)
             }
         }
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            TextButton(onClick = onBack, enabled = !ui.saving) { Text(stringResource(R.string.finish_not_now), color = Color.White) }
+            TextButton(onClick = onBack, enabled = !ui.saving) { Text(stringResource(R.string.finish_not_now), color = RuwanoWhite) }
             Button(
                 onClick = onFinish,
                 enabled = !ui.saving,
-                colors = ButtonDefaults.buttonColors(containerColor = RuwanoAccent, contentColor = Color.Black),
+                colors = ButtonDefaults.buttonColors(containerColor = RuwanoAccent, contentColor = RuwanoBlack),
             ) { Text(stringResource(R.string.finish_confirm)) }
         }
     }
@@ -294,7 +297,7 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
         AlertDialog(
             onDismissRequest = { pending = null },
             title = {
-                Text(stringResource(if (toSelf) R.string.protection_to_self else R.string.finish_title), color = Color.White)
+                Text(stringResource(if (toSelf) R.string.protection_to_self else R.string.finish_title), color = RuwanoWhite)
             },
             text = {
                 Text(
@@ -311,7 +314,7 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
                     ),
                     fontSize = 16.sp,
                     lineHeight = 22.sp,
-                    color = Color.LightGray,
+                    color = RuwanoLightGray,
                 )
             },
             confirmButton = {
@@ -322,12 +325,12 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
                     },
                     enabled = !ui.saving,
                     modifier = Modifier.heightIn(min = 48.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = RuwanoCoral, contentColor = Color.Black),
+                    colors = ButtonDefaults.buttonColors(containerColor = RuwanoCoral, contentColor = RuwanoBlack),
                 ) { Text(stringResource(if (toSelf) R.string.confirm_switch else R.string.confirm_start_wait)) }
             },
             dismissButton = {
                 TextButton(onClick = { pending = null }, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(stringResource(if (toSelf) R.string.confirm_dont_switch else R.string.confirm_keep_on), color = Color.White)
+                    Text(stringResource(if (toSelf) R.string.confirm_dont_switch else R.string.confirm_keep_on), color = RuwanoWhite)
                 }
             },
             containerColor = RuwanoSurface,
@@ -340,7 +343,7 @@ private fun SectionTitle(text: String) {
     Text(
         text,
         fontSize = 22.sp,
-        color = Color.White,
+        color = RuwanoWhite,
         modifier = Modifier.padding(top = 32.dp, bottom = 8.dp),
     )
 }
@@ -364,7 +367,7 @@ private fun StatusLine(label: String, ok: Boolean?) {
             },
             modifier = Modifier.width(24.dp).clearAndSetSemantics {},
         )
-        Text(label, fontSize = 16.sp, lineHeight = 22.sp, color = if (ok == false) RuwanoAmber else Color.White)
+        Text(label, fontSize = 16.sp, lineHeight = 22.sp, color = if (ok == false) RuwanoAmber else RuwanoWhite)
     }
 }
 
@@ -383,7 +386,7 @@ private fun ActionButton(
             onClick = onClick,
             enabled = enabled,
             modifier = modifier,
-            colors = ButtonDefaults.buttonColors(containerColor = RuwanoAccent, contentColor = Color.Black),
+            colors = ButtonDefaults.buttonColors(containerColor = RuwanoAccent, contentColor = RuwanoBlack),
         ) { Text(text) }
     } else {
         OutlinedButton(
@@ -392,7 +395,7 @@ private fun ActionButton(
             modifier = modifier,
             border = BorderStroke(1.dp, if (danger) RuwanoCoral else RuwanoOutline),
         ) {
-            Text(text, color = if (!enabled) Color.DarkGray else if (danger) RuwanoCoral else Color.White)
+            Text(text, color = if (!enabled) RuwanoDarkGray else if (danger) RuwanoCoral else RuwanoWhite)
         }
     }
 }
@@ -405,7 +408,7 @@ private fun ActionButton(
 private fun FeatureCard(title: String, state: String, ok: Boolean?, description: String, content: @Composable () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 8.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(title, fontSize = 19.sp, color = Color.White, modifier = Modifier.weight(1f))
+            Text(title, fontSize = 19.sp, color = RuwanoWhite, modifier = Modifier.weight(1f))
             Text(
                 state,
                 fontSize = 16.sp,
@@ -634,13 +637,13 @@ private fun StrongLayerSection(guardian: Boolean, guardWorking: Boolean, onSyste
     if (showGuardDisclosure) {
         AlertDialog(
             onDismissRequest = { showGuardDisclosure = false },
-            title = { Text(stringResource(R.string.strong_guard_disclosure_title), color = Color.White) },
+            title = { Text(stringResource(R.string.strong_guard_disclosure_title), color = RuwanoWhite) },
             // Says exactly what the guard covers in this mode; Android settings screens in child mode only.
             text = {
                 val body = if (guardian) R.string.strong_guard_disclosure_guardian else R.string.strong_guard_disclosure_self
                 Text(
                     stringResource(body),
-                    color = Color.LightGray,
+                    color = RuwanoLightGray,
                     modifier = Modifier.verticalScroll(rememberScrollState()),
                 )
             },
@@ -649,12 +652,12 @@ private fun StrongLayerSection(guardian: Boolean, guardWorking: Boolean, onSyste
                     showGuardDisclosure = false
                     open(SystemScreens.accessibility())
                 }) {
-                    Text(stringResource(R.string.strong_guard_continue), color = Color.White)
+                    Text(stringResource(R.string.strong_guard_continue), color = RuwanoWhite)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showGuardDisclosure = false }) {
-                    Text(stringResource(R.string.strong_guard_cancel), color = Color.LightGray)
+                    Text(stringResource(R.string.strong_guard_cancel), color = RuwanoLightGray)
                 }
             },
             containerColor = RuwanoSurface,

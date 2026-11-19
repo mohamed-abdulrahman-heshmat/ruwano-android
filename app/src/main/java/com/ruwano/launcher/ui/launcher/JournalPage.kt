@@ -29,7 +29,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -41,9 +40,12 @@ import com.ruwano.launcher.core.Mood
 import com.ruwano.launcher.data.JournalStore
 import com.ruwano.launcher.ui.RuwanoAccent
 import com.ruwano.launcher.ui.RuwanoAmber
+import com.ruwano.launcher.ui.RuwanoBlack
 import com.ruwano.launcher.ui.RuwanoCoral
+import com.ruwano.launcher.ui.RuwanoLightGray
 import com.ruwano.launcher.ui.RuwanoMuted
 import com.ruwano.launcher.ui.RuwanoSurface
+import com.ruwano.launcher.ui.RuwanoWhite
 import java.util.Date
 
 @Composable
@@ -93,7 +95,7 @@ fun JournalPage(onBack: () -> Unit) {
                 Button(
                     onClick = { editing = 0L },
                     modifier = Modifier.padding(top = 8.dp).fillMaxWidth().heightIn(min = 48.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = RuwanoAccent, contentColor = Color.Black),
+                    colors = ButtonDefaults.buttonColors(containerColor = RuwanoAccent, contentColor = RuwanoBlack),
                 ) { Text(stringResource(R.string.journal_new)) }
             }
             if (journal.entries.isEmpty()) {
@@ -101,7 +103,7 @@ fun JournalPage(onBack: () -> Unit) {
                     Text(
                         stringResource(R.string.journal_empty),
                         fontSize = 16.sp,
-                        color = Color.LightGray,
+                        color = RuwanoLightGray,
                         modifier = Modifier.padding(top = 16.dp),
                     )
                 }
@@ -112,7 +114,7 @@ fun JournalPage(onBack: () -> Unit) {
                 ) {
                     val date = dateFormat.format(Date(e.atMs))
                     Text(date + (e.mood?.let { "  ·  " + moodText(it) } ?: ""), fontSize = 14.sp, color = RuwanoAccent)
-                    Text(e.text, fontSize = 17.sp, lineHeight = 24.sp, color = Color.White, maxLines = 3)
+                    Text(e.text, fontSize = 17.sp, lineHeight = 24.sp, color = RuwanoWhite, maxLines = 3)
                 }
             }
         }
@@ -133,7 +135,7 @@ private fun JournalEditor(
     var mood by rememberSaveable { mutableStateOf(existing?.mood) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     PageFrame(stringResource(if (existing == null) R.string.journal_new else R.string.journal_edit), onDone) {
-        Text(stringResource(R.string.journal_mood), fontSize = 15.sp, color = Color.LightGray)
+        Text(stringResource(R.string.journal_mood), fontSize = 15.sp, color = RuwanoLightGray)
         FlowRow {
             Mood.entries.forEach { m ->
                 FilterChip(
@@ -141,7 +143,7 @@ private fun JournalEditor(
                     onClick = { mood = if (mood == m) null else m },
                     label = { Text(moodText(m)) },
                     modifier = Modifier.padding(end = 8.dp),
-                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = RuwanoAccent, selectedLabelColor = Color.Black),
+                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = RuwanoAccent, selectedLabelColor = RuwanoBlack),
                 )
             }
         }
@@ -161,7 +163,7 @@ private fun JournalEditor(
             },
             enabled = text.isNotBlank(),
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = RuwanoAccent, contentColor = Color.Black),
+            colors = ButtonDefaults.buttonColors(containerColor = RuwanoAccent, contentColor = RuwanoBlack),
         ) { Text(stringResource(R.string.journal_save)) }
         if (existing != null) {
             if (!confirmDelete) {
@@ -169,10 +171,10 @@ private fun JournalEditor(
                     Text(stringResource(R.string.journal_delete), color = RuwanoCoral)
                 }
             } else {
-                Text(stringResource(R.string.journal_delete_confirm), fontSize = 15.sp, color = Color.LightGray)
+                Text(stringResource(R.string.journal_delete_confirm), fontSize = 15.sp, color = RuwanoLightGray)
                 Row {
                     TextButton(onClick = { confirmDelete = false }, modifier = Modifier.heightIn(min = 48.dp)) {
-                        Text(stringResource(R.string.journal_keep), color = Color.White)
+                        Text(stringResource(R.string.journal_keep), color = RuwanoWhite)
                     }
                     TextButton(onClick = { onDelete(existing.id); onDone() }, modifier = Modifier.heightIn(min = 48.dp)) {
                         Text(stringResource(R.string.journal_delete), color = RuwanoCoral)

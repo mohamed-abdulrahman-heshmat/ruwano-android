@@ -33,7 +33,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -44,7 +43,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -62,9 +60,14 @@ import com.ruwano.launcher.core.AppPrefs
 import com.ruwano.launcher.core.Mode
 import com.ruwano.launcher.ui.RuwanoAccent
 import com.ruwano.launcher.ui.RuwanoAmber
+import com.ruwano.launcher.ui.RuwanoBlack
+import com.ruwano.launcher.ui.RuwanoLightGray
 import com.ruwano.launcher.ui.RuwanoMuted
 import com.ruwano.launcher.ui.RuwanoOutline
+import com.ruwano.launcher.ui.RuwanoWhite
 import com.ruwano.launcher.ui.quantityString
+import com.ruwano.launcher.ui.ruwanoCheckboxColors
+import com.ruwano.launcher.ui.ruwanoSwitchColors
 import java.util.Date
 
 /** Shared frame for the secondary pages: back arrow + title, then the scrolling body. */
@@ -90,7 +93,7 @@ fun MenuRow(text: String, onClick: () -> Unit) {
     Text(
         text,
         fontSize = 20.sp,
-        color = Color.White,
+        color = RuwanoWhite,
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 14.dp),
     )
 }
@@ -102,7 +105,7 @@ fun MenuRow(text: String, onClick: () -> Unit) {
 @Composable
 private fun FixButton(text: String, onClick: () -> Unit) {
     OutlinedButton(onClick = onClick, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(bottom = 8.dp)) {
-        Text(text, color = Color.White)
+        Text(text, color = RuwanoWhite)
     }
 }
 
@@ -135,7 +138,7 @@ fun SettingsPage(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-                Text(stringResource(R.string.dns_filter_title), fontSize = 20.sp, color = Color.White)
+                Text(stringResource(R.string.dns_filter_title), fontSize = 20.sp, color = RuwanoWhite)
                 Text(stringResource(R.string.dns_filter_subtitle), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoMuted)
                 if (dnsEnabled) {
                     // One line, one truth: "Running" is not shown beside a service that cannot be reached (P6).
@@ -229,7 +232,7 @@ private fun ScreenCoverRow(disclose: Boolean, onDisclose: (Boolean) -> Unit, onT
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-            Text(stringResource(R.string.cover_title), fontSize = 20.sp, color = Color.White)
+            Text(stringResource(R.string.cover_title), fontSize = 20.sp, color = RuwanoWhite)
             Text(stringResource(R.string.cover_subtitle), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoMuted)
             if (needsOverlay) {
                 Text(stringResource(R.string.cover_needs_overlay), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoAmber)
@@ -251,12 +254,7 @@ private fun ScreenCoverRow(disclose: Boolean, onDisclose: (Boolean) -> Unit, onT
                     else -> onTurnOn()
                 }
             },
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = Color.Black,
-                checkedTrackColor = RuwanoAccent,
-                uncheckedThumbColor = Color.Gray,
-                uncheckedTrackColor = Color(0xFF222222),
-            ),
+            colors = ruwanoSwitchColors(),
         )
     }
 }
@@ -295,7 +293,7 @@ private const val PICK_TO_START = 2
 private fun CoverGuardianRow(onProtection: () -> Unit) {
     val running by com.ruwano.launcher.data.screen.ScreenCoverService.running.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-        Text(stringResource(R.string.cover_title), fontSize = 20.sp, color = Color.White)
+        Text(stringResource(R.string.cover_title), fontSize = 20.sp, color = RuwanoWhite)
         Text(
             stringResource(if (running) R.string.cover_state_on else R.string.cover_state_off),
             fontSize = 14.sp, lineHeight = 20.sp, color = if (running) RuwanoAccent else RuwanoMuted,
@@ -329,7 +327,7 @@ private fun CoverOptions() {
 
     @Composable
     fun Group(title: String, hint: String? = null) {
-        Text(title, fontSize = 17.sp, color = Color.White, modifier = Modifier.padding(top = 20.dp))
+        Text(title, fontSize = 17.sp, color = RuwanoWhite, modifier = Modifier.padding(top = 20.dp))
         if (hint != null) Text(hint, fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoMuted)
     }
 
@@ -343,7 +341,7 @@ private fun CoverOptions() {
                     label = { Text(stringResource(label), fontSize = 15.sp) },
                     modifier = Modifier.padding(end = 8.dp).heightIn(min = 40.dp),
                     colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = RuwanoAccent, selectedLabelColor = Color.Black, labelColor = Color.White,
+                        selectedContainerColor = RuwanoAccent, selectedLabelColor = RuwanoBlack, labelColor = RuwanoWhite,
                     ),
                 )
             }
@@ -371,16 +369,13 @@ private fun CoverOptions() {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f).padding(end = 12.dp)) {
-                Text(stringResource(R.string.cover_adult), fontSize = 17.sp, color = Color.White)
+                Text(stringResource(R.string.cover_adult), fontSize = 17.sp, color = RuwanoWhite)
                 Text(stringResource(R.string.cover_adult_hint), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoMuted)
             }
             Switch(
                 checked = s.adult,
                 onCheckedChange = null,
-                colors = SwitchDefaults.colors(
-                    checkedThumbColor = Color.Black, checkedTrackColor = RuwanoAccent,
-                    uncheckedThumbColor = Color.Gray, uncheckedTrackColor = Color(0xFF222222),
-                ),
+                colors = ruwanoSwitchColors(),
             )
         }
 
@@ -405,7 +400,7 @@ private fun CoverOptions() {
             val strengthLabel = stringResource(R.string.cover_strength, s.strength)
             Text(
                 strengthLabel,
-                fontSize = 15.sp, color = Color.LightGray, modifier = Modifier.padding(top = 12.dp),
+                fontSize = 15.sp, color = RuwanoLightGray, modifier = Modifier.padding(top = 12.dp),
             )
             androidx.compose.material3.Slider(
                 value = s.strength.toFloat(),
@@ -442,7 +437,7 @@ fun HiddenAppsPage(apps: List<AppInfo>, prefs: AppPrefs, onShow: (AppInfo) -> Un
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.weight(1f).padding(vertical = 12.dp),
                 ) {
-                    Text(app.label, fontSize = 19.sp, color = Color.White)
+                    Text(app.label, fontSize = 19.sp, color = RuwanoWhite)
                 }
                 TextButton(onClick = { onShow(app) }) { Text(stringResource(R.string.hidden_show), color = RuwanoAccent) }
             }
@@ -469,21 +464,21 @@ fun SupportPage(
     if (breathing) com.ruwano.launcher.ui.BreathingDialog(onDismiss = { breathing = false })
     PageFrame(stringResource(R.string.settings_support), onBack) {
         // What helps in a hard moment comes first; the counter, the numbers and the journal follow.
-        Text(stringResource(R.string.tips_title), fontSize = 22.sp, color = Color.White)
-        Text(stringResource(R.string.tips_body), fontSize = 16.sp, lineHeight = 23.sp, color = Color.LightGray)
+        Text(stringResource(R.string.tips_title), fontSize = 22.sp, color = RuwanoWhite)
+        Text(stringResource(R.string.tips_body), fontSize = 16.sp, lineHeight = 23.sp, color = RuwanoLightGray)
         Spacer(Modifier.height(16.dp))
-        Text(stringResource(R.string.breathe_title), fontSize = 22.sp, color = Color.White)
-        Text(stringResource(R.string.breathe_intro), fontSize = 15.sp, color = Color.LightGray)
+        Text(stringResource(R.string.breathe_title), fontSize = 22.sp, color = RuwanoWhite)
+        Text(stringResource(R.string.breathe_intro), fontSize = 15.sp, color = RuwanoLightGray)
         FixButton(stringResource(R.string.breathe_open)) { breathing = true }
         Spacer(Modifier.height(16.dp))
-        Text(stringResource(R.string.away_title), fontSize = 22.sp, color = Color.White)
-        Text(stringResource(R.string.away_body), fontSize = 15.sp, color = Color.LightGray)
+        Text(stringResource(R.string.away_title), fontSize = 22.sp, color = RuwanoWhite)
+        Text(stringResource(R.string.away_body), fontSize = 15.sp, color = RuwanoLightGray)
         Spacer(Modifier.height(8.dp))
         AppPrefs.STEP_AWAY_MINUTES.forEach { m ->
             FixButton(quantityString(R.plurals.away_minutes, m.toLong())) { onStepAway(m) }
         }
         Spacer(Modifier.height(16.dp))
-        Text(stringResource(R.string.counter_title), fontSize = 22.sp, color = Color.White)
+        Text(stringResource(R.string.counter_title), fontSize = 22.sp, color = RuwanoWhite)
         val days = prefs.counterDays(nowMs)
         Text(
             if (days == null) stringResource(R.string.counter_none) else quantityString(R.plurals.counter_days, days),
@@ -492,7 +487,7 @@ fun SupportPage(
         )
         val best = prefs.bestDays(nowMs)
         if (best > 0) {
-            Text(stringResource(R.string.counter_best, quantityString(R.plurals.counter_days, best)), fontSize = 15.sp, color = Color.LightGray)
+            Text(stringResource(R.string.counter_best, quantityString(R.plurals.counter_days, best)), fontSize = 15.sp, color = RuwanoLightGray)
         }
         if (restarted) {
             Text(stringResource(R.string.counter_restarted), fontSize = 15.sp, lineHeight = 21.sp, color = RuwanoAccent)
@@ -504,20 +499,20 @@ fun SupportPage(
         } else if (!confirmReset) {
             FixButton(stringResource(R.string.counter_reset)) { confirmReset = true }
         } else {
-            Text(stringResource(R.string.counter_reset_confirm), fontSize = 15.sp, color = Color.LightGray)
+            Text(stringResource(R.string.counter_reset_confirm), fontSize = 15.sp, color = RuwanoLightGray)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                TextButton(onClick = { confirmReset = false }) { Text(stringResource(R.string.counter_reset_no), color = Color.White) }
+                TextButton(onClick = { confirmReset = false }) { Text(stringResource(R.string.counter_reset_no), color = RuwanoWhite) }
                 Button(
                     onClick = { confirmReset = false; restarted = true; onResetCounter() },
-                    colors = ButtonDefaults.buttonColors(containerColor = RuwanoAccent, contentColor = Color.Black),
+                    colors = ButtonDefaults.buttonColors(containerColor = RuwanoAccent, contentColor = RuwanoBlack),
                 ) { Text(stringResource(R.string.counter_reset_yes)) }
             }
         }
         Spacer(Modifier.height(16.dp))
         val stats = remember { com.ruwano.launcher.data.ClosedStats.read(context) }
-        Text(stringResource(R.string.stats_title), fontSize = 22.sp, color = Color.White)
+        Text(stringResource(R.string.stats_title), fontSize = 22.sp, color = RuwanoWhite)
         if (stats.sinceMs == 0L) {
-            Text(stringResource(R.string.stats_none), fontSize = 15.sp, color = Color.LightGray)
+            Text(stringResource(R.string.stats_none), fontSize = 15.sp, color = RuwanoLightGray)
         } else {
             val since = android.text.format.DateFormat.getMediumDateFormat(context).format(java.util.Date(stats.sinceMs))
             Text(stringResource(R.string.stats_sites, stats.sites), fontSize = 17.sp, color = RuwanoAccent)
@@ -525,13 +520,13 @@ fun SupportPage(
             Text(stringResource(R.string.stats_since, since), fontSize = 14.sp, color = RuwanoMuted)
         }
         Spacer(Modifier.height(16.dp))
-        Text(stringResource(R.string.journal_title), fontSize = 22.sp, color = Color.White)
+        Text(stringResource(R.string.journal_title), fontSize = 22.sp, color = RuwanoWhite)
         Text(stringResource(R.string.journal_note), fontSize = 14.sp, color = RuwanoMuted)
         FixButton(stringResource(R.string.journal_open), onJournal)
         Spacer(Modifier.height(16.dp))
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).padding(end = 12.dp)) {
-                Text(stringResource(R.string.remind_title), fontSize = 20.sp, color = Color.White)
+                Text(stringResource(R.string.remind_title), fontSize = 20.sp, color = RuwanoWhite)
                 Text(stringResource(R.string.remind_subtitle), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoMuted)
             }
             Switch(
@@ -540,10 +535,7 @@ fun SupportPage(
                     if (on) askNotify()
                     onReminder(on)
                 },
-                colors = SwitchDefaults.colors(
-                    checkedThumbColor = Color.Black, checkedTrackColor = RuwanoAccent,
-                    uncheckedThumbColor = Color.Gray, uncheckedTrackColor = Color(0xFF222222),
-                ),
+                colors = ruwanoSwitchColors(),
             )
         }
     }
@@ -561,7 +553,7 @@ fun StepAwayPage(untilMs: Long, nowMs: Long, onPhone: () -> Unit, onCamera: () -
     // A no-break space keeps "4:12 AM" together on one line.
     val time = DateFormat.getTimeFormat(context).format(Date(untilMs)).replace(' ', NO_BREAK_SPACE)
     Column(
-        Modifier.fillMaxSize().background(Color.Black).padding(horizontal = 24.dp, vertical = 24.dp),
+        Modifier.fillMaxSize().background(RuwanoBlack).padding(horizontal = 24.dp, vertical = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         // Centered when it fits; scrolls on a small screen or with a large font instead of being cut.
@@ -574,7 +566,7 @@ fun StepAwayPage(untilMs: Long, nowMs: Long, onPhone: () -> Unit, onCamera: () -
                 stringResource(R.string.away_heading),
                 fontSize = 20.sp,
                 lineHeight = 26.sp,
-                color = Color.White,
+                color = RuwanoWhite,
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(20.dp))
@@ -599,7 +591,7 @@ fun StepAwayPage(untilMs: Long, nowMs: Long, onPhone: () -> Unit, onCamera: () -
                     stringResource(tip),
                     fontSize = 17.sp,
                     lineHeight = 24.sp,
-                    color = Color.LightGray,
+                    color = RuwanoLightGray,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(vertical = 4.dp),
                 )
@@ -641,10 +633,10 @@ private fun AwayShortcut(icon: ImageVector, label: String, onClick: () -> Unit) 
             Modifier.size(56.dp).border(1.dp, RuwanoOutline, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(26.dp))
+            Icon(icon, contentDescription = null, tint = RuwanoWhite, modifier = Modifier.size(26.dp))
         }
         Spacer(Modifier.height(6.dp))
-        Text(label, fontSize = 14.sp, color = Color.White)
+        Text(label, fontSize = 14.sp, color = RuwanoWhite)
     }
 }
 
@@ -666,16 +658,16 @@ fun PrivacyPage(onBack: () -> Unit) {
         R.string.privacy_h_delete to R.string.privacy_p_delete,
     )
     PageFrame(stringResource(R.string.settings_privacy), onBack) {
-        Text(stringResource(R.string.privacy_intro), fontSize = 17.sp, lineHeight = 24.sp, color = Color.White)
+        Text(stringResource(R.string.privacy_intro), fontSize = 17.sp, lineHeight = 24.sp, color = RuwanoWhite)
         sections.forEach { (heading, body) ->
             Text(
                 stringResource(heading),
                 fontSize = 19.sp,
                 lineHeight = 25.sp,
-                color = Color.White,
+                color = RuwanoWhite,
                 modifier = Modifier.padding(top = 24.dp, bottom = 6.dp),
             )
-            Text(stringResource(body), fontSize = 16.sp, lineHeight = 23.sp, color = Color.LightGray)
+            Text(stringResource(body), fontSize = 16.sp, lineHeight = 23.sp, color = RuwanoLightGray)
         }
         Text(
             stringResource(R.string.privacy_updated),
@@ -701,8 +693,8 @@ fun HelpPage(onBack: () -> Unit) {
     val context = LocalContext.current
     PageFrame(stringResource(R.string.settings_help), onBack) {
         items.forEach { (q, a) ->
-            Text(stringResource(q), fontSize = 18.sp, color = Color.White)
-            Text(stringResource(a), fontSize = 15.sp, color = Color.LightGray, modifier = Modifier.padding(bottom = 16.dp))
+            Text(stringResource(q), fontSize = 18.sp, color = RuwanoWhite)
+            Text(stringResource(a), fontSize = 15.sp, color = RuwanoLightGray, modifier = Modifier.padding(bottom = 16.dp))
         }
         // Phone makers stop background apps to save battery; this opens Android's own page for Ruwano.
         FixButton(stringResource(R.string.help_battery_button)) {
@@ -745,7 +737,7 @@ fun PausedCover(
     Column(
         Modifier
             .fillMaxSize()
-            .background(Color.Black)
+            .background(RuwanoBlack)
             // Consumes every touch, so nothing behind the cover can be tapped.
             .clickable(
                 interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
@@ -754,7 +746,7 @@ fun PausedCover(
             .padding(horizontal = 24.dp, vertical = 48.dp),
         verticalArrangement = Arrangement.Center,
     ) {
-        Text(stringResource(R.string.paused_title, app.label), fontSize = 26.sp, lineHeight = 32.sp, color = Color.White)
+        Text(stringResource(R.string.paused_title, app.label), fontSize = 26.sp, lineHeight = 32.sp, color = RuwanoWhite)
         Spacer(Modifier.height(12.dp))
         Text(
             stringResource(
@@ -763,13 +755,13 @@ fun PausedCover(
             ),
             fontSize = 18.sp,
             lineHeight = 26.sp,
-            color = Color.LightGray,
+            color = RuwanoLightGray,
         )
         Spacer(Modifier.height(32.dp))
         Button(
             onClick = onDismiss,
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = RuwanoAccent, contentColor = Color.Black),
+            colors = ButtonDefaults.buttonColors(containerColor = RuwanoAccent, contentColor = RuwanoBlack),
         ) { Text(stringResource(R.string.paused_back)) }
         if (guardian && onAskParent != null) {
             Spacer(Modifier.height(8.dp))
@@ -778,7 +770,7 @@ fun PausedCover(
                 onClick = onAskParent,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(top = 8.dp),
                 border = androidx.compose.foundation.BorderStroke(1.dp, com.ruwano.launcher.ui.RuwanoOutline),
-            ) { Text(stringResource(R.string.paused_ask), color = Color.White) }
+            ) { Text(stringResource(R.string.paused_ask), color = RuwanoWhite) }
         }
     }
 }
@@ -811,10 +803,10 @@ fun GateClosedDialog(onDismiss: () -> Unit) {
 fun DisclosureDialog(title: String, body: String, continueLabel: String, onContinue: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(title, color = Color.White) },
-        text = { Text(body, color = Color.LightGray) },
-        confirmButton = { TextButton(onClick = onContinue) { Text(continueLabel, color = Color.White) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.vpn_disclosure_cancel), color = Color.LightGray) } },
+        title = { Text(title, color = RuwanoWhite) },
+        text = { Text(body, color = RuwanoLightGray) },
+        confirmButton = { TextButton(onClick = onContinue) { Text(continueLabel, color = RuwanoWhite) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.vpn_disclosure_cancel), color = RuwanoLightGray) } },
         containerColor = com.ruwano.launcher.ui.RuwanoSurface,
     )
 }
@@ -850,7 +842,7 @@ fun LimitDialog(appLabel: String, current: Int?, onPick: (Int?) -> Unit, onDismi
         title = { Text(stringResource(R.string.limit_pick_title, appLabel)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text(stringResource(R.string.limit_pick_hint), fontSize = 15.sp, color = Color.LightGray)
+                Text(stringResource(R.string.limit_pick_hint), fontSize = 15.sp, color = RuwanoLightGray)
                 if (selfLock && current != null) {
                     Text(stringResource(R.string.limit_looser_tomorrow), fontSize = 14.sp, color = RuwanoAmber)
                 }
@@ -990,7 +982,7 @@ fun GuardianAppOptionsDialog(
         title = { Text(app.label) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text(stringResource(R.string.guardian_options_hint), fontSize = 14.sp, lineHeight = 20.sp, color = Color.LightGray)
+                Text(stringResource(R.string.guardian_options_hint), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoLightGray)
                 Spacer(Modifier.height(4.dp))
                 if (pausing) {
                     val hour = 3_600_000L
@@ -1067,7 +1059,7 @@ fun ApprovedAppsPage(
     val shown = remember(candidates, query) { com.ruwano.launcher.core.AppListModel.search(candidates, query) }
     val approvedCount = candidates.count { it.packageName in prefs.allowed }
     PageFrameWithoutScroll(stringResource(R.string.approved_title), onBack) {
-        Text(stringResource(R.string.approved_hint), fontSize = 15.sp, lineHeight = 21.sp, color = Color.LightGray)
+        Text(stringResource(R.string.approved_hint), fontSize = 15.sp, lineHeight = 21.sp, color = RuwanoLightGray)
         Spacer(Modifier.height(12.dp))
         androidx.compose.material3.TextField(
             value = query,
@@ -1088,14 +1080,14 @@ fun ApprovedAppsPage(
             Text(
                 stringResource(R.string.approved_count, approvedCount, candidates.size),
                 fontSize = 15.sp,
-                color = Color.White,
+                color = RuwanoWhite,
                 modifier = Modifier.weight(1f),
             )
             TextButton(onClick = { onSetAll(shown, true) }, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.approved_all), color = RuwanoAccent)
             }
             TextButton(onClick = { onSetAll(shown, false) }, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.approved_none), color = Color.White)
+                Text(stringResource(R.string.approved_none), color = RuwanoWhite)
             }
         }
         LazyColumn(Modifier.fillMaxSize()) {
@@ -1122,15 +1114,11 @@ fun ApprovedAppsPage(
                     androidx.compose.material3.Checkbox(
                         checked = checked,
                         onCheckedChange = null,
-                        colors = androidx.compose.material3.CheckboxDefaults.colors(
-                            checkedColor = RuwanoAccent,
-                            uncheckedColor = Color.LightGray,
-                            checkmarkColor = Color.Black,
-                        ),
+                        colors = ruwanoCheckboxColors(),
                     )
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(app.label, fontSize = 18.sp, color = Color.White)
+                        Text(app.label, fontSize = 18.sp, color = RuwanoWhite)
                         if (app.packageName !in prefs.seen) {
                             Text(stringResource(R.string.approved_new), fontSize = 13.sp, color = RuwanoAccent)
                         }
@@ -1143,7 +1131,7 @@ fun ApprovedAppsPage(
                         TextButton(onClick = { limitApp = app }, modifier = Modifier.heightIn(min = 48.dp)) {
                             Text(
                                 if (limit == null) stringResource(R.string.limit_add) else minutesText(context, limit),
-                                color = if (limit == null) Color.LightGray else RuwanoAccent,
+                                color = if (limit == null) RuwanoLightGray else RuwanoAccent,
                             )
                         }
                     }
@@ -1174,7 +1162,7 @@ fun ApprovedAppsRoute(onBack: () -> Unit) {
     androidx.activity.compose.BackHandler(onBack = reviewedThenBack)
     // This route is drawn outside the launcher's frame, so it applies the system-bar and keyboard insets
     // itself; without them the first and last rows sat under the bars (P8).
-    Column(Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding()) {
+    Column(Modifier.fillMaxSize().background(RuwanoBlack).safeDrawingPadding()) {
     ApprovedAppsPage(
         apps = apps,
         prefs = prefs,
@@ -1220,7 +1208,7 @@ fun ReadyPage(items: List<ReadyItem>, extra: (@Composable () -> Unit)? = null, o
             items.forEach { item ->
                 val color = when {
                     item.ok -> RuwanoAccent
-                    item.optional -> Color.LightGray
+                    item.optional -> RuwanoLightGray
                     else -> RuwanoAmber
                 }
                 Row(
@@ -1239,13 +1227,13 @@ fun ReadyPage(items: List<ReadyItem>, extra: (@Composable () -> Unit)? = null, o
                         if (item.ok) item.okText else item.offText,
                         fontSize = 17.sp,
                         lineHeight = 23.sp,
-                        color = if (item.ok) Color.White else color,
+                        color = if (item.ok) RuwanoWhite else color,
                         modifier = Modifier.weight(1f),
                     )
                     if (!item.ok && item.fix != null) {
                         Spacer(Modifier.width(8.dp))
                         OutlinedButton(onClick = item.fix, modifier = Modifier.heightIn(min = 48.dp)) {
-                            Text(stringResource(item.fixLabel), color = Color.White)
+                            Text(stringResource(item.fixLabel), color = RuwanoWhite)
                         }
                     }
                 }
@@ -1255,7 +1243,7 @@ fun ReadyPage(items: List<ReadyItem>, extra: (@Composable () -> Unit)? = null, o
         Button(
             onClick = onDone,
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(top = 8.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = RuwanoAccent, contentColor = Color.Black),
+            colors = ButtonDefaults.buttonColors(containerColor = RuwanoAccent, contentColor = RuwanoBlack),
         ) { Text(stringResource(R.string.ready_continue)) }
     }
 }

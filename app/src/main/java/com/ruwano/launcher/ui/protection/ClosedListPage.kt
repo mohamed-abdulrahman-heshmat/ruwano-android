@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
@@ -29,7 +28,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -45,9 +43,13 @@ import com.ruwano.launcher.data.CustomBlocksStore
 import com.ruwano.launcher.ui.PageHeader
 import com.ruwano.launcher.ui.RuwanoAccent
 import com.ruwano.launcher.ui.RuwanoAmber
+import com.ruwano.launcher.ui.RuwanoBlack
+import com.ruwano.launcher.ui.RuwanoLightGray
 import com.ruwano.launcher.ui.RuwanoMuted
 import com.ruwano.launcher.ui.RuwanoSurface
+import com.ruwano.launcher.ui.RuwanoWhite
 import com.ruwano.launcher.ui.quantityString
+import com.ruwano.launcher.ui.ruwanoSwitchColors
 
 /**
  * "Your list": site groups, in-app browser tabs, and the person's own sites and words. Reached from the
@@ -66,7 +68,7 @@ fun ClosedListPage(guardian: Boolean, onBack: () -> Unit) {
         }
     }
     Column(
-        Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding().imePadding().padding(horizontal = 24.dp, vertical = 16.dp),
+        Modifier.fillMaxSize().background(RuwanoBlack).safeDrawingPadding().imePadding().padding(horizontal = 24.dp, vertical = 16.dp),
     ) {
         PageHeader(stringResource(R.string.list_title), onBack)
         // Own sites and words can reach CustomBlocks.MAX_ENTRIES (500), so the page is a lazy list: only the
@@ -78,7 +80,7 @@ fun ClosedListPage(guardian: Boolean, onBack: () -> Unit) {
             item {
                 Text(
                     stringResource(if (guardian) R.string.list_hint_guardian else R.string.list_hint_self),
-                    fontSize = 15.sp, lineHeight = 21.sp, color = Color.LightGray,
+                    fontSize = 15.sp, lineHeight = 21.sp, color = RuwanoLightGray,
                 )
             }
             item { Text(stringResource(R.string.list_needs_filter), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoMuted) }
@@ -136,7 +138,7 @@ private fun Group(text: String) {
     Text(
         text,
         fontSize = 22.sp,
-        color = Color.White,
+        color = RuwanoWhite,
         modifier = Modifier.padding(top = 24.dp, bottom = 4.dp).semantics { heading() },
     )
 }
@@ -160,7 +162,7 @@ private fun ToggleRow(
     val removing = blocks.removingAt(key)
     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(end = 12.dp)) {
-            Text(label, fontSize = 18.sp, color = Color.White)
+            Text(label, fontSize = 18.sp, color = RuwanoWhite)
             if (hint != null) Text(hint, fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoMuted)
             if (removing != null) RemovingText(removing, now)
         }
@@ -168,10 +170,7 @@ private fun ToggleRow(
             // A pending removal still closes: the switch shows it as on, and turning it on again cancels the wait.
             checked = on && removing == null,
             onCheckedChange = { want -> if (want) CustomBlocksStore.add(key) else CustomBlocksStore.remove(context, key) },
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = Color.Black, checkedTrackColor = RuwanoAccent,
-                uncheckedThumbColor = Color.Gray, uncheckedTrackColor = Color(0xFF222222),
-            ),
+            colors = ruwanoSwitchColors(),
         )
     }
 }
@@ -212,12 +211,12 @@ private fun EntryRow(text: String, removingAt: Long?, now: Long, onRemove: () ->
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(text, fontSize = 17.sp, color = Color.White)
+            Text(text, fontSize = 17.sp, color = RuwanoWhite)
             if (removingAt != null) RemovingText(removingAt, now)
         }
         if (removingAt == null) {
             TextButton(onClick = onRemove, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.list_remove), color = Color.LightGray)
+                Text(stringResource(R.string.list_remove), color = RuwanoLightGray)
             }
         }
     }

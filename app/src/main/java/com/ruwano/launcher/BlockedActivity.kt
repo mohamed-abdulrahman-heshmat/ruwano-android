@@ -27,13 +27,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ruwano.launcher.core.AppInfo
 import com.ruwano.launcher.ui.RuwanoAccent
+import com.ruwano.launcher.ui.RuwanoBlack
+import com.ruwano.launcher.ui.RuwanoLightGray
 import com.ruwano.launcher.ui.RuwanoTheme
+import com.ruwano.launcher.ui.RuwanoWhite
 import com.ruwano.launcher.ui.blackSystemBars
 import com.ruwano.launcher.ui.launcher.timeLeftText
 
@@ -148,7 +150,7 @@ class BlockedActivity : ComponentActivity() {
         Column(
             Modifier
                 .fillMaxSize()
-                .background(Color.Black)
+                .background(RuwanoBlack)
                 .safeDrawingPadding()
                 .padding(horizontal = 24.dp, vertical = 24.dp),
         ) {
@@ -156,9 +158,9 @@ class BlockedActivity : ComponentActivity() {
                 Modifier.weight(1f).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.Center,
             ) {
-                Text(title, fontSize = 26.sp, lineHeight = 32.sp, color = Color.White)
+                Text(title, fontSize = 26.sp, lineHeight = 32.sp, color = RuwanoWhite)
                 Spacer(Modifier.height(12.dp))
-                Text(body, fontSize = 18.sp, lineHeight = 26.sp, color = Color.LightGray)
+                Text(body, fontSize = 18.sp, lineHeight = 26.sp, color = RuwanoLightGray)
                 if (r.kind != BlockKind.Settings && r.kind != BlockKind.Install) {
                     // A new calm line on each visit (spec: rotating supportive message).
                     val line = remember(r) { com.ruwano.launcher.ui.calmLinesFor(r.guardian).random() }
@@ -172,13 +174,13 @@ class BlockedActivity : ComponentActivity() {
                 androidx.compose.material3.OutlinedButton(
                     onClick = { breathing = true },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                ) { Text(stringResource(R.string.breathe_open), color = Color.White) }
+                ) { Text(stringResource(R.string.breathe_open), color = RuwanoWhite) }
                 Spacer(Modifier.height(8.dp))
             }
             Button(
                 onClick = onLeave,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = RuwanoAccent, contentColor = Color.Black),
+                colors = ButtonDefaults.buttonColors(containerColor = RuwanoAccent, contentColor = RuwanoBlack),
             ) { Text(stringResource(R.string.overlay_home)) }
         }
     }

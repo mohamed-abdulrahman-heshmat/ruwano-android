@@ -9,7 +9,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -95,7 +94,7 @@ fun RootRouter(homeSignal: Int, vm: ProtectionViewModel = viewModel()) {
 
         val setupEvents: (SetupEvent) -> Unit = { if (it == SetupEvent.Back) vm.onBack() else vm.setupEvent(it) }
         when (ui.route) {
-            Route.Loading -> Box(Modifier.fillMaxSize().background(Color.Black))
+            Route.Loading -> Box(Modifier.fillMaxSize().background(RuwanoBlack))
             Route.Setup, Route.SwitchGuardian, Route.ChangePin -> SetupScreen(ui = ui, onEvent = setupEvents)
             Route.PinPrompt -> PinPromptScreen(
                 ui = ui,

@@ -10,7 +10,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -26,7 +25,7 @@ fun BackButton(onClick: () -> Unit, enabled: Boolean = true, modifier: Modifier 
         Icon(
             Icons.AutoMirrored.Filled.ArrowBack,
             contentDescription = stringResource(R.string.setup_back),
-            tint = if (enabled) Color.White else Color.DarkGray,
+            tint = if (enabled) RuwanoWhite else RuwanoDarkGray,
             modifier = Modifier.size(24.dp),
         )
     }
@@ -50,7 +49,7 @@ fun PageHeader(title: String, onBack: (() -> Unit)?) {
             title,
             fontSize = 26.sp,
             lineHeight = 31.sp,
-            color = Color.White,
+            color = RuwanoWhite,
             modifier = if (onBack != null) Modifier.offset(x = (-8).dp) else Modifier,
         )
     }

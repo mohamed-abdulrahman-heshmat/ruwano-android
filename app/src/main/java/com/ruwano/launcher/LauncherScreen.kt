@@ -113,7 +113,10 @@ import com.ruwano.launcher.data.TAG
 import com.ruwano.launcher.data.UninstallGuard
 import com.ruwano.launcher.ui.RuwanoAccent
 import com.ruwano.launcher.ui.RuwanoAmber
+import com.ruwano.launcher.ui.RuwanoBlack
 import com.ruwano.launcher.ui.RuwanoCoral
+import com.ruwano.launcher.ui.RuwanoLightGray
+import com.ruwano.launcher.ui.RuwanoWhite
 import com.ruwano.launcher.ui.launcher.AppMenuDialog
 import com.ruwano.launcher.ui.launcher.GateClosedDialog
 import com.ruwano.launcher.ui.launcher.HelpPage
@@ -283,7 +286,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
         screen = from
     }
 
-    Box(Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding()) {
+    Box(Modifier.fillMaxSize().background(RuwanoBlack).safeDrawingPadding()) {
         if (prefs.stepAwayActive(nowMs)) {
             StepAwayPage(
                 untilMs = prefs.stepAwayUntil ?: nowMs,
@@ -684,7 +687,7 @@ private fun HomeScreen(
                 var clockScale by remember { mutableFloatStateOf(1f) }
                 Text(
                     clockText(time, clockScale),
-                    color = Color.White,
+                    color = RuwanoWhite,
                     maxLines = 1,
                     softWrap = false,
                     onTextLayout = { result ->
@@ -715,7 +718,7 @@ private fun HomeScreen(
                     Text(
                         app.label,
                         fontSize = 26.sp,
-                        color = Color.White,
+                        color = RuwanoWhite,
                     )
                 }
             }
@@ -735,7 +738,7 @@ private fun HomeScreen(
                 // Right under the countdown: taking it back needs nothing, so a weak moment is easy to undo.
                 Button(
                     onClick = onKeepProtection,
-                    colors = ButtonDefaults.buttonColors(containerColor = RuwanoAccent, contentColor = Color.Black),
+                    colors = ButtonDefaults.buttonColors(containerColor = RuwanoAccent, contentColor = RuwanoBlack),
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                 ) {
                     Text(stringResource(R.string.keep_protection), fontSize = 16.sp)
@@ -993,7 +996,7 @@ private fun AppListScreen(
                 Icon(
                     Icons.Outlined.Settings,
                     contentDescription = stringResource(R.string.home_settings),
-                    tint = Color.White,
+                    tint = RuwanoWhite,
                     modifier = Modifier.size(24.dp),
                 )
             }
@@ -1036,7 +1039,7 @@ private fun AppListScreen(
                                 Spacer(Modifier.height(12.dp))
                                 Text(
                                     stringResource(R.string.loading_apps),
-                                    color = Color.LightGray,
+                                    color = RuwanoLightGray,
                                     fontSize = 16.sp,
                                 )
                             }
@@ -1059,7 +1062,7 @@ private fun AppListScreen(
                                     onClick = { AppCatalog.refresh(context); onRetry() },
                                     colors = ButtonDefaults.buttonColors(
                                         containerColor = RuwanoAccent,
-                                        contentColor = Color.Black,
+                                        contentColor = RuwanoBlack,
                                     ),
                                 ) {
                                     Text(stringResource(R.string.retry))
@@ -1075,7 +1078,7 @@ private fun AppListScreen(
                                 Text(
                                     stringResource(R.string.approved_hint),
                                     fontSize = 14.sp,
-                                    color = Color.LightGray,
+                                    color = RuwanoLightGray,
                                     modifier = Modifier.padding(horizontal = 16.dp),
                                 )
                                 Spacer(Modifier.height(12.dp))
@@ -1083,7 +1086,7 @@ private fun AppListScreen(
                                     onClick = onOpenProtection,
                                     colors = ButtonDefaults.buttonColors(
                                         containerColor = RuwanoAccent,
-                                        contentColor = Color.Black,
+                                        contentColor = RuwanoBlack,
                                     ),
                                 ) {
                                     Text(stringResource(R.string.protection_approved))
@@ -1120,7 +1123,7 @@ private fun AppRow(app: AppInfo, onOpen: (AppInfo) -> Unit, onLongPress: (AppInf
         Text(
             app.label,
             fontSize = 26.sp,
-            color = Color.White,
+            color = RuwanoWhite,
         )
     }
 }

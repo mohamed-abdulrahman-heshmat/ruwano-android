@@ -29,6 +29,12 @@
   words can reach 500 entries; both pages built every row at once. They are lazy lists now, and the sites
   and words are sorted once per change instead of on every redraw.
 
+### Color tokens (no visible change)
+- **Every screen takes its colors from `RuwanoTheme.kt`.** 138 uses of `Color.White`, `Color.Black`,
+  `Color.LightGray` and `Color.DarkGray` now use the named tokens, with the same values.
+- **One Switch style and one Checkbox style**: `ruwanoSwitchColors()` and `ruwanoCheckboxColors()` replace 7
+  copies of the same colors. DESIGN.md names the rule.
+
 ## 0.6.8 (versionCode 16)
 
 ### Screen cover: only in the apps you choose (owner's request)

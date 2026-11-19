@@ -16,7 +16,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -44,7 +43,7 @@ fun BreathingDialog(onDismiss: () -> Unit) {
                 Text(stringResource(if (step == null) R.string.breathe_done else R.string.breathe_stop), color = RuwanoAccent)
             }
         },
-        title = { Text(stringResource(R.string.breathe_title), color = Color.White) },
+        title = { Text(stringResource(R.string.breathe_title), color = RuwanoWhite) },
         text = {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 Spacer(Modifier.height(12.dp))
@@ -58,7 +57,7 @@ fun BreathingDialog(onDismiss: () -> Unit) {
                         },
                     ),
                     fontSize = 30.sp,
-                    color = Color.White,
+                    color = RuwanoWhite,
                     textAlign = TextAlign.Center,
                 )
                 if (step != null) {
