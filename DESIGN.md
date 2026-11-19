@@ -109,7 +109,8 @@ A near-monochrome black-and-grayscale system with three status colors reserved e
 - **Display** (400, 72sp): the clock on the home screen. The only oversized text in the app.
 - **Headline** (400, 26sp, 31sp line height): every screen title, unified — setup, PIN entry, Forgot PIN, Finish removal, Protection, and every secondary page through the shared `PageHeader`. Lowered from 28sp after usability finding P11 (titles wrapped onto two cramped lines on small phones).
 - **Tappable row** (400, 26sp): an app name the user can tap to open — favorites, the Browser shortcut, and the full app list. This used to render at 26sp on Home and 23sp in the full list for the identical role; it is now one size in both places.
-- **Title** (400, 22sp): section headings inside Support and the setup mode-choice tiles.
+- **Title** (400, 22sp): section headings inside Support, the groups on "Your list", and the setup mode-choice tiles. A section heading also carries `heading()` semantics.
+- **Settings row** (400, 20sp): a tappable or switchable line in Settings and Support — every `MenuRow`, and the label of a switch row (website filter, screen cover, daily reminder). Not a heading: it sits beside other rows of the same size.
 - **Body** (400, 14–17sp): dialog body copy, tips body, helper text. This is the size most on-screen text actually uses.
 - **Label** (400, 12–15sp): the "Settings" link, helper captions, the least emphasized line on a screen.
 
