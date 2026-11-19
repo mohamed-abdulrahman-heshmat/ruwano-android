@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Text only again (owner's decision)
+- **App icons are gone from every screen**: Home favorites, the app list, Hidden apps, Approved apps, the
+  screen cover's app picker, the app menu title, the paused cover and the closed-app cover. DESIGN.md calls the
+  text-only design a confirmed choice; icons had come back in an earlier performance pass.
+- **App names on Home and in the app list are one size again, 26sp** (DESIGN.md "Tappable row"). They were
+  24sp on Home and 22sp in the list. Each row is at least 48dp tall.
+- **The icon cache is removed** (`AppIconCache`). Ruwano no longer draws every app's icon into memory after
+  the list loads.
+
 ## 0.6.8 (versionCode 16)
 
 ### Screen cover: only in the apps you choose (owner's request)

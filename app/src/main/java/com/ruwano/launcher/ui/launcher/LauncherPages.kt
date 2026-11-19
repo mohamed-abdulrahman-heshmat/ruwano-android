@@ -1,7 +1,6 @@
 package com.ruwano.launcher.ui.launcher
 
 import android.text.format.DateFormat
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -434,7 +433,6 @@ fun HiddenAppsPage(apps: List<AppInfo>, prefs: AppPrefs, onShow: (AppInfo) -> Un
     PageFrame(stringResource(R.string.hidden_title), onBack) {
         if (hidden.isEmpty()) Text(stringResource(R.string.hidden_empty), color = RuwanoMuted)
         hidden.forEach { app ->
-            val icon = com.ruwano.launcher.data.rememberAppIcon(app.packageName)
             Row(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -444,14 +442,6 @@ fun HiddenAppsPage(apps: List<AppInfo>, prefs: AppPrefs, onShow: (AppInfo) -> Un
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.weight(1f).padding(vertical = 12.dp),
                 ) {
-                    if (icon != null) {
-                        Image(
-                            bitmap = icon,
-                            contentDescription = null,
-                            modifier = Modifier.size(28.dp).clip(RoundedCornerShape(6.dp)),
-                        )
-                        Spacer(Modifier.width(12.dp))
-                    }
                     Text(app.label, fontSize = 19.sp, color = Color.White)
                 }
                 TextButton(onClick = { onShow(app) }) { Text(stringResource(R.string.hidden_show), color = RuwanoAccent) }
@@ -764,11 +754,6 @@ fun PausedCover(
             .padding(horizontal = 24.dp, vertical = 48.dp),
         verticalArrangement = Arrangement.Center,
     ) {
-        val icon = com.ruwano.launcher.data.rememberAppIcon(app.packageName)
-        if (icon != null) {
-            Image(bitmap = icon, contentDescription = null, modifier = Modifier.size(56.dp).clip(RoundedCornerShape(12.dp)))
-            Spacer(Modifier.height(16.dp))
-        }
         Text(stringResource(R.string.paused_title, app.label), fontSize = 26.sp, lineHeight = 32.sp, color = Color.White)
         Spacer(Modifier.height(12.dp))
         Text(
@@ -913,23 +898,10 @@ fun AppMenuDialog(
         return
     }
     val context = androidx.compose.ui.platform.LocalContext.current
-    val icon = com.ruwano.launcher.data.rememberAppIcon(app.packageName)
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.menu_close)) } },
-        title = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (icon != null) {
-                    Image(
-                        bitmap = icon,
-                        contentDescription = null,
-                        modifier = Modifier.size(32.dp).clip(RoundedCornerShape(8.dp)),
-                    )
-                    Spacer(Modifier.width(12.dp))
-                }
-                Text(app.label)
-            }
-        },
+        title = { Text(app.label) },
         text = {
             // Scrolls with a large font or on a small screen instead of cutting off the last rows.
             Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -1012,19 +984,10 @@ fun GuardianAppOptionsDialog(
         return
     }
     val context = androidx.compose.ui.platform.LocalContext.current
-    val icon = com.ruwano.launcher.data.rememberAppIcon(app.packageName)
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.menu_close)) } },
-        title = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (icon != null) {
-                    Image(bitmap = icon, contentDescription = null, modifier = Modifier.size(32.dp).clip(RoundedCornerShape(8.dp)))
-                    Spacer(Modifier.width(12.dp))
-                }
-                Text(app.label)
-            }
-        },
+        title = { Text(app.label) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(stringResource(R.string.guardian_options_hint), fontSize = 14.sp, lineHeight = 20.sp, color = Color.LightGray)
@@ -1138,7 +1101,6 @@ fun ApprovedAppsPage(
         LazyColumn(Modifier.fillMaxSize()) {
             items(shown, key = { it.packageName }) { app ->
                 val checked = app.packageName in prefs.allowed
-                val icon = com.ruwano.launcher.data.rememberAppIcon(app.packageName)
                 val warning = when (app.packageName) {
                     in storePackages -> R.string.approved_warn_store
                     in openContentPackages -> R.string.approved_warn_open
@@ -1166,21 +1128,6 @@ fun ApprovedAppsPage(
                             checkmarkColor = Color.Black,
                         ),
                     )
-                    Spacer(Modifier.width(12.dp))
-                    if (icon != null) {
-                        Image(
-                            bitmap = icon,
-                            contentDescription = null,
-                            modifier = Modifier.size(32.dp).clip(RoundedCornerShape(8.dp)),
-                        )
-                    } else {
-                        // A plain tile with the first letter instead of an empty space or a spinner-like glyph.
-                        Column(
-                            Modifier.size(32.dp).clip(RoundedCornerShape(8.dp)).background(com.ruwano.launcher.ui.RuwanoSurface),
-                            verticalArrangement = Arrangement.Center,
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) { Text(app.label.take(1).uppercase(), fontSize = 16.sp, color = Color.White) }
-                    }
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(app.label, fontSize = 18.sp, color = Color.White)

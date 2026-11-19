@@ -1,6 +1,5 @@
 package com.ruwano.launcher.ui.launcher
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -18,7 +17,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.OutlinedButton
@@ -38,7 +36,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -61,7 +58,6 @@ import com.ruwano.launcher.data.AppCatalog
 import com.ruwano.launcher.data.GuardState
 import com.ruwano.launcher.data.StrongLayer
 import com.ruwano.launcher.data.SystemScreens
-import com.ruwano.launcher.data.rememberAppIcon
 import com.ruwano.launcher.data.screen.CoverSettingsStore
 import com.ruwano.launcher.data.screen.CoverSuggestions
 import com.ruwano.launcher.ui.PageHeader
@@ -305,7 +301,6 @@ private fun GroupLabel(text: String, action: @Composable () -> Unit = {}) {
 
 @Composable
 private fun AppRow(app: AppInfo, checked: Boolean, onToggle: (Boolean) -> Unit) {
-    val icon = rememberAppIcon(app.packageName)
     Row(
         Modifier
             .fillMaxWidth()
@@ -319,17 +314,6 @@ private fun AppRow(app: AppInfo, checked: Boolean, onToggle: (Boolean) -> Unit) 
             onCheckedChange = null,
             colors = CheckboxDefaults.colors(checkedColor = RuwanoAccent, uncheckedColor = Color.LightGray, checkmarkColor = Color.Black),
         )
-        Spacer(Modifier.width(12.dp))
-        if (icon != null) {
-            Image(bitmap = icon, contentDescription = null, modifier = Modifier.size(32.dp).clip(RoundedCornerShape(8.dp)))
-        } else {
-            // A plain tile with the first letter instead of an empty space.
-            Column(
-                Modifier.size(32.dp).clip(RoundedCornerShape(8.dp)).background(RuwanoSurface),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) { Text(app.label.take(1).uppercase(), fontSize = 16.sp, color = Color.White) }
-        }
         Spacer(Modifier.width(12.dp))
         Text(app.label, fontSize = 18.sp, color = Color.White, modifier = Modifier.weight(1f))
     }
