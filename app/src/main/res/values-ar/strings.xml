@@ -35,6 +35,9 @@
 
     <!-- PIN prompt. Draft Arabic: needs native review. -->
     <string name="open_protection">فتح إعدادات الحماية</string>
+    <string name="a11y_all_apps">عرض كل التطبيقات</string>
+    <string name="a11y_open_app">فتح</string>
+    <string name="a11y_app_options">خيارات التطبيق</string>
     <string name="prompt_title">أدخل رمز PIN</string>
     <string name="prompt_ok">موافق</string>
     <string name="prompt_wrong">الرمز غير صحيح.</string>

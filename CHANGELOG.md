@@ -11,6 +11,13 @@
 - **The icon cache is removed** (`AppIconCache`). Ruwano no longer draws every app's icon into memory after
   the list loads.
 
+### TalkBack
+- **"Show all apps" works with TalkBack.** The app list opened only by swiping up, and TalkBack keeps
+  one-finger swipes for itself. The clock and every favorite now carry a "Show all apps" action in TalkBack's
+  actions menu.
+- **App rows say what tap and long-press do**: "Open" and "App options", on Home and in the app list.
+- **The ⚠ mark next to "Could not load apps" is no longer read aloud**; the words carry the message.
+
 ## 0.6.8 (versionCode 16)
 
 ### Screen cover: only in the apps you choose (owner's request)
