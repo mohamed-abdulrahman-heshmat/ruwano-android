@@ -98,7 +98,7 @@
     <string name="settings_hidden">Hidden apps</string>
     <string name="settings_language">Language</string>
     <string name="settings_show_icons">Show app icons</string>
-    <string name="settings_show_icons_hint">On Home and in the app list. Off at first: names alone pull less at the eye.</string>
+    <string name="settings_show_icons_hint">Beside every app name: Home, the app list, menus and covers. Off at first: names alone pull less at the eye.</string>
     <string name="settings_help">Help</string>
     <string name="settings_replay_tutorial">Replay tutorial</string>
     <string name="home_settings">Settings</string>

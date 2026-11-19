@@ -919,8 +919,9 @@ class ScreenCoverService : Service() {
      */
     private fun cropped(padded: Bitmap, w: Int, h: Int): Bitmap {
         val out = bitmaps.take(w, h) ?: Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-        // Drawn at the origin: the padding columns fall outside [out] and are clipped.
-        android.graphics.Canvas(out).drawBitmap(padded, 0f, 0f, null)
+        // Drawn at the origin: the padding columns fall outside [out] and are clipped. SRC copies the pixels as
+        // they are; the default paint blends, so a see-through pixel would let the reused bitmap's last frame show.
+        android.graphics.Canvas(out).drawBitmap(padded, 0f, 0f, COPY)
         bitmaps.give(padded)
         return out
     }
@@ -1015,6 +1016,11 @@ class ScreenCoverService : Service() {
         private const val PAGE_STAYED = 0.5f
         private const val DEBUG_LOG_MS = 1000L
         private const val IDLE_MS = 1000L
+
+        /** Copies pixels as they are (no blending) when a frame's row padding is cut off. */
+        private val COPY = android.graphics.Paint().apply {
+            xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.SRC)
+        }
 
         /** Covers that leave nothing of the page open are looked at again after this long (see differs()). */
         private const val BLIND_HOLD_MS = 10_000L

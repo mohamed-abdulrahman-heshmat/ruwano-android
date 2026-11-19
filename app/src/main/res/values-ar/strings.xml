@@ -93,7 +93,7 @@
     <string name="settings_hidden">التطبيقات المخفية</string>
     <string name="settings_language">اللغة</string>
     <string name="settings_show_icons">إظهار أيقونات التطبيقات</string>
-    <string name="settings_show_icons_hint">في الشاشة الرئيسية وقائمة التطبيقات. مقفول في البداية: الأسماء وحدها تشد العين أقل.</string>
+    <string name="settings_show_icons_hint">جنب كل اسم تطبيق: الشاشة الرئيسية وقائمة التطبيقات والقوائم والأغطية. مقفول في البداية: الأسماء وحدها تشد العين أقل.</string>
     <string name="settings_help">المساعدة</string>
     <string name="settings_replay_tutorial">إعادة الجولة التعليمية</string>
     <string name="home_settings">الإعدادات</string>
