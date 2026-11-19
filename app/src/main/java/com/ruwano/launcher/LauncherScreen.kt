@@ -20,7 +20,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -70,7 +69,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -685,27 +683,18 @@ private fun HomeScreen(
             }
             Spacer(Modifier.height(32.dp))
             favorites.forEach { app ->
-                val icon = com.ruwano.launcher.data.rememberAppIcon(app.packageName)
+                // Text only (DESIGN.md: no icons on launcher surfaces). Tappable row: 26sp, same as the app list.
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .fillMaxWidth()
+                        .heightIn(min = 48.dp)
                         .combinedClickable(onClick = { onOpenApp(app) }, onLongClick = { onLongPressApp(app) })
                         .padding(vertical = 10.dp),
                 ) {
-                    if (icon != null) {
-                        Image(
-                            bitmap = icon,
-                            contentDescription = null,
-                            modifier = Modifier
-                                .size(32.dp)
-                                .clip(RoundedCornerShape(8.dp)),
-                        )
-                        Spacer(Modifier.width(16.dp))
-                    }
                     Text(
                         app.label,
-                        fontSize = 24.sp,
+                        fontSize = 26.sp,
                         color = Color.White,
                     )
                 }
@@ -1089,27 +1078,17 @@ private fun AppListScreen(
 
 @Composable
 private fun AppRow(app: AppInfo, onOpen: (AppInfo) -> Unit, onLongPress: (AppInfo) -> Unit) {
-    val icon = com.ruwano.launcher.data.rememberAppIcon(app.packageName)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = 48.dp)
             .combinedClickable(onClick = { onOpen(app) }, onLongClick = { onLongPress(app) })
             .padding(vertical = 8.dp),
     ) {
-        if (icon != null) {
-            Image(
-                bitmap = icon,
-                contentDescription = null,
-                modifier = Modifier
-                    .size(30.dp)
-                    .clip(RoundedCornerShape(7.dp)),
-            )
-            Spacer(Modifier.width(14.dp))
-        }
         Text(
             app.label,
-            fontSize = 22.sp,
+            fontSize = 26.sp,
             color = Color.White,
         )
     }

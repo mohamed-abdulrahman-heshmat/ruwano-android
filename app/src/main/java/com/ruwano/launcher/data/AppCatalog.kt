@@ -64,9 +64,7 @@ object AppCatalog {
                             android.widget.Toast.makeText(c, fallbackMsg, android.widget.Toast.LENGTH_SHORT).show()
                         }
                     }
-                    // Only the app that changed gets a new icon and name; the others stay, so the list never goes
-                    // back to letters while the phone updates apps in the background. A new language: every name.
-                    if (pkg != null) AppIconCache.forget(pkg)
+                    // Only the app that changed gets a new name; the others stay. A new language: every name.
                     if (action == Intent.ACTION_LOCALE_CHANGED) {
                         com.ruwano.launcher.AppRepository.forgetLabels(null)
                     } else if (pkg != null) {
@@ -137,8 +135,6 @@ object AppCatalog {
                 _apps.value = loaded
                 _loading.value = false
                 _loadError.value = null
-                // Preload icons on this background thread so main thread never stutters during scrolling
-                AppIconCache.preload(app, loaded.map { it.packageName })
             } catch (e: Exception) {
                 Log.w(TAG, "Could not load the app list (attempt ${retry + 1})", e)
                 if (retry < MAX_RETRIES) {
