@@ -32,6 +32,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -115,7 +117,13 @@ fun ClosedListPage(guardian: Boolean, onBack: () -> Unit) {
 
 @Composable
 private fun Group(text: String) {
-    Text(text, fontSize = 20.sp, color = Color.White, modifier = Modifier.padding(top = 24.dp, bottom = 4.dp))
+    // Section heading: the 22sp Title role (DESIGN.md), and a heading for TalkBack's heading navigation.
+    Text(
+        text,
+        fontSize = 22.sp,
+        color = Color.White,
+        modifier = Modifier.padding(top = 24.dp, bottom = 4.dp).semantics { heading() },
+    )
 }
 
 @Composable

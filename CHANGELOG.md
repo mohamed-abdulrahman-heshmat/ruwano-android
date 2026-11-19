@@ -18,6 +18,12 @@
 - **App rows say what tap and long-press do**: "Open" and "App options", on Home and in the app list.
 - **The ⚠ mark next to "Could not load apps" is no longer read aloud**; the words carry the message.
 
+### Type
+- **"Your list" group headings are 22sp**, the Title size of every other section heading (were 20sp), and
+  TalkBack can jump between them as headings.
+- DESIGN.md names the 20sp "Settings row" role (menu rows and switch-row labels), so it is not read as a
+  wrong title size.
+
 ## 0.6.8 (versionCode 16)
 
 ### Screen cover: only in the apps you choose (owner's request)
