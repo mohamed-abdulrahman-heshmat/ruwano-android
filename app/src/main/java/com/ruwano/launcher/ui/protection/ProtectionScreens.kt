@@ -69,6 +69,7 @@ import com.ruwano.launcher.ui.pin.DigitPad
 import com.ruwano.launcher.ui.pin.PinDots
 import com.ruwano.launcher.ui.pin.SecureWindow
 import com.ruwano.launcher.ui.quantityString
+import com.ruwano.launcher.ui.readingWidth
 import com.ruwano.launcher.ui.rememberDnsEnabler
 import com.ruwano.launcher.ui.turnOffDnsFilter
 import java.util.Date
@@ -81,6 +82,7 @@ private fun ScreenFrame(content: @Composable androidx.compose.foundation.layout.
             .fillMaxSize()
             .background(RuwanoBlack)
             .safeDrawingPadding()
+            .readingWidth()
             .padding(horizontal = 24.dp, vertical = 16.dp),
         content = content,
     )
@@ -107,7 +109,7 @@ fun PinPromptScreen(
                 ui.pinError == PinError.Wrong -> stringResource(R.string.prompt_wrong)
                 else -> ""
             }
-            Text(message, fontSize = 15.sp, color = RuwanoCoral, modifier = Modifier.height(24.dp))
+            Text(message, fontSize = 15.sp, color = RuwanoCoral, modifier = Modifier.heightIn(min = 24.dp))
             Spacer(Modifier.height(8.dp))
             DigitPad(onDigit = onDigit, onDelete = onDelete)
         }

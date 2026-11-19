@@ -66,6 +66,7 @@ import com.ruwano.launcher.ui.RuwanoMuted
 import com.ruwano.launcher.ui.RuwanoOutline
 import com.ruwano.launcher.ui.RuwanoWhite
 import com.ruwano.launcher.ui.quantityString
+import com.ruwano.launcher.ui.readingWidth
 import com.ruwano.launcher.ui.ruwanoCheckboxColors
 import com.ruwano.launcher.ui.ruwanoSwitchColors
 import java.util.Date
@@ -73,7 +74,7 @@ import java.util.Date
 /** Shared frame for the secondary pages: back arrow + title, then the scrolling body. */
 @Composable
 fun PageFrame(title: String, onBack: () -> Unit, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 16.dp)) {
+    Column(Modifier.fillMaxSize().readingWidth().padding(horizontal = 24.dp, vertical = 16.dp)) {
         com.ruwano.launcher.ui.PageHeader(title, onBack)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), content = content)
     }
@@ -82,7 +83,7 @@ fun PageFrame(title: String, onBack: () -> Unit, content: @Composable androidx.c
 /** Page frame without inner vertical scroll, suitable for LazyColumn children. */
 @Composable
 fun PageFrameWithoutScroll(title: String, onBack: () -> Unit, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 16.dp)) {
+    Column(Modifier.fillMaxSize().readingWidth().padding(horizontal = 24.dp, vertical = 16.dp)) {
         com.ruwano.launcher.ui.PageHeader(title, onBack)
         Column(Modifier.weight(1f), content = content)
     }
@@ -1200,7 +1201,7 @@ class ReadyItem(
 @Composable
 fun ReadyPage(items: List<ReadyItem>, extra: (@Composable () -> Unit)? = null, onDone: () -> Unit) {
     val allOk = items.all { it.ok || it.optional }
-    Column(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 16.dp)) {
+    Column(Modifier.fillMaxSize().readingWidth().padding(horizontal = 24.dp, vertical = 16.dp)) {
         com.ruwano.launcher.ui.PageHeader(stringResource(if (allOk) R.string.ready_title else R.string.ready_title_todo), onDone)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             Text(stringResource(R.string.ready_hint), fontSize = 15.sp, lineHeight = 21.sp, color = RuwanoMuted)

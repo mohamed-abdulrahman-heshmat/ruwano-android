@@ -49,6 +49,7 @@ import com.ruwano.launcher.ui.RuwanoMuted
 import com.ruwano.launcher.ui.RuwanoSurface
 import com.ruwano.launcher.ui.RuwanoWhite
 import com.ruwano.launcher.ui.quantityString
+import com.ruwano.launcher.ui.readingWidth
 import com.ruwano.launcher.ui.ruwanoSwitchColors
 
 /**
@@ -68,7 +69,7 @@ fun ClosedListPage(guardian: Boolean, onBack: () -> Unit) {
         }
     }
     Column(
-        Modifier.fillMaxSize().background(RuwanoBlack).safeDrawingPadding().imePadding().padding(horizontal = 24.dp, vertical = 16.dp),
+        Modifier.fillMaxSize().background(RuwanoBlack).safeDrawingPadding().imePadding().readingWidth().padding(horizontal = 24.dp, vertical = 16.dp),
     ) {
         PageHeader(stringResource(R.string.list_title), onBack)
         // Own sites and words can reach CustomBlocks.MAX_ENTRIES (500), so the page is a lazy list: only the

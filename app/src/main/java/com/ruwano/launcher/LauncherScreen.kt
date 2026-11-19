@@ -129,6 +129,7 @@ import com.ruwano.launcher.ui.launcher.SettingsPage
 import com.ruwano.launcher.ui.launcher.StepAwayPage
 import com.ruwano.launcher.ui.launcher.SupportPage
 import com.ruwano.launcher.ui.launcher.TutorialDialog
+import com.ruwano.launcher.ui.readingWidth
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -969,7 +970,7 @@ private fun AppListScreen(
     // One column on the page margins (user test 2, P7): the search field and the Settings button share the
     // top row, and the list uses the full width and height below them. The side strip of letters is gone:
     // testers did not know what it was for, and search does the same job.
-    Column(Modifier.fillMaxSize().shownWhen(visible).padding(horizontal = 24.dp)) {
+    Column(Modifier.fillMaxSize().shownWhen(visible).readingWidth().padding(horizontal = 24.dp)) {
         Row(
             Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,

@@ -48,6 +48,7 @@ import com.ruwano.launcher.ui.RuwanoWhite
 import com.ruwano.launcher.ui.pin.DigitPad
 import com.ruwano.launcher.ui.pin.PinDots
 import com.ruwano.launcher.ui.pin.SecureWindow
+import com.ruwano.launcher.ui.readingWidth
 
 /** First-run setup. An opaque full-screen surface: nothing underneath can be touched or read by TalkBack. */
 @Composable
@@ -57,6 +58,7 @@ fun SetupScreen(ui: ProtectionUi, onEvent: (SetupEvent) -> Unit) {
             .fillMaxSize()
             .background(RuwanoBlack)
             .safeDrawingPadding()
+            .readingWidth()
             .padding(horizontal = 24.dp, vertical = 16.dp),
     ) {
         when (ui.setup.step) {
@@ -200,7 +202,7 @@ private fun ColumnScope.PinStep(ui: ProtectionUi, onEvent: (SetupEvent) -> Unit)
             if (message != null) stringResource(message) else "",
             fontSize = 15.sp,
             color = RuwanoCoral,
-            modifier = Modifier.height(24.dp),
+            modifier = Modifier.heightIn(min = 24.dp),
         )
         Spacer(Modifier.height(8.dp))
         DigitPad(

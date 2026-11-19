@@ -12,6 +12,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -39,7 +42,8 @@ import java.util.Locale
 @Composable
 fun DigitPad(onDigit: (Char) -> Unit, onDelete: () -> Unit, modifier: Modifier = Modifier) {
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        Column(modifier.fillMaxWidth()) {
+        // Phone-sized in landscape and on a tablet too: a pad stretched across the screen put 1 and 3 a hand apart.
+        Column(modifier.fillMaxWidth().wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = PAD_MAX_WIDTH)) {
             for (row in listOf(listOf(1, 2, 3), listOf(4, 5, 6), listOf(7, 8, 9))) {
                 Row(Modifier.fillMaxWidth()) {
                     for (n in row) {
@@ -61,7 +65,8 @@ private fun RowScope.Key(text: String, description: String, onClick: () -> Unit)
     Box(
         Modifier
             .weight(1f)
-            .height(KEY_HEIGHT)
+            // Grows with a large font instead of cutting the digit.
+            .heightIn(min = KEY_HEIGHT)
             .semantics { contentDescription = description }
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -72,6 +77,8 @@ private fun RowScope.Key(text: String, description: String, onClick: () -> Unit)
 
 private val KEY_HEIGHT = 64.dp
 
+private val PAD_MAX_WIDTH = 400.dp
+
 private fun label(n: Int): String = String.format(Locale.getDefault(), "%d", n)
 
 /** Masked PIN dots. The count is announced, the digits never are. */
@@ -81,13 +88,13 @@ fun PinDots(count: Int, modifier: Modifier = Modifier) {
     Row(
         modifier
             .fillMaxWidth()
-            .height(48.dp)
+            .heightIn(min = 48.dp)
             .semantics { contentDescription = description },
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         repeat(count) {
-            Text("●", fontSize = 22.sp, color = RuwanoAccent, modifier = Modifier.height(48.dp))
+            Text("●", fontSize = 22.sp, color = RuwanoAccent)
         }
     }
 }

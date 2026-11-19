@@ -29,6 +29,14 @@
   words can reach 500 entries; both pages built every row at once. They are lazy lists now, and the sites
   and words are sorted once per change instead of on every redraw.
 
+### Landscape, tablets and large fonts
+- **Pages stay a readable width when the screen is wide.** In landscape, on a tablet or an unfolded phone,
+  every page ran edge to edge: long lines, and switches far from their labels. Pages now stop at 600dp and sit
+  in the middle. A phone held upright is narrower than that and looks the same as before.
+- **The PIN pad stays phone-sized** (400dp at most) instead of stretching across a landscape screen.
+- **Nothing on the PIN screens is cut at a large font size.** The digit keys, the dots and the error line under
+  them had fixed heights; a two-line error or a big font size clipped them. They grow with the text now.
+
 ### Color tokens (no visible change)
 - **Every screen takes its colors from `RuwanoTheme.kt`.** 138 uses of `Color.White`, `Color.Black`,
   `Color.LightGray` and `Color.DarkGray` now use the named tokens, with the same values.
