@@ -16,7 +16,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -44,7 +43,7 @@ fun BreathingDialog(onDismiss: () -> Unit) {
                 Text(stringResource(if (step == null) R.string.breathe_done else R.string.breathe_stop), color = RuwanoAccent)
             }
         },
-        title = { Text(stringResource(R.string.breathe_title), color = Color.White) },
+        title = { Text(stringResource(R.string.breathe_title), color = RuwanoWhite) },
         text = {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 Spacer(Modifier.height(12.dp))
@@ -58,7 +57,7 @@ fun BreathingDialog(onDismiss: () -> Unit) {
                         },
                     ),
                     fontSize = 30.sp,
-                    color = Color.White,
+                    color = RuwanoWhite,
                     textAlign = TextAlign.Center,
                 )
                 if (step != null) {
@@ -75,3 +74,9 @@ fun BreathingDialog(onDismiss: () -> Unit) {
 val calmLineIds = listOf(
     R.string.calm_1, R.string.calm_2, R.string.calm_3, R.string.calm_4, R.string.calm_5, R.string.calm_6,
 )
+
+/**
+ * The calm lines that fit the person in front of the phone. "You set this up on a calm day" is said to someone
+ * who protects themselves; in Guardian mode the child did not set anything up, so it is left out.
+ */
+fun calmLinesFor(guardian: Boolean): List<Int> = if (guardian) calmLineIds - R.string.calm_5 else calmLineIds

@@ -5,14 +5,13 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import com.ruwano.launcher.data.LockEngineProvider
-import com.ruwano.launcher.data.StrongLayer
-import com.ruwano.launcher.data.VpnController
+import com.ruwano.launcher.data.ProtectionStarter
 import com.ruwano.launcher.ui.RootRouter
+import com.ruwano.launcher.ui.blackSystemBars
 
 class MainActivity : ComponentActivity() {
     /** Bumped each time the system delivers a Home intent to this already-running activity. */
@@ -20,19 +19,28 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        blackSystemBars()
+        if (savedInstanceState == null) fixFilterIfAsked(intent)
         setContent { RootRouter(homeSignal) }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (intent.hasCategory(Intent.CATEGORY_HOME)) homeSignal++
+        fixFilterIfAsked(intent)
+    }
+
+    /** Opened from the "filter is OFF" notice. Turning the filter on adds protection, so it needs no PIN. */
+    private fun fixFilterIfAsked(intent: Intent?) {
+        if (intent?.getBooleanExtra(EXTRA_FIX_FILTER, false) != true) return
+        intent.removeExtra(EXTRA_FIX_FILTER)
+        com.ruwano.launcher.data.FilterFix.ask()
     }
 
     override fun onStart() {
         super.onStart()
-        VpnController.ensure(this)
-        StrongLayer.ensure(this)
+        // Off the main thread: coming back to the home screen must not wait for these checks.
+        ProtectionStarter.ensureAsync(this)
     }
 
     override fun onStop() {
@@ -42,6 +50,11 @@ class MainActivity : ComponentActivity() {
     }
 
     companion object {
+        private const val EXTRA_FIX_FILTER = "com.ruwano.launcher.FIX_FILTER"
+
+        /** [homeIntent], and the launcher starts turning the website filter on (its notice first, then Android's consent). */
+        fun fixFilterIntent(context: Context): Intent = homeIntent(context).putExtra(EXTRA_FIX_FILTER, true)
+
         /**
          * Opens Ruwano's own home page. Used instead of the system Home intent wherever another launcher
          * may have been made the default: that intent would open the other launcher.

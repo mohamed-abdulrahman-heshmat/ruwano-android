@@ -6,8 +6,6 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -18,9 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -31,15 +27,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ruwano.launcher.core.AppInfo
-import com.ruwano.launcher.data.AppIconCache
 import com.ruwano.launcher.ui.RuwanoAccent
+import com.ruwano.launcher.ui.RuwanoBlack
+import com.ruwano.launcher.ui.RuwanoLightGray
 import com.ruwano.launcher.ui.RuwanoTheme
+import com.ruwano.launcher.ui.RuwanoWhite
+import com.ruwano.launcher.ui.blackSystemBars
 import com.ruwano.launcher.ui.launcher.timeLeftText
 
 /** Why the page is shown. The page says what happened and what the person can do next. */
@@ -82,7 +79,7 @@ class BlockedActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        blackSystemBars()
         request = read(intent)
         setContent {
             RuwanoTheme {
@@ -143,7 +140,8 @@ class BlockedActivity : ComponentActivity() {
                 }
             }
             BlockKind.Gate -> stringResource(R.string.blocked_gate_body)
-            BlockKind.Settings -> stringResource(if (r.guardian) R.string.blocked_settings_body_guardian else R.string.blocked_settings_body_self)
+            // Android's settings screens are covered in Guardian mode only.
+            BlockKind.Settings -> stringResource(R.string.blocked_settings_body_guardian)
             BlockKind.Install -> stringResource(R.string.blocked_install_body)
             BlockKind.OtherHome -> stringResource(R.string.blocked_home_body)
             BlockKind.TimeUp -> stringResource(R.string.limit_body)
@@ -152,7 +150,7 @@ class BlockedActivity : ComponentActivity() {
         Column(
             Modifier
                 .fillMaxSize()
-                .background(Color.Black)
+                .background(RuwanoBlack)
                 .safeDrawingPadding()
                 .padding(horizontal = 24.dp, vertical = 24.dp),
         ) {
@@ -160,17 +158,12 @@ class BlockedActivity : ComponentActivity() {
                 Modifier.weight(1f).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.Center,
             ) {
-                val icon = remember(r.pkg) { r.pkg?.let(AppIconCache::get) }
-                if (icon != null) {
-                    Image(bitmap = icon, contentDescription = null, modifier = Modifier.size(56.dp).clip(RoundedCornerShape(12.dp)))
-                    Spacer(Modifier.height(16.dp))
-                }
-                Text(title, fontSize = 26.sp, lineHeight = 32.sp, color = Color.White)
+                Text(title, fontSize = 26.sp, lineHeight = 32.sp, color = RuwanoWhite)
                 Spacer(Modifier.height(12.dp))
-                Text(body, fontSize = 18.sp, lineHeight = 26.sp, color = Color.LightGray)
+                Text(body, fontSize = 18.sp, lineHeight = 26.sp, color = RuwanoLightGray)
                 if (r.kind != BlockKind.Settings && r.kind != BlockKind.Install) {
                     // A new calm line on each visit (spec: rotating supportive message).
-                    val line = remember(r) { com.ruwano.launcher.ui.calmLineIds.random() }
+                    val line = remember(r) { com.ruwano.launcher.ui.calmLinesFor(r.guardian).random() }
                     Spacer(Modifier.height(24.dp))
                     Text(stringResource(line), fontSize = 17.sp, lineHeight = 24.sp, color = RuwanoAccent)
                 }
@@ -181,13 +174,13 @@ class BlockedActivity : ComponentActivity() {
                 androidx.compose.material3.OutlinedButton(
                     onClick = { breathing = true },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                ) { Text(stringResource(R.string.breathe_open), color = Color.White) }
+                ) { Text(stringResource(R.string.breathe_open), color = RuwanoWhite) }
                 Spacer(Modifier.height(8.dp))
             }
             Button(
                 onClick = onLeave,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = RuwanoAccent, contentColor = Color.Black),
+                colors = ButtonDefaults.buttonColors(containerColor = RuwanoAccent, contentColor = RuwanoBlack),
             ) { Text(stringResource(R.string.overlay_home)) }
         }
     }

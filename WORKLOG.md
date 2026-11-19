@@ -1,5 +1,12 @@
 # WORKLOG
 
+## 0.4.1 (branch `feature/satr-features`, versionCode 6, not committed)
+
+User test 3: eight findings, see `CHANGELOG.md` (0.4.1). 225 unit tests pass, debug and test APKs build, lint 0 errors.
+New code: `core/CoverSettings.kt`, `data/screen/CoverSettingsStore.kt`, `FilterOffAlert` and `protectionNotice` in `data/Diagnostics.kt`,
+`DeviceProtection.lockVpn`, `AppPrefs.dnsOffAtMs`, tests in `UserTest3Test.kt`.
+Open: device test of all of it; cover detection quality still needs the owner's concrete cases (which pictures are missed or wrongly covered).
+
 ## 0.4.0 (branch `feature/satr-features`, versionCode 5)
 
 Built on top of `fix/user-test-2`. Read `CHANGELOG.md` (0.4.0) and `COMPETITOR_GAPS.md`.

@@ -1,0 +1,434 @@
+package com.ruwano.launcher.data.screen
+
+import ai.onnxruntime.OnnxTensor
+import ai.onnxruntime.OrtEnvironment
+import ai.onnxruntime.OrtSession
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Rect
+import android.os.Handler
+import android.os.HandlerThread
+import android.os.SystemClock
+import android.util.Log
+import com.ruwano.launcher.core.AdultRule
+import com.ruwano.launcher.core.ClipInput
+import com.ruwano.launcher.core.ClipText
+import com.ruwano.launcher.core.CoverArea
+import com.ruwano.launcher.core.JudgeLevel
+import com.ruwano.launcher.core.JudgeMemory
+import com.ruwano.launcher.core.PeopleJudge
+import java.io.FileInputStream
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.nio.FloatBuffer
+import java.nio.channels.FileChannel
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
+import org.tensorflow.lite.Interpreter
+
+/**
+ * CLIP ViT-B/32 (OpenAI, MIT), image half. Made from Xenova's 4-bit ONNX build (the file Ruwano for Windows
+ * uses) by tools/clip-int8: the same weights in 8-bit integer math, which a phone without fast float math runs
+ * about 2.5 times faster (owner's phone, 1515 faces: 957 -> 388 ms a face). On that phone its answers differ
+ * from the 4-bit file's on 4-9 of the 1515 faces; the 4-bit file's own answers differ on 33-60 of them when
+ * each face is cut 2-3 pixels further over, as between two screen frames.
+ */
+class ClipModel(context: Context) {
+    private val env: OrtEnvironment = OrtEnvironment.getEnvironment()
+    private val session: OrtSession
+    val text: ClipText
+
+    init {
+        // Mapped straight from the APK (the file is stored uncompressed): the 64 MB model never sits in the
+        // app's own memory, which a phone with little RAM could not spare.
+        val model = context.assets.openFd(MODEL).use { fd ->
+            FileInputStream(fd.fileDescriptor).use { it.channel.map(FileChannel.MapMode.READ_ONLY, fd.startOffset, fd.declaredLength) }
+        }
+        session = env.createSession(
+            model,
+            OrtSession.SessionOptions().apply {
+                setIntraOpNumThreads(THREADS)
+                // Without these, ONNX Runtime keeps the largest amount of working memory it ever needed for
+                // good. With them it gives the memory back after each run; the answers are the same.
+                setCPUArenaAllocator(false)
+                setMemoryPatternOptimization(false)
+                setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
+            },
+        )
+        text = checkNotNull(ClipText.parse(context.assets.open(TEXT).bufferedReader().use { it.readText() })) {
+            "clip_text.txt is not usable"
+        }
+    }
+
+    private val px = IntArray(ClipInput.SIZE * ClipInput.SIZE)
+    private val data = FloatArray(3 * ClipInput.SIZE * ClipInput.SIZE)
+
+    /**
+     * The image embedding of one 224 x 224 crop. One crop a run: the 8-bit model scales each run's numbers by
+     * the largest of them, so in a batch one face's answer would depend on the faces sent with it. Batches
+     * saved nothing measurable either (owner's phone: 388 ms alone, 372 ms each in twos).
+     */
+    fun embed(crop: Bitmap): FloatArray {
+        val s = ClipInput.SIZE
+        crop.getPixels(px, 0, s, 0, 0, s, s)
+        ClipInput.normalize(px, data, 0)
+        OnnxTensor.createTensor(env, FloatBuffer.wrap(data), longArrayOf(1, 3, s.toLong(), s.toLong())).use { input ->
+            session.run(mapOf("pixel_values" to input)).use { r ->
+                val out = r.get("image_embeds").orElse(r.get(0)) as OnnxTensor
+                val v = out.floatBuffer
+                return FloatArray(v.remaining()) { v.get(it) }
+            }
+        }
+    }
+
+    fun close() {
+        runCatching { session.close() }
+    }
+
+    companion object {
+        const val MODEL = "models/clip_vision_int8.onnx"
+        const val TEXT = "models/clip_text.txt"
+        private const val THREADS = 4
+    }
+}
+
+/** nsfwjs MobileNetV2 (Infinite Red, MIT), converted from Ruwano for Windows' copy to TFLite. 224 x 224 RGB in 0..1. */
+class AdultModel(context: Context) {
+    private val interpreter: Interpreter
+    private val input = ByteBuffer.allocateDirect(4 * SIZE * SIZE * 3).order(ByteOrder.nativeOrder())
+    private val px = IntArray(SIZE * SIZE)
+    private val out = Array(1) { FloatArray(5) }
+
+    init {
+        val model = context.assets.openFd(MODEL).use { fd ->
+            FileInputStream(fd.fileDescriptor).use { it.channel.map(FileChannel.MapMode.READ_ONLY, fd.startOffset, fd.declaredLength) }
+        }
+        interpreter = Interpreter(model, Interpreter.Options().setNumThreads(2))
+    }
+
+    /** Class probabilities (drawing, hentai, neutral, porn, sexy) of a 224 x 224 picture. */
+    fun classify(b: Bitmap): FloatArray {
+        b.getPixels(px, 0, SIZE, 0, 0, SIZE, SIZE)
+        input.rewind()
+        for (p in px) {
+            input.putFloat(((p shr 16) and 0xFF) / 255f)
+            input.putFloat(((p shr 8) and 0xFF) / 255f)
+            input.putFloat((p and 0xFF) / 255f)
+        }
+        input.rewind()
+        interpreter.run(input, out)
+        return out[0].copyOf()
+    }
+
+    fun close() {
+        runCatching { interpreter.close() }
+    }
+
+    companion object {
+        const val MODEL = "models/adult_detector.tflite"
+        const val SIZE = 224
+
+        fun available(context: Context): Boolean = runCatching { context.assets.openFd(MODEL).close() }.isSuccess
+    }
+}
+
+/**
+ * Runs CLIP and the explicit-image model on their own thread, so the capture loop never waits for them. The loop
+ * hands over small crops (224 x 224) and reads the answers from [memory] and [adultCovers] on later frames.
+ *
+ * Faces and people are cut out on the frame that shows them, the moment they are found ([offer]), and wait in
+ * a queue. Before, they were cut out when CLIP was free, from the newest frame: by then Ruwano had covered
+ * them, so CLIP was shown the cover (a blur or a plain colour) and its answer about it uncovered women or kept
+ * men covered.
+ */
+class PeopleJudgeWorker(private val context: Context) {
+    val memory = JudgeMemory()
+    private val thread = HandlerThread("ruwano-judge").apply { start() }
+    private val handler = Handler(thread.looper)
+
+    /** A face or person cut out of the frame that showed it, its look there, and [JudgeMemory.mark] of that moment. */
+    private class Waiting(
+        val area: CoverArea,
+        val crop: Bitmap,
+        val look: FloatArray?,
+        val since: Long,
+        val cutAt: Long = SystemClock.elapsedRealtime(),
+    )
+
+    /** Cut out, not judged yet, oldest first. Guarded by itself. */
+    private val waiting = ArrayDeque<Waiting>()
+
+    /** The picture CLIP is judging now, if any. */
+    @Volatile private var judging: Waiting? = null
+    private val adultBusy = AtomicBoolean(false)
+    private val debuggable = context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0
+
+    @Volatile private var clip: ClipModel? = null
+
+    @Volatile private var adultModel: AdultModel? = null
+
+    /** Explicit areas found, with the time each was last seen. Guarded by itself. */
+    private val adultSeen = ArrayList<Pair<CoverArea, Long>>()
+
+    @Volatile private var lastAdultCheck = 0L
+
+    /** Counts finished work (a model loaded, a judging done): the capture loop looks again when it changes. */
+    private val done = java.util.concurrent.atomic.AtomicInteger()
+    val answers: Int get() = done.get()
+
+    /** True while pictures wait for a model or are being judged. */
+    val isBusy: Boolean get() = judging != null || adultBusy.get() || synchronized(waiting) { waiting.isNotEmpty() }
+
+    val adultAvailable: Boolean get() = adultModel != null
+
+    /** True while the whole screen is covered as explicit. */
+    fun wholeCovered(now: Long): Boolean = synchronized(adultSeen) {
+        adultSeen.any { it.first.area >= 0.99f && now - it.second <= ADULT_KEEP_MS }
+    }
+
+    /** True when the explicit-image check should run on this frame. */
+    fun adultDue(now: Long): Boolean = adultModel != null && now - lastAdultCheck >= ADULT_EVERY_MS
+
+    /**
+     * The explicit covers for this frame: the whole screen for a short while after it looked explicit, and every
+     * person found where an explicit person was seen (a covered person keeps the cover while found again).
+     */
+    fun adultCovers(people: List<CoverArea>, now: Long): List<CoverArea> = synchronized(adultSeen) {
+        adultSeen.removeAll { now - it.second > ADULT_KEEP_MS }
+        val out = ArrayList<CoverArea>()
+        if (adultSeen.any { it.first.area >= 0.99f }) out += WHOLE
+        for (p in people) {
+            val i = adultSeen.indexOfFirst { it.first.area < 0.99f && com.ruwano.launcher.core.CoverRules.overlap(it.first, p) > 0.4f }
+            if (i >= 0) {
+                adultSeen[i] = p to now
+                out += p
+            }
+        }
+        out
+    }
+
+    @Volatile private var clipWanted = false
+
+    @Volatile private var adultWanted = false
+
+    // Set on the judge thread, read by the capture loop too. A model that failed to load is not tried again.
+    @Volatile private var clipFailed = false
+    private var adultFailed = false
+
+    /** CLIP is wanted and can be loaded: faces cut out now will be judged (once it has loaded, if it is loading). */
+    val canJudge: Boolean get() = clipWanted && !clipFailed
+
+    /**
+     * Says which models the person's choices need now. CLIP is the largest thing Ruwano holds in memory
+     * (about 200 MB while loaded) and is only needed for the women / men choice; the explicit-picture model
+     * only while that switch is on. A model is loaded when it becomes needed and let go when it no longer is.
+     * Called on every pass of the capture loop; does nothing when nothing changed.
+     */
+    fun want(clip: Boolean, adult: Boolean) {
+        if (clip == clipWanted && adult == adultWanted) return
+        clipWanted = clip
+        adultWanted = adult
+        handler.post { loadOrFree() }
+    }
+
+    private fun loadOrFree() {
+        if (clipWanted && clip == null && !clipFailed) {
+            clip = try {
+                ClipModel(context)
+            } catch (e: Throwable) {
+                Log.e(TAG, "CLIP failed to load", e)
+                clipFailed = true
+                null
+            }
+            // What was cut out while CLIP loaded is judged now, or let go when it cannot load.
+            if (clip != null) handler.post(judgeNext) else clearWaiting()
+        } else if (!clipWanted) {
+            clip?.close()
+            clip = null
+            clearWaiting()
+        }
+        if (adultWanted && adultModel == null && !adultFailed && AdultModel.available(context)) {
+            adultModel = try {
+                AdultModel(context)
+            } catch (e: Throwable) {
+                Log.e(TAG, "Explicit-image model failed to load", e)
+                adultFailed = true
+                null
+            }
+        } else if (!adultWanted) {
+            adultModel?.close()
+            adultModel = null
+        }
+        done.incrementAndGet()
+    }
+
+    /** False while CLIP loads, and for good when it cannot be loaded on this phone: the caller then covers everyone. */
+    val ready: Boolean get() = clip != null
+
+    /**
+     * Cuts [areas] out of [frame] now, while it shows them, and queues them for CLIP in this order, each with its
+     * look on this frame ([looks], [com.ruwano.launcher.core.FaceLook]). [areas] must not lie under a cover:
+     * the frame would show the cover. An area already waiting or being judged is not cut again; when
+     * [MAX_WAITING] wait, the oldest is let go for the newest (what is on the screen now).
+     * @return false when CLIP cannot judge anything (not wanted, or it cannot load on this phone).
+     */
+    fun offer(frame: Bitmap, areas: List<CoverArea>, looks: List<FloatArray?>): Boolean {
+        if (!canJudge) return false
+        var added = false
+        for ((k, a) in areas.withIndex()) {
+            // Already cut out, maybe before a scroll: compared where that picture is now.
+            val known = synchronized(waiting) { waiting.any { isNow(it, a) } } || judging?.let { isNow(it, a) } == true
+            if (known) continue
+            // Cut on the capture thread, while the frame is still alive. Too small or no memory: not judged.
+            val crop = crop(frame, PeopleJudge.region(a), ClipInput.SIZE, cover = true) ?: continue
+            val since = memory.mark()
+            val dropped = synchronized(waiting) {
+                waiting.addLast(Waiting(a, crop, looks.getOrNull(k), since))
+                if (waiting.size > MAX_WAITING) waiting.removeFirst() else null
+            }
+            dropped?.crop?.recycle()
+            added = true
+        }
+        if (added) {
+            handler.removeCallbacks(judgeNext)
+            handler.post(judgeNext)
+        }
+        return true
+    }
+
+    /** Judges the oldest waiting picture, then comes back for the next, so explicit checks can run in between. */
+    private val judgeNext: Runnable = object : Runnable {
+        override fun run() {
+            val c = clip ?: return
+            val next = synchronized(waiting) { waiting.removeFirstOrNull()?.also { judging = it } } ?: return
+            try {
+                // A face that scrolled away or whose place changed meanwhile would have its answer thrown away.
+                if (memory.place(next.area, next.since) != null) {
+                    val t0 = SystemClock.elapsedRealtime()
+                    val emb = c.embed(next.crop)
+                    val body = next.area.kind == com.ruwano.launcher.core.CoverKind.Person
+                    val female = c.text.femaleFrom(emb, body)
+                    memory.store(next.area, female, c.text.childFrom(emb), System.currentTimeMillis(), next.since, next.look)
+                    logJudged(next, SystemClock.elapsedRealtime() - t0, female)
+                }
+            } catch (e: Throwable) {
+                Log.w(TAG, "Judging failed", e)
+            } finally {
+                next.crop.recycle()
+                judging = null
+                // The capture loop uses this answer now instead of after the whole queue.
+                done.incrementAndGet()
+            }
+            if (synchronized(waiting) { waiting.isNotEmpty() }) handler.post(this)
+        }
+    }
+
+    /** Diagnostics only (see ScreenCoverService): how long CLIP took and how long the picture waited; numbers only. */
+    private fun logJudged(w: Waiting, ms: Long, female: Float) {
+        if (!debuggable && !Log.isLoggable("RuwanoCover", Log.DEBUG)) return
+        val waited = SystemClock.elapsedRealtime() - w.cutAt
+        val left = synchronized(waiting) { waiting.size }
+        Log.i("RuwanoCover", "judged kind=${w.area.kind} clipMs=$ms sinceCutMs=$waited female=%.2f left=$left".format(female))
+    }
+
+    private fun isNow(w: Waiting, a: CoverArea): Boolean = memory.place(w.area, w.since)?.let { sameArea(it, a) } == true
+
+    private fun clearWaiting() {
+        val gone = synchronized(waiting) { waiting.toList().also { waiting.clear() } }
+        gone.forEach { it.crop.recycle() }
+    }
+
+    /**
+     * Starts the explicit-picture check of [areas] (the whole screen, people) when none is running.
+     * @return true when it was started.
+     */
+    fun checkAdult(frame: Bitmap, areas: List<CoverArea>, level: JudgeLevel): Boolean {
+        val m = adultModel ?: return false
+        if (areas.isEmpty() || !adultBusy.compareAndSet(false, true)) return false
+        lastAdultCheck = System.currentTimeMillis()
+        val crops = areas.mapNotNull { a -> crop(frame, a, AdultModel.SIZE, cover = false)?.let { a to it } }
+        if (crops.isEmpty()) {
+            adultBusy.set(false)
+            return false
+        }
+        handler.post {
+            try {
+                val found = crops.filter { (a, b) ->
+                    val p = m.classify(b)
+                    // Debug builds only: the five scores and the size of the area, never the picture.
+                    if (debuggable || Log.isLoggable("RuwanoCover", Log.DEBUG)) {
+                        Log.i("RuwanoCover", "explicit area=%.2f scores=%s".format(a.area, p.joinToString { "%.2f".format(it) }))
+                    }
+                    AdultRule.adult(p, level)
+                }.map { it.first }
+                val at = System.currentTimeMillis()
+                synchronized(adultSeen) { found.forEach { adultSeen += it to at } }
+            } catch (e: Throwable) {
+                Log.w(TAG, "Explicit check failed", e)
+            } finally {
+                crops.forEach { it.second.recycle() }
+                adultBusy.set(false)
+                done.incrementAndGet()
+            }
+        }
+        return true
+    }
+
+    fun close() {
+        handler.post {
+            clearWaiting()
+            clip?.close()
+            adultModel?.close()
+            clip = null
+            adultModel = null
+            thread.quitSafely()
+        }
+    }
+
+    companion object {
+        /** The whole screen, as an area. */
+        val WHOLE = CoverArea(0f, 0f, 1f, 1f, 1f, com.ruwano.launcher.core.CoverKind.Person)
+        private const val ADULT_EVERY_MS = 700L
+
+        /** Pictures waiting for CLIP at most; at 0.4 s each that is about three seconds of work. */
+        private const val MAX_WAITING = 8
+        private const val ADULT_KEEP_MS = 4000L
+        private const val TAG = "Ruwano"
+        private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
+        private const val SAME_AREA = 0.5f
+
+        private fun sameArea(a: CoverArea, b: CoverArea) = com.ruwano.launcher.core.CoverRules.same(a, b, SAME_AREA)
+
+        /**
+         * A [size] x [size] picture of [a] (fractions of [frame]). With [cover] the short side fills the square and
+         * the middle is kept (as CLIP's preparation does); without it the whole area is squeezed in.
+         */
+        private fun crop(frame: Bitmap, a: CoverArea, size: Int, cover: Boolean): Bitmap? {
+            if (frame.isRecycled) return null
+            val l = (a.left * frame.width).roundToInt().coerceIn(0, frame.width - 1)
+            val t = (a.top * frame.height).roundToInt().coerceIn(0, frame.height - 1)
+            val r = (a.right * frame.width).roundToInt().coerceIn(l + 1, frame.width)
+            val b = (a.bottom * frame.height).roundToInt().coerceIn(t + 1, frame.height)
+            var src = Rect(l, t, r, b)
+            if (cover) {
+                val side = min(src.width(), src.height())
+                val cx = src.centerX()
+                val cy = src.centerY()
+                src = Rect(max(0, cx - side / 2), max(0, cy - side / 2), 0, 0).let { s -> Rect(s.left, s.top, s.left + side, s.top + side) }
+            }
+            if (src.width() < 2 || src.height() < 2) return null
+            return try {
+                val out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+                Canvas(out).drawBitmap(frame, src, Rect(0, 0, size, size), paint)
+                out
+            } catch (expected: RuntimeException) {
+                // Out of memory for one small picture, or a frame recycled meanwhile: this area waits for the next frame.
+                null
+            }
+        }
+    }
+}

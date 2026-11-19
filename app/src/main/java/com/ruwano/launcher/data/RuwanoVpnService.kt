@@ -4,22 +4,27 @@ import android.content.Intent
 import android.net.VpnService
 import android.os.ParcelFileDescriptor
 import android.util.Log
-import com.ruwano.launcher.R
 import com.ruwano.launcher.core.DnsAddress
 import com.ruwano.launcher.core.DnsDecision
 import com.ruwano.launcher.core.DnsPacket
 import com.ruwano.launcher.core.DnsQuestion
 import com.ruwano.launcher.core.DnsRules
+import com.ruwano.launcher.core.DohClient
+import com.ruwano.launcher.core.DohConnection
+import com.ruwano.launcher.core.DohDialer
 import com.ruwano.launcher.core.IpUdp
 import com.ruwano.launcher.core.Mode
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.IOException
-import java.net.DatagramPacket
-import java.net.DatagramSocket
 import java.net.InetAddress
+import java.net.InetSocketAddress
+import java.net.Socket
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import javax.net.ssl.HttpsURLConnection
+import javax.net.ssl.SSLSocket
+import javax.net.ssl.SSLSocketFactory
 
 /**
  * The DNS-VPN (brief 8.1). It routes only one fake DNS address through the tunnel, so every other packet
@@ -33,6 +38,7 @@ class RuwanoVpnService : VpnService() {
     private var out: FileOutputStream? = null
 
     @Volatile private var running = false
+
     @Volatile private var revoked = false
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -49,9 +55,7 @@ class RuwanoVpnService : VpnService() {
     private fun goForeground(): Boolean {
         // The notice names the service only; whether filtering works is shown by the status ring, which
         // checks it (brief 7.5: never show Active without a real check).
-        val ok = startForegroundNotice(
-            this, NoticeIds.DNS_FILTER, "ruwano_dns", getString(R.string.vpn_channel), getString(R.string.vpn_notification),
-        )
+        val ok = startForegroundNotice(this)
         if (!ok) VpnStatus.stopped(revoked = false)
         return ok
     }
@@ -77,9 +81,15 @@ class RuwanoVpnService : VpnService() {
         }
         tun = fd
         out = FileOutputStream(fd.fileDescriptor)
-        pool = Executors.newFixedThreadPool(4)
+        // Lookups wait on the network, not the processor. A page asks for dozens of names at once; with four
+        // threads the last ones waited for the first. Not more threads than the connections the resolver
+        // client keeps open (8): with 16, every burst opened encrypted connections that were closed again.
+        pool = Executors.newFixedThreadPool(LOOKUP_THREADS)
         running = true
         VpnStatus.started()
+        FilterOffAlert.clear(this)
+        // Again, now that the filter runs: the notice was built before the tunnel was up.
+        startForegroundNotice(this)
         reader = Thread({ readLoop(FileInputStream(fd.fileDescriptor)) }, "ruwano-dns").also { it.start() }
         pool?.execute { probeResolver() }
     }
@@ -167,31 +177,74 @@ class RuwanoVpnService : VpnService() {
         }
     }
 
-    /** Ask the filtering resolver. The socket is protected so it bypasses this tunnel. */
-    private fun forward(query: ByteArray): ByteArray? {
-        var lastError: Exception? = null
-        for (server in listOf(DnsRules.RESOLVER_PRIMARY, DnsRules.RESOLVER_SECONDARY)) {
-            try {
-                DatagramSocket().use { socket ->
-                    if (!protect(socket)) return@use
-                    socket.soTimeout = 3000
-                    socket.connect(InetAddress.getByName(server), 53)
-                    socket.send(DatagramPacket(query, query.size))
-                    val buf = ByteArray(4096)
-                    val resp = DatagramPacket(buf, buf.size)
-                    socket.receive(resp)
-                    VpnStatus.resolver(true)
-                    return buf.copyOf(resp.length)
-                }
-            } catch (e: Exception) {
-                // Timeout, network change or permission: try the next resolver; both failing marks it unreachable.
-                lastError = e
+    /**
+     * Opens an encrypted connection to the resolver. The socket is protected, so it leaves by the phone's
+     * own network and never loops back into this tunnel. The address is an IP address: reaching the resolver
+     * needs no lookup. The certificate must be valid for the resolver's name.
+     */
+    private val dialer = DohDialer { address, timeoutMs ->
+        val plain = Socket()
+        try {
+            plain.bind(null)
+            if (!protect(plain)) throw IOException("socket could not be protected")
+            plain.tcpNoDelay = true
+            plain.connect(InetSocketAddress(InetAddress.getByName(address), HTTPS_PORT), timeoutMs)
+            plain.soTimeout = timeoutMs
+            val tls = (SSLSocketFactory.getDefault() as SSLSocketFactory).createSocket(plain, DnsRules.RESOLVER_HOST, HTTPS_PORT, true) as SSLSocket
+            tls.startHandshake()
+            if (!HttpsURLConnection.getDefaultHostnameVerifier().verify(DnsRules.RESOLVER_HOST, tls.session)) {
+                throw IOException("certificate is not the resolver's")
             }
+            TlsConnection(tls)
+        } catch (e: IOException) {
+            closeQuietly(plain)
+            throw e
+        } catch (e: RuntimeException) {
+            closeQuietly(plain)
+            throw IOException(e)
         }
-        // Logged once when the resolver becomes unreachable, not for every lookup while offline.
-        if (VpnStatus.resolverReachable.value != false) Log.w(TAG, "Filtering resolver unreachable", lastError)
-        VpnStatus.resolver(false)
-        return null
+    }
+
+    private class TlsConnection(private val socket: SSLSocket) : DohConnection {
+        override val input: java.io.InputStream = socket.inputStream
+        override val output: java.io.OutputStream = socket.outputStream
+
+        override fun readTimeout(ms: Int) {
+            socket.soTimeout = ms
+        }
+
+        override fun close() = socket.close()
+    }
+
+    private fun closeQuietly(socket: Socket) {
+        try {
+            socket.close()
+        } catch (expected: IOException) {
+            // Nothing to do: it is being thrown away.
+        }
+    }
+
+    private val doh = DohClient(dialer, DnsRules.RESOLVER_ADDRESSES, DnsRules.RESOLVER_HOST)
+
+    /**
+     * Asks the filtering resolver, encrypted (DNS over HTTPS). There is no plain fallback: when the resolver
+     * cannot be reached the caller answers SERVFAIL.
+     */
+    private fun forward(query: ByteArray): ByteArray? {
+        val answer = try {
+            doh.resolve(query)
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "Lookup failed: ${e.javaClass.simpleName}")
+            null
+        }
+        if (answer == null) {
+            // Logged once when the resolver becomes unreachable, not for every lookup while offline.
+            if (VpnStatus.resolverReachable.value != false) Log.w(TAG, "Filtering resolver unreachable")
+            VpnStatus.resolver(false)
+        } else {
+            VpnStatus.resolver(true)
+        }
+        return answer
     }
 
     private fun probeResolver() {
@@ -201,6 +254,10 @@ class RuwanoVpnService : VpnService() {
     override fun onRevoke() {
         revoked = true
         shutdown()
+        // Disconnected or forgotten in Android's VPN screens, or another VPN took over. Android lets every
+        // person do that and no app can stop it. If the filter should be on, say that it is off; the guard
+        // and the watcher bring it back within seconds when Android still allows it.
+        if (AppPrefsStore.prefs.value.dnsEnabled) FilterOffAlert.show(this)
         stopSelf()
         super.onRevoke()
     }
@@ -226,11 +283,15 @@ class RuwanoVpnService : VpnService() {
         tun = null
         pool?.shutdownNow()
         pool = null
+        doh.close()
         VpnStatus.stopped(revoked)
+        refreshProtectionNotice(this)
     }
 
     private companion object {
         const val CLIENT_IP = "10.111.222.1"
         const val DNS_IP = "10.111.222.2"
+        const val HTTPS_PORT = 443
+        const val LOOKUP_THREADS = 8
     }
 }

@@ -76,6 +76,8 @@ private fun homesToCover(context: Context, pkg: String?, otherHomes: Set<String>
 object StrongLayer {
     private const val FILE = "ruwano_strong"
     private const val KEY_WATCHER = "watcher"
+    private const val KEY_WATCHER_OFF_AT = "watcher_off_at"
+    private const val WATCHER_OFF_DELAY_MS = 24L * 3600 * 1000
 
     private fun prefs(c: Context) = c.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
@@ -116,23 +118,47 @@ object StrongLayer {
     fun watcherRunning(c: Context): Boolean = watcherWanted(c) && hasUsageAccess(c) && hasOverlay(c)
 
     fun startWatcher(c: Context) {
-        prefs(c).edit().putBoolean(KEY_WATCHER, true).apply()
+        prefs(c).edit().putBoolean(KEY_WATCHER, true).remove(KEY_WATCHER_OFF_AT).apply()
         ensure(c)
     }
 
+    /** Self-lock: when the wait before the watcher goes off ends (guarded time), or null when none runs. */
+    fun watcherOffAt(c: Context): Long? = prefs(c).getLong(KEY_WATCHER_OFF_AT, 0L).takeIf { it > 0L }
+
+    /** Starts the wait. A second request does not restart or shorten it. */
+    fun requestWatcherOff(c: Context) {
+        if (!watcherWanted(c) || watcherOffAt(c) != null) return
+        prefs(c).edit().putLong(KEY_WATCHER_OFF_AT, WaitClock.now(c) + WATCHER_OFF_DELAY_MS).apply()
+    }
+
+    fun cancelWatcherOff(c: Context) {
+        prefs(c).edit().remove(KEY_WATCHER_OFF_AT).apply()
+    }
+
+    /** Ends a wait that is over. Returns true when the watcher was turned off. */
+    fun settleWatcherOff(c: Context): Boolean {
+        val at = watcherOffAt(c) ?: return false
+        // A Self-lock wait left over in Guardian mode is called off, never carried out ([LooseningWaits]).
+        if (LooseningWaits.dropInGuardian(c)) return false
+        if (WaitClock.now(c) < at) return false
+        stopWatcher(c)
+        return true
+    }
+
     fun stopWatcher(c: Context) {
-        prefs(c).edit().putBoolean(KEY_WATCHER, false).apply()
+        prefs(c).edit().putBoolean(KEY_WATCHER, false).remove(KEY_WATCHER_OFF_AT).apply()
         c.applicationContext.stopService(Intent(c.applicationContext, ForegroundWatcherService::class.java))
     }
 
     /** Start the watcher when it is wanted and Android has granted both special accesses. */
     fun ensure(c: Context) {
+        // Already running: starting it again only repeated its start on the main thread at every Home press.
+        if (ForegroundWatcherService.alive) return
         if (!watcherRunning(c)) return
         startServiceSafely(c, Intent(c.applicationContext, ForegroundWatcherService::class.java), "App watcher")
     }
 
     fun removalRunning(c: Context): Boolean = LockEngineProvider.get(c).removalStatus() != RemovalStatus.NotStarted
-
 }
 
 /**
@@ -174,21 +200,38 @@ class ForegroundWatcherService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val ok = startForegroundNotice(
-            this, NoticeIds.APP_WATCHER, "ruwano_watcher",
-            getString(R.string.watcher_channel), getString(R.string.watcher_notification),
-        )
+        val ok = startForegroundNotice(this)
         if (!ok) {
             stopSelf()
             return START_NOT_STICKY
         }
+        alive = true
         background.removeCallbacks(tick)
         background.post(tick)
         return START_STICKY
     }
 
+    private val power by lazy { getSystemService(android.os.PowerManager::class.java) }
+
+    /** When the special accesses were last asked of Android, and the answer. See [PERMS_CHECK_MS]. */
+    private var permsCheckedAt = 0L
+    private var permsOk = false
+
+    /** Switched off in Ruwano: seen at once (read from memory). An access taken away in Android: within seconds. */
+    private fun allowed(): Boolean {
+        val tick = SystemClock.elapsedRealtime()
+        if (permsCheckedAt == 0L || tick - permsCheckedAt >= PERMS_CHECK_MS) {
+            permsCheckedAt = tick
+            permsOk = StrongLayer.hasUsageAccess(this) && StrongLayer.hasOverlay(this)
+        }
+        return StrongLayer.watcherWanted(this) && permsOk
+    }
+
     private fun poll() {
-        if (!StrongLayer.watcherRunning(this)) {
+        // Screen off: no app can be in front. The next poll after the screen comes on (within a second) checks.
+        if (power?.isInteractive == false) return
+        StrongLayer.settleWatcherOff(this)
+        if (!allowed()) {
             main.post { hideOverlay() }
             stopSelf()
             return
@@ -212,6 +255,8 @@ class ForegroundWatcherService : Service() {
         val gate = com.ruwano.launcher.core.Gate.healthy(AppPrefsStore.prefs.value.dnsEnabled, VpnStatus.running.value)
         val fg = foregroundScreen()
         if (fg != null) front = fg.first
+        // A chosen app opened while the screen cover is off gets a reminder (only then are the events read twice).
+        if (com.ruwano.launcher.data.screen.CoverReminder.wanted(this)) com.ruwano.launcher.data.screen.FrontApp.poll(this)
         var verdict = ForegroundPolicy.check(
             fg?.first, packageName, apps, AppPrefsStore.prefs.value, mode, gate, now,
             homesToCover(this, fg?.first, otherHomes), fg?.second,
@@ -286,13 +331,15 @@ class ForegroundWatcherService : Service() {
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            // Drawn by the GPU like an activity's window (a service's window is drawn by the main thread otherwise).
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
             PixelFormat.OPAQUE,
         )
         try {
             wm.addView(box, lp)
             ClosedStats.appClosed(this, front)
             overlay = box
+            com.ruwano.launcher.data.screen.OwnScreens.watcherOverlay = true
             overlayKind = verdict
         } catch (e: RuntimeException) {
             // Usually the overlay permission was withdrawn; the next poll then reports the watcher as off.
@@ -308,27 +355,40 @@ class ForegroundWatcherService : Service() {
             Log.w(TAG, "Cover screen was already removed", e)
         }
         overlay = null
+        com.ruwano.launcher.data.screen.OwnScreens.watcherOverlay = false
         overlayKind = null
     }
 
     override fun onDestroy() {
         destroyed = true
+        alive = false
         background.removeCallbacks(tick)
         worker.quitSafely()
         hideOverlay()
         super.onDestroy()
     }
 
-    private companion object {
-        const val POLL_MS = 1000L
+    companion object {
+        private const val POLL_MS = 1000L
+
+        /**
+         * Usage access and "display over other apps" are asked of Android this often, not on every poll: two
+         * calls into Android a second, all day, for an answer that changes only in Android's settings.
+         */
+        private const val PERMS_CHECK_MS = 5_000L
+
+        /** True while the service runs; it is one of the services that keep the shared notice up. */
+        @Volatile var alive = false
+            private set
     }
 }
 
 /**
- * The settings guard (brief 9.2, D-14). When a screen that can switch protection off, an install screen
- * (Guardian mode) or an app that is not available comes to the front, it covers it with Ruwano's own
- * "not available" page, which stays until the person leaves it (user test 2, P14). It reads package and
- * window class names only, never on-screen text.
+ * The settings guard (brief 9.2, D-14). When an app that is not available comes to the front, or, in
+ * Guardian mode only, an Android screen that can switch protection off or an install screen, it covers it
+ * with Ruwano's own "not available" page, which stays until the person leaves it (user test 2, P14). It
+ * reads package and window class names only, never on-screen text. In Self-lock mode it never covers an
+ * Android Settings screen and never undoes what the person did there.
  */
 class SettingsGuardService : AccessibilityService() {
     // Cache only the app catalog: non-launchable system surfaces (including keyboards) are never gated.
@@ -344,15 +404,19 @@ class SettingsGuardService : AccessibilityService() {
             flags = 0
         }
         GuardState.setConnected(true)
+        // Android 12+: the screen cover draws its covers as this service's windows, which Android draws fully.
+        com.ruwano.launcher.data.screen.CoverHost.guardUp(this)
     }
 
     override fun onUnbind(intent: Intent?): Boolean {
         GuardState.setConnected(false)
+        com.ruwano.launcher.data.screen.CoverHost.guardDown(this)
         return super.onUnbind(intent)
     }
 
     override fun onDestroy() {
         GuardState.setConnected(false)
+        com.ruwano.launcher.data.screen.CoverHost.guardDown(this)
         super.onDestroy()
     }
 
@@ -361,6 +425,8 @@ class SettingsGuardService : AccessibilityService() {
         if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val pkg = event.packageName?.toString() ?: return
         if (pkg == packageName) return
+        // An app chosen for the screen cover opened while the cover is off: a reminder (see CoverReminder).
+        runCatching { com.ruwano.launcher.data.screen.CoverReminder.opened(this, pkg) }.onFailure { Log.w(TAG, "Cover reminder failed", it) }
         try {
             handle(pkg, event.className?.toString())
         } catch (e: RuntimeException) {
@@ -370,11 +436,12 @@ class SettingsGuardService : AccessibilityService() {
     }
 
     private fun handle(pkg: String, className: String?) {
-        // A filter that was disconnected from Android's VPN screens comes back on its own (user test 2, P11).
-        VpnController.ensureThrottled(this)
         val mode = LockEngineProvider.get(this).mode ?: return
         val removalRunning = StrongLayer.removalRunning(this)
         val guardian = mode == Mode.Guardian
+        // Guardian mode: a filter that was disconnected from Android's VPN screens comes back on its own
+        // (user test 2, P11). In Self-lock mode the guard does not undo it; the person sees the OFF notice.
+        if (guardian) VpnController.ensureThrottled(this)
         val pass = GuardState.pass
 
         if (SettingsGuard.shouldBlockInstall(pkg, className, guardian, removalRunning, pass.active(GuardPass.Kind.Install))) {
@@ -383,13 +450,14 @@ class SettingsGuardService : AccessibilityService() {
         val blockSettings = SettingsGuard.shouldBlock(
             packageName = pkg,
             className = className,
-            protectionOn = true,
+            guardian = guardian,
             removalRunning = removalRunning,
             allowUsageAccess = pass.active(GuardPass.Kind.UsageAccess),
         )
         // The home-app picker closes only while Ruwano is the home app; otherwise it is needed to fix that.
-        val blockHomePicker = !removalRunning && SettingsGuard.isHomeSettings(pkg, className) &&
-            AppRepository.isDefaultHome(this)
+        val blockHomePicker = SettingsGuard.isHomeSettings(pkg, className) && SettingsGuard.shouldBlockHomePicker(
+            pkg, className, guardian, removalRunning, AppRepository.isDefaultHome(this),
+        )
         if (blockSettings || blockHomePicker) return block(BlockKind.Settings, guardian)
         if (!removalRunning && SettingsGuard.isInAppBrowserTab(className) && CustomBlocksStore.tabsClosed(this)) {
             return block(BlockKind.InAppBrowser, guardian)

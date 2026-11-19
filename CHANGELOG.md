@@ -1,5 +1,568 @@
 # Changelog
 
+## Unreleased
+
+### Text only again (owner's decision)
+- **App icons are gone from every screen**: Home favorites, the app list, Hidden apps, Approved apps, the
+  screen cover's app picker, the app menu title, the paused cover and the closed-app cover. DESIGN.md calls the
+  text-only design a confirmed choice; icons had come back in an earlier performance pass.
+- **App names on Home and in the app list are one size again, 26sp** (DESIGN.md "Tappable row"). They were
+  24sp on Home and 22sp in the list. Each row is at least 48dp tall.
+- **The icon cache is removed** (`AppIconCache`). Ruwano no longer draws every app's icon into memory after
+  the list loads.
+
+### TalkBack
+- **"Show all apps" works with TalkBack.** The app list opened only by swiping up, and TalkBack keeps
+  one-finger swipes for itself. The clock and every favorite now carry a "Show all apps" action in TalkBack's
+  actions menu.
+- **App rows say what tap and long-press do**: "Open" and "App options", on Home and in the app list.
+- **The ⚠ mark next to "Could not load apps" is no longer read aloud**; the words carry the message.
+
+### Type
+- **"Your list" group headings are 22sp**, the Title size of every other section heading (were 20sp), and
+  TalkBack can jump between them as headings.
+- DESIGN.md names the 20sp "Settings row" role (menu rows and switch-row labels), so it is not read as a
+  wrong title size.
+
+### Speed
+- **Journal and "Your list" draw only the rows on screen.** The journal has no size limit, and own sites and
+  words can reach 500 entries; both pages built every row at once. They are lazy lists now, and the sites
+  and words are sorted once per change instead of on every redraw.
+
+### Color tokens (no visible change)
+- **Every screen takes its colors from `RuwanoTheme.kt`.** 138 uses of `Color.White`, `Color.Black`,
+  `Color.LightGray` and `Color.DarkGray` now use the named tokens, with the same values.
+- **One Switch style and one Checkbox style**: `ruwanoSwitchColors()` and `ruwanoCheckboxColors()` replace 7
+  copies of the same colors. DESIGN.md names the rule.
+
+## 0.6.8 (versionCode 16)
+
+### Screen cover: only in the apps you choose (owner's request)
+- **The cover works in the apps the person chooses** (owner: choosing is better than every app by default).
+  "Apps to cover" sits right under the cover's switch, with the chosen apps and "Choose apps". Turning the cover
+  on with no app chosen opens "Where should the cover work?" first, and the cover starts only with one app or
+  more. The page shows the chosen apps, then suggested ones (browsers, apps Android files as social, video,
+  photos or news, and a few well-known apps full of pictures of people) with "Add all suggested", then the
+  rest A to Z, with a search; nothing is chosen for the person. In every other app, on the Home screen and in
+  Ruwano nothing is looked for, which also saves battery; the covers of a chosen app come down when it leaves
+  the front. When every chosen app was removed from the phone, the cover works in every app and says so.
+  Earlier test builds had a choice "All apps / Chosen apps"; it is gone. Emulator: the suggestions showed
+  Chrome, Messages, Photos and YouTube; "Continue" stayed off until an app was ticked, then Android's
+  screen-sharing notice came.
+- **Which app is in front comes from Android's usage events** (Usage access, which the app watcher and the
+  daily limits already use). They are read every 0.25 s on a thread of their own, so a look that holds the
+  capture loop for seconds cannot keep a chosen app's covers over the next app: the change is seen 0.1-0.25 s
+  after the next app comes to the front (emulator log). The covers then come down as soon as the main thread
+  is free: 0.4-1.3 s after the start command on the emulator, read with `dumpsys` (itself 0.2-0.4 s a reading),
+  and up to 4 s while the emulator was short of memory (2.5 GB, swapping) and drawing covers took its main
+  thread 1-2 s. With the reading inside the capture loop it took up to 3.7 s. Not measured on a phone yet.
+- **What sits over an app keeps it covered:** the keyboard, the notification shade, system dialogs and the
+  share sheet, and Recents (its pictures of the apps are covered while a chosen app was in front). A link
+  that a chosen app opens inside itself (Custom Tab) stays covered.
+- **Without Usage access the cover works in every app**, and the page says so with a button that shows
+  Ruwano's usage-access notice and opens Android's screen.
+- **The settings guard does not decide it.** On the emulator (Android 14), an app brought back to the front
+  sent the guard no window change of its own, only the keyboard's; trusting the guard left a chosen app
+  uncovered for 8 s in a test. The guard is used for the reminder only (below).
+- When the cover starts working again in a chosen app, it looks at the screen as it is at once: Android sends
+  a frame only when the screen changes, and a still page might have sent none.
+- A chosen app that was removed from the phone leaves the list at once (also when the cover starts). Before,
+  only the cover's options page dropped it: with every chosen app removed and that page not opened, the cover
+  covered nothing. Owner's phone: with the only chosen app removed, the cover worked in every app again.
+- On the owner's phone (Android 9): covers in the chosen test app (3, 2 and 4 cover windows), none in the
+  other test app, in Settings or on Home; leaving the chosen app, its covers were gone in 0.27-0.52 s (six
+  rounds).
+- Tested on the emulator with two copies of a test app showing the same faces, one of them chosen: covers in
+  the chosen one each time it came back (8, 6, 6 cover windows), none in the other one (also with the keyboard
+  up) and none on the Home screen; covers kept with the keyboard up and on Recents; with Usage access taken
+  away, covers in both. 12 new unit tests (`CoverPlacesTest`).
+
+### Reminder when a chosen app opens while the cover is off
+- With "Remind me when the cover is off" (on by default), opening one of the chosen apps
+  while the cover is off shows a notice: "You opened (app) while the screen cover is off. Open Ruwano to turn
+  it on." At most once in 15 minutes per app. It needs the Settings guard or the App watcher, which see apps
+  open while the cover is off; the page says so when both are off. On Android 13 and later Ruwano asks for
+  the notification permission when the reminder or the app list is set, and a reminder that could not show
+  does not count. Tested on the emulator: shown for the chosen app (opened anew and brought back), not for
+  the other. The Settings guard's descriptions (in-app notice and Android's service text) now say it shows
+  this reminder.
+
+### Screen cover: fully opaque on Android 12 and later
+- Android 13 and later draw a window that an app puts over other apps, and that lets touches through, at 80%
+  opacity (Android's log: "setting alpha to 0.80 to let touches pass through"); Android 12 stops the touches
+  instead. Under every cover the face showed faintly on the Android 14 emulator.
+- **While the Settings guard is on, on Android 12 and later, the covers are the guard's windows**
+  (`TYPE_ACCESSIBILITY_OVERLAY`, `CoverHost`), which Android draws fully and which let touches through.
+  Without the guard they stay Ruwano's own windows, as before; turning the guard off or on moves them on the
+  next pass (emulator: back as Ruwano's windows 0.1 s after the guard went off). A cover that Android refuses
+  as the guard's window is drawn as Ruwano's own. Android 9-11 are unchanged.
+- Tested on the emulator (Android 14): `alpha=1.0` on all 8 covers of the test page, in place over the faces;
+  no cover over the notification shade 1 s after it opened; covering in chosen apps unchanged (7, 5 and 6 covers
+  in the chosen app, none in the other app and on Home; covers gone from the other app 0.6-1.4 s after it came
+  to the front).
+- The Settings guard's descriptions (in-app notices in English and Arabic, Android's service text) and the
+  Play declaration text say so. No permission was added. Decided under the owner's go-ahead of 2026-11-17 (see
+  `store/OWNER_DECISIONS.md`).
+
+### Android 14 and later: the whole screen is shared
+- Android 14 offers to share a single app instead of the screen. The cover needs the whole screen (it
+  chooses apps itself), so Ruwano asks for the whole screen and that choice is not offered.
+
+### Screen cover: scrolls and swipes
+- **Scrolls are measured from the edges of the picture** (`ScrollShift.ByEdges`): only blocks where the
+  picture changes from one row to the next are compared, to the pixel. On frames of a real scroll of a
+  comment list with covers on the screen, 51 of 81 scrolls were measured (15 before) and none wrongly; 0 of
+  728 pairs of different screens were taken for a scroll; 3.4 ms a comparison on the PC (5.3 ms before).
+- **After a move of the page that could not be measured, answers are checked strictly** before they are used
+  again (`FaceLook.SURE` 0.9): on a list, a woman who scrolled into a man's place read 0.78 against his look
+  and took his answer. Moving men are judged again more often.
+- **A cover that just came down gets a quick look** at what it hid, on the first frame drawn without it,
+  instead of a full one that held the loop up to 2 s.
+- **Covers are drawn by the GPU** (`FLAG_HARDWARE_ACCELERATED`) and are not moved again when already in place.
+- **A full look on a still screen stops when the page starts to move.** Before each model run it checks the
+  newest frame; when 30% or more of the page outside the covers changed (`FrameCells.moved`), the look ends and
+  the next pass follows the move with a quick look. The full look after four quick ones on a screen that never
+  stops (a video) still runs to the end, and a video in a part of the page does not stop a look. Emulator, the
+  same swipe test recorded frame by frame, twice each: pictures open in 45 and 48 of 181-189 frames (67 and 70
+  without the change); women open in 44 and 43 frames (45 and 45), so no gain there yet. The log shows why: after
+  a scroll that could not be measured, the faces found at their new places lay partly under the old covers and
+  were taken for the covers themselves, then the old covers came down, and the faces stayed open until the next
+  look (about 1 s). The changes below follow from that log.
+- **A long scroll that was measured keeps its covers.** It changes most of the screen, so it was also taken
+  for a new screen: the covers that had moved with their faces were marked to go, and two looks later they came
+  down while their faces, under them and so not found again, stayed open. Now only a move that could not be
+  measured counts as a new screen.
+- **The covers of a page that moved stay until the page has been looked at** (`CoverTracker.update`, `looked`).
+  Before, they came down on the ticks that only waited for a frame without the old covers, before any look.
+- **After a move that could not be measured, a face found half under a cover that stayed where it was counts**;
+  only one that lies almost wholly (90%) under the covers is taken for a picture of a cover. What was found
+  before such a move is forgotten (it kept the old covers up as if found again), and what was found before a
+  measured scroll moves with it (before, a tick without a look put the covers back where they were).
+- **The faces of a full look are covered as soon as the face model is done**, before the person model runs
+  (0.7-1.6 s more on the emulator).
+- Emulator, a timed test: the test page's frames streamed to the PC and stamped as they arrive, two swipes and a
+  fling in 17 s, the seconds in which a woman's picture is fully open (covers drawn fully, see below): 3.76 s
+  on average before these changes (10 runs, median 3.79) and 2.72 s after (13 runs, median 2.58), 28% less
+  (one-sided permutation test p = 0.04). Runs vary a lot (0.8-6.2 s), mostly with how many swipes could be
+  measured on the slow emulator. What is left: the quick look after a swipe finds the sure faces only, the
+  small ones wait for the full look.
+- The owner's phone (Android 9), the same page and swipes, the build with and without these changes, cover
+  set to women: timed (frames streamed over the cable, which loads that phone) 6.19 s against 7.85 s on
+  average (four runs each: 6.19, 7.79, 5.58, 5.18 against 8.55, 8.30, 4.99, 9.55; 21% less, p = 0.11 with so
+  few runs); frame by frame on the phone, a woman open in 34% of the frames against 36% (three runs each).
+  A gain, smaller than on the emulator, and not yet certain on that phone.
+- Measured on the owner's phone with screenshots about once a second: a woman open in 2 of 46 shots (7 of 46
+  in 0.6.7). A frame-by-frame recording of the same test afterwards showed that screenshots miss most of a
+  swipe: a woman was fully open in 113 of 301 and 136 of 295 recorded frames. For comparison, another
+  covering app on the same phone and page: 83 of 155 (it takes its covers off while the page moves). The
+  cause in Ruwano: a full look holds the capture loop 1.2-2.7 s on that phone, and a swipe that starts during
+  it is not followed. Next step in `.claude/progress.md`.
+
+### Final pre-release audit (2026-11-17)
+- **Language row fixed on Android 13 and later.** Ruwano did not list its languages (`localeConfig`), so Android
+  refused to show the app's language page ("Not allow to display Locale Settings UI") and the row did nothing.
+  Now English and Arabic are listed; Android 14 and 16 emulators show the page and switch Ruwano to Arabic.
+- **Only English and Arabic texts are shipped** (`localeFilters`): the libraries' texts in some 80 more languages
+  are left out (the debug APK is about 650 KB smaller, the release about 240 KB).
+- **A frame that does not fit in memory is dropped** instead of ending the process that also runs the home
+  screen, the website filter and the settings guard (the cover loop caught only other errors).
+- The journal is read and written on a thread of its own (Android's Keystore can be slow on some phones); a
+  save that was started is never dropped.
+- The app picker keeps clear of the system bars and the keyboard on every Android version; "and N more" uses
+  plural forms (Arabic has six); the "80%" in the guard's notices is no longer read as a format code.
+- After Android's VPN consent the filter is locked the same way as without it (device owner only).
+- **The privacy page inside the app was out of date:** it did not mention the screen cover (which sees the
+  screen) or the optional online check, and said that nothing but a few settings is saved. It now matches
+  `store/privacy-policy.md`: what is saved (the journal encrypted), the website filter, the online check, the
+  screen cover, the settings guard and the app watcher, the permissions. The store policy now says the cover
+  looks only in the chosen apps.
+- **"Turn off protection" named the wrong wait in Self-lock:** the confirmation always said 48 hours, while
+  Self-lock waits the time chosen at setup (24 hours, 48 hours or 7 days). It now names the real one; the help
+  answer about uninstalling says the same.
+- Removed code nothing used: the DNS-over-TLS framing (replaced by HTTPS), and two helpers only tests called;
+  the rules they checked are now tested on the code in use.
+- Checked and found fine: 16 KB memory pages (every 64-bit native library aligned; the models load and run on an
+  Android 16 emulator with 16 KB pages), every component's `exported` flag and permission, backups off, HTTPS
+  only, every notification intent immutable, no site or app name in logs, PIN hashing (PBKDF2, constant-time
+  compare, growing lockout), the journal's encryption, PIN and journal screens kept out of screenshots, no secret
+  in the repository, English and Arabic texts complete (433 each, matching placeholders). On Android 16: upgrade
+  from 0.6.2 keeps the saved state, screen sharing survives lock and unlock, covers drawn by the settings guard are
+  fully opaque, a daily limit survives an update of its app.
+
+### Speed (code audit, 2026-11-17)
+- **The screen cover reuses its frame pictures**: a new 2.6 MB picture for every captured frame, several a
+  second while the page moves, kept Android collecting garbage every few seconds on the owner's phone.
+- **App names are kept between reloads of the app list**: the list is loaded again after any install, update
+  or removal, and reading every app's name loads its resources; now only the app that changed (or all of them
+  after a change of language) is read again.
+- **The app watcher asks Android for its two accesses every 5 s**, not every second all day.
+- The home clock's formats are made once per language, not at every redraw.
+- Read and found fine: the website filter (answers kept for their lifetime, encrypted connections reused,
+  strict timeouts), the settings guard (memory reads only per window change), the refresh while Ruwano is open
+  (cheap every second, Android checked every 15 s), the app list (built once, icons cached). Not changed: the
+  scroll measurement of the cover (0.2-0.4 s a frame on slow phones), tuned on recorded swipes; changing it
+  needs measuring on the phone first.
+
+### Launcher
+- Black system bars with light icons on every Ruwano screen.
+- Updating an app no longer shows the "new app" notice.
+- Home: its content scrolls when it does not fit (large font or display size); a long swipe up opens the app
+  list. The app menu says when Home is full instead of offering "Add", and offers "Move up on Home".
+- App list: pulling down at the top closes it; dragging the list hides the keyboard; the keyboard's Go key
+  opens the first result; no autocorrect in the search.
+- The text of the app menu, the guardian's app options and the limit dialog scrolls on small screens.
+- Logs name only the kind of an error, never an app, a site or the error's message.
+
+## 0.6.7 (versionCode 15)
+
+### Screen cover: women / men judging (owner: "faces missed, covers stay, slow")
+- **CLIP runs 2.2-2.5 times faster.** `clip_vision_int8.onnx` replaces `clip_vision_q4.onnx`: the same
+  weights in 8-bit integer math (`tools/clip-int8`: SmoothQuant folded into the layer norms, dynamic int8;
+  fc2 of layers 0 and 9 stay 4-bit). The owner's phone (Helio P35, Cortex-A53, no fast float or int8 dot
+  product) took 730-957 ms a face, now 337-388 ms. Checked on that phone on 1515 FairFace faces against the
+  4-bit file: embeddings cosine 0.998 (lowest 0.993); face answers changed on 7, 4 and 9 faces at Relaxed,
+  Balanced and Strict, and child answers on none. The 4-bit file's own answers change on 33-60 of the same
+  faces when each is cut 2-3 pixels further over, as between two screen frames. Costs 31 MB more in the APK
+  (94 MB file) and about 30 MB more memory while Women or Men is chosen. The tool rebuilds the file byte for
+  byte; `check_int8.py` and `Embed.java` repeat the phone check.
+- **Faces are judged from the frame that shows them.** A face that was not judged on the frame where it was
+  found (CLIP busy, more than four faces, CLIP still loading) was judged later from the newest frame, where
+  Ruwano had covered it: CLIP saw the blur or the plain colour, and its answer about that could uncover a
+  woman or keep a man covered. Faces are now cut out the moment they are found and wait in a queue (eight at
+  most); a face under a cover is never cut out. Each answer is used as soon as it is ready, one face at a
+  time (in 8-bit math a face's answer must not depend on the faces sent with it).
+- **An answer stays only while its place shows the same picture.** Answers are kept by place; after a scroll
+  too fast to measure, the next profile picture in a list sat where the one before had been and took its answer
+  (a woman took a man's and stayed open, renewed on every frame). Each answer now keeps the look of its place
+  (8 x 8 brightness, independent of light), and every frame checks the place at the same coordinates: when the
+  picture there changed, the answer goes and the face is judged itself. Blocks under covers are left out of
+  the look; a place mostly under its own cover is not checked and its answer stays alive, so a covered woman is
+  not judged again when her cover comes down. On 600 FairFace faces: a person talking frame to frame always
+  keeps the answer, fast movement loses it 3% of the time (judged again), another face keeps it 1.5% of the time
+  (every time before). Answers for pictures still being judged go through the scrolls measured meanwhile.
+  A first version compared the looks of two findings of a face instead: on the owner's phone the detector draws
+  each face's box a little differently every time (up to a fifth of a small face), answers came and went, and a
+  man whose two boxes differed stayed covered. Checking the place itself fixed both (seen on the phone).
+- **Covers that came down no longer hide the whole screen from the detector.** What is found under a cover
+  that just came down is not believed until a frame drawn without it arrives. That wait was shared by all
+  covers and ended only when the last change had been drawn; while covers kept changing it never ended, the
+  list grew until it took in the whole screen, and nothing found was believed: on a list of profile pictures a
+  woman stayed open 20 s and more after a jump (owner's phone). Each cover now waits on its own, 1.5 s at most.
+- **The status bar no longer counts as the page changing.** The phone's network speed in the status bar
+  changes every second or two; every still page counted as changed, was looked at again from scratch, and the
+  covers kept changing. The status bar rows are left out of the change test.
+- **Quick looks while the screen moves.** A full look takes 1.5-2.2 s on the owner's phone and the capture
+  stands still meanwhile. Every other look was a full one, so during and right after a swipe the covers stood
+  still for two seconds. Now a changing screen gets quick looks (sure faces, 0.15-0.3 s) and the full look comes
+  once it is still, or after four quick ones on a screen that never stops (a video).
+- **Covers move with a measured scroll** and stay over their faces (they stayed where they were on the screen,
+  over whatever scrolled in under them). In every mode, not only Women or Men.
+- **A face is cut out for CLIP only with no cover on it.** A fifth of a blur over a woman's face made CLIP
+  answer 0.30 for a face it answers 0.78-0.88 for when clear.
+- Measured on the owner's phone, a list of profile pictures with different names, women and men alternating,
+  screenshots about once a second: on the still page the women stayed covered and the men open for the whole
+  minute; after a finger swipe some women showed for 1-3 s before their covers came back (before these fixes:
+  up to 8 s, and 20 s on a jump). Most scrolls are still not measured on that page (1 of 15), so covers do not
+  follow a swipe there yet; the next step is in `.claude/progress.md`.
+- Diagnostics (`setprop log.tag.RuwanoCover DEBUG`): one line per judged face with CLIP's time and how long the
+  face waited; per pass, what the look found and dropped (under a cover, just came down), answers dropped by
+  the place check, why covers came down, and why a scroll was not measured.
+
+### Launcher speed
+- Ruwano's own code and the Compose parts that draw and scroll lists are now in the app's baseline profile
+  (`app/src/main/baseline-prof.txt`), which Google Play uses to compile them at install. On the owner's phone,
+  installed the way Play does (APK with its `.dm`), the app list's first scroll after install had 13.7% slow
+  frames instead of 19.9%, later scrolls 12.3% instead of 13.7% (near the noise). For scale: 23.6% with
+  nothing compiled ahead, 9.3-11.9% with everything compiled.
+
+### Protection
+- **Fix: a Self-lock wait no longer ends protection in Guardian mode.** Turning off the website filter or the
+  app watcher, or taking an entry off the list, waits a day in Self-lock mode. A wait started before a switch to
+  Guardian kept running there, where those pages show no countdown, and turned the protection off a day later
+  unseen (a likely cause of the app watcher found off on the owner's phone; not provable from the phone). The
+  switch to Guardian now calls those waits off, and so does every start of the app, and every wait that comes
+  due, in Guardian mode. What they would have turned off stays on.
+- The CLIP file now ships with its MIT licence notice, as the explicit-picture model's does.
+
+## 0.6.6 (versionCode 14)
+
+### Every feature serves protection from adult content (owner review)
+- "Your list" > AI group now holds only AI for sexual chat and pictures (16 names). General assistants such as
+  ChatGPT, Gemini and Claude, and general picture makers, are no longer closed by it.
+- "Your list" > Social media: same list, its line says why (feeds where explicit content appears unasked).
+- "Your list" > Shopping group removed.
+- "Your list" > Sites and Words renamed "Close a site" and "Close every site whose name has a word", with
+  examples and a warning about short words (EN, AR).
+- Gambling sites are no longer closed. Dating and hook-up sites stay closed.
+- Fix: only Yahoo search is closed; Yahoo Mail and the rest of yahoo.com were closed by mistake.
+- Screen cover: never on Android's lock screen (its clock and face-unlock picture got covers on the owner's
+  phone), nor on the app watcher's "not available" screen.
+- Decisions and the Self-lock side effect in `store/OWNER_DECISIONS.md`.
+
+### Taking back a removal, and the home page
+- Stopping a removal wait needs no PIN in either mode (it only keeps protection on), and Home shows a
+  "Keep protection on" button right under the countdown. A child who chose "Forgot PIN" in a weak moment can
+  take it back at once (owner request). Help and the Forgot PIN page say so (EN, AR). Checked on the phone.
+- The date on Home is short and in each locale's own order and words ("Mon, Nov 16"), from Android's
+  best pattern for weekday, day and month.
+- Support page: "When an urge comes" and breathing come first; "Step away" now says what it does (a break
+  from the phone, only Phone and Camera open, protection stays on) instead of "Pause Ruwano".
+- Settings: the "Open Protection" link lines up with its text.
+
+### Screen cover
+- Women/men judging: faces are sent to CLIP first, then people with no face, then people whose face is also
+  waiting. Before, the largest areas went first, so big body boxes kept faces waiting and their covers up for
+  seconds on a slow phone.
+- Women/men answers move with the page: the scroll between two frames is measured (`ScrollShift`: rows with
+  detail in both frames, matched by brightness, the parts under covers left out) and the stored answers shift
+  with it, so a face keeps its answer instead of waiting for CLIP again, covered. Used only when the measure is
+  clearly sure (one shift fits best, by a margin, at most a quarter screen per frame); otherwise nothing moves
+  and faces wait as before. On the owner's phone: 102 px measured on two real frames; shifts measured live while
+  scrolling. Faces that appear new still wait for CLIP (seconds on that phone): covered meanwhile.
+- Child mode: the "not available" page no longer shows "You set this up on a calm day" (said to someone who
+  protects themselves), nor does the daily line.
+
+## 0.6.5 (versionCode 13)
+
+### Guardian options for one app (owner report)
+- Guardian mode, long-press an app > "Guardian options": after the PIN the launcher now shows that app's own
+  options: Pause, Daily time limit (applies at once), Remove from the child's apps, Uninstall (apps that can be
+  uninstalled) and App info. Before, the PIN opened the general Protection page and the app's options never
+  showed, so the guardian could not uninstall the app from there.
+- Only that app is unlocked: the options close when one is used, on Close, or when the person leaves Ruwano,
+  and the next time the PIN is asked again. The PIN is not kept for this (unlike the Protection page).
+- EN and AR texts.
+
+### Launcher and battery (audit on the owner's phone)
+- **The app list opens about 3x faster.** It was built again on every swipe up: 100-133 ms frames on the
+  owner's phone. It is now built once in the background after Home is drawn and then only shown or hidden;
+  measured 36-53 ms. It still opens empty-searched, at the top and without the keyboard; while hidden it is
+  not drawn, cannot be touched and is not read by TalkBack (checked: taps on Home do not reach it).
+- App icons are kept at 96 px at most (adaptive icons came at up to 192 px): less memory and less to upload.
+- The app watcher skips its once-a-second check while the screen is off.
+- Measured, no change needed: back to Home from another app 86-116 ms; no crash or ANR from Ruwano in the
+  phone's records; no wake lock held by Ruwano; about 6% of one core at rest on Home with the cover on;
+  website names resolve in 0.24-0.44 s (0.14-0.19 s cached, including the network round trip).
+
+### Screen cover (owner report: covers in wrong places, faces missed, slow, covers stay)
+Measured on the owner's phone (Infinix X650C, Helio P35, Android 9, 720x1600) with a test feed page.
+- **Covers no longer freeze.** When covers filled most of the screen (a feed of large photos of people), the
+  only open parts were thin gaps between them, too thin for the change check; the loop then rested, and the
+  covers stayed over content that had scrolled away (measured: 8+ s, page moved ~1000 px). The gaps are now
+  compared pixel by pixel (`OpenView`), and covers that leave nothing open are looked at again after 10 s
+  instead of never. Seen on the phone: the re-check fires on the scroll and the covers follow.
+- **Covers go up about 10x faster after a change.** A full look took 1.1-2.5 s on this phone (the person model
+  alone 0.35-0.7 s a run). The first look at a screen that just changed is now a quick one: faces on the whole
+  screen and the large pieces, sure faces only. Measured: about 0.18 s. The full look (small faces, doubtful
+  faces looked at twice, whole people) follows on the next passes; at most every other look is a quick one.
+- **"Whole people only" covers a face that has no body around it.** The person model finds no body around a
+  small face (a profile picture), so in "Women" + "Whole people only" a woman's profile picture stayed open
+  even when judged a woman (f=0.66-0.71). Such a face is now covered as a face. Seen on the phone.
+- Diagnostics for a connected phone: `adb shell setprop log.tag.RuwanoCover DEBUG` turns on a short line per
+  look (times, counts, boxes, explicit scores; never pictures or app names) in any build. Off by default.
+- Known, not changed: judging women/men (CLIP) takes seconds on this phone, so a box waiting for it stays
+  covered meanwhile (the safe side). 1 of 43 explicit checks on ordinary portraits scored above the Medium bar.
+
+## 0.6.4 (versionCode 12)
+
+### Speed (owner report: the app feels slow)
+- Coming back to the home screen no longer waits for the protection checks. Starting the website filter
+  and the app watcher (permission checks, service starts) now runs on a background thread, at app start and
+  at every return to the home screen. The app watcher is no longer started again while it already runs:
+  that repeated its start, and its notice, on the main thread at every Home press.
+- The protection notice's channel is made, and old channels removed, once per process (and again after a
+  language change) instead of at every service start (four calls into Android each time, on the main thread).
+- The boot count behind the waits and the PIN lock is read once per process instead of every second while
+  the app is open and on every window change.
+- Website filter: up to 8 lookups are answered at once (was 4) and up to 8 open connections to the resolver
+  are kept (was 4), so a page that asks for many names queues them less. Threads and kept connections are
+  equal on purpose: 16 threads were tried and opened connections in every burst that were closed again.
+  Same resolver, same encryption, no plain fallback.
+- Measured on the Android 14 emulator, 12 runs each, alternating builds: cold start 1195 ms average (0.6.3:
+  1271 ms); return to the home screen with the app watcher on 254 ms (0.6.3: 302 ms). The emulator is noisy;
+  a real phone is not measured yet.
+
+### Fixes
+- App icons that were not loaded yet when the list was drawn stayed as first letters until the row was
+  drawn again. Rows now show each icon as soon as it is loaded, the first ones after a dozen icons.
+- Starting the protection after the phone boots can no longer crash the app when Android refuses a start.
+- Any app installed, updated or removed (also background updates by the store) dropped every icon at once.
+  Now only that app's icon is loaded again.
+
+## 0.6.3 (versionCode 11)
+
+### Settings Guard (Play Accessibility API policy)
+- Self-lock mode: Settings Guard no longer covers any Android Settings screen (Accessibility, Device admin
+  apps, VPN and its disconnect dialog, Private DNS, Developer options, Usage access, home app choice) and no
+  longer turns the website filter back on after "Disconnect". Guardian mode is unchanged. Nothing new is
+  covered in any mode; the in-app 24-hour waits are unchanged. Decision and alternatives in
+  `store/OWNER_DECISIONS.md`.
+- The text shown before Android's Accessibility settings is now one per mode and lists exactly what is
+  covered in that mode; the card, the service description and the privacy text say the same (EN, AR).
+
+### Website filter
+- The resolver is also reached at its IPv6 addresses (`2606:4700:4700::1113`, `::1003`), alternating with the
+  IPv4 ones, and the address that answered last is asked first. A network that blocks Cloudflare's IPv4
+  addresses (seen on the development PC's home network on 2026-11-14) no longer leaves the phone without
+  any site names. Same resolver, same certificate check, still no plain fallback.
+
+### Small fixes
+- Privacy text: repeated word removed.
+
+## 0.6.2 (versionCode 10)
+
+Fixes from the owner's test of 0.6.1 on a phone. Decisions taken along the way are in `store/OWNER_DECISIONS.md`.
+
+### Cover people on screen
+- Covers no longer stay over the launcher, Settings or text pages. A cover was held while the screen around it
+  looked still from one look to the next; on a phone that looks about once a second, a switch to another app
+  is one change followed by a still screen, so the covers of the old screen stayed. Now the screen around a
+  cover is compared with how it looked when the cover went up, and a wholly new screen takes the old covers
+  down on the next look.
+- A cover that was just taken down could still be in the next captured frame, be found as a face, and get a
+  cover of its own over nothing. Findings under a cover that just came down now wait for a frame drawn after it.
+- Ruwano's own screens are not scanned and never covered.
+- A doubtful face (score under 0.60) is looked at a second time, alone; text and patterns no longer pass.
+- Memory: CLIP is loaded only for the women / men choice, the explicit-picture model only while its switch is
+  on. Emulator, "Everyone": 485 MB to 300 MB.
+- A notice says when the cover ended without being switched off (Android asks again at every start).
+
+### Consent
+- A notice with an explicit continue action is shown before Android's screen-sharing prompt and before
+  Android's Usage access screen, every time.
+
+### Website filter
+- Lookups leave the phone encrypted (DNS over HTTPS) to the same resolver. No fallback to plain DNS.
+- After "Forget VPN" or "Disconnect" in Android settings the app says that the filter is OFF (notice, home
+  screen, shared notice), and one tap starts turning it on again.
+- The filter and the app watcher are started again at every start of the app's process and by the 15-minute
+  check; Android 14 did not restart the filter by itself after ending the process.
+
+### 24-hour waits
+- The waits run on a guarded clock: setting the phone's date ahead no longer ends them.
+- Self-lock: turning the app watcher off takes 24 hours, like the website filter.
+
+### Privacy
+- The optional online site check sends a fixed User-Agent instead of the phone model and Android build.
+
+### "Your list"
+- Each site group has a line that says what it closes; the top line says that adding is immediate and
+  removing takes 24 hours.
+
+## 0.6.1 (versionCode 9)
+
+Final verification before the user test. No new features and no interface changes.
+
+### Privacy
+- MediaPipe (the face and person models) reported usage counts to Google through the `datatransport` library.
+  The parts that send are removed from the manifest; every report is now dropped. The build fails if they return.
+- `store/network-requests.md` lists every request the app makes.
+
+### Battery and stability of "Cover people on screen"
+- Looking at the screen in pieces costs about 2.6 times the old single look (emulator: 0.9 s to 2.4 s per frame),
+  and redrawing a cover made Android send a new frame, so the loop never stopped while a cover was up.
+  Now a still screen is looked at until every piece had its turn, then only while an answer from CLIP or the
+  explicit-picture check is owed, then not at all. With "Everyone" on a still page the emulator went from
+  constant work to 0% CPU.
+- The newest frame is kept, so an answer that arrives after the last frame is still applied. Before, a still
+  screen could keep a cover that CLIP had cleared, or miss the explicit-picture check.
+- A finding that lies under one of Ruwano's own covers is no longer covered a second time.
+- Severe / critical thermal status halves / quarters the rate.
+
+### Build and release
+- Guava 33.8.0-android and protobuf-javalite 4.28.2 replace the versions MediaPipe brings (4 advisories in the OSV scan).
+- activity-compose 1.10.1, core-ktx 1.17.0, work-runtime-ktx 2.10.5. Lifecycle, Compose and newer versions of
+  these stay: they need Kotlin 2.1, compileSdk 37 / AGP 9.1, or pull Compose 1.9.
+- A release APK for phone testing is signed with a throwaway key only on request (`-Pruwano.testOnlyKeystore`);
+  its version ends in `-TEST-ONLY` and it cannot be bundled for Play.
+- CI: read-only permissions, actions pinned to release commits, a clear error when a signing secret is missing.
+- `store/`: release steps, Play Console answers, privacy policy draft, review video script, tester notes.
+
+## 0.6.0 (versionCode 8)
+
+Store-readiness pass. Every check is green: detekt, ktlint, Android lint (0 errors), unit tests, debug and
+release builds; the R8 release build was run on an Android 14 emulator.
+
+### Play Store blockers fixed
+- Native libraries now support 16 KB memory pages (required for apps that target Android 15+): MediaPipe 0.10.29,
+  LiteRT 1.4.2 (replaces tensorflow-lite 2.16.1), ONNX Runtime 1.22.0. MediaPipe 0.10.35 was tried and crashed in
+  native code.
+- Release builds use R8 (code shrinking, obfuscation, resource shrinking) with keep rules in `app/proguard-rules.pro`.
+  Without the Flogger rule no model loaded; found and fixed on the emulator.
+
+### Security
+- HTTPS only (network security config, system certificate authorities only).
+- The online site check reads at most 16 KB, follows no redirects.
+- Debug and verbose logs are stripped from release builds.
+
+### Cover people on screen
+- Faces and people are also looked for in square pieces of the screen. Before, the whole tall screen was squeezed
+  into the models' small inputs and feed-sized faces were missed.
+- Each cover watches only the screen around itself. Before, one cover coming down uncovered all the others.
+- A cover that went up on CLIP's word stays until the screen around it changes.
+- A person is covered together with their covered face.
+- Pixelate draws real blocks (it drew a soft blur on Android 10+).
+- CLIP is memory-mapped from the APK instead of copied into memory (64 MB less RAM); the loop idles with the screen off.
+
+### Code quality
+- detekt and ktlint are set up (`config/detekt.yml`, `.editorconfig`) and run in CI with lint and tests.
+
+### Not verified
+- Speed, heat and battery on a real phone (the emulator translates ARM code and is many times slower).
+- The release bundle signed with the real upload key (a throwaway local key was used for the R8 check).
+
+## 0.5.0 (versionCode 7)
+
+"Cover people on screen" now uses the same models and calibration as Ruwano for Windows.
+
+### Changed
+- Women / men are judged by CLIP ViT-B/32 (OpenAI, MIT; 4-bit ONNX by Xenova), run on the phone by ONNX Runtime 1.20, with the face and child layers Ruwano for Windows fitted on FairFace. The face crop is widened by half its size each side (hair, scarf). A face CLIP is unsure of is judged together with its body; a person whose face does not show (veil, from behind, far away) is judged on the body. Children are never covered for being a woman or a man.
+- Measured on 1,515 adult FairFace validation faces (no explicit pictures used), "Women" chosen:
+
+| | Women covered | Men covered by mistake | Middle Eastern women covered |
+|---|---|---|---|
+| 0.4.1 model (UTKFace) | 77.5 % | 20.7 % | 81.1 % |
+| CLIP, Low | 85.6 % | 1.5 % | 83.0 % |
+| CLIP, High / Medium (default) | 90.0 % | 1.7 % | 88.7 % |
+| CLIP, Highest | 93.9 % | 3.0 % | 92.5 % |
+
+- A face or person waits under a cover until CLIP has judged it, then the cover comes off if it is not the chosen group. CLIP runs on its own thread; each area is judged once while it stays on screen.
+- The UTKFace model (non-commercial dataset) is removed.
+
+### Added
+- Explicit pictures: the nsfwjs MobileNetV2 model (Infinite Red, MIT), converted from Ruwano for Windows' copy to TFLite (answers within 0.001 of the original), with Windows' video-frame thresholds. Checked on the whole screen and on each person, about every 0.7 s; covered whatever the women/men choice is. On by default, can be switched off.
+- Guardian mode: the cover's switch and all its choices moved to the Protection page (behind the PIN). Settings shows only whether it runs.
+- Cover options reordered: who to cover, explicit pictures, faces or people, sensitivity, then style.
+
+### Not verified
+- Speed on a real phone. On a computer emulator CLIP runs through ARM translation and takes tens of seconds, so timing there means nothing. Checked there: the app starts, the cover runs, CLIP and the explicit model load, a man was left uncovered and both women stayed covered.
+- How well the explicit model catches explicit pictures was not measured (no explicit pictures are downloaded, the owner's rule).
+- APK size is now about 123 MB (CLIP is 64 MB).
+
+## 0.4.1 (versionCode 6)
+
+Fixes for user test 3 (eight findings). Not tested on a phone yet.
+
+### Fixed
+- Long-press menu, Uninstall did nothing: the app lacked Android's `REQUEST_DELETE_PACKAGES` permission. Uninstall is no longer offered for apps that came with the phone.
+- Long-press menu in Guardian mode: the child now gets "Add to favorites" and "Guardian options (asks for the PIN)" only. Uninstall and App info (Force stop, Disable) are gone from the child's menu.
+- Website filter switch in two places: Settings now only turns it on and shows its state. Turning it off is on the Protection page only: at once behind the PIN in Guardian mode, after a 24-hour wait in Self-lock mode (it can be cancelled; the filter works during the wait).
+- "Your list": the line "Off unless you turn it on" is removed; room was added under the last row and the page moves above the keyboard.
+- Notifications: the website filter, the app watcher and the screen cover now share one silent notice ("Ruwano protection is on") instead of one each. Old channels are deleted.
+
+### Added
+- Alert notification when the website filter is disconnected from Android's settings while it should be on. The guard and the watcher already bring it back within seconds when Android still allows it.
+- Device owner only: Android keeps the filter connected (always-on) and closes its VPN settings.
+- "Cover people on screen" options: style (Pixelate, Blur, Black, Gray), strength 1 to 10, colors or no colors, what to cover (faces, whole people, both), sensitivity (Highest 30, High 40, Medium 45, Low 50).
+- "Cover people on screen" → "Who to cover": Everyone, Women or Men. An open model (MIT licence, `models/gender_classifier.tflite`, from shubham0204/Age-Gender_Estimation_TF-Android, trained on UTKFace) guesses from the face, on the phone. Only a face the model is at least 80% sure belongs to the other group is left uncovered; an unsure face, a face too small to judge and a person whose face does not show are covered. The guess is averaged over frames. Before a commercial release check the UTKFace terms (non-commercial research).
+- Warning for apps with unfiltered content inside (Telegram, X, Reddit, Discord, Tumblr, VK): in Approved apps for the guardian, in the long-press menu for the self-locker.
+- Help: why the key icon and the screen-sharing mark cannot be hidden, with a button to Ruwano's notification settings.
+
+### Limits that stay (stated in the app)
+- Android shows every VPN in its settings and lets the user disconnect it. Only a device owner can lock it; otherwise the Settings guard closes those screens and the filter restarts itself.
+- Content inside an app (Telegram search, channels) cannot be filtered without reading the screen, which D-14 rules out. The app can be hidden, paused, time-limited or left unapproved. Links opened inside an app still pass through the website filter.
+- The key icon and the screen-sharing mark are Android's own.
+
 ## 0.4.0 (versionCode 5)
 
 Features brought over from Satr (the owner's own Kotlin rebuild of HaramBlur), written again to fit Ruwano.

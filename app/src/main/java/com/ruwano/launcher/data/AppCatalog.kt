@@ -9,13 +9,13 @@ import android.util.Log
 import androidx.core.content.ContextCompat
 import com.ruwano.launcher.AppRepository
 import com.ruwano.launcher.core.AppInfo
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * One cached list of launchable apps for the whole process (launcher, approved-apps screen, app watcher).
@@ -49,19 +49,32 @@ object AppCatalog {
                 override fun onReceive(c: Context, i: Intent) {
                     val action = i.action
                     val pkg = i.data?.schemeSpecificPart
-                    if (action == Intent.ACTION_PACKAGE_ADDED && pkg != null) {
+                    // An update arrives as "added" too, marked as replacing: nothing new was installed then.
+                    val update = i.getBooleanExtra(Intent.EXTRA_REPLACING, false)
+                    if (action == Intent.ACTION_PACKAGE_ADDED && pkg != null && !update) {
                         try {
                             val pm = c.packageManager
                             val info = pm.getApplicationInfo(pkg, 0)
                             val label = pm.getApplicationLabel(info).toString()
                             val msg = c.getString(com.ruwano.launcher.R.string.app_installed_success, label)
                             android.widget.Toast.makeText(c, msg, android.widget.Toast.LENGTH_SHORT).show()
-                        } catch (t: Throwable) {
+                        } catch (expected: android.content.pm.PackageManager.NameNotFoundException) {
+                            // Removed again before its name could be read: say it with the package name.
                             val fallbackMsg = c.getString(com.ruwano.launcher.R.string.app_installed_success, pkg)
                             android.widget.Toast.makeText(c, fallbackMsg, android.widget.Toast.LENGTH_SHORT).show()
                         }
                     }
-                    AppIconCache.clear()
+                    // Only the app that changed gets a new name; the others stay. A new language: every name.
+                    if (action == Intent.ACTION_LOCALE_CHANGED) {
+                        com.ruwano.launcher.AppRepository.forgetLabels(null)
+                    } else if (pkg != null) {
+                        com.ruwano.launcher.AppRepository.forgetLabels(pkg)
+                    }
+                    // A removed app is no longer one the screen cover works in (see CoverSettingsStore).
+                    if (action == Intent.ACTION_PACKAGE_REMOVED && !update) {
+                        runCatching { com.ruwano.launcher.data.screen.CoverSettingsStore.forgetRemoved(app) }
+                            .onFailure { Log.w(TAG, "Could not update the cover's apps", it) }
+                    }
                     refresh(app)
                 }
             }
@@ -122,8 +135,6 @@ object AppCatalog {
                 _apps.value = loaded
                 _loading.value = false
                 _loadError.value = null
-                // Preload icons on this background thread so main thread never stutters during scrolling
-                AppIconCache.preload(app, loaded.map { it.packageName })
             } catch (e: Exception) {
                 Log.w(TAG, "Could not load the app list (attempt ${retry + 1})", e)
                 if (retry < MAX_RETRIES) {

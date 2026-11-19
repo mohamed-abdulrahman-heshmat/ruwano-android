@@ -1,26 +1,29 @@
 # Go-Live Checklist
 
 **Created:** 2026-11-10 02:30 (EET, UTC+02)
-**Last updated:** 2026-11-10 02:30 (EET, UTC+02)
+**Last updated:** 2026-11-17 (final pre-release audit, 0.6.8)
 **Project:** ruwano-android
 **Stack:** Native Android (Kotlin + Jetpack Compose)
 
 ## Summary
 
-| Severity | Total | PENDING | DONE | SKIPPED | CANCELLED |
-|---|---|---|---|---|---|
-| CRITICAL | 6 | 4 | 0 | 0 | 0 |
-| HIGH | 7 | 4 | 3 | 0 | 0 |
-| MEDIUM | 5 | 0 | 5 | 0 | 0 |
-| LOW | 2 | 0 | 2 | 0 | 0 |
+| Severity | Total | PENDING (owner) | PARTIAL | DONE |
+|---|---|---|---|---|
+| CRITICAL | 11 | 9 | 1 | 1 |
+| HIGH | 8 | 6 | 0 | 2 |
+| MEDIUM | 5 | 0 | 0 | 5 |
+| LOW | 2 | 0 | 0 | 2 |
+| FINAL AUDIT | 2 | 0 | 0 | 2 |
 
-**Top blockers (CRITICAL, PENDING):**
-- [ ] C1. Play App Signing and upload key not configured
-- [ ] C2. Release build not verified (bundleRelease never run)
-- [ ] C3. Privacy policy not present in code or listing
-- [ ] C4. Data Safety form not completed
-- [ ] C5. AccessibilityService disclosure and Play declaration not done
-- [ ] C6. VPN declaration for Play Console not assessed
+Counts include the Play Console items at the end of this file (`-ext`), which repeat C1-C6 and H5 as console steps.
+
+**Left before the first upload (owner actions in Play Console; the texts are ready in `store/`):**
+- [ ] C1. Upload key and Play App Signing, then build the bundle (`bundleRelease`) with the upload key (C2)
+- [ ] C3. Host the privacy policy (`store/privacy-policy.md`) and add its URL to the listing (the in-app page exists)
+- [ ] C4. Data safety form (`store/play-console-answers.md`)
+- [ ] C5. Accessibility declaration and video (`store/play-console-answers.md`, `store/review-video-script.md`)
+- [ ] C6. VPN declaration and video
+- [ ] H5. Special-use foreground service declarations
 
 ## CRITICAL
 
@@ -31,7 +34,10 @@
 **How:** Generate a new upload keystore (`keytool -genkeypair`), store it securely (not committed), add the four `RUWANO_UPLOAD_*` secrets to GitHub repository settings, enable Play App Signing in Play Console, and upload the public certificate.
 **Reference:** https://developer.android.com/studio/publish/app-signing
 
-### [PENDING] C2. Release build artifact not produced
+### [PARTIAL] C2. Release build artifact not produced
+**Update 2026-11-17:** the release build (R8, resource shrinking) was built with a test key and run on an Android 9
+phone, an Android 14 emulator and an Android 16 emulator with 16 KB pages. The Play bundle still needs the upload
+key (C1).
 **What:** CI currently builds only `:app:assembleDebug`; the `release` job for `:app:bundleRelease` exists in `.github/workflows/build.yml` but has never run because release signing env vars are not set in GitHub secrets.
 **Why critical:** Only a release AAB signed with the upload key is uploadable to Play Console.
 **Where:** `.github/workflows/build.yml` (release job), `app/build.gradle.kts` (release signing block)
@@ -60,6 +66,9 @@
 **Reference:** https://support.google.com/googleplay/android-developer/answer/10964491
 
 ### [PENDING] C6. VPN declaration for Play Console not assessed
+**Update 2026-11-17:** lookups now leave the phone encrypted (DNS over HTTPS to Cloudflare for Families, no plain
+fallback), so the plain-DNS concern below is solved. The declaration text is in `store/play-console-answers.md`;
+the owner submits it with the video.
 **What:** `RuwanoVpnService` is declared as `specialUse` foreground service (`AndroidManifest.xml:63-74`). Play's VPN policy requires encryption of data from device to VPN endpoint; the current upstream is plain DNS to Cloudflare on port 53.
 **Why critical:** VPN apps must declare their use case in Play Console; plaintext DNS may conflict with VPN policy expectations.
 **Where:** `app/src/main/java/com/ruwano/launcher/data/RuwanoVpnService.kt:150-174`, `AndroidManifest.xml`
@@ -68,7 +77,9 @@
 
 ## HIGH
 
-### [PENDING] H1. targetSdk/commitSdk alignment verified on API 36 only in CI config
+### [DONE] H1. targetSdk/commitSdk alignment verified on API 36 only in CI config
+**Update 2026-11-17:** the release build ran on an Android 16 (API 36) emulator with 16 KB memory pages: upgrade
+from 0.6.2, edge-to-edge, back, the language page, the screen cover with its models, lock and unlock.
 **What:** `compileSdk` and `targetSdk` are set to 36 (`app/build.gradle.kts:20,25`) and AGP 8.9.1 / Gradle 8.11.1 are configured (`build.gradle.kts:2`, `gradle/wrapper/gradle-wrapper.properties:3`), but CI has no API-36 device or instrumentation test run.
 **Why critical:** API 36 is the current Play submission requirement; behavior changes on API 16/Android 16 are untested.
 **Where:** `.github/workflows/build.yml` (no androidTest or API-36 device matrix)
@@ -76,6 +87,8 @@
 **Reference:** https://developer.android.com/about/versions/16/behavior-changes-16
 
 ### [DONE] H2. `.gitignore` excludes keystores; `app/debug.keystore` removed from tracking
+**Update 2026-11-17:** `app/debug.keystore` is tracked again on purpose (the standard debug key, so test installs
+update each other); release builds refuse it (`verifyReleaseSigning`). No upload key or secret is in the repository.
 **What:** `.gitignore` excludes `*.keystore` and `*.jks` (lines 4-5), but `app/debug.keystore` was already committed in history.
 **Why critical:** Committed keystores leak signing material and confuse install-over updates on test devices.
 **Where:** `.gitignore:4-5`, git history
@@ -126,7 +139,8 @@
 **How:** Tests run automatically on push/PR. Results visible in GitHub Actions.
 **Reference:** https://developer.android.com/develop/ui-tests/compose-testing
 
-### [PENDING] M2. DNS upstream is plaintext port-53 DNS
+### [DONE] M2. DNS upstream is plaintext port-53 DNS
+**Update 2026-11-17:** replaced by DNS over HTTPS (RFC 8484) to the filtering resolver, with no plain fallback.
 **What:** `RuwanoVpnService.kt:150-174` sends plain UDP to port 53 to Cloudflare resolvers; no DoT/DoH.
 **Why critical:** Privacy and Play VPN policy considerations; DNS queries are visible to network intermediaries.
 **Where:** `app/src/main/java/com/ruwano/launcher/data/RuwanoVpnService.kt:150-174`
@@ -151,6 +165,15 @@
 **Where:** `AppCatalog.kt`, `LauncherScreen.kt`
 **Reference:** (internal product requirement)
 
+## Added in the final audit (2026-11-17)
+
+### [DONE] F1. 16 KB memory pages (Google Play requirement for apps targeting Android 15+)
+Every arm64-v8a library in the release APK has 16 KB-aligned load segments; the models load and run on an
+Android 16 emulator with 16 KB pages.
+
+### [DONE] F2. App language page on Android 13+
+`localeConfig` lists English and Arabic; Android's per-app language page opens and switches Ruwano.
+
 ## LOW
 
 ### [DONE] L1. Protection ring touch target is 48dp
@@ -170,6 +193,8 @@
 ## Change log
 
 - 2026-11-10 02:30 - Created from codebase analysis and Play Store requirement research
+- 2026-11-17 - Final pre-release audit: C2 partial, H1, M2 done, H2 and C6 updated; 16 KB pages and the language
+  page added below as done
 
 ## Severity definitions
 

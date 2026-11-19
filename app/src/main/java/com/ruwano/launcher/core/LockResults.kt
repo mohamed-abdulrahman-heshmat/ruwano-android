@@ -35,7 +35,6 @@ sealed interface RemovalResult {
 sealed interface CancelResult {
     data object Ok : CancelResult
     data object NothingToCancel : CancelResult
-    data class PinRejected(val result: PinResult) : CancelResult
     data object StoreFailed : CancelResult
 }
 

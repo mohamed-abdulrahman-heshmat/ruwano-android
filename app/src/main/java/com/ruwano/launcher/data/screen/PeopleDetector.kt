@@ -11,6 +11,8 @@ import com.google.mediapipe.tasks.vision.objectdetector.ObjectDetector
 import com.ruwano.launcher.core.CoverArea
 import com.ruwano.launcher.core.CoverKind
 import com.ruwano.launcher.core.CoverRules
+import com.ruwano.launcher.core.CoverTiles
+import com.ruwano.launcher.core.CoverWho
 
 /**
  * Google's open on-device models (MediaPipe, Apache 2.0): BlazeFace for faces, EfficientDet-Lite0 for whole
@@ -45,23 +47,152 @@ class PeopleDetector(private val context: Context) {
         )
     }.onFailure { Log.e(TAG, "Person model failed to load", it) }.getOrNull().also { people = it }
 
-    /** Called from one thread only (the capture loop). */
-    fun find(bitmap: Bitmap): List<CoverArea> {
-        val w = bitmap.width.toFloat()
-        val h = bitmap.height.toFloat()
+    private var frameNo = 0
+
+    /**
+     * How many calls of [find] it takes until every piece of a [w] x [h] screen was looked at: one quick look
+     * (see [find]) and then the full ones.
+     */
+    fun turns(w: Int, h: Int): Int = maxOf(SMALL_TURNS, CoverTiles.large(w, h).size) + 1
+
+    /** Time spent in the models during the last [find], for the diagnostic line. Numbers only. */
+    var lastStats: String = ""
+        private set
+    private var faceNs = 0L
+    private var faceRuns = 0
+    private var personNs = 0L
+    private var personRuns = 0
+
+    /** Asked before each model run of the current [find]; true ends it ([stopped]). */
+    private var stopIf: (() -> Boolean)? = null
+
+    /** The last [find] ended early because [stopIf] said so; what it returned is incomplete. */
+    var stopped = false
+        private set
+
+    /**
+     * Called from one thread only (the capture loop).
+     *
+     * The face model sees every picture squeezed to 128 x 128 and the person model to 320 x 320, so on a whole
+     * tall screen a face in a feed is a dozen pixels and is missed. The screen is therefore also looked at in
+     * pieces ([CoverTiles]): large squares on every frame, the small ones by turns, and one large square per
+     * frame for people. Boxes come back in fractions of the whole picture; [CoverRules.keep] merges repeats.
+     *
+     * [stopIf] is asked before each model run (a full look makes 15-20 on a tall screen, 1.2-2.7 s on the
+     * owner's phone): when it says yes, the look ends there and [stopped] is set. The faces come first and the
+     * person model, the slowest, last; [onFaces] gets the faces of a full look before the person model runs.
+     */
+    fun find(
+        bitmap: Bitmap,
+        who: CoverWho = CoverWho.Both,
+        quick: Boolean = false,
+        stopIf: (() -> Boolean)? = null,
+        onFaces: ((List<CoverArea>) -> Unit)? = null,
+    ): List<CoverArea> {
+        val w = bitmap.width
+        val h = bitmap.height
+        stopped = false
         if (w < 8 || h < 8) return emptyList()
-        val image = BitmapImageBuilder(bitmap).build()
+        this.stopIf = stopIf
+        faceNs = 0L
+        faceRuns = 0
+        personNs = 0L
+        personRuns = 0
         val out = ArrayList<CoverArea>()
-        runCatching { faces()?.detect(image) }.getOrNull()?.detections()?.forEach { d ->
-            val b = d.boundingBox()
-            out += CoverArea(b.left / w, b.top / h, b.right / w, b.bottom / h, d.categories().maxOfOrNull { it.score() } ?: 0f, CoverKind.Face)
+        val large = CoverTiles.large(w, h)
+        if (quick) {
+            // The first look at a screen that just changed: only what can be found fast and for sure. On a slow
+            // phone a full look took 1-2 s (owner's phone, 2026-11-16), and the new screen stayed open that long.
+            if (who != CoverWho.People) {
+                detect(bitmap, null, CoverKind.Face, out)
+                large.forEach { detect(bitmap, it, CoverKind.Face, out) }
+                // Doubtful faces wait for the full look, which looks at them a second time.
+                out.removeAll { it.kind == CoverKind.Face && it.score < CoverRules.SURE }
+            }
+            // The person model takes 0.35-0.7 s a run on a slow phone (the face model 0.05 s): it waits for the
+            // full look unless only people are looked for.
+            if (who == CoverWho.People) detect(bitmap, null, CoverKind.Person, out)
+        } else {
+            val n = frameNo++
+            val small = CoverTiles.small(w, h)
+            if (who != CoverWho.People) {
+                detect(bitmap, null, CoverKind.Face, out)
+                large.forEach { detect(bitmap, it, CoverKind.Face, out) }
+                small.filterIndexed { i, _ -> i % SMALL_TURNS == n % SMALL_TURNS }.forEach { detect(bitmap, it, CoverKind.Face, out) }
+                secondLook(bitmap, out)
+                if (who != CoverWho.Faces && !stopped) onFaces?.invoke(out.toList())
+            }
+            if (who != CoverWho.Faces) {
+                detect(bitmap, null, CoverKind.Person, out)
+                if (large.size > 1) detect(bitmap, large[n % large.size], CoverKind.Person, out)
+            }
         }
-        runCatching { people()?.detect(image) }.getOrNull()?.detections()?.forEach { d ->
-            val b = d.boundingBox()
-            out += CoverArea(b.left / w, b.top / h, b.right / w, b.bottom / h, d.categories().maxOfOrNull { it.score() } ?: 0f, CoverKind.Person)
+        this.stopIf = null
+        lastStats = "quick=$quick face=${faceRuns}x${faceNs / 1_000_000}ms person=${personRuns}x${personNs / 1_000_000}ms" +
+            if (stopped) " stopped" else ""
+        return out
+    }
+
+    /**
+     * Doubtful faces (see [CoverRules.SURE]) are looked at again, each alone in its own square, and dropped
+     * when the second look finds no face there. Only the best [MAX_SECOND_LOOKS] are checked; the rest stay.
+     */
+    private fun secondLook(frame: Bitmap, out: MutableList<CoverArea>) {
+        val sure = out.filter { it.score >= CoverRules.SURE }
+        val doubtful = CoverRules.nonMax(out.filter { it.score >= CoverRules.SECOND_LOOK_MIN && it.score < CoverRules.SURE })
+            // The same face found for sure in another piece needs no second look.
+            .filter { d -> sure.none { CoverRules.same(it, d, CoverRules.OVERLAP) } }
+            .take(MAX_SECOND_LOOKS)
+        for (d in doubtful) {
+            // A stopped look is thrown away; a second look that did not run must not drop a face either.
+            if (stopped) break
+            val again = ArrayList<CoverArea>()
+            detect(frame, CoverTiles.around(d, frame.width, frame.height), CoverKind.Face, again)
+            if (again.none { CoverRules.confirms(d, it) }) {
+                out.removeAll { it.kind == CoverKind.Face && it.score < CoverRules.SURE && CoverRules.same(it, d, CoverRules.OVERLAP) }
+            }
+            if (debuggable) Log.d("RuwanoCover", "second look %.2f -> %s".format(d.score, again.joinToString { "%.2f".format(it.score) }))
         }
-        return out.map {
-            it.copy(left = it.left.coerceIn(0f, 1f), top = it.top.coerceIn(0f, 1f), right = it.right.coerceIn(0f, 1f), bottom = it.bottom.coerceIn(0f, 1f))
+    }
+
+    private val debuggable = context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0
+
+    /** Runs one model on [tile] of [frame] (the whole frame when null) and adds what it finds, in frame fractions. */
+    private fun detect(frame: Bitmap, tile: CoverTiles.Tile?, kind: CoverKind, out: MutableList<CoverArea>) {
+        if (stopped) return
+        if (stopIf?.invoke() == true) {
+            stopped = true
+            return
+        }
+        val piece = if (tile == null) frame else runCatching { Bitmap.createBitmap(frame, tile.x, tile.y, tile.size, tile.size) }.getOrNull() ?: return
+        try {
+            val image = BitmapImageBuilder(piece).build()
+            val t0 = System.nanoTime()
+            val found = runCatching {
+                if (kind == CoverKind.Face) faces()?.detect(image)?.detections() else people()?.detect(image)?.detections()
+            }.getOrNull().orEmpty()
+            val took = System.nanoTime() - t0
+            if (kind == CoverKind.Face) {
+                faceNs += took
+                faceRuns++
+            } else {
+                personNs += took
+                personRuns++
+            }
+            val ox = tile?.x ?: 0
+            val oy = tile?.y ?: 0
+            val fw = frame.width.toFloat()
+            val fh = frame.height.toFloat()
+            for (d in found) {
+                val b = d.boundingBox()
+                out += CoverArea(
+                    ((b.left + ox) / fw).coerceIn(0f, 1f), ((b.top + oy) / fh).coerceIn(0f, 1f),
+                    ((b.right + ox) / fw).coerceIn(0f, 1f), ((b.bottom + oy) / fh).coerceIn(0f, 1f),
+                    d.categories().maxOfOrNull { it.score() } ?: 0f, kind,
+                )
+            }
+        } finally {
+            if (piece !== frame) piece.recycle()
         }
     }
 
@@ -73,5 +204,9 @@ class PeopleDetector(private val context: Context) {
     private companion object {
         const val TAG = "Ruwano"
         const val FLOOR = 0.2f
+
+        /** The small squares are spread over this many frames. */
+        const val SMALL_TURNS = 2
+        const val MAX_SECOND_LOOKS = 8
     }
 }

@@ -12,6 +12,10 @@ import java.util.concurrent.TimeUnit
 class CheckpointWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
     override fun doWork(): Result {
         LockEngineProvider.get(applicationContext).checkpoint()
+        WaitClock.checkpoint(applicationContext)
+        // Also the periodic health check: a filter or watcher that should run and does not is started again.
+        VpnController.ensureQuietly(applicationContext)
+        runCatching { StrongLayer.ensure(applicationContext) }
         return Result.success()
     }
 

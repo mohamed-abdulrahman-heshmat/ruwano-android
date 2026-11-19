@@ -58,7 +58,8 @@ class PinHasher(
             val salt = b64.decode(parts[1])
             val expected = b64.decode(parts[2])
             MessageDigest.isEqual(expected, derive(normalize(pin), salt, iter))
-        } catch (e: IllegalArgumentException) {
+        } catch (expected: IllegalArgumentException) {
+            // A stored value that is not this format never matches any PIN.
             false
         }
     }

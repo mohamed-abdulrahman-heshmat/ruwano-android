@@ -24,13 +24,16 @@ object CustomBlocksStore {
             val app = context.applicationContext
             appContext = app
             _blocks.value = CustomBlocksCodec.decode(app.getSharedPreferences(FILE, Context.MODE_PRIVATE).getString(KEY, null))
-                .prune(System.currentTimeMillis())
+                .prune(WaitClock.now(app))
         }
     }
 
+    /** Removal waits run on the guarded clock: changing the phone's date does not end them. */
+    private fun now(): Long = appContext?.let { WaitClock.now(it) } ?: System.currentTimeMillis()
+
     @Synchronized
     fun update(change: (CustomBlocks) -> CustomBlocks) {
-        val next = change(_blocks.value).prune(System.currentTimeMillis())
+        val next = change(_blocks.value).prune(now())
         if (next == _blocks.value) return
         _blocks.value = next
         appContext?.getSharedPreferences(FILE, Context.MODE_PRIVATE)?.edit()?.putString(KEY, CustomBlocksCodec.encode(next))?.apply()
@@ -41,22 +44,22 @@ object CustomBlocksStore {
     /** Guardian mode removes at once (the page is behind the PIN); Self-lock waits a day. */
     fun remove(context: Context, key: String) {
         val guardian = LockEngineProvider.get(context).mode == Mode.Guardian
-        update { it.remove(key, immediate = guardian, nowMs = System.currentTimeMillis()) }
+        update { it.remove(key, immediate = guardian, nowMs = WaitClock.now(context)) }
     }
 
     /** Fast; called for every lookup on the filter's threads. */
     fun closes(context: Context, name: String): Boolean {
         init(context)
-        return _blocks.value.closes(name, System.currentTimeMillis())
+        return _blocks.value.closes(name, WaitClock.now(context))
     }
 
     fun onlineCheck(context: Context): Boolean {
         init(context)
-        return _blocks.value.onlineCheck(System.currentTimeMillis())
+        return _blocks.value.onlineCheck(WaitClock.now(context))
     }
 
     fun tabsClosed(context: Context): Boolean {
         init(context)
-        return _blocks.value.tabsClosed(System.currentTimeMillis())
+        return _blocks.value.tabsClosed(WaitClock.now(context))
     }
 }

@@ -10,12 +10,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
@@ -28,9 +28,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -42,8 +43,13 @@ import com.ruwano.launcher.data.CustomBlocksStore
 import com.ruwano.launcher.ui.PageHeader
 import com.ruwano.launcher.ui.RuwanoAccent
 import com.ruwano.launcher.ui.RuwanoAmber
+import com.ruwano.launcher.ui.RuwanoBlack
+import com.ruwano.launcher.ui.RuwanoLightGray
 import com.ruwano.launcher.ui.RuwanoMuted
 import com.ruwano.launcher.ui.RuwanoSurface
+import com.ruwano.launcher.ui.RuwanoWhite
+import com.ruwano.launcher.ui.quantityString
+import com.ruwano.launcher.ui.ruwanoSwitchColors
 
 /**
  * "Your list": site groups, in-app browser tabs, and the person's own sites and words. Reached from the
@@ -55,60 +61,86 @@ fun ClosedListPage(guardian: Boolean, onBack: () -> Unit) {
     val context = LocalContext.current
     val blocks by CustomBlocksStore.blocks.collectAsStateWithLifecycle()
     // Ticks, so a waiting removal counts down and disappears while the page is open.
-    val now by androidx.compose.runtime.produceState(System.currentTimeMillis(), blocks) {
+    val now by androidx.compose.runtime.produceState(com.ruwano.launcher.data.WaitClock.now(context), blocks) {
         while (true) {
-            value = System.currentTimeMillis()
+            value = com.ruwano.launcher.data.WaitClock.now(context)
             kotlinx.coroutines.delay(30_000)
         }
     }
-    Column(Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding().padding(horizontal = 24.dp, vertical = 16.dp)) {
+    Column(
+        Modifier.fillMaxSize().background(RuwanoBlack).safeDrawingPadding().imePadding().padding(horizontal = 24.dp, vertical = 16.dp),
+    ) {
         PageHeader(stringResource(R.string.list_title), onBack)
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            Text(
-                stringResource(if (guardian) R.string.list_hint_guardian else R.string.list_hint_self),
-                fontSize = 15.sp, lineHeight = 21.sp, color = Color.LightGray,
-            )
-            Text(stringResource(R.string.list_needs_filter), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoMuted)
+        // Own sites and words can reach CustomBlocks.MAX_ENTRIES (500), so the page is a lazy list: only the
+        // rows on screen are composed. Sorted once per change of the list, not on every recomposition.
+        val sites = remember(blocks) { blocks.entries.keys.filter { it.startsWith("site:") }.sorted() }
+        val words = remember(blocks) { blocks.entries.keys.filter { it.startsWith("word:") }.sorted() }
+        // One composable per item: an item lays its children on top of each other, not in a column.
+        LazyColumn(Modifier.weight(1f)) {
+            item {
+                Text(
+                    stringResource(if (guardian) R.string.list_hint_guardian else R.string.list_hint_self),
+                    fontSize = 15.sp, lineHeight = 21.sp, color = RuwanoLightGray,
+                )
+            }
+            item { Text(stringResource(R.string.list_needs_filter), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoMuted) }
 
-            Group(stringResource(R.string.list_group_packs))
-            SitePack.entries.forEach { p ->
-                val label = when (p) {
-                    SitePack.Ai -> R.string.pack_ai
-                    SitePack.Social -> R.string.pack_social
-                    SitePack.Shopping -> R.string.pack_shopping
+            item { Group(stringResource(R.string.list_group_packs)) }
+            item { Text(stringResource(R.string.list_packs_hint), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoMuted) }
+            items(SitePack.entries, key = { it.name }) { p ->
+                val (label, hint) = when (p) {
+                    SitePack.Ai -> R.string.pack_ai to R.plurals.pack_ai_hint
+                    SitePack.Social -> R.string.pack_social to R.plurals.pack_social_hint
                 }
-                ToggleRow(stringResource(label), blocks, CustomBlocks.packKey(p), now, context)
+                // The line says what the list holds, with the number of names taken from the list itself (a
+                // plural: Arabic says the noun differently for 3-10, 11-99 and 100 names).
+                ToggleRow(stringResource(label), blocks, CustomBlocks.packKey(p), now, context, quantityString(hint, p.domains.size.toLong()))
             }
 
-            Group(stringResource(R.string.list_group_check))
-            ToggleRow(
-                stringResource(R.string.list_check), blocks, CustomBlocks.ONLINE_CHECK, now, context,
-                stringResource(R.string.list_check_hint),
-            )
+            item { Group(stringResource(R.string.list_group_check)) }
+            item {
+                ToggleRow(
+                    stringResource(R.string.list_check), blocks, CustomBlocks.ONLINE_CHECK, now, context,
+                    stringResource(R.string.list_check_hint),
+                )
+            }
 
-            Group(stringResource(R.string.list_group_tabs))
-            ToggleRow(stringResource(R.string.list_tabs), blocks, CustomBlocks.TABS, now, context, stringResource(R.string.list_tabs_hint))
+            item { Group(stringResource(R.string.list_group_tabs)) }
+            item {
+                ToggleRow(stringResource(R.string.list_tabs), blocks, CustomBlocks.TABS, now, context, stringResource(R.string.list_tabs_hint))
+            }
 
-            Group(stringResource(R.string.list_group_sites))
-            AddField(stringResource(R.string.list_site_hint), CustomBlocks::cleanSite) { CustomBlocksStore.add(CustomBlocks.siteKey(it)) }
-            blocks.entries.keys.filter { it.startsWith("site:") }.sorted().forEach { key ->
+            item { Group(stringResource(R.string.list_group_sites)) }
+            item {
+                AddField(stringResource(R.string.list_site_hint), CustomBlocks::cleanSite) { CustomBlocksStore.add(CustomBlocks.siteKey(it)) }
+            }
+            items(sites, key = { it }) { key ->
                 EntryRow(key.removePrefix("site:"), blocks.removingAt(key), now) { CustomBlocksStore.remove(context, key) }
             }
 
-            Group(stringResource(R.string.list_group_words))
-            Text(stringResource(R.string.list_words_hint), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoMuted)
-            AddField(stringResource(R.string.list_word_hint), CustomBlocks::cleanWord) { CustomBlocksStore.add(CustomBlocks.wordKey(it)) }
-            blocks.entries.keys.filter { it.startsWith("word:") }.sorted().forEach { key ->
+            item { Group(stringResource(R.string.list_group_words)) }
+            item { Text(stringResource(R.string.list_words_hint), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoMuted) }
+            item {
+                AddField(stringResource(R.string.list_word_hint), CustomBlocks::cleanWord) { CustomBlocksStore.add(CustomBlocks.wordKey(it)) }
+            }
+            items(words, key = { it }) { key ->
                 EntryRow(key.removePrefix("word:"), blocks.removingAt(key), now) { CustomBlocksStore.remove(context, key) }
             }
-            Spacer(Modifier.height(24.dp))
+            // Room under the last row, so it is never cut by the edge of the screen (user test 3, item 6).
+            item { Spacer(Modifier.height(72.dp)) }
         }
     }
 }
 
 @Composable
 private fun Group(text: String) {
-    Text(text, fontSize = 20.sp, color = Color.White, modifier = Modifier.padding(top = 24.dp, bottom = 4.dp))
+    // Section heading: the 22sp Title role (DESIGN.md), and a heading for TalkBack's heading navigation.
+    Text(
+        text,
+        fontSize = 22.sp,
+        color = RuwanoWhite,
+        modifier = Modifier.padding(top = 24.dp, bottom = 4.dp).semantics { heading() },
+    )
 }
 
 @Composable
@@ -130,7 +162,7 @@ private fun ToggleRow(
     val removing = blocks.removingAt(key)
     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(end = 12.dp)) {
-            Text(label, fontSize = 18.sp, color = Color.White)
+            Text(label, fontSize = 18.sp, color = RuwanoWhite)
             if (hint != null) Text(hint, fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoMuted)
             if (removing != null) RemovingText(removing, now)
         }
@@ -138,10 +170,7 @@ private fun ToggleRow(
             // A pending removal still closes: the switch shows it as on, and turning it on again cancels the wait.
             checked = on && removing == null,
             onCheckedChange = { want -> if (want) CustomBlocksStore.add(key) else CustomBlocksStore.remove(context, key) },
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = Color.Black, checkedTrackColor = RuwanoAccent,
-                uncheckedThumbColor = Color.Gray, uncheckedTrackColor = Color(0xFF222222),
-            ),
+            colors = ruwanoSwitchColors(),
         )
     }
 }
@@ -150,25 +179,28 @@ private fun ToggleRow(
 private fun AddField(placeholder: String, clean: (String) -> String?, onAdd: (String) -> Unit) {
     var text by rememberSaveable { mutableStateOf("") }
     var bad by remember { mutableStateOf(false) }
-    Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        TextField(
-            value = text,
-            onValueChange = { text = it; bad = false },
-            placeholder = { Text(placeholder) },
-            singleLine = true,
-            isError = bad,
-            colors = TextFieldDefaults.colors(focusedContainerColor = RuwanoSurface, unfocusedContainerColor = RuwanoSurface),
-            modifier = Modifier.weight(1f),
-        )
-        TextButton(
-            onClick = {
-                val v = clean(text)
-                if (v == null) bad = true else { onAdd(v); text = "" }
-            },
-            modifier = Modifier.heightIn(min = 48.dp),
-        ) { Text(stringResource(R.string.list_add), color = RuwanoAccent) }
+    // One root, so the error line sits under the field inside a lazy list item.
+    Column(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            TextField(
+                value = text,
+                onValueChange = { text = it; bad = false },
+                placeholder = { Text(placeholder) },
+                singleLine = true,
+                isError = bad,
+                colors = TextFieldDefaults.colors(focusedContainerColor = RuwanoSurface, unfocusedContainerColor = RuwanoSurface),
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(
+                onClick = {
+                    val v = clean(text)
+                    if (v == null) bad = true else { onAdd(v); text = "" }
+                },
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) { Text(stringResource(R.string.list_add), color = RuwanoAccent) }
+        }
+        if (bad) Text(stringResource(R.string.list_bad_entry), fontSize = 14.sp, color = RuwanoAmber)
     }
-    if (bad) Text(stringResource(R.string.list_bad_entry), fontSize = 14.sp, color = RuwanoAmber)
 }
 
 @Composable
@@ -179,12 +211,12 @@ private fun EntryRow(text: String, removingAt: Long?, now: Long, onRemove: () ->
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(text, fontSize = 17.sp, color = Color.White)
+            Text(text, fontSize = 17.sp, color = RuwanoWhite)
             if (removingAt != null) RemovingText(removingAt, now)
         }
         if (removingAt == null) {
             TextButton(onClick = onRemove, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.list_remove), color = Color.LightGray)
+                Text(stringResource(R.string.list_remove), color = RuwanoLightGray)
             }
         }
     }

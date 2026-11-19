@@ -140,6 +140,27 @@ object DnsPacket {
         return out
     }
 
+    /** The shortest time to live (seconds) among the answer records, or null when there is none or it cannot be read. */
+    fun minAnswerTtl(p: ByteArray, len: Int = p.size): Long? {
+        if (len < 12 || len > p.size) return null
+        var i = 12
+        repeat(u16(p, 4)) {
+            i = skipName(p, i, len)
+            if (i < 0) return null
+            i += 4
+        }
+        var min: Long? = null
+        repeat(u16(p, 6)) {
+            i = skipName(p, i, len)
+            if (i < 0 || i + 10 > len) return null
+            val ttl = u32(p, i + 4)
+            i += 10 + u16(p, i + 8)
+            if (i > len) return null
+            min = minOf(min ?: ttl, ttl)
+        }
+        return min
+    }
+
     /** Index just after the name that starts at [start], or -1 when malformed. */
     private fun skipName(p: ByteArray, start: Int, len: Int): Int {
         var i = start

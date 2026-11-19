@@ -9,7 +9,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -22,12 +21,12 @@ import com.ruwano.launcher.LauncherInputs
 import com.ruwano.launcher.core.Mode
 import com.ruwano.launcher.core.SetupEvent
 import com.ruwano.launcher.data.DeviceProtection
+import com.ruwano.launcher.ui.launcher.ApprovedAppsRoute
 import com.ruwano.launcher.ui.protection.FinishRemovalScreen
 import com.ruwano.launcher.ui.protection.ForgotPinScreen
 import com.ruwano.launcher.ui.protection.PinPromptScreen
 import com.ruwano.launcher.ui.protection.ProtectionActions
 import com.ruwano.launcher.ui.protection.ProtectionScreen
-import com.ruwano.launcher.ui.launcher.ApprovedAppsRoute
 import com.ruwano.launcher.ui.setup.SetupScreen
 import kotlinx.coroutines.delay
 
@@ -95,7 +94,7 @@ fun RootRouter(homeSignal: Int, vm: ProtectionViewModel = viewModel()) {
 
         val setupEvents: (SetupEvent) -> Unit = { if (it == SetupEvent.Back) vm.onBack() else vm.setupEvent(it) }
         when (ui.route) {
-            Route.Loading -> Box(Modifier.fillMaxSize().background(Color.Black))
+            Route.Loading -> Box(Modifier.fillMaxSize().background(RuwanoBlack))
             Route.Setup, Route.SwitchGuardian, Route.ChangePin -> SetupScreen(ui = ui, onEvent = setupEvents)
             Route.PinPrompt -> PinPromptScreen(
                 ui = ui,
@@ -121,8 +120,12 @@ fun RootRouter(homeSignal: Int, vm: ProtectionViewModel = viewModel()) {
                     guardStuck = ui.guardStuck,
                     onOpenProtection = openProtection,
                     onOpenFinish = openFinish,
+                    onKeepProtection = vm::keepProtection,
                     onEnableGuard = enableGuard,
                     onDefaultsChanged = recheck,
+                    unlockedApp = ui.unlockedApp,
+                    onAppOptions = vm::openAppOptions,
+                    onAppOptionsDone = vm::closeAppOptions,
                 ),
             )
         }

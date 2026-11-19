@@ -14,10 +14,10 @@ Legend: **Have** = already in Ruwano. **Added** = added in this branch. **Not ta
 | Local VPN across all browsers | Have | DNS-only VPN, Cloudflare for Families, closes encrypted-DNS endpoints. |
 | Large adult domain list | Have + Added (0.4.0) | Resolver list, shipped list, and an opt-in online check with DNS for Family. |
 | Safe Search, YouTube Restricted | Have | Google, Bing, YouTube rewrites. Restricted Mode also hides YouTube comments. |
-| AI apps and sites | **Added** | Optional site pack "AI chat and image sites". Apps: Guardian allowlist already covers apps. |
+| AI apps and sites | **Added** | Optional site pack "AI for sexual chat and pictures" (companion chat, explicit picture makers; general assistants left out in 0.6.6). Apps: Guardian allowlist already covers apps. |
 | Social media (all) | **Added** | Optional site pack "Social media". |
-| Shopping apps and sites | **Added** | Optional site pack "Shopping". |
-| Gambling | Have | Always closed (gambling and dating pack). |
+| Shopping apps and sites | Removed in 0.6.6 | Not related to adult content (owner decision). |
+| Gambling | Removed in 0.6.6 | Not related to adult content (owner decision). Dating and hook-up sites stay closed. |
 | Block in-app browsers | **Added** | Settings guard closes in-app browser tabs (Custom Tabs), matched by class name (D-14). Web views drawn inside an app cannot be seen by class name, so they are not covered. |
 | Block unsupported browsers | Have (Guardian) | Guardian allowlist: a browser opens only if the guardian approved it. Self-lock: hide the browser. |
 | Search results filtering | Have | SafeSearch rewrites. |

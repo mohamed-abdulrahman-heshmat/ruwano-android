@@ -11,9 +11,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -22,7 +22,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,9 +39,12 @@ import com.ruwano.launcher.core.SetupState
 import com.ruwano.launcher.core.SetupStep
 import com.ruwano.launcher.ui.ProtectionUi
 import com.ruwano.launcher.ui.RuwanoAccent
+import com.ruwano.launcher.ui.RuwanoBlack
 import com.ruwano.launcher.ui.RuwanoCoral
+import com.ruwano.launcher.ui.RuwanoLightGray
 import com.ruwano.launcher.ui.RuwanoMuted
 import com.ruwano.launcher.ui.RuwanoOutline
+import com.ruwano.launcher.ui.RuwanoWhite
 import com.ruwano.launcher.ui.pin.DigitPad
 import com.ruwano.launcher.ui.pin.PinDots
 import com.ruwano.launcher.ui.pin.SecureWindow
@@ -53,7 +55,7 @@ fun SetupScreen(ui: ProtectionUi, onEvent: (SetupEvent) -> Unit) {
     Column(
         Modifier
             .fillMaxSize()
-            .background(Color.Black)
+            .background(RuwanoBlack)
             .safeDrawingPadding()
             .padding(horizontal = 24.dp, vertical = 16.dp),
     ) {
@@ -71,7 +73,7 @@ private fun ColumnScope.PickerStep(state: SetupState, onEvent: (SetupEvent) -> U
         Title(stringResource(R.string.setup_title))
         Spacer(Modifier.height(8.dp))
         // An instruction, so it reads as body text, not a faded hint (P10, P11).
-        Text(stringResource(R.string.setup_handover), fontSize = 16.sp, lineHeight = 22.sp, color = Color.White)
+        Text(stringResource(R.string.setup_handover), fontSize = 16.sp, lineHeight = 22.sp, color = RuwanoWhite)
         Spacer(Modifier.height(24.dp))
         ModeCard(
             selected = state.mode == Mode.Guardian,
@@ -99,7 +101,7 @@ private fun ColumnScope.PickerStep(state: SetupState, onEvent: (SetupEvent) -> U
 /** Screen titles: one size everywhere, tight line height so a wrapped title still reads as one block (P11). */
 @Composable
 private fun Title(text: String) {
-    Text(text, fontSize = 26.sp, lineHeight = 31.sp, color = Color.White)
+    Text(text, fontSize = 26.sp, lineHeight = 31.sp, color = RuwanoWhite)
 }
 
 /** The selected card is filled, has a thicker border and a check mark, so the choice is clear without color alone (P11). */
@@ -116,12 +118,12 @@ private fun ModeCard(selected: Boolean, title: String, description: String, onCl
             .padding(16.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(title, fontSize = 22.sp, color = if (selected) RuwanoAccent else Color.White, modifier = Modifier.weight(1f))
+            Text(title, fontSize = 22.sp, color = if (selected) RuwanoAccent else RuwanoWhite, modifier = Modifier.weight(1f))
             if (selected) Text("✓", fontSize = 20.sp, color = RuwanoAccent)
         }
         if (description.isNotEmpty()) {
             Spacer(Modifier.height(4.dp))
-            Text(description, fontSize = 15.sp, lineHeight = 21.sp, color = Color.LightGray)
+            Text(description, fontSize = 15.sp, lineHeight = 21.sp, color = RuwanoLightGray)
         }
     }
 }
@@ -136,11 +138,11 @@ private fun ColumnScope.RecapStep(state: SetupState, onEvent: (SetupEvent) -> Un
             stringResource(if (child) R.string.setup_recap_child else R.string.setup_recap_me),
             fontSize = 17.sp,
             lineHeight = 24.sp,
-            color = Color.White,
+            color = RuwanoWhite,
         )
         if (!child) {
             Spacer(Modifier.height(16.dp))
-            Text(stringResource(R.string.delay_title), fontSize = 19.sp, lineHeight = 25.sp, color = Color.White)
+            Text(stringResource(R.string.delay_title), fontSize = 19.sp, lineHeight = 25.sp, color = RuwanoWhite)
             Text(stringResource(R.string.delay_body), fontSize = 15.sp, lineHeight = 21.sp, color = RuwanoMuted)
             Spacer(Modifier.height(8.dp))
             SetupFlow.DELAY_HOURS.forEach { h ->
@@ -162,11 +164,11 @@ private fun ColumnScope.RecapStep(state: SetupState, onEvent: (SetupEvent) -> Un
         Spacer(Modifier.height(20.dp))
         // Privacy as its own titled block instead of a gray footnote (P10). Flat, per DESIGN.md: no card.
         Column(Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.privacy_title), fontSize = 22.sp, color = Color.White)
+            Text(stringResource(R.string.privacy_title), fontSize = 22.sp, color = RuwanoWhite)
             Spacer(Modifier.height(6.dp))
-            Text(stringResource(R.string.privacy_short), fontSize = 15.sp, lineHeight = 21.sp, color = Color.LightGray)
+            Text(stringResource(R.string.privacy_short), fontSize = 15.sp, lineHeight = 21.sp, color = RuwanoLightGray)
             Spacer(Modifier.height(6.dp))
-            Text(stringResource(R.string.privacy_dns), fontSize = 15.sp, lineHeight = 21.sp, color = Color.LightGray)
+            Text(stringResource(R.string.privacy_dns), fontSize = 15.sp, lineHeight = 21.sp, color = RuwanoLightGray)
         }
     }
     Buttons(
@@ -234,7 +236,7 @@ private fun Buttons(
             OutlinedButton(
                 onClick = onBack,
                 modifier = Modifier.heightIn(min = 48.dp),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = RuwanoWhite),
             ) {
                 Text(stringResource(R.string.setup_back))
             }
@@ -245,7 +247,7 @@ private fun Buttons(
             onClick = onNext,
             enabled = nextEnabled,
             modifier = Modifier.heightIn(min = 48.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = RuwanoAccent, contentColor = Color.Black),
+            colors = ButtonDefaults.buttonColors(containerColor = RuwanoAccent, contentColor = RuwanoBlack),
         ) {
             Text(nextLabel)
         }

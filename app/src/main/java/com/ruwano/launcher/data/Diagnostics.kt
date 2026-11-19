@@ -12,34 +12,80 @@ import androidx.core.app.ServiceCompat
 /** Log tag for Ruwano's own failures. Never log names of sites or apps (brief D-21). */
 internal const val TAG = "Ruwano"
 
-/** Foreground notification ids, one per service. */
+/**
+ * Notification ids. Every protection service shows the SAME notice with the same id, so Android draws one
+ * line however many of them run (user test 3, item 8).
+ */
 internal object NoticeIds {
-    const val APP_WATCHER = 41
-    const val DNS_FILTER = 42
+    const val PROTECTION = 41
+    const val FILTER_OFF = 46
+    const val COVER_OFF = 47
+    const val COVER_REMIND = 48
 }
 
-/**
- * Puts [service] in the foreground with a silent, ongoing notice ([title]) on its own channel.
- * Returns false when Android refuses, so the caller can stop instead of crashing later.
- */
-internal fun startForegroundNotice(service: Service, id: Int, channelId: String, channelName: String, title: String): Boolean {
-    val nm = service.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-    nm.createNotificationChannel(NotificationChannel(channelId, channelName, NotificationManager.IMPORTANCE_MIN))
+private const val PROTECTION_CHANNEL = "ruwano_protection"
+
+/** The language the protection channel was last made in; null until it was made in this process. */
+@Volatile private var channelsLocale: String? = null
+private const val ALERT_CHANNEL = "ruwano_alert"
+
+/** The one silent, ongoing notice shared by the website filter, the app watcher and the screen cover. */
+internal fun protectionNotice(context: Context): Notification {
+    // The channel is made, and the channels of earlier versions removed, once per process and again when the
+    // language changes (the channel's name is translated): each is a call into Android, and this notice is
+    // built on the main thread every time a protection service starts. Marked done only once it worked.
+    val locale = context.resources.configuration.locales[0].toLanguageTag()
+    if (channelsLocale != locale) {
+        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        nm.createNotificationChannel(
+            NotificationChannel(PROTECTION_CHANNEL, context.getString(com.ruwano.launcher.R.string.watcher_channel), NotificationManager.IMPORTANCE_MIN),
+        )
+        // Channels of earlier versions, one per service.
+        listOf("ruwano_dns", "ruwano_watcher", "ruwano_cover").forEach { runCatching { nm.deleteNotificationChannel(it) } }
+        channelsLocale = locale
+    }
+    // The notice is shared: the app watcher or the screen cover can keep it up while the website filter is
+    // down. It then says so, and a tap goes straight to turning the filter on. It never says "on" for a
+    // filter that is wanted and not running.
+    val filterDown = AppPrefsStore.prefs.value.dnsEnabled && !VpnStatus.running.value
     // Tapping the notice opens Ruwano, where the real state is shown and changes ask for the PIN.
     val open = android.app.PendingIntent.getActivity(
-        service, id, com.ruwano.launcher.MainActivity.homeIntent(service),
+        context, NoticeIds.PROTECTION,
+        if (filterDown) com.ruwano.launcher.MainActivity.fixFilterIntent(context) else com.ruwano.launcher.MainActivity.homeIntent(context),
         android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT,
     )
-    val notification = Notification.Builder(service, channelId)
-        .setContentTitle(title)
+    val title = if (filterDown) com.ruwano.launcher.R.string.protection_notification_filter_off else com.ruwano.launcher.R.string.protection_notification
+    return Notification.Builder(context, PROTECTION_CHANNEL)
+        .setContentTitle(context.getString(title))
         .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
         .setContentIntent(open)
         .setOngoing(true)
         .build()
+}
+
+/**
+ * The website filter stopped: when the app watcher or the screen cover keeps the shared notice up, it now
+ * says that the filter is off. With no other service running the notice goes away with the filter.
+ */
+internal fun refreshProtectionNotice(context: Context) {
+    if (!ForegroundWatcherService.alive && !com.ruwano.launcher.data.screen.ScreenCoverService.running.value) return
+    try {
+        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        nm.notify(NoticeIds.PROTECTION, protectionNotice(context))
+    } catch (e: RuntimeException) {
+        Log.w(TAG, "Could not refresh the protection notice", e)
+    }
+}
+
+/**
+ * Puts [service] in the foreground behind the shared notice.
+ * Returns false when Android refuses, so the caller can stop instead of crashing later.
+ */
+internal fun startForegroundNotice(service: Service): Boolean {
     return try {
         // The "special use" type exists from Android 14; older versions take no type.
         val type = if (android.os.Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
-        ServiceCompat.startForeground(service, id, notification, type)
+        ServiceCompat.startForeground(service, NoticeIds.PROTECTION, protectionNotice(service), type)
         true
     } catch (e: RuntimeException) {
         Log.e(TAG, "Foreground start refused for ${service.javaClass.simpleName}", e)
@@ -47,13 +93,124 @@ internal fun startForegroundNotice(service: Service, id: Int, channelId: String,
     }
 }
 
-/** Starts a foreground service; a refusal from the background is logged and retried at the next app start. */
-internal fun startServiceSafely(context: Context, intent: android.content.Intent, what: String) {
+/**
+ * The website filter should be on and is not: it was disconnected or forgotten in Android's own screens, or
+ * Android no longer allows Ruwano's VPN. The notice stays until the filter runs again or is turned off inside
+ * Ruwano, and a tap goes straight to turning it on. The person holding the phone, and the guardian who picks
+ * it up later, see it; nothing is sent anywhere.
+ */
+internal object FilterOffAlert {
+    fun show(context: Context) {
+        try {
+            val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            nm.createNotificationChannel(
+                NotificationChannel(ALERT_CHANNEL, context.getString(com.ruwano.launcher.R.string.alert_channel), NotificationManager.IMPORTANCE_HIGH),
+            )
+            val open = android.app.PendingIntent.getActivity(
+                context, NoticeIds.FILTER_OFF, com.ruwano.launcher.MainActivity.fixFilterIntent(context),
+                android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+            nm.notify(
+                NoticeIds.FILTER_OFF,
+                Notification.Builder(context, ALERT_CHANNEL)
+                    .setContentTitle(context.getString(com.ruwano.launcher.R.string.vpn_off_title))
+                    .setContentText(context.getString(com.ruwano.launcher.R.string.vpn_off_body))
+                    .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
+                    .setContentIntent(open)
+                    .setOngoing(true)
+                    .setOnlyAlertOnce(true)
+                    .build(),
+            )
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "Could not show the filter alert", e)
+        }
+    }
+
+    fun clear(context: Context) {
+        runCatching { (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(NoticeIds.FILTER_OFF) }
+    }
+}
+
+/** The screen cover ended without the person switching it off; see [com.ruwano.launcher.data.screen.CoverReminder]. */
+internal fun showCoverOffNotice(context: Context) {
     try {
+        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        nm.createNotificationChannel(
+            NotificationChannel(ALERT_CHANNEL, context.getString(com.ruwano.launcher.R.string.alert_channel), NotificationManager.IMPORTANCE_HIGH),
+        )
+        val open = android.app.PendingIntent.getActivity(
+            context, NoticeIds.COVER_OFF, com.ruwano.launcher.MainActivity.homeIntent(context),
+            android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        nm.notify(
+            NoticeIds.COVER_OFF,
+            Notification.Builder(context, ALERT_CHANNEL)
+                .setContentTitle(context.getString(com.ruwano.launcher.R.string.cover_off_title))
+                .setContentText(context.getString(com.ruwano.launcher.R.string.cover_off_body))
+                .setStyle(Notification.BigTextStyle().bigText(context.getString(com.ruwano.launcher.R.string.cover_off_body)))
+                .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
+                .setContentIntent(open)
+                .setAutoCancel(true)
+                .setOnlyAlertOnce(true)
+                .build(),
+        )
+    } catch (e: RuntimeException) {
+        Log.w(TAG, "Could not show the cover notice", e)
+    }
+}
+
+/**
+ * One of the apps chosen for the cover opened while the cover is off ([com.ruwano.launcher.data.screen.CoverReminder]).
+ * A tap opens Ruwano, where the cover is turned on (behind the PIN in child mode).
+ */
+internal fun showCoverRemindNotice(context: Context, appLabel: String) {
+    try {
+        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        nm.createNotificationChannel(
+            NotificationChannel(ALERT_CHANNEL, context.getString(com.ruwano.launcher.R.string.alert_channel), NotificationManager.IMPORTANCE_HIGH),
+        )
+        val open = android.app.PendingIntent.getActivity(
+            context, NoticeIds.COVER_REMIND, com.ruwano.launcher.MainActivity.homeIntent(context),
+            android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val body = context.getString(com.ruwano.launcher.R.string.cover_remind_body, appLabel)
+        nm.notify(
+            NoticeIds.COVER_REMIND,
+            Notification.Builder(context, ALERT_CHANNEL)
+                .setContentTitle(context.getString(com.ruwano.launcher.R.string.cover_off_title))
+                .setContentText(body)
+                .setStyle(Notification.BigTextStyle().bigText(body))
+                .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
+                .setContentIntent(open)
+                .setAutoCancel(true)
+                .build(),
+        )
+    } catch (e: RuntimeException) {
+        Log.w(TAG, "Could not show the cover reminder", e)
+    }
+}
+
+internal fun clearCoverRemindNotice(context: Context) {
+    runCatching { (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(NoticeIds.COVER_REMIND) }
+}
+
+internal fun clearCoverOffNotice(context: Context) {
+    runCatching { (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(NoticeIds.COVER_OFF) }
+}
+
+/**
+ * Starts a foreground service; a refusal from the background is logged and retried at the next app start.
+ * Returns false when Android refused.
+ */
+internal fun startServiceSafely(context: Context, intent: android.content.Intent, what: String): Boolean {
+    return try {
         androidx.core.content.ContextCompat.startForegroundService(context.applicationContext, intent)
+        true
     } catch (e: IllegalStateException) {
         Log.w(TAG, "$what start refused", e)
+        false
     } catch (e: SecurityException) {
         Log.w(TAG, "$what start refused", e)
+        false
     }
 }

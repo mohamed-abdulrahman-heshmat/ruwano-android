@@ -1,0 +1,47 @@
+# Ruwano's detekt rules on top of the defaults. Compose and the DNS/packet code shape the exceptions below.
+naming:
+  FunctionNaming:
+    ignoreAnnotated: ['Composable']
+  TopLevelPropertyNaming:
+    constantPattern: '[A-Z][A-Za-z0-9_]*'
+complexity:
+  LongParameterList:
+    ignoreAnnotated: ['Composable']
+    functionThreshold: 10
+    constructorThreshold: 16
+  LongMethod:
+    ignoreAnnotated: ['Composable']
+    threshold: 80
+  TooManyFunctions:
+    active: false
+  CyclomaticComplexMethod:
+    ignoreAnnotated: ['Composable']
+    threshold: 20
+    ignoreSimpleWhenEntries: true
+  # Packet parsers and policy checks read as a column of small conditions; they are unit-tested line by line.
+  ComplexCondition:
+    threshold: 6
+  NestedBlockDepth:
+    threshold: 5
+style:
+  MagicNumber:
+    active: false
+  MaxLineLength:
+    maxLineLength: 160
+  ReturnCount:
+    max: 6
+    excludeGuardClauses: true
+  LoopWithTooManyJumpStatements:
+    active: false
+  WildcardImport:
+    active: true
+  ForbiddenComment:
+    active: false
+exceptions:
+  # Services and stores must not crash on a refused system call; each catch logs why.
+  TooGenericExceptionCaught:
+    active: false
+  # A caught exception named `expected` is a known, harmless failure with a stated fallback.
+  SwallowedException:
+    active: true
+    allowedExceptionNameRegex: '_|expected'

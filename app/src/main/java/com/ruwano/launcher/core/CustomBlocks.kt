@@ -2,17 +2,21 @@ package com.ruwano.launcher.core
 
 /** Optional groups of sites the person can close in one switch. */
 enum class SitePack(val key: String, val domains: List<String>) {
+    /**
+     * AI made for sexual chat and pictures: companion and role-play chat, and picture makers widely used for
+     * explicit images. General assistants (ChatGPT, Gemini, Claude...) are not in it (owner decision, 0.6.6);
+     * a person can still add any site by hand.
+     */
     Ai(
         "ai",
         listOf(
-            "openai.com", "chatgpt.com", "oaiusercontent.com", "character.ai", "c.ai", "janitorai.com", "crushon.ai",
-            "candy.ai", "replika.com", "replika.ai", "chai-research.com", "spicychat.ai", "poe.com", "perchance.org",
-            "civitai.com", "midjourney.com", "leonardo.ai", "nightcafe.studio", "playgroundai.com", "dreamstudio.ai",
-            "stability.ai", "pixai.art", "tensor.art", "seaart.ai", "getimg.ai", "novelai.net", "promptchan.ai",
-            "deepai.org", "gemini.google.com", "claude.ai", "copilot.microsoft.com", "perplexity.ai", "grok.com",
-            "deepseek.com", "huggingface.co",
+            "character.ai", "c.ai", "janitorai.com", "crushon.ai", "candy.ai", "replika.com", "replika.ai",
+            "chai-research.com", "spicychat.ai", "perchance.org", "civitai.com", "pixai.art", "tensor.art",
+            "seaart.ai", "novelai.net", "promptchan.ai",
         ),
     ),
+
+    /** Feeds where explicit content shows up without being searched for: the common way back to it. */
     Social(
         "social",
         listOf(
@@ -20,13 +24,6 @@ enum class SitePack(val key: String, val domains: List<String>) {
             "tiktokcdn.com", "tiktokv.com", "byteoversea.com", "musical.ly", "snapchat.com", "snap.com", "sc-cdn.net",
             "x.com", "twitter.com", "twimg.com", "t.co", "reddit.com", "redd.it", "redditmedia.com", "redditstatic.com",
             "tumblr.com", "pinterest.com", "pinimg.com", "threads.net", "likee.video", "kwai.com", "bigo.tv", "vk.com",
-        ),
-    ),
-    Shopping(
-        "shopping",
-        listOf(
-            "amazon.com", "amazon.eg", "amazon.sa", "amazon.ae", "noon.com", "aliexpress.com", "alibaba.com",
-            "temu.com", "shein.com", "jumia.com.eg", "ebay.com", "etsy.com", "wish.com", "namshi.com",
         ),
     ),
     ;
@@ -90,6 +87,9 @@ data class CustomBlocks(val entries: Map<String, Long?> = emptyMap()) {
 
     fun removingAt(key: String): Long? = entries[key]
 
+    /** Every pending removal is called off: the entries stay ([com.ruwano.launcher.data.LooseningWaits]). */
+    fun keepAll(): CustomBlocks = if (entries.values.all { it == null }) this else copy(entries = entries.mapValues { null })
+
     /** Drop entries whose removal time has come. */
     fun prune(nowMs: Long): CustomBlocks {
         val keep = entries.filterValues { it == null || it > nowMs }
@@ -127,6 +127,8 @@ data class CustomBlocks(val entries: Map<String, Long?> = emptyMap()) {
 
 /** One `key<TAB>due` line per entry; an empty due means it stays. */
 object CustomBlocksCodec {
+    private val PREFIXES = listOf("site:", "word:", "pack:")
+
     fun encode(b: CustomBlocks): String =
         b.entries.entries.sortedBy { it.key }.joinToString("\n") { "${it.key}\t${it.value ?: ""}" }
 
@@ -135,7 +137,8 @@ object CustomBlocksCodec {
         val map = text.lines().mapNotNull { line ->
             val parts = line.split('\t')
             val key = parts[0].trim()
-            if (key.isEmpty() || !(key == CustomBlocks.TABS || key == CustomBlocks.ONLINE_CHECK || key.startsWith("site:") || key.startsWith("word:") || key.startsWith("pack:"))) {
+            val known = key == CustomBlocks.TABS || key == CustomBlocks.ONLINE_CHECK || PREFIXES.any { key.startsWith(it) }
+            if (!known) {
                 null
             } else {
                 key to parts.getOrNull(1)?.toLongOrNull()

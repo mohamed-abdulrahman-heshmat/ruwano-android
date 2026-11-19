@@ -2,13 +2,14 @@ package com.ruwano.launcher.data
 
 import android.content.Context
 import android.util.Log
+import com.ruwano.launcher.core.SiteCheckRequest
 import com.ruwano.launcher.core.SiteList
-import org.json.JSONObject
-import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
+import javax.net.ssl.HttpsURLConnection
+import org.json.JSONObject
 
 /**
  * The website filter's own list on top of the filtering resolver.
@@ -25,11 +26,13 @@ object SiteCheck {
     private const val ENDPOINT = "https://dnsforfamily.com/api/checkHost?hostnames[]="
     private const val TIMEOUT_MS = 6000
     private const val MAX_SAVED = 2000
+    private const val MAX_ANSWER_BYTES = 16 * 1024
 
     @Volatile private var local: Set<String>? = null
     private val verdicts = ConcurrentHashMap<String, SiteList.Verdict>()
     private val pending = ConcurrentHashMap.newKeySet<String>()
     private val worker = Executors.newSingleThreadExecutor { Thread(it, "ruwano-sitecheck").apply { isDaemon = true } }
+
     @Volatile private var loaded = false
 
     private fun load(context: Context) {
@@ -76,13 +79,18 @@ object SiteCheck {
 
     private fun ask(name: String): Boolean? = try {
         val url = URL(ENDPOINT + URLEncoder.encode(name, "UTF-8"))
-        val c = url.openConnection() as HttpURLConnection
+        val c = url.openConnection() as HttpsURLConnection
+        // The answer is read from this host only, and never more than a small, fixed amount.
+        c.instanceFollowRedirects = false
         c.connectTimeout = TIMEOUT_MS
         c.readTimeout = TIMEOUT_MS
-        c.setRequestProperty("Accept", "application/json")
+        // A fixed set of headers: Android's default User-Agent would name the phone model and Android build.
+        SiteCheckRequest.HEADERS.forEach { (name, value) -> c.setRequestProperty(name, value) }
         try {
-            if (c.responseCode != 200) null else {
-                val json = JSONObject(c.inputStream.bufferedReader().use { it.readText() })
+            if (c.responseCode != 200) {
+                null
+            } else {
+                val json = JSONObject(readBounded(c.inputStream))
                 val result = json.optJSONObject("result")?.let { r -> r.keys().asSequence().associateWith { r.optBoolean(it) } }
                 SiteList.parseAnswer(name, json.optBoolean("success"), result)
             }
@@ -93,6 +101,19 @@ object SiteCheck {
         // Offline or the service is down: the site stays open, the resolver still filters it. Never log the name.
         Log.d(TAG, "Site check unavailable: ${e.javaClass.simpleName}")
         null
+    }
+
+    /** Reads at most [MAX_ANSWER_BYTES]; a longer answer is not this service's and is refused. */
+    private fun readBounded(input: java.io.InputStream): String = input.use { stream ->
+        val out = java.io.ByteArrayOutputStream()
+        val buf = ByteArray(4096)
+        while (true) {
+            val n = stream.read(buf)
+            if (n < 0) break
+            out.write(buf, 0, n)
+            if (out.size() > MAX_ANSWER_BYTES) throw java.io.IOException("answer too long")
+        }
+        out.toString("UTF-8")
     }
 
     private fun save(context: Context, key: String, v: SiteList.Verdict) {

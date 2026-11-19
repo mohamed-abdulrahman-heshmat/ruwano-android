@@ -24,6 +24,8 @@ data class AppPrefs(
      * already saved a value keep it; only a missing value now means off.
      */
     val dnsEnabled: Boolean = false,
+    /** Self-lock: the filter was asked to stop and goes off at this time (asymmetric locking). */
+    val dnsOffAtMs: Long? = null,
     /** Daily time limit in minutes per app. When used up, the app closes until midnight. */
     val dailyLimitMin: Map<String, Int> = emptyMap(),
     /** Looser limits that wait for the next day (asymmetric locking: loosening always costs a delay or the PIN). */
@@ -44,9 +46,27 @@ data class AppPrefs(
     }
 
     fun toggleFavorite(pkg: String): AppPrefs =
-        if (pkg in favorites) copy(favorites = favorites - pkg)
-        else if (favorites.size >= MAX_FAVORITES) this
-        else copy(favorites = favorites + pkg)
+        if (pkg in favorites) {
+            copy(favorites = favorites - pkg)
+        } else if (favorites.size >= MAX_FAVORITES) {
+            this
+        } else {
+            copy(favorites = favorites + pkg)
+        }
+
+    /**
+     * Moves a favorite one place up on Home: above the favorite shown before it ([shown], Home's order). A saved
+     * favorite that Home does not show (paused out of the list, not approved) is passed over, so the move is seen.
+     */
+    fun moveFavoriteUp(pkg: String, shown: List<String> = favorites): AppPrefs {
+        val at = favorites.indexOf(pkg)
+        val above = shown.indexOf(pkg).takeIf { it > 0 }?.let { favorites.indexOf(shown[it - 1]) } ?: return this
+        if (at < 0 || above < 0 || above > at) return this
+        val list = favorites.toMutableList()
+        list.removeAt(at)
+        list.add(above, pkg)
+        return copy(favorites = list)
+    }
 
     fun hide(pkg: String) = copy(hidden = hidden + pkg, favorites = favorites - pkg)
     fun unhide(pkg: String) = copy(hidden = hidden - pkg)
@@ -125,7 +145,14 @@ data class AppPrefs(
     /** A looser limit that has not started yet. */
     fun waitingLimit(pkg: String, nowMs: Long): PendingLimit? = pendingLimit[pkg]?.takeIf { nowMs < it.atMs }
 
-    fun setDnsEnabled(enabled: Boolean): AppPrefs = copy(dnsEnabled = enabled)
+    fun setDnsEnabled(enabled: Boolean): AppPrefs = copy(dnsEnabled = enabled, dnsOffAtMs = null)
+
+    /** Starts the wait before the filter goes off. A second request does not restart or shorten it. */
+    fun requestDnsOff(atMs: Long): AppPrefs = if (dnsEnabled && dnsOffAtMs == null) copy(dnsOffAtMs = atMs) else this
+
+    fun cancelDnsOff(): AppPrefs = copy(dnsOffAtMs = null)
+
+    fun dnsOffDue(nowMs: Long): Boolean = dnsEnabled && dnsOffAtMs != null && nowMs >= dnsOffAtMs
 
     /** Drop entries for packages that no longer exist, and expired pauses. */
     fun prune(installed: Set<String>, nowMs: Long): AppPrefs = copy(
@@ -150,6 +177,7 @@ object AppPrefsCodec {
         appendLine("away=" + (p.stepAwayUntil ?: ""))
         appendLine("counter=" + (p.counterStart ?: ""))
         appendLine("dns=" + p.dnsEnabled)
+        appendLine("dnsoff=" + (p.dnsOffAtMs ?: ""))
         appendLine("best=" + p.bestDays)
         appendLine("remind=" + p.dailyReminder)
         appendLine("plimit=" + p.pendingLimit.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value.minutes}:${it.value.atMs}" })
@@ -180,14 +208,18 @@ object AppPrefsCodec {
             stepAwayUntil = map["away"]?.toLongOrNull(),
             counterStart = map["counter"]?.toLongOrNull(),
             dnsEnabled = map["dns"]?.toBooleanStrictOrNull() ?: legacyDnsOn,
+            dnsOffAtMs = map["dnsoff"]?.toLongOrNull(),
             bestDays = map["best"]?.toLongOrNull()?.coerceAtLeast(0) ?: 0,
             dailyReminder = map["remind"]?.toBooleanStrictOrNull() ?: false,
             pendingLimit = list("plimit").mapNotNull {
                 val parts = it.split(':')
                 val m = parts.getOrNull(parts.size - 2)?.toIntOrNull()
                 val at = parts.lastOrNull()?.toLongOrNull()
-                if (parts.size < 3 || m == null || at == null || (m != 0 && m !in AppPrefs.LIMIT_MINUTES)) null
-                else parts.dropLast(2).joinToString(":") to PendingLimit(m, at)
+                if (parts.size < 3 || m == null || at == null || (m != 0 && m !in AppPrefs.LIMIT_MINUTES)) {
+                    null
+                } else {
+                    parts.dropLast(2).joinToString(":") to PendingLimit(m, at)
+                }
             }.toMap(),
             dailyLimitMin = list("limit").mapNotNull {
                 val i = it.lastIndexOf(':')

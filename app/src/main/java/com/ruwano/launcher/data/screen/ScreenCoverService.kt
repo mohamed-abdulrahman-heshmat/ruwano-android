@@ -1,10 +1,6 @@
 package com.ruwano.launcher.data.screen
 
 import android.app.Activity
-import android.app.Notification
-import android.app.NotificationChannel
-import android.app.NotificationManager
-import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
@@ -26,15 +22,27 @@ import android.util.Log
 import android.view.WindowManager
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
-import com.ruwano.launcher.MainActivity
-import com.ruwano.launcher.R
+import com.ruwano.launcher.core.CoverArea
+import com.ruwano.launcher.core.CoverGender
+import com.ruwano.launcher.core.CoverGhosts
+import com.ruwano.launcher.core.CoverPacing
+import com.ruwano.launcher.core.CoverPass
+import com.ruwano.launcher.core.CoverPlaces
 import com.ruwano.launcher.core.CoverRules
+import com.ruwano.launcher.core.CoverSettings
 import com.ruwano.launcher.core.CoverTracker
+import com.ruwano.launcher.core.CoverWho
+import com.ruwano.launcher.core.FaceLook
+import com.ruwano.launcher.core.FrameCells
+import com.ruwano.launcher.core.JudgeLevel
+import com.ruwano.launcher.core.OpenView
+import com.ruwano.launcher.core.PeopleJudge
+import com.ruwano.launcher.core.ScrollShift
+import kotlin.math.max
+import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlin.math.max
-import kotlin.math.roundToInt
 
 /**
  * Covers faces and people on the screen. With the person's consent Android shares the screen with this
@@ -49,31 +57,147 @@ class ScreenCoverService : Service() {
     private var windows: CoverWindows? = null
     private var detector: PeopleDetector? = null
     private val tracker = CoverTracker()
+    private val pacing = CoverPacing()
+    private val ghosts = CoverGhosts()
+    private var judge: PeopleJudgeWorker? = null
+
+    // The fields below belong to the capture loop thread.
+
+    /** The newest frame. Kept so that an answer that comes later can be applied without waiting for a new one. */
+    private var held: Frame? = null
+
+    /** A frame taken while a full look ran ([pageMoved]); the next pass takes it as its new frame. */
+    private var pending: Grabbed? = null
+    private var peekPixels = IntArray(0)
+
+    /**
+     * The last passes did not look ([ownScreen]): Ruwano's own screen, the lock screen, or an app the person did
+     * not choose for the cover. The first pass that looks again looks at [held], the screen as it is now: Android
+     * sends a frame only when the screen changes, and a chosen app that came to the front during those passes
+     * may send no other.
+     */
+    private var away = false
+
+    /**
+     * For covering in chosen apps only: whether the app in front is one the cover works in. Read on a thread of
+     * its own ([frontWatch]), so a look that holds the capture loop for seconds on a slow phone does not leave
+     * the covers of a chosen app over the next app for that long (2.7-3.7 s on the emulator before).
+     */
+    @Volatile private var here = true
+    private val frontThread = HandlerThread("ruwano-front").apply { start() }
+    private val frontLoop = Handler(frontThread.looper)
+    private var lastCells: IntArray? = null
+    private var pixels = IntArray(0)
+
+    /** The pixels of the frame before [pixels], for [OpenView]. */
+    private var prevPixels = IntArray(0)
+
+    /** Since when the covers leave nothing of the page open (0 when they do). See [BLIND_HOLD_MS]. */
+    private var blindSince = 0L
+
+    /** How long the last search for people took, and the last look between covers: for the diagnostic line. */
+    private var lastDetectMs = 0L
+
+    /** Quick looks in a row while the screen keeps changing (see [look]). */
+    private var quickInARow = 0
+
+    /** Height of Android's status bar in screen pixels, left out of the change test ([FrameCells.of]). */
+    private val statusBarPx by lazy {
+        val id = resources.getIdentifier("status_bar_height", "dimen", "android")
+        if (id != 0) resources.getDimensionPixelSize(id) else 0
+    }
+
+    /** The last scroll [followScroll] measured, in frame pixels (0: none), for the diagnostic line. */
+    private var lastShift = 0
+
+    /** For the diagnostic line: what the last look found and dropped, and answers the last check let go. */
+    private var lastFound = ""
+    private var lastVerified = 0
+
+    /** Faces waiting for CLIP that the last frame showed under a cover (so not cut out), for the diagnostic line. */
+    private var lastHiddenWaiting = 0
+    private var lastOpen: OpenView.Change? = null
+
+    /** What was found on the screen as it is now; grows while a still screen is looked at piece by piece. */
+    private var seen: List<CoverArea> = emptyList()
+
+    /**
+     * The page moved under the covers by an amount that could not be measured, and has not been looked at since.
+     * The covers stayed where they were, so the next look finds faces partly under covers that are no longer
+     * theirs; such a finding counts (see [look]).
+     */
+    private var movedUnder = false
+
+    /** The covers on the screen now. */
+    private var shown: List<CoverArea> = emptyList()
+
+    /** The covers of the last few ticks: a frame can still show the ones before [shown]. */
+    private val lately = ArrayDeque<List<CoverArea>>()
+
+    /** A cover came down or shrank: what it hid is looked at once the frame without it arrives. */
+    private var revealed = false
+    private var lastSettings: CoverSettings? = null
+    private var lastHost = CoverHost.changes
+
+    /** The last tick left something for a later one: areas CLIP has not judged, an explicit check not done. */
+    private var owed = false
+    private var appliedAnswers = 0
+    private var adultChecked = false
+
+    @Volatile private var thermal = 0
+    private var thermalWatch: ThermalWatch? = null
+    private val power by lazy { getSystemService(android.os.PowerManager::class.java) }
+    private val debuggable by lazy { applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0 }
+    private var lastDebugLog = 0L
     private val main = Handler(Looper.getMainLooper())
     private val worker = HandlerThread("ruwano-cover").apply { start() }
     private val loop = Handler(worker.looper)
+
     @Volatile private var stopped = false
+
     @Volatile private var screenW = 0
+
     @Volatile private var screenH = 0
 
     /** Guards [reader]: the capture loop reads it while a rotation replaces it. */
     private val readerLock = Any()
 
+    /** Android ended the screen sharing (its own stop control, a lock, another capture), not Ruwano's switch. */
+    @Volatile private var endedByAndroid = false
+
     private val onStop = object : MediaProjection.Callback() {
-        override fun onStop() = stopSelf()
+        override fun onStop() {
+            endedByAndroid = true
+            stopSelf()
+        }
     }
 
     private val tick = object : Runnable {
         override fun run() {
             if (stopped) return
+            // Screen off: nothing to cover. Look again in a second instead of eight times a second.
+            if (!power.isInteractive) {
+                loop.postDelayed(this, IDLE_MS)
+                return
+            }
             val started = System.currentTimeMillis()
             try {
-                step()
+                pass()
             } catch (e: RuntimeException) {
                 Log.w(TAG, "Screen cover frame failed", e)
+            } catch (e: OutOfMemoryError) {
+                // A 2.6 MB frame or a cut-out did not fit on a phone short of memory. This frame is let go, and the
+                // ones kept for later too; the cover goes on with the next frame instead of taking down the process
+                // that also runs the home screen, the website filter and the settings guard.
+                Log.w(TAG, "Screen cover frame skipped: out of memory", e)
+                held?.release()
+                held = null
+                pending?.bitmap?.recycle()
+                pending = null
+                bitmaps.clear()
             }
             val spent = System.currentTimeMillis() - started
-            loop.postDelayed(this, max(10L, 1000L / CoverRules.FPS - spent))
+            loop.postDelayed(this, max(10L, CoverPacing.intervalMs(thermal) - spent))
         }
     }
 
@@ -89,7 +213,8 @@ class ScreenCoverService : Service() {
         val data: Intent? = if (Build.VERSION.SDK_INT >= 33) {
             intent?.getParcelableExtra(EXTRA_DATA, Intent::class.java)
         } else {
-            @Suppress("DEPRECATION") intent?.getParcelableExtra(EXTRA_DATA)
+            @Suppress("DEPRECATION")
+            intent?.getParcelableExtra(EXTRA_DATA)
         }
         if (code != Activity.RESULT_OK || data == null || !begin(code, data)) stopSelf()
         return START_NOT_STICKY
@@ -99,7 +224,8 @@ class ScreenCoverService : Service() {
         // Android requires the foreground notice before the screen can be shared.
         val type = if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION else 0
         try {
-            ServiceCompat.startForeground(this, NOTICE_ID, notice(), type)
+            // The same notice as the other protection services, so only one line shows.
+            ServiceCompat.startForeground(this, com.ruwano.launcher.data.NoticeIds.PROTECTION, com.ruwano.launcher.data.protectionNotice(this), type)
         } catch (e: RuntimeException) {
             Log.e(TAG, "Screen cover could not start", e)
             return false
@@ -124,10 +250,18 @@ class ScreenCoverService : Service() {
             Log.e(TAG, "Screen cover could not open the capture", e)
             return false
         }
-        windows = CoverWindows(this, getSystemService(WindowManager::class.java))
+        CoverSettingsStore.init(this)
+        CoverSettingsStore.forgetRemoved(this)
+        windows = CoverWindows(this)
         detector = PeopleDetector(this)
+        judge = PeopleJudgeWorker(applicationContext)
+        if (Build.VERSION.SDK_INT >= 29) thermalWatch = ThermalWatch(power) { thermal = it }.also { it.start() }
         _running.value = true
+        if (diagnostics()) watchMainThread()
+        CoverReminder.started(this)
+        com.ruwano.launcher.data.clearCoverOffNotice(this)
         loop.post(tick)
+        frontLoop.post(frontWatch)
         return true
     }
 
@@ -154,41 +288,615 @@ class ScreenCoverService : Service() {
             Log.w(TAG, "Screen cover could not follow the rotation", e)
         }
         windows?.clear()
-        loop.post { tracker.reset() }
+        loop.post {
+            tracker.reset()
+            judge?.memory?.reset()
+            pacing.reset()
+            lastCells = null
+            blindSince = 0L
+            seen = emptyList()
+            shown = emptyList()
+            lately.clear()
+            ghosts.reset()
+            movedUnder = false
+        }
     }
 
-    private fun step() {
-        val frame = grab() ?: return
-        val found = CoverRules.keep(detector?.find(frame).orEmpty())
-        val covers = tracker.update(grid(frame), found, System.currentTimeMillis()).map { CoverRules.grow(it) }
-        val w = screenW
-        val h = screenH
-        if (covers.isEmpty()) {
-            frame.recycle()
-            main.post { if (!stopped) windows?.clear() }
+    /**
+     * One tick. Android sends a new frame only when the screen changed, so most ticks on a still screen have
+     * none. [CoverPacing] decides what the tick does: look for people, go on with what was found (an answer
+     * from CLIP or the explicit-picture check is owed), or nothing.
+     */
+    private fun pass() {
+        val settings = CoverSettingsStore.settings.value
+        if (!looksHere(settings)) {
+            ownScreen()
             return
         }
-        main.post {
-            // The covers copy the parts they need, so the frame's memory is given back at once instead of
-            // waiting for the garbage collector (eight full frames arrive every second).
-            if (!stopped) windows?.show(covers, w, h, frame, SCALE)
-            frame.recycle()
+        val fresh = newest()
+        if (fresh != null) {
+            held?.release()
+            held = Frame(fresh.bitmap, bitmaps::give)
+        }
+        // A cover that just came down can still be in the frame: see [CoverGhosts].
+        val settled = ghosts.settled(fresh?.drawnNs, System.nanoTime())
+        val frame = held ?: return
+        val w = judge
+        w?.want(clip = settings.gender != CoverGender.All, adult = settings.adult)
+        // The covers moved to the Settings guard's windows or back ([CoverHost]): they are drawn again there.
+        val host = CoverHost.changes
+        var changed = settings != lastSettings || away || host != lastHost
+        lastHost = host
+        away = false
+        var relook = false
+        lastSettings = settings
+        if (fresh != null && differs(fresh.bitmap)) changed = true
+        // What a cover hid is looked at on the first frame that shows the screen without it.
+        if (revealed && settled) {
+            relook = true
+            revealed = false
+        }
+        val answers = w?.answers ?: 0
+        val waiting = owed || answers != appliedAnswers || w?.isBusy == true
+        val turns = detector?.turns(frame.bitmap.width, frame.bitmap.height) ?: 1
+        val decision = decide(changed || relook, waiting, turns, settled)
+        logPass(decision, fresh != null, changed, waiting)
+        val looked = when (decision) {
+            CoverPass.Rest -> return
+            CoverPass.Detect -> look(frame, settings, changed, changed || relook)
+            CoverPass.Reuse -> false
+        }
+        if (changed || relook) adultChecked = false
+        appliedAnswers = answers
+        owed = step(frame, settings, changed, looked)
+    }
+
+    /**
+     * What this tick does ([CoverPacing]). A cover that just came down, with no frame without it yet: a look now
+     * would see the cover, and a full look holds the loop for up to 2 s on a slow phone while what the cover hid
+     * is open (a woman stayed open that long, owner's phone, 2026-11-17). Answers go on being applied; the look
+     * waits for that frame, and is a quick one then.
+     */
+    private fun decide(changed: Boolean, waiting: Boolean, turns: Int, settled: Boolean): CoverPass {
+        val decision = pacing.next(changed, waiting, turns)
+        return if (decision == CoverPass.Detect && revealed && !settled) CoverPass.Reuse else decision
+    }
+
+    /**
+     * Looks for people on [bitmap]. A screen that is changing ([fresh]) gets quick looks (sure faces, 0.15-0.3 s
+     * on the owner's phone), so covers keep up with it; the full looks (1.5-2.2 s there, small faces and people)
+     * follow once it is still. Before, every other look was a full one: during and right after a swipe the
+     * capture stood still for two seconds, no scroll was measured, and women who scrolled out from under their
+     * covers stayed open that long (owner's phone, 2026-11-17). A screen that never stops changing (a video)
+     * still gets a full look after [QUICK_IN_A_ROW] quick ones.
+     */
+    private fun look(frame: Frame, settings: CoverSettings, changed: Boolean, fresh: Boolean): Boolean {
+        val bitmap = frame.bitmap
+        val t0 = android.os.SystemClock.elapsedRealtime()
+        val quick = fresh && quickInARow < QUICK_IN_A_ROW
+        quickInARow = if (quick) quickInARow + 1 else 0
+        // A full look on a still screen stops when the page starts to move ([pageMoved]); the one that comes
+        // after [QUICK_IN_A_ROW] quick ones on a screen that never stops (a video) runs to the end.
+        val stopIf = if (!quick && !fresh) ::pageMoved else null
+        // After the page moved under the covers by an unknown amount, a face found half under a cover that
+        // stayed where it was is a face that moved there, not a picture of the cover: only one that lies almost
+        // wholly under the covers is taken for one. Before, such faces were dropped, the old covers came down,
+        // and the faces stayed open until the next look (emulator, 0.6.8).
+        val share = if (movedUnder) MOVED_UNDER_SHARE else HIDDEN_SHARE
+        // The covers this frame shows. Not [shown]: the faces put up below are under those, and are not lost.
+        val inFrame = shown
+        // The faces of a full look are covered as soon as they are found, not after the person model (0.7-1.3 s
+        // more on the owner's phone and the emulator), while the page that just stopped may still be open.
+        val early = { faces: List<CoverArea> ->
+            val add = faces.filterNot { CoverRules.hidden(it, inFrame, share) || ghosts.hides(it) }
+            if (add.isNotEmpty()) {
+                seen = (seen + add).distinct().takeLast(MAX_SEEN)
+                step(frame, settings, changed = false, looked = false)
+            }
+        }
+        // What lies under a cover is the cover, not the screen: it is not found a second time.
+        val raw = detector?.find(bitmap, looksFor(settings), quick, stopIf, early).orEmpty()
+        if (detector?.stopped == true) {
+            // Found on a page that moved since: the next pass follows the move and looks quickly.
+            lastFound = "stopped"
+            lastDetectMs = android.os.SystemClock.elapsedRealtime() - t0
+            return false
+        }
+        val notUnder = raw.filterNot { CoverRules.hidden(it, inFrame, share) }
+        val found = notUnder.filterNot { ghosts.hides(it) }
+        lastFound = "found=${raw.size}-under${raw.size - notUnder.size}-ghost${notUnder.size - found.size}${if (movedUnder) "-moved" else ""}"
+        lastDetectMs = android.os.SystemClock.elapsedRealtime() - t0
+        movedUnder = false
+        // A still screen gives the same findings again; only new ones are added.
+        seen = if (changed) found else (seen + found).distinct().takeLast(MAX_SEEN)
+        return true
+    }
+
+    /**
+     * What the detectors look for. Women or men are judged from faces and people, and explicit pictures
+     * from people, so both are needed then. With "everyone" and explicit pictures off, only what the person
+     * chose to cover is looked for, and the other model is never loaded.
+     */
+    private fun looksFor(settings: CoverSettings): CoverWho =
+        if (settings.gender == CoverGender.All && !settings.adult) settings.who else CoverWho.Both
+
+    /**
+     * Whether [fresh] shows something else than the frame before it. Putting up, moving or redrawing a cover
+     * also gives a new frame; only a change outside the covers counts. Tells the tracker when the change is
+     * a whole new screen.
+     */
+    private fun differs(fresh: Bitmap): Boolean {
+        val swap = prevPixels
+        prevPixels = pixels
+        pixels = swap
+        val cells = cells(fresh)
+        val last = lastCells
+        lastCells = cells
+        if (last == null) return true
+        val covered = lately.flatten()
+        val whole = FrameCells.newScreen(last, cells, covered)
+        if (!FrameCells.same(last, cells, covered)) {
+            blindSince = 0L
+            // Covers that just came down can still be in either frame, in place while the page moves.
+            val measured = followScroll(fresh.width, fresh.height, covered + ghosts.areas)
+            // A long scroll changes most of the screen too, but its covers moved with their faces: they are not
+            // the covers of another screen. Before, they came down two looks later while their faces, under them
+            // and so not found again, stayed (emulator, 0.6.8).
+            if (whole && !measured) tracker.newScreen()
+            return true
+        }
+        // The cells saw no change, but covers may hide most of the screen: look at the real pixels between them.
+        return shown.isNotEmpty() && prevPixels.size == pixels.size && movedUnderCovers(fresh.width, fresh.height, covered)
+    }
+
+    /**
+     * The page scrolled: the covers move with it and stay over their faces ([CoverTracker.shift]), and CLIP's
+     * answers move with it, so faces keep them instead of waiting (covered) for CLIP again ([ScrollShift]). A
+     * scroll that cannot be measured moves nothing: an answer then stays only where its place still shows the
+     * same picture ([JudgeMemory.verify]), and covers stay until the screen around them changes. True when the
+     * scroll was measured.
+     */
+    private fun followScroll(w: Int, h: Int, covered: List<CoverArea>): Boolean {
+        if (prevPixels.size != pixels.size) return false
+        val t0 = android.os.SystemClock.elapsedRealtime()
+        val dy = ScrollShift.estimate(prevPixels, pixels, w, h, covered)
+        lastShift = dy ?: 0
+        if (diagnostics()) {
+            val ms = android.os.SystemClock.elapsedRealtime() - t0
+            val still = "still=%.2f".format(ScrollShift.lastStill)
+            Log.i(DIAG_TAG, if (dy == null) "scroll unmeasured ms=$ms $still ${ScrollShift.lastWhy}" else "scroll dy=$dy ms=$ms")
+        }
+        if (dy == null) {
+            // Most of the page moved, by how much is not known: answers wait until their faces show again closely.
+            // A part that changes on a page that stays (a video, an animation) does not count.
+            if (ScrollShift.lastStill < PAGE_STAYED) pageMovedUnderCovers()
+            return false
+        }
+        val share = dy.toFloat() / h
+        tracker.shift(share)
+        judge?.memory?.shift(share)
+        // What was found moves too: a tick that does not look gives it to the tracker again, which before put the
+        // covers back where they were before the scroll until the next look.
+        seen = seen.mapNotNull { CoverRules.shift(it, share) }
+        return true
+    }
+
+    /**
+     * The page moved under the covers and nobody knows by how much. What was found belongs to the page as it
+     * was: given to the tracker again by a tick that does not look, it kept the old covers up as if found again.
+     * The covers themselves stay until the page has been looked at ([CoverTracker.update]).
+     */
+    private fun pageMovedUnderCovers() {
+        judge?.memory?.unsure()
+        seen = emptyList()
+        if (shown.isNotEmpty()) movedUnder = true
+    }
+
+    /**
+     * For a screen the covers fill (see [OpenView]): true when the page moved under them, or when nothing of it
+     * is open and the covers have not been looked at again for [BLIND_HOLD_MS]. The covers then come down on
+     * the next look unless found again.
+     */
+    private fun movedUnderCovers(w: Int, h: Int, covered: List<CoverArea>): Boolean {
+        val open = OpenView.compare(prevPixels, pixels, w, h, covered)
+        lastOpen = open
+        if (!OpenView.mostlyCovered(open, w, h)) {
+            blindSince = 0L
+            return false
+        }
+        if (OpenView.moved(open)) {
+            // The page moved under covers that fill the screen: they belong to what was there before.
+            logOpen("moved-under-covers", open)
+            blindSince = 0L
+            tracker.newScreen()
+            judge?.memory?.reset()
+            seen = emptyList()
+            movedUnder = true
+            return true
+        }
+        if (!OpenView.blind(open, w, h)) {
+            blindSince = 0L
+            return false
+        }
+        // Nothing of the page is open, so a scroll cannot be seen at all. The covers are looked at again after a
+        // while instead of staying for good. Android sends frames only when something on the screen changed.
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (blindSince == 0L) blindSince = now
+        if (now - blindSince < BLIND_HOLD_MS) return false
+        logOpen("blind-recheck", open)
+        blindSince = 0L
+        tracker.newScreen()
+        seen = emptyList()
+        return true
+    }
+
+    /**
+     * One of Ruwano's own screens is in front: nothing is looked for and nothing is covered. What was found
+     * before belongs to another screen and is forgotten, so the next screen starts clean.
+     */
+    private fun ownScreen() {
+        if (shown.isNotEmpty() || seen.isNotEmpty() || lastCells != null) {
+            val change = ghosts.changing(shown, emptyList())
+            shown = emptyList()
+            seen = emptyList()
+            lately.clear()
+            lastCells = null
+            blindSince = 0L
+            revealed = false
+            owed = false
+            movedUnder = false
+            tracker.reset()
+            pacing.reset()
+            main.post {
+                if (!stopped) windows?.clear()
+                ghosts.applied(change, System.nanoTime())
+            }
+        }
+        // Frames are still taken, and the newest is kept for the first look after this (see [away]).
+        newest()?.let { g ->
+            held?.release()
+            held = Frame(g.bitmap, bitmaps::give)
+        }
+        away = true
+    }
+
+    /**
+     * Ruwano's own screens and Android's lock screen are never covered: the owner asked for nothing to be covered
+     * there, and the lock screen's clock and face-unlock picture were taken for faces. With covering in chosen
+     * apps only, neither is any other app, and nothing is looked for there.
+     */
+    private fun looksHere(settings: CoverSettings): Boolean = !OwnScreens.showing && !locked() && (here || !CoverPlaces.limited(settings))
+
+    /**
+     * With covering in chosen apps only ([CoverPlaces]): whether the app in front is one of them, from usage
+     * events read every [FRONT_READ_MS] ([FrontApp]); without Usage access the cover works in every app. When a
+     * chosen app leaves the front its covers come down at once; the capture loop then rests ([looksHere]).
+     */
+    private val frontWatch = object : Runnable {
+        override fun run() {
+            if (stopped) return
+            val settings = CoverSettingsStore.settings.value
+            val limited = CoverPlaces.limited(settings)
+            // Screen off: nothing is read, and the last answer stays for the moment the screen comes on.
+            val awake = power.isInteractive
+            if (!limited) {
+                here = true
+            } else if (awake) {
+                val front = if (FrontApp.poll(this@ScreenCoverService)) FrontApp.pkg else null
+                val next = CoverPlaces.covers(settings, front)
+                if (next != here && diagnostics()) Log.i(DIAG_TAG, "chosen apps: covers=$next known=${front != null}")
+                // Ahead of covers still waiting to be drawn: those are dropped when their turn comes ([show]).
+                if (here && !next) main.postAtFrontOfQueue { if (!here && !stopped) windows?.clear() }
+                here = next
+            }
+            frontLoop.postDelayed(this, if (limited && awake) FRONT_READ_MS else FRONT_IDLE_MS)
         }
     }
 
+    /** Chooses and shows the covers for [seen]. Returns true when a later tick has something left to do. */
+    private fun step(frame: Frame, settings: CoverSettings, changed: Boolean, looked: Boolean): Boolean {
+        val bitmap = frame.bitmap
+        val now = System.currentTimeMillis()
+        val level = PeopleJudge.levelOf(settings.sensitivity)
+        val kept = CoverRules.keep(seen, settings.sensitivity.strictness)
+        val w = judge
+        // An answer stays only while its place looks the same on the frames that show it (see JudgeMemory). The
+        // covers on the screen, and those that may still be in this frame, are left out of every look.
+        val inFrame = shown + ghosts.areas
+        val lookAt = { a: CoverArea -> FaceLook.of(pixels, bitmap.width, bitmap.height, a, inFrame) }
+        if (settings.gender != CoverGender.All) lastVerified = w?.memory?.verify(now, { CoverRules.hidden(it, inFrame) }, lookAt) ?: 0
+        val (chosen, toJudge) = chooseByGender(kept, lookAt, settings, level, bitmap.width, now)
+        val byKind = PeopleJudge.byWho(chosen, settings.who)
+        val people = kept.filter { PeopleJudge.personCounts(it) }
+        // Only what this frame shows is cut out for CLIP. Under a cover the frame shows the cover, and an answer
+        // about a cover is about nobody; such a face keeps its cover until the screen shows it again.
+        val open = toJudge.filterNot { CoverRules.hidden(it, shown, UNDER_COVER) || ghosts.hides(it) }
+        lastHiddenWaiting = toJudge.size - open.size
+        if (open.isNotEmpty()) w?.offer(bitmap, open, open.map(lookAt))
+        val checkAdult = settings.adult && w != null && w.adultDue(now)
+        if (checkAdult && w?.checkAdult(bitmap, listOf(PeopleJudgeWorker.WHOLE) + people.take(ADULT_PEOPLE), level) == true) adultChecked = true
+        val adult = if (settings.adult && w != null) w.adultCovers(people, now) else emptyList()
+        val found = byKind + adult.filter { a -> byKind.none { CoverRules.overlap(it, a) > SAME_AREA } }
+        logDebug(kept, toJudge.size, found.size, adult.size, now)
+        val covers = tracker.update(grid(bitmap), found, now, looked).map { if (it.area >= WHOLE_SCREEN) it else CoverRules.grow(it) }
+        // The same covers over the same screen are already up: drawing them again would only make Android
+        // send a new frame, and the loop would never rest.
+        if (changed || covers != shown) show(frame, covers, settings)
+        // Owed: the explicit check of this screen, and the end of a whole-screen cover (it comes down after a
+        // while to look again, which only a tick can do). Pictures waiting for CLIP keep the loop going through
+        // the worker being busy.
+        return settings.adult && w != null && (w.adultAvailable && !adultChecked || w.wholeCovered(now))
+    }
+
+    private fun show(frame: Frame, covers: List<CoverArea>, settings: CoverSettings) {
+        if (CoverRules.uncovers(shown, covers)) revealed = true
+        val change = ghosts.changing(shown, covers)
+        shown = covers
+        lately.addLast(covers)
+        if (lately.size > LATELY) lately.removeFirst()
+        if (covers.isEmpty()) {
+            main.post {
+                if (!stopped) windows?.clear()
+                ghosts.applied(change, System.nanoTime())
+            }
+            return
+        }
+        val sw = screenW
+        val sh = screenH
+        frame.retain()
+        main.post {
+            // The covers copy the parts they need; the frame is given back as soon as nobody uses it. A chosen
+            // app that left the front meanwhile gets none ([frontWatch]).
+            if (!stopped && (here || !CoverPlaces.limited(settings))) windows?.show(covers, sw, sh, frame.bitmap, SCALE, settings)
+            frame.release()
+            ghosts.applied(change, System.nanoTime())
+        }
+    }
+
+    /**
+     * The newest frame: a new one from Android, else one [pageMoved] took during the last look. The one that
+     * is not used is given back.
+     */
+    private fun newest(): Grabbed? {
+        val g = grab()
+        val p = pending
+        pending = null
+        if (g == null) return p
+        p?.bitmap?.let(bitmaps::give)
+        return g
+    }
+
+    /**
+     * Asked by a full look before each model run (1.2-2.7 s for the whole look on the owner's phone; a swipe
+     * that started meanwhile was not followed, and women scrolled out from under their covers stayed open that
+     * long). True when a newer frame shows the page moved ([FrameCells.moved]) against the frame being looked
+     * at. The frame is kept for the next pass ([pending]), which then follows the scroll.
+     */
+    private fun pageMoved(): Boolean {
+        val g = grab() ?: return false
+        pending?.bitmap?.let(bitmaps::give)
+        pending = g
+        val last = lastCells ?: return false
+        val b = g.bitmap
+        val n = b.width * b.height
+        if (peekPixels.size != n) peekPixels = IntArray(n)
+        b.getPixels(peekPixels, 0, b.width, 0, 0, b.width, b.height)
+        val cells = FrameCells.of(peekPixels, b.width, b.height, skipTop = statusBarPx * b.height / screenH.coerceAtLeast(1))
+        return FrameCells.moved(last, cells, lately.flatten())
+    }
+
+    /** One number per screen cell, see [FrameCells]. */
+    private fun cells(frame: Bitmap): IntArray {
+        val n = frame.width * frame.height
+        if (pixels.size != n) pixels = IntArray(n)
+        frame.getPixels(pixels, 0, frame.width, 0, 0, frame.width, frame.height)
+        return FrameCells.of(pixels, frame.width, frame.height, skipTop = (statusBarPx * frame.height / screenH.coerceAtLeast(1)))
+    }
+
+    /** Follows how hot the phone is (Android 10 and later); kept apart so older phones never load it. */
+    @androidx.annotation.RequiresApi(29)
+    private class ThermalWatch(private val power: android.os.PowerManager, private val onChange: (Int) -> Unit) {
+        private val listener = android.os.PowerManager.OnThermalStatusChangedListener { onChange(it) }
+
+        fun start() {
+            onChange(power.currentThermalStatus)
+            power.addThermalStatusListener(listener)
+        }
+
+        fun stop() = power.removeThermalStatusListener(listener)
+    }
+
+    /** A captured frame, given back to the system when the capture loop and the cover windows are both done with it. */
+    private class Frame(val bitmap: Bitmap, private val done: (Bitmap) -> Unit) {
+        private var users = 1
+
+        @Synchronized fun retain() {
+            users++
+        }
+
+        @Synchronized fun release() {
+            if (--users == 0) done(bitmap)
+        }
+    }
+
+    /**
+     * Bitmaps of the capture's size, given back when nobody uses them any more and filled again with the next
+     * frame. A new 2.6 MB bitmap for every frame, several a second while the page moves, kept Android collecting
+     * garbage every few seconds ("GC freed 6MB" in the owner's phone's log). Used by the capture loop and the
+     * main thread; nothing keeps a frame after a call (the models and covers copy what they need at once).
+     */
+    private class Bitmaps {
+        private val free = ArrayDeque<Bitmap>()
+
+        @Synchronized fun take(w: Int, h: Int): Bitmap? {
+            while (free.isNotEmpty()) {
+                val b = free.removeLast()
+                if (!b.isRecycled && b.width == w && b.height == h) return b
+                b.recycle()
+            }
+            return null
+        }
+
+        @Synchronized fun give(b: Bitmap) {
+            if (b.isRecycled) return
+            if (free.size < KEEP && b.isMutable) free.addLast(b) else b.recycle()
+        }
+
+        @Synchronized fun clear() {
+            free.forEach { it.recycle() }
+            free.clear()
+        }
+
+        private companion object {
+            /** The held frame, one a full look took meanwhile, one the covers still copy from, and one spare. */
+            const val KEEP = 4
+        }
+    }
+
+    private val bitmaps = Bitmaps()
+
+    /**
+     * The areas the women / men choice covers, and the areas CLIP still has to judge (largest first).
+     * With "everyone", or while CLIP is not available (it loads in a few seconds) or at all, everyone is covered.
+     */
+    private fun chooseByGender(
+        kept: List<CoverArea>,
+        lookAt: (CoverArea) -> FloatArray?,
+        settings: CoverSettings,
+        level: JudgeLevel,
+        frameW: Int,
+        now: Long,
+    ): Pair<List<CoverArea>, List<CoverArea>> {
+        val w = judge
+        if (settings.gender == CoverGender.All || w == null) return kept to emptyList()
+        // CLIP is loading (a few seconds): everyone is covered, and what the screen shows is cut out now, so
+        // it is judged once CLIP is there. The screen will have covered them by then.
+        if (!w.ready) return kept to if (w.canJudge) PeopleJudge.judgeOrder(kept, frameW) else emptyList()
+        val annotated = w.memory.annotate(kept, now, lookAt)
+        val toJudge = PeopleJudge.judgeOrder(annotated.filter { it.female == null }, frameW)
+        val selected = PeopleJudge.select(annotated, settings.gender, level, frameW)
+        // A cover put up while its face was waiting for CLIP comes down once CLIP clears it: the face is
+        // under the cover now, so it would not be found again to say so. Only a waiting cover (female == null)
+        // comes down this way. One that went up on CLIP's word stays until the screen around it changes: a
+        // later frame that finds the face without its body, or the body without its face, can judge the same
+        // person differently, and that must not uncover them.
+        tracker.drop { cover ->
+            val judged = w.memory.peek(cover, now)
+            cover.female == null && judged.female != null &&
+                PeopleJudge.select(listOf(judged), settings.gender, level, frameW).isEmpty() &&
+                selected.none { CoverRules.overlap(it, cover) > SAME_PERSON }
+        }
+        return selected to toJudge
+    }
+
+    /** Debug builds only, once a second: boxes and scores, never pictures or app names. */
+    private fun logDebug(kept: List<CoverArea>, judging: Int, covers: Int, adult: Int, now: Long) {
+        if (!diagnostics() || now - lastDebugLog < DEBUG_LOG_MS) return
+        lastDebugLog = now
+        val w = judge
+        val seen = kept.map { w?.memory?.peek(it, now) ?: it }.joinToString { x ->
+            "%s[%.2f,%.2f,%.2f,%.2f s=%.2f f=%s c=%s]".format(x.kind.name.take(1), x.left, x.top, x.right, x.bottom, x.score, x.female, x.child)
+        }
+        val open = lastOpen?.let { "${it.changed}/${it.open}" } ?: "-"
+        Log.i(
+            DIAG_TAG,
+            "detectMs=$lastDetectMs ${detector?.lastStats} open=$open shift=$lastShift hiddenWaiting=$lastHiddenWaiting ready=${w?.ready} judge=$judging " +
+                "host=${if (windows?.byGuard == true) "guard" else "app"} " +
+                "covers=$covers adult=$adult kept=$seen",
+        )
+    }
+
+    /**
+     * Diagnostics only: logs every task on the main thread that takes 30 ms or more (the task's class name and
+     * its time), and once every 5 seconds how busy the main thread was. Never content.
+     */
+    private fun watchMainThread() {
+        watchingMain = true
+        var startedNs = 0L
+        var what = ""
+        var busyNs = 0L
+        var windowStart = System.nanoTime()
+        Looper.getMainLooper().setMessageLogging { line ->
+            val now = System.nanoTime()
+            if (line.startsWith(">>>>>")) {
+                startedNs = now
+                what = line.substringAfter("} ", line).take(MAIN_LOG_CHARS)
+            } else if (line.startsWith("<<<<<") && startedNs != 0L) {
+                val took = now - startedNs
+                busyNs += took
+                if (took >= SLOW_MAIN_NS) Log.i(DIAG_TAG, "main slow ms=${took / 1_000_000} $what")
+                if (now - windowStart >= MAIN_WINDOW_NS) {
+                    Log.i(DIAG_TAG, "main busy=${busyNs * 100 / (now - windowStart)}%")
+                    busyNs = 0L
+                    windowStart = now
+                }
+            }
+        }
+    }
+
+    /** Android's lock screen is showing. Asked at most twice a second (it is a call into Android). */
+    private fun locked(): Boolean {
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (now - lockCheckedAt >= LOCK_CHECK_MS) {
+            lockCheckedAt = now
+            lockShown = runCatching { getSystemService(android.app.KeyguardManager::class.java)?.isKeyguardLocked == true }
+                .getOrDefault(false)
+        }
+        return lockShown
+    }
+
+    private var lockCheckedAt = 0L
+    private var lockShown = false
+
+    /** One line per pass that does work (diagnostics only; numbers, never pictures). */
+    private fun logPass(decision: CoverPass, fresh: Boolean, changed: Boolean, waiting: Boolean) {
+        if (decision == CoverPass.Rest || !diagnostics()) return
+        Log.i(
+            DIAG_TAG,
+            "pass=$decision fresh=$fresh changed=$changed waiting=$waiting shown=${shown.size} lastDetectMs=$lastDetectMs " +
+                "$lastFound kept=${seen.size} dropped=$lastVerified ghosts=${ghosts.areas.size} ${tracker.lastLetGo}",
+        )
+    }
+
+    /** One line when the look between covers decides something (diagnostics only; numbers, never pictures). */
+    private fun logOpen(what: String, open: OpenView.Change) {
+        if (diagnostics()) Log.i(DIAG_TAG, "$what changed=${open.changed} open=${open.open} covers=${shown.size}")
+    }
+
+    /** Debug builds, or any build after `adb shell setprop log.tag.RuwanoCover DEBUG` (read at most once a second). */
+    private fun diagnostics(): Boolean {
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (now - diagCheckedAt > DEBUG_LOG_MS) {
+            diagCheckedAt = now
+            diagOn = debuggable || Log.isLoggable(DIAG_TAG, Log.DEBUG)
+        }
+        return diagOn
+    }
+
+    private var diagCheckedAt = 0L
+    private var diagOn = false
+
+    /** The main thread's message log was set by [watchMainThread]; it is taken off when the cover stops. */
+    private var watchingMain = false
+
+    /** A copy of a captured frame and the time Android drew it (on the clock of System.nanoTime). */
+    private class Grabbed(val bitmap: Bitmap, val drawnNs: Long)
+
     /** Copies the newest frame into a bitmap (some phones pad each row). */
-    private fun grab(): Bitmap? {
+    private fun grab(): Grabbed? {
         return synchronized(readerLock) { grabLocked() }
     }
 
-    private fun grabLocked(): Bitmap? {
+    private fun grabLocked(): Grabbed? {
         val image = runCatching { reader?.acquireLatestImage() }.getOrNull() ?: return null
         return try {
             val plane = image.planes[0]
             val padding = plane.rowStride - plane.pixelStride * image.width
-            val padded = Bitmap.createBitmap(image.width + padding / plane.pixelStride, image.height, Bitmap.Config.ARGB_8888)
+            val pw = image.width + padding / plane.pixelStride
+            val padded = bitmaps.take(pw, image.height) ?: Bitmap.createBitmap(pw, image.height, Bitmap.Config.ARGB_8888)
             padded.copyPixelsFromBuffer(plane.buffer)
-            if (padding == 0) padded else Bitmap.createBitmap(padded, 0, 0, image.width, image.height).also { padded.recycle() }
+            val bitmap = if (padding == 0) padded else Bitmap.createBitmap(padded, 0, 0, image.width, image.height).also { bitmaps.give(padded) }
+            Grabbed(bitmap, image.timestamp)
         } catch (e: RuntimeException) {
             Log.w(TAG, "Frame copy failed", e)
             null
@@ -217,28 +925,18 @@ class ScreenCoverService : Service() {
             dm.heightPixels = b.height()
             dm.densityDpi = resources.displayMetrics.densityDpi
         } else {
-            @Suppress("DEPRECATION") wm.defaultDisplay.getRealMetrics(dm)
+            @Suppress("DEPRECATION")
+            wm.defaultDisplay.getRealMetrics(dm)
         }
         return dm
     }
 
-    private fun notice(): Notification {
-        val nm = getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel(CHANNEL, getString(R.string.cover_channel), NotificationManager.IMPORTANCE_MIN))
-        val open = PendingIntent.getActivity(
-            this, NOTICE_ID, MainActivity.homeIntent(this), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
-        return Notification.Builder(this, CHANNEL)
-            .setContentTitle(getString(R.string.cover_notification))
-            .setSmallIcon(android.R.drawable.ic_menu_view)
-            .setContentIntent(open)
-            .setOngoing(true)
-            .build()
-    }
-
     override fun onDestroy() {
         stopped = true
+        if (watchingMain) Looper.getMainLooper().setMessageLogging(null)
         loop.removeCallbacks(tick)
+        frontLoop.removeCallbacks(frontWatch)
+        frontThread.quitSafely()
         main.post { windows?.clear() }
         display?.release()
         synchronized(readerLock) {
@@ -247,11 +945,19 @@ class ScreenCoverService : Service() {
         }
         projection?.unregisterCallback(onStop)
         projection?.stop()
+        if (Build.VERSION.SDK_INT >= 29) thermalWatch?.stop()
         loop.post {
+            held?.release()
+            held = null
+            pending?.bitmap?.recycle()
+            pending = null
+            bitmaps.clear()
             detector?.close()
+            judge?.close()
             worker.quitSafely()
         }
         tracker.reset()
+        if (_running.value) CoverReminder.stopped(this, byAndroid = endedByAndroid)
         _running.value = false
         super.onDestroy()
     }
@@ -260,8 +966,51 @@ class ScreenCoverService : Service() {
         private const val TAG = "Ruwano"
         private const val SCALE = 0.5f
         private const val GRID = 16
-        private const val NOTICE_ID = 44
-        private const val CHANNEL = "ruwano_cover"
+        private const val MAX_SEEN = 400
+        private const val LATELY = 3
+        private const val ADULT_PEOPLE = 3
+        private const val SAME_AREA = 0.8f
+        private const val SAME_PERSON = 0.4f
+        private const val WHOLE_SCREEN = 0.99f
+
+        /** Quick looks at most in a row on a screen that keeps changing, before a full one (see look()). */
+        private const val QUICK_IN_A_ROW = 4
+
+        /**
+         * A face cut out for CLIP must have no cover on it: a fifth of a blur over a woman's face once made CLIP
+         * answer 0.30 for a face it answers 0.78-0.88 for when clear (owner's phone, 2026-11-17).
+         */
+        private const val UNDER_COVER = 0.02f
+
+        /** A finding this much under covers is taken for a picture of them (see [CoverRules.hidden]). */
+        private const val HIDDEN_SHARE = 0.5f
+
+        /** The same, on the first look after the page moved under the covers by an unknown amount ([look]). */
+        private const val MOVED_UNDER_SHARE = 0.9f
+
+        /**
+         * A page whose edges stay in place this much or more did not move as a whole ([ScrollShift.lastStill]):
+         * 0.9-1.0 on a still page, 0.05-0.25 after a swipe on the owner's phone.
+         */
+        private const val PAGE_STAYED = 0.5f
+        private const val DEBUG_LOG_MS = 1000L
+        private const val IDLE_MS = 1000L
+
+        /** Covers that leave nothing of the page open are looked at again after this long (see differs()). */
+        private const val BLIND_HOLD_MS = 10_000L
+        private const val LOCK_CHECK_MS = 500L
+
+        /** How often the app in front is read from usage events, for covering in chosen apps only. */
+        private const val FRONT_READ_MS = 250L
+
+        /** With every app covered, how often [frontWatch] looks whether that choice changed. */
+        private const val FRONT_IDLE_MS = 1_000L
+
+        /** `adb shell setprop log.tag.RuwanoCover DEBUG` turns the once-a-second diagnostic line on in any build. */
+        private const val DIAG_TAG = "RuwanoCover"
+        private const val SLOW_MAIN_NS = 30_000_000L
+        private const val MAIN_WINDOW_NS = 5_000_000_000L
+        private const val MAIN_LOG_CHARS = 160
         private const val ACTION_STOP = "com.ruwano.launcher.STOP_COVER"
         private const val EXTRA_CODE = "code"
         private const val EXTRA_DATA = "data"

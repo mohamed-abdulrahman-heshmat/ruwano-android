@@ -21,6 +21,20 @@ object DnsRules {
     const val RESOLVER_PRIMARY = "1.1.1.3"
     const val RESOLVER_SECONDARY = "1.0.0.3"
 
+    /** The same resolver's published IPv6 addresses, for networks that cannot reach the IPv4 ones. */
+    const val RESOLVER_PRIMARY_V6 = "2606:4700:4700::1113"
+    const val RESOLVER_SECONDARY_V6 = "2606:4700:4700::1003"
+
+    /**
+     * The order the lookups try them in. IPv4 and IPv6 alternate, so a network that blocks one family
+     * still gets an answer within one lookup's time (seen on a home network that dropped every Cloudflare
+     * IPv4 address while IPv6 worked).
+     */
+    val RESOLVER_ADDRESSES = listOf(RESOLVER_PRIMARY, RESOLVER_PRIMARY_V6, RESOLVER_SECONDARY, RESOLVER_SECONDARY_V6)
+
+    /** The name in the resolver's certificate. Lookups go to the addresses above over HTTPS, see [DohClient]. */
+    const val RESOLVER_HOST = "family.cloudflare-dns.com"
+
     private const val GOOGLE_SAFE = "forcesafesearch.google.com"
     private const val BING_STRICT = "strict.bing.com"
     private const val YOUTUBE_STRICT = "restrict.youtube.com"
@@ -42,7 +56,7 @@ object DnsRules {
     /** Other search engines (Google stays open). */
     private val searchEngines = listOf(
         "duckduckgo.com", "yandex.com", "yandex.ru", "search.brave.com", "startpage.com", "ecosia.org",
-        "search.yahoo.com", "yahoo.com", "ask.com", "baidu.com",
+        "search.yahoo.com", "ask.com", "baidu.com",
     )
 
     private val imageHosts = listOf("pinterest.com", "pinimg.com", "imgur.com", "tumblr.com")
@@ -53,24 +67,26 @@ object DnsRules {
         "snapchat.com", "snap.com", "sc-cdn.net",
     )
 
-    private val gambling = listOf("bet365.com", "1xbet.com", "pokerstars.com", "888casino.com", "betway.com", "stake.com")
+    /** Hook-up and dating sites. Gambling is not closed: not the app's purpose (owner decision, 0.6.6). */
     private val dating = listOf("tinder.com", "bumble.com", "badoo.com", "okcupid.com", "match.com", "hinge.co")
 
     // Pre-computed lists to eliminate allocations in the high-frequency packet loop
-    private val gamblingAndDating = gambling + dating
     private val guardianBlocked = imageHosts + appPacks
 
     fun decide(name: String, mode: Mode): DnsDecision {
         val host = name.trim('.').lowercase()
-        if (host.isEmpty()) return DnsDecision.Allow
-        if (encryptedDns.any { inDomain(host, it) }) return DnsDecision.Closed
-        if (googleHost.matches(host)) return DnsDecision.Rewrite(GOOGLE_SAFE)
-        if (host in bingHosts) return DnsDecision.Rewrite(BING_STRICT)
-        if (host in youtubeHosts) return DnsDecision.Rewrite(YOUTUBE_STRICT)
-        if (searchEngines.any { inDomain(host, it) }) return DnsDecision.Closed
-        if (gamblingAndDating.any { inDomain(host, it) }) return DnsDecision.Closed
-        if (mode == Mode.Guardian && guardianBlocked.any { inDomain(host, it) }) return DnsDecision.Closed
-        return DnsDecision.Allow
+        // Order matters: the first rule that fits decides.
+        return when {
+            host.isEmpty() -> DnsDecision.Allow
+            encryptedDns.any { inDomain(host, it) } -> DnsDecision.Closed
+            googleHost.matches(host) -> DnsDecision.Rewrite(GOOGLE_SAFE)
+            host in bingHosts -> DnsDecision.Rewrite(BING_STRICT)
+            host in youtubeHosts -> DnsDecision.Rewrite(YOUTUBE_STRICT)
+            searchEngines.any { inDomain(host, it) } -> DnsDecision.Closed
+            dating.any { inDomain(host, it) } -> DnsDecision.Closed
+            mode == Mode.Guardian && guardianBlocked.any { inDomain(host, it) } -> DnsDecision.Closed
+            else -> DnsDecision.Allow
+        }
     }
 
     /**

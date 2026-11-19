@@ -170,6 +170,21 @@ class DnsAndPrefsTest {
         assertEquals(AppPrefs.MAX_FAVORITES - 1, p.toggleFavorite("app0").favorites.size)
     }
 
+    @Test fun aFavoriteMovesOnePlaceUpOnHome() {
+        val p = AppPrefs().toggleFavorite("a").toggleFavorite("b").toggleFavorite("c")
+        assertEquals(listOf("a", "c", "b"), p.moveFavoriteUp("c").favorites)
+        assertEquals(listOf("b", "a", "c"), p.moveFavoriteUp("b").favorites)
+        // The first stays first; an app that is not a favorite changes nothing.
+        assertEquals(p, p.moveFavoriteUp("a"))
+        assertEquals(p, p.moveFavoriteUp("x"))
+    }
+
+    @Test fun aFavoriteHomeDoesNotShowIsPassedOverWhenMovingUp() {
+        // "b" is saved but not on Home (paused out of the list): "c" goes above "a", the one Home shows above it.
+        val p = AppPrefs().toggleFavorite("a").toggleFavorite("b").toggleFavorite("c")
+        assertEquals(listOf("c", "a", "b"), p.moveFavoriteUp("c", shown = listOf("a", "c")).favorites)
+    }
+
     @Test fun pauseIsCappedAtThirtyDaysAndExpires() {
         val p = AppPrefs().pause("x", Long.MAX_VALUE / 4, 1_000)
         assertEquals(1_000 + AppPrefs.MAX_PAUSE_MS, p.pausedUntil["x"])

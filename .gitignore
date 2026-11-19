@@ -12,3 +12,8 @@ captures/
 *.aab
 
 !app/debug.keystore
+ruwano-apk*/
+user-test-screens/
+
+# Kotlin compiler daemon state and crash logs
+.kotlin/

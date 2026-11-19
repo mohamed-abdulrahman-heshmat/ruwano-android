@@ -8,7 +8,18 @@ import kotlin.math.roundToInt
 enum class CoverKind { Face, Person }
 
 /** One found area; edges are fractions (0..1) of the picture. */
-data class CoverArea(val left: Float, val top: Float, val right: Float, val bottom: Float, val score: Float, val kind: CoverKind) {
+data class CoverArea(
+    val left: Float,
+    val top: Float,
+    val right: Float,
+    val bottom: Float,
+    val score: Float,
+    val kind: CoverKind,
+    /** CLIP's answer: the probability (0..1) that it shows a woman; null when not judged. See [PeopleJudge]. */
+    val female: Float? = null,
+    /** CLIP's answer: the probability (0..1) that it shows a child; null when not judged. */
+    val child: Float? = null,
+) {
     val width get() = right - left
     val height get() = bottom - top
     val area get() = (width * height).coerceAtLeast(0f)
@@ -22,8 +33,6 @@ object CoverRules {
     const val OVERLAP = 0.45f
     const val FPS = 8
     const val CLEAR_AFTER_EMPTY_FRAMES = 2
-    const val STALE_MS = 1000L
-    const val CHANGED_CELLS = 5
 
     fun keep(found: List<CoverArea>, strictness: Int = STRICTNESS): List<CoverArea> =
         nonMax(found.filter { it.score >= strictness / 100f && it.width > 0.01f && it.height > 0.01f }).take(MAX_AREAS)
@@ -36,9 +45,69 @@ object CoverRules {
 
     fun nonMax(list: List<CoverArea>): List<CoverArea> {
         val kept = ArrayList<CoverArea>()
-        for (d in list.sortedByDescending { it.score }) if (kept.none { it.kind == d.kind && overlap(it, d) > OVERLAP }) kept += d
+        for (d in list.sortedByDescending { it.score }) if (kept.none { same(it, d, OVERLAP) }) kept += d
         return kept
     }
+
+    /** How much of the smaller of two areas lies inside the other (0..1). */
+    fun inside(a: CoverArea, b: CoverArea): Float {
+        val inter = max(0f, min(a.right, b.right) - max(a.left, b.left)) * max(0f, min(a.bottom, b.bottom) - max(a.top, b.top))
+        val small = min(a.area, b.area)
+        return if (small <= 0f) 0f else inter / small
+    }
+
+    /**
+     * Whether two findings are the same face or person. The screen is looked at in pieces of different sizes,
+     * so one face comes back as boxes of different sizes: a face box that lies mostly inside another of up to
+     * [FACE_SIZE_RATIO] times its area is the same face, even when their overlap is under [minOverlap].
+     * People are matched by overlap only, since one person's box can sit inside a group's.
+     */
+    fun same(a: CoverArea, b: CoverArea, minOverlap: Float): Boolean {
+        if (a.kind != b.kind) return false
+        if (overlap(a, b) > minOverlap) return true
+        if (a.kind != CoverKind.Face) return false
+        val ratio = max(a.area, b.area) / min(a.area, b.area).coerceAtLeast(1e-6f)
+        return inside(a, b) > FACE_INSIDE && ratio <= FACE_SIZE_RATIO
+    }
+
+    /** True when [after] leaves part of the screen open that [before] covered (a cover came down, moved or shrank). */
+    fun uncovers(before: List<CoverArea>, after: List<CoverArea>): Boolean = before.any { b ->
+        after.none { a -> a.left <= b.left + EDGE && a.top <= b.top + EDGE && a.right >= b.right - EDGE && a.bottom >= b.bottom - EDGE }
+    }
+
+    /**
+     * True when at least [share] of [area] lies under [covers]. The capture sees the covers Ruwano drew, and
+     * the models can take a pixelated cover for a face or a person: such a finding is a picture of a cover,
+     * not of the screen, and must not get a cover of its own.
+     */
+    fun hidden(area: CoverArea, covers: List<CoverArea>, share: Float = HIDDEN_SHARE): Boolean {
+        if (area.area <= 0f) return false
+        var under = 0f
+        for (c in covers) {
+            under += max(0f, min(area.right, c.right) - max(area.left, c.left)) * max(0f, min(area.bottom, c.bottom) - max(area.top, c.top))
+        }
+        return under >= area.area * share
+    }
+
+    /**
+     * A face found with a score under [SURE] is looked at a second time, alone in its own square. Text, app
+     * icons and patterns can score like a face in one piece of the screen; a real face is a face in both looks.
+     */
+    const val SURE = 0.6f
+
+    /** The lowest score the second look must give. The lowest strictness a person can choose. */
+    const val SECOND_LOOK_MIN = 0.3f
+
+    /** Whether [again], found in the second look, is the doubtful face [first]. */
+    fun confirms(first: CoverArea, again: CoverArea): Boolean =
+        again.kind == first.kind && again.score >= SECOND_LOOK_MIN && (overlap(first, again) > SECOND_LOOK_OVERLAP || inside(first, again) > FACE_INSIDE)
+
+    private const val SECOND_LOOK_OVERLAP = 0.25f
+    private const val HIDDEN_SHARE = 0.5f
+    private const val WHOLE_AREA = 0.99f
+    private const val EDGE = 0.002f
+    private const val FACE_INSIDE = 0.55f
+    private const val FACE_SIZE_RATIO = 3f
 
     /** Grow an area a little so hair and chin are covered too. */
     fun grow(d: CoverArea, f: Float = 0.12f): CoverArea = d.copy(
@@ -48,6 +117,18 @@ object CoverRules {
         bottom = (d.bottom + d.height * f).coerceIn(0f, 1f),
     )
 
+    /**
+     * [a] on a page that scrolled by [dy] (a share of the screen's height; positive: up). Null when it left the
+     * screen. The whole screen is held by whoever asked for it, and does not move: [a] itself is returned.
+     */
+    fun shift(a: CoverArea, dy: Float): CoverArea? {
+        if (a.area >= WHOLE_AREA) return a
+        val top = a.top - dy
+        val bottom = a.bottom - dy
+        if (bottom <= 0f || top >= 1f) return null
+        return a.copy(top = top.coerceAtLeast(0f), bottom = bottom.coerceAtMost(1f))
+    }
+
     fun cornerRadius(w: Float, h: Float): Int {
         val s = min(w, h)
         return min(min(max(0.1f * s, 10f), 40f), s / 2f).roundToInt()
@@ -55,48 +136,194 @@ object CoverRules {
 }
 
 /**
+ * The pieces of the screen the models look at besides the whole of it. Square, because the models squeeze every
+ * picture into a square: a square piece keeps faces their real shape and several times larger than they are in
+ * a whole tall screen.
+ */
+object CoverTiles {
+    data class Tile(val x: Int, val y: Int, val size: Int)
+
+    /** Neighbouring squares share at least this much, so a face on a seam is whole in one of them. */
+    private const val OVERLAP = 0.25f
+
+    /** Squares as wide as the short side, along the long side. One square (the whole picture) gives none. */
+    fun large(w: Int, h: Int): List<Tile> {
+        val side = min(w, h)
+        return if (max(w, h) <= side * (1 + OVERLAP)) emptyList() else squares(w, h, side)
+    }
+
+    /** Squares half as wide as the short side, over the whole picture. */
+    fun small(w: Int, h: Int): List<Tile> = squares(w, h, max(2, min(w, h) / 2))
+
+    /**
+     * The square to look at again for a doubtful face: [SECOND_LOOK] times as wide as the face, around it,
+     * moved to stay inside the picture. There the face is as large as the face model expects one to be.
+     */
+    fun around(area: CoverArea, w: Int, h: Int): Tile {
+        val side = (max(area.width * w, area.height * h) * SECOND_LOOK).roundToInt().coerceIn(min(8, min(w, h)), min(w, h))
+        val x = ((area.left + area.right) / 2 * w - side / 2f).roundToInt().coerceIn(0, w - side)
+        val y = ((area.top + area.bottom) / 2 * h - side / 2f).roundToInt().coerceIn(0, h - side)
+        return Tile(x, y, side)
+    }
+
+    private const val SECOND_LOOK = 2.5f
+
+    private fun squares(w: Int, h: Int, side: Int): List<Tile> {
+        val out = ArrayList<Tile>()
+        for (y in starts(h, side)) for (x in starts(w, side)) out += Tile(x, y, side)
+        return out
+    }
+
+    /** Start positions of [side]-long pieces covering [length] evenly, the last one ending at the edge. */
+    private fun starts(length: Int, side: Int): List<Int> {
+        if (length <= side) return listOf(0)
+        val step = side * (1 - OVERLAP)
+        val count = kotlin.math.ceil((length - side) / step).toInt() + 1
+        return List(count) { i -> ((length - side).toFloat() * i / (count - 1)).roundToInt() }
+    }
+}
+
+/**
  * Which covers stay on screen. The capture also sees Ruwano's own covers, so a covered face is not found
- * again on the next frame. A 16x16 brightness grid of the uncovered parts tells whether the screen moved:
- * if not, the covers stay; if it moved, they go after a few empty frames.
+ * again on the next frame. Each cover therefore watches the ring of screen just around itself, on a 16x16
+ * brightness grid: while that ring looks as it did when the cover went up, the cover stays; when it no longer
+ * does (a scroll, a new video frame, another app), the cover goes after a few frames unless the face is found
+ * again.
+ *
+ * The ring is compared with how it looked when the cover went up, not with the frame before: a phone that
+ * looks at the screen once a second sees a switch to another app as one change followed by a still screen,
+ * and a cover that only counted changes between neighbouring frames stayed up over the new screen.
+ *
+ * Only the ring counts, and never a cell that is or just was under any cover: another cover going up or coming
+ * down elsewhere on the screen must not uncover this one.
  */
 class CoverTracker(private val grid: Int = 16, private val cellDiff: Int = 24) {
+    /** [ring] is the screen as it was when the cover went up; -1 marks a cell not seen without a cover yet. */
+    private class Held(val area: CoverArea, val confirmedAt: Long, val ring: IntArray, var movedFrames: Int = 0, var leaving: Int = STAYS)
+
     private var previous: IntArray? = null
-    private var empty = 0
-    private var confirmedAt = 0L
-    var current: List<CoverArea> = emptyList()
+    private var held: List<Held> = emptyList()
+
+    /** Areas covered a moment ago, with the time: their cells still change while a cover comes down. */
+    private var recent: List<Pair<CoverArea, Long>> = emptyList()
+
+    val current: List<CoverArea> get() = held.map { it.area }
+
+    /** Diagnostics only: why held covers went on the last [update] (held over 30 s, new screen, ring). */
+    var lastLetGo: String = ""
         private set
 
-    fun update(cells: IntArray, found: List<CoverArea>, now: Long): List<CoverArea> {
+    /**
+     * [looked] says that [found] comes from a look at this frame. Without one ([found] is what an earlier look
+     * saw), no cover comes down for a new screen or a changed ring: it waits until the screen as it is now has
+     * been looked at, so a face that moved under it is covered anew in the same update that takes it down.
+     * Before, the covers of a page that moved came down on the ticks that waited for a frame without the old
+     * covers, before any look, and the faces then under them stayed open until the next look (about 0.5 s on
+     * the emulator, 0.6.8).
+     */
+    fun update(cells: IntArray, found: List<CoverArea>, now: Long, looked: Boolean = true): List<CoverArea> {
         val prev = previous
-        val moved = prev == null || changed(prev, cells) > CoverRules.CHANGED_CELLS
         previous = cells
-        if (found.isNotEmpty()) {
-            empty = 0
-            confirmedAt = now
-            current = if (moved) found else (found + current.filter { o -> found.none { CoverRules.overlap(it, o) > 0.1f } }).take(CoverRules.MAX_AREAS)
-            return current
+        recent = (recent.filter { now - it.second <= RECENT_MS } + held.map { it.area to now } + found.map { it to now })
+        val covered = recent.map { CoverRules.grow(it.first) }
+        var hold = 0
+        var leave = 0
+        var ring = 0
+        val kept = held.filter { h ->
+            when {
+                // Found again: the new finding takes its place.
+                found.any { CoverRules.overlap(it, h.area) > SAME } -> false
+                // The whole screen is held by whoever asked for it, never by a ring (it has none).
+                h.area.area >= WHOLE -> false
+                now - h.confirmedAt > HOLD_MS -> false.also { hold++ }
+                !looked -> true
+                // Put up for a screen that is gone: one more look, and it goes unless it was found again.
+                h.leaving != STAYS -> (h.leaving-- > 0).also { if (!it) leave++ }
+                else -> {
+                    if (prev == null || ringMoved(h.ring, cells, h.area, covered)) h.movedFrames++ else h.movedFrames = 0
+                    (h.movedFrames < CoverRules.CLEAR_AFTER_EMPTY_FRAMES).also { if (!it) ring++ }
+                }
+            }
         }
-        if (!moved && now - confirmedAt < CoverRules.STALE_MS * 30) return current
-        empty++
-        if (empty >= CoverRules.CLEAR_AFTER_EMPTY_FRAMES || now - confirmedAt > CoverRules.STALE_MS) current = emptyList()
+        lastLetGo = if (hold + leave + ring == 0) "" else "letGo=hold$hold/new$leave/ring$ring"
+        held = (found.map { Held(it, now, cells.copyOf()) } + kept).take(CoverRules.MAX_AREAS)
         return current
+    }
+
+    /**
+     * The screen is a different one (see [FrameCells.newScreen]). Call before [update] with the first frame
+     * of the new screen: the covers that are up then belong to the old one and come down on the look after
+     * this one, unless they are found again. The ring alone cannot tell: where covers overlap it is hidden,
+     * and two screens can be equally bright around a cover.
+     */
+    fun newScreen() {
+        held.forEach { if (it.leaving == STAYS) it.leaving = 1 }
+    }
+
+    /**
+     * The page scrolled by [dy] (a share of the screen's height; positive: up, as when scrolling down), as
+     * [ScrollShift] measured it: every cover moves with it and stays over its face. Before, a cover stayed
+     * where it was on the screen, over whatever scrolled in under it, while its face scrolled away open; where
+     * the covers around it hid its ring, it stayed there up to [HOLD_MS] (owner's phone, 2026-11-16). Its
+     * ring is learnt again at the new place. A cover that left the screen goes.
+     */
+    fun shift(dy: Float) {
+        held = held.mapNotNull { h ->
+            val moved = CoverRules.shift(h.area, dy) ?: return@mapNotNull null
+            // The whole screen does not move: it keeps what it learnt.
+            if (moved === h.area) h else Held(moved, h.confirmedAt, IntArray(h.ring.size) { UNKNOWN }, 0, h.leaving)
+        }
+    }
+
+    /** Takes down covers that [gone] says are no longer needed. */
+    fun drop(gone: (CoverArea) -> Boolean) {
+        held = held.filterNot { gone(it.area) }
     }
 
     fun reset() {
         previous = null
-        empty = 0
-        current = emptyList()
+        held = emptyList()
+        recent = emptyList()
     }
 
-    private fun changed(a: IntArray, b: IntArray): Int {
-        var n = 0
+    /**
+     * Whether the screen just around [area] no longer looks like [was]: at least two cells and a quarter of
+     * its ring. A cell under a cover is forgotten and learnt again once it is open, so another cover coming
+     * down next to this one is not taken for a change of the screen.
+     */
+    private fun ringMoved(was: IntArray, b: IntArray, area: CoverArea, covered: List<CoverArea>): Boolean {
+        val box = CoverRules.grow(area)
+        var ring = 0
+        var changed = 0
         for (y in 0 until grid) for (x in 0 until grid) {
             val cx = (x + 0.5f) / grid
             val cy = (y + 0.5f) / grid
-            if (current.any { cx in it.left..it.right && cy in it.top..it.bottom }) continue
+            val near = cx in (box.left - RING)..(box.right + RING) && cy in (box.top - RING)..(box.bottom + RING)
+            if (!near) continue
             val i = y * grid + x
-            if (abs(a[i] - b[i]) > cellDiff) n++
+            if (covered.any { cx in it.left..it.right && cy in it.top..it.bottom }) {
+                was[i] = UNKNOWN
+                continue
+            }
+            if (was[i] == UNKNOWN) {
+                was[i] = b[i]
+                continue
+            }
+            ring++
+            if (abs(was[i] - b[i]) > cellDiff) changed++
         }
-        return n
+        return changed >= max(2, (ring + 3) / 4)
+    }
+
+    private companion object {
+        const val SAME = 0.1f
+        const val WHOLE = 0.99f
+        const val UNKNOWN = -1
+        const val STAYS = -1
+
+        /** Width of the watched ring, as a share of the screen (a little over one grid cell). */
+        const val RING = 0.08f
+        const val RECENT_MS = 700L
+        const val HOLD_MS = 30_000L
     }
 }

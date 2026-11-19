@@ -5,51 +5,104 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PixelFormat
 import android.graphics.RectF
 import android.os.Build
 import android.provider.Settings
+import android.util.Log
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
 import com.ruwano.launcher.core.CoverArea
 import com.ruwano.launcher.core.CoverRules
+import com.ruwano.launcher.core.CoverSettings
+import com.ruwano.launcher.core.CoverStyle
 import kotlin.math.max
 import kotlin.math.roundToInt
 
 /**
  * One small window per covered area, so taps outside the covers still reach the app underneath. Each cover
- * shows the area as large pixel blocks, taken from the last screen capture.
+ * shows the area as large pixel blocks, taken from the last screen capture. The windows are Ruwano's own, or
+ * the Settings guard's where only those are drawn fully ([CoverHost]). Used on the main thread only.
  */
-class CoverWindows(private val context: Context, private val wm: WindowManager) {
-    private val views = ArrayList<CoverView>()
+class CoverWindows(private val app: Context) {
+    private companion object {
+        const val TAG = "Ruwano"
+    }
 
-    fun show(covers: List<CoverArea>, screenW: Int, screenH: Int, frame: Bitmap, scale: Float) {
-        if (!Settings.canDrawOverlays(context)) return
+    private val views = ArrayList<CoverView>()
+    private var host: Context? = null
+    private var wm: WindowManager? = null
+
+    @Volatile private var type = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+
+    /** Whether the covers are the Settings guard's windows now, for the diagnostic line. */
+    val byGuard: Boolean get() = type != WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+
+    /** [CoverHost.changes] when Android refused a cover as the guard's window: Ruwano's own are used until it changes. */
+    private var guardRefused = -1
+
+    /** Where the covers go now ([CoverHost]). Covers drawn at the other place come down first. */
+    private fun ready(): WindowManager? {
+        val guard = CoverHost.guard()?.takeIf { CoverHost.changes != guardRefused }
+        val want = guard ?: app
+        if (want !== host) {
+            clear()
+            host = want
+            wm = want.getSystemService(WindowManager::class.java)
+            type = if (guard != null) WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY else WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+        }
+        // The guard's windows need no permission; Ruwano's own need "Display over other apps".
+        return if (guard == null && !Settings.canDrawOverlays(app)) null else wm
+    }
+
+    fun show(covers: List<CoverArea>, screenW: Int, screenH: Int, frame: Bitmap, scale: Float, settings: CoverSettings = CoverSettings()) {
+        val wm = ready() ?: return
+        val context = host ?: return
         while (views.size > covers.size) runCatching { wm.removeView(views.removeAt(views.size - 1)) }
+        var refused = false
         covers.forEachIndexed { i, d ->
             val x = (d.left * screenW).roundToInt()
             val y = (d.top * screenH).roundToInt()
             val w = (d.width * screenW).roundToInt().coerceAtLeast(8)
             val h = (d.height * screenH).roundToInt().coerceAtLeast(8)
             val lp = params(x, y, w, h)
-            val view = views.getOrNull(i) ?: CoverView(context).also { v -> runCatching { wm.addView(v, lp) }.onSuccess { views += v } }
-            view.set(RectF(x.toFloat(), y.toFloat(), (x + w).toFloat(), (y + h).toFloat()), frame, scale)
-            runCatching { wm.updateViewLayout(view, lp) }
+            val old = views.getOrNull(i)
+            val view = old ?: CoverView(context).also { v ->
+                runCatching { wm.addView(v, lp) }.onSuccess { views += v }.onFailure { refused = true }
+            }
+            view.set(RectF(x.toFloat(), y.toFloat(), (x + w).toFloat(), (y + h).toFloat()), frame, scale, settings)
+            // Moving a window asks Android to lay it out again, which took up to 0.17 s a frame for a few covers on
+            // the owner's phone. A cover that stays where it is only draws its new picture.
+            val moved = old == null || old.isAt(x, y, w, h) || runCatching { wm.updateViewLayout(old, lp) }.isSuccess
+            if (moved) view.placed(x, y, w, h)
+        }
+        // A cover that Android did not take as the guard's window must not leave a face open: the covers are drawn
+        // again as Ruwano's own windows.
+        if (refused && byGuard) {
+            Log.w(TAG, "Cover window refused for the settings guard; using Ruwano's own")
+            guardRefused = CoverHost.changes
+            show(covers, screenW, screenH, frame, scale, settings)
         }
     }
 
+    /** A window the guard took away with it (it was turned off) is already gone: removing it fails quietly. */
     fun clear() {
-        views.forEach { runCatching { wm.removeView(it) } }
+        views.forEach { runCatching { wm?.removeView(it) } }
         views.clear()
     }
 
     private fun params(x: Int, y: Int, w: Int, h: Int) = WindowManager.LayoutParams(
-        w, h, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+        w, h, type,
+        // Drawn by the GPU: a window a service adds is otherwise drawn by the main thread, and scaling the cover's
+        // picture up took 0.1-0.4 s a frame there on the owner's phone (the covers lagged behind the page).
         WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
-            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
+            WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
         PixelFormat.TRANSLUCENT,
     ).apply {
         gravity = Gravity.TOP or Gravity.START
@@ -62,24 +115,50 @@ class CoverWindows(private val context: Context, private val wm: WindowManager) 
     private class CoverView(context: Context) : View(context) {
         private val local = RectF()
         private val clip = Path()
-        private val gray = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(107, 114, 128) }
+        private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = GRAY }
 
         /** No smoothing: the small picture is drawn large, which gives the pixel blocks. */
-        private val blocks = Paint()
-        private var pixels: Bitmap? = null
+        // Since Android 10 a new Paint smooths bitmaps by default, which turned the blocks into a soft blur.
+        private val blocks = Paint().apply { isFilterBitmap = false }
 
-        /** Prepares the pixel blocks here, once per frame, so drawing allocates nothing. */
-        fun set(r: RectF, frame: Bitmap, scale: Float) {
+        /** With smoothing: the same small picture drawn large reads as a blur. */
+        private val smooth = Paint(Paint.FILTER_BITMAP_FLAG)
+        private val noColor = ColorMatrixColorFilter(ColorMatrix().apply { setSaturation(0f) })
+        private var picture = blocks
+        private var pixels: Bitmap? = null
+        private val at = IntArray(4) { -1 }
+
+        fun isAt(x: Int, y: Int, w: Int, h: Int) = at[0] == x && at[1] == y && at[2] == w && at[3] == h
+
+        fun placed(x: Int, y: Int, w: Int, h: Int) {
+            at[0] = x
+            at[1] = y
+            at[2] = w
+            at[3] = h
+        }
+
+        /** Prepares the cover here, once per frame, so drawing allocates nothing. */
+        fun set(r: RectF, frame: Bitmap, scale: Float, settings: CoverSettings) {
             local.set(0f, 0f, r.width(), r.height())
             val corner = CoverRules.cornerRadius(local.width(), local.height()).toFloat()
             clip.rewind()
             clip.addRoundRect(local, corner, corner, Path.Direction.CW)
             pixels?.recycle()
-            pixels = pixelate(r, frame, scale)
+            pixels = null
+            when (settings.style) {
+                CoverStyle.Black -> fill.color = Color.BLACK
+                CoverStyle.Gray -> fill.color = GRAY
+                CoverStyle.Pixelate, CoverStyle.Blur -> {
+                    fill.color = GRAY // shown only if the picture could not be made
+                    picture = if (settings.style == CoverStyle.Blur) smooth else blocks
+                    picture.colorFilter = if (settings.gray) noColor else null
+                    pixels = small(r, frame, scale, settings)
+                }
+            }
             invalidate()
         }
 
-        private fun pixelate(r: RectF, f: Bitmap, scale: Float): Bitmap? {
+        private fun small(r: RectF, f: Bitmap, scale: Float, settings: CoverSettings): Bitmap? {
             if (f.isRecycled) return null
             val left = (r.left * scale).roundToInt().coerceIn(0, f.width - 1)
             val top = (r.top * scale).roundToInt().coerceIn(0, f.height - 1)
@@ -88,11 +167,12 @@ class CoverWindows(private val context: Context, private val wm: WindowManager) 
             if (w < 2 || h < 2) return null
             return try {
                 val crop = Bitmap.createBitmap(f, left, top, w, h)
-                val block = max(2, (max(w, h) * 0.12f).roundToInt())
-                val small = Bitmap.createScaledBitmap(crop, max(1, w / block), max(1, h / block), false)
+                val block = settings.block(w, h)
+                val small = Bitmap.createScaledBitmap(crop, max(1, w / block), max(1, h / block), settings.style == CoverStyle.Blur)
                 if (small !== crop) crop.recycle()
                 small
-            } catch (e: RuntimeException) {
+            } catch (expected: RuntimeException) {
+                // The frame was recycled meanwhile or memory is short: the cover is drawn as a plain fill.
                 null
             }
         }
@@ -101,7 +181,11 @@ class CoverWindows(private val context: Context, private val wm: WindowManager) 
             super.onDraw(canvas)
             canvas.clipPath(clip)
             val p = pixels
-            if (p == null || p.isRecycled) canvas.drawRect(local, gray) else canvas.drawBitmap(p, null, local, blocks)
+            if (p == null || p.isRecycled) canvas.drawRect(local, fill) else canvas.drawBitmap(p, null, local, picture)
+        }
+
+        private companion object {
+            val GRAY = Color.rgb(107, 114, 128)
         }
 
         override fun onDetachedFromWindow() {

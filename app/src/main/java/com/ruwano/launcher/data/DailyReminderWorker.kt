@@ -14,7 +14,7 @@ import androidx.work.WorkerParameters
 import com.ruwano.launcher.MainActivity
 import com.ruwano.launcher.R
 import com.ruwano.launcher.core.CalmLines
-import com.ruwano.launcher.ui.calmLineIds
+import com.ruwano.launcher.ui.calmLinesFor
 import java.util.concurrent.TimeUnit
 
 /** Opt-in: one calm line a day as a quiet notification. Turned on and off in Support. */
@@ -25,7 +25,8 @@ class DailyReminderWorker(context: Context, params: WorkerParameters) : Worker(c
         val c = applicationContext
         val nm = c.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CHANNEL, c.getString(R.string.remind_channel), NotificationManager.IMPORTANCE_LOW))
-        val line = c.getString(calmLineIds[CalmLines.forDay(System.currentTimeMillis() / 86_400_000L)])
+        val lines = calmLinesFor(LockEngineProvider.get(c).mode == com.ruwano.launcher.core.Mode.Guardian)
+        val line = c.getString(lines[Math.floorMod(CalmLines.forDay(System.currentTimeMillis() / 86_400_000L), lines.size)])
         val open = PendingIntent.getActivity(c, ID, MainActivity.homeIntent(c), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val n = Notification.Builder(c, CHANNEL)
             .setSmallIcon(android.R.drawable.ic_lock_idle_lock)

@@ -1,29 +1,8 @@
 package com.ruwano.launcher.ui.protection
 
-import androidx.compose.foundation.background
 import android.text.format.DateFormat
-import androidx.compose.runtime.LaunchedEffect
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.ruwano.launcher.core.GuardPass
-import com.ruwano.launcher.data.AppPrefsStore
-import com.ruwano.launcher.data.GuardState
-import com.ruwano.launcher.data.VpnStatus
-import com.ruwano.launcher.ui.rememberDnsEnabler
-import com.ruwano.launcher.ui.turnOffDnsFilter
-import java.util.Date
-import kotlinx.coroutines.delay
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.width
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
-import com.ruwano.launcher.data.DeviceProtection
-import com.ruwano.launcher.data.SystemScreens
-import com.ruwano.launcher.ui.RuwanoMuted
-import com.ruwano.launcher.ui.RuwanoOutline
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.semantics
-import com.ruwano.launcher.ui.RuwanoSurface
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -31,8 +10,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -41,44 +22,64 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.ui.platform.LocalContext
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
-import com.ruwano.launcher.data.StrongLayer
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ruwano.launcher.R
+import com.ruwano.launcher.core.GuardPass
 import com.ruwano.launcher.core.Mode
 import com.ruwano.launcher.core.RemainingTime
 import com.ruwano.launcher.core.RemovalStatus
+import com.ruwano.launcher.data.AppPrefsStore
+import com.ruwano.launcher.data.DeviceProtection
+import com.ruwano.launcher.data.GuardState
+import com.ruwano.launcher.data.StrongLayer
+import com.ruwano.launcher.data.SystemScreens
 import com.ruwano.launcher.data.UninstallGuard
+import com.ruwano.launcher.data.VpnStatus
 import com.ruwano.launcher.ui.PinError
 import com.ruwano.launcher.ui.ProtectionUi
 import com.ruwano.launcher.ui.RuwanoAccent
 import com.ruwano.launcher.ui.RuwanoAmber
+import com.ruwano.launcher.ui.RuwanoBlack
 import com.ruwano.launcher.ui.RuwanoCoral
-import com.ruwano.launcher.ui.quantityString
+import com.ruwano.launcher.ui.RuwanoDarkGray
+import com.ruwano.launcher.ui.RuwanoLightGray
+import com.ruwano.launcher.ui.RuwanoMuted
+import com.ruwano.launcher.ui.RuwanoOutline
+import com.ruwano.launcher.ui.RuwanoSurface
+import com.ruwano.launcher.ui.RuwanoWhite
 import com.ruwano.launcher.ui.pin.DigitPad
 import com.ruwano.launcher.ui.pin.PinDots
 import com.ruwano.launcher.ui.pin.SecureWindow
-
+import com.ruwano.launcher.ui.quantityString
+import com.ruwano.launcher.ui.rememberDnsEnabler
+import com.ruwano.launcher.ui.turnOffDnsFilter
+import java.util.Date
+import kotlinx.coroutines.delay
 
 @Composable
 private fun ScreenFrame(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
     Column(
         Modifier
             .fillMaxSize()
-            .background(Color.Black)
+            .background(RuwanoBlack)
             .safeDrawingPadding()
             .padding(horizontal = 24.dp, vertical = 16.dp),
         content = content,
@@ -98,7 +99,7 @@ fun PinPromptScreen(
     SecureWindow()
     ScreenFrame {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            Text(stringResource(R.string.prompt_title), fontSize = 26.sp, lineHeight = 31.sp, color = Color.White)
+            Text(stringResource(R.string.prompt_title), fontSize = 26.sp, lineHeight = 31.sp, color = RuwanoWhite)
             Spacer(Modifier.height(8.dp))
             PinDots(count = ui.pinEntry.length)
             val message = when {
@@ -116,12 +117,12 @@ fun PinPromptScreen(
         ) {
             com.ruwano.launcher.ui.BackButton(onClick = onBack)
             TextButton(onClick = onForgot, enabled = !ui.saving) {
-                Text(stringResource(R.string.prompt_forgot), color = Color.LightGray)
+                Text(stringResource(R.string.prompt_forgot), color = RuwanoLightGray)
             }
             Button(
                 onClick = onSubmit,
                 enabled = ui.pinEntry.isNotEmpty() && !ui.saving && ui.lockSeconds <= 0,
-                colors = ButtonDefaults.buttonColors(containerColor = RuwanoAccent, contentColor = Color.Black),
+                colors = ButtonDefaults.buttonColors(containerColor = RuwanoAccent, contentColor = RuwanoBlack),
             ) { Text(stringResource(R.string.prompt_ok)) }
         }
     }
@@ -131,9 +132,9 @@ fun PinPromptScreen(
 fun ForgotPinScreen(ui: ProtectionUi, onConfirm: () -> Unit, onBack: () -> Unit) {
     ScreenFrame {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            Text(stringResource(R.string.forgot_title), fontSize = 26.sp, lineHeight = 31.sp, color = Color.White)
+            Text(stringResource(R.string.forgot_title), fontSize = 26.sp, lineHeight = 31.sp, color = RuwanoWhite)
             Spacer(Modifier.height(16.dp))
-            Text(stringResource(R.string.forgot_body), fontSize = 17.sp, color = Color.LightGray)
+            Text(stringResource(R.string.forgot_body), fontSize = 17.sp, color = RuwanoLightGray)
             Spacer(Modifier.height(12.dp))
             Text(stringResource(R.string.forgot_limits), fontSize = 14.sp, color = RuwanoMuted)
             if (ui.saveFailed) {
@@ -146,7 +147,7 @@ fun ForgotPinScreen(ui: ProtectionUi, onConfirm: () -> Unit, onBack: () -> Unit)
             Button(
                 onClick = onConfirm,
                 enabled = !ui.saving,
-                colors = ButtonDefaults.buttonColors(containerColor = RuwanoAccent, contentColor = Color.Black),
+                colors = ButtonDefaults.buttonColors(containerColor = RuwanoAccent, contentColor = RuwanoBlack),
             ) { Text(stringResource(R.string.forgot_start)) }
         }
     }
@@ -157,20 +158,20 @@ fun ForgotPinScreen(ui: ProtectionUi, onConfirm: () -> Unit, onBack: () -> Unit)
 fun FinishRemovalScreen(ui: ProtectionUi, onFinish: () -> Unit, onBack: () -> Unit) {
     ScreenFrame {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            Text(stringResource(R.string.finish_title), fontSize = 26.sp, lineHeight = 31.sp, color = Color.White)
+            Text(stringResource(R.string.finish_title), fontSize = 26.sp, lineHeight = 31.sp, color = RuwanoWhite)
             Spacer(Modifier.height(16.dp))
-            Text(stringResource(R.string.finish_body), fontSize = 17.sp, color = Color.LightGray)
+            Text(stringResource(R.string.finish_body), fontSize = 17.sp, color = RuwanoLightGray)
             if (ui.saveFailed) {
                 Spacer(Modifier.height(12.dp))
                 Text(stringResource(R.string.save_failed), fontSize = 15.sp, color = RuwanoCoral)
             }
         }
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            TextButton(onClick = onBack, enabled = !ui.saving) { Text(stringResource(R.string.finish_not_now), color = Color.White) }
+            TextButton(onClick = onBack, enabled = !ui.saving) { Text(stringResource(R.string.finish_not_now), color = RuwanoWhite) }
             Button(
                 onClick = onFinish,
                 enabled = !ui.saving,
-                colors = ButtonDefaults.buttonColors(containerColor = RuwanoAccent, contentColor = Color.Black),
+                colors = ButtonDefaults.buttonColors(containerColor = RuwanoAccent, contentColor = RuwanoBlack),
             ) { Text(stringResource(R.string.finish_confirm)) }
         }
     }
@@ -263,6 +264,12 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
 
             StrongLayerSection(guardian = guardian, guardWorking = ui.guardOn == true, onSystemScreen = actions.onSystemScreen)
 
+            // Child mode: the cover's switch and choices live here, behind the PIN.
+            if (guardian) {
+                SectionTitle(stringResource(R.string.cover_title))
+                com.ruwano.launcher.ui.launcher.CoverSection(onSystemScreen = actions.onSystemScreen)
+            }
+
             if (removalFree) {
                 SectionTitle(stringResource(R.string.protection_group_danger))
                 if (guardian) {
@@ -290,14 +297,24 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
         AlertDialog(
             onDismissRequest = { pending = null },
             title = {
-                Text(stringResource(if (toSelf) R.string.protection_to_self else R.string.finish_title), color = Color.White)
+                Text(stringResource(if (toSelf) R.string.protection_to_self else R.string.finish_title), color = RuwanoWhite)
             },
             text = {
                 Text(
-                    stringResource(if (toSelf) R.string.confirm_to_self else R.string.confirm_turn_off),
+                    stringResource(
+                        when {
+                            toSelf -> R.string.confirm_to_self
+                            // The wait this phone really has: Self-lock chose 24 hours, 48 hours or 7 days at setup.
+                            else -> when (com.ruwano.launcher.core.RemovalWait.of(ui.delayMs)) {
+                                com.ruwano.launcher.core.RemovalWait.Day -> R.string.confirm_turn_off_24h
+                                com.ruwano.launcher.core.RemovalWait.TwoDays -> R.string.confirm_turn_off
+                                com.ruwano.launcher.core.RemovalWait.Week -> R.string.confirm_turn_off_7d
+                            }
+                        },
+                    ),
                     fontSize = 16.sp,
                     lineHeight = 22.sp,
-                    color = Color.LightGray,
+                    color = RuwanoLightGray,
                 )
             },
             confirmButton = {
@@ -308,12 +325,12 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
                     },
                     enabled = !ui.saving,
                     modifier = Modifier.heightIn(min = 48.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = RuwanoCoral, contentColor = Color.Black),
+                    colors = ButtonDefaults.buttonColors(containerColor = RuwanoCoral, contentColor = RuwanoBlack),
                 ) { Text(stringResource(if (toSelf) R.string.confirm_switch else R.string.confirm_start_wait)) }
             },
             dismissButton = {
                 TextButton(onClick = { pending = null }, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(stringResource(if (toSelf) R.string.confirm_dont_switch else R.string.confirm_keep_on), color = Color.White)
+                    Text(stringResource(if (toSelf) R.string.confirm_dont_switch else R.string.confirm_keep_on), color = RuwanoWhite)
                 }
             },
             containerColor = RuwanoSurface,
@@ -326,7 +343,7 @@ private fun SectionTitle(text: String) {
     Text(
         text,
         fontSize = 22.sp,
-        color = Color.White,
+        color = RuwanoWhite,
         modifier = Modifier.padding(top = 32.dp, bottom = 8.dp),
     )
 }
@@ -350,7 +367,7 @@ private fun StatusLine(label: String, ok: Boolean?) {
             },
             modifier = Modifier.width(24.dp).clearAndSetSemantics {},
         )
-        Text(label, fontSize = 16.sp, lineHeight = 22.sp, color = if (ok == false) RuwanoAmber else Color.White)
+        Text(label, fontSize = 16.sp, lineHeight = 22.sp, color = if (ok == false) RuwanoAmber else RuwanoWhite)
     }
 }
 
@@ -369,7 +386,7 @@ private fun ActionButton(
             onClick = onClick,
             enabled = enabled,
             modifier = modifier,
-            colors = ButtonDefaults.buttonColors(containerColor = RuwanoAccent, contentColor = Color.Black),
+            colors = ButtonDefaults.buttonColors(containerColor = RuwanoAccent, contentColor = RuwanoBlack),
         ) { Text(text) }
     } else {
         OutlinedButton(
@@ -378,7 +395,7 @@ private fun ActionButton(
             modifier = modifier,
             border = BorderStroke(1.dp, if (danger) RuwanoCoral else RuwanoOutline),
         ) {
-            Text(text, color = if (!enabled) Color.DarkGray else if (danger) RuwanoCoral else Color.White)
+            Text(text, color = if (!enabled) RuwanoDarkGray else if (danger) RuwanoCoral else RuwanoWhite)
         }
     }
 }
@@ -391,7 +408,7 @@ private fun ActionButton(
 private fun FeatureCard(title: String, state: String, ok: Boolean?, description: String, content: @Composable () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 8.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(title, fontSize = 19.sp, color = Color.White, modifier = Modifier.weight(1f))
+            Text(title, fontSize = 19.sp, color = RuwanoWhite, modifier = Modifier.weight(1f))
             Text(
                 state,
                 fontSize = 16.sp,
@@ -422,6 +439,7 @@ private fun FeatureCard(title: String, state: String, ok: Boolean?, description:
 private fun StrongLayerSection(guardian: Boolean, guardWorking: Boolean, onSystemScreen: () -> Unit) {
     val context = LocalContext.current
     var showGuardDisclosure by rememberSaveable { mutableStateOf(false) }
+    var showUsageDisclosure by rememberSaveable { mutableStateOf(false) }
     var refresh by remember { mutableIntStateOf(0) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         // Back from an Android screen: the usage-access window closes and the system state is read again.
@@ -456,7 +474,7 @@ private fun StrongLayerSection(guardian: Boolean, guardWorking: Boolean, onSyste
             else -> off
         },
         ok = if (guardOn) true else if (guardian || guardStuck) false else null,
-        description = stringResource(R.string.strong_guard_desc),
+        description = stringResource(if (guardian) R.string.strong_guard_desc_guardian else R.string.strong_guard_desc_self),
     ) {
         if (guardStuck) {
             Text(stringResource(R.string.strong_guard_stuck), fontSize = 15.sp, lineHeight = 21.sp, color = RuwanoAmber)
@@ -515,6 +533,17 @@ private fun StrongLayerSection(guardian: Boolean, guardWorking: Boolean, onSyste
     val prefs by AppPrefsStore.prefs.collectAsStateWithLifecycle()
     val dnsRunning by VpnStatus.running.collectAsStateWithLifecycle()
     val enableDns = rememberDnsEnabler()
+    val offAt = prefs.dnsOffAtMs
+    val watcherOffAt = remember(refresh) { StrongLayer.watcherOffAt(context) }
+    // Ticks while a turn-off wait runs, so the time left counts down and the wait ends on this page.
+    val now by androidx.compose.runtime.produceState(com.ruwano.launcher.data.WaitClock.now(context), offAt, watcherOffAt) {
+        while (true) {
+            value = com.ruwano.launcher.data.WaitClock.now(context)
+            com.ruwano.launcher.ui.settleDnsOff(context)
+            if (StrongLayer.settleWatcherOff(context)) refresh++
+            kotlinx.coroutines.delay(30_000)
+        }
+    }
     FeatureCard(
         title = stringResource(R.string.dns_filter_title),
         state = when {
@@ -529,7 +558,24 @@ private fun StrongLayerSection(guardian: Boolean, guardWorking: Boolean, onSyste
             ActionButton(stringResource(R.string.fix_vpn), true, primary = prefs.dnsEnabled, onClick = enableDns)
         }
         if (prefs.dnsEnabled) {
-            ActionButton(stringResource(R.string.dns_turn_off), true, danger = true) { turnOffDnsFilter(context) }
+            when {
+                // The guardian is behind the PIN on this page: off at once.
+                guardian -> ActionButton(stringResource(R.string.dns_turn_off), true, danger = true) { turnOffDnsFilter(context) }
+                // Self-lock: loosening costs a wait (asymmetric locking; user test 3, item 5).
+                offAt == null -> ActionButton(stringResource(R.string.dns_turn_off_wait), true, danger = true) {
+                    com.ruwano.launcher.ui.requestDnsOff(context)
+                }
+                else -> {
+                    val left = com.ruwano.launcher.core.RemainingTime.of(offAt - now)
+                    Text(
+                        stringResource(R.string.dns_off_waiting, left.hours, left.minutes),
+                        fontSize = 15.sp, lineHeight = 21.sp, color = RuwanoAmber,
+                    )
+                    ActionButton(stringResource(R.string.dns_off_cancel), true, primary = true) {
+                        AppPrefsStore.update { it.cancelDnsOff() }
+                    }
+                }
+            }
         }
     }
 
@@ -540,16 +586,30 @@ private fun StrongLayerSection(guardian: Boolean, guardWorking: Boolean, onSyste
         description = stringResource(if (watcherSupported) R.string.strong_disclosure else R.string.strong_not_available),
     ) {
         if (watcherSupported) {
-            StepButton(stringResource(R.string.strong_need_usage), done = usage) {
-                // The Settings guard closes this Android screen for everyone else. The guardian, who is
-                // on this PIN-protected page, gets a short window to use it (user test 2, P2).
-                GuardState.pass.grant(GuardPass.Kind.UsageAccess, GuardPass.USAGE_MS)
-                open(SystemScreens.usageAccess(context))
-            }
+            StepButton(stringResource(R.string.strong_need_usage), done = usage) { showUsageDisclosure = true }
             StepButton(stringResource(R.string.strong_need_overlay), done = overlay) { open(SystemScreens.overlay(context)) }
             if (usage && overlay) {
                 if (watcherOn) {
-                    ActionButton(stringResource(R.string.strong_turn_off_watcher), true) { StrongLayer.stopWatcher(context); refresh++ }
+                    when {
+                        // The guardian is behind the PIN on this page: off at once.
+                        guardian -> ActionButton(stringResource(R.string.strong_turn_off_watcher), true) { StrongLayer.stopWatcher(context); refresh++ }
+                        // Self-lock: loosening costs a wait, like the website filter.
+                        watcherOffAt == null -> ActionButton(stringResource(R.string.dns_turn_off_wait), true, danger = true) {
+                            StrongLayer.requestWatcherOff(context)
+                            refresh++
+                        }
+                        else -> {
+                            val left = com.ruwano.launcher.core.RemainingTime.of(watcherOffAt - now)
+                            Text(
+                                stringResource(R.string.watcher_off_waiting, left.hours, left.minutes),
+                                fontSize = 15.sp, lineHeight = 21.sp, color = RuwanoAmber,
+                            )
+                            ActionButton(stringResource(R.string.watcher_off_cancel), true, primary = true) {
+                                StrongLayer.cancelWatcherOff(context)
+                                refresh++
+                            }
+                        }
+                    }
                 } else {
                     ActionButton(stringResource(R.string.strong_turn_on_watcher), true, primary = true) { StrongLayer.startWatcher(context); refresh++ }
                 }
@@ -557,22 +617,47 @@ private fun StrongLayerSection(guardian: Boolean, guardWorking: Boolean, onSyste
         }
     }
 
+    if (showUsageDisclosure) {
+        // Android's Usage access screen is reached only through this notice.
+        com.ruwano.launcher.ui.launcher.DisclosureDialog(
+            title = stringResource(R.string.usage_disclosure_title),
+            body = stringResource(R.string.usage_disclosure_body),
+            continueLabel = stringResource(R.string.usage_disclosure_continue),
+            onContinue = {
+                showUsageDisclosure = false
+                // The Settings guard closes this Android screen for everyone else. The guardian, who is
+                // on this PIN-protected page, gets a short window to use it (user test 2, P2).
+                GuardState.pass.grant(GuardPass.Kind.UsageAccess, GuardPass.USAGE_MS)
+                open(SystemScreens.usageAccess(context))
+            },
+            onDismiss = { showUsageDisclosure = false },
+        )
+    }
+
     if (showGuardDisclosure) {
         AlertDialog(
             onDismissRequest = { showGuardDisclosure = false },
-            title = { Text(stringResource(R.string.strong_guard_disclosure_title), color = Color.White) },
-            text = { Text(stringResource(R.string.strong_guard_disclosure), color = Color.LightGray) },
+            title = { Text(stringResource(R.string.strong_guard_disclosure_title), color = RuwanoWhite) },
+            // Says exactly what the guard covers in this mode; Android settings screens in child mode only.
+            text = {
+                val body = if (guardian) R.string.strong_guard_disclosure_guardian else R.string.strong_guard_disclosure_self
+                Text(
+                    stringResource(body),
+                    color = RuwanoLightGray,
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                )
+            },
             confirmButton = {
                 TextButton(onClick = {
                     showGuardDisclosure = false
                     open(SystemScreens.accessibility())
                 }) {
-                    Text(stringResource(R.string.strong_guard_continue), color = Color.White)
+                    Text(stringResource(R.string.strong_guard_continue), color = RuwanoWhite)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showGuardDisclosure = false }) {
-                    Text(stringResource(R.string.strong_guard_cancel), color = Color.LightGray)
+                    Text(stringResource(R.string.strong_guard_cancel), color = RuwanoLightGray)
                 }
             },
             containerColor = RuwanoSurface,

@@ -2,6 +2,22 @@ package com.ruwano.launcher.core
 
 data class RemovalState(val creditedMs: Long, val totalMs: Long)
 
+/** How long turning protection off waits, as the screens name it. Self-lock chose one at setup; Guardian is 48 hours. */
+enum class RemovalWait {
+    Day,
+    TwoDays,
+    Week,
+    ;
+
+    companion object {
+        fun of(delayMs: Long): RemovalWait = when (delayMs) {
+            24L * 3600 * 1000 -> Day
+            7L * 24 * 3600 * 1000 -> Week
+            else -> TwoDays
+        }
+    }
+}
+
 /** [mode] is null on a fresh install (first run); a non-null mode means setup is done. */
 data class LockState(
     val pinHash: String? = null,
@@ -205,15 +221,15 @@ class LockEngine(
      * No removal, or an Eligible one, returns NothingToCancel before any PIN check: an Eligible removal
      * ends only through [confirmRemoval].
      */
-    fun cancelRemoval(pin: String? = null): CancelResult = synchronized(lock) {
+    /**
+     * Stops a removal wait. Needs no PIN in either mode: it only keeps protection on. A child who chose "Forgot
+     * PIN" in a weak moment can take it back at once (owner decision, 0.6.6).
+     */
+    fun cancelRemoval(): CancelResult = synchronized(lock) {
         tick()
-        val mode = current.mode ?: return@synchronized CancelResult.NothingToCancel
+        if (current.mode == null) return@synchronized CancelResult.NothingToCancel
         val removal = current.removal ?: return@synchronized CancelResult.NothingToCancel
         if (removal.creditedMs >= removal.totalMs) return@synchronized CancelResult.NothingToCancel
-        if (mode == Mode.Guardian) {
-            val r = verifyOptional(pin)
-            if (r != PinResult.Ok) return@synchronized CancelResult.PinRejected(r)
-        }
         if (commit(current.copy(removal = null))) CancelResult.Ok else CancelResult.StoreFailed
     }
 
