@@ -20,7 +20,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -70,7 +69,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -114,7 +112,7 @@ import com.ruwano.launcher.data.AppPrefsStore
 import com.ruwano.launcher.data.Onboarding
 import com.ruwano.launcher.data.TAG
 import com.ruwano.launcher.data.UninstallGuard
-import com.ruwano.launcher.data.rememberAppIcon
+import com.ruwano.launcher.ui.AppIcon
 import com.ruwano.launcher.ui.RuwanoAccent
 import com.ruwano.launcher.ui.RuwanoAmber
 import com.ruwano.launcher.ui.RuwanoBlack
@@ -369,7 +367,6 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                     removal = input.removal,
                     health = input.health,
                     favorites = favorites,
-                    showIcons = prefs.showIcons,
                     onOpenApp = ::open,
                     onLongPressApp = { menuApp = it },
                     onOpenList = { enterScreen(Screen.List) },
@@ -442,7 +439,6 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                     loadError = catalogLoadError,
                     onRetry = {},
                     mode = mode,
-                    showIcons = prefs.showIcons,
                     onOpenApp = ::open,
                     onLongPressApp = { menuApp = it },
                     onSettings = { enterScreen(Screen.Settings) },
@@ -620,7 +616,6 @@ private fun HomeScreen(
     removal: RemovalStatus,
     health: ProtectionStatus,
     favorites: List<AppInfo>,
-    showIcons: Boolean,
     onOpenApp: (AppInfo) -> Unit,
     onLongPressApp: (AppInfo) -> Unit,
     onOpenList: () -> Unit,
@@ -734,7 +729,7 @@ private fun HomeScreen(
                         .semantics { customActions = allAppsAction }
                         .padding(vertical = 10.dp),
                 ) {
-                    if (showIcons) AppIconOrNothing(app.packageName)
+                    AppIcon(app.packageName)
                     Text(
                         app.label,
                         fontSize = 26.sp,
@@ -961,7 +956,6 @@ private fun AppListScreen(
     loadError: Throwable?,
     onRetry: () -> Unit,
     mode: Mode,
-    showIcons: Boolean,
     onOpenApp: (AppInfo) -> Unit,
     onLongPressApp: (AppInfo) -> Unit,
     onSettings: () -> Unit,
@@ -1039,12 +1033,12 @@ private fun AppListScreen(
                     )
                 }
                 items(recent, key = { "recent-" + it.packageName }) { app ->
-                    AppRow(app, showIcons, onOpenApp, onLongPressApp)
+                    AppRow(app, onOpenApp, onLongPressApp)
                 }
                 item(key = "recent-gap") { Spacer(Modifier.height(8.dp)) }
             }
             items(shown, key = { it.packageName }) { app ->
-                AppRow(app, showIcons, onOpenApp, onLongPressApp)
+                AppRow(app, onOpenApp, onLongPressApp)
             }
             if (shown.isEmpty()) {
                 item(key = "empty") {
@@ -1127,7 +1121,7 @@ private fun AppListScreen(
 }
 
 @Composable
-private fun AppRow(app: AppInfo, showIcons: Boolean, onOpen: (AppInfo) -> Unit, onLongPress: (AppInfo) -> Unit) {
+private fun AppRow(app: AppInfo, onOpen: (AppInfo) -> Unit, onLongPress: (AppInfo) -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -1141,7 +1135,7 @@ private fun AppRow(app: AppInfo, showIcons: Boolean, onOpen: (AppInfo) -> Unit, 
             )
             .padding(vertical = 8.dp),
     ) {
-        if (showIcons) AppIconOrNothing(app.packageName)
+        AppIcon(app.packageName)
         Text(
             app.label,
             fontSize = 26.sp,
@@ -1149,23 +1143,6 @@ private fun AppRow(app: AppInfo, showIcons: Boolean, onOpen: (AppInfo) -> Unit, 
         )
     }
 }
-
-/**
- * The app's own icon before its name, when "Show app icons" is on (opt-in, off by default). Decorative: the name
- * says what the row is, so TalkBack skips the picture. Nothing is drawn until the icon is loaded.
- */
-@Composable
-private fun AppIconOrNothing(packageName: String) {
-    val icon = rememberAppIcon(packageName) ?: return
-    Image(
-        bitmap = icon,
-        contentDescription = null,
-        modifier = Modifier.size(APP_ICON_SIZE).clip(RoundedCornerShape(8.dp)),
-    )
-    Spacer(Modifier.width(16.dp))
-}
-
-private val APP_ICON_SIZE = 32.dp
 
 /** How long after Home appears the app list is built in the background (Home is drawn first). */
 private const val LIST_PREBUILD_MS = 600L

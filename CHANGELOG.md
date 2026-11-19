@@ -3,11 +3,14 @@
 ## Unreleased
 
 ### Text only again (owner's decision)
-- **"Show app icons" in Settings → General, off at first.** Anyone who wants icons turns it on; they show on
-  Home and in the app list only. While it is off no icon is loaded, and turning it off lets the loaded ones go.
+- **"Show app icons" in Settings → General, off at first.** Anyone who wants icons turns it on; they then show
+  wherever an app is named: Home, the app list, Hidden apps, Approved apps, the screen cover's app picker, app
+  menus, and the paused and closed covers. While it is off no icon is loaded, and turning it off lets the loaded
+  ones go.
+- **Control icons stay, whatever the setting**: the back arrow, the Settings gear, and Phone and Camera on Step
+  Away. They are buttons, not app logos.
 - **App icons are gone from every screen**: Home favorites, the app list, Hidden apps, Approved apps, the
-  screen cover's app picker, the app menu title, the paused cover, the closed-app cover and the
-  Step Away page (Phone and Camera are outlined words now, not round icon buttons). DESIGN.md calls the
+  screen cover's app picker, the app menu title, the paused cover and the closed-app cover. DESIGN.md calls the
   text-only design a confirmed choice; icons had come back in an earlier performance pass.
 - **App names on Home and in the app list are one size again, 26sp** (DESIGN.md "Tappable row"). They were
   24sp on Home and 22sp in the list. Each row is at least 48dp tall.

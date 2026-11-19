@@ -15,16 +15,22 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Call
+import androidx.compose.material.icons.outlined.CameraAlt
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -37,6 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -51,6 +58,8 @@ import com.ruwano.launcher.R
 import com.ruwano.launcher.core.AppInfo
 import com.ruwano.launcher.core.AppPrefs
 import com.ruwano.launcher.core.Mode
+import com.ruwano.launcher.ui.AppIcon
+import com.ruwano.launcher.ui.COVER_ICON
 import com.ruwano.launcher.ui.RuwanoAccent
 import com.ruwano.launcher.ui.RuwanoAmber
 import com.ruwano.launcher.ui.RuwanoBlack
@@ -454,6 +463,7 @@ fun HiddenAppsPage(apps: List<AppInfo>, prefs: AppPrefs, onShow: (AppInfo) -> Un
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.weight(1f).padding(vertical = 12.dp),
                 ) {
+                    AppIcon(app.packageName)
                     Text(app.label, fontSize = 19.sp, color = RuwanoWhite)
                 }
                 TextButton(onClick = { onShow(app) }) { Text(stringResource(R.string.hidden_show), color = RuwanoAccent) }
@@ -627,8 +637,8 @@ fun StepAwayPage(untilMs: Long, nowMs: Long, onPhone: () -> Unit, onCamera: () -
             Modifier.fillMaxWidth().padding(bottom = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(48.dp, Alignment.CenterHorizontally),
         ) {
-            AwayShortcut(stringResource(R.string.home_phone), onPhone)
-            AwayShortcut(stringResource(R.string.home_camera), onCamera)
+            AwayShortcut(Icons.Outlined.Call, stringResource(R.string.home_phone), onPhone)
+            AwayShortcut(Icons.Outlined.CameraAlt, stringResource(R.string.home_camera), onCamera)
         }
     }
 }
@@ -636,19 +646,24 @@ fun StepAwayPage(untilMs: Long, nowMs: Long, onPhone: () -> Unit, onCamera: () -
 /** U+00A0, written as a number so no invisible character sits in the source. */
 private val NO_BREAK_SPACE: Char = 0x00A0.toChar()
 
-/** An outlined text button: the word is the button (DESIGN.md: no icons on launcher surfaces). */
+/** A round outlined icon button with its label underneath; the whole column is the touch target. */
 @Composable
-private fun AwayShortcut(label: String, onClick: () -> Unit) {
-    Box(
+private fun AwayShortcut(icon: ImageVector, label: String, onClick: () -> Unit) {
+    Column(
         Modifier
-            .heightIn(min = 48.dp)
-            .clip(RoundedCornerShape(24.dp))
-            .border(1.dp, RuwanoOutline, RoundedCornerShape(24.dp))
+            .clip(RoundedCornerShape(16.dp))
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 24.dp, vertical = 10.dp),
-        contentAlignment = Alignment.Center,
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(label, fontSize = 20.sp, color = RuwanoWhite)
+        Box(
+            Modifier.size(56.dp).border(1.dp, RuwanoOutline, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, contentDescription = null, tint = RuwanoWhite, modifier = Modifier.size(26.dp))
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(label, fontSize = 14.sp, color = RuwanoWhite)
     }
 }
 
@@ -758,6 +773,7 @@ fun PausedCover(
             .padding(horizontal = 24.dp, vertical = 48.dp),
         verticalArrangement = Arrangement.Center,
     ) {
+        AppIcon(app.packageName, size = COVER_ICON, above = true)
         Text(stringResource(R.string.paused_title, app.label), fontSize = 26.sp, lineHeight = 32.sp, color = RuwanoWhite)
         Spacer(Modifier.height(12.dp))
         Text(
@@ -905,7 +921,12 @@ fun AppMenuDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.menu_close)) } },
-        title = { Text(app.label) },
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                AppIcon(app.packageName)
+                Text(app.label)
+            }
+        },
         text = {
             // Scrolls with a large font or on a small screen instead of cutting off the last rows.
             Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -991,7 +1012,12 @@ fun GuardianAppOptionsDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.menu_close)) } },
-        title = { Text(app.label) },
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                AppIcon(app.packageName)
+                Text(app.label)
+            }
+        },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(stringResource(R.string.guardian_options_hint), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoLightGray)
@@ -1129,6 +1155,7 @@ fun ApprovedAppsPage(
                         colors = ruwanoCheckboxColors(),
                     )
                     Spacer(Modifier.width(12.dp))
+                    AppIcon(app.packageName)
                     Column(Modifier.weight(1f)) {
                         Text(app.label, fontSize = 18.sp, color = RuwanoWhite)
                         if (app.packageName !in prefs.seen) {
