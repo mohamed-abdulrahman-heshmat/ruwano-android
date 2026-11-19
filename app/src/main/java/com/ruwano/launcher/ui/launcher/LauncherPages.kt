@@ -26,7 +26,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Call
-import androidx.compose.material.icons.outlined.CameraAlt
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -60,6 +59,7 @@ import com.ruwano.launcher.core.AppPrefs
 import com.ruwano.launcher.core.Mode
 import com.ruwano.launcher.ui.AppIcon
 import com.ruwano.launcher.ui.COVER_ICON
+import com.ruwano.launcher.ui.CameraOutlined
 import com.ruwano.launcher.ui.RuwanoAccent
 import com.ruwano.launcher.ui.RuwanoAmber
 import com.ruwano.launcher.ui.RuwanoBlack
@@ -638,7 +638,7 @@ fun StepAwayPage(untilMs: Long, nowMs: Long, onPhone: () -> Unit, onCamera: () -
             horizontalArrangement = Arrangement.spacedBy(48.dp, Alignment.CenterHorizontally),
         ) {
             AwayShortcut(Icons.Outlined.Call, stringResource(R.string.home_phone), onPhone)
-            AwayShortcut(Icons.Outlined.CameraAlt, stringResource(R.string.home_camera), onCamera)
+            AwayShortcut(CameraOutlined, stringResource(R.string.home_camera), onCamera)
         }
     }
 }

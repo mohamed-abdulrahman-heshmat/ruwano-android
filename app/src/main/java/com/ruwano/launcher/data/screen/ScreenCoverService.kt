@@ -728,18 +728,22 @@ class ScreenCoverService : Service() {
     private class Bitmaps {
         private val free = ArrayDeque<Bitmap>()
 
+        /** A free bitmap of this size, if one is kept. Bitmaps of the other size (padded or not) stay. */
         @Synchronized fun take(w: Int, h: Int): Bitmap? {
-            while (free.isNotEmpty()) {
-                val b = free.removeLast()
-                if (!b.isRecycled && b.width == w && b.height == h) return b
-                b.recycle()
-            }
-            return null
+            free.removeAll { it.isRecycled }
+            val i = free.indexOfLast { it.width == w && it.height == h }
+            return if (i < 0) null else free.removeAt(i)
         }
 
+        /** Kept for the next frame; when full, the oldest goes, so a size from before a rotation does not stay. */
         @Synchronized fun give(b: Bitmap) {
             if (b.isRecycled) return
-            if (free.size < KEEP && b.isMutable) free.addLast(b) else b.recycle()
+            if (!b.isMutable) {
+                b.recycle()
+                return
+            }
+            if (free.size >= KEEP) free.removeFirst().recycle()
+            free.addLast(b)
         }
 
         @Synchronized fun clear() {
@@ -748,8 +752,11 @@ class ScreenCoverService : Service() {
         }
 
         private companion object {
-            /** The held frame, one a full look took meanwhile, one the covers still copy from, and one spare. */
-            const val KEEP = 4
+            /**
+             * The held frame, one a full look took meanwhile, one the covers still copy from, one spare, and on
+             * phones that pad rows the padded copy the next frame is read into.
+             */
+            const val KEEP = 5
         }
     }
 
@@ -895,7 +902,7 @@ class ScreenCoverService : Service() {
             val pw = image.width + padding / plane.pixelStride
             val padded = bitmaps.take(pw, image.height) ?: Bitmap.createBitmap(pw, image.height, Bitmap.Config.ARGB_8888)
             padded.copyPixelsFromBuffer(plane.buffer)
-            val bitmap = if (padding == 0) padded else Bitmap.createBitmap(padded, 0, 0, image.width, image.height).also { bitmaps.give(padded) }
+            val bitmap = if (padding == 0) padded else cropped(padded, image.width, image.height)
             Grabbed(bitmap, image.timestamp)
         } catch (e: RuntimeException) {
             Log.w(TAG, "Frame copy failed", e)
@@ -903,6 +910,19 @@ class ScreenCoverService : Service() {
         } finally {
             image.close()
         }
+    }
+
+    /**
+     * The frame without the row padding, in a pooled bitmap. Bitmap.createBitmap(src, x, y, w, h) made a new,
+     * immutable 2.6 MB bitmap for every frame on phones that pad rows, which the pool could not take back, so
+     * those phones still collected garbage every few seconds.
+     */
+    private fun cropped(padded: Bitmap, w: Int, h: Int): Bitmap {
+        val out = bitmaps.take(w, h) ?: Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        // Drawn at the origin: the padding columns fall outside [out] and are clipped.
+        android.graphics.Canvas(out).drawBitmap(padded, 0f, 0f, null)
+        bitmaps.give(padded)
+        return out
     }
 
     private fun grid(frame: Bitmap): IntArray {
