@@ -18,6 +18,13 @@ object AppPrefsStore {
     private val _prefs = MutableStateFlow(AppPrefs())
     val prefs: StateFlow<AppPrefs> = _prefs.asStateFlow()
 
+    /**
+     * "Show app icons" alone. Every app row reads it; with [prefs] each row would redraw whenever any choice
+     * changed (a favorite, an app marked seen).
+     */
+    private val _showIcons = MutableStateFlow(false)
+    val showIcons: StateFlow<Boolean> = _showIcons.asStateFlow()
+
     /** Load once at start. Safe to call repeatedly. */
     fun init(context: Context) {
         if (appContext != null) return
@@ -39,6 +46,7 @@ object AppPrefsStore {
                 }
                 AppPrefs()
             }
+            _showIcons.value = _prefs.value.showIcons
         }
     }
 
@@ -48,6 +56,7 @@ object AppPrefsStore {
         val next = change(_prefs.value)
         if (next == _prefs.value) return
         _prefs.value = next
+        _showIcons.value = next.showIcons
         appContext?.getSharedPreferences(FILE, Context.MODE_PRIVATE)
             ?.edit()?.putString(KEY, AppPrefsCodec.encode(next))?.apply()
     }

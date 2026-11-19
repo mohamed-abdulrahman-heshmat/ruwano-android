@@ -45,10 +45,11 @@ import com.ruwano.launcher.ui.RuwanoLightGray
 import com.ruwano.launcher.ui.RuwanoMuted
 import com.ruwano.launcher.ui.RuwanoOutline
 import com.ruwano.launcher.ui.RuwanoWhite
+import com.ruwano.launcher.ui.pageBody
 import com.ruwano.launcher.ui.pin.DigitPad
 import com.ruwano.launcher.ui.pin.PinDots
 import com.ruwano.launcher.ui.pin.SecureWindow
-import com.ruwano.launcher.ui.readingWidth
+import com.ruwano.launcher.ui.ruwanoAccentButtonColors
 
 /** First-run setup. An opaque full-screen surface: nothing underneath can be touched or read by TalkBack. */
 @Composable
@@ -58,8 +59,7 @@ fun SetupScreen(ui: ProtectionUi, onEvent: (SetupEvent) -> Unit) {
             .fillMaxSize()
             .background(RuwanoBlack)
             .safeDrawingPadding()
-            .readingWidth()
-            .padding(horizontal = 24.dp, vertical = 16.dp),
+            .pageBody(),
     ) {
         when (ui.setup.step) {
             SetupStep.Picker -> PickerStep(ui.setup, onEvent)
@@ -249,7 +249,7 @@ private fun Buttons(
             onClick = onNext,
             enabled = nextEnabled,
             modifier = Modifier.heightIn(min = 48.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = RuwanoAccent, contentColor = RuwanoBlack),
+            colors = ruwanoAccentButtonColors(),
         ) {
             Text(nextLabel)
         }

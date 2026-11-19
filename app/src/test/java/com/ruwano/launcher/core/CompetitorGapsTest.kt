@@ -167,3 +167,17 @@ class ShowIconsTest {
         assertFalse(AppPrefsCodec.decode(AppPrefsCodec.encode(on.setShowIcons(false))).showIcons)
     }
 }
+
+class CustomBlocksKeysTest {
+    @Test fun listKeysIncludeWaitingRemovalsAndShowTheEntry() {
+        val b = CustomBlocks()
+            .add(CustomBlocks.siteKey("b.com"))
+            .add(CustomBlocks.siteKey("a.com"))
+            .add(CustomBlocks.wordKey("bet"))
+            .add(CustomBlocks.packKey(SitePack.Ai))
+            .remove(CustomBlocks.siteKey("b.com"), immediate = false, nowMs = 0)
+        assertEquals(listOf("site:a.com", "site:b.com"), b.siteKeys())
+        assertEquals(listOf("word:bet"), b.wordKeys())
+        assertEquals("a.com", CustomBlocks.entryOf(b.siteKeys().first()))
+    }
+}

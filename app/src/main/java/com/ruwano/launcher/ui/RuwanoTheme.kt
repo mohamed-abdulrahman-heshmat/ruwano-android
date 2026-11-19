@@ -3,6 +3,8 @@ package com.ruwano.launcher.ui
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.material3.ButtonColors
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CheckboxColors
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.MaterialTheme
@@ -62,6 +64,13 @@ internal fun ruwanoCheckboxColors(): CheckboxColors = CheckboxDefaults.colors(
     checkedColor = RuwanoAccent,
     uncheckedColor = RuwanoLightGray,
     checkmarkColor = RuwanoBlack,
+)
+
+/** Every filled button that confirms or goes on: Steady Jade with black text (The One Accent Rule). */
+@Composable
+internal fun ruwanoAccentButtonColors(): ButtonColors = ButtonDefaults.buttonColors(
+    containerColor = RuwanoAccent,
+    contentColor = RuwanoBlack,
 )
 
 /** The calm black theme shared by every screen. */

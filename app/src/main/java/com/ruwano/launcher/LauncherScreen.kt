@@ -48,7 +48,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -107,7 +106,6 @@ import com.ruwano.launcher.core.Reason
 import com.ruwano.launcher.core.RemainingTime
 import com.ruwano.launcher.core.RemovalStatus
 import com.ruwano.launcher.data.AppCatalog
-import com.ruwano.launcher.data.AppIconCache
 import com.ruwano.launcher.data.AppPrefsStore
 import com.ruwano.launcher.data.Onboarding
 import com.ruwano.launcher.data.TAG
@@ -132,6 +130,7 @@ import com.ruwano.launcher.ui.launcher.StepAwayPage
 import com.ruwano.launcher.ui.launcher.SupportPage
 import com.ruwano.launcher.ui.launcher.TutorialDialog
 import com.ruwano.launcher.ui.readingWidth
+import com.ruwano.launcher.ui.ruwanoAccentButtonColors
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -195,15 +194,6 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
     val catalogLoadError by AppCatalog.loadError.collectAsStateWithLifecycle()
     // Cached for the whole process and reloaded only when apps change (see AppCatalog).
     val apps by AppCatalog.apps.collectAsStateWithLifecycle()
-    // "Show app icons" is off by default (DESIGN.md: text only). Icons are loaded only while it is on, off the
-    // main thread, and let go when it is turned off.
-    LaunchedEffect(prefs.showIcons, apps) {
-        if (prefs.showIcons) {
-            withContext(Dispatchers.Default) { AppIconCache.preload(context, apps.map { it.packageName }) }
-        } else {
-            AppIconCache.clear()
-        }
-    }
 
     // Wall time from the system's minute tick and time/zone change broadcasts, refreshed when the app comes
     // back: correct after sleep or a manual time change, and no per-second recomposition.
@@ -753,7 +743,7 @@ private fun HomeScreen(
                 // Right under the countdown: taking it back needs nothing, so a weak moment is easy to undo.
                 Button(
                     onClick = onKeepProtection,
-                    colors = ButtonDefaults.buttonColors(containerColor = RuwanoAccent, contentColor = RuwanoBlack),
+                    colors = ruwanoAccentButtonColors(),
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                 ) {
                     Text(stringResource(R.string.keep_protection), fontSize = 16.sp)
@@ -1075,10 +1065,7 @@ private fun AppListScreen(
                                 Spacer(Modifier.height(12.dp))
                                 Button(
                                     onClick = { AppCatalog.refresh(context); onRetry() },
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = RuwanoAccent,
-                                        contentColor = RuwanoBlack,
-                                    ),
+                                    colors = ruwanoAccentButtonColors(),
                                 ) {
                                     Text(stringResource(R.string.retry))
                                 }
@@ -1099,10 +1086,7 @@ private fun AppListScreen(
                                 Spacer(Modifier.height(12.dp))
                                 Button(
                                     onClick = onOpenProtection,
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = RuwanoAccent,
-                                        contentColor = RuwanoBlack,
-                                    ),
+                                    colors = ruwanoAccentButtonColors(),
                                 ) {
                                     Text(stringResource(R.string.protection_approved))
                                 }

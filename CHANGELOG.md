@@ -30,6 +30,16 @@
 - DESIGN.md names the 20sp "Settings row" role (menu rows and switch-row labels), so it is not read as a
   wrong title size.
 
+### Cleaner code (no visible change except where noted)
+- **Every on/off row is one shared `SwitchRow`.** The whole row is the switch, and every label is the 20sp
+  Settings-row size; "Remind me", "Pictures of private parts" and "Your list" switches were 17-18sp.
+- **One loader for app icons**, started with the app: covers in their own window find the icon ready, and
+  turning the setting on no longer loads each icon twice. Rows redraw only when that one setting changes.
+- Shared helpers: `ruwanoAccentButtonColors()` for every jade button, `Modifier.pageBody()` for every page
+  column, `CustomBlocks.siteKeys()` / `wordKeys()` / `entryOf()` instead of "site:" and "word:" strings.
+- `LauncherPages.kt` (1,300 lines) is split by topic: Settings, support and Step Away, help and privacy, app
+  dialogs and covers, app pages, and first-run pages.
+
 ### Speed
 - **"Cover people on screen" no longer makes a new 2.6 MB picture for every frame on phones that pad rows.**
   The reuse added earlier did not work there: the trimmed copy could not go back into the pool. Fewer pauses
