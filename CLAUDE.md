@@ -6,7 +6,7 @@ Kotlin + Jetpack Compose, single module `:app`. minSdk 26, target/compile 36. Pr
 
 - No local Android SDK on the owner's machine. Do not try to run Gradle locally.
 - GitHub Actions is the only build (`.github/workflows/build.yml`). Every push and PR runs `./gradlew :app:testDebugUnitTest :app:assembleDebug`.
-- The debug APK is the `ruwano-debug-apk` artifact of that run. Download it with `gh run download <run-id> -n ruwano-debug-apk`.
+- Each push publishes the debug APK as the `debug-latest` pre-release. Download it with `gh release download debug-latest -p '*.apk'`. The `ruwano-debug-apk` artifact is a second copy and fails when the artifact quota is full.
 - The emulator step is non-blocking and may fail (the APK is ARM-only).
 - The `release` job runs only on pushes to `main`. It fails until the four `RUWANO_UPLOAD_*` secrets are set. That failure is expected and is not a code defect.
 - Nothing is verified on a device until the owner tests the APK on a phone. Say so in every PR.
