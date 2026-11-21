@@ -33,6 +33,9 @@ Also from the review council:
 - **Buttons that repeat on every row say what they act on:** "Remove: example.com" in your list, "Add limit:
   Calculator" and "Resume now: Calculator" in Approved apps, and the Ready screen's "Fix" with its item. A list
   read as "Remove, Remove, Remove" did not say which one goes.
+- **The clock's tap is offered too:** TalkBack's actions on the clock now include "Open alarms", not only the
+  long press for Protection. The notices at the bottom of the home page are read as buttons, and the mode card
+  in setup no longer reads "check mark" after it already said "selected".
 
 ### Your list
 - **The add field types like a site name.** No autocorrect, a keyboard for links (sites) or Latin letters

@@ -37,6 +37,7 @@
     <string name="open_protection">Open protection settings</string>
     <!-- TalkBack only: actions on Home and app rows (the app list otherwise opens by swiping up). -->
     <string name="a11y_all_apps">Show all apps</string>
+    <string name="a11y_open_alarms">Open alarms</string>
     <string name="a11y_open_app">Open</string>
     <!-- TalkBack label of a button that repeats on every row: the action, then the item it acts on. -->
     <string name="a11y_action_for">%1$s: %2$s</string>

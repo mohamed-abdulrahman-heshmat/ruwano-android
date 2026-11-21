@@ -36,6 +36,7 @@
     <!-- PIN prompt. Draft Arabic: needs native review. -->
     <string name="open_protection">فتح إعدادات الحماية</string>
     <string name="a11y_all_apps">عرض كل التطبيقات</string>
+    <string name="a11y_open_alarms">فتح المنبهات</string>
     <string name="a11y_open_app">فتح</string>
     <string name="a11y_action_for">%1$s: %2$s</string>
     <string name="a11y_app_options">خيارات التطبيق</string>

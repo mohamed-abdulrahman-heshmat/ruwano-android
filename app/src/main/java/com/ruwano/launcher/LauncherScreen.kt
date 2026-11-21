@@ -81,8 +81,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -694,6 +696,7 @@ private fun HomeScreen(
         // (user test 2, P5). What needs attention is said in words at the bottom of the page instead.
         Column(Modifier.weight(1f).nestedScroll(upToList).verticalScroll(rememberScrollState())) {
             val protectionLabel = stringResource(R.string.open_protection)
+            val alarmsLabel = stringResource(R.string.a11y_open_alarms)
             // TalkBack takes one-finger swipes for itself, so swiping up cannot open the app list. The same
             // action sits on the clock and on every favorite, in TalkBack's actions menu.
             val allAppsLabel = stringResource(R.string.a11y_all_apps)
@@ -707,6 +710,8 @@ private fun HomeScreen(
                     .fillMaxWidth()
                     .padding(top = 46.dp)
                     .semantics {
+                        // The tap opens alarms: TalkBack offered only the long press.
+                        onClick(label = alarmsLabel) { openAlarms(context); true }
                         onLongClick(label = protectionLabel) { onOpenProtection(); true }
                         customActions = allAppsAction
                     }
@@ -814,7 +819,8 @@ private fun Banner(
                 text,
                 color = RuwanoAmber,
                 fontSize = if (index == 0) 16.sp else 15.sp,
-                modifier = Modifier.clickable(onClick = onClick).heightIn(min = 48.dp).padding(12.dp),
+                // A button for TalkBack, not a line of text that happens to react.
+                modifier = Modifier.clickable(role = Role.Button, onClick = onClick).heightIn(min = 48.dp).padding(12.dp),
             )
         }
     }
