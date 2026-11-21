@@ -268,4 +268,15 @@ class DnsAndPrefsTest {
         assertEquals(listOf("b", "a"), AppVisibility.favorites(listed, prefs).map { it.packageName })
         assertNotNull(prefs)
     }
+
+    @Test fun publicResolversAreRoutableAddressesAndNeverTheFilter() {
+        val ipv4 = Regex("""(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})""")
+        for (a in DnsRules.PUBLIC_RESOLVERS) {
+            val m = ipv4.matchEntire(a)
+            assertTrue(a, m != null && m.groupValues.drop(1).all { it.toInt() in 0..255 })
+        }
+        assertTrue(DnsRules.PUBLIC_RESOLVERS.none { it in DnsRules.RESOLVER_ADDRESSES })
+        assertEquals(DnsRules.PUBLIC_RESOLVERS.size, DnsRules.PUBLIC_RESOLVERS.toSet().size)
+        assertTrue("8.8.8.8" in DnsRules.PUBLIC_RESOLVERS && "1.1.1.1" in DnsRules.PUBLIC_RESOLVERS)
+    }
 }

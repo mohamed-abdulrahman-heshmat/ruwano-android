@@ -27,7 +27,8 @@ import javax.net.ssl.SSLSocket
 import javax.net.ssl.SSLSocketFactory
 
 /**
- * The DNS-VPN (brief 8.1). It routes only one fake DNS address through the tunnel, so every other packet
+ * The DNS-VPN (brief 8.1). It routes one fake DNS address through the tunnel, and the well-known public
+ * resolvers ([DnsRules.PUBLIC_RESOLVERS]) so they cannot be asked around the filter; every other packet
  * leaves the phone untouched. Each name lookup is checked against [DnsRules] and then asked of the disclosed
  * filtering resolver. Nothing is logged or stored: a query is read, answered and forgotten.
  */
@@ -72,6 +73,7 @@ class RuwanoVpnService : VpnService() {
                 .addAddress(CLIENT_IP, 32)
                 .addDnsServer(DNS_IP)
                 .addRoute(DNS_IP, 32)
+                .apply { DnsRules.PUBLIC_RESOLVERS.forEach { addRoute(it, 32) } }
                 .setBlocking(true)
                 .establish()
         } catch (e: RuntimeException) {
