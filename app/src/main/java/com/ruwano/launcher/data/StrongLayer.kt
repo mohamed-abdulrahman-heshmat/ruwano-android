@@ -461,6 +461,8 @@ class SettingsGuardService : AccessibilityService() {
             guardian = guardian,
             removalRunning = removalRunning,
             allowUsageAccess = pass.active(GuardPass.Kind.UsageAccess),
+            // A binder call: only for the one screen that needs it.
+            adminActive = SettingsGuard.isDeviceAdminAdd(className) && DeviceProtection.status(this) != UninstallGuard.Off,
         )
         // The home-app picker closes only while Ruwano is the home app; otherwise it is needed to fix that.
         val blockHomePicker = SettingsGuard.isHomeSettings(pkg, className) && SettingsGuard.shouldBlockHomePicker(

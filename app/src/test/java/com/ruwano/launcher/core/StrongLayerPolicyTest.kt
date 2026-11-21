@@ -73,6 +73,25 @@ class StrongLayerPolicyTest {
         assertFalse(SettingsGuard.shouldBlock("com.some.app", "com.some.app.VpnSettings", true, false))
     }
 
+    /** The add screen is also where an active admin is turned off: closed only while Ruwano is an admin. */
+    @Test fun deviceAdminAddClosesOnlyWhileTheAdminIsOn() {
+        val s = "com.android.settings"
+        val screens = listOf(
+            "com.android.settings.DeviceAdminAdd", // Android 9
+            "com.android.settings.applications.specialaccess.deviceadmin.DeviceAdminAdd", // Android 10 and later
+        )
+        for (c in screens) {
+            assertTrue(c, SettingsGuard.shouldBlock(s, c, guardian = true, removalRunning = false, adminActive = true))
+            // Not an admin yet: Ruwano opens this screen itself to add the admin.
+            assertFalse(c, SettingsGuard.shouldBlock(s, c, guardian = true, removalRunning = false, adminActive = false))
+            // The documented way out, and Self-lock, stay open.
+            assertFalse(c, SettingsGuard.shouldBlock(s, c, guardian = true, removalRunning = true, adminActive = true))
+            assertFalse(c, SettingsGuard.shouldBlock(s, c, guardian = false, removalRunning = false, adminActive = true))
+        }
+        assertFalse(SettingsGuard.isDeviceAdminAdd("com.android.settings.DeviceAdminSettings"))
+        assertFalse(SettingsGuard.isDeviceAdminAdd(null))
+    }
+
     @Test fun settingsGuardStandsDownDuringRemovalOrWhenOff() {
         val s = "com.android.settings"
         val c = "com.android.settings.DeviceAdminSettings"

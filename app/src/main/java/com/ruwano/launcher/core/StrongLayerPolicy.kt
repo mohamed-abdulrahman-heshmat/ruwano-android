@@ -60,7 +60,7 @@ object SettingsGuard {
 
     /** Class-name fragments of the screens that can switch protection off. */
     private val guardedScreens = listOf(
-        "DeviceAdminSettings", // the list where the device admin can be removed (the add screen is not listed)
+        "DeviceAdminSettings", // the list where the device admin can be removed (the add screen: see shouldBlock)
         "AccessibilitySettings",
         "VpnSettings",
         "PrivateDnsSettings",
@@ -76,6 +76,7 @@ object SettingsGuard {
      * @param allowUsageAccess the guardian just tapped "Allow usage access" on the PIN-protected Protection
      * screen. Without this the guard sent the guardian Home from the very screen Ruwano had opened
      * (user test 2, P2).
+     * @param adminActive Ruwano is a device admin now (see [isDeviceAdminAdd]).
      */
     fun shouldBlock(
         packageName: String?,
@@ -83,6 +84,7 @@ object SettingsGuard {
         guardian: Boolean,
         removalRunning: Boolean,
         allowUsageAccess: Boolean = false,
+        adminActive: Boolean = false,
     ): Boolean {
         if (!guardian || removalRunning) return false
         if (packageName == null || className == null) return false
@@ -93,8 +95,18 @@ object SettingsGuard {
         }
         if (!packageName.contains("settings", ignoreCase = true)) return false
         if (usageScreens.any { className.contains(it, ignoreCase = true) }) return !allowUsageAccess
+        if (isDeviceAdminAdd(className)) return adminActive
         return guardedScreens.any { className.contains(it, ignoreCase = true) }
     }
+
+    /**
+     * Android's device-admin screen that adds an admin is also the one that turns an active admin off
+     * ("Deactivate this device admin app"), reached from the admin list or from App info > Uninstall. It stayed
+     * open, so a child could turn the admin off, then clear Ruwano's storage and start setup again in Self-lock
+     * (council review of 0.6.11). Ruwano opens it only while it is not an admin, to add itself: so it is closed
+     * only while the admin is on, when the screen can only take it away.
+     */
+    fun isDeviceAdminAdd(className: String?): Boolean = className?.contains("DeviceAdminAdd", ignoreCase = true) == true
 
     /**
      * The Android screen that picks the home app. The caller blocks it only while Ruwano is the home app,

@@ -2,6 +2,14 @@
 
 ## 0.6.12 (versionCode 20)
 
+### Protection
+Found by a review council (three models) of 0.6.11, checked against the code:
+- **A child can no longer turn off the device admin that stops Ruwano being uninstalled.** Android's
+  "Deactivate this device admin app" screen is the same one that adds an admin, and the guard left it open so
+  Ruwano could add itself. From there a child could turn the admin off, clear Ruwano's storage and start setup
+  again in Self-lock. In child mode the screen is now closed while Ruwano is an admin; it stays open while it is
+  not, and during the removal wait (`SettingsGuard`, tested).
+
 ### Fixed
 Turning the phone kept the page but dropped what was typed or reached on it (found by reading the code after
 the rotation fixes of 0.6.10 and 0.6.11):
