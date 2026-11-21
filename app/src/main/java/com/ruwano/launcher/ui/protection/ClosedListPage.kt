@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ruwano.launcher.R
 import com.ruwano.launcher.core.CustomBlocks
+import com.ruwano.launcher.core.DurationParts
 import com.ruwano.launcher.core.RemainingTime
 import com.ruwano.launcher.core.SitePack
 import com.ruwano.launcher.data.CustomBlocksStore
@@ -146,7 +147,11 @@ private fun Group(text: String) {
 @Composable
 private fun RemovingText(at: Long, now: Long) {
     val t = RemainingTime.of((at - now).coerceAtLeast(0))
-    Text(stringResource(R.string.list_removing, t.hours, t.minutes), fontSize = 13.sp, color = RuwanoAmber)
+    Text(
+        stringResource(R.string.list_removing, com.ruwano.launcher.ui.durationText(DurationParts.hoursMinutes(t))),
+        fontSize = 13.sp,
+        color = RuwanoAmber,
+    )
 }
 
 @Composable

@@ -42,6 +42,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ruwano.launcher.R
+import com.ruwano.launcher.core.DurationParts
 import com.ruwano.launcher.core.GuardPass
 import com.ruwano.launcher.core.Mode
 import com.ruwano.launcher.core.RemainingTime
@@ -236,7 +237,11 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
                 is RemovalStatus.Counting -> {
                     val t = RemainingTime.of(removal.remainingMs)
                     Spacer(Modifier.height(8.dp))
-                    Text(stringResource(R.string.protection_counting, t.hours, t.minutes), fontSize = 17.sp, color = RuwanoAmber)
+                    Text(
+                        stringResource(R.string.protection_counting, com.ruwano.launcher.ui.durationText(DurationParts.hoursMinutes(t))),
+                        fontSize = 17.sp,
+                        color = RuwanoAmber,
+                    )
                     ActionButton(stringResource(R.string.protection_cancel_off), enabled = !ui.saving, onClick = actions.onCancelTurnOff)
                 }
                 RemovalStatus.Eligible -> {
@@ -578,7 +583,7 @@ private fun StrongLayerSection(guardian: Boolean, guardWorking: Boolean, onSyste
                 else -> {
                     val left = com.ruwano.launcher.core.RemainingTime.of(offAt - now)
                     Text(
-                        stringResource(R.string.dns_off_waiting, left.hours, left.minutes),
+                        stringResource(R.string.dns_off_waiting, com.ruwano.launcher.ui.durationText(DurationParts.hoursMinutes(left))),
                         fontSize = 15.sp, lineHeight = 21.sp, color = RuwanoAmber,
                     )
                     ActionButton(stringResource(R.string.dns_off_cancel), true, primary = true) {
@@ -611,7 +616,7 @@ private fun StrongLayerSection(guardian: Boolean, guardWorking: Boolean, onSyste
                         else -> {
                             val left = com.ruwano.launcher.core.RemainingTime.of(watcherOffAt - now)
                             Text(
-                                stringResource(R.string.watcher_off_waiting, left.hours, left.minutes),
+                                stringResource(R.string.watcher_off_waiting, com.ruwano.launcher.ui.durationText(DurationParts.hoursMinutes(left))),
                                 fontSize = 15.sp, lineHeight = 21.sp, color = RuwanoAmber,
                             )
                             ActionButton(stringResource(R.string.watcher_off_cancel), true, primary = true) {

@@ -102,6 +102,7 @@ import com.ruwano.launcher.core.AppListModel
 import com.ruwano.launcher.core.AppPrefs
 import com.ruwano.launcher.core.AppVisibility
 import com.ruwano.launcher.core.Decision
+import com.ruwano.launcher.core.DurationParts
 import com.ruwano.launcher.core.Mode
 import com.ruwano.launcher.core.ProtectionStatus
 import com.ruwano.launcher.core.Reason
@@ -800,7 +801,7 @@ private fun Banner(
             RemovalStatus.NotStarted -> Unit
             is RemovalStatus.Counting -> {
                 val t = RemainingTime.of(removal.remainingMs)
-                add(stringResource(R.string.banner_counting, t.hours, t.minutes) to onOpenProtection)
+                add(stringResource(R.string.banner_counting, com.ruwano.launcher.ui.durationText(DurationParts.hoursMinutes(t))) to onOpenProtection)
             }
             RemovalStatus.Eligible -> add(stringResource(R.string.banner_eligible) to onOpenFinish)
         }

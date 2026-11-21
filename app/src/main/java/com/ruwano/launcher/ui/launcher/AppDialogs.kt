@@ -139,11 +139,7 @@ fun VpnDisclosureDialog(onContinue: () -> Unit, onDismiss: () -> Unit) {
 
 /** "30 min" or "2 h", for daily limits. */
 fun minutesText(context: android.content.Context, minutes: Int): String =
-    if (minutes >= 60 && minutes % 60 == 0) {
-        context.getString(R.string.limit_hours, minutes / 60)
-    } else {
-        context.getString(R.string.limit_minutes, minutes)
-    }
+    com.ruwano.launcher.ui.durationText(context.resources, com.ruwano.launcher.core.DurationParts.limit(minutes))
 
 /** Choose a daily limit: the offered lengths, or no limit. */
 @Composable

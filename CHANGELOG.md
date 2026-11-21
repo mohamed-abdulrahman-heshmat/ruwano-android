@@ -12,6 +12,10 @@ Also found by reading the code:
 - **Journal and stats dates use 0-9 on an Arabic phone.** They are formatted with the process's default
   language, which ignores the Latin-digit setting of 0.6.10: Android sets it before Ruwano starts, so
   dates such as the journal's showed ٠-٩. Ruwano now gives the default language Latin digits when it starts.
+- **Arabic times use the right plural.** Every count came before one fixed word: «3 ساعة و5 دقيقة»,
+  «2 ساعة». Each unit now has its Arabic plural forms: «3 ساعات و5 دقائق», «ساعتين», «يوم و4 ساعات»
+  (`DurationParts`, tested). This covers the removal countdown, the filter and app watcher waits, the
+  closed list, pauses and daily limits. A zero part is left out in both languages: "48 h", not "48 h 0 min".
 
 ## 0.6.11 (versionCode 19)
 

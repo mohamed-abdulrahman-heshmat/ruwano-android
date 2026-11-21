@@ -59,7 +59,7 @@
     <string name="protection_change_pin">Change PIN</string>
     <string name="protection_turn_off">Turn off protection</string>
     <string name="protection_cancel_off">Cancel turning off</string>
-    <string name="protection_counting">Protection turns off in %1$d h %2$d min.</string>
+    <string name="protection_counting">Protection turns off in %1$s.</string>
     <string name="protection_eligible">The wait is over. You can finish turning off protection.</string>
     <string name="confirm_to_self">Your child will then see all apps. Switch?</string>
     <string name="confirm_turn_off">This starts a 48-hour wait. Protection stays on until it ends. Start?</string>
@@ -71,7 +71,7 @@
     <string name="confirm_dont_switch">Don\'t switch</string>
 
     <!-- Banner and finish -->
-    <string name="banner_counting">Protection turns off in %1$d h %2$d min. Tap to manage.</string>
+    <string name="banner_counting">Protection turns off in %1$s. Tap to manage.</string>
     <string name="banner_eligible">Protection can now be turned off. Tap to finish.</string>
     <string name="keep_protection">Keep protection on</string>
     <string name="finish_title">Turn off protection?</string>
@@ -236,9 +236,6 @@
     <string name="paused_body_guardian">Your parent paused this app. It opens again in %1$s.</string>
     <string name="paused_body_self">You paused this app. It opens again in %1$s.</string>
     <string name="paused_back">Go back</string>
-    <string name="time_days_hours">%1$d d %2$d h</string>
-    <string name="time_hours_minutes">%1$d h %2$d min</string>
-    <string name="time_minutes">%1$d min</string>
     <string name="approved_count">%1$d of %2$d approved</string>
     <string name="approved_all">Approve all</string>
     <string name="approved_none">Clear all</string>
@@ -308,8 +305,6 @@
     <string name="limit_channel">Time limits</string>
     <string name="limit_warn_title">%1$s closes soon</string>
     <string name="limit_warn_body">%1$s left today.</string>
-    <string name="limit_minutes">%1$d min</string>
-    <string name="limit_hours">%1$d h</string>
     <string name="limit_pick_title">Daily limit for %1$s</string>
     <string name="limit_pick_hint">When the time is used up, the app closes until tomorrow. Needs Settings guard or the app watcher (Protection page).</string>
     <string name="limit_none">No limit</string>
@@ -348,7 +343,7 @@
     <string name="list_add">Add</string>
     <string name="list_remove">Remove</string>
     <string name="list_bad_entry">That is not a site name or word Ruwano can use.</string>
-    <string name="list_removing">Opens again in %1$d h %2$d min</string>
+    <string name="list_removing">Opens again in %1$s</string>
     <string name="breathe_title">Breathe for a minute</string>
     <string name="breathe_intro">Slow breathing helps a strong urge pass.</string>
     <string name="breathe_open">Start breathing</string>
@@ -409,14 +404,14 @@
     <string name="dns_turn_on_short">Turn on</string>
     <string name="dns_filter_off_where">To turn it off, open Protection.</string>
     <string name="dns_turn_off_wait">Turn off after 24 hours</string>
-    <string name="dns_off_waiting">The filter turns off in %1$d h %2$d min. It keeps working until then.</string>
+    <string name="dns_off_waiting">The filter turns off in %1$s. It keeps working until then.</string>
     <string name="dns_off_cancel">Keep the filter on</string>
     <string name="protection_notification">Ruwano protection is on</string>
     <string name="alert_channel">Protection alerts</string>
     <string name="protection_notification_filter_off">Website filter is OFF. Tap to turn it on.</string>
     <string name="vpn_off_title">The website filter is OFF</string>
     <string name="vpn_off_body">Sites are not being filtered now. Tap to turn the filter on again.</string>
-    <string name="watcher_off_waiting">The app watcher turns off in %1$d h %2$d min. It keeps working until then.</string>
+    <string name="watcher_off_waiting">The app watcher turns off in %1$s. It keeps working until then.</string>
     <string name="watcher_off_cancel">Keep the app watcher on</string>
     <string name="cover_options">Cover options</string>
     <string name="cover_apps_none_yet">No app chosen yet. Turning the cover on asks for them first.</string>
@@ -426,6 +421,20 @@
         <item quantity="one">%1$s and %2$d more</item>
         <item quantity="other">%1$s and %2$d more</item>
     </plurals>
+    <!-- A length of time: each unit has its own plural, and two units are joined by duration_pair. -->
+    <plurals name="duration_days">
+        <item quantity="one">%1$d d</item>
+        <item quantity="other">%1$d d</item>
+    </plurals>
+    <plurals name="duration_hours">
+        <item quantity="one">%1$d h</item>
+        <item quantity="other">%1$d h</item>
+    </plurals>
+    <plurals name="duration_minutes">
+        <item quantity="one">%1$d min</item>
+        <item quantity="other">%1$d min</item>
+    </plurals>
+    <string name="duration_pair">%1$s %2$s</string>
     <string name="cover_apps_block_hint">The cover works only in these apps. Ruwano does not look at the others, which saves battery.</string>
     <string name="cover_apps_start_title">Where should the cover work?</string>
     <string name="cover_apps_suggested">Suggested</string>
