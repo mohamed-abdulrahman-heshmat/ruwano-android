@@ -182,6 +182,15 @@ on" under the countdown. Known consequence: in Guardian mode the child can also 
 because the parent forgot the PIN; the parent then starts it again. The owner accepted this: it errs on the
 side of protection.
 
+## The Settings guard stays on during a removal wait (owner decision, 0.6.12)
+
+A review council of 0.6.11 found that the guard stood down for the whole 48-hour wait in Guardian mode, and
+"Forgot PIN" starts that wait without the PIN. A child could start it, use the screens the guard covers (VPN and
+its disconnect dialog, the installer, Device admin apps, the home app choice), then stop the wait with "Keep
+protection on" and leave no trace. The guard now stays on until Finish. The way out still works: Finish releases
+the device admin itself and clears the mode, and the uninstall screen is never covered. The guardian disclosure
+and the Play Console answers say so.
+
 ## CLIP in 8-bit math, and answers tied to the face (0.6.7)
 
 - **CLIP runs in 8-bit integer math.** 2.2-2.5 times faster on the owner's phone (730-957 -> 337-388 ms a face).
