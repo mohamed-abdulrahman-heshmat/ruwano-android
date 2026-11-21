@@ -119,7 +119,9 @@ fun ClosedListPage(guardian: Boolean, onBack: () -> Unit) {
 
             item { Group(stringResource(R.string.list_group_sites)) }
             item {
-                AddField(stringResource(R.string.list_site_hint), CustomBlocks::cleanSite, KeyboardType.Uri) { CustomBlocksStore.add(CustomBlocks.siteKey(it)) }
+                AddField(stringResource(R.string.list_site_hint), CustomBlocks::cleanSite, KeyboardType.Uri) {
+                    CustomBlocksStore.add(CustomBlocks.siteKey(it))
+                }
             }
             items(sites, key = { it }) { key ->
                 EntryRow(CustomBlocks.entryOf(key), blocks.removingAt(key), now) { CustomBlocksStore.remove(context, key) }
@@ -128,7 +130,9 @@ fun ClosedListPage(guardian: Boolean, onBack: () -> Unit) {
             item { Group(stringResource(R.string.list_group_words)) }
             item { Text(stringResource(R.string.list_words_hint), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoMuted) }
             item {
-                AddField(stringResource(R.string.list_word_hint), CustomBlocks::cleanWord, KeyboardType.Ascii) { CustomBlocksStore.add(CustomBlocks.wordKey(it)) }
+                AddField(stringResource(R.string.list_word_hint), CustomBlocks::cleanWord, KeyboardType.Ascii) {
+                    CustomBlocksStore.add(CustomBlocks.wordKey(it))
+                }
             }
             items(words, key = { it }) { key ->
                 EntryRow(CustomBlocks.entryOf(key), blocks.removingAt(key), now) { CustomBlocksStore.remove(context, key) }
