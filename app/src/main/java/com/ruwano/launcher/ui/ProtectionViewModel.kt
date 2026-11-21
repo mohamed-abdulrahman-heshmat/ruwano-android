@@ -185,6 +185,7 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
                         pinSet = e.pinSet,
                         dnsWanted = dnsWanted,
                         guardOn = guardOn,
+                        privateDnsServer = com.ruwano.launcher.data.PrivateDns.namedServer(app),
                     ),
                 )
             } ?: ProtectionStatus.Checking

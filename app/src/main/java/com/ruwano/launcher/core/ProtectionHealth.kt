@@ -8,6 +8,9 @@ enum class Reason {
     VpnNotConsented,
     VpnStopped,
     ResolverUnreachable,
+
+    /** Android's Private DNS is set to a named server: lookups go to it and not through the filter. */
+    PrivateDnsBypass,
     PinNotSet,
 
     /** Guardian mode without the Settings guard: blocked apps still open, and apps still install, from inside other apps (P2, P3). */
@@ -31,6 +34,8 @@ data class HealthInputs(
     val dnsWanted: Boolean = true,
     /** Settings guard on; `null` means not checked yet. Only Guardian mode needs it. */
     val guardOn: Boolean? = true,
+    /** The server Android's Private DNS is set to by name, or null when it is off or automatic. */
+    val privateDnsServer: String? = null,
 )
 
 /** Seam 4 of the brief. */
@@ -46,6 +51,7 @@ object ProtectionHealth {
                     else -> {}
                 }
                 if (i.resolverReachable == false) add(Reason.ResolverUnreachable)
+                if (i.privateDnsServer != null) add(Reason.PrivateDnsBypass)
             }
             if (i.mode == Mode.Guardian && !i.pinSet) add(Reason.PinNotSet)
             if (i.mode == Mode.Guardian && i.guardOn == false) add(Reason.LockPartial)

@@ -264,6 +264,7 @@
     <string name="install_stop_allowing">إيقاف السماح الآن</string>
     <string name="dns_turn_off">إيقاف مرشّح المواقع</string>
     <string name="dns_filter_unreachable">مفعّل، لكن تعذّر الوصول إلى خدمة الترشيح. تحقق من اتصال الإنترنت.</string>
+    <string name="dns_filter_private_dns">مفعّل، لكن «DNS الخاص» في أندرويد يرسل أسماء المواقع بعيدًا عنه، فلا تُرشَّح المواقع. من إعدادات أندرويد، اضبط «DNS الخاص» على «إيقاف» أو «تلقائي».</string>
     <string name="banner_dns_down">مرشّح المواقع لا يعمل. اضغط لتشغيله.</string>
     <string name="banner_guard_stuck">حارس الإعدادات توقف عن العمل. اضغط لإصلاحه.</string>
 

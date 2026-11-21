@@ -104,4 +104,13 @@ class PolicyAndHealthTest {
             s,
         )
     }
+
+    /** A tunnel that runs is not a filter that works while Private DNS sends the lookups elsewhere. */
+    @Test fun namedPrivateDnsIsNeverActive() {
+        val bypassed = inputs().copy(privateDnsServer = "dns.adguard-dns.com")
+        assertEquals(ProtectionStatus.NeedsAttention(listOf(Reason.PrivateDnsBypass)), ProtectionHealth.evaluate(bypassed))
+        // The filter is opt-in: with it off, Private DNS is the person's own choice.
+        assertEquals(ProtectionStatus.Active, ProtectionHealth.evaluate(bypassed.copy(dnsWanted = false)))
+        assertEquals(ProtectionStatus.Active, ProtectionHealth.evaluate(inputs().copy(privateDnsServer = null)))
+    }
 }

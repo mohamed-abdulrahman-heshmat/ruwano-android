@@ -9,6 +9,15 @@ Found by a review council (three models) of 0.6.11, checked against the code:
   Ruwano could add itself. From there a child could turn the admin off, clear Ruwano's storage and start setup
   again in Self-lock. In child mode the screen is now closed while Ruwano is an admin; it stays open while it is
   not, and during the removal wait (`SettingsGuard`, tested).
+- **Public DNS servers go through the filter too.** The tunnel routed only its own address, so an app or a
+  browser's secure DNS set to Google (8.8.8.8), Cloudflare (1.1.1.1), Quad9 or another public resolver asked
+  it directly, around the filter. Thirty well-known resolver addresses are now routed into the tunnel: a plain
+  lookup sent to one is filtered, and encrypted DNS sent to one goes nowhere, so the app falls back to the
+  phone's resolver (`DnsRules.PUBLIC_RESOLVERS`, tested). IPv6 resolvers are not covered yet.
+- **The website filter no longer shows "Running" while Private DNS goes around it.** With Android's Private
+  DNS set to a named server, every lookup goes to that server and the filter sees none, while the tunnel still
+  runs. Settings now says so and how to fix it, the Quick Settings button shows the filter off, and the
+  protection check counts it as a problem (`PrivateDnsBypass`, tested).
 
 ### Fixed
 Turning the phone kept the page but dropped what was typed or reached on it (found by reading the code after
