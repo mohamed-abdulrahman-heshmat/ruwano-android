@@ -8,6 +8,11 @@ the rotation fixes of 0.6.10 and 0.6.11):
 - **The search in the app list, Approved apps and the screen cover's app choice keeps its text.**
 - **The home page tour continues where it was** ("Tour 2 of 3"). It started again at the first tip.
 
+Also found by reading the code:
+- **Journal and stats dates use 0-9 on an Arabic phone.** They are formatted with the process's default
+  language, which ignores the Latin-digit setting of 0.6.10: Android sets it before Ruwano starts, so
+  dates such as the journal's showed ٠-٩. Ruwano now gives the default language Latin digits when it starts.
+
 ## 0.6.11 (versionCode 19)
 
 ### Fixed

@@ -17,6 +17,7 @@ class RuwanoApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        com.ruwano.launcher.data.LatinDigitsContext.applyToDefault()
         registerActivityLifecycleCallbacks(com.ruwano.launcher.data.screen.OwnScreens)
         AppPrefsStore.init(this)
         com.ruwano.launcher.data.CustomBlocksStore.init(this)
