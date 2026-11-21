@@ -344,6 +344,7 @@
     <string name="list_add">Add</string>
     <string name="list_remove">Remove</string>
     <string name="list_bad_entry">That is not a site name or word Ruwano can use.</string>
+    <string name="list_bad_entry_latin">Use Latin letters a-z, digits and dashes only: site names and words here cannot be written in Arabic.</string>
     <string name="list_removing">Opens again in %1$s</string>
     <string name="breathe_title">Breathe for a minute</string>
     <string name="breathe_intro">Slow breathing helps a strong urge pass.</string>

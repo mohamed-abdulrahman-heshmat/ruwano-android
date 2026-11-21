@@ -31,6 +31,12 @@ Also from the review council:
   Ruwano cannot use, and a save that failed were shown in color only: with TalkBack the button seemed to do
   nothing. A lockout is read once with its wait, not at every second (`spokenWhenShown`).
 
+### Your list
+- **The add field types like a site name.** No autocorrect, a keyboard for links (sites) or Latin letters
+  (words), and the keyboard's action key adds the entry, as the Add button does.
+- **An Arabic word gets a reason.** Typed on an Arabic keyboard, it got the general "cannot use" line; it now
+  says to use Latin letters a-z, digits and dashes (`CustomBlocks.hasNonLatinLetters`, tested).
+
 ### Fixed
 Turning the phone kept the page but dropped what was typed or reached on it (found by reading the code after
 the rotation fixes of 0.6.10 and 0.6.11):

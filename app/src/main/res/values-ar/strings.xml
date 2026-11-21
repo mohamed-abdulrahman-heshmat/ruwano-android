@@ -339,6 +339,7 @@
     <string name="list_add">إضافة</string>
     <string name="list_remove">إزالة</string>
     <string name="list_bad_entry">هذا ليس اسم موقع أو كلمة يستطيع روانو استخدامها.</string>
+    <string name="list_bad_entry_latin">استخدم الحروف اللاتينية a-z والأرقام والشرطات فقط: لا تُكتب أسماء المواقع والكلمات هنا بالعربية.</string>
     <string name="list_removing">يفتح من جديد بعد %1$s</string>
     <string name="breathe_title">تنفّس لدقيقة</string>
     <string name="breathe_intro">التنفس البطيء يساعد الرغبة القوية على أن تمرّ.</string>
