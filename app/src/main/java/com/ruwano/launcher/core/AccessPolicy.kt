@@ -20,11 +20,18 @@ object Gate {
     fun healthy(dnsWanted: Boolean, vpnRunning: Boolean): Boolean = !dnsWanted || vpnRunning
 }
 
-/** Seam 1 of the brief: (mode, app, gate state, now) to what happens when the app is opened. */
+/**
+ * Seam 1 of the brief: (mode, app, gate state, now) to what happens when the app is opened.
+ *
+ * Each mode has one control for what is shown. Self-lock: "Hide" in the app menu, undone on the Hidden apps
+ * page. Guardian: the Approved apps list (hiding is not offered there, and the Hidden apps page is not shown).
+ * So [AppRule.hidden] counts in Self-lock only. Otherwise an app hidden in Self-lock stayed hidden in Guardian
+ * mode after the guardian approved it, and only switching back to Self-lock could show it again.
+ */
 object AccessPolicy {
     fun decide(mode: Mode, app: AppRule, gateHealthy: Boolean, nowMs: Long): Decision {
         if (app.essential) return Decision.Open // essentials are never hidden or paused
-        if (app.hidden) return Decision.Hidden
+        if (mode == Mode.SelfLock && app.hidden) return Decision.Hidden
         if (mode == Mode.Guardian) {
             if (!app.allowed) return Decision.Hidden
             if (!gateHealthy) return Decision.GateClosed

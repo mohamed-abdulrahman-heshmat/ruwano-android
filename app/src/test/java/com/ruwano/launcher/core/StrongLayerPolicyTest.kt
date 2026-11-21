@@ -52,6 +52,12 @@ class StrongLayerPolicyTest {
         assertEquals(ForegroundVerdict.NotAvailable, check("game", AppPrefs().hide("game"), Mode.SelfLock))
     }
 
+    @Test fun anApprovedAppHiddenInSelfLockOpensInGuardianMode() {
+        val prefs = AppPrefs().hide("game").setAllowed("game", true)
+        assertEquals(ForegroundVerdict.Ignore, check("game", prefs, Mode.Guardian))
+        assertEquals(ForegroundVerdict.NotAvailable, check("game", AppPrefs().hide("game"), Mode.Guardian))
+    }
+
     @Test fun settingsGuardBlocksPermissionScreensByClassName() {
         val s = "com.android.settings"
         assertTrue(SettingsGuard.shouldBlock(s, "com.android.settings.DeviceAdminSettings", true, false))

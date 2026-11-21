@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.10 (versionCode 18)
+
+### Fixed
+- **An app hidden in Self-lock now shows in child mode as soon as the guardian approves it.** Before, the
+  Self-lock "Hide" still won over the approval, and the app came back only after switching to Self-lock and
+  showing it on the Hidden apps page. Each mode now has one control: Hide and the Hidden apps page in
+  Self-lock, the Approved apps list in child mode. A hidden app stays hidden in Self-lock (owner's test of
+  0.6.9, tested in `AccessPolicy`, `AppVisibility` and `ForegroundPolicy`).
+
 ## 0.6.9 (versionCode 17)
 
 ### Launcher icon

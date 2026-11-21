@@ -239,6 +239,17 @@ class DnsAndPrefsTest {
         assertEquals(Decision.Open, AppVisibility.decide(app("c"), prefs, Mode.SelfLock, false, 20_000))
     }
 
+    @Test fun showingAnAppWorksInTheModeItIsShownIn() {
+        val apps = listOf(app("a"), app("b"))
+        val hiddenInSelfLock = AppPrefs().hide("b")
+        // Guardian: approving shows it at once, with no trip back to Self-lock.
+        val approved = hiddenInSelfLock.setAllowed("a", true).setAllowed("b", true)
+        assertEquals(listOf("a", "b"), AppVisibility.listed(apps, approved, Mode.Guardian, true, 0).map { it.packageName })
+        // Self-lock: still hidden until shown from the Hidden apps page, then listed.
+        assertEquals(listOf("a"), AppVisibility.listed(apps, approved, Mode.SelfLock, true, 0).map { it.packageName })
+        assertEquals(listOf("a", "b"), AppVisibility.listed(apps, approved.unhide("b"), Mode.SelfLock, true, 0).map { it.packageName })
+    }
+
     @Test fun essentialsCannotBeHiddenOrPaused() {
         val prefs = AppPrefs().hide("phone").pause("phone", 10_000, 0)
         assertEquals(Decision.Open, AppVisibility.decide(app("phone", true), prefs, Mode.SelfLock, true, 5))
