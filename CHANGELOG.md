@@ -16,6 +16,8 @@ Also found by reading the code:
   «2 ساعة». Each unit now has its Arabic plural forms: «3 ساعات و5 دقائق», «ساعتين», «يوم و4 ساعات»
   (`DurationParts`, tested). This covers the removal countdown, the filter and app watcher waits, the
   closed list, pauses and daily limits. A zero part is left out in both languages: "48 h", not "48 h 0 min".
+- **The protection notice follows a language change.** The silent notice of the website filter, the app
+  watcher and the screen cover kept the old language until a service started again, which can be days.
 
 ## 0.6.11 (versionCode 19)
 

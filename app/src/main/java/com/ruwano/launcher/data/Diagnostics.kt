@@ -78,6 +78,23 @@ internal fun refreshProtectionNotice(context: Context) {
 }
 
 /**
+ * The phone's language changed. The shared notice keeps the text it was written with until a protection service
+ * starts again, which can be days for the website filter: write it again in the new language. Only while a
+ * service holds it up; posted with no service running, it would stay as a notice that nothing removes.
+ */
+internal fun relabelProtectionNotice(context: Context) {
+    val held = VpnStatus.running.value || ForegroundWatcherService.alive ||
+        com.ruwano.launcher.data.screen.ScreenCoverService.running.value
+    if (!held) return
+    try {
+        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        nm.notify(NoticeIds.PROTECTION, protectionNotice(context))
+    } catch (e: RuntimeException) {
+        Log.w(TAG, "Could not write the protection notice in the new language", e)
+    }
+}
+
+/**
  * Puts [service] in the foreground behind the shared notice.
  * Returns false when Android refuses, so the caller can stop instead of crashing later.
  */
