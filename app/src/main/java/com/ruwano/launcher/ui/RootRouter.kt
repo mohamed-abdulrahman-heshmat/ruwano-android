@@ -7,7 +7,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
@@ -39,10 +43,21 @@ import kotlinx.coroutines.delay
 @Composable
 fun RootRouter(homeSignal: Int, vm: ProtectionViewModel = viewModel()) {
     val ui by vm.ui.collectAsStateWithLifecycle()
-    LaunchedEffect(homeSignal) { vm.onHome() }
+    // A rotation creates the activity again, and this effect runs again with the same signal (MainActivity keeps
+    // it). Only a new Home press counts: before, turning the phone restarted setup and closed Protection.
+    var homeHandled by rememberSaveable { mutableIntStateOf(-1) }
+    LaunchedEffect(homeSignal) {
+        if (homeSignal == homeHandled) return@LaunchedEffect
+        homeHandled = homeSignal
+        vm.onHome()
+    }
     // Leaving the app closes Protection and drops every PIN entry. The one exception is a short visit to an
     // Android settings screen that Ruwano itself opened for a permission step (see expectSystemScreen).
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.onStop() }
+    // A rotation stops the activity too, but it does not leave the app.
+    val activity = LocalContext.current as? android.app.Activity
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        if (activity?.isChangingConfigurations != true) vm.onStop()
+    }
     LifecycleEventEffect(Lifecycle.Event.ON_START) { vm.onStart() }
 
     // While the app is visible: the lock-free readers (PIN wait, removal countdown) every second; they only
@@ -93,6 +108,9 @@ fun RootRouter(homeSignal: Int, vm: ProtectionViewModel = viewModel()) {
         BackHandler(enabled = ui.route != Route.Launcher) { vm.onBack() }
 
         val setupEvents: (SetupEvent) -> Unit = { if (it == SetupEvent.Back) vm.onBack() else vm.setupEvent(it) }
+        // The launcher keeps its page while a PIN or Protection screen replaces it: Back from Protection opened
+        // in Settings returns to Settings, not to the home page (phone test of 0.6.9).
+        val launcherState = rememberSaveableStateHolder()
         when (ui.route) {
             Route.Loading -> Box(Modifier.fillMaxSize().background(RuwanoBlack))
             Route.Setup, Route.SwitchGuardian, Route.ChangePin -> SetupScreen(ui = ui, onEvent = setupEvents)
@@ -108,26 +126,28 @@ fun RootRouter(homeSignal: Int, vm: ProtectionViewModel = viewModel()) {
             Route.Protection -> ProtectionScreen(ui = ui, actions = actions)
             Route.ApprovedApps -> ApprovedAppsRoute(onBack = vm::onBack)
             Route.FinishRemoval -> FinishRemovalScreen(ui = ui, onFinish = vm::finishRemoval, onBack = vm::onBack)
-            Route.Launcher -> LauncherApp(
-                homeSignal = homeSignal,
-                input = LauncherInputs(
-                    mode = ui.mode ?: Mode.Guardian,
-                    removal = ui.removal,
-                    health = ui.health,
-                    gateHealthy = ui.gateHealthy,
-                    guard = ui.guard,
-                    guardOn = ui.guardOn,
-                    guardStuck = ui.guardStuck,
-                    onOpenProtection = openProtection,
-                    onOpenFinish = openFinish,
-                    onKeepProtection = vm::keepProtection,
-                    onEnableGuard = enableGuard,
-                    onDefaultsChanged = recheck,
-                    unlockedApp = ui.unlockedApp,
-                    onAppOptions = vm::openAppOptions,
-                    onAppOptionsDone = vm::closeAppOptions,
-                ),
-            )
+            Route.Launcher -> launcherState.SaveableStateProvider("launcher") {
+                LauncherApp(
+                    homeSignal = homeSignal,
+                    input = LauncherInputs(
+                        mode = ui.mode ?: Mode.Guardian,
+                        removal = ui.removal,
+                        health = ui.health,
+                        gateHealthy = ui.gateHealthy,
+                        guard = ui.guard,
+                        guardOn = ui.guardOn,
+                        guardStuck = ui.guardStuck,
+                        onOpenProtection = openProtection,
+                        onOpenFinish = openFinish,
+                        onKeepProtection = vm::keepProtection,
+                        onEnableGuard = enableGuard,
+                        onDefaultsChanged = recheck,
+                        unlockedApp = ui.unlockedApp,
+                        onAppOptions = vm::openAppOptions,
+                        onAppOptionsDone = vm::closeAppOptions,
+                    ),
+                )
+            }
         }
     }
 }

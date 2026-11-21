@@ -41,6 +41,9 @@ fun MenuRow(text: String, onClick: () -> Unit) {
     Text(
         text,
         fontSize = 20.sp,
+        // Set here: inside a dialog the inherited style has a 20sp line height, so a wrapped row's lines
+        // touched (phone test of 0.6.9, "Guardian options (asks for the PIN)").
+        lineHeight = 26.sp,
         color = RuwanoWhite,
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 14.dp),
     )

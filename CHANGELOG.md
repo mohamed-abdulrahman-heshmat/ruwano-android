@@ -9,6 +9,20 @@
   Self-lock, the Approved apps list in child mode. A hidden app stays hidden in Self-lock (owner's test of
   0.6.9, tested in `AccessPolicy`, `AppVisibility` and `ForegroundPolicy`).
 
+Found by a USB test of 0.6.9 on an Infinix X650C (Android 9):
+- **Back on the home page does nothing.** Before, on Android 11 and older, it closed Ruwano and Android showed
+  its Recents screen ("No recent items") until Home was pressed.
+- **Turning the phone no longer restarts setup or closes Protection.** Android creates the screen again on a
+  rotation, and Ruwano took that for leaving the app (found in the code; not yet checked on a phone).
+- **Back from Protection returns to the page it was opened from** (Settings, the app list), not to the home
+  page. Settings also keeps its place after Privacy policy, Help or Support.
+- **A search that finds nothing says only "No apps found".** In child mode it also showed the guardian's
+  "Checked apps appear on your child's phone" hint and an "Approved apps" button.
+- **A long menu row keeps space between its lines** ("Guardian options (asks for the PIN)" touched).
+- **No more "blocked" words**, as `PRODUCT.md` asks: ten texts, each in English and Arabic, said "Blocks", "Blocked",
+  «محظور», «ممنوع» or «يحجب», including the website filter's line in Settings. They now say Filters, Closed or
+  Not available («يرشّح»، «مغلق»، «غير متاح»).
+
 ## 0.6.9 (versionCode 17)
 
 ### Launcher icon

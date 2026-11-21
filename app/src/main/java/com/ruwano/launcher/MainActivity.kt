@@ -19,6 +19,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Kept across a rotation: the launcher compares it with the last Home press it handled.
+        homeSignal = savedInstanceState?.getInt(KEY_HOME_SIGNAL) ?: 0
         blackSystemBars()
         if (savedInstanceState == null) fixFilterIfAsked(intent)
         setContent { RootRouter(homeSignal) }
@@ -28,6 +30,11 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         if (intent.hasCategory(Intent.CATEGORY_HOME)) homeSignal++
         fixFilterIfAsked(intent)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt(KEY_HOME_SIGNAL, homeSignal)
     }
 
     /** Opened from the "filter is OFF" notice. Turning the filter on adds protection, so it needs no PIN. */
@@ -51,6 +58,7 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         private const val EXTRA_FIX_FILTER = "com.ruwano.launcher.FIX_FILTER"
+        private const val KEY_HOME_SIGNAL = "home_signal"
 
         /** [homeIntent], and the launcher starts turning the website filter on (its notice first, then Android's consent). */
         fun fixFilterIntent(context: Context): Intent = homeIntent(context).putExtra(EXTRA_FIX_FILTER, true)
