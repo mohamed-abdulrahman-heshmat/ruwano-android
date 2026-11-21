@@ -60,17 +60,17 @@ class StrongLayerPolicyTest {
 
     @Test fun settingsGuardBlocksPermissionScreensByClassName() {
         val s = "com.android.settings"
-        assertTrue(SettingsGuard.shouldBlock(s, "com.android.settings.DeviceAdminSettings", true, false))
-        assertTrue(SettingsGuard.shouldBlock(s, "com.android.settings.accessibility.AccessibilitySettings", true, false))
-        assertTrue(SettingsGuard.shouldBlock("com.samsung.android.settings", "x.vpn2.VpnSettings", true, false))
-        assertTrue(SettingsGuard.shouldBlock(s, "com.android.settings.Settings\$PrivateDnsSettingsActivity", true, false))
+        assertTrue(SettingsGuard.shouldBlock(s, "com.android.settings.DeviceAdminSettings", true))
+        assertTrue(SettingsGuard.shouldBlock(s, "com.android.settings.accessibility.AccessibilitySettings", true))
+        assertTrue(SettingsGuard.shouldBlock("com.samsung.android.settings", "x.vpn2.VpnSettings", true))
+        assertTrue(SettingsGuard.shouldBlock(s, "com.android.settings.Settings\$PrivateDnsSettingsActivity", true))
     }
 
     @Test fun settingsGuardNeverTouchesUninstallOrOtherApps() {
-        assertFalse(SettingsGuard.shouldBlock("com.google.android.packageinstaller", "UninstallerActivity", true, false))
-        assertFalse(SettingsGuard.shouldBlock("com.android.settings", "com.android.settings.applications.InstalledAppDetails", true, false))
-        assertFalse(SettingsGuard.shouldBlock("com.android.settings", "com.android.settings.DeviceAdminAdd", true, false))
-        assertFalse(SettingsGuard.shouldBlock("com.some.app", "com.some.app.VpnSettings", true, false))
+        assertFalse(SettingsGuard.shouldBlock("com.google.android.packageinstaller", "UninstallerActivity", true))
+        assertFalse(SettingsGuard.shouldBlock("com.android.settings", "com.android.settings.applications.InstalledAppDetails", true))
+        assertFalse(SettingsGuard.shouldBlock("com.android.settings", "com.android.settings.DeviceAdminAdd", true))
+        assertFalse(SettingsGuard.shouldBlock("com.some.app", "com.some.app.VpnSettings", true))
     }
 
     /** The add screen is also where an active admin is turned off: closed only while Ruwano is an admin. */
@@ -81,23 +81,21 @@ class StrongLayerPolicyTest {
             "com.android.settings.applications.specialaccess.deviceadmin.DeviceAdminAdd", // Android 10 and later
         )
         for (c in screens) {
-            assertTrue(c, SettingsGuard.shouldBlock(s, c, guardian = true, removalRunning = false, adminActive = true))
+            assertTrue(c, SettingsGuard.shouldBlock(s, c, guardian = true, adminActive = true))
             // Not an admin yet: Ruwano opens this screen itself to add the admin.
-            assertFalse(c, SettingsGuard.shouldBlock(s, c, guardian = true, removalRunning = false, adminActive = false))
-            // The documented way out, and Self-lock, stay open.
-            assertFalse(c, SettingsGuard.shouldBlock(s, c, guardian = true, removalRunning = true, adminActive = true))
-            assertFalse(c, SettingsGuard.shouldBlock(s, c, guardian = false, removalRunning = false, adminActive = true))
+            assertFalse(c, SettingsGuard.shouldBlock(s, c, guardian = true, adminActive = false))
+            // Self-lock stays open.
+            assertFalse(c, SettingsGuard.shouldBlock(s, c, guardian = false, adminActive = true))
         }
         assertFalse(SettingsGuard.isDeviceAdminAdd("com.android.settings.DeviceAdminSettings"))
         assertFalse(SettingsGuard.isDeviceAdminAdd(null))
     }
 
-    @Test fun settingsGuardStandsDownDuringRemovalOrWhenOff() {
+    @Test fun settingsGuardIgnoresAnUnknownScreen() {
         val s = "com.android.settings"
         val c = "com.android.settings.DeviceAdminSettings"
-        assertFalse(SettingsGuard.shouldBlock(s, c, guardian = true, removalRunning = true))
-        assertFalse(SettingsGuard.shouldBlock(null, c, true, false))
-        assertFalse(SettingsGuard.shouldBlock(s, null, true, false))
+        assertFalse(SettingsGuard.shouldBlock(null, c, true))
+        assertFalse(SettingsGuard.shouldBlock(s, null, true))
     }
 
     /** Play's Accessibility API policy: without a parent or guardian, no Android settings screen is covered. */
@@ -113,21 +111,20 @@ class StrongLayerPolicyTest {
             "com.android.vpndialogs" to "com.android.vpndialogs.ManageDialog",
         )
         for ((pkg, cls) in screens) {
-            assertTrue(cls, SettingsGuard.shouldBlock(pkg, cls, guardian = true, removalRunning = false))
-            assertFalse(cls, SettingsGuard.shouldBlock(pkg, cls, guardian = false, removalRunning = false))
+            assertTrue(cls, SettingsGuard.shouldBlock(pkg, cls, guardian = true))
+            assertFalse(cls, SettingsGuard.shouldBlock(pkg, cls, guardian = false))
         }
         val home = "com.android.settings.Settings\$HomeSettingsActivity"
-        assertTrue(SettingsGuard.shouldBlockHomePicker(s, home, guardian = true, removalRunning = false, ruwanoIsHome = true))
-        assertFalse(SettingsGuard.shouldBlockHomePicker(s, home, guardian = false, removalRunning = false, ruwanoIsHome = true))
-        assertFalse(SettingsGuard.shouldBlockInstall("com.google.android.packageinstaller", "x.PackageInstallerActivity", false, false))
+        assertTrue(SettingsGuard.shouldBlockHomePicker(s, home, guardian = true, ruwanoIsHome = true))
+        assertFalse(SettingsGuard.shouldBlockHomePicker(s, home, guardian = false, ruwanoIsHome = true))
+        assertFalse(SettingsGuard.shouldBlockInstall("com.google.android.packageinstaller", "x.PackageInstallerActivity", false))
     }
 
-    @Test fun homePickerStaysOpenWhenItIsNeededOrDuringRemoval() {
+    @Test fun homePickerStaysOpenWhenItIsNeeded() {
         val s = "com.android.settings"
         val home = "com.android.settings.Settings\$HomeSettingsActivity"
-        assertFalse(SettingsGuard.shouldBlockHomePicker(s, home, guardian = true, removalRunning = false, ruwanoIsHome = false))
-        assertFalse(SettingsGuard.shouldBlockHomePicker(s, home, guardian = true, removalRunning = true, ruwanoIsHome = true))
-        assertFalse(SettingsGuard.shouldBlockHomePicker(s, "com.android.settings.Settings", true, false, true))
+        assertFalse(SettingsGuard.shouldBlockHomePicker(s, home, guardian = true, ruwanoIsHome = false))
+        assertFalse(SettingsGuard.shouldBlockHomePicker(s, "com.android.settings.Settings", true, true))
     }
 }
 
@@ -138,19 +135,18 @@ class UserTest2GuardTest {
 
     @Test fun usageAccessOpensOnlyForTheGuardiansWindow() {
         val cls = "com.android.settings.Settings\$UsageAccessSettingsActivity"
-        assertTrue(SettingsGuard.shouldBlock(settings, cls, guardian = true, removalRunning = false))
-        assertFalse(SettingsGuard.shouldBlock(settings, cls, true, false, allowUsageAccess = true))
+        assertTrue(SettingsGuard.shouldBlock(settings, cls, guardian = true))
+        assertFalse(SettingsGuard.shouldBlock(settings, cls, true, allowUsageAccess = true))
         // The window is for usage access only: every other guarded screen stays closed.
-        assertTrue(SettingsGuard.shouldBlock(settings, "com.android.settings.DeviceAdminSettings", true, false, allowUsageAccess = true))
-        assertTrue(SettingsGuard.shouldBlock(settings, "x.VpnSettings", true, false, allowUsageAccess = true))
+        assertTrue(SettingsGuard.shouldBlock(settings, "com.android.settings.DeviceAdminSettings", true, allowUsageAccess = true))
+        assertTrue(SettingsGuard.shouldBlock(settings, "x.VpnSettings", true, allowUsageAccess = true))
     }
 
     @Test fun vpnDisconnectDialogIsClosedButConsentDialogIsNot() {
         val dialogs = "com.android.vpndialogs"
-        assertTrue(SettingsGuard.shouldBlock(dialogs, "com.android.vpndialogs.ManageDialog", true, false))
-        assertFalse(SettingsGuard.shouldBlock(dialogs, "com.android.vpndialogs.ConfirmDialog", true, false))
-        assertFalse(SettingsGuard.shouldBlock(dialogs, "com.android.vpndialogs.ManageDialog", true, removalRunning = true))
-        assertFalse(SettingsGuard.shouldBlock(dialogs, "com.android.vpndialogs.ManageDialog", guardian = false, removalRunning = false))
+        assertTrue(SettingsGuard.shouldBlock(dialogs, "com.android.vpndialogs.ManageDialog", true))
+        assertFalse(SettingsGuard.shouldBlock(dialogs, "com.android.vpndialogs.ConfirmDialog", true))
+        assertFalse(SettingsGuard.shouldBlock(dialogs, "com.android.vpndialogs.ManageDialog", guardian = false))
     }
 
     @Test fun homeAppPickerIsRecognisedByClassName() {
@@ -162,7 +158,7 @@ class UserTest2GuardTest {
 
     @Test fun everyInstallScreenIsCoveredWhateverItIsCalled() {
         for (cls in listOf("InstallInstalling", "InstallStaging", "InstallSuccess", "InstallFailed", "DeleteStagedFileOnResult")) {
-            val covered = SettingsGuard.shouldBlockInstall(installer, "com.android.packageinstaller.$cls", true, false)
+            val covered = SettingsGuard.shouldBlockInstall(installer, "com.android.packageinstaller.$cls", true)
             assertEquals(cls, cls.startsWith("Install"), covered)
         }
     }
@@ -170,14 +166,14 @@ class UserTest2GuardTest {
     @Test fun permissionPromptsInTheInstallerPackageStayOpen() {
         // On Android 9 the runtime-permission dialog lives in the installer package.
         val grant = "com.android.packageinstaller.permission.ui.GrantPermissionsActivity"
-        assertFalse(SettingsGuard.shouldBlockInstall(installer, grant, true, false))
-        assertFalse(SettingsGuard.shouldBlockInstall(installer, "com.android.packageinstaller.permission.ui.ManagePermissionsActivity", true, false))
+        assertFalse(SettingsGuard.shouldBlockInstall(installer, grant, true))
+        assertFalse(SettingsGuard.shouldBlockInstall(installer, "com.android.packageinstaller.permission.ui.ManagePermissionsActivity", true))
     }
 
     @Test fun installWindowLetsTheGuardianInstall() {
         val cls = "com.android.packageinstaller.PackageInstallerActivity"
-        assertTrue(SettingsGuard.shouldBlockInstall(installer, cls, guardian = true, removalRunning = false))
-        assertFalse(SettingsGuard.shouldBlockInstall(installer, cls, true, false, installPass = true))
+        assertTrue(SettingsGuard.shouldBlockInstall(installer, cls, guardian = true))
+        assertFalse(SettingsGuard.shouldBlockInstall(installer, cls, true, installPass = true))
     }
 
     private val apps = mapOf(
@@ -249,22 +245,21 @@ class InstallGuardTest {
     @org.junit.Test
     fun blocksUnknownSourcesScreenOnlyInGuardianMode() {
         val cls = "com.android.settings.Settings\$ManageAppExternalSourcesActivity"
-        org.junit.Assert.assertTrue(SettingsGuard.shouldBlockInstall("com.android.settings", cls, guardian = true, removalRunning = false))
-        org.junit.Assert.assertFalse(SettingsGuard.shouldBlockInstall("com.android.settings", cls, guardian = false, removalRunning = false))
-        org.junit.Assert.assertFalse(SettingsGuard.shouldBlockInstall("com.android.settings", cls, guardian = true, removalRunning = true))
+        org.junit.Assert.assertTrue(SettingsGuard.shouldBlockInstall("com.android.settings", cls, guardian = true))
+        org.junit.Assert.assertFalse(SettingsGuard.shouldBlockInstall("com.android.settings", cls, guardian = false))
     }
 
     @org.junit.Test
     fun blocksInstallerButNeverUninstaller() {
         val pi = "com.google.android.packageinstaller"
-        org.junit.Assert.assertTrue(SettingsGuard.shouldBlockInstall(pi, "com.android.packageinstaller.PackageInstallerActivity", true, false))
-        org.junit.Assert.assertTrue(SettingsGuard.shouldBlockInstall(pi, "com.android.packageinstaller.InstallStart", true, false))
-        org.junit.Assert.assertFalse(SettingsGuard.shouldBlockInstall(pi, "com.android.packageinstaller.UninstallerActivity", true, false))
-        org.junit.Assert.assertFalse(SettingsGuard.shouldBlockInstall("com.whatsapp", "InstallStart", true, false))
+        org.junit.Assert.assertTrue(SettingsGuard.shouldBlockInstall(pi, "com.android.packageinstaller.PackageInstallerActivity", true))
+        org.junit.Assert.assertTrue(SettingsGuard.shouldBlockInstall(pi, "com.android.packageinstaller.InstallStart", true))
+        org.junit.Assert.assertFalse(SettingsGuard.shouldBlockInstall(pi, "com.android.packageinstaller.UninstallerActivity", true))
+        org.junit.Assert.assertFalse(SettingsGuard.shouldBlockInstall("com.whatsapp", "InstallStart", true))
         // Any uninstall screen stays reachable, even one whose name contains an install fragment.
-        org.junit.Assert.assertFalse(SettingsGuard.shouldBlockInstall(pi, "com.android.packageinstaller.UninstallStart", true, false))
+        org.junit.Assert.assertFalse(SettingsGuard.shouldBlockInstall(pi, "com.android.packageinstaller.UninstallStart", true))
         // Android 14+ installer entry activity.
-        org.junit.Assert.assertTrue(SettingsGuard.shouldBlockInstall(pi, "com.android.packageinstaller.v2.ui.InstallLaunch", true, false))
+        org.junit.Assert.assertTrue(SettingsGuard.shouldBlockInstall(pi, "com.android.packageinstaller.v2.ui.InstallLaunch", true))
     }
 }
 

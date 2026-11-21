@@ -51,8 +51,12 @@ object ForegroundPolicy {
 
 /**
  * Brief D-14 and 9.2: the settings guard covers permission screens only, matched by screen class name and
- * never by on-screen text (text fails in Arabic and across OEMs). It never covers uninstall or system essentials,
- * and it stands down while a removal wait runs, so a person leaving through the documented path can do so.
+ * never by on-screen text (text fails in Arabic and across OEMs). It never covers uninstall or system essentials.
+ *
+ * It stays on during a removal wait (owner's decision after the council review of 0.6.11). It used to stand down
+ * for the whole wait, and "Forgot PIN" starts the wait without a PIN, so anyone holding the phone could switch the
+ * guard off at once, use the screens it covers, then take the wait back with no trace. The documented way out
+ * needs none of these screens: Finish releases the device admin itself, and the uninstall screen is never covered.
  */
 object SettingsGuard {
     /** Class-name fragments of the usage-access screens. The guardian needs them once, to turn on the app watcher. */
@@ -82,11 +86,10 @@ object SettingsGuard {
         packageName: String?,
         className: String?,
         guardian: Boolean,
-        removalRunning: Boolean,
         allowUsageAccess: Boolean = false,
         adminActive: Boolean = false,
     ): Boolean {
-        if (!guardian || removalRunning) return false
+        if (!guardian) return false
         if (packageName == null || className == null) return false
         // Android's "Disconnect / Forget VPN" dialog, reached from the notification shade (user test 2, P10).
         // The consent dialog (ConfirmDialog) is in the same package and stays open: it turns the filter on.
@@ -123,9 +126,8 @@ object SettingsGuard {
         packageName: String?,
         className: String?,
         guardian: Boolean,
-        removalRunning: Boolean,
         ruwanoIsHome: Boolean,
-    ): Boolean = guardian && !removalRunning && ruwanoIsHome && isHomeSettings(packageName, className)
+    ): Boolean = guardian && ruwanoIsHome && isHomeSettings(packageName, className)
 
     /**
      * An in-app browser tab (Android Custom Tabs, used by apps to open links inside themselves). Matched by
@@ -144,7 +146,7 @@ object SettingsGuard {
     /**
      * Finding P3: in Guardian mode only, the child cannot grant "install unknown apps" to an app, and cannot
      * install an APK through the system installer. Play Store installs do not use the installer screens, so
-     * an approved Play Store keeps working. Stands down during a removal wait, like the rest of the guard.
+     * an approved Play Store keeps working. Stays on during a removal wait, like the rest of the guard.
      *
      * Every install screen of the system installer is covered, whatever it is called on this Android version
      * (user test 2, P13). Its uninstall screens, and the permission prompts that live in the same package on
@@ -156,10 +158,9 @@ object SettingsGuard {
         packageName: String?,
         className: String?,
         guardian: Boolean,
-        removalRunning: Boolean,
         installPass: Boolean = false,
     ): Boolean {
-        if (!guardian || removalRunning || installPass) return false
+        if (!guardian || installPass) return false
         if (packageName == null || className == null) return false
         // The documented way out (uninstall after the wait) is never covered, whatever the screen is called.
         if (className.contains("uninstall", ignoreCase = true)) return false

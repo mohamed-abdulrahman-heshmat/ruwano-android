@@ -8,7 +8,12 @@ Found by a review council (three models) of 0.6.11, checked against the code:
   "Deactivate this device admin app" screen is the same one that adds an admin, and the guard left it open so
   Ruwano could add itself. From there a child could turn the admin off, clear Ruwano's storage and start setup
   again in Self-lock. In child mode the screen is now closed while Ruwano is an admin; it stays open while it is
-  not, and during the removal wait (`SettingsGuard`, tested).
+  not, so Ruwano can add itself (`SettingsGuard`, tested).
+- **"Forgot PIN" no longer switches the Settings guard off** (owner's decision). It needs no PIN, and the guard
+  stood down for the whole 48-hour wait: anyone holding the phone could start the wait, use the VPN, install and
+  settings screens it covers, then tap "Keep protection on" with no trace. The guard now stays on until Finish.
+  The way out still works: Finish releases the device admin itself, and the uninstall screen is never covered.
+  The Settings guard disclosure says so.
 - **Public DNS servers go through the filter too.** The tunnel routed only its own address, so an app or a
   browser's secure DNS set to Google (8.8.8.8), Cloudflare (1.1.1.1), Quad9 or another public resolver asked
   it directly, around the filter. Thirty well-known resolver addresses are now routed into the tunnel: a plain
