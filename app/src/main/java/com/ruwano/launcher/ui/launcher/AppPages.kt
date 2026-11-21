@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -101,7 +102,8 @@ fun ApprovedAppsPage(
     onLimit: (AppInfo, Int?) -> Unit = { _, _ -> },
 ) {
     val nowMs = remember(prefs) { System.currentTimeMillis() }
-    var query by remember { mutableStateOf("") }
+    // Saveable: the search survives a rotation.
+    var query by rememberSaveable { mutableStateOf("") }
     var limitApp by remember { mutableStateOf<AppInfo?>(null) }
     val context = androidx.compose.ui.platform.LocalContext.current
     limitApp?.let { a ->

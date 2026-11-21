@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.12 (versionCode 20)
+
+### Fixed
+Turning the phone kept the page but dropped what was typed or reached on it (found by reading the code after
+the rotation fixes of 0.6.10 and 0.6.11):
+- **The search in the app list, Approved apps and the screen cover's app choice keeps its text.**
+- **The home page tour continues where it was** ("Tour 2 of 3"). It started again at the first tip.
+
 ## 0.6.11 (versionCode 19)
 
 ### Fixed

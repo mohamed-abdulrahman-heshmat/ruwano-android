@@ -192,7 +192,8 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
     var menuApp by remember { mutableStateOf<AppInfo?>(null) }
     var pausedApp by remember { mutableStateOf<AppInfo?>(null) }
     var gateNotice by remember { mutableStateOf(false) }
-    var tutorialStep by remember { mutableIntStateOf(if (Onboarding.tutorialDone(context)) -1 else 0) }
+    // Saveable: a rotation in the middle of the first-run tips started them again at the first one.
+    var tutorialStep by rememberSaveable { mutableIntStateOf(if (Onboarding.tutorialDone(context)) -1 else 0) }
     var defaultsCheck by remember { mutableIntStateOf(0) }
     val prefs by AppPrefsStore.prefs.collectAsStateWithLifecycle()
     val catalogLoading by AppCatalog.loading.collectAsStateWithLifecycle()
@@ -976,7 +977,8 @@ private fun AppListScreen(
     visible: Boolean = true,
 ) {
     val context = LocalContext.current
-    var query by remember { mutableStateOf("") }
+    // Saveable: a rotation kept the list but emptied the search field.
+    var query by rememberSaveable { mutableStateOf("") }
     val shown = remember(query, apps) { AppListModel.search(apps, query) }
     val showRecent = query.isBlank() && recent.isNotEmpty()
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
