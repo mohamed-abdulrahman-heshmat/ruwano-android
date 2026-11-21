@@ -214,8 +214,15 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
     val removal = ui.removal
     val scroll = rememberScrollState()
     // The countdown appears at the top of the page: bring it into view when the wait starts or is cancelled.
+    // Only a real change counts: a rotation runs this effect again with the same value, and the page jumped
+    // to the top (phone test of 0.6.10).
     val waiting = removal != RemovalStatus.NotStarted
-    LaunchedEffect(waiting) { scroll.animateScrollTo(0) }
+    var shownWaiting by rememberSaveable { mutableStateOf(waiting) }
+    LaunchedEffect(waiting) {
+        if (waiting == shownWaiting) return@LaunchedEffect
+        shownWaiting = waiting
+        scroll.animateScrollTo(0)
+    }
     ScreenFrame {
         com.ruwano.launcher.ui.PageHeader(stringResource(R.string.protection_title), actions.onBack)
         Column(Modifier.weight(1f).verticalScroll(scroll)) {

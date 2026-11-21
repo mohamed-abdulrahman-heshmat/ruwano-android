@@ -10,9 +10,11 @@ import com.ruwano.launcher.core.LatinDigits
  * Applies [LatinDigits] to what Android formats strings with: `getString(id, count)` and the date and time formats
  * take their digits from the configuration's locale.
  *
- * - The app and the activities wrap their base context ([wrap]).
- * - Services keep their own base context, because Android ties their windows and connections to it. They
- *   return [Cache] resources from `getResources()` instead.
+ * - The activities wrap their base context ([wrap]). Android creates them again on a configuration change.
+ * - The app and the services return [Cache] resources from `getResources()` instead. Services keep their own
+ *   base context, because Android ties their windows and connections to it. The app's context lives as long as
+ *   the process, and Android takes the default locale from it after a language change: a wrapped context keeps
+ *   the configuration it was made with, and the home clock stayed in the old language.
  */
 object LatinDigitsContext {
     fun configuration(base: Configuration): Configuration = Configuration(base).apply {

@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.6.11 (versionCode 19)
+
+### Fixed
+Found by the USB test of 0.6.10 on the same Infinix X650C:
+- **The Protection page keeps its place when the phone turns.** It jumped back to the top: the step that
+  shows the removal countdown ran again after a rotation, as if the wait had just started or stopped.
+- **The Approved apps count fits on one line in Arabic.** «تمت الموافقة على 20 من 20» took two lines next to
+  the two buttons. It now says «20 من 20 معتمدة», like the page title, and «الموافقة على الكل» is
+  «اعتماد الكل».
+- **A language change reaches the home clock at once.** After switching the phone to Arabic while Ruwano was
+  open, the clock still said "AM 12:00, Sun, Nov 22" until the phone restarted. The Latin-digit change of
+  0.6.10 gave the app's own context a fixed configuration, and Android takes the default language from it.
+  The app now makes its Latin-digit resources again when the phone's configuration changes, as the services
+  already did. Notifications and the app list's sort order follow the new language too.
+
 ## 0.6.10 (versionCode 18)
 
 ### Fixed
@@ -13,7 +28,7 @@ Found by a USB test of 0.6.9 on an Infinix X650C (Android 9):
 - **Back on the home page does nothing.** Before, on Android 11 and older, it closed Ruwano and Android showed
   its Recents screen ("No recent items") until Home was pressed.
 - **Turning the phone no longer restarts setup or closes Protection.** Android creates the screen again on a
-  rotation, and Ruwano took that for leaving the app (found in the code; not yet checked on a phone).
+  rotation, and Ruwano took that for leaving the app (checked on the Infinix, except during setup).
 - **Back from Protection returns to the page it was opened from** (Settings, the app list), not to the home
   page. Settings also keeps its place after Privacy policy, Help or Support.
 - **A search that finds nothing says only "No apps found".** In child mode it also showed the guardian's

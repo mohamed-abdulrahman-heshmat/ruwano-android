@@ -234,8 +234,8 @@
     <string name="time_days_hours">%1$d يوم و%2$d ساعة</string>
     <string name="time_hours_minutes">%1$d ساعة و%2$d دقيقة</string>
     <string name="time_minutes">%1$d دقيقة</string>
-    <string name="approved_count">تمت الموافقة على %1$d من %2$d</string>
-    <string name="approved_all">الموافقة على الكل</string>
+    <string name="approved_count">%1$d من %2$d معتمدة</string>
+    <string name="approved_all">اعتماد الكل</string>
     <string name="approved_none">إلغاء الكل</string>
     <string name="approved_warn_store">يمكنه تثبيت تطبيقات جديدة</string>
     <string name="approved_warn_chat">يستطيع طفلك مراسلة أي شخص</string>
