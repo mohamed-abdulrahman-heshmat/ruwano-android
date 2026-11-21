@@ -51,6 +51,10 @@ import kotlinx.coroutines.flow.asStateFlow
  * stop it from there.
  */
 class ScreenCoverService : Service() {
+    // Latin digits in every language (see LatinDigits). Only the resources: the base context stays Android's.
+    private val latinDigits = com.ruwano.launcher.data.LatinDigitsContext.Cache()
+    override fun getResources(): android.content.res.Resources = latinDigits.of(baseContext, super.getResources())
+
     private var projection: MediaProjection? = null
     private var display: VirtualDisplay? = null
     private var reader: ImageReader? = null

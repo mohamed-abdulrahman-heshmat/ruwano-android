@@ -1,6 +1,52 @@
 # Changelog
 
-## Unreleased
+## 0.6.10 (versionCode 18)
+
+### Fixed
+- **An app hidden in Self-lock now shows in child mode as soon as the guardian approves it.** Before, the
+  Self-lock "Hide" still won over the approval, and the app came back only after switching to Self-lock and
+  showing it on the Hidden apps page. Each mode now has one control: Hide and the Hidden apps page in
+  Self-lock, the Approved apps list in child mode. A hidden app stays hidden in Self-lock (owner's test of
+  0.6.9, tested in `AccessPolicy`, `AppVisibility` and `ForegroundPolicy`).
+
+Found by a USB test of 0.6.9 on an Infinix X650C (Android 9):
+- **Back on the home page does nothing.** Before, on Android 11 and older, it closed Ruwano and Android showed
+  its Recents screen ("No recent items") until Home was pressed.
+- **Turning the phone no longer restarts setup or closes Protection.** Android creates the screen again on a
+  rotation, and Ruwano took that for leaving the app (found in the code; not yet checked on a phone).
+- **Back from Protection returns to the page it was opened from** (Settings, the app list), not to the home
+  page. Settings also keeps its place after Privacy policy, Help or Support.
+- **A search that finds nothing says only "No apps found".** In child mode it also showed the guardian's
+  "Checked apps appear on your child's phone" hint and an "Approved apps" button.
+- **A long menu row keeps space between its lines** ("Guardian options (asks for the PIN)" touched).
+- **Arabic app names with an invisible direction mark sort in their place.** On an Arabic phone Google Keep
+  is named "ملاحظات Keep" with a right-to-left mark (`U+200F`) in front. The mark made it a Latin name, so it
+  sat after WhatsApp in the app list and in Approved apps. Search ignores such marks too.
+- **The keyboard no longer pushes "Your list" under the status bar.** Android 9 panned the whole window to
+  show the field; the page now shrinks above the keyboard instead (`adjustResize`).
+- **Digits are 0-9 everywhere, also in Arabic** (owner's choice). On an Arabic phone the PIN pad, counts such
+  as "٢٠ من ٢٠" and times showed ٠-٩, while the clock and the numbers inside texts ("48 ساعة") were 0-9, sometimes
+  on the same screen. The app, its activities and its services now format with Latin digits; language, plurals
+  and right-to-left layout are unchanged (`LatinDigits`, tested).
+- **The Protection page names "Cover people on screen" once.** A section title with the same words sat right
+  above the switch.
+- **No more "blocked" words**, as `PRODUCT.md` asks: ten texts, each in English and Arabic, said "Blocks", "Blocked",
+  «محظور», «ممنوع» or «يحجب», including the website filter's line in Settings. They now say Filters, Closed or
+  Not available («يرشّح»، «مغلق»، «غير متاح»).
+
+## 0.6.9 (versionCode 17)
+
+### Launcher icon
+- **The Ruwano brand mark is the launcher icon**: white mark with a cyan neuron on purple. It is a vector, so it
+  stays sharp at every size, and Android 13+ themed icons use its one-color layer.
+
+### Version
+- **Version 0.6.9.** Every change below landed after 0.6.8 but kept the 0.6.8 number, so on a phone the new
+  build could not be told from the old one in App info.
+
+### Build
+- Each push publishes the debug APK as the `debug-latest` pre-release. Release files do not count against the
+  Actions storage quota, so a full quota no longer holds back a test build.
 
 ### Text only again (owner's decision)
 - **"Show app icons" in Settings → General, off at first.** Anyone who wants icons turns it on; they then show

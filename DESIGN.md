@@ -122,6 +122,9 @@ A near-monochrome black-and-grayscale system with three status colors reserved e
 ### Named Rules
 **The No-Weight Rule.** Emphasis is never done with bold. It is done by making text bigger, or by moving it from mid gray up to light gray or white. Introducing a bold weight anywhere would break the only hierarchy language this system currently has — confirm intentionally before adding one.
 
+### Named Rules
+**The Latin Digits Rule.** Digits are 0-9 in every language, Arabic included: the clock, counts, waits, the PIN pad and the numbers written into texts. Arabic phones format numbers as ٠-٩ by default, so Ruwano sets the locale's numbering system to Latin (`LatinDigits`, applied by `LatinDigitsContext`). Before, one screen could show "48 ساعة" next to "٢٠ من ٢٠" (owner's choice after the USB test of 0.6.9, 2026-11-21).
+
 ## Layout
 
 Every screen is a single vertical column, left-aligned (mirrored under RTL), on a full-black canvas with no grid or card structure. Content opens with generous side padding (24dp horizontal is the standard screen margin, paired with 16dp vertical rhythm around major blocks) and falls back to tighter 8–12dp steps between closely related lines (a label and the value under it, or rows in a list). There is no breakpoint system — the app stays single-column and density stays constant at every size; on a wide screen (landscape, tablet, unfolded phone) the column stops at 600dp and is centered (`Modifier.readingWidth()`), and the PIN pad stops at 400dp; RTL mirroring (via `LocalLayoutDirection`) is the one layout dimension that actually changes per context, used specifically to keep the digit pad left-to-right even when the rest of the UI is RTL.

@@ -41,6 +41,23 @@ class PolicyAndHealthTest {
         assertEquals(Decision.Hidden, AccessPolicy.decide(Mode.SelfLock, app.copy(hidden = true), true, now))
     }
 
+    // Owner's test of 0.6.9: an app hidden in Self-lock stayed hidden in Guardian mode after the guardian
+    // approved it, until it was shown again from Self-lock. In Guardian mode the Approved list alone decides.
+    @Test fun guardianApprovalShowsAnAppHiddenInSelfLock() {
+        val hiddenInSelfLock = app.copy(hidden = true)
+        assertEquals(Decision.Open, AccessPolicy.decide(Mode.Guardian, hiddenInSelfLock, true, now))
+        assertEquals(Decision.Hidden, AccessPolicy.decide(Mode.Guardian, hiddenInSelfLock.copy(allowed = false), true, now))
+    }
+
+    @Test fun guardianStillPausesAndGatesAnAppHiddenInSelfLock() {
+        val hiddenInSelfLock = app.copy(hidden = true)
+        assertEquals(Decision.GateClosed, AccessPolicy.decide(Mode.Guardian, hiddenInSelfLock, false, now))
+        assertEquals(
+            Decision.ShowPause,
+            AccessPolicy.decide(Mode.Guardian, hiddenInSelfLock.copy(pausedUntilMs = now + 500), true, now),
+        )
+    }
+
     // ---- protection health ----
     private fun inputs(
         mode: Mode = Mode.Guardian,

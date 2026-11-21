@@ -13,6 +13,10 @@ import com.ruwano.launcher.R
  * It never switches anything off: changes stay behind the PIN inside Ruwano.
  */
 class ProtectionTileService : TileService() {
+    // Latin digits in every language (see LatinDigits). Only the resources: the base context stays Android's.
+    private val latinDigits = com.ruwano.launcher.data.LatinDigitsContext.Cache()
+    override fun getResources(): android.content.res.Resources = latinDigits.of(baseContext, super.getResources())
+
     override fun onStartListening() {
         super.onStartListening()
         refresh()

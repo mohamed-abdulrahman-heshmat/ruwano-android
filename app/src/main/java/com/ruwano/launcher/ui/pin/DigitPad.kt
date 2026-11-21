@@ -33,7 +33,6 @@ import com.ruwano.launcher.R
 import com.ruwano.launcher.ui.RuwanoAccent
 import com.ruwano.launcher.ui.RuwanoWhite
 import com.ruwano.launcher.ui.quantityString
-import java.util.Locale
 
 /**
  * In-app digit pad: no system keyboard, autofill or clipboard. It stays left-to-right inside a mirrored
@@ -79,7 +78,8 @@ private val KEY_HEIGHT = 64.dp
 
 private val PAD_MAX_WIDTH = 400.dp
 
-private fun label(n: Int): String = String.format(Locale.getDefault(), "%d", n)
+// 0-9 in every language, as everywhere in Ruwano (see LatinDigits). The pad showed ٠-٩ on an Arabic phone.
+private fun label(n: Int): String = n.toString()
 
 /** Masked PIN dots. The count is announced, the digits never are. */
 @Composable

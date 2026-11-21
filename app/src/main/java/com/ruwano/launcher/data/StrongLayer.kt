@@ -167,6 +167,10 @@ object StrongLayer {
  * It reads package names only: no content, no screenshots, nothing stored.
  */
 class ForegroundWatcherService : Service() {
+    // Latin digits in every language (see LatinDigits). Only the resources: the base context stays Android's.
+    private val latinDigits = com.ruwano.launcher.data.LatinDigitsContext.Cache()
+    override fun getResources(): android.content.res.Resources = latinDigits.of(baseContext, super.getResources())
+
     /** Overlay views are touched on the main thread only. */
     private val main = Handler(Looper.getMainLooper())
 
@@ -391,6 +395,10 @@ class ForegroundWatcherService : Service() {
  * Android Settings screen and never undoes what the person did there.
  */
 class SettingsGuardService : AccessibilityService() {
+    // Latin digits in every language (see LatinDigits). Only the resources: the base context stays Android's.
+    private val latinDigits = com.ruwano.launcher.data.LatinDigitsContext.Cache()
+    override fun getResources(): android.content.res.Resources = latinDigits.of(baseContext, super.getResources())
+
     // Cache only the app catalog: non-launchable system surfaces (including keyboards) are never gated.
     private var appsSource: List<AppInfo>? = null
     private var apps: Map<String, AppInfo> = emptyMap()

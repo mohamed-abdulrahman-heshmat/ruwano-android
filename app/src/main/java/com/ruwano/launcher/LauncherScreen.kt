@@ -65,6 +65,8 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -144,6 +146,8 @@ import kotlinx.coroutines.withContext
 
 private enum class Screen { Home, List, Settings, Support, Help, Hidden, Privacy, Ready, Journal }
 
+private const val SETTINGS_STATE_KEY = "settings"
+
 /**
  * What the launcher needs from the protection layer; the router builds it from the ViewModel state.
  * A data class with remembered callbacks, so an unchanged value does not recompose the launcher.
@@ -181,9 +185,10 @@ data class LauncherInputs(
 fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
     val context = LocalContext.current
     val mode = input.mode
-    var screen by remember { mutableStateOf(Screen.Home) }
+    // Saveable: the page survives a rotation and the PIN and Protection screens (see RootRouter).
+    var screen by rememberSaveable { mutableStateOf(Screen.Home) }
     var isHome by remember { mutableStateOf(true) }
-    var screenEnteredFrom by remember { mutableStateOf<Screen?>(null) }
+    var screenEnteredFrom by rememberSaveable { mutableStateOf<Screen?>(null) }
     var menuApp by remember { mutableStateOf<AppInfo?>(null) }
     var pausedApp by remember { mutableStateOf<AppInfo?>(null) }
     var gateNotice by remember { mutableStateOf(false) }
@@ -219,7 +224,12 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
             seeded.prune(installed, System.currentTimeMillis())
         }
     }
+    // Only a new Home press returns to the home page. Coming back from Protection, or after a rotation, the
+    // effect runs again with a signal already handled, and the page stays.
+    var homeHandled by rememberSaveable { mutableIntStateOf(-1) }
     LaunchedEffect(homeSignal) {
+        if (homeSignal == homeHandled) return@LaunchedEffect
+        homeHandled = homeSignal
         screen = Screen.Home
         menuApp = null
         pausedApp = null
@@ -282,10 +292,20 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
         }
     }
 
-    BackHandler(enabled = screen != Screen.Home) {
+    // On Home, Back does nothing, as on other home apps. Unhandled, Android 11 and older closed Ruwano and showed
+    // the Recents screen ("No recent items") until Home was pressed (phone test of 0.6.9 on Android 9).
+    BackHandler {
+        if (screen == Screen.Home) return@BackHandler
         val from = screenEnteredFrom ?: Screen.Home
         screenEnteredFrom = null
         screen = from
+    }
+
+    // Settings keeps its scroll while one of its pages is open (Privacy, Help, Support), and starts at the top
+    // again once the person has left it for Home or the app list.
+    val settingsState = rememberSaveableStateHolder()
+    LaunchedEffect(screen) {
+        if (screen == Screen.Home || screen == Screen.List) settingsState.removeState(SETTINGS_STATE_KEY)
     }
 
     Box(Modifier.fillMaxSize().background(RuwanoBlack).safeDrawingPadding()) {
@@ -373,29 +393,31 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                 )
                 // Drawn below: the list is kept composed so that it opens without being built again.
                 Screen.List -> Unit
-                Screen.Settings -> SettingsPage(
-                    mode = mode,
-                    dnsEnabled = prefs.dnsEnabled,
-                    dnsRunning = dnsRunning,
-                    dnsReachable = dnsReachable,
-                    showIcons = prefs.showIcons,
-                    onShowIcons = { on -> AppPrefsStore.update { it.setShowIcons(on) } },
-                    // Turning the filter on adds protection: free in both modes. Turning it off is on the
-                    // Protection page only (PIN in Guardian mode, a day's wait in Self-lock mode).
-                    onTurnOnDns = fixVpn,
-                    onSupport = { enterScreen(Screen.Support) },
-                    onHidden = { enterScreen(Screen.Hidden) },
-                    onHelp = { enterScreen(Screen.Help) },
-                    onLanguage = { openLanguage(context) },
-                    // Shown inside the app: the web page was empty, and a child phone may have no browser (P3).
-                    onPrivacy = { enterScreen(Screen.Privacy) },
-                    onProtection = input.onOpenProtection,
-                    onReplayTutorial = {
-                        screen = Screen.Home
-                        tutorialStep = 0
-                    },
-                    onBack = { screen = Screen.Home },
-                )
+                Screen.Settings -> settingsState.SaveableStateProvider(SETTINGS_STATE_KEY) {
+                    SettingsPage(
+                        mode = mode,
+                        dnsEnabled = prefs.dnsEnabled,
+                        dnsRunning = dnsRunning,
+                        dnsReachable = dnsReachable,
+                        showIcons = prefs.showIcons,
+                        onShowIcons = { on -> AppPrefsStore.update { it.setShowIcons(on) } },
+                        // Turning the filter on adds protection: free in both modes. Turning it off is on the
+                        // Protection page only (PIN in Guardian mode, a day's wait in Self-lock mode).
+                        onTurnOnDns = fixVpn,
+                        onSupport = { enterScreen(Screen.Support) },
+                        onHidden = { enterScreen(Screen.Hidden) },
+                        onHelp = { enterScreen(Screen.Help) },
+                        onLanguage = { openLanguage(context) },
+                        // Shown inside the app: the web page was empty, and a child phone may have no browser (P3).
+                        onPrivacy = { enterScreen(Screen.Privacy) },
+                        onProtection = input.onOpenProtection,
+                        onReplayTutorial = {
+                            screen = Screen.Home
+                            tutorialStep = 0
+                        },
+                        onBack = { screen = Screen.Home },
+                    )
+                }
                 Screen.Privacy -> PrivacyPage(onBack = { screen = Screen.Settings })
                 Screen.Support -> SupportPage(
                     prefs = prefs,
@@ -1070,7 +1092,9 @@ private fun AppListScreen(
                                     Text(stringResource(R.string.retry))
                                 }
                             }
-                            mode == Mode.Guardian -> {
+                            // The guardian's hint is for a list with nothing approved. A search that finds
+                            // nothing (phone test, 0.6.9) says only that, on the child's phone too.
+                            mode == Mode.Guardian && query.isBlank() -> {
                                 Text(
                                     stringResource(R.string.no_apps_found),
                                     color = com.ruwano.launcher.ui.RuwanoMuted,
