@@ -266,9 +266,10 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
 
             StrongLayerSection(guardian = guardian, guardWorking = ui.guardOn == true, onSystemScreen = actions.onSystemScreen)
 
-            // Child mode: the cover's switch and choices live here, behind the PIN.
+            // Child mode: the cover's switch and choices live here, behind the PIN. Part of "Extra protection":
+            // a section title of its own repeated the switch's name right above it (phone test of 0.6.9).
             if (guardian) {
-                SectionTitle(stringResource(R.string.cover_title))
+                Spacer(Modifier.height(16.dp))
                 com.ruwano.launcher.ui.launcher.CoverSection(onSystemScreen = actions.onSystemScreen)
             }
 

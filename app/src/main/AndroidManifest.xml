@@ -66,7 +66,11 @@
             android:exported="true"
             android:launchMode="singleTask"
             android:stateNotNeeded="true"
-            android:excludeFromRecents="true">
+            android:excludeFromRecents="true"
+            android:windowSoftInputMode="adjustResize">
+            <!-- adjustResize: the keyboard reaches Compose as insets, and the pages' safeDrawingPadding keeps the
+                 field above it. Unset, Android 9 panned the whole window, so "Your list" slid under the status
+                 bar while typing (phone test of 0.6.9). -->
             <!-- HOME + DEFAULT is what lets Android offer this app as the home screen. -->
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

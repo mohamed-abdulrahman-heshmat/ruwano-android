@@ -19,6 +19,13 @@ Found by a USB test of 0.6.9 on an Infinix X650C (Android 9):
 - **A search that finds nothing says only "No apps found".** In child mode it also showed the guardian's
   "Checked apps appear on your child's phone" hint and an "Approved apps" button.
 - **A long menu row keeps space between its lines** ("Guardian options (asks for the PIN)" touched).
+- **Arabic app names with an invisible direction mark sort in their place.** On an Arabic phone Google Keep
+  is named "ملاحظات Keep" with a right-to-left mark (`U+200F`) in front. The mark made it a Latin name, so it
+  sat after WhatsApp in the app list and in Approved apps. Search ignores such marks too.
+- **The keyboard no longer pushes "Your list" under the status bar.** Android 9 panned the whole window to
+  show the field; the page now shrinks above the keyboard instead (`adjustResize`).
+- **The Protection page names "Cover people on screen" once.** A section title with the same words sat right
+  above the switch.
 - **No more "blocked" words**, as `PRODUCT.md` asks: ten texts, each in English and Arabic, said "Blocks", "Blocked",
   «محظور», «ممنوع» or «يحجب», including the website filter's line in Settings. They now say Filters, Closed or
   Not available («يرشّح»، «مغلق»، «غير متاح»).
