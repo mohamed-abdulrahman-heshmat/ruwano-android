@@ -78,6 +78,10 @@ class BlockedActivity : ComponentActivity() {
 
     private var request by mutableStateOf(Request(BlockKind.App, guardian = true, pkg = null, label = null, untilMs = 0))
 
+    // Latin digits in every language (see LatinDigits).
+    override fun attachBaseContext(newBase: android.content.Context) =
+        super.attachBaseContext(com.ruwano.launcher.data.LatinDigitsContext.wrap(newBase))
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         blackSystemBars()

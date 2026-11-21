@@ -24,6 +24,10 @@ Found by a USB test of 0.6.9 on an Infinix X650C (Android 9):
   sat after WhatsApp in the app list and in Approved apps. Search ignores such marks too.
 - **The keyboard no longer pushes "Your list" under the status bar.** Android 9 panned the whole window to
   show the field; the page now shrinks above the keyboard instead (`adjustResize`).
+- **Digits are 0-9 everywhere, also in Arabic** (owner's choice). On an Arabic phone the PIN pad, counts such
+  as "٢٠ من ٢٠" and times showed ٠-٩, while the clock and the numbers inside texts ("48 ساعة") were 0-9, sometimes
+  on the same screen. The app, its activities and its services now format with Latin digits; language, plurals
+  and right-to-left layout are unchanged (`LatinDigits`, tested).
 - **The Protection page names "Cover people on screen" once.** A section title with the same words sat right
   above the switch.
 - **No more "blocked" words**, as `PRODUCT.md` asks: ten texts, each in English and Arabic, said "Blocks", "Blocked",

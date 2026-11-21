@@ -32,6 +32,10 @@ import javax.net.ssl.SSLSocketFactory
  * filtering resolver. Nothing is logged or stored: a query is read, answered and forgotten.
  */
 class RuwanoVpnService : VpnService() {
+    // Latin digits in every language (see LatinDigits). Only the resources: the base context stays Android's.
+    private val latinDigits = com.ruwano.launcher.data.LatinDigitsContext.Cache()
+    override fun getResources(): android.content.res.Resources = latinDigits.of(baseContext, super.getResources())
+
     private var tun: ParcelFileDescriptor? = null
     private var reader: Thread? = null
     private var pool: ExecutorService? = null

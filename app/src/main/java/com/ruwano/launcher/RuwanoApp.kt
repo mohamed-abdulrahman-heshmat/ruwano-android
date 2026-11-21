@@ -1,11 +1,15 @@
 package com.ruwano.launcher
 
 import android.app.Application
+import android.content.Context
 import com.ruwano.launcher.data.AppCatalog
 import com.ruwano.launcher.data.AppPrefsStore
 import com.ruwano.launcher.data.CheckpointWorker
 
 class RuwanoApp : Application() {
+    // Latin digits in every language (see LatinDigits): workers, receivers and notifications use this context.
+    override fun attachBaseContext(base: Context) = super.attachBaseContext(com.ruwano.launcher.data.LatinDigitsContext.wrap(base))
+
     override fun onCreate() {
         super.onCreate()
         registerActivityLifecycleCallbacks(com.ruwano.launcher.data.screen.OwnScreens)

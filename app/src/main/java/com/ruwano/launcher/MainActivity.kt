@@ -17,6 +17,10 @@ class MainActivity : ComponentActivity() {
     /** Bumped each time the system delivers a Home intent to this already-running activity. */
     private var homeSignal by mutableIntStateOf(0)
 
+    // Latin digits in every language (see LatinDigits).
+    override fun attachBaseContext(newBase: Context) =
+        super.attachBaseContext(com.ruwano.launcher.data.LatinDigitsContext.wrap(newBase))
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Kept across a rotation: the launcher compares it with the last Home press it handled.
