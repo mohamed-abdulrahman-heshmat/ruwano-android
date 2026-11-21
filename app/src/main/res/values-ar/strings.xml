@@ -420,31 +420,6 @@
         <item quantity="many">%1$s و%2$d تطبيقًا آخر</item>
         <item quantity="other">%1$s و%2$d تطبيق آخر</item>
     </plurals>
-    <!-- A length of time: every Arabic plural form. The dual is genitive (ساعتين), since most texts put it after «بعد». -->
-    <plurals name="duration_days">
-        <item quantity="zero">%1$d يوم</item>
-        <item quantity="one">يوم</item>
-        <item quantity="two">يومين</item>
-        <item quantity="few">%1$d أيام</item>
-        <item quantity="many">%1$d يومًا</item>
-        <item quantity="other">%1$d يوم</item>
-    </plurals>
-    <plurals name="duration_hours">
-        <item quantity="zero">%1$d ساعة</item>
-        <item quantity="one">ساعة</item>
-        <item quantity="two">ساعتين</item>
-        <item quantity="few">%1$d ساعات</item>
-        <item quantity="many">%1$d ساعة</item>
-        <item quantity="other">%1$d ساعة</item>
-    </plurals>
-    <plurals name="duration_minutes">
-        <item quantity="zero">%1$d دقيقة</item>
-        <item quantity="one">دقيقة</item>
-        <item quantity="two">دقيقتين</item>
-        <item quantity="few">%1$d دقائق</item>
-        <item quantity="many">%1$d دقيقة</item>
-        <item quantity="other">%1$d دقيقة</item>
-    </plurals>
     <string name="duration_pair">%1$s و%2$s</string>
     <string name="cover_apps_block_hint">تعمل التغطية في هذه التطبيقات فقط. لا ينظر روانو إلى غيرها، فيوفّر البطارية.</string>
     <string name="cover_apps_start_title">أين تريد أن تعمل التغطية؟</string>

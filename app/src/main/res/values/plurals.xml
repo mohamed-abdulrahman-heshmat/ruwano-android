@@ -24,4 +24,17 @@
         <item quantity="one">Closes the feeds where explicit content appears without being searched for: Facebook, Instagram, TikTok, Snapchat, X, Reddit, Pinterest and similar (%1$d name). Their apps cannot connect either.</item>
         <item quantity="other">Closes the feeds where explicit content appears without being searched for: Facebook, Instagram, TikTok, Snapchat, X, Reddit, Pinterest and similar (%1$d names). Their apps cannot connect either.</item>
     </plurals>
+    <!-- A length of time: each unit has its own plural, and two units are joined by duration_pair. -->
+    <plurals name="duration_days">
+        <item quantity="one">%1$d d</item>
+        <item quantity="other">%1$d d</item>
+    </plurals>
+    <plurals name="duration_hours">
+        <item quantity="one">%1$d h</item>
+        <item quantity="other">%1$d h</item>
+    </plurals>
+    <plurals name="duration_minutes">
+        <item quantity="one">%1$d min</item>
+        <item quantity="other">%1$d min</item>
+    </plurals>
 </resources>
