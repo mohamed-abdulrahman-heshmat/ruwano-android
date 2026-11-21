@@ -30,6 +30,9 @@ Also from the review council:
 - **Errors are read out.** A wrong PIN, a lockout, a PIN that is too short or does not match, a site name
   Ruwano cannot use, and a save that failed were shown in color only: with TalkBack the button seemed to do
   nothing. A lockout is read once with its wait, not at every second (`spokenWhenShown`).
+- **Buttons that repeat on every row say what they act on:** "Remove: example.com" in your list, "Add limit:
+  Calculator" and "Resume now: Calculator" in Approved apps, and the Ready screen's "Fix" with its item. A list
+  read as "Remove, Remove, Remove" did not say which one goes.
 
 ### Your list
 - **The add field types like a site name.** No autocorrect, a keyboard for links (sites) or Latin letters

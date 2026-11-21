@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -189,16 +190,23 @@ fun ApprovedAppsPage(
                     }
                     if (checked) {
                         val limit = prefs.limitFor(app.packageName, nowMs)
-                        TextButton(onClick = { limitApp = app }, modifier = Modifier.heightIn(min = 48.dp)) {
-                            Text(
-                                if (limit == null) stringResource(R.string.limit_add) else minutesText(context, limit),
-                                color = if (limit == null) RuwanoLightGray else RuwanoAccent,
-                            )
+                        val limitText = if (limit == null) stringResource(R.string.limit_add) else minutesText(context, limit)
+                        // TalkBack names the app; the buttons repeat on every row.
+                        val limitLabel = stringResource(R.string.a11y_action_for, limitText, app.label)
+                        TextButton(
+                            onClick = { limitApp = app },
+                            modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = limitLabel },
+                        ) {
+                            Text(limitText, color = if (limit == null) RuwanoLightGray else RuwanoAccent)
                         }
                     }
                     val pausedUntil = prefs.pausedUntil(app.packageName, nowMs)
                     if (pausedUntil != null) {
-                        TextButton(onClick = { onResume(app) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                        val resumeLabel = stringResource(R.string.a11y_action_for, stringResource(R.string.approved_resume), app.label)
+                        TextButton(
+                            onClick = { onResume(app) },
+                            modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = resumeLabel },
+                        ) {
                             Text(stringResource(R.string.approved_resume), color = RuwanoAmber)
                         }
                     }

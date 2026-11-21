@@ -23,6 +23,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ruwano.launcher.R
@@ -70,7 +72,11 @@ fun ReadyPage(items: List<ReadyItem>, extra: (@Composable () -> Unit)? = null, o
                     )
                     if (!item.ok && item.fix != null) {
                         Spacer(Modifier.width(8.dp))
-                        OutlinedButton(onClick = item.fix, modifier = Modifier.heightIn(min = 48.dp)) {
+                        val fixLabel = stringResource(R.string.a11y_action_for, stringResource(item.fixLabel), item.offText)
+                        OutlinedButton(
+                            onClick = item.fix,
+                            modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = fixLabel },
+                        ) {
                             Text(stringResource(item.fixLabel), color = RuwanoWhite)
                         }
                     }
