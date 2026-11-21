@@ -156,7 +156,6 @@ object StrongLayer {
         if (!watcherRunning(c)) return
         startServiceSafely(c, Intent(c.applicationContext, ForegroundWatcherService::class.java), "App watcher")
     }
-
 }
 
 /**
