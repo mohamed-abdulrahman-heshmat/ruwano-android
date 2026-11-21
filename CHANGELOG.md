@@ -26,6 +26,11 @@ Also from the review council:
 - **Two Arabic buttons in Approved apps say what they do:** «إلغاء الكل» ("cancel everything") is
   «إلغاء التحديد», like the checked apps in the hint above it, and «تشغيل الآن» is «استئناف الآن» (resume).
 
+### TalkBack
+- **Errors are read out.** A wrong PIN, a lockout, a PIN that is too short or does not match, a site name
+  Ruwano cannot use, and a save that failed were shown in color only: with TalkBack the button seemed to do
+  nothing. A lockout is read once with its wait, not at every second (`spokenWhenShown`).
+
 ### Fixed
 Turning the phone kept the page but dropped what was typed or reached on it (found by reading the code after
 the rotation fixes of 0.6.10 and 0.6.11):

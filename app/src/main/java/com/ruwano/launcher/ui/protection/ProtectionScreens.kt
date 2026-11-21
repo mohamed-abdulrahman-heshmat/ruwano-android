@@ -34,7 +34,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -73,6 +76,7 @@ import com.ruwano.launcher.ui.pin.SecureWindow
 import com.ruwano.launcher.ui.quantityString
 import com.ruwano.launcher.ui.rememberDnsEnabler
 import com.ruwano.launcher.ui.ruwanoAccentButtonColors
+import com.ruwano.launcher.ui.spokenWhenShown
 import com.ruwano.launcher.ui.turnOffDnsFilter
 import java.util.Date
 import kotlinx.coroutines.delay
@@ -110,7 +114,21 @@ fun PinPromptScreen(
                 ui.pinError == PinError.Wrong -> stringResource(R.string.prompt_wrong)
                 else -> ""
             }
-            Text(message, fontSize = 15.sp, color = RuwanoCoral, modifier = Modifier.heightIn(min = 24.dp))
+            // TalkBack reads the line when it appears. A lockout counts down every second: it is read once, with
+            // the wait it started with, and not again at every second.
+            val locked = ui.lockSeconds > 0
+            val spoken = remember(locked, ui.pinError) { message }
+            Text(
+                message,
+                fontSize = 15.sp,
+                color = RuwanoCoral,
+                modifier = Modifier
+                    .heightIn(min = 24.dp)
+                    .clearAndSetSemantics {
+                        contentDescription = spoken
+                        liveRegion = LiveRegionMode.Polite
+                    },
+            )
             Spacer(Modifier.height(8.dp))
             DigitPad(onDigit = onDigit, onDelete = onDelete)
         }
@@ -142,7 +160,7 @@ fun ForgotPinScreen(ui: ProtectionUi, onConfirm: () -> Unit, onBack: () -> Unit)
             Text(stringResource(R.string.forgot_limits), fontSize = 14.sp, color = RuwanoMuted)
             if (ui.saveFailed) {
                 Spacer(Modifier.height(12.dp))
-                Text(stringResource(R.string.save_failed), fontSize = 15.sp, color = RuwanoCoral)
+                Text(stringResource(R.string.save_failed), fontSize = 15.sp, color = RuwanoCoral, modifier = Modifier.spokenWhenShown())
             }
         }
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -166,7 +184,7 @@ fun FinishRemovalScreen(ui: ProtectionUi, onFinish: () -> Unit, onBack: () -> Un
             Text(stringResource(R.string.finish_body), fontSize = 17.sp, color = RuwanoLightGray)
             if (ui.saveFailed) {
                 Spacer(Modifier.height(12.dp))
-                Text(stringResource(R.string.save_failed), fontSize = 15.sp, color = RuwanoCoral)
+                Text(stringResource(R.string.save_failed), fontSize = 15.sp, color = RuwanoCoral, modifier = Modifier.spokenWhenShown())
             }
         }
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -297,7 +315,7 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
 
             if (ui.saveFailed) {
                 Spacer(Modifier.height(12.dp))
-                Text(stringResource(R.string.save_failed), fontSize = 15.sp, color = RuwanoCoral)
+                Text(stringResource(R.string.save_failed), fontSize = 15.sp, color = RuwanoCoral, modifier = Modifier.spokenWhenShown())
             }
             if (guardian) {
                 Spacer(Modifier.height(24.dp))

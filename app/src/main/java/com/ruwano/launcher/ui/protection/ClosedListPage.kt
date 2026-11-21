@@ -51,6 +51,7 @@ import com.ruwano.launcher.ui.RuwanoWhite
 import com.ruwano.launcher.ui.SwitchRow
 import com.ruwano.launcher.ui.pageBody
 import com.ruwano.launcher.ui.quantityString
+import com.ruwano.launcher.ui.spokenWhenShown
 
 /**
  * "Your list": site groups, in-app browser tabs, and the person's own sites and words. Reached from the
@@ -200,7 +201,7 @@ private fun AddField(placeholder: String, clean: (String) -> String?, onAdd: (St
                 modifier = Modifier.heightIn(min = 48.dp),
             ) { Text(stringResource(R.string.list_add), color = RuwanoAccent) }
         }
-        if (bad) Text(stringResource(R.string.list_bad_entry), fontSize = 14.sp, color = RuwanoAmber)
+        if (bad) Text(stringResource(R.string.list_bad_entry), fontSize = 14.sp, color = RuwanoAmber, modifier = Modifier.spokenWhenShown())
     }
 }
 
