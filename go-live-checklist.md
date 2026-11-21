@@ -1,7 +1,7 @@
 # Go-Live Checklist
 
 **Created:** 2026-11-10 02:30 (EET, UTC+02)
-**Last updated:** 2026-11-17 (final pre-release audit, 0.6.8)
+**Last updated:** 2026-11-21 (0.6.9: version bump, brand launcher icon, debug APK as the `debug-latest` pre-release)
 **Project:** ruwano-android
 **Stack:** Native Android (Kotlin + Jetpack Compose)
 
@@ -10,7 +10,7 @@
 | Severity | Total | PENDING (owner) | PARTIAL | DONE |
 |---|---|---|---|---|
 | CRITICAL | 11 | 9 | 1 | 1 |
-| HIGH | 8 | 6 | 0 | 2 |
+| HIGH | 8 | 5 | 1 | 2 |
 | MEDIUM | 5 | 0 | 0 | 5 |
 | LOW | 2 | 0 | 0 | 2 |
 | FINAL AUDIT | 2 | 0 | 0 | 2 |
@@ -123,7 +123,8 @@ update each other); release builds refuse it (`verifyReleaseSigning`). No upload
 **How:** Have a native Arabic speaker review all `values-ar` strings, especially Strong-layer disclosures and protection-screen copy.
 **Reference:** (internal product requirement)
 
-### [PENDING] H7. No crash reporting or analytics (by design) — document this
+### [PARTIAL] H7. No crash reporting or analytics (by design) — document this
+**Update 2026-11-21:** the privacy policy says it (`store/privacy-policy.md`: "no analytics and no crash reporting"). Left: the same statement in the Data Safety form (owner, Play Console).
 **What:** `PRODUCT.md:21,47` explicitly prohibits analytics/ads SDKs and crash reporting that sends data off-device. No Crashlytics/Sentry configured.
 **Why critical:** This is a hard privacy constraint, not a gap — but it must be documented in Data Safety and the privacy policy so reviewers understand why no crash reporting exists.
 **Where:** `PRODUCT.md:21`, privacy policy (draft), Data Safety form
