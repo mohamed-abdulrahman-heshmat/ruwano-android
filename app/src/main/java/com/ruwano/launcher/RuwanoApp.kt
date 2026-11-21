@@ -1,14 +1,19 @@
 package com.ruwano.launcher
 
 import android.app.Application
-import android.content.Context
+import android.content.res.Resources
 import com.ruwano.launcher.data.AppCatalog
 import com.ruwano.launcher.data.AppPrefsStore
 import com.ruwano.launcher.data.CheckpointWorker
 
 class RuwanoApp : Application() {
     // Latin digits in every language (see LatinDigits): workers, receivers and notifications use this context.
-    override fun attachBaseContext(base: Context) = super.attachBaseContext(com.ruwano.launcher.data.LatinDigitsContext.wrap(base))
+    // Not a wrapped base context, unlike the activities: this context lives as long as the process, and Android
+    // takes the default locale from its resources after a language change. A wrapped one keeps the configuration
+    // it was made with, so the home clock stayed in the old language until the phone restarted (USB test of 0.6.11).
+    private val latinDigits = com.ruwano.launcher.data.LatinDigitsContext.Cache()
+
+    override fun getResources(): Resources = latinDigits.of(baseContext, super.getResources())
 
     override fun onCreate() {
         super.onCreate()
