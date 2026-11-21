@@ -1,6 +1,18 @@
 # Changelog
 
-## Unreleased
+## 0.6.9 (versionCode 17)
+
+### Launcher icon
+- **The Ruwano brand mark is the launcher icon**: white mark with a cyan neuron on purple. It is a vector, so it
+  stays sharp at every size, and Android 13+ themed icons use its one-color layer.
+
+### Version
+- **Version 0.6.9.** Every change below landed after 0.6.8 but kept the 0.6.8 number, so on a phone the new
+  build could not be told from the old one in App info.
+
+### Build
+- Each push publishes the debug APK as the `debug-latest` pre-release. Release files do not count against the
+  Actions storage quota, so a full quota no longer holds back a test build.
 
 ### Text only again (owner's decision)
 - **"Show app icons" in Settings → General, off at first.** Anyone who wants icons turns it on; they then show
