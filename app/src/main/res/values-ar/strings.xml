@@ -233,14 +233,14 @@
     <string name="paused_back">رجوع</string>
     <string name="approved_count">%1$d من %2$d معتمدة</string>
     <string name="approved_all">اعتماد الكل</string>
-    <string name="approved_none">إلغاء الكل</string>
+    <string name="approved_none">إلغاء التحديد</string>
     <string name="approved_warn_store">يمكنه تثبيت تطبيقات جديدة</string>
     <string name="approved_warn_chat">يستطيع طفلك مراسلة أي شخص</string>
     <string name="dns_filter_running">يعمل</string>
     <string name="dns_filter_not_running">لا يعمل بعد</string>
     <string name="paused_ask">وليّ الأمر: أدخل الرمز</string>
     <string name="paused_ask_hint">تحتاج هذا التطبيق الآن؟ أعطِ الهاتف لوليّ أمرك.</string>
-    <string name="approved_resume">تشغيل الآن</string>
+    <string name="approved_resume">استئناف الآن</string>
     <string name="banner_new_apps">تطبيقات جديدة تنتظر موافقتك. اضغط للمراجعة.</string>
     <string name="install_blocked_owner">مغلقة من أندرويد (مالك الجهاز)</string>
 
@@ -250,9 +250,9 @@
     <string name="blocked_app_body_self">أخفيت هذا التطبيق في روانو. لاستخدامه من جديد، أظهره من الإعدادات، ضمن «التطبيقات المخفية».</string>
     <string name="blocked_gate_title">%1$s مغلق الآن</string>
     <string name="blocked_gate_body">التطبيقات مغلقة ما دام مرشّح المواقع لا يعمل. ارجع إلى الشاشة الرئيسية وشغّل المرشّح من جديد.</string>
-    <string name="blocked_settings_title">هذه الصفحة مقفلة</string>
+    <string name="blocked_settings_title">هذه الصفحة مغلقة</string>
     <string name="blocked_settings_body_guardian">صفحة أندرويد هذه تستطيع إيقاف الحماية، لذلك يُبقيها روانو مغلقة. وليّ الأمر: غيّر الحماية من صفحة «الحماية» في روانو برمز PIN.</string>
-    <string name="blocked_install_title">التثبيت مقفل</string>
+    <string name="blocked_install_title">التثبيت مغلق</string>
     <string name="blocked_install_body">لا يمكن تثبيت تطبيقات من خارج متجر Play على هذا الهاتف. وليّ الأمر: افتح «الحماية» في روانو واختر «السماح بالتثبيت لمدة 10 دقائق».</string>
     <string name="blocked_home_title">روانو هو الشاشة الرئيسية هنا</string>
     <string name="blocked_home_body">لا يمكن استخدام شاشة رئيسية أخرى ما دامت الحماية تعمل. وليّ الأمر: عيّن روانو شاشةً رئيسية من جديد.</string>

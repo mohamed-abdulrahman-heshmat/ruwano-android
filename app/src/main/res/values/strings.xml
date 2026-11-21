@@ -8,7 +8,7 @@
     <string name="setup_title">Who will use this phone?</string>
     <string name="setup_handover">Set this up yourself, before you give the phone to your child.</string>
     <string name="setup_child">My child</string>
-    <string name="setup_child_desc">Your child sees only the apps you approve, plus Phone, Camera and Settings. A PIN keeps your choices locked.</string>
+    <string name="setup_child_desc">Your child sees only the apps you approve, plus Phone, Camera and Settings. A PIN protects your choices.</string>
     <string name="setup_me">Me</string>
     <string name="setup_me_desc">You see all your apps, and you can pause the ones that distract you.</string>
     <string name="setup_next">Next</string>
@@ -255,9 +255,9 @@
     <string name="blocked_app_body_self">You hid this app in Ruwano. To use it again, show it in Settings, under Hidden apps.</string>
     <string name="blocked_gate_title">%1$s is closed for now</string>
     <string name="blocked_gate_body">Apps are closed while the website filter is not running. Go to the home screen and turn the filter on again.</string>
-    <string name="blocked_settings_title">This page is locked</string>
+    <string name="blocked_settings_title">This page is closed</string>
     <string name="blocked_settings_body_guardian">This Android page can turn protection off, so Ruwano keeps it closed. Parent: change protection from the Protection page in Ruwano, with your PIN.</string>
-    <string name="blocked_install_title">Installing is locked</string>
+    <string name="blocked_install_title">Installing is closed</string>
     <string name="blocked_install_body">Apps from outside Play Store cannot be installed on this phone. Parent: open Protection in Ruwano and choose “Allow installing for 10 minutes”.</string>
     <string name="blocked_home_title">Ruwano is the home screen here</string>
     <string name="blocked_home_body">Another home app cannot be used while protection is on. Parent: set Ruwano as the home app again.</string>
@@ -326,7 +326,7 @@
     <string name="list_title">Your list</string>
     <string name="list_summary">Close groups of sites, links inside apps, and your own sites and words.</string>
     <string name="list_open">Open your list</string>
-    <string name="list_hint_guardian">Adding an item closes it at once. Removing an item is at once too, because this page needs the PIN.</string>
+    <string name="list_hint_guardian">Adding an item closes it at once. Removing one also takes effect at once, because this page needs the PIN.</string>
     <string name="list_hint_self">Adding an item closes it at once. Removing an item takes 24 hours, and it stays closed until then, so a hard moment cannot undo it.</string>
     <string name="list_needs_filter">Sites and words work while the website filter is on.</string>
     <string name="list_group_packs">Groups of sites</string>

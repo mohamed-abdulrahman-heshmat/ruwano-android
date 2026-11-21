@@ -19,6 +19,13 @@ Found by a review council (three models) of 0.6.11, checked against the code:
   runs. Settings now says so and how to fix it, the Quick Settings button shows the filter off, and the
   protection check counts it as a problem (`PrivateDnsBypass`, tested).
 
+### Words
+Also from the review council:
+- **"Locked" is now "closed"**, as `PRODUCT.md` asks: "This page is closed", "Installing is closed"
+  («هذه الصفحة مغلقة»، «التثبيت مغلق»). The child-mode card says "A PIN protects your choices", as the Arabic did.
+- **Two Arabic buttons in Approved apps say what they do:** «إلغاء الكل» ("cancel everything") is
+  «إلغاء التحديد», like the checked apps in the hint above it, and «تشغيل الآن» is «استئناف الآن» (resume).
+
 ### Fixed
 Turning the phone kept the page but dropped what was typed or reached on it (found by reading the code after
 the rotation fixes of 0.6.10 and 0.6.11):
