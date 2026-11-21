@@ -17,7 +17,7 @@ import com.ruwano.launcher.core.LatinDigits
 object LatinDigitsContext {
     fun configuration(base: Configuration): Configuration = Configuration(base).apply {
         val list = base.locales
-        setLocales(LocaleList(*Array(list.size()) { LatinDigits.of(list[it]) }))
+        setLocales(LocaleList.forLanguageTags((0 until list.size()).joinToString(",") { LatinDigits.of(list[it]).toLanguageTag() }))
     }
 
     fun wrap(base: Context): Context = base.createConfigurationContext(configuration(base.resources.configuration))
