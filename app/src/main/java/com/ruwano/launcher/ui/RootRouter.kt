@@ -54,7 +54,7 @@ fun RootRouter(homeSignal: Int, vm: ProtectionViewModel = viewModel()) {
     // Leaving the app closes Protection and drops every PIN entry. The one exception is a short visit to an
     // Android settings screen that Ruwano itself opened for a permission step (see expectSystemScreen).
     // A rotation stops the activity too, but it does not leave the app.
-    val activity = LocalContext.current as? android.app.Activity
+    val activity = androidx.activity.compose.LocalActivity.current
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
         if (activity?.isChangingConfigurations != true) vm.onStop()
     }
