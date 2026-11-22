@@ -39,6 +39,8 @@ fun SettingsPage(
     dnsRunning: Boolean,
     /** `false` when the last lookup could not reach the filtering service (usually no internet). */
     dnsReachable: Boolean?,
+    /** The filter runs, but the last check found the phone's lookups going around it. */
+    lookupsBypass: Boolean,
     showIcons: Boolean,
     onShowIcons: (Boolean) -> Unit,
     onTurnOnDns: () -> Unit,
@@ -68,9 +70,11 @@ fun SettingsPage(
                 if (dnsEnabled) {
                     // One line, one truth: "Running" is not shown beside a service that cannot be reached (P6).
                     val unreachable = dnsRunning && dnsReachable == false
+                    val bypassed = dnsRunning && lookupsBypass
                     Text(
                         stringResource(
                             when {
+                                bypassed -> R.string.dns_filter_private_dns
                                 unreachable -> R.string.dns_filter_unreachable
                                 dnsRunning -> R.string.dns_filter_running
                                 else -> R.string.dns_filter_not_running
@@ -78,7 +82,7 @@ fun SettingsPage(
                         ),
                         fontSize = 14.sp,
                         lineHeight = 20.sp,
-                        color = if (dnsRunning && !unreachable) RuwanoAccent else RuwanoAmber,
+                        color = if (dnsRunning && !unreachable && !bypassed) RuwanoAccent else RuwanoAmber,
                     )
                     // One place switches the filter off: the Protection page (user test 3, item 5).
                     Text(stringResource(R.string.dns_filter_off_where), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoMuted)

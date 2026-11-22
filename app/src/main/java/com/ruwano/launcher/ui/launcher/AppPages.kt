@@ -22,12 +22,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -62,7 +64,11 @@ fun HiddenAppsPage(apps: List<AppInfo>, prefs: AppPrefs, onShow: (AppInfo) -> Un
                     AppIcon(app.packageName)
                     Text(app.label, fontSize = 19.sp, color = RuwanoWhite)
                 }
-                TextButton(onClick = { onShow(app) }) { Text(stringResource(R.string.hidden_show), color = RuwanoAccent) }
+                // TalkBack names the app: "Show" repeats on every row.
+                val showLabel = stringResource(R.string.a11y_action_for, stringResource(R.string.hidden_show), app.label)
+                TextButton(onClick = { onShow(app) }, modifier = Modifier.semantics { contentDescription = showLabel }) {
+                    Text(stringResource(R.string.hidden_show), color = RuwanoAccent)
+                }
             }
         }
     }
@@ -101,7 +107,8 @@ fun ApprovedAppsPage(
     onLimit: (AppInfo, Int?) -> Unit = { _, _ -> },
 ) {
     val nowMs = remember(prefs) { System.currentTimeMillis() }
-    var query by remember { mutableStateOf("") }
+    // Saveable: the search survives a rotation.
+    var query by rememberSaveable { mutableStateOf("") }
     var limitApp by remember { mutableStateOf<AppInfo?>(null) }
     val context = androidx.compose.ui.platform.LocalContext.current
     limitApp?.let { a ->
@@ -187,16 +194,23 @@ fun ApprovedAppsPage(
                     }
                     if (checked) {
                         val limit = prefs.limitFor(app.packageName, nowMs)
-                        TextButton(onClick = { limitApp = app }, modifier = Modifier.heightIn(min = 48.dp)) {
-                            Text(
-                                if (limit == null) stringResource(R.string.limit_add) else minutesText(context, limit),
-                                color = if (limit == null) RuwanoLightGray else RuwanoAccent,
-                            )
+                        val limitText = if (limit == null) stringResource(R.string.limit_add) else minutesText(context, limit)
+                        // TalkBack names the app; the buttons repeat on every row.
+                        val limitLabel = stringResource(R.string.a11y_action_for, stringResource(R.string.limit_pick_title, app.label), limitText)
+                        TextButton(
+                            onClick = { limitApp = app },
+                            modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = limitLabel },
+                        ) {
+                            Text(limitText, color = if (limit == null) RuwanoLightGray else RuwanoAccent)
                         }
                     }
                     val pausedUntil = prefs.pausedUntil(app.packageName, nowMs)
                     if (pausedUntil != null) {
-                        TextButton(onClick = { onResume(app) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                        val resumeLabel = stringResource(R.string.a11y_action_for, stringResource(R.string.approved_resume), app.label)
+                        TextButton(
+                            onClick = { onResume(app) },
+                            modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = resumeLabel },
+                        ) {
                             Text(stringResource(R.string.approved_resume), color = RuwanoAmber)
                         }
                     }

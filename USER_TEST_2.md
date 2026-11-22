@@ -31,7 +31,7 @@ Not verified here: nothing ran on a phone or emulator. The checks to make on a d
   - `adb logcat -s PackageManager PackageInstaller` while installing from the file manager.
 - If the app opens with the new version number after the message, the install worked and only the file manager's message is wrong.
 
-To install this build over 0.3.0 while Settings guard is on (0.3.0 has no "Allow installing" button): Protection → Turn off protection → Start the wait (the question is below the button in 0.3.0: scroll down). The guard stands down during the wait. Install, then Protection → Cancel turning off.
+To install this build over 0.3.0 while Settings guard is on (0.3.0 has no "Allow installing" button): Protection → Turn off protection → Start the wait (the question is below the button in 0.3.0: scroll down). The guard stands down during the wait. Install, then Protection → Cancel turning off. (No longer true from 0.6.12: the guard stays on during the wait. Use "Allow installing for 10 minutes".)
 
 ## Decisions made in this pass
 

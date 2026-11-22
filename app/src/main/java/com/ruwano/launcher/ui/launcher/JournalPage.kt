@@ -131,11 +131,19 @@ private fun JournalEditor(
     onDelete: (Long) -> Unit,
     onDone: () -> Unit,
 ) {
-    BackHandler(onBack = onDone)
     var text by rememberSaveable { mutableStateOf(existing?.text.orEmpty()) }
     var mood by rememberSaveable { mutableStateOf(existing?.mood) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
-    PageFrame(stringResource(if (existing == null) R.string.journal_new else R.string.journal_edit), onDone) {
+    // Back saves what was typed instead of throwing it away (council review of 0.6.12). An emptied entry is left as it was.
+    val leave = {
+        val changed = existing == null || text != existing.text || mood != existing.mood
+        if (text.isNotBlank() && changed) {
+            onSave(JournalEntry(existing?.id ?: nextId, existing?.atMs ?: System.currentTimeMillis(), mood, text))
+        }
+        onDone()
+    }
+    BackHandler(onBack = leave)
+    PageFrame(stringResource(if (existing == null) R.string.journal_new else R.string.journal_edit), leave) {
         Text(stringResource(R.string.journal_mood), fontSize = 15.sp, color = RuwanoLightGray)
         FlowRow {
             Mood.entries.forEach { m ->

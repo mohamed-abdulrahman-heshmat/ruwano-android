@@ -81,8 +81,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -102,6 +104,7 @@ import com.ruwano.launcher.core.AppListModel
 import com.ruwano.launcher.core.AppPrefs
 import com.ruwano.launcher.core.AppVisibility
 import com.ruwano.launcher.core.Decision
+import com.ruwano.launcher.core.DurationParts
 import com.ruwano.launcher.core.Mode
 import com.ruwano.launcher.core.ProtectionStatus
 import com.ruwano.launcher.core.Reason
@@ -192,7 +195,8 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
     var menuApp by remember { mutableStateOf<AppInfo?>(null) }
     var pausedApp by remember { mutableStateOf<AppInfo?>(null) }
     var gateNotice by remember { mutableStateOf(false) }
-    var tutorialStep by remember { mutableIntStateOf(if (Onboarding.tutorialDone(context)) -1 else 0) }
+    // Saveable: a rotation in the middle of the first-run tips started them again at the first one.
+    var tutorialStep by rememberSaveable { mutableIntStateOf(if (Onboarding.tutorialDone(context)) -1 else 0) }
     var defaultsCheck by remember { mutableIntStateOf(0) }
     val prefs by AppPrefsStore.prefs.collectAsStateWithLifecycle()
     val catalogLoading by AppCatalog.loading.collectAsStateWithLifecycle()
@@ -278,8 +282,8 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
         screen = to
     }
 
-    // The disclosure, then Android's consent. The tunnel starts only if Android really granted the VPN; a
-    // refusal turns the opt-in switch back off, so no screen claims a filter that is not running (P5).
+    // The disclosure, then Android's consent. The tunnel starts, and the filter is saved as on, only if Android
+    // really granted the VPN (P5). A refusal leaves the saved choice as it was (see rememberDnsEnabler).
     val dnsRunning by com.ruwano.launcher.data.VpnStatus.running.collectAsStateWithLifecycle()
     val dnsReachable by com.ruwano.launcher.data.VpnStatus.resolverReachable.collectAsStateWithLifecycle()
     val fixVpn = com.ruwano.launcher.ui.rememberDnsEnabler()
@@ -399,6 +403,8 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                         dnsEnabled = prefs.dnsEnabled,
                         dnsRunning = dnsRunning,
                         dnsReachable = dnsReachable,
+                        lookupsBypass = (input.health as? ProtectionStatus.NeedsAttention)?.reasons.orEmpty()
+                            .contains(Reason.LookupsBypassFilter),
                         showIcons = prefs.showIcons,
                         onShowIcons = { on -> AppPrefsStore.update { it.setShowIcons(on) } },
                         // Turning the filter on adds protection: free in both modes. Turning it off is on the
@@ -433,7 +439,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                     },
                 )
                 Screen.Journal -> com.ruwano.launcher.ui.launcher.JournalPage(onBack = { screen = Screen.Support })
-                Screen.Help -> HelpPage(onBack = { screen = Screen.Settings })
+                Screen.Help -> HelpPage(onBack = { screen = Screen.Settings }, guardian = mode == Mode.Guardian)
                 Screen.Hidden -> HiddenAppsPage(
                     apps = apps,
                     prefs = prefs,
@@ -571,6 +577,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
         if (tutorialStep >= 0 && screen == Screen.Home) {
             TutorialDialog(
                 step = tutorialStep,
+                guardian = mode == Mode.Guardian,
                 onNext = {
                     if (tutorialStep >= TUTORIAL_LAST_STEP) {
                         Onboarding.setTutorialDone(context)
@@ -690,6 +697,7 @@ private fun HomeScreen(
         // (user test 2, P5). What needs attention is said in words at the bottom of the page instead.
         Column(Modifier.weight(1f).nestedScroll(upToList).verticalScroll(rememberScrollState())) {
             val protectionLabel = stringResource(R.string.open_protection)
+            val alarmsLabel = stringResource(R.string.a11y_open_alarms)
             // TalkBack takes one-finger swipes for itself, so swiping up cannot open the app list. The same
             // action sits on the clock and on every favorite, in TalkBack's actions menu.
             val allAppsLabel = stringResource(R.string.a11y_all_apps)
@@ -703,6 +711,8 @@ private fun HomeScreen(
                     .fillMaxWidth()
                     .padding(top = 46.dp)
                     .semantics {
+                        // The tap opens alarms: TalkBack offered only the long press.
+                        onClick(label = alarmsLabel) { openAlarms(context); true }
                         onLongClick(label = protectionLabel) { onOpenProtection(); true }
                         customActions = allAppsAction
                     }
@@ -799,7 +809,7 @@ private fun Banner(
             RemovalStatus.NotStarted -> Unit
             is RemovalStatus.Counting -> {
                 val t = RemainingTime.of(removal.remainingMs)
-                add(stringResource(R.string.banner_counting, t.hours, t.minutes) to onOpenProtection)
+                add(stringResource(R.string.banner_counting, com.ruwano.launcher.ui.durationText(DurationParts.hoursMinutes(t))) to onOpenProtection)
             }
             RemovalStatus.Eligible -> add(stringResource(R.string.banner_eligible) to onOpenFinish)
         }
@@ -810,7 +820,8 @@ private fun Banner(
                 text,
                 color = RuwanoAmber,
                 fontSize = if (index == 0) 16.sp else 15.sp,
-                modifier = Modifier.clickable(onClick = onClick).heightIn(min = 48.dp).padding(12.dp),
+                // A button for TalkBack, not a line of text that happens to react.
+                modifier = Modifier.clickable(role = Role.Button, onClick = onClick).heightIn(min = 48.dp).padding(12.dp),
             )
         }
     }
@@ -976,7 +987,8 @@ private fun AppListScreen(
     visible: Boolean = true,
 ) {
     val context = LocalContext.current
-    var query by remember { mutableStateOf("") }
+    // Saveable: a rotation kept the list but emptied the search field.
+    var query by rememberSaveable { mutableStateOf("") }
     val shown = remember(query, apps) { AppListModel.search(apps, query) }
     val showRecent = query.isBlank() && recent.isNotEmpty()
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()

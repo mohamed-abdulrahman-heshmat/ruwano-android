@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
@@ -29,13 +31,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ruwano.launcher.R
 import com.ruwano.launcher.core.CustomBlocks
+import com.ruwano.launcher.core.DurationParts
 import com.ruwano.launcher.core.RemainingTime
 import com.ruwano.launcher.core.SitePack
 import com.ruwano.launcher.data.CustomBlocksStore
@@ -50,6 +56,7 @@ import com.ruwano.launcher.ui.RuwanoWhite
 import com.ruwano.launcher.ui.SwitchRow
 import com.ruwano.launcher.ui.pageBody
 import com.ruwano.launcher.ui.quantityString
+import com.ruwano.launcher.ui.spokenWhenShown
 
 /**
  * "Your list": site groups, in-app browser tabs, and the person's own sites and words. Reached from the
@@ -112,7 +119,9 @@ fun ClosedListPage(guardian: Boolean, onBack: () -> Unit) {
 
             item { Group(stringResource(R.string.list_group_sites)) }
             item {
-                AddField(stringResource(R.string.list_site_hint), CustomBlocks::cleanSite) { CustomBlocksStore.add(CustomBlocks.siteKey(it)) }
+                AddField(stringResource(R.string.list_site_hint), CustomBlocks::cleanSite, KeyboardType.Uri) {
+                    CustomBlocksStore.add(CustomBlocks.siteKey(it))
+                }
             }
             items(sites, key = { it }) { key ->
                 EntryRow(CustomBlocks.entryOf(key), blocks.removingAt(key), now) { CustomBlocksStore.remove(context, key) }
@@ -121,7 +130,9 @@ fun ClosedListPage(guardian: Boolean, onBack: () -> Unit) {
             item { Group(stringResource(R.string.list_group_words)) }
             item { Text(stringResource(R.string.list_words_hint), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoMuted) }
             item {
-                AddField(stringResource(R.string.list_word_hint), CustomBlocks::cleanWord) { CustomBlocksStore.add(CustomBlocks.wordKey(it)) }
+                AddField(stringResource(R.string.list_word_hint), CustomBlocks::cleanWord, KeyboardType.Ascii) {
+                    CustomBlocksStore.add(CustomBlocks.wordKey(it))
+                }
             }
             items(words, key = { it }) { key ->
                 EntryRow(CustomBlocks.entryOf(key), blocks.removingAt(key), now) { CustomBlocksStore.remove(context, key) }
@@ -146,7 +157,11 @@ private fun Group(text: String) {
 @Composable
 private fun RemovingText(at: Long, now: Long) {
     val t = RemainingTime.of((at - now).coerceAtLeast(0))
-    Text(stringResource(R.string.list_removing, t.hours, t.minutes), fontSize = 13.sp, color = RuwanoAmber)
+    Text(
+        stringResource(R.string.list_removing, com.ruwano.launcher.ui.durationText(DurationParts.hoursMinutes(t))),
+        fontSize = 13.sp,
+        color = RuwanoAmber,
+    )
 }
 
 @Composable
@@ -172,9 +187,13 @@ private fun ToggleRow(
 }
 
 @Composable
-private fun AddField(placeholder: String, clean: (String) -> String?, onAdd: (String) -> Unit) {
+private fun AddField(placeholder: String, clean: (String) -> String?, keyboard: KeyboardType, onAdd: (String) -> Unit) {
     var text by rememberSaveable { mutableStateOf("") }
     var bad by remember { mutableStateOf(false) }
+    fun add() {
+        val v = clean(text)
+        if (v == null) bad = true else { onAdd(v); text = "" }
+    }
     // One root, so the error line sits under the field inside a lazy list item.
     Column(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -184,18 +203,22 @@ private fun AddField(placeholder: String, clean: (String) -> String?, onAdd: (St
                 placeholder = { Text(placeholder) },
                 singleLine = true,
                 isError = bad,
+                // A site name or a Latin word: no autocorrect, and the keyboard's action key adds it, as the button does.
+                keyboardOptions = KeyboardOptions(keyboardType = keyboard, autoCorrectEnabled = false, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { add() }),
                 colors = TextFieldDefaults.colors(focusedContainerColor = RuwanoSurface, unfocusedContainerColor = RuwanoSurface),
                 modifier = Modifier.weight(1f),
             )
             TextButton(
-                onClick = {
-                    val v = clean(text)
-                    if (v == null) bad = true else { onAdd(v); text = "" }
-                },
+                onClick = { add() },
                 modifier = Modifier.heightIn(min = 48.dp),
             ) { Text(stringResource(R.string.list_add), color = RuwanoAccent) }
         }
-        if (bad) Text(stringResource(R.string.list_bad_entry), fontSize = 14.sp, color = RuwanoAmber)
+        if (bad) {
+            // An Arabic word typed on an Arabic keyboard gets the reason, not only "cannot use".
+            val why = if (CustomBlocks.hasNonLatinLetters(text)) R.string.list_bad_entry_latin else R.string.list_bad_entry
+            Text(stringResource(why), fontSize = 14.sp, color = RuwanoAmber, modifier = Modifier.spokenWhenShown())
+        }
     }
 }
 
@@ -211,7 +234,9 @@ private fun EntryRow(text: String, removingAt: Long?, now: Long, onRemove: () ->
             if (removingAt != null) RemovingText(removingAt, now)
         }
         if (removingAt == null) {
-            TextButton(onClick = onRemove, modifier = Modifier.heightIn(min = 48.dp)) {
+            // TalkBack names the entry: a list read as "Remove, Remove, Remove" did not say which one goes.
+            val label = stringResource(R.string.a11y_action_for, stringResource(R.string.list_remove), text)
+            TextButton(onClick = onRemove, modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = label }) {
                 Text(stringResource(R.string.list_remove), color = RuwanoLightGray)
             }
         }

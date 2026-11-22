@@ -42,7 +42,8 @@ class ProtectionTileService : TileService() {
 
     private fun refresh() {
         val tile = qsTile ?: return
-        val on = VpnStatus.running.value && VpnStatus.resolverReachable.value != false
+        // Not "on" while the last check found the phone's lookups going around the filter.
+        val on = VpnStatus.running.value && VpnStatus.resolverReachable.value != false && VpnStatus.lookupsReachFilter.value != false
         tile.state = if (on) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
         tile.label = getString(R.string.tile_label)
         if (Build.VERSION.SDK_INT >= 29) tile.subtitle = getString(if (on) R.string.tile_on else R.string.tile_off)

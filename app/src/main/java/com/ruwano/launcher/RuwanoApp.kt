@@ -1,7 +1,9 @@
 package com.ruwano.launcher
 
 import android.app.Application
+import android.content.res.Configuration
 import android.content.res.Resources
+import android.os.LocaleList
 import com.ruwano.launcher.data.AppCatalog
 import com.ruwano.launcher.data.AppPrefsStore
 import com.ruwano.launcher.data.CheckpointWorker
@@ -15,8 +17,21 @@ class RuwanoApp : Application() {
 
     override fun getResources(): Resources = latinDigits.of(baseContext, super.getResources())
 
+    /** The phone's languages the protection notice was last written in. */
+    private var noticeLocales: LocaleList? = null
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        // A rotation or a font change leaves the notice as it is.
+        if (newConfig.locales == noticeLocales) return
+        noticeLocales = newConfig.locales
+        com.ruwano.launcher.data.relabelProtectionNotice(this)
+    }
+
     override fun onCreate() {
         super.onCreate()
+        com.ruwano.launcher.data.LatinDigitsContext.applyToDefault()
+        noticeLocales = baseContext.resources.configuration.locales
         registerActivityLifecycleCallbacks(com.ruwano.launcher.data.screen.OwnScreens)
         AppPrefsStore.init(this)
         com.ruwano.launcher.data.CustomBlocksStore.init(this)

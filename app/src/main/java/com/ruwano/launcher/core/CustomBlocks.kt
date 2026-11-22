@@ -78,6 +78,12 @@ data class CustomBlocks(val entries: Map<String, Long?> = emptyMap()) {
             val w = input.trim().lowercase()
             return if (wordShape.matches(w)) w else null
         }
+
+        /**
+         * Letters other than a-z, such as an Arabic word typed on an Arabic keyboard. Neither a site name nor a
+         * word can use them here, and the error then says so instead of the general "cannot use" line.
+         */
+        fun hasNonLatinLetters(input: String): Boolean = input.lowercase().any { it.isLetter() && it !in 'a'..'z' }
     }
 
     fun add(key: String): CustomBlocks =

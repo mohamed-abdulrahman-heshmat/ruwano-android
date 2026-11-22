@@ -38,7 +38,7 @@ Guardian mode ("Protecting a child") for B1, and one set up in Self-lock mode fo
    being tapped or typed by the app.
 5. Open Android's VPN page directly (for example long-press a VPN quick settings tile, if the phone has one,
    or a Settings search result that opens it), or Settings > Accessibility. **Must see** Ruwano's page
-   "This page is locked ... Parent: change protection from the Protection page in Ruwano, with your PIN."
+   "This page is closed ... Parent: change protection from the Protection page in Ruwano, with your PIN."
    Check the path on the phone first: a page reached by walking through Settings menus is shown by the generic
    `SubSettings` screen and is not recognised (see `play-console-answers.md`, section 2).
 6. Show how the parent turns it off: Protection page with the PIN.

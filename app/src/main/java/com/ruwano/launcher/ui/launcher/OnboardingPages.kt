@@ -23,6 +23,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ruwano.launcher.R
@@ -70,7 +72,11 @@ fun ReadyPage(items: List<ReadyItem>, extra: (@Composable () -> Unit)? = null, o
                     )
                     if (!item.ok && item.fix != null) {
                         Spacer(Modifier.width(8.dp))
-                        OutlinedButton(onClick = item.fix, modifier = Modifier.heightIn(min = 48.dp)) {
+                        val fixLabel = stringResource(R.string.a11y_action_for, stringResource(item.fixLabel), item.offText)
+                        OutlinedButton(
+                            onClick = item.fix,
+                            modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = fixLabel },
+                        ) {
                             Text(stringResource(item.fixLabel), color = RuwanoWhite)
                         }
                     }
@@ -88,8 +94,9 @@ fun ReadyPage(items: List<ReadyItem>, extra: (@Composable () -> Unit)? = null, o
 
 /** Brief 7.5 step 10: coach marks, one at a time, over the real home screen. */
 @Composable
-fun TutorialDialog(step: Int, onNext: () -> Unit, onSkip: () -> Unit) {
-    val texts = listOf(R.string.tutorial_1, R.string.tutorial_2, R.string.tutorial_3)
+fun TutorialDialog(step: Int, onNext: () -> Unit, onSkip: () -> Unit, guardian: Boolean = false) {
+    // The child's menu has favorites only: the third tip must not promise pause, hide and info.
+    val texts = listOf(R.string.tutorial_1, R.string.tutorial_2, if (guardian) R.string.tutorial_3_guardian else R.string.tutorial_3)
     val shown = step.coerceIn(0, texts.lastIndex)
     AlertDialog(
         onDismissRequest = onSkip,

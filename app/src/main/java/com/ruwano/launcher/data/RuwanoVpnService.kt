@@ -2,6 +2,7 @@ package com.ruwano.launcher.data
 
 import android.content.Intent
 import android.net.VpnService
+import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.util.Log
 import com.ruwano.launcher.core.DnsAddress
@@ -72,6 +73,10 @@ class RuwanoVpnService : VpnService() {
                 .addAddress(CLIENT_IP, 32)
                 .addDnsServer(DNS_IP)
                 .addRoute(DNS_IP, 32)
+                // Since Android 10 a VPN counts as metered unless it says otherwise, and then the whole phone looked
+                // metered even on Wi-Fi: no Wi-Fi-only updates or backups (council review of 0.6.12). This one only
+                // answers name lookups, so it takes the meteredness of the network under it.
+                .apply { if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) setMetered(false) }
                 .setBlocking(true)
                 .establish()
         } catch (e: RuntimeException) {
@@ -161,6 +166,15 @@ class RuwanoVpnService : VpnService() {
                 answer ?: DnsPacket.refuse(query, q, DnsPacket.RCODE_SERVFAIL)
             }
         is DnsDecision.Rewrite -> rewrite(query, q, d.target)
+        DnsDecision.Canary -> DnsPacket.answer(
+            query,
+            q,
+            if (q.type == DnsPacket.TYPE_A) {
+                listOf(DnsAddress(DnsPacket.TYPE_A, 0, ByteArray(4) { DnsRules.CANARY_ADDRESS[it].toByte() }))
+            } else {
+                emptyList()
+            },
+        )
     }
 
     private fun closedByResolver(answer: ByteArray): Boolean {
@@ -228,7 +242,11 @@ class RuwanoVpnService : VpnService() {
         }
     }
 
-    private val doh = DohClient(dialer, DnsRules.RESOLVER_ADDRESSES, DnsRules.RESOLVER_HOST)
+    // A clock that keeps running while the phone sleeps: with System.nanoTime, cached answers outlived their time
+    // by the hours of a night, and the first lookup in the morning used a dead connection (council review of 0.6.12).
+    private val doh = DohClient(dialer, DnsRules.RESOLVER_ADDRESSES, DnsRules.RESOLVER_HOST) {
+        android.os.SystemClock.elapsedRealtime()
+    }
 
     /**
      * Asks the filtering resolver, encrypted (DNS over HTTPS). There is no plain fallback: when the resolver

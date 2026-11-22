@@ -43,7 +43,7 @@ class ClipModel(context: Context) {
     val text: ClipText
 
     init {
-        // Mapped straight from the APK (the file is stored uncompressed): the 64 MB model never sits in the
+        // Mapped straight from the APK (the file is stored uncompressed): the 94 MB model never sits in the
         // app's own memory, which a phone with little RAM could not spare.
         val model = context.assets.openFd(MODEL).use { fd ->
             FileInputStream(fd.fileDescriptor).use { it.channel.map(FileChannel.MapMode.READ_ONLY, fd.startOffset, fd.declaredLength) }

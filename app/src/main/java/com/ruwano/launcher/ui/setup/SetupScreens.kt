@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ruwano.launcher.R
@@ -50,6 +51,7 @@ import com.ruwano.launcher.ui.pin.DigitPad
 import com.ruwano.launcher.ui.pin.PinDots
 import com.ruwano.launcher.ui.pin.SecureWindow
 import com.ruwano.launcher.ui.ruwanoAccentButtonColors
+import com.ruwano.launcher.ui.spokenWhenShown
 
 /** First-run setup. An opaque full-screen surface: nothing underneath can be touched or read by TalkBack. */
 @Composable
@@ -121,7 +123,8 @@ private fun ModeCard(selected: Boolean, title: String, description: String, onCl
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(title, fontSize = 22.sp, color = if (selected) RuwanoAccent else RuwanoWhite, modifier = Modifier.weight(1f))
-            if (selected) Text("✓", fontSize = 20.sp, color = RuwanoAccent)
+            // Drawn only: the card already tells TalkBack it is selected, so "check mark" was said twice.
+            if (selected) Text("✓", fontSize = 20.sp, color = RuwanoAccent, modifier = Modifier.clearAndSetSemantics {})
         }
         if (description.isNotEmpty()) {
             Spacer(Modifier.height(4.dp))
@@ -202,7 +205,7 @@ private fun ColumnScope.PinStep(ui: ProtectionUi, onEvent: (SetupEvent) -> Unit)
             if (message != null) stringResource(message) else "",
             fontSize = 15.sp,
             color = RuwanoCoral,
-            modifier = Modifier.heightIn(min = 24.dp),
+            modifier = Modifier.heightIn(min = 24.dp).spokenWhenShown(),
         )
         Spacer(Modifier.height(8.dp))
         DigitPad(

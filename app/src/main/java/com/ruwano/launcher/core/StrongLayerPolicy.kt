@@ -51,8 +51,12 @@ object ForegroundPolicy {
 
 /**
  * Brief D-14 and 9.2: the settings guard covers permission screens only, matched by screen class name and
- * never by on-screen text (text fails in Arabic and across OEMs). It never covers uninstall or system essentials,
- * and it stands down while a removal wait runs, so a person leaving through the documented path can do so.
+ * never by on-screen text (text fails in Arabic and across OEMs). It never covers uninstall or system essentials.
+ *
+ * It stays on during a removal wait (owner's decision after the council review of 0.6.11). It used to stand down
+ * for the whole wait, and "Forgot PIN" starts the wait without a PIN, so anyone holding the phone could switch the
+ * guard off at once, use the screens it covers, then take the wait back with no trace. The documented way out
+ * needs none of these screens: Finish releases the device admin itself, and the uninstall screen is never covered.
  */
 object SettingsGuard {
     /** Class-name fragments of the usage-access screens. The guardian needs them once, to turn on the app watcher. */
@@ -60,7 +64,7 @@ object SettingsGuard {
 
     /** Class-name fragments of the screens that can switch protection off. */
     private val guardedScreens = listOf(
-        "DeviceAdminSettings", // the list where the device admin can be removed (the add screen is not listed)
+        "DeviceAdminSettings", // the list where the device admin can be removed (the add screen: see shouldBlock)
         "AccessibilitySettings",
         "VpnSettings",
         "PrivateDnsSettings",
@@ -76,15 +80,20 @@ object SettingsGuard {
      * @param allowUsageAccess the guardian just tapped "Allow usage access" on the PIN-protected Protection
      * screen. Without this the guard sent the guardian Home from the very screen Ruwano had opened
      * (user test 2, P2).
+     * @param adminActive Ruwano is a device admin now (see [isDeviceAdminAdd]).
+     * @param lookupsBypass the last check found the phone's lookups going around the running filter. The Private
+     * DNS screen then opens: covering it protects nothing, and it is where the parent sets it back (council
+     * review of 0.6.12: Settings told the parent to go there, and the guard covered it).
      */
     fun shouldBlock(
         packageName: String?,
         className: String?,
         guardian: Boolean,
-        removalRunning: Boolean,
         allowUsageAccess: Boolean = false,
+        adminActive: Boolean = false,
+        lookupsBypass: Boolean = false,
     ): Boolean {
-        if (!guardian || removalRunning) return false
+        if (!guardian) return false
         if (packageName == null || className == null) return false
         // Android's "Disconnect / Forget VPN" dialog, reached from the notification shade (user test 2, P10).
         // The consent dialog (ConfirmDialog) is in the same package and stays open: it turns the filter on.
@@ -93,8 +102,19 @@ object SettingsGuard {
         }
         if (!packageName.contains("settings", ignoreCase = true)) return false
         if (usageScreens.any { className.contains(it, ignoreCase = true) }) return !allowUsageAccess
+        if (isDeviceAdminAdd(className)) return adminActive
+        if (lookupsBypass && className.contains("PrivateDns", ignoreCase = true)) return false
         return guardedScreens.any { className.contains(it, ignoreCase = true) }
     }
+
+    /**
+     * Android's device-admin screen that adds an admin is also the one that turns an active admin off
+     * ("Deactivate this device admin app"), reached from the admin list or from App info > Uninstall. It stayed
+     * open, so a child could turn the admin off, then clear Ruwano's storage and start setup again in Self-lock
+     * (council review of 0.6.11). Ruwano opens it only while it is not an admin, to add itself: so it is closed
+     * only while the admin is on, when the screen can only take it away.
+     */
+    fun isDeviceAdminAdd(className: String?): Boolean = className?.contains("DeviceAdminAdd", ignoreCase = true) == true
 
     /**
      * The Android screen that picks the home app. The caller blocks it only while Ruwano is the home app,
@@ -111,9 +131,8 @@ object SettingsGuard {
         packageName: String?,
         className: String?,
         guardian: Boolean,
-        removalRunning: Boolean,
         ruwanoIsHome: Boolean,
-    ): Boolean = guardian && !removalRunning && ruwanoIsHome && isHomeSettings(packageName, className)
+    ): Boolean = guardian && ruwanoIsHome && isHomeSettings(packageName, className)
 
     /**
      * An in-app browser tab (Android Custom Tabs, used by apps to open links inside themselves). Matched by
@@ -132,7 +151,7 @@ object SettingsGuard {
     /**
      * Finding P3: in Guardian mode only, the child cannot grant "install unknown apps" to an app, and cannot
      * install an APK through the system installer. Play Store installs do not use the installer screens, so
-     * an approved Play Store keeps working. Stands down during a removal wait, like the rest of the guard.
+     * an approved Play Store keeps working. Stays on during a removal wait, like the rest of the guard.
      *
      * Every install screen of the system installer is covered, whatever it is called on this Android version
      * (user test 2, P13). Its uninstall screens, and the permission prompts that live in the same package on
@@ -144,10 +163,9 @@ object SettingsGuard {
         packageName: String?,
         className: String?,
         guardian: Boolean,
-        removalRunning: Boolean,
         installPass: Boolean = false,
     ): Boolean {
-        if (!guardian || removalRunning || installPass) return false
+        if (!guardian || installPass) return false
         if (packageName == null || className == null) return false
         // The documented way out (uninstall after the wait) is never covered, whatever the screen is called.
         if (className.contains("uninstall", ignoreCase = true)) return false

@@ -17,6 +17,15 @@ object VpnStatus {
     /** null until the first lookup has been tried. */
     val resolverReachable: StateFlow<Boolean?> = _resolverReachable.asStateFlow()
 
+    private val _lookupsReachFilter = MutableStateFlow<Boolean?>(null)
+
+    /** The last [FilterCheck]: false when the phone's lookups went around the filter; null when not checked. */
+    val lookupsReachFilter: StateFlow<Boolean?> = _lookupsReachFilter.asStateFlow()
+
+    fun lookupsChecked(reach: Boolean?) {
+        _lookupsReachFilter.value = reach
+    }
+
     fun started() {
         _running.value = true
         _revoked.value = false
@@ -26,6 +35,7 @@ object VpnStatus {
         _running.value = false
         _revoked.value = revoked
         _resolverReachable.value = null
+        _lookupsReachFilter.value = null
     }
 
     fun resolver(reachable: Boolean) {

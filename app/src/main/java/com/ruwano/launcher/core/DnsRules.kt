@@ -9,6 +9,9 @@ sealed interface DnsDecision {
 
     /** Look up [target] instead and answer with its addresses (SafeSearch, YouTube Strict). */
     data class Rewrite(val target: String) : DnsDecision
+
+    /** Answer [DnsRules.CANARY_ADDRESS]: the phone's own check that its lookups reach this filter. */
+    data object Canary : DnsDecision
 }
 
 /**
@@ -34,6 +37,16 @@ object DnsRules {
 
     /** The name in the resolver's certificate. Lookups go to the addresses above over HTTPS, see [DohClient]. */
     const val RESOLVER_HOST = "family.cloudflare-dns.com"
+
+    /**
+     * The real check that the phone's lookups reach the filter (council review of 0.6.12). Only this filter
+     * answers this name, with [CANARY_ADDRESS]; on any real resolver the reserved ".invalid" ending has no
+     * answer. So a lookup of it that does not come back with that address went around the filter: Android's
+     * Private DNS, another app, or anything else. Guessing from Android's Private DNS setting gave false alarms
+     * on Android 9, which does not apply it to a VPN at all.
+     */
+    const val CANARY_NAME = "filter-check.ruwano.invalid"
+    val CANARY_ADDRESS: List<Int> = listOf(10, 111, 222, 9)
 
     private const val GOOGLE_SAFE = "forcesafesearch.google.com"
     private const val BING_STRICT = "strict.bing.com"
@@ -78,6 +91,7 @@ object DnsRules {
         // Order matters: the first rule that fits decides.
         return when {
             host.isEmpty() -> DnsDecision.Allow
+            host == CANARY_NAME -> DnsDecision.Canary
             encryptedDns.any { inDomain(host, it) } -> DnsDecision.Closed
             googleHost.matches(host) -> DnsDecision.Rewrite(GOOGLE_SAFE)
             host in bingHosts -> DnsDecision.Rewrite(BING_STRICT)

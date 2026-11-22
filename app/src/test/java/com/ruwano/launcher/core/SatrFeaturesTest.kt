@@ -9,6 +9,20 @@ import org.junit.Test
 class SiteListTest {
     private val list = SiteList.parse(sequenceOf("# comment", "Example-Adult.com", "", "bad.org"))
 
+    /** A closed site is saved as a code: the saved list must not show the sites a child looked up. */
+    @Test fun closedSitesAreSavedAsCodesNotNames() {
+        val key = SiteList.storedKey("example-adult.com")
+        assertEquals(64, key.length)
+        assertTrue(SiteList.isStoredKey(key))
+        assertFalse(key.contains("example"))
+        assertEquals(key, SiteList.storedKey("example-adult.com"))
+        assertFalse(key == SiteList.storedKey("example-adult.org"))
+        // A name saved by an earlier version is not mistaken for a code.
+        assertFalse(SiteList.isStoredKey("example-adult.com"))
+        // SHA-256 of "abc", so the code stays the same across versions.
+        assertEquals("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", SiteList.storedKey("abc"))
+    }
+
     @Test fun listedCoversSubdomains() {
         assertTrue(SiteList.listed("www.example-adult.com.", list))
         assertTrue(SiteList.listed("cdn.x.bad.org", list))

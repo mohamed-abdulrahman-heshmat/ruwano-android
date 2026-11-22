@@ -36,8 +36,9 @@ The site check in row 2 looks up `dnsforfamily.com` like any other app, so that 
 
 - Answers of the resolver: in memory only, for the time the resolver allows and at most 5 minutes, at most
   300 names. Never written to storage; gone when the filter stops.
-- Answers of the online check: site name plus open/closed, for one week, at most 2000 names
-  (`ruwano_sites` preferences). Cleared when the filter is turned off by the guardian.
+- Answers of the online check: no list of sites. Open answers stay in memory only, for a week at most. A site
+  found to be adult is saved as a one-way code (SHA-256 of the name), never the name, at most 2000
+  (`ruwano_sites` preferences). Every answer is deleted when the website filter is turned off (0.6.12).
 - Counters of closed sites and apps (numbers only, no names).
 
 ## Where this differs from "nothing leaves the device"

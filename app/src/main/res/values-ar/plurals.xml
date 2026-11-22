@@ -48,4 +48,54 @@
         <item quantity="many">تُغلق الصفحات التي يظهر فيها المحتوى الصريح دون بحث عنه: Facebook و Instagram و TikTok و Snapchat و X و Reddit و Pinterest وما يشبهها (%1$d اسمًا). تطبيقاتها لا تتصل أيضًا.</item>
         <item quantity="other">تُغلق الصفحات التي يظهر فيها المحتوى الصريح دون بحث عنه: Facebook و Instagram و TikTok و Snapchat و X و Reddit و Pinterest وما يشبهها (%1$d اسم). تطبيقاتها لا تتصل أيضًا.</item>
     </plurals>
+    <!-- A length of time: every Arabic plural form. The dual is genitive (ساعتين), since most texts put it after «بعد». -->
+    <plurals name="duration_days">
+        <item quantity="zero">%1$d يوم</item>
+        <item quantity="one">يوم</item>
+        <item quantity="two">يومين</item>
+        <item quantity="few">%1$d أيام</item>
+        <item quantity="many">%1$d يومًا</item>
+        <item quantity="other">%1$d يوم</item>
+    </plurals>
+    <plurals name="duration_hours">
+        <item quantity="zero">%1$d ساعة</item>
+        <item quantity="one">ساعة</item>
+        <item quantity="two">ساعتين</item>
+        <item quantity="few">%1$d ساعات</item>
+        <item quantity="many">%1$d ساعة</item>
+        <item quantity="other">%1$d ساعة</item>
+    </plurals>
+    <plurals name="duration_minutes">
+        <item quantity="zero">%1$d دقيقة</item>
+        <item quantity="one">دقيقة</item>
+        <item quantity="two">دقيقتين</item>
+        <item quantity="few">%1$d دقائق</item>
+        <item quantity="many">%1$d دقيقة</item>
+        <item quantity="other">%1$d دقيقة</item>
+    </plurals>
+    <!-- The same lengths on their own or as a subject («بقيت ساعتان»): the dual is nominative. -->
+    <plurals name="duration_days_alone">
+        <item quantity="zero">%1$d يوم</item>
+        <item quantity="one">يوم</item>
+        <item quantity="two">يومان</item>
+        <item quantity="few">%1$d أيام</item>
+        <item quantity="many">%1$d يومًا</item>
+        <item quantity="other">%1$d يوم</item>
+    </plurals>
+    <plurals name="duration_hours_alone">
+        <item quantity="zero">%1$d ساعة</item>
+        <item quantity="one">ساعة</item>
+        <item quantity="two">ساعتان</item>
+        <item quantity="few">%1$d ساعات</item>
+        <item quantity="many">%1$d ساعة</item>
+        <item quantity="other">%1$d ساعة</item>
+    </plurals>
+    <plurals name="duration_minutes_alone">
+        <item quantity="zero">%1$d دقيقة</item>
+        <item quantity="one">دقيقة</item>
+        <item quantity="two">دقيقتان</item>
+        <item quantity="few">%1$d دقائق</item>
+        <item quantity="many">%1$d دقيقة</item>
+        <item quantity="other">%1$d دقيقة</item>
+    </plurals>
 </resources>

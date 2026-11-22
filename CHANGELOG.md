@@ -1,5 +1,140 @@
 # Changelog
 
+## 0.6.12 (versionCode 20)
+
+### Protection
+From a whole-app review council (five Opus specialists), checked against the code:
+- **Cancel on Android's VPN dialog no longer turns the website filter off.** When the filter had stopped and was
+  turned on again, a refusal saved it as off: in child mode that took no PIN, opened every approved app and ended
+  the "filter is off" notice; in Self-lock it skipped the day's wait. A refusal now changes nothing.
+- **Protection no longer reopens by itself after Home.** A PIN change, a removal start or a cancel that finished
+  saving after Home was pressed (or the screen turned off) opened Protection again, unlocked.
+- **The filter and the app watcher start again after Ruwano is updated.** They stayed down until Home was
+  pressed or the 15-minute check ran.
+- **Switching from Self-lock to protecting a child takes the person's own wait.** Child mode loosens at once
+  behind a PIN, and the person sets that PIN: an instant switch let them turn off the filter, the watcher and
+  their list in a weak moment, skipping the 24 hours, 48 hours or 7 days they chose. The first tap now starts that
+  wait; nothing changes meanwhile, it can be called off, and when it ends the switch goes on as before
+  (`GuardianSwitchWait`, tested).
+
+### Stability
+- **The home screen can no longer freeze on a language or font change.** The Latin-digit resources were made
+  while holding a lock that Android's own resources lock could wait on, from the other side.
+- **The website filter's answers expire on time after the phone sleeps.** The cache used a clock that stops in
+  deep sleep, so overnight answers outlived their time by hours.
+- **The "filter is off" alert comes once, not every five seconds.** Once swiped away (Android 14 and later) it
+  came back with sound every five seconds; it now repeats at most every 30 minutes. In Self-lock mode the app
+  watcher no longer restarts the filter behind the person's back, as the Settings guard already did.
+- **Turning the filter on asks for notifications (Android 13 and later)**, so its "filter is off" alert can be
+  seen. A phone without Android's VPN dialog no longer crashes the home screen when the filter is turned on.
+- **The app watcher shows "On" only while it really runs.** It showed "On" once it was wanted and allowed,
+  though Android 15 can refuse to start it from the background; it now says "Not running yet" until it runs.
+- **A screen-cover model that fails to load is not tried again at every frame**, which burned the processor
+  while the cover found nothing.
+
+### Privacy
+- **The online check no longer keeps a list of visited sites.** Its answers were saved by site name with the
+  date, up to 2000 of them, and nothing removed them, although the privacy texts said a week and "no history".
+  Open answers now stay in memory only; a site found to be adult is saved as a one-way code (SHA-256), never its
+  name; names saved by earlier versions are turned into codes or dropped; and every answer is deleted when the
+  website filter is turned off (`SiteList.storedKey`, tested). The privacy texts say exactly this, and that site
+  names go to the filtering services the person turns on.
+Found by a review council (three models) of 0.6.11, checked against the code:
+- **A child can no longer turn off the device admin that stops Ruwano being uninstalled.** Android's
+  "Deactivate this device admin app" screen is the same one that adds an admin, and the guard left it open so
+  Ruwano could add itself. From there a child could turn the admin off, clear Ruwano's storage and start setup
+  again in Self-lock. In child mode the screen is now closed while Ruwano is an admin; it stays open while it is
+  not, so Ruwano can add itself (`SettingsGuard`, tested).
+- **"Forgot PIN" no longer switches the Settings guard off** (owner's decision). It needs no PIN, and the guard
+  stood down for the whole 48-hour wait: anyone holding the phone could start the wait, use the VPN, install and
+  settings screens it covers, then tap "Keep protection on" with no trace. The guard now stays on until Finish.
+  The way out still works: Finish releases the device admin itself, and the uninstall screen is never covered.
+  The Settings guard disclosure says so.
+- **Public DNS servers are no longer routed into the filter** (they were for a day in this version's work):
+  every other packet to them was dropped without an answer, so apps that check the connection with a socket to
+  8.8.8.8:53 said they were offline. Encrypted DNS services are still closed by name.
+- **The filter no longer makes the phone look metered on Wi-Fi** (Android 10 and later count a VPN as metered
+  unless it says otherwise): Wi-Fi-only updates and backups run again.
+- **The website filter is "Running" only when a real check passes.** Every 15 seconds while Ruwano is open, the
+  phone looks up a name only the filter answers (`DnsRules.CANARY_NAME`, ending in the reserved ".invalid"). If
+  the answer is not the filter's, the lookups go around it (Android's Private DNS, another app): Settings and the
+  Protection page say so in amber with how to fix it, the Quick Settings button shows off, and the protection
+  check counts it as a problem (`LookupsBypassFilter`, tested). This replaces an earlier guess from Android's
+  Private DNS setting, which gave false alarms on Android 9. In child mode the Private DNS screen opens while
+  such a bypass is found, so the parent can set it back.
+
+### Words
+Also from the review council:
+- **"Locked" is now "closed"**, as `PRODUCT.md` asks: "This page is closed", "Installing is closed"
+  («هذه الصفحة مغلقة»، «التثبيت مغلق»). The child-mode card says "A PIN protects your choices", as the Arabic did.
+- **Two Arabic buttons in Approved apps say what they do:** «إلغاء الكل» ("cancel everything") is
+  «إلغاء التحديد», like the checked apps in the hint above it, and «تشغيل الآن» is «استئناف الآن» (resume).
+
+### Words and screens (whole-app review)
+- **Arabic times use the right case.** A length that stands alone or is the subject now uses the nominative
+  dual: «بقيت ساعتان اليوم»، «الحد اليومي: ساعتان», and the step-away countdown. After «بعد» it stays
+  «بعد ساعتين». English lengths are written in full words ("2 hours 5 minutes"), which TalkBack reads well.
+- **Step away and a Self-lock pause say they cannot be ended early** before they start.
+- **The child no longer gets urge lines or the breathing button** on the not-available page; they stay for the
+  person in Self-lock mode, at an app or link they closed.
+- **The cover page tells the truth during the removal wait:** the guard stays on, so it no longer tells a person
+  who forgot the PIN to use it, but to finish in Ruwano when the wait ends.
+- **Help no longer gives the child Ruwano's app page** (where Ruwano can be stopped), which the child's own menu
+  hides; in child mode it says a parent opens those settings.
+- **Back in the journal keeps what was typed** instead of throwing it away.
+- **Parent words on the child's phone:** the new-apps notice, the third tip, the install message and the screen
+  cover notice now speak to whoever holds the phone, and say what a parent does.
+- **Arabic titles that begin with an app name stay right-to-left** («تطبيق YouTube غير متاح»).
+- **Copy:** setup's first line no longer assumes a child; "Installing apps is not available here"; feminine
+  agreement for the screen cover; one Arabic name for usage access; «الخطوة 2 من 3»; and smaller Arabic fixes.
+- **TalkBack:** page titles and section titles are headings; the Hidden apps "Show" button and the limit button
+  name their app ("Daily limit for WhatsApp: 2 hours").
+
+### Disclosures and documents
+- **The Settings guard disclosure (English and Arabic) says exactly what it does now:** it never covers the
+  uninstall screen itself, but in child mode it covers the screen that turns off Ruwano's device admin while
+  uninstall protection is on, and it stays on during the removal wait; its only action is going Home if Ruwano's
+  page cannot open. The Arabic no longer reads as if it covered the uninstall screen.
+- **The device admin line no longer says it can be turned off only in Android settings** (Finish releases it),
+  and the screen cover's disclosure says it also estimates whether a face is a child.
+- **Play Console answers, privacy policy, network list, go-live checklist, README and PRODUCT.md** were brought in
+  line with the code: the Data safety answer (collected and shared), the device admin screen, the guard during
+  the removal wait, the Home action, the filter check name, the foreground service types, and no more browser.
+
+### TalkBack
+- **Errors are read out.** A wrong PIN, a lockout, a PIN that is too short or does not match, a site name
+  Ruwano cannot use, and a save that failed were shown in color only: with TalkBack the button seemed to do
+  nothing. A lockout is read once with its wait, not at every second (`spokenWhenShown`).
+- **Buttons that repeat on every row say what they act on:** "Remove: example.com" in your list, "Add limit:
+  Calculator" and "Resume now: Calculator" in Approved apps, and the Ready screen's "Fix" with its item. A list
+  read as "Remove, Remove, Remove" did not say which one goes.
+- **The clock's tap is offered too:** TalkBack's actions on the clock now include "Open alarms", not only the
+  long press for Protection. The notices at the bottom of the home page are read as buttons, and the mode card
+  in setup no longer reads "check mark" after it already said "selected".
+
+### Your list
+- **The add field types like a site name.** No autocorrect, a keyboard for links (sites) or Latin letters
+  (words), and the keyboard's action key adds the entry, as the Add button does.
+- **An Arabic word gets a reason.** Typed on an Arabic keyboard, it got the general "cannot use" line; it now
+  says to use Latin letters a-z, digits and dashes (`CustomBlocks.hasNonLatinLetters`, tested).
+
+### Fixed
+Turning the phone kept the page but dropped what was typed or reached on it (found by reading the code after
+the rotation fixes of 0.6.10 and 0.6.11):
+- **The search in the app list, Approved apps and the screen cover's app choice keeps its text.**
+- **The home page tour continues where it was** ("Tour 2 of 3"). It started again at the first tip.
+
+Also found by reading the code:
+- **Journal and stats dates use 0-9 on an Arabic phone.** They are formatted with the process's default
+  language, which ignores the Latin-digit setting of 0.6.10: Android sets it before Ruwano starts, so
+  dates such as the journal's showed ٠-٩. Ruwano now gives the default language Latin digits when it starts.
+- **Arabic times use the right plural.** Every count came before one fixed word: «3 ساعة و5 دقيقة»,
+  «2 ساعة». Each unit now has its Arabic plural forms: «3 ساعات و5 دقائق», «ساعتين», «يوم و4 ساعات»
+  (`DurationParts`, tested). This covers the removal countdown, the filter and app watcher waits, the
+  closed list, pauses and daily limits. A zero part is left out in both languages: "48 h", not "48 h 0 min".
+- **The protection notice follows a language change.** The silent notice of the website filter, the app
+  watcher and the screen cover kept the old language until a service started again, which can be days.
+
 ## 0.6.11 (versionCode 19)
 
 ### Fixed

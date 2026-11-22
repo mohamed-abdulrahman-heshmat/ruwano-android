@@ -38,7 +38,6 @@ import com.ruwano.launcher.core.ForegroundPolicy
 import com.ruwano.launcher.core.ForegroundVerdict
 import com.ruwano.launcher.core.GuardPass
 import com.ruwano.launcher.core.Mode
-import com.ruwano.launcher.core.RemovalStatus
 import com.ruwano.launcher.core.SettingsGuard
 import com.ruwano.launcher.core.TimeLimits
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -157,8 +156,6 @@ object StrongLayer {
         if (!watcherRunning(c)) return
         startServiceSafely(c, Intent(c.applicationContext, ForegroundWatcherService::class.java), "App watcher")
     }
-
-    fun removalRunning(c: Context): Boolean = LockEngineProvider.get(c).removalStatus() != RemovalStatus.NotStarted
 }
 
 /**
@@ -254,8 +251,9 @@ class ForegroundWatcherService : Service() {
             apps = list.associateBy { it.packageName }
             otherHomes = AppRepository.otherHomePackages(this)
         }
-        // A filter that was disconnected from Android's VPN screens comes back on its own (user test 2, P11).
-        VpnController.ensureThrottled(this)
+        // Guardian mode: a filter that was disconnected from Android's VPN screens comes back on its own (user test
+        // 2, P11). In Self-lock mode the person sees the "filter is off" notice instead, as with the Settings guard.
+        if (mode == Mode.Guardian) VpnController.ensureThrottled(this)
         val gate = com.ruwano.launcher.core.Gate.healthy(AppPrefsStore.prefs.value.dnsEnabled, VpnStatus.running.value)
         val fg = foregroundScreen()
         if (fg != null) front = fg.first
@@ -445,29 +443,30 @@ class SettingsGuardService : AccessibilityService() {
 
     private fun handle(pkg: String, className: String?) {
         val mode = LockEngineProvider.get(this).mode ?: return
-        val removalRunning = StrongLayer.removalRunning(this)
         val guardian = mode == Mode.Guardian
         // Guardian mode: a filter that was disconnected from Android's VPN screens comes back on its own
         // (user test 2, P11). In Self-lock mode the guard does not undo it; the person sees the OFF notice.
         if (guardian) VpnController.ensureThrottled(this)
         val pass = GuardState.pass
 
-        if (SettingsGuard.shouldBlockInstall(pkg, className, guardian, removalRunning, pass.active(GuardPass.Kind.Install))) {
+        if (SettingsGuard.shouldBlockInstall(pkg, className, guardian, pass.active(GuardPass.Kind.Install))) {
             return block(BlockKind.Install, guardian)
         }
         val blockSettings = SettingsGuard.shouldBlock(
             packageName = pkg,
             className = className,
             guardian = guardian,
-            removalRunning = removalRunning,
             allowUsageAccess = pass.active(GuardPass.Kind.UsageAccess),
+            // A binder call: only for the one screen that needs it.
+            adminActive = SettingsGuard.isDeviceAdminAdd(className) && DeviceProtection.status(this) != UninstallGuard.Off,
+            lookupsBypass = VpnStatus.lookupsReachFilter.value == false,
         )
         // The home-app picker closes only while Ruwano is the home app; otherwise it is needed to fix that.
         val blockHomePicker = SettingsGuard.isHomeSettings(pkg, className) && SettingsGuard.shouldBlockHomePicker(
-            pkg, className, guardian, removalRunning, AppRepository.isDefaultHome(this),
+            pkg, className, guardian, AppRepository.isDefaultHome(this),
         )
         if (blockSettings || blockHomePicker) return block(BlockKind.Settings, guardian)
-        if (!removalRunning && SettingsGuard.isInAppBrowserTab(className) && CustomBlocksStore.tabsClosed(this)) {
+        if (SettingsGuard.isInAppBrowserTab(className) && CustomBlocksStore.tabsClosed(this)) {
             return block(BlockKind.InAppBrowser, guardian)
         }
 

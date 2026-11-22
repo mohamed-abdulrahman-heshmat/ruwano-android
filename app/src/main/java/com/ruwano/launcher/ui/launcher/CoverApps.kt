@@ -190,7 +190,8 @@ internal fun CoverAppsDialog(starting: Boolean, onClose: (Boolean) -> Unit) {
     // top in place (a list keeps its first row), and the suggestions ended up above the screen (emulator).
     val suggested by produceState<Set<String>?>(null, apps) { value = withContext(Dispatchers.IO) { CoverSuggestions.of(context, apps) } }
     val firstChosen = remember { s.apps }
-    var query by remember { mutableStateOf("") }
+    // Saveable: the search survives a rotation.
+    var query by rememberSaveable { mutableStateOf("") }
     val askNotifications = com.ruwano.launcher.ui.rememberNotificationAsk()
     val count = apps.count { it.packageName in s.apps }
     val canFinish = !starting || count > 0

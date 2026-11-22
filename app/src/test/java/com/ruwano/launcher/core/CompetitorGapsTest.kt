@@ -9,6 +9,13 @@ import org.junit.Test
 class CustomBlocksTest {
     private val day = CustomBlocks.REMOVE_DELAY_MS
 
+    @Test fun nonLatinLettersAreNamed() {
+        assertTrue(CustomBlocks.hasNonLatinLetters("جنس"))
+        assertTrue(CustomBlocks.hasNonLatinLetters("موقع.مصر"))
+        assertFalse(CustomBlocks.hasNonLatinLetters("Example-1.com"))
+        assertFalse(CustomBlocks.hasNonLatinLetters("not a site"))
+    }
+
     @Test fun cleanSiteAndWord() {
         assertEquals("example.com", CustomBlocks.cleanSite("https://www.Example.com/page?x=1"))
         assertEquals("a.b.co", CustomBlocks.cleanSite(" a.b.co. "))

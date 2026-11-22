@@ -104,4 +104,18 @@ class PolicyAndHealthTest {
             s,
         )
     }
+
+    /** A tunnel that runs is not a filter that works while the phone's lookups go around it. */
+    @Test fun lookupsAroundTheFilterAreNeverActive() {
+        val bypassed = inputs().copy(lookupsReachFilter = false)
+        assertEquals(ProtectionStatus.NeedsAttention(listOf(Reason.LookupsBypassFilter)), ProtectionHealth.evaluate(bypassed))
+        // The filter is opt-in: with it off, how the phone looks names up is the person's own choice.
+        assertEquals(ProtectionStatus.Active, ProtectionHealth.evaluate(bypassed.copy(dnsWanted = false)))
+        // Not checked, or checked and fine.
+        assertEquals(ProtectionStatus.Active, ProtectionHealth.evaluate(inputs().copy(lookupsReachFilter = null)))
+        assertEquals(ProtectionStatus.Active, ProtectionHealth.evaluate(inputs().copy(lookupsReachFilter = true)))
+        // A stopped tunnel is its own problem, not a bypass.
+        val stopped = inputs(vpn = VpnState.Stopped).copy(lookupsReachFilter = false)
+        assertEquals(ProtectionStatus.NeedsAttention(listOf(Reason.VpnStopped)), ProtectionHealth.evaluate(stopped))
+    }
 }

@@ -34,7 +34,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -42,6 +46,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ruwano.launcher.R
+import com.ruwano.launcher.core.DurationParts
 import com.ruwano.launcher.core.GuardPass
 import com.ruwano.launcher.core.Mode
 import com.ruwano.launcher.core.RemainingTime
@@ -72,6 +77,7 @@ import com.ruwano.launcher.ui.pin.SecureWindow
 import com.ruwano.launcher.ui.quantityString
 import com.ruwano.launcher.ui.rememberDnsEnabler
 import com.ruwano.launcher.ui.ruwanoAccentButtonColors
+import com.ruwano.launcher.ui.spokenWhenShown
 import com.ruwano.launcher.ui.turnOffDnsFilter
 import java.util.Date
 import kotlinx.coroutines.delay
@@ -109,7 +115,21 @@ fun PinPromptScreen(
                 ui.pinError == PinError.Wrong -> stringResource(R.string.prompt_wrong)
                 else -> ""
             }
-            Text(message, fontSize = 15.sp, color = RuwanoCoral, modifier = Modifier.heightIn(min = 24.dp))
+            // TalkBack reads the line when it appears. A lockout counts down every second: it is read once, with
+            // the wait it started with, and not again at every second.
+            val locked = ui.lockSeconds > 0
+            val spoken = remember(locked, ui.pinError) { message }
+            Text(
+                message,
+                fontSize = 15.sp,
+                color = RuwanoCoral,
+                modifier = Modifier
+                    .heightIn(min = 24.dp)
+                    .clearAndSetSemantics {
+                        contentDescription = spoken
+                        liveRegion = LiveRegionMode.Polite
+                    },
+            )
             Spacer(Modifier.height(8.dp))
             DigitPad(onDigit = onDigit, onDelete = onDelete)
         }
@@ -141,7 +161,7 @@ fun ForgotPinScreen(ui: ProtectionUi, onConfirm: () -> Unit, onBack: () -> Unit)
             Text(stringResource(R.string.forgot_limits), fontSize = 14.sp, color = RuwanoMuted)
             if (ui.saveFailed) {
                 Spacer(Modifier.height(12.dp))
-                Text(stringResource(R.string.save_failed), fontSize = 15.sp, color = RuwanoCoral)
+                Text(stringResource(R.string.save_failed), fontSize = 15.sp, color = RuwanoCoral, modifier = Modifier.spokenWhenShown())
             }
         }
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -165,7 +185,7 @@ fun FinishRemovalScreen(ui: ProtectionUi, onFinish: () -> Unit, onBack: () -> Un
             Text(stringResource(R.string.finish_body), fontSize = 17.sp, color = RuwanoLightGray)
             if (ui.saveFailed) {
                 Spacer(Modifier.height(12.dp))
-                Text(stringResource(R.string.save_failed), fontSize = 15.sp, color = RuwanoCoral)
+                Text(stringResource(R.string.save_failed), fontSize = 15.sp, color = RuwanoCoral, modifier = Modifier.spokenWhenShown())
             }
         }
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -183,6 +203,7 @@ private enum class Pending { SelfLock, TurnOff }
 
 class ProtectionActions(
     val onSwitchToGuardian: () -> Unit,
+    val onCancelSwitchToGuardian: () -> Unit = {},
     val onSwitchToSelfLock: () -> Unit,
     val onChangePin: () -> Unit,
     val onTurnOff: () -> Unit,
@@ -236,7 +257,11 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
                 is RemovalStatus.Counting -> {
                     val t = RemainingTime.of(removal.remainingMs)
                     Spacer(Modifier.height(8.dp))
-                    Text(stringResource(R.string.protection_counting, t.hours, t.minutes), fontSize = 17.sp, color = RuwanoAmber)
+                    Text(
+                        stringResource(R.string.protection_counting, com.ruwano.launcher.ui.durationText(DurationParts.hoursMinutes(t))),
+                        fontSize = 17.sp,
+                        color = RuwanoAmber,
+                    )
                     ActionButton(stringResource(R.string.protection_cancel_off), enabled = !ui.saving, onClick = actions.onCancelTurnOff)
                 }
                 RemovalStatus.Eligible -> {
@@ -285,14 +310,14 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
                 if (guardian) {
                     ActionButton(stringResource(R.string.protection_to_self), enabled = !ui.saving, danger = true) { pending = Pending.SelfLock }
                 } else {
-                    ActionButton(stringResource(R.string.protection_to_guardian), enabled = !ui.saving, onClick = actions.onSwitchToGuardian)
+                    GuardianSwitchRow(ui, actions)
                 }
                 ActionButton(stringResource(R.string.protection_turn_off), enabled = !ui.saving, danger = true) { pending = Pending.TurnOff }
             }
 
             if (ui.saveFailed) {
                 Spacer(Modifier.height(12.dp))
-                Text(stringResource(R.string.save_failed), fontSize = 15.sp, color = RuwanoCoral)
+                Text(stringResource(R.string.save_failed), fontSize = 15.sp, color = RuwanoCoral, modifier = Modifier.spokenWhenShown())
             }
             if (guardian) {
                 Spacer(Modifier.height(24.dp))
@@ -354,8 +379,53 @@ private fun SectionTitle(text: String) {
         text,
         fontSize = 22.sp,
         color = RuwanoWhite,
-        modifier = Modifier.padding(top = 32.dp, bottom = 8.dp),
+        modifier = Modifier.padding(top = 32.dp, bottom = 8.dp).semantics { heading() },
     )
+}
+
+/**
+ * Self-lock's way to Guardian takes the person's own wait ([com.ruwano.launcher.core.GuardianSwitchWait]):
+ * a button that starts it, then the time left and a way to call it off, then the switch itself.
+ */
+@Composable
+private fun GuardianSwitchRow(ui: ProtectionUi, actions: ProtectionActions) {
+    val context = LocalContext.current
+    var asked by remember { mutableIntStateOf(0) }
+    val at = remember(asked) { com.ruwano.launcher.data.GuardianSwitch.readyAt(context) }
+    val now by androidx.compose.runtime.produceState(com.ruwano.launcher.data.WaitClock.now(context), at) {
+        while (at != null) {
+            value = com.ruwano.launcher.data.WaitClock.now(context)
+            delay(30_000)
+        }
+    }
+    when {
+        at == null -> ActionButton(
+            stringResource(
+                R.string.protection_to_guardian_wait,
+                com.ruwano.launcher.ui.durationText(DurationParts.timeLeft(ui.delayMs)),
+            ),
+            enabled = !ui.saving,
+        ) {
+            actions.onSwitchToGuardian()
+            asked++
+        }
+        now < at -> {
+            Text(
+                stringResource(
+                    R.string.protection_to_guardian_waiting,
+                    com.ruwano.launcher.ui.durationText(DurationParts.timeLeft(at - now)),
+                ),
+                fontSize = 15.sp,
+                lineHeight = 21.sp,
+                color = RuwanoAmber,
+            )
+            ActionButton(stringResource(R.string.protection_to_guardian_cancel), enabled = !ui.saving, primary = true) {
+                actions.onCancelSwitchToGuardian()
+                asked++
+            }
+        }
+        else -> ActionButton(stringResource(R.string.protection_to_guardian), enabled = !ui.saving, onClick = actions.onSwitchToGuardian)
+    }
 }
 
 /** A state, not a button: a fixed-width mark, then the text (P7, P11). */
@@ -542,6 +612,9 @@ private fun StrongLayerSection(guardian: Boolean, guardWorking: Boolean, onSyste
     // The website filter. Turning it off is offered here only, behind the PIN in Guardian mode (P12).
     val prefs by AppPrefsStore.prefs.collectAsStateWithLifecycle()
     val dnsRunning by VpnStatus.running.collectAsStateWithLifecycle()
+    val lookupsReach by VpnStatus.lookupsReachFilter.collectAsStateWithLifecycle()
+    // Running, but the phone's lookups go around it: the same truth as Settings, never a green "Running".
+    val bypassed = dnsRunning && lookupsReach == false
     val enableDns = rememberDnsEnabler()
     val offAt = prefs.dnsOffAtMs
     val watcherOffAt = remember(refresh) { StrongLayer.watcherOffAt(context) }
@@ -558,10 +631,11 @@ private fun StrongLayerSection(guardian: Boolean, guardWorking: Boolean, onSyste
         title = stringResource(R.string.dns_filter_title),
         state = when {
             !prefs.dnsEnabled -> off
+            bypassed -> stringResource(R.string.dns_filter_private_dns)
             dnsRunning -> stringResource(R.string.dns_filter_running)
             else -> stringResource(R.string.dns_filter_not_running)
         },
-        ok = if (!prefs.dnsEnabled) null else dnsRunning,
+        ok = if (!prefs.dnsEnabled) null else dnsRunning && !bypassed,
         description = stringResource(R.string.dns_filter_subtitle),
     ) {
         if (!prefs.dnsEnabled || !dnsRunning) {
@@ -578,7 +652,7 @@ private fun StrongLayerSection(guardian: Boolean, guardWorking: Boolean, onSyste
                 else -> {
                     val left = com.ruwano.launcher.core.RemainingTime.of(offAt - now)
                     Text(
-                        stringResource(R.string.dns_off_waiting, left.hours, left.minutes),
+                        stringResource(R.string.dns_off_waiting, com.ruwano.launcher.ui.durationText(DurationParts.hoursMinutes(left))),
                         fontSize = 15.sp, lineHeight = 21.sp, color = RuwanoAmber,
                     )
                     ActionButton(stringResource(R.string.dns_off_cancel), true, primary = true) {
@@ -591,8 +665,14 @@ private fun StrongLayerSection(guardian: Boolean, guardWorking: Boolean, onSyste
 
     FeatureCard(
         title = stringResource(R.string.strong_watcher),
-        state = if (watcherOn) on else off,
-        ok = if (watcherOn) true else null,
+        // "On" only while the service really runs, not because it is wanted and allowed: Android 15 can refuse to
+        // start it from the background (council review of 0.6.12; never show protection as on without a check).
+        state = when {
+            !watcherOn -> off
+            com.ruwano.launcher.data.ForegroundWatcherService.alive -> on
+            else -> stringResource(R.string.dns_filter_not_running)
+        },
+        ok = if (watcherOn) com.ruwano.launcher.data.ForegroundWatcherService.alive else null,
         description = stringResource(if (watcherSupported) R.string.strong_disclosure else R.string.strong_not_available),
     ) {
         if (watcherSupported) {
@@ -611,7 +691,7 @@ private fun StrongLayerSection(guardian: Boolean, guardWorking: Boolean, onSyste
                         else -> {
                             val left = com.ruwano.launcher.core.RemainingTime.of(watcherOffAt - now)
                             Text(
-                                stringResource(R.string.watcher_off_waiting, left.hours, left.minutes),
+                                stringResource(R.string.watcher_off_waiting, com.ruwano.launcher.ui.durationText(DurationParts.hoursMinutes(left))),
                                 fontSize = 15.sp, lineHeight = 21.sp, color = RuwanoAmber,
                             )
                             ActionButton(stringResource(R.string.watcher_off_cancel), true, primary = true) {

@@ -182,6 +182,23 @@ on" under the countdown. Known consequence: in Guardian mode the child can also 
 because the parent forgot the PIN; the parent then starts it again. The owner accepted this: it errs on the
 side of protection.
 
+## Self-lock to Guardian takes the person's own wait (0.6.12, decided for the owner)
+
+The owner asked the developer to decide. A whole-app review council found that in Self-lock the person could
+switch to Guardian with any PIN and loosen everything at once (filter, watcher, list, limits), skipping the wait
+they chose. The switch now starts a wait of the person's own delay (24 h, 48 h or 7 days); nothing changes while it
+runs, it can be called off, and then the guardian's PIN is created as before. Cost: someone handing their phone to
+a child waits once.
+
+## The Settings guard stays on during a removal wait (owner decision, 0.6.12)
+
+A review council of 0.6.11 found that the guard stood down for the whole 48-hour wait in Guardian mode, and
+"Forgot PIN" starts that wait without the PIN. A child could start it, use the screens the guard covers (VPN and
+its disconnect dialog, the installer, Device admin apps, the home app choice), then stop the wait with "Keep
+protection on" and leave no trace. The guard now stays on until Finish. The way out still works: Finish releases
+the device admin itself and clears the mode, and the uninstall screen is never covered. The guardian disclosure
+and the Play Console answers say so.
+
 ## CLIP in 8-bit math, and answers tied to the face (0.6.7)
 
 - **CLIP runs in 8-bit integer math.** 2.2-2.5 times faster on the owner's phone (730-957 -> 337-388 ms a face).

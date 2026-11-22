@@ -175,7 +175,7 @@ fun StepAwayPage(untilMs: Long, nowMs: Long, onPhone: () -> Unit, onCamera: () -
             )
             Spacer(Modifier.height(20.dp))
             Text(
-                timeLeftText(untilMs - nowMs),
+                timeLeftText(untilMs - nowMs, standalone = true),
                 fontSize = 56.sp,
                 lineHeight = 64.sp,
                 color = RuwanoAccent,
@@ -246,11 +246,5 @@ private fun AwayShortcut(icon: ImageVector, label: String, onClick: () -> Unit) 
 
 /** "2 h 5 min", "3 d 4 h" or "12 min", rounded up so a running pause never reads zero. */
 @Composable
-fun timeLeftText(ms: Long): String {
-    val t = com.ruwano.launcher.core.RemainingTime.of(ms)
-    return when {
-        t.hours >= 24 -> stringResource(R.string.time_days_hours, (t.hours / 24).toInt(), (t.hours % 24).toInt())
-        t.hours > 0 -> stringResource(R.string.time_hours_minutes, t.hours.toInt(), t.minutes.toInt())
-        else -> stringResource(R.string.time_minutes, t.minutes.coerceAtLeast(1).toInt())
-    }
-}
+fun timeLeftText(ms: Long, standalone: Boolean = false): String =
+    com.ruwano.launcher.ui.durationText(com.ruwano.launcher.core.DurationParts.timeLeft(ms), standalone)

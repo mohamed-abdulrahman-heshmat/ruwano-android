@@ -8,6 +8,9 @@ enum class Reason {
     VpnNotConsented,
     VpnStopped,
     ResolverUnreachable,
+
+    /** The filter runs, but the phone's lookups go around it (Android's Private DNS, another app). */
+    LookupsBypassFilter,
     PinNotSet,
 
     /** Guardian mode without the Settings guard: blocked apps still open, and apps still install, from inside other apps (P2, P3). */
@@ -31,6 +34,8 @@ data class HealthInputs(
     val dnsWanted: Boolean = true,
     /** Settings guard on; `null` means not checked yet. Only Guardian mode needs it. */
     val guardOn: Boolean? = true,
+    /** The real check that lookups reach the running filter; `null` means not checked. */
+    val lookupsReachFilter: Boolean? = null,
 )
 
 /** Seam 4 of the brief. */
@@ -46,6 +51,7 @@ object ProtectionHealth {
                     else -> {}
                 }
                 if (i.resolverReachable == false) add(Reason.ResolverUnreachable)
+                if (i.vpn == VpnState.Running && i.lookupsReachFilter == false) add(Reason.LookupsBypassFilter)
             }
             if (i.mode == Mode.Guardian && !i.pinSet) add(Reason.PinNotSet)
             if (i.mode == Mode.Guardian && i.guardOn == false) add(Reason.LockPartial)
