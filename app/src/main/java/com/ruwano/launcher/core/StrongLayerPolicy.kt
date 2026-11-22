@@ -81,6 +81,9 @@ object SettingsGuard {
      * screen. Without this the guard sent the guardian Home from the very screen Ruwano had opened
      * (user test 2, P2).
      * @param adminActive Ruwano is a device admin now (see [isDeviceAdminAdd]).
+     * @param lookupsBypass the last check found the phone's lookups going around the running filter. The Private
+     * DNS screen then opens: covering it protects nothing, and it is where the parent sets it back (council
+     * review of 0.6.12: Settings told the parent to go there, and the guard covered it).
      */
     fun shouldBlock(
         packageName: String?,
@@ -88,6 +91,7 @@ object SettingsGuard {
         guardian: Boolean,
         allowUsageAccess: Boolean = false,
         adminActive: Boolean = false,
+        lookupsBypass: Boolean = false,
     ): Boolean {
         if (!guardian) return false
         if (packageName == null || className == null) return false
@@ -99,6 +103,7 @@ object SettingsGuard {
         if (!packageName.contains("settings", ignoreCase = true)) return false
         if (usageScreens.any { className.contains(it, ignoreCase = true) }) return !allowUsageAccess
         if (isDeviceAdminAdd(className)) return adminActive
+        if (lookupsBypass && className.contains("PrivateDns", ignoreCase = true)) return false
         return guardedScreens.any { className.contains(it, ignoreCase = true) }
     }
 

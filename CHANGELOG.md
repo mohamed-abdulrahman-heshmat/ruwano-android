@@ -50,10 +50,13 @@ Found by a review council (three models) of 0.6.11, checked against the code:
   8.8.8.8:53 said they were offline. Encrypted DNS services are still closed by name.
 - **The filter no longer makes the phone look metered on Wi-Fi** (Android 10 and later count a VPN as metered
   unless it says otherwise): Wi-Fi-only updates and backups run again.
-- **The website filter no longer shows "Running" while Private DNS goes around it.** With Android's Private
-  DNS set to a named server, every lookup goes to that server and the filter sees none, while the tunnel still
-  runs. Settings now says so and how to fix it, the Quick Settings button shows the filter off, and the
-  protection check counts it as a problem (`PrivateDnsBypass`, tested).
+- **The website filter is "Running" only when a real check passes.** Every 15 seconds while Ruwano is open, the
+  phone looks up a name only the filter answers (`DnsRules.CANARY_NAME`, ending in the reserved ".invalid"). If
+  the answer is not the filter's, the lookups go around it (Android's Private DNS, another app): Settings and the
+  Protection page say so in amber with how to fix it, the Quick Settings button shows off, and the protection
+  check counts it as a problem (`LookupsBypassFilter`, tested). This replaces an earlier guess from Android's
+  Private DNS setting, which gave false alarms on Android 9. In child mode the Private DNS screen opens while
+  such a bypass is found, so the parent can set it back.
 
 ### Words
 Also from the review council:

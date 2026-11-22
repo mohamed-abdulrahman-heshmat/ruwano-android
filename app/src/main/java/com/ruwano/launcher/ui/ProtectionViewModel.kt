@@ -185,7 +185,11 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
                         pinSet = e.pinSet,
                         dnsWanted = dnsWanted,
                         guardOn = guardOn,
-                        privateDnsServer = com.ruwano.launcher.data.PrivateDns.namedServer(app),
+                        lookupsReachFilter = if (vpn == VpnState.Running) {
+                            com.ruwano.launcher.data.FilterCheck.lookupsReachFilter().also { VpnStatus.lookupsChecked(it) }
+                        } else {
+                            null
+                        },
                     ),
                 )
             } ?: ProtectionStatus.Checking

@@ -565,6 +565,9 @@ private fun StrongLayerSection(guardian: Boolean, guardWorking: Boolean, onSyste
     // The website filter. Turning it off is offered here only, behind the PIN in Guardian mode (P12).
     val prefs by AppPrefsStore.prefs.collectAsStateWithLifecycle()
     val dnsRunning by VpnStatus.running.collectAsStateWithLifecycle()
+    val lookupsReach by VpnStatus.lookupsReachFilter.collectAsStateWithLifecycle()
+    // Running, but the phone's lookups go around it: the same truth as Settings, never a green "Running".
+    val bypassed = dnsRunning && lookupsReach == false
     val enableDns = rememberDnsEnabler()
     val offAt = prefs.dnsOffAtMs
     val watcherOffAt = remember(refresh) { StrongLayer.watcherOffAt(context) }
@@ -581,10 +584,11 @@ private fun StrongLayerSection(guardian: Boolean, guardWorking: Boolean, onSyste
         title = stringResource(R.string.dns_filter_title),
         state = when {
             !prefs.dnsEnabled -> off
+            bypassed -> stringResource(R.string.dns_filter_private_dns)
             dnsRunning -> stringResource(R.string.dns_filter_running)
             else -> stringResource(R.string.dns_filter_not_running)
         },
-        ok = if (!prefs.dnsEnabled) null else dnsRunning,
+        ok = if (!prefs.dnsEnabled) null else dnsRunning && !bypassed,
         description = stringResource(R.string.dns_filter_subtitle),
     ) {
         if (!prefs.dnsEnabled || !dnsRunning) {

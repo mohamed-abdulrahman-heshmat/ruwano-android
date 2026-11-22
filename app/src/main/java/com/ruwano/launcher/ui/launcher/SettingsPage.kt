@@ -39,8 +39,8 @@ fun SettingsPage(
     dnsRunning: Boolean,
     /** `false` when the last lookup could not reach the filtering service (usually no internet). */
     dnsReachable: Boolean?,
-    /** Android's Private DNS is set to a named server, so lookups go around the filter. */
-    privateDns: Boolean,
+    /** The filter runs, but the last check found the phone's lookups going around it. */
+    lookupsBypass: Boolean,
     showIcons: Boolean,
     onShowIcons: (Boolean) -> Unit,
     onTurnOnDns: () -> Unit,
@@ -70,7 +70,7 @@ fun SettingsPage(
                 if (dnsEnabled) {
                     // One line, one truth: "Running" is not shown beside a service that cannot be reached (P6).
                     val unreachable = dnsRunning && dnsReachable == false
-                    val bypassed = dnsRunning && privateDns
+                    val bypassed = dnsRunning && lookupsBypass
                     Text(
                         stringResource(
                             when {

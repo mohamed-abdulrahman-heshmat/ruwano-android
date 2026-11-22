@@ -268,4 +268,12 @@ class DnsAndPrefsTest {
         assertEquals(listOf("b", "a"), AppVisibility.favorites(listed, prefs).map { it.packageName })
         assertNotNull(prefs)
     }
+
+    @Test fun onlyTheFilterAnswersItsCheckName() {
+        assertEquals(DnsDecision.Canary, DnsRules.decide(DnsRules.CANARY_NAME, Mode.SelfLock))
+        assertEquals(DnsDecision.Canary, DnsRules.decide(DnsRules.CANARY_NAME.uppercase() + ".", Mode.Guardian))
+        // ".invalid" never resolves elsewhere, so a real answer cannot be mistaken for the filter's.
+        assertTrue(DnsRules.CANARY_NAME.endsWith(".invalid"))
+        assertEquals(4, DnsRules.CANARY_ADDRESS.size)
+    }
 }

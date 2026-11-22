@@ -166,6 +166,15 @@ class RuwanoVpnService : VpnService() {
                 answer ?: DnsPacket.refuse(query, q, DnsPacket.RCODE_SERVFAIL)
             }
         is DnsDecision.Rewrite -> rewrite(query, q, d.target)
+        DnsDecision.Canary -> DnsPacket.answer(
+            query,
+            q,
+            if (q.type == DnsPacket.TYPE_A) {
+                listOf(DnsAddress(DnsPacket.TYPE_A, 0, ByteArray(4) { DnsRules.CANARY_ADDRESS[it].toByte() }))
+            } else {
+                emptyList()
+            },
+        )
     }
 
     private fun closedByResolver(answer: ByteArray): Boolean {

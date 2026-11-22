@@ -272,7 +272,7 @@
     <string name="install_stop_allowing">Stop allowing now</string>
     <string name="dns_turn_off">Turn off the website filter</string>
     <string name="dns_filter_unreachable">On, but the filtering service cannot be reached. Check the internet connection.</string>
-    <string name="dns_filter_private_dns">On, but Android\'s Private DNS sends site names around it, so sites are not filtered. In Android settings, set Private DNS to Off or Automatic.</string>
+    <string name="dns_filter_private_dns">On, but this phone\'s site lookups go around it, so sites are not filtered. Android\'s Private DNS or another app may be set: in Android settings, set Private DNS to Off or Automatic.</string>
     <string name="banner_dns_down">The website filter is not running. Tap to turn it on.</string>
     <string name="banner_guard_stuck">Settings guard stopped working. Tap to fix it.</string>
 

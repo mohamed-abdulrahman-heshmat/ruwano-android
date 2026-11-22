@@ -105,12 +105,17 @@ class PolicyAndHealthTest {
         )
     }
 
-    /** A tunnel that runs is not a filter that works while Private DNS sends the lookups elsewhere. */
-    @Test fun namedPrivateDnsIsNeverActive() {
-        val bypassed = inputs().copy(privateDnsServer = "dns.adguard-dns.com")
-        assertEquals(ProtectionStatus.NeedsAttention(listOf(Reason.PrivateDnsBypass)), ProtectionHealth.evaluate(bypassed))
-        // The filter is opt-in: with it off, Private DNS is the person's own choice.
+    /** A tunnel that runs is not a filter that works while the phone's lookups go around it. */
+    @Test fun lookupsAroundTheFilterAreNeverActive() {
+        val bypassed = inputs().copy(lookupsReachFilter = false)
+        assertEquals(ProtectionStatus.NeedsAttention(listOf(Reason.LookupsBypassFilter)), ProtectionHealth.evaluate(bypassed))
+        // The filter is opt-in: with it off, how the phone looks names up is the person's own choice.
         assertEquals(ProtectionStatus.Active, ProtectionHealth.evaluate(bypassed.copy(dnsWanted = false)))
-        assertEquals(ProtectionStatus.Active, ProtectionHealth.evaluate(inputs().copy(privateDnsServer = null)))
+        // Not checked, or checked and fine.
+        assertEquals(ProtectionStatus.Active, ProtectionHealth.evaluate(inputs().copy(lookupsReachFilter = null)))
+        assertEquals(ProtectionStatus.Active, ProtectionHealth.evaluate(inputs().copy(lookupsReachFilter = true)))
+        // A stopped tunnel is its own problem, not a bypass.
+        val stopped = inputs(vpn = VpnState.Stopped).copy(lookupsReachFilter = false)
+        assertEquals(ProtectionStatus.NeedsAttention(listOf(Reason.VpnStopped)), ProtectionHealth.evaluate(stopped))
     }
 }

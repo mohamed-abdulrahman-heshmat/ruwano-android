@@ -403,8 +403,8 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                         dnsEnabled = prefs.dnsEnabled,
                         dnsRunning = dnsRunning,
                         dnsReachable = dnsReachable,
-                        privateDns = (input.health as? ProtectionStatus.NeedsAttention)?.reasons.orEmpty()
-                            .contains(Reason.PrivateDnsBypass),
+                        lookupsBypass = (input.health as? ProtectionStatus.NeedsAttention)?.reasons.orEmpty()
+                            .contains(Reason.LookupsBypassFilter),
                         showIcons = prefs.showIcons,
                         onShowIcons = { on -> AppPrefsStore.update { it.setShowIcons(on) } },
                         // Turning the filter on adds protection: free in both modes. Turning it off is on the

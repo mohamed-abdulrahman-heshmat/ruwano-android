@@ -91,6 +91,16 @@ class StrongLayerPolicyTest {
         assertFalse(SettingsGuard.isDeviceAdminAdd(null))
     }
 
+    /** Private DNS stays closed in child mode, except while it already sends lookups around the filter. */
+    @Test fun privateDnsOpensOnlyToUndoABypass() {
+        val s = "com.android.settings"
+        val c = "com.android.settings.Settings\$PrivateDnsSettingsActivity"
+        assertTrue(SettingsGuard.shouldBlock(s, c, guardian = true))
+        assertFalse(SettingsGuard.shouldBlock(s, c, guardian = true, lookupsBypass = true))
+        // Only that screen: the rest stays closed.
+        assertTrue(SettingsGuard.shouldBlock(s, "com.android.settings.vpn2.VpnSettings", guardian = true, lookupsBypass = true))
+    }
+
     @Test fun settingsGuardIgnoresAnUnknownScreen() {
         val s = "com.android.settings"
         val c = "com.android.settings.DeviceAdminSettings"
