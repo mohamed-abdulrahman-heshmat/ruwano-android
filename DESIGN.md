@@ -3,13 +3,13 @@ name: Ruwano
 description: A calm, text-only black Android launcher with a single steady status ring
 colors:
   true-black: "#000000"
-  near-black-surface: "#111111"
+  near-black-surface: "#111117"
   paper-white: "#FFFFFF"
   mid-gray: "#B0B0B0"
-  outline-gray: "#5A5A5A"
+  outline-gray: "#5C5C69"
   light-gray: "#CCCCCC"
   dark-gray: "#444444"
-  steady-jade: "#78CDAA"
+  brand-orchid: "#DAA8ED"
   soft-amber: "#FFD27D"
   muted-coral: "#FFB4A9"
 typography:
@@ -44,7 +44,7 @@ spacing:
   xl: "24dp"
 components:
   button-primary:
-    backgroundColor: "{colors.steady-jade}"
+    backgroundColor: "{colors.brand-orchid}"
     textColor: "{colors.true-black}"
   button-text:
     backgroundColor: "transparent"
@@ -69,7 +69,7 @@ The system has no illustration, no photography, no gradients, and (so far) no cu
 
 **Key Characteristics:**
 - Pure black canvas; nothing else competes for background attention.
-- One accent color (steady jade green) means "healthy / confirmed / selected" everywhere it appears — ring, PIN dots, primary buttons, selected setup tile.
+- One accent color (Brand Orchid, from the logo) means "healthy / confirmed / selected" everywhere it appears — ring, PIN dots, primary buttons, selected setup tile.
 - Hierarchy by size and grayscale step only; no bold or semibold weight exists anywhere in the app yet.
 - Flat throughout: no shadows, no cards, no elevation — depth is never used to separate content.
 - Exactly one shape token (12dp corner radius) outside default Material components.
@@ -79,15 +79,15 @@ The system has no illustration, no photography, no gradients, and (so far) no cu
 A near-monochrome black-and-grayscale system with three status colors reserved exclusively for protection state and confirmation, never for decoration.
 
 ### Primary
-- **Steady Jade** (`#78CDAA`): the one recurring accent. Means "healthy / active / confirmed / selected" wherever it appears — the protection ring when status is Active, filled PIN dots, the selected border on a setup mode tile, the fill of primary confirm buttons (e.g. "Reset counter").
+- **Brand Orchid** (`#DAA8ED`): the one recurring accent, taken from the logo's purple (OKLCH 0.80 0.11 316.6; the logo is a white mark on a magenta `#E11E94` to purple `#7A2A94` to indigo `#2C3792` gradient). Light enough for a black screen: 10.8:1 on black, and black text on it reads at 10.8:1. Not the logo's magenta, because a light magenta sits next to Muted Coral and "healthy" must never look like "something is wrong". It replaced Steady Jade (`#78CDAA`) at the same lightness, so nothing moved in the hierarchy. Means "healthy / active / confirmed / selected" wherever it appears — the protection ring when status is Active, filled PIN dots, the selected border on a setup mode tile, the fill of primary confirm buttons (e.g. "Reset counter").
 
 ### Neutral
-- **True Black** (`#000000`): the launcher's entire background; also the text color placed on top of Steady Jade (so primary buttons read as dark text on a light-jade fill, the one place a dark-on-light pairing exists).
-- **Near-Black Surface** (`#111111`): the one slightly-raised surface in the app, used only for the search field's container.
+- **True Black** (`#000000`): the launcher's entire background; also the text color placed on top of Brand Orchid (so primary buttons read as dark text on a light-orchid fill, the one place a dark-on-light pairing exists).
+- **Near-Black Surface** (`#111117`, a trace of the logo's indigo): the one slightly-raised surface in the app, used only for the search field's container.
 - **Paper White** (`#FFFFFF`): primary text — clock, favorites, headings, primary button fallback text.
 - **Light Gray** (`#CCCCCC`): secondary body copy (tips text, dialog body text).
 - **Mid Gray** (`#B0B0B0`): de-emphasized text — the date line, helper captions, list secondary lines. Raised from `#888888` after usability finding P11 (gray text read as faded on low-end screens); it is now about 9.6:1 on black.
-- **Outline Gray** (`#5A5A5A`): borders of outlined buttons and unselected tiles; 3:1 on black, the minimum for a control outline.
+- **Outline Gray** (`#5C5C69`, the same trace of indigo): borders of outlined buttons and unselected tiles; 3.2:1 on black, above the 3:1 a control outline needs.
 - **Dark Gray** (`#444444`): disabled glyphs and disabled button text only.
 
 ### Status (reserved)
@@ -95,11 +95,11 @@ A near-monochrome black-and-grayscale system with three status colors reserved e
 - **Muted Coral** (`#FFB4A9`): "Needs attention" protection status and error/warning text. Deliberately muted rather than a hard red, matching the brief's ban on alarming or shaming language (D-20).
 
 ### Named Rules
-**The One Accent Rule.** Steady Jade is the only color in the system that means "good." If something is jade, it is healthy, confirmed, or selected — never used for anything else, and nothing else is used for those meanings.
+**The One Accent Rule.** Brand Orchid is the only color in the system that means "good." If something is orchid, it is healthy, confirmed, or selected — never used for anything else, and nothing else is used for those meanings.
 
-**The Complete-Scheme Rule.** `RuwanoTheme` sets every Material 3 color role (`primary` is Steady Jade, containers are Near-Black Surface, `outline` is Outline Gray, `error` is Muted Coral), so a dialog, switch, checkbox or text field without explicit `colors =` still lands on this palette. Before this, unset roles fell back to stock Material purple (the purple "OK" in the old pause dialog).
+**The Complete-Scheme Rule.** `RuwanoTheme` sets every Material 3 color role (`primary` is Paper White, so a plain text button reads as a plain action; `primaryContainer`, `secondary` and `tertiary` are Brand Orchid; surface containers are Near-Black Surface; `outline` is Outline Gray; `error` is Muted Coral), so a dialog, switch, checkbox or text field without explicit `colors =` still lands on this palette. Before this, unset roles fell back to stock Material purple (the purple "OK" in the old pause dialog).
 
-**The Named-Token Rule.** Screens never write `Color.White`, `Color.LightGray`, `Color.Gray` or an inline hex. Every color comes from a token in `RuwanoTheme.kt`: `RuwanoWhite`, `RuwanoBlack`, `RuwanoLightGray`, `RuwanoMuted`, `RuwanoDarkGray`, `RuwanoSurface`, `RuwanoOutline`, `RuwanoAccent`, `RuwanoAmber`, `RuwanoCoral`. Every Switch uses `ruwanoSwitchColors()` and every Checkbox `ruwanoCheckboxColors()`. The off switch's thumb (`#888888`) and track (`#222222`) exist only inside `ruwanoSwitchColors()`; they are control parts, not text colors.
+**The Named-Token Rule.** Screens never write `Color.White`, `Color.LightGray`, `Color.Gray` or an inline hex. Every color comes from a token in `RuwanoTheme.kt`: `RuwanoWhite`, `RuwanoBlack`, `RuwanoLightGray`, `RuwanoMuted`, `RuwanoDarkGray`, `RuwanoSurface`, `RuwanoOutline`, `RuwanoAccent`, `RuwanoAmber`, `RuwanoCoral`. Every Switch uses `ruwanoSwitchColors()` and every Checkbox `ruwanoCheckboxColors()`. The off switch's thumb (`#888890`) and track (`#212128`), with the same trace of indigo, exist only inside `ruwanoSwitchColors()`; they are control parts, not text colors.
 
 ## Typography
 
@@ -131,33 +131,33 @@ Every screen is a single vertical column, left-aligned (mirrored under RTL), on 
 
 ## Elevation & Depth
 
-Flat, deliberately. There are no shadows anywhere in the codebase and no tonal-surface layering beyond the single near-black search-field container (`#111111` on `#000000`, a 1-step lift). Depth is never used to separate content; order and grayscale value do that job instead.
+Flat, deliberately. There are no shadows anywhere in the codebase and no tonal-surface layering beyond the single near-black search-field container (`#111117` on `#000000`, a 1-step lift). Depth is never used to separate content; order and grayscale value do that job instead.
 
 ### Named Rules
 **The Flat-By-Default Rule.** Nothing in this app should cast a shadow or sit on an elevated card. If a new screen feels like it needs a shadow to separate two things, the real problem is usually that it needs more vertical space or a grayscale step, not elevation.
 
 ## Shapes
 
-Almost entirely shapeless: text sits directly on black with no containers to give it a corner radius. The one deliberate shape token is a **12dp-radius bordered tile** (1dp stroke, Steady Jade when selected, Dark Gray when not) used for the Guardian/Self-lock mode choice in setup — the system's only "card-like" selectable surface. Everywhere else that a Material 3 default component supplies its own shape (the stadium-shaped `Button`/`TextButton`, the rounded `AlertDialog` surface), that default is inherited unmodified rather than designed — see the Unstyled-Default Trap under Colors.
+Almost entirely shapeless: text sits directly on black with no containers to give it a corner radius. The one deliberate shape token is a **12dp-radius bordered tile** (Brand Orchid when selected, Outline Gray when not; see Selectable Tile) used for the Guardian/Self-lock mode choice in setup — the system's only "card-like" selectable surface. Everywhere else that a Material 3 default component supplies its own shape (the stadium-shaped `Button`/`TextButton`, the rounded `AlertDialog` surface), that default is inherited unmodified rather than designed; its colors come from the Complete-Scheme Rule under Colors.
 
 ## Components
 
 ### Protection Ring (removed in 0.3.1)
 **Removed by the owner's decision after user test 2 (P5, P6).** On the phone the ring was pushed against the screen edge by the clock and date, covered the last digits of the date, and read as an unexplained pink shape. The home page now states a problem as one amber sentence at the bottom, and each state is shown on the page where it is changed. The principle below still holds for every state the app shows: never "On" or "Active" without a real check. The original spec is kept for reference:
 
-The one piece of chrome the whole brand is built around. A thin 4dp-stroke arc, 28dp box, drawn beside the clock: a full closed circle in Steady Jade when status is Active, a full closed circle in Soft Amber while Checking, and a 270°-open arc in Muted Coral when Needs Attention — the gap in the ring is itself the "something is wrong" signal, not just the color change. Tapping it opens the status detail with a one-tap fix. Never render it as a closed green circle unless a real check passed (Product Principle: never show "Active" without verification).
+The one piece of chrome the whole brand is built around. A thin 4dp-stroke arc, 28dp box, drawn beside the clock: a full closed circle in Brand Orchid when status is Active, a full closed circle in Soft Amber while Checking, and a 270°-open arc in Muted Coral when Needs Attention — the gap in the ring is itself the "something is wrong" signal, not just the color change. Tapping it opens the status detail with a one-tap fix. Never render it as a closed green circle unless a real check passed (Product Principle: never show "Active" without verification).
 
 ### Buttons
 - **Shape:** inherited Material 3 default (stadium/pill), not restyled.
-- **Primary (`Button`):** Steady Jade fill, True Black text — used for the one confirming action in a confirmation pair (e.g. "Reset counter," "Yes").
+- **Primary (`Button`):** Brand Orchid fill, True Black text — used for the one confirming action in a confirmation pair (e.g. "Reset counter," "Yes").
 - **Text (`TextButton`):** no fill, Paper White text, used for the paired cancel/dismiss action and for every dialog's "OK"/"Close." This is the far more common button in the app.
-- **Outlined (`OutlinedButton`):** used sparingly for a secondary action that needs more visual weight than a TextButton but must not compete with the primary jade button.
+- **Outlined (`OutlinedButton`):** used sparingly for a secondary action that needs more visual weight than a TextButton but must not compete with the primary orchid button.
 
 ### Selectable Tile
-Used in setup's Guardian-vs-Self-lock choice and the delay picker. 12dp corner radius, 16dp internal padding, full width. Selected: 2dp Steady Jade border, a 14% jade tint and a `✓` at the end of the title. Unselected: 1dp Outline Gray border. The tint and mark were added after usability finding P11: a thin border alone did not read as "chosen", and state must not rest on color alone.
+Used in setup's Guardian-vs-Self-lock choice and the delay picker. 12dp corner radius, 16dp internal padding, full width. Selected: 2dp Brand Orchid border, a 14% orchid tint and a `✓` at the end of the title. Unselected: 1dp Outline Gray border. The tint and mark were added after usability finding P11: a thin border alone did not read as "chosen", and state must not rest on color alone.
 
 ### PIN Dots
-A row of filled circular glyphs (`●`, 22sp, Steady Jade), 48dp tall, centered. The count entered is announced to assistive tech; the digits themselves never are.
+A row of filled circular glyphs (`●`, 22sp, Brand Orchid), 48dp tall, centered. The count entered is announced to assistive tech; the digits themselves never are.
 
 ### Digit Pad
 A 3×3 grid of equal-weight number keys plus a bottom row (blank spacer, 0, delete). Forced to LTR layout even inside an RTL screen, so digit order never flips. No visible key background or border — purely typographic, matching the text-only brand rule.
@@ -169,15 +169,15 @@ Every screen's back control is `Icons.AutoMirrored.Filled.ArrowBack` (Material i
 `PageHeader`: the back arrow, then the Headline title, on one row. The arrow's 48dp target is shifted 12dp outward so its glyph sits on the 24dp content edge.
 
 ### Paused Cover
-A paused app opens a full-screen black cover (not a dialog): the app name as Headline, who paused it and the time left as body, one jade "Go back" button, and in Guardian mode an outlined "Parent: enter PIN" button. Nothing behind it is visible or tappable.
+A paused app opens a full-screen black cover (not a dialog): the app name as Headline, who paused it and the time left as body, one orchid "Go back" button, and in Guardian mode an outlined "Parent: enter PIN" button. Nothing behind it is visible or tappable.
 
 ### Dialogs (`AlertDialog`)
-Material 3 dialog chrome on the Near-Black Surface (see the Complete-Scheme Rule) used for confirmations, pause notices, and the gate-closed and app-menu sheets. Title and body follow the Headline/Body type roles; the confirm action is almost always a plain `TextButton`, reserving the filled jade `Button` for destructive-adjacent or affirming choices that need extra weight.
+Material 3 dialog chrome on the Near-Black Surface (see the Complete-Scheme Rule) used for confirmations, pause notices, and the gate-closed and app-menu sheets. Title and body follow the Headline/Body type roles; the confirm action is almost always a plain `TextButton`, reserving the filled orchid `Button` for destructive-adjacent or affirming choices that need extra weight.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** keep Steady Jade exclusive to "healthy / confirmed / selected" states — the ring, filled PIN dots, the selected tile border, and primary confirm buttons.
+- **Do** keep Brand Orchid exclusive to "healthy / confirmed / selected" states — the ring, filled PIN dots, the selected tile border, and primary confirm buttons.
 - **Do** build hierarchy with size and the white/light-gray/mid-gray scale, not with font weight, until a weight system is deliberately introduced.
 - **Do** keep `RuwanoTheme`'s color scheme complete when adding a Material component that reads a new role.
 - **Do** state every status in words ("on", "off", "Done"); a `✓` or `!` mark may accompany the words but never replaces them, and is hidden from TalkBack.
