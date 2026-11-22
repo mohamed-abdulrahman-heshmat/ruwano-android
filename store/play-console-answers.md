@@ -1,4 +1,4 @@
-# Play Console answers for Ruwano 0.6.8
+# Play Console answers for Ruwano 0.6.12
 
 Written from the code on `release/store-ready`. Official pages read on 2026-11-13; the two accessibility pages
 re-read on 2026-11-14 for the Settings Guard decision:
@@ -16,7 +16,7 @@ Items marked **NEEDS OWNER** are decisions or facts only the owner has.
 
 ### VpnService
 
-| The policy requires | Ruwano 0.6.8 | Fit |
+| The policy requires | Ruwano 0.6.12 | Fit |
 |---|---|---|
 | VpnService only for apps where VPN is the core function, or for a listed exception: parental control, app usage tracking, device security, network tools, web browsing, enterprise, carrier | Not a VPN product. Uses a local tunnel for content filtering in a parental-control / self-control app. | **Fits the parental-control and device-security exceptions.** Declare it that way. |
 | "Document use of the VpnService in the Google Play listing" | Not written yet. | **NEEDS OWNER:** one sentence in the listing. |
@@ -27,18 +27,18 @@ Items marked **NEEDS OWNER** are decisions or facts only the owner has.
 
 ### AccessibilityService API
 
-| The policy requires | Ruwano 0.6.8 | Fit |
+| The policy requires | Ruwano 0.6.12 | Fit |
 |---|---|---|
 | Only tools for people with disabilities may set `isAccessibilityTool="true"` | `isAccessibilityTool="false"`. | **Fits.** |
 | Prominent in-app disclosure and consent: in the app, in normal use, says what data is accessed and how it is used, needs an affirmative action, separate from other disclosures | Dialog "Before you turn on Settings Guard" with its own continue action, shown before Android's accessibility settings. One text per mode, each listing exactly what is covered in that mode. | **Fits**, a reviewer decides whether the Protection page counts as "normal use". |
 | Declaration form and a video | Script B. | To record. |
-| No autonomous actions: nothing that plans and executes actions on its own | The service performs no taps, gestures or input. One fixed rule: "this screen opened, show Ruwano's page over it". `canRetrieveWindowContent="false"`. | **Fits.** |
+| No autonomous actions: nothing that plans and executes actions on its own | The service performs no taps, gestures or input. One fixed rule: "this screen opened, show Ruwano's page over it". Its only action: if Ruwano's page cannot open, it goes to the Home screen once (`performGlobalAction(GLOBAL_ACTION_HOME)`). `canRetrieveWindowContent="false"`. | **Fits.** |
 | Cannot be used to "change user settings without their permission" | It changes no setting. | **Fits.** |
-| Cannot "Change user settings without their permission or prevent the ability for users to disable or uninstall any app or service unless authorized by a parent or guardian through a parental control app or by authorized administrators through enterprise management software" (exact wording, answer/16558241) | **Guardian mode** (set up by a parent behind a PIN): covers Android's screens for Accessibility, Device admin apps, VPN and the VPN disconnect dialog, Private DNS, Developer options, Usage access and the default home app choice. **Self-lock mode: covers no Android settings screen at all**, and does not turn the filter back on after "Disconnect". In both modes it never covers the uninstall screen. In Guardian mode it stays on during the removal wait ("Forgot PIN" starts that wait without the PIN); the way out needs none of the covered screens, because Finish releases the device admin itself. | **Fits.** Guardian mode is the parent/guardian exception of a parental control app. Self-lock mode does not use the exception, because it prevents nothing in Android's settings. |
+| Cannot "Change user settings without their permission or prevent the ability for users to disable or uninstall any app or service unless authorized by a parent or guardian through a parental control app or by authorized administrators through enterprise management software" (exact wording, answer/16558241) | **Guardian mode** (set up by a parent behind a PIN): covers Android's screens for Accessibility, Device admin apps, VPN and the VPN disconnect dialog, Private DNS, Developer options, Usage access and the default home app choice. **Self-lock mode: covers no Android settings screen at all**, and does not turn the filter back on after "Disconnect". In both modes it never covers the uninstall screen itself. In Guardian mode, while Ruwano is a device admin, it also covers Android's screen that turns off Ruwano's device admin (`DeviceAdminAdd`), which Android opens from Uninstall in App info: to uninstall, the parent turns protection off in Ruwano first. In Guardian mode it stays on during the removal wait ("Forgot PIN" starts that wait without the PIN); the way out needs none of the covered screens, because Finish releases the device admin itself. | **Fits.** Guardian mode is the parent/guardian exception of a parental control app. Self-lock mode does not use the exception, because it prevents nothing in Android's settings. |
 | Cannot "Work around Android built-in platform security controls, privacy controls and notifications" | It does not dismiss or hide system dialogs or notifications. Settings screens are covered in Guardian mode only, under the exception above. On Android 12 and later, while the person's screen cover runs, it draws the cover's blocks as its own windows: Android draws such blocks from a normal app at 80% opacity, so faces showed through. The blocks lie only over faces and people the cover found and never take a touch. | **Fits, with a risk:** a reviewer could read the blocks as going around the 80% limit that protects taps. The declaration states it. If Play objects, one constant (`CoverHost.ACCESSIBILITY_COVERS_FROM`) turns it off. |
 | Cannot change the interface in a deceptive way | The cover is Ruwano's own page that says the screen is not available and why. | **Fits.** |
 
-What Ruwano does not do, in any mode: block uninstalling through accessibility, hide itself, or run hidden
+What Ruwano does not do, in any mode: hide itself, or run hidden
 processes. "Forget VPN" and "Disconnect" in Android settings always work; see section 3.
 
 ## 1. Data safety
@@ -47,16 +47,18 @@ Use `store/network-requests.md` as the source.
 
 - Does the app collect or share user data? **Yes, shared/processed off device in two cases**; be exact rather
   than answering "no data":
-  - Web browsing > *site names looked up* go to Cloudflare for Families (DNS resolver) while the website filter
-    is on. Purpose: app functionality (filtering). Not linked to an account; Ruwano has no accounts.
-    Processed ephemerally by Ruwano (not stored). Whether Google counts a DNS resolver as "sharing" is not
-    stated on the policy pages. **NEEDS OWNER:** choose "shared with a service provider for app functionality"
-    (the careful answer).
+  - Web browsing history > *site names looked up* go to Cloudflare for Families (DNS resolver) while the
+    website filter is on. In the form: **Collected: Yes**, purpose App functionality, optional (the filter is
+    off until the person turns it on), encrypted in transit, not linked to an account (Ruwano has no accounts).
+    **Shared: Yes** is the careful answer: Cloudflare and DNS for Family process the names under their own
+    policies, not on Ruwano's behalf. (The form has no "shared with a service provider" choice; transfers to a
+    service provider acting for the app are exempt from Shared, which does not describe these two services.)
   - The same data type goes to DNS for Family when the optional online check is on. No device information is
     sent with it since 0.6.2.
 - Encrypted in transit? **Yes**: DNS over HTTPS for the lookups, HTTPS for the online check.
-- Can users request deletion? Nothing is kept by Ruwano off the phone; there is no account. The answers of
-  the online check on the phone are cleared when the filter is turned off.
+- Can users request deletion? Nothing is kept by Ruwano off the phone; there is no account. On the phone the
+  online check keeps no list of sites: open answers stay in memory only, a site found to be adult is saved as a
+  one-way code (SHA-256), never its name, and all answers are deleted when the website filter is turned off.
 - Not collected: location, contacts, photos, messages, identifiers, device information, app list, screen
   content (processed on the phone only, in memory), diagnostics, crash logs.
 
@@ -66,7 +68,7 @@ Use `store/network-requests.md` as the source.
 - What it reads: window-changed events only (`typeWindowStateChanged`), i.e. the package name and the screen
   class name. `canRetrieveWindowContent="false"`: it cannot read text, fields or what is typed.
 - What it does depends on the mode the person chose at setup. It performs no taps, gestures or input in any
-  mode. Deterministic rule: "this screen opened, show Ruwano's 'not available' page over it".
+  mode; its only action is going to the Home screen once if Ruwano's page cannot open. Deterministic rule: "this screen opened, show Ruwano's 'not available' page over it".
   - **Guardian mode (parental control, set up by a parent behind a PIN):** covers apps that are not available
     (not approved, paused, out of daily time, or closed while the website filter is not running), also when
     opened from inside another app; in-app browser tabs if the parent closed them; Android's screens that can
@@ -78,7 +80,8 @@ Use `store/network-requests.md` as the source.
     time is used up, also when opened from inside another app, and in-app browser tabs if the person closed
     them. **It covers no Android settings screen**, so the person can turn the service, the VPN and every
     permission off in Android at any time.
-  - Both modes: never covers the uninstall screen; stands down during the removal wait.
+  - Both modes: never covers the uninstall screen itself, and stays on during the removal wait. Guardian mode
+    also covers the screen that turns off Ruwano's device admin while Ruwano is an admin (see above).
   - Both modes (0.6.8): when an app the person chose for the screen cover ("Apps to cover") comes to the
     front while the cover is off, it shows a reminder notification. The package name is compared on the
     phone; nothing is stored or sent.
@@ -95,13 +98,15 @@ Use `store/network-requests.md` as the source.
 
 > Ruwano is a parental control and self-control launcher. Its accessibility service, Settings Guard, is
 > optional and off by default. It receives window-changed events only (package name and screen class name);
-> canRetrieveWindowContent is false, so it cannot read screen text or input. It performs no taps, gestures
-> or input and changes no setting. When a screen that Ruwano must not show comes to the front, it opens
+> canRetrieveWindowContent is false, so it cannot read screen text or input. It changes no setting and
+> performs no taps or input; its only action is going to the Home screen once if Ruwano's page cannot open. When a screen that Ruwano must not show comes to the front, it opens
 > Ruwano's own page saying why. In parental control mode, set up by a parent behind a PIN, this includes
 > Android's screens that could switch the protection off (Accessibility, Device admin, VPN, Private DNS,
 > Developer options, Usage access, home app choice) and app install screens; this is the parent/guardian
 > authorization the policy allows. In self-control mode it only covers apps the user hid, paused or limited,
-> and never covers any Android settings screen. It never covers the uninstall screen. In both modes it
+> and never covers any Android settings screen. It never covers the uninstall screen itself; in parental
+> control mode it covers the screen that turns off Ruwano's device admin while protection is on, so a child
+> cannot remove protection without the parent, who turns it off in Ruwano. In both modes it
 > also shows a reminder notification when an app the user chose for the screen cover opens while the cover
 > is off. While the user's screen cover runs (Android 12 and later), it draws the cover's blocks over the faces
 > the cover found, because Android shows such blocks from a normal app at 80% opacity; they never take touches.
@@ -117,6 +122,8 @@ Use `store/network-requests.md` as the source.
 - What it does: a local tunnel that receives DNS lookups only (one fake DNS address is routed; all other
   traffic never enters the tunnel). Each lookup is checked against the lists on the phone and forwarded,
   encrypted (DNS over HTTPS), to Cloudflare for Families.
+- It answers one reserved name itself (`filter-check.ruwano.invalid`), so Ruwano can check that the phone's
+  lookups really reach the filter before it says the filter is running. Nothing about it leaves the phone.
 - In-app disclosure: dialog "Before you turn this on" with Continue / Not now, shown before Android's VPN prompt.
 - Store listing must mention the VPN use (policy requirement). **NEEDS OWNER:** add one sentence to the listing.
 - The user can always end it: "Disconnect" and "Forget VPN" in Android settings work and Ruwano does not try
@@ -134,7 +141,10 @@ Use `store/network-requests.md` as the source.
 | `ScreenCoverService` | `mediaProjection` | Screen capture started by the person from "Cover people on screen", after Ruwano's disclosure and Android's own consent prompt each time. Frames are analysed on the phone to draw covers; nothing is recorded or sent. | Covers stop; the switch shows Off and a notice says the cover is off. It cannot restart without the person. |
 
 Each needs a short video (see `review-video-script.md`). `specialUse` is reviewed case by case; Google may
-ask to use another type or refuse. No other type fits a DNS filter or an app watcher.
+ask to use another type or refuse. Android's `systemExempted` type also covers VPN apps (Settings > VPN) and
+device admin apps; Ruwano keeps `specialUse` for now because switching needs a phone test (Android refuses the
+type when the app does not qualify). If review asks, move `RuwanoVpnService` to `systemExempted` with
+`FOREGROUND_SERVICE_SYSTEM_EXEMPTED`. No other type fits the app watcher.
 
 ## 5. Other permissions
 
@@ -169,7 +179,8 @@ ask to use another type or refuse. No other type fits a DNS filter or an app wat
 - Ads: none. In-app purchases: none found in the code.
 - Content rating questionnaire: the app shows no content of its own. It contains an image model that
   recognises explicit pictures in order to cover them; it contains no such pictures.
-- Sensitive use case the reviewers may ask about: on-device judgement of women / men from faces. It is a
+- Sensitive use case the reviewers may ask about: on-device judgement of women / men, and of whether a face
+  is a child, from faces (stated in the in-app disclosure). It is a
   filter choice made by the user, runs on the phone, stores nothing. **NEEDS OWNER:** decide how to describe
   it in the listing.
 

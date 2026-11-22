@@ -55,7 +55,7 @@ key (C1).
 **What:** The Data Safety form in Play Console has not been filled out. The app sends DNS queries to Cloudflare and reads app/window names via the Strong layer — both must be declared accurately.
 **Why critical:** Play Console requires Data Safety for every app, even if it claims to collect no data.
 **Where:** Play Console > App content > Data safety
-**How:** Declare: no data collected (by design), DNS queries to Cloudflare for Families (not linked to identity, not shared), app/window names read locally only (not stored, not sent). State "No data collected" where applicable and explain local-only processing.
+**How:** Follow `store/play-console-answers.md` section 1 (it replaces the earlier "no data collected" advice): site names looked up go to Cloudflare for Families, and to DNS for Family if the online check is on, so Web browsing history is Collected and, the careful answer, Shared, for app functionality, optional, encrypted in transit. App and window names are read locally only (not stored, not sent).
 **Reference:** https://support.google.com/googleplay/android-developer/answer/10787469
 
 ### [PENDING] C5. AccessibilityService disclosure and Play declaration not done

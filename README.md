@@ -2,9 +2,9 @@
 
 Minimalist, calm Android launcher. Kotlin + Jetpack Compose. Android only (iOS does not allow third-party home screens).
 
-Ruwano is a protection launcher — it is the phone's Home screen, not a toggle bolted onto another launcher. Protection is structural: app list, Guardian PIN / delayed Self-lock, delayed removal, a DNS-VPN content filter (Cloudflare for Families), an optional Strong layer (foreground-app watcher + settings guard over permission screens), and an honest "never show Active without a real check" status ring. Essentials (phone, emergency, camera, basic settings) are always reachable.
+Ruwano is a protection launcher — it is the phone's Home screen, not a toggle bolted onto another launcher. Protection is structural: app list, Guardian PIN / delayed Self-lock, delayed removal, a DNS-VPN content filter (Cloudflare for Families), an optional Strong layer (foreground-app watcher + settings guard over permission screens), and an honest "never show Active without a real check" status. Essentials (phone, emergency, camera, basic settings) are always reachable.
 
-- Planning input: `docs/project-brief.md`; vocabulary: `GLOSSARY.md`; decisions: `docs/grill-log.md` and `docs/adr/`.
+- Decisions: `store/OWNER_DECISIONS.md`; changes: `CHANGELOG.md`; Play Console answers: `store/play-console-answers.md`.
 - Product spec: `PRODUCT.md`; UI behaviour reference: `DESIGN.md`.
 - Behaviour reference (study flow shape only, do not copy): the Rust/egui prototype.
 
@@ -15,9 +15,9 @@ Ruwano is a protection launcher — it is the phone's Home screen, not a toggle 
 
 ## Capabilities
 
-**Built:** app list (PackageManager-backed, search, favorites, hide, pause up to 30 days), Guardian/Self-lock setup flow with PIN, Lock engine (24h/48h/7d delay for Self-lock, always 48h for Guardian, delayed removal state machine), DeviceAdmin uninstall hardening, DNS-VPN (SafeSearch/Bing-strict/YouTube-restrict rewrites, Cloudflare for Families via protected socket), Guardian gate (non-essential apps open only while VPN is healthy), Strong layer (foreground-app watcher + settings guard, opt-in with disclosed Arabic/English copy), Arabic RTL with full six-form plurals and alphabet scroller, a browser with ad-host blocking and fail-closed image concealment, phone/camera always reachable.
+**Built:** app list (PackageManager-backed, search, favorites, hide, pause up to 30 days), Guardian/Self-lock setup flow with PIN, Lock engine (24h/48h/7d delay for Self-lock, always 48h for Guardian, delayed removal state machine), DeviceAdmin uninstall hardening, DNS-VPN (SafeSearch/Bing-strict/YouTube-restrict rewrites, Cloudflare for Families via protected socket), Guardian gate (non-essential apps open only while VPN is healthy), Strong layer (foreground-app watcher + settings guard, opt-in with disclosed Arabic/English copy), the screen cover ("Cover people on screen": faces, people and explicit pictures, judged on the phone), Arabic RTL with full six-form plurals, Latin digits in every language, phone/camera always reachable.
 
-**Not built / explicit gaps:** on-device blur classification model (browser fail-closed-conceals everything), screen scan / Shield, trusted-person key sharing, usage schedules, Device Owner "Advanced" layer. Icons, folders, widgets, wallpapers and work profiles are explicitly outside this text-only design.
+**Not built / explicit gaps:** trusted-person key sharing, usage schedules, Device Owner "Advanced" layer. Icons, folders, widgets, wallpapers and work profiles are explicitly outside this text-only design.
 
 **Privacy by design:** no browsing history, no screenshots/images leaving the device, no analytics or ads SDKs. DNS name lookups go to Cloudflare for Families; app/window names read locally only by the Strong layer, never stored or sent.
 

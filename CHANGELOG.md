@@ -85,6 +85,17 @@ Also from the review council:
 - **TalkBack:** page titles and section titles are headings; the Hidden apps "Show" button and the limit button
   name their app ("Daily limit for WhatsApp: 2 hours").
 
+### Disclosures and documents
+- **The Settings guard disclosure (English and Arabic) says exactly what it does now:** it never covers the
+  uninstall screen itself, but in child mode it covers the screen that turns off Ruwano's device admin while
+  uninstall protection is on, and it stays on during the removal wait; its only action is going Home if Ruwano's
+  page cannot open. The Arabic no longer reads as if it covered the uninstall screen.
+- **The device admin line no longer says it can be turned off only in Android settings** (Finish releases it),
+  and the screen cover's disclosure says it also estimates whether a face is a child.
+- **Play Console answers, privacy policy, network list, go-live checklist, README and PRODUCT.md** were brought in
+  line with the code: the Data safety answer (collected and shared), the device admin screen, the guard during
+  the removal wait, the Home action, the filter check name, the foreground service types, and no more browser.
+
 ### TalkBack
 - **Errors are read out.** A wrong PIN, a lockout, a PIN that is too short or does not match, a site name
   Ruwano cannot use, and a save that failed were shown in color only: with TalkBack the button seemed to do

@@ -12,7 +12,7 @@ Two primary users, equal priority: **Guardians** protecting a child's phone (set
 
 ## Product Purpose
 
-Ruwano is a protection product against pornography exposure. On Android it is a minimalist, text-only, calm-friction launcher that *is* the user's Home screen, plus add-ons that close gaps a launcher alone cannot: a local DNS-VPN content filter, an own browser with on-device image blur, a Guardian PIN or delayed Self-lock, delayed app removal, a voluntary pause ("step away"), and a private day counter. Success means honest, verified protection status (never a false "Active"), with essentials (phone, emergency, camera, basic system settings) always reachable.
+Ruwano is a protection product against pornography exposure. On Android it is a minimalist, text-only, calm-friction launcher that *is* the user's Home screen, plus add-ons that close gaps a launcher alone cannot: a local DNS-VPN content filter, a screen cover that hides faces, people and explicit pictures on the phone, a Guardian PIN or delayed Self-lock, delayed app removal, a voluntary pause ("step away"), and a private day counter. Success means honest, verified protection status (never a false "Active"), with essentials (phone, emergency, camera, basic system settings) always reachable.
 
 ## Positioning
 
@@ -28,8 +28,8 @@ Unlike blocker apps bolted onto an existing launcher, the launcher *is* the prod
 
 ## Capabilities and Constraints
 
-**Built:** app list (PackageManager-backed, search, favorites, hide, pause up to 30 days), Guardian/Self-lock setup flow with PIN, Lock engine (delay 24h/48h/7d for Self-lock, always 48h for Guardian, delayed removal state machine), DeviceAdmin/DeviceOwner uninstall hardening, DNS-VPN (`RuwanoVpnService`, SafeSearch/Bing-strict/YouTube-restrict rewrites, domain packs, routes only to Cloudflare for Families via a protected socket), Guardian gate (non-essential apps open only while VPN is healthy, D-09), Strong layer (foreground-app watcher + settings guard over permission screens only, D-14), a browser with ad-host blocking and a fail-closed image-concealing CSS stopgap, Arabic RTL + full six-form Arabic plurals.
-**Not built / explicit gaps:** the actual on-device blur classification model (browser currently fail-closed-conceals everything, no model to decide otherwise), screen scan / Shield (D-07, needs a capture-route spike), trusted-person key sharing, usage schedules, Device Owner "Advanced" layer. Icons, folders, widgets, wallpapers and work profiles are explicitly outside this text-only design.
+**Built:** app list (PackageManager-backed, search, favorites, hide, pause up to 30 days), Guardian/Self-lock setup flow with PIN, Lock engine (delay 24h/48h/7d for Self-lock, always 48h for Guardian, delayed removal state machine), DeviceAdmin/DeviceOwner uninstall hardening, DNS-VPN (`RuwanoVpnService`, SafeSearch/Bing-strict/YouTube-restrict rewrites, domain packs, routes only to Cloudflare for Families via a protected socket), Guardian gate (non-essential apps open only while VPN is healthy, D-09), Strong layer (foreground-app watcher + settings guard over permission screens only, D-14), the screen cover ("Cover people on screen": MediaProjection and on-device models, nothing leaves the phone), Arabic RTL + full six-form Arabic plurals.
+**Not built / explicit gaps:** trusted-person key sharing, usage schedules, Device Owner "Advanced" layer. Icons, folders, widgets, wallpapers and work profiles are explicitly outside this text-only design.
 **Open (not decided):** business model (D-15 only fixes that safety itself is never paywalled); PIN attempt-limit exact policy beyond what's implemented; OEM battery/keep-alive matrix beyond Infinix XOS observations.
 
 ## Brand Commitments

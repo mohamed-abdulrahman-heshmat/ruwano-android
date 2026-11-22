@@ -29,8 +29,10 @@ Cloudflare's own privacy policy applies to what Cloudflare receives.
 For a site that is not on Ruwano's own list, Ruwano asks **DNS for Family** (`dnsforfamily.com`) whether the
 site is an adult site. It sends only the main part of the site name (for example `example.com`), over an
 encrypted connection, at most once a week per site. As with any web request, the service also sees your IP
-address. Ruwano does not send your phone model, Android version or any identifier with it. The answers are
-kept on your phone for one week so the question is not repeated.
+address. Ruwano does not send your phone model, Android version or any identifier with it. Ruwano keeps no
+list of the sites you visit: a site found to be adult is saved on your phone only as a one-way code that does
+not show its name, so the question is not repeated; other answers are forgotten when the phone restarts; and
+all answers are deleted when you turn off the website filter.
 
 ## What stays on your phone
 
