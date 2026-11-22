@@ -282,8 +282,8 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
         screen = to
     }
 
-    // The disclosure, then Android's consent. The tunnel starts only if Android really granted the VPN; a
-    // refusal turns the opt-in switch back off, so no screen claims a filter that is not running (P5).
+    // The disclosure, then Android's consent. The tunnel starts, and the filter is saved as on, only if Android
+    // really granted the VPN (P5). A refusal leaves the saved choice as it was (see rememberDnsEnabler).
     val dnsRunning by com.ruwano.launcher.data.VpnStatus.running.collectAsStateWithLifecycle()
     val dnsReachable by com.ruwano.launcher.data.VpnStatus.resolverReachable.collectAsStateWithLifecycle()
     val fixVpn = com.ruwano.launcher.ui.rememberDnsEnabler()

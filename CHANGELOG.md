@@ -3,6 +3,14 @@
 ## 0.6.12 (versionCode 20)
 
 ### Protection
+From a whole-app review council (five Opus specialists), checked against the code:
+- **Cancel on Android's VPN dialog no longer turns the website filter off.** When the filter had stopped and was
+  turned on again, a refusal saved it as off: in child mode that took no PIN, opened every approved app and ended
+  the "filter is off" notice; in Self-lock it skipped the day's wait. A refusal now changes nothing.
+- **Protection no longer reopens by itself after Home.** A PIN change, a removal start or a cancel that finished
+  saving after Home was pressed (or the screen turned off) opened Protection again, unlocked.
+- **The filter and the app watcher start again after Ruwano is updated.** They stayed down until Home was
+  pressed or the 15-minute check ran.
 Found by a review council (three models) of 0.6.11, checked against the code:
 - **A child can no longer turn off the device admin that stops Ruwano being uninstalled.** Android's
   "Deactivate this device admin app" screen is the same one that adds an admin, and the guard left it open so

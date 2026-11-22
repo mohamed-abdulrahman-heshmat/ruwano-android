@@ -33,9 +33,11 @@ fun rememberDnsEnabler(): () -> Unit {
             AppPrefsStore.update { p -> p.setDnsEnabled(true) }
             VpnController.start(context)
             com.ruwano.launcher.data.DeviceProtection.lockVpn(context, on = true)
-        } else {
-            AppPrefsStore.update { p -> p.setDnsEnabled(false) }
         }
+        // A refusal changes nothing. The filter is saved as on only after Android grants it, so a new opt-in that
+        // is declined stays off by itself. A filter that was already on stays wanted: Cancel on Android's dialog
+        // used to save it as off, with no PIN or wait, which opened every app in child mode and ended the "filter
+        // is off" notice (council review of 0.6.12).
     }
     if (showDisclosure) {
         VpnDisclosureDialog(

@@ -253,7 +253,10 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     /** Publish the engine's state and move to [route]. Drops the setup entries and the prompt entry. */
-    private fun done(e: LockEngine, route: Route) {
+    private fun done(e: LockEngine, requested: Route) {
+        // The person left (Home, the screen turned off, Back) while the save ran: Protection must not open again by
+        // itself, still unlocked (council review of 0.6.12). The save itself stands.
+        val route = if (requested == Route.Protection && _ui.value.route == Route.Launcher) Route.Launcher else requested
         if (route == Route.Launcher || e.mode == null) sessionPin = null
         e.mode?.let { DeviceProtection.harden(getApplication<Application>(), guardian = it == Mode.Guardian) }
         _ui.update {

@@ -128,10 +128,12 @@ object FilterFix {
     }
 }
 
-/** Restarts the DNS filter after the phone boots. */
+/** Restarts the DNS filter and the app watcher after the phone boots, and after Ruwano itself is updated. */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == Intent.ACTION_BOOT_COMPLETED) {
+        // An update stops the process with every service; without this the filter stayed down, with no notice,
+        // until Home was pressed or the 15-minute check ran (council review of 0.6.12).
+        if (intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) {
             // Never crash at boot: a refused start only means the next check (or opening Ruwano) starts it.
             VpnController.ensureQuietly(context)
             try {
