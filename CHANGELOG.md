@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Colors from the new logo
+- **The one accent is Brand Orchid (`#DAA8ED`), from the new logo's purple**, in place of Steady Jade
+  (`#78CDAA`). The logo is a white mark on a magenta to purple to indigo gradient; the accent takes its purple at
+  the light tone a black screen needs, the same lightness as the jade, so buttons, switches, checks, PIN dots and
+  "Running" keep their weight (10.8:1 on black). Not the magenta: a light magenta sits next to Muted Coral, and
+  "healthy" must not look like "something is wrong".
+- **The raised surface and the outlines carry a trace of the logo's indigo** (`#111117`, `#5C5C69`); text stays
+  neutral, and Soft Amber and Muted Coral keep their meaning. DESIGN.md is updated.
+
 ## 0.6.12 (versionCode 20)
 
 ### Protection
