@@ -27,36 +27,42 @@ class PeopleDetector(private val context: Context) {
     private var facesFailed = false
     private var peopleFailed = false
 
-    private fun faces(): FaceDetector? = faces ?: if (facesFailed) null else runCatching {
-        FaceDetector.createFromOptions(
-            context,
-            FaceDetector.FaceDetectorOptions.builder()
-                .setBaseOptions(BaseOptions.builder().setModelAssetPath("models/face_detector.tflite").build())
-                .setRunningMode(RunningMode.IMAGE)
-                .setMinDetectionConfidence(FLOOR)
-                .setMinSuppressionThreshold(CoverRules.OVERLAP)
-                .build(),
-        )
-    }.onFailure {
-        Log.e(TAG, "Face model failed to load", it)
-        facesFailed = true
-    }.getOrNull().also { faces = it }
+    private fun faces(): FaceDetector? {
+        if (faces != null || facesFailed) return faces
+        return runCatching {
+            FaceDetector.createFromOptions(
+                context,
+                FaceDetector.FaceDetectorOptions.builder()
+                    .setBaseOptions(BaseOptions.builder().setModelAssetPath("models/face_detector.tflite").build())
+                    .setRunningMode(RunningMode.IMAGE)
+                    .setMinDetectionConfidence(FLOOR)
+                    .setMinSuppressionThreshold(CoverRules.OVERLAP)
+                    .build(),
+            )
+        }.onFailure {
+            Log.e(TAG, "Face model failed to load", it)
+            facesFailed = true
+        }.getOrNull().also { faces = it }
+    }
 
-    private fun people(): ObjectDetector? = people ?: if (peopleFailed) null else runCatching {
-        ObjectDetector.createFromOptions(
-            context,
-            ObjectDetector.ObjectDetectorOptions.builder()
-                .setBaseOptions(BaseOptions.builder().setModelAssetPath("models/person_detector.tflite").build())
-                .setRunningMode(RunningMode.IMAGE)
-                .setMaxResults(CoverRules.MAX_AREAS)
-                .setScoreThreshold(FLOOR)
-                .setCategoryAllowlist(listOf("person"))
-                .build(),
-        )
-    }.onFailure {
-        Log.e(TAG, "Person model failed to load", it)
-        peopleFailed = true
-    }.getOrNull().also { people = it }
+    private fun people(): ObjectDetector? {
+        if (people != null || peopleFailed) return people
+        return runCatching {
+            ObjectDetector.createFromOptions(
+                context,
+                ObjectDetector.ObjectDetectorOptions.builder()
+                    .setBaseOptions(BaseOptions.builder().setModelAssetPath("models/person_detector.tflite").build())
+                    .setRunningMode(RunningMode.IMAGE)
+                    .setMaxResults(CoverRules.MAX_AREAS)
+                    .setScoreThreshold(FLOOR)
+                    .setCategoryAllowlist(listOf("person"))
+                    .build(),
+            )
+        }.onFailure {
+            Log.e(TAG, "Person model failed to load", it)
+            peopleFailed = true
+        }.getOrNull().also { people = it }
+    }
 
     private var frameNo = 0
 
