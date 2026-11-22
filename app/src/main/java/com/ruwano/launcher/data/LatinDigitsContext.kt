@@ -36,19 +36,22 @@ object LatinDigitsContext {
 
     /** Latin-digit resources for a service, made again when the phone's configuration changes (language, font size). */
     class Cache {
-        private var madeFor: Configuration? = null
-        private var resources: Resources? = null
+        private class Made(val forConfig: Configuration, val resources: Resources)
 
-        @Synchronized
+        @Volatile private var made: Made? = null
+
+        /**
+         * No lock while the resources are made: Android holds its own resources lock while it asks the app for its
+         * resources after a configuration change, and making them takes that lock too. With a lock here, a worker
+         * thread making them and the main thread waiting for this lock could block each other for good (council
+         * review of 0.6.12). Two threads may now both make them once; either result is right.
+         */
         fun of(base: Context?, own: Resources): Resources {
             base ?: return own
             val current = own.configuration
-            val made = resources
-            if (made != null && madeFor == current) return made
-            return base.createConfigurationContext(configuration(current)).resources.also {
-                madeFor = Configuration(current)
-                resources = it
-            }
+            made?.let { if (it.forConfig == current) return it.resources }
+            val snapshot = Configuration(current)
+            return base.createConfigurationContext(configuration(snapshot)).resources.also { made = Made(snapshot, it) }
         }
     }
 }
