@@ -79,7 +79,7 @@ The system has no illustration, no photography, no gradients, and (so far) no cu
 A near-monochrome black-and-grayscale system with three status colors reserved exclusively for protection state and confirmation, never for decoration.
 
 ### Primary
-- **Brand Orchid** (`#DAA8ED`): the one recurring accent, taken from the logo's purple (OKLCH 0.80 0.11 316.6; the logo is a white mark on a magenta `#E11E94` to purple `#7A2A94` to indigo `#2C3792` gradient). Light enough for a black screen: 10.8:1 on black, and black text on it reads at 10.8:1. Not the logo's magenta, because a light magenta sits next to Muted Coral and "healthy" must never look like "something is wrong". It replaced Brand Orchid (`#78CDAA`) at the same lightness, so nothing moved in the hierarchy. Means "healthy / active / confirmed / selected" wherever it appears — the protection ring when status is Active, filled PIN dots, the selected border on a setup mode tile, the fill of primary confirm buttons (e.g. "Reset counter").
+- **Brand Orchid** (`#DAA8ED`): the one recurring accent, taken from the logo's purple (OKLCH 0.80 0.11 316.6; the logo is a white mark on a magenta `#E11E94` to purple `#7A2A94` to indigo `#2C3792` gradient). Light enough for a black screen: 10.8:1 on black, and black text on it reads at 10.8:1. Not the logo's magenta, because a light magenta sits next to Muted Coral and "healthy" must never look like "something is wrong". It replaced Steady Jade (`#78CDAA`) at the same lightness, so nothing moved in the hierarchy. Means "healthy / active / confirmed / selected" wherever it appears — the protection ring when status is Active, filled PIN dots, the selected border on a setup mode tile, the fill of primary confirm buttons (e.g. "Reset counter").
 
 ### Neutral
 - **True Black** (`#000000`): the launcher's entire background; also the text color placed on top of Brand Orchid (so primary buttons read as dark text on a light-orchid fill, the one place a dark-on-light pairing exists).
@@ -97,9 +97,9 @@ A near-monochrome black-and-grayscale system with three status colors reserved e
 ### Named Rules
 **The One Accent Rule.** Brand Orchid is the only color in the system that means "good." If something is orchid, it is healthy, confirmed, or selected — never used for anything else, and nothing else is used for those meanings.
 
-**The Complete-Scheme Rule.** `RuwanoTheme` sets every Material 3 color role (`primary` is Brand Orchid, containers are Near-Black Surface, `outline` is Outline Gray, `error` is Muted Coral), so a dialog, switch, checkbox or text field without explicit `colors =` still lands on this palette. Before this, unset roles fell back to stock Material purple (the purple "OK" in the old pause dialog).
+**The Complete-Scheme Rule.** `RuwanoTheme` sets every Material 3 color role (`primary` is Paper White, so a plain text button reads as a plain action; `primaryContainer`, `secondary` and `tertiary` are Brand Orchid; surface containers are Near-Black Surface; `outline` is Outline Gray; `error` is Muted Coral), so a dialog, switch, checkbox or text field without explicit `colors =` still lands on this palette. Before this, unset roles fell back to stock Material purple (the purple "OK" in the old pause dialog).
 
-**The Named-Token Rule.** Screens never write `Color.White`, `Color.LightGray`, `Color.Gray` or an inline hex. Every color comes from a token in `RuwanoTheme.kt`: `RuwanoWhite`, `RuwanoBlack`, `RuwanoLightGray`, `RuwanoMuted`, `RuwanoDarkGray`, `RuwanoSurface`, `RuwanoOutline`, `RuwanoAccent`, `RuwanoAmber`, `RuwanoCoral`. Every Switch uses `ruwanoSwitchColors()` and every Checkbox `ruwanoCheckboxColors()`. The off switch's thumb (`#888888`) and track (`#222222`) exist only inside `ruwanoSwitchColors()`; they are control parts, not text colors.
+**The Named-Token Rule.** Screens never write `Color.White`, `Color.LightGray`, `Color.Gray` or an inline hex. Every color comes from a token in `RuwanoTheme.kt`: `RuwanoWhite`, `RuwanoBlack`, `RuwanoLightGray`, `RuwanoMuted`, `RuwanoDarkGray`, `RuwanoSurface`, `RuwanoOutline`, `RuwanoAccent`, `RuwanoAmber`, `RuwanoCoral`. Every Switch uses `ruwanoSwitchColors()` and every Checkbox `ruwanoCheckboxColors()`. The off switch's thumb (`#888890`) and track (`#212128`), with the same trace of indigo, exist only inside `ruwanoSwitchColors()`; they are control parts, not text colors.
 
 ## Typography
 
@@ -138,7 +138,7 @@ Flat, deliberately. There are no shadows anywhere in the codebase and no tonal-s
 
 ## Shapes
 
-Almost entirely shapeless: text sits directly on black with no containers to give it a corner radius. The one deliberate shape token is a **12dp-radius bordered tile** (1dp stroke, Brand Orchid when selected, Dark Gray when not) used for the Guardian/Self-lock mode choice in setup — the system's only "card-like" selectable surface. Everywhere else that a Material 3 default component supplies its own shape (the stadium-shaped `Button`/`TextButton`, the rounded `AlertDialog` surface), that default is inherited unmodified rather than designed — see the Unstyled-Default Trap under Colors.
+Almost entirely shapeless: text sits directly on black with no containers to give it a corner radius. The one deliberate shape token is a **12dp-radius bordered tile** (Brand Orchid when selected, Outline Gray when not; see Selectable Tile) used for the Guardian/Self-lock mode choice in setup — the system's only "card-like" selectable surface. Everywhere else that a Material 3 default component supplies its own shape (the stadium-shaped `Button`/`TextButton`, the rounded `AlertDialog` surface), that default is inherited unmodified rather than designed; its colors come from the Complete-Scheme Rule under Colors.
 
 ## Components
 
