@@ -6,7 +6,7 @@
 
     <!-- Setup. Proposed copy; Arabic needs native review before release. -->
     <string name="setup_title">Who will use this phone?</string>
-    <string name="setup_handover">Set this up yourself, before you give the phone to your child.</string>
+    <string name="setup_handover">If this phone is for your child, set it up yourself before you hand it over.</string>
     <string name="setup_child">My child</string>
     <string name="setup_child_desc">Your child sees only the apps you approve, plus Phone, Camera and Settings. A PIN protects your choices.</string>
     <string name="setup_me">Me</string>
@@ -101,7 +101,7 @@
     <string name="settings_hidden">Hidden apps</string>
     <string name="settings_language">Language</string>
     <string name="settings_show_icons">Show app icons</string>
-    <string name="settings_show_icons_hint">Beside every app name: Home, the app list, menus and covers. Off at first: names alone pull less at the eye.</string>
+    <string name="settings_show_icons_hint">Beside every app name: Home, the app list, menus and covers. Off at first, because names alone draw less attention.</string>
     <string name="settings_help">Help</string>
     <string name="settings_replay_tutorial">Replay tutorial</string>
     <string name="home_settings">Settings</string>
@@ -125,6 +125,7 @@
     <string name="pause_1d">1 day</string>
     <string name="pause_7d">7 days</string>
     <string name="pause_30d">30 days</string>
+    <string name="pause_no_early_end">A pause cannot be ended early.</string>
     <string name="paused_title">%1$s is paused</string>
     <string name="gate_closed">This app is closed while the website filter is not running. Turn the filter on again from the home page or in Settings.</string>
     <string name="recent_title">Recently installed</string>
@@ -132,7 +133,7 @@
     <string name="hidden_empty">No hidden apps.</string>
     <string name="hidden_show">Show</string>
     <string name="away_title">Step away</string>
-    <string name="away_body">A break from the phone: until it ends only Phone and Camera open. Protection stays on.</string>
+    <string name="away_body">A break from the phone: until it ends only Phone and Camera open. It cannot be ended early. Protection stays on.</string>
     <string name="tips_title">When an urge comes</string>
     <string name="tips_body">Urges pass like a wave. Change your place. Contact someone you trust. Pausing is a choice made by the calm part of you.</string>
     <string name="counter_title">Day counter</string>
@@ -196,18 +197,20 @@
 
     <!-- Ready and tutorial -->
     <string name="ready_title">All set</string>
-    <string name="ready_hint">Ruwano checks these again each time you open this page.</string>
+    <string name="ready_hint">Each line shows what Ruwano found just now.</string>
     <string name="ready_item_home">Ruwano is the home screen</string>
     <string name="ready_item_dns">Website filter is on</string>
     <string name="ready_item_uninstall">Uninstall protection is on</string>
     <string name="ready_fix">Fix</string>
     <string name="ready_done">Done</string>
-    <string name="tutorial_title">Tour %1$d of %2$d</string>
+    <string name="tutorial_title">Step %1$d of %2$d</string>
     <string name="tutorial_skip">Skip</string>
     <string name="tutorial_1">Tap the clock to open alarms. Press and hold the clock to open Protection.</string>
     <string name="tutorial_2">Swipe up to see your apps. Type to search. The gear at the top opens Settings.</string>
     <string name="tutorial_3">Press and hold an app to add it to favorites, pause it, hide it, or see its info.</string>
+    <string name="tutorial_3_guardian">Press and hold an app to add it to favorites. A parent can pause it or limit its time with the PIN.</string>
     <string name="app_installed_success">%1$s was installed successfully</string>
+    <string name="app_installed_guardian">%1$s was installed. It appears after a parent approves it.</string>
     <string name="dns_filter_title">Website filter</string>
     <string name="dns_filter_subtitle">Filters adult sites. Site names are checked by Cloudflare for Families.</string>
     <string name="loading_apps">Loading apps…</string>
@@ -249,7 +252,7 @@
     <string name="paused_ask">Parent: enter PIN</string>
     <string name="paused_ask_hint">Need this app now? Hand the phone to your parent.</string>
     <string name="approved_resume">Resume now</string>
-    <string name="banner_new_apps">New apps are waiting for your approval. Tap to review.</string>
+    <string name="banner_new_apps">New apps are waiting for a parent\'s approval. Parent: tap to review.</string>
     <string name="install_blocked_owner">Closed by Android (device owner)</string>
 
     <!-- User test 2: the "not available" page, honest guard state, guardian windows -->
@@ -260,7 +263,8 @@
     <string name="blocked_gate_body">Apps are closed while the website filter is not running. Go to the home screen and turn the filter on again.</string>
     <string name="blocked_settings_title">This page is closed</string>
     <string name="blocked_settings_body_guardian">This Android page can turn protection off, so Ruwano keeps it closed. Parent: change protection from the Protection page in Ruwano, with your PIN.</string>
-    <string name="blocked_install_title">Installing is closed</string>
+    <string name="blocked_settings_body_waiting">This Android page can turn protection off, so Ruwano keeps it closed during the wait too. When the wait ends, finish turning protection off in Ruwano.</string>
+    <string name="blocked_install_title">Installing apps is not available here</string>
     <string name="blocked_install_body">Apps from outside Play Store cannot be installed on this phone. Parent: open Protection in Ruwano and choose “Allow installing for 10 minutes”.</string>
     <string name="blocked_home_title">Ruwano is the home screen here</string>
     <string name="blocked_home_body">Another home app cannot be used while protection is on. Parent: set Ruwano as the home app again.</string>
@@ -325,7 +329,7 @@
     <string name="cover_subtitle">Covers faces and people in photos and videos, in the apps you choose. Checked on the phone; nothing is recorded or sent. Android asks before each start. Uses more battery.</string>
     <string name="cover_needs_overlay">First allow \"Display over other apps\". Tap the switch.</string>
     <string name="blocked_tab_title">This link is closed</string>
-    <string name="blocked_tab_body">Links that open inside other apps are closed on this phone. Open the link in an approved browser instead.</string>
+    <string name="blocked_tab_body">Links that open inside other apps are closed on this phone. Open the link in your browser instead.</string>
     <string name="list_title">Your list</string>
     <string name="list_summary">Close groups of sites, links inside apps, and your own sites and words.</string>
     <string name="list_open">Open your list</string>
@@ -347,7 +351,7 @@
     <string name="list_add">Add</string>
     <string name="list_remove">Remove</string>
     <string name="list_bad_entry">That is not a site name or word Ruwano can use.</string>
-    <string name="list_bad_entry_latin">Use Latin letters a-z, digits and dashes only: site names and words here cannot be written in Arabic.</string>
+    <string name="list_bad_entry_latin">Write it in Latin letters (a-z): site names and words here cannot be written in Arabic.</string>
     <string name="list_removing">Opens again in %1$s</string>
     <string name="breathe_title">Breathe for a minute</string>
     <string name="breathe_intro">Slow breathing helps a strong urge pass.</string>
@@ -465,6 +469,7 @@
     <string name="cover_sens_low">Low</string>
     <string name="help_q8">Can the key icon and the notices be hidden?</string>
     <string name="help_a8">The key icon is Android\'s own mark for the website filter, and the screen-sharing mark is Android\'s mark while people are covered. No app can hide them. Ruwano itself shows one silent notice for all its protection, because Android needs it to keep protection running. You can minimise it from the button below; protection keeps working.</string>
+    <string name="help_ask_parent">In child mode, a parent opens these Android settings for Ruwano.</string>
     <string name="help_notice_button">Open Ruwano\'s notification settings</string>
     <string name="cover_gender">Who to cover</string>
     <string name="cover_gender_all">Everyone</string>
@@ -475,7 +480,7 @@
     <string name="cover_state_on">On now.</string>
     <string name="cover_state_off">Off.</string>
     <string name="cover_off_title">The screen cover is OFF</string>
-    <string name="cover_off_body">Android asks for your permission every time it starts. Open Ruwano settings to turn it on again.</string>
+    <string name="cover_off_body">Android asks for permission every time it starts. Open Ruwano to turn it on again; in child mode a parent does this on the Protection page.</string>
     <string name="cover_guardian_hint">Turning it on or off, and its choices, are on the Protection page (asks for the PIN).</string>
     <string name="cover_open_protection">Open Protection</string>
     <string name="cover_adult">Explicit pictures</string>

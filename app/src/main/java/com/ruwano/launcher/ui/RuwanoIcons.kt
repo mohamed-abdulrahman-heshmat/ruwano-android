@@ -14,6 +14,8 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ruwano.launcher.R
@@ -53,7 +55,9 @@ fun PageHeader(title: String, onBack: (() -> Unit)?) {
             fontSize = 26.sp,
             lineHeight = 31.sp,
             color = RuwanoWhite,
-            modifier = if (onBack != null) Modifier.offset(x = (-8).dp) else Modifier,
+            // A heading, so TalkBack can jump between pages' titles and sections (DESIGN.md).
+            modifier = (if (onBack != null) Modifier.offset(x = (-8).dp) else Modifier)
+                .semantics { heading() },
         )
     }
 }

@@ -64,7 +64,11 @@ fun HiddenAppsPage(apps: List<AppInfo>, prefs: AppPrefs, onShow: (AppInfo) -> Un
                     AppIcon(app.packageName)
                     Text(app.label, fontSize = 19.sp, color = RuwanoWhite)
                 }
-                TextButton(onClick = { onShow(app) }) { Text(stringResource(R.string.hidden_show), color = RuwanoAccent) }
+                // TalkBack names the app: "Show" repeats on every row.
+                val showLabel = stringResource(R.string.a11y_action_for, stringResource(R.string.hidden_show), app.label)
+                TextButton(onClick = { onShow(app) }, modifier = Modifier.semantics { contentDescription = showLabel }) {
+                    Text(stringResource(R.string.hidden_show), color = RuwanoAccent)
+                }
             }
         }
     }
@@ -192,7 +196,7 @@ fun ApprovedAppsPage(
                         val limit = prefs.limitFor(app.packageName, nowMs)
                         val limitText = if (limit == null) stringResource(R.string.limit_add) else minutesText(context, limit)
                         // TalkBack names the app; the buttons repeat on every row.
-                        val limitLabel = stringResource(R.string.a11y_action_for, limitText, app.label)
+                        val limitLabel = stringResource(R.string.a11y_action_for, stringResource(R.string.limit_pick_title, app.label), limitText)
                         TextButton(
                             onClick = { limitApp = app },
                             modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = limitLabel },

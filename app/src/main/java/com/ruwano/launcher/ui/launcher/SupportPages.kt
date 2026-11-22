@@ -175,7 +175,7 @@ fun StepAwayPage(untilMs: Long, nowMs: Long, onPhone: () -> Unit, onCamera: () -
             )
             Spacer(Modifier.height(20.dp))
             Text(
-                timeLeftText(untilMs - nowMs),
+                timeLeftText(untilMs - nowMs, standalone = true),
                 fontSize = 56.sp,
                 lineHeight = 64.sp,
                 color = RuwanoAccent,
@@ -246,5 +246,5 @@ private fun AwayShortcut(icon: ImageVector, label: String, onClick: () -> Unit) 
 
 /** "2 h 5 min", "3 d 4 h" or "12 min", rounded up so a running pause never reads zero. */
 @Composable
-fun timeLeftText(ms: Long): String =
-    com.ruwano.launcher.ui.durationText(com.ruwano.launcher.core.DurationParts.timeLeft(ms))
+fun timeLeftText(ms: Long, standalone: Boolean = false): String =
+    com.ruwano.launcher.ui.durationText(com.ruwano.launcher.core.DurationParts.timeLeft(ms), standalone)

@@ -6,7 +6,7 @@
 
     <!-- Setup. Draft Arabic: needs native review (Egyptian or Modern Standard) before release. -->
     <string name="setup_title">مَن سيستخدم هذا الهاتف؟</string>
-    <string name="setup_handover">اضبط هذا بنفسك قبل أن تعطي الهاتف لطفلك.</string>
+    <string name="setup_handover">إذا كان هذا الهاتف لطفلك، فاضبطه بنفسك قبل أن تعطيه له.</string>
     <string name="setup_child">طفلي</string>
     <string name="setup_child_desc">يرى طفلك التطبيقات التي توافق عليها فقط، مع الهاتف والكاميرا والإعدادات. ورمز PIN يحمي اختياراتك.</string>
     <string name="setup_me">أنا</string>
@@ -95,7 +95,7 @@
     <string name="settings_hidden">التطبيقات المخفية</string>
     <string name="settings_language">اللغة</string>
     <string name="settings_show_icons">إظهار أيقونات التطبيقات</string>
-    <string name="settings_show_icons_hint">جنب كل اسم تطبيق: الشاشة الرئيسية وقائمة التطبيقات والقوائم والأغطية. مقفول في البداية: الأسماء وحدها تشد العين أقل.</string>
+    <string name="settings_show_icons_hint">بجانب كل اسم تطبيق: في الشاشة الرئيسية وقائمة التطبيقات والقوائم والأغطية. مُطفأ في البداية، فالأسماء وحدها أقل جذبًا للانتباه.</string>
     <string name="settings_help">المساعدة</string>
     <string name="settings_replay_tutorial">إعادة الجولة التعليمية</string>
     <string name="home_settings">الإعدادات</string>
@@ -119,14 +119,15 @@
     <string name="pause_1d">يوم</string>
     <string name="pause_7d">7 أيام</string>
     <string name="pause_30d">30 يومًا</string>
-    <string name="paused_title">%1$s متوقف مؤقتًا</string>
+    <string name="pause_no_early_end">لا يمكن إنهاء الإيقاف المؤقت قبل موعده.</string>
+    <string name="paused_title">تطبيق %1$s متوقف مؤقتًا</string>
     <string name="gate_closed">هذا التطبيق مغلق ما دام مرشّح المواقع لا يعمل. شغّل المرشّح من الشاشة الرئيسية أو من الإعدادات.</string>
     <string name="recent_title">المثبّتة حديثًا</string>
     <string name="hidden_title">التطبيقات المخفية</string>
     <string name="hidden_empty">لا توجد تطبيقات مخفية.</string>
     <string name="hidden_show">إظهار</string>
     <string name="away_title">ابتعد قليلًا</string>
-    <string name="away_body">استراحة من الهاتف: حتى تنتهي لا يفتح إلا الهاتف والكاميرا. الحماية تبقى تعمل.</string>
+    <string name="away_body">استراحة من الهاتف: حتى تنتهي لا يفتح إلا الهاتف والكاميرا. ولا يمكن إنهاؤها قبل موعدها. الحماية تبقى تعمل.</string>
     <string name="tips_title">عندما تأتي الرغبة</string>
     <string name="tips_body">الرغبة تمرّ مثل موجة. غيّر مكانك. تواصل مع شخص تثق به. التوقف قرار يتخذه الجزء الهادئ منك.</string>
     <string name="counter_title">عدّاد الأيام</string>
@@ -144,7 +145,7 @@
     <string name="help_q3">كيف أغيّر إعدادًا؟</string>
     <string name="help_a3">اضغط مطولًا على الساعة. في وضع حماية طفل تُدخل رمز PIN أولًا.</string>
     <string name="help_q4">نسيت رمز PIN.</string>
-    <string name="help_a4">اختر «نسيت الرمز» في شاشة الرمز. يمكن إيقاف الحماية بعد انتظار 48 ساعة والهاتف يعمل. وحتى ذلك الحين، يوقف زر «الإبقاء على الحماية» في الصفحة الرئيسية الانتظار دون الرمز.</string>
+    <string name="help_a4">اختر «نسيت الرمز» في شاشة الرمز. يمكن إيقاف الحماية بعد انتظار 48 ساعة والهاتف يعمل. وحتى ذلك الحين، يوقف زر «إلغاء الإيقاف والإبقاء على الحماية» في الصفحة الرئيسية الانتظار دون الرمز.</string>
     <string name="help_q5">كيف أحذف روانو؟</string>
     <string name="help_a5">أوقف الحماية من صفحة الحماية وانتظر: 48 ساعة في وضع حماية طفل، أو المدة التي اخترتها عند ضبط القفل الذاتي. ثم أتمّ. عندها يرفع روانو حماية مدير الجهاز ويسمح أندرويد بحذفه.</string>
     <string name="help_q6">تطبيق لا يفتح.</string>
@@ -167,21 +168,21 @@
     <string name="strong_guard_disclosure_self" formatted="false">حارس الإعدادات خدمة من خدمات إمكانية الوصول في أندرويد. عند تغيّر النافذة يستقبل اسم التطبيق واسم الشاشة فقط. لا يستطيع قراءة النص الظاهر على الشاشة ولا ما يُكتب، ولا يحفظ هذه الأسماء ولا يرسلها.\n\nفي وضع القفل الذاتي يستخدمها على هذا الهاتف فقط ليغطي ما يلي بصفحة من روانو تذكر السبب:\n• التطبيقات غير المتاحة (المخفية، أو الموقوفة مؤقتًا، أو التي انتهى وقتها اليومي)، حتى إن فُتحت من داخل تطبيق آخر\n• ألسنة المتصفح داخل التطبيقات، إن أغلقتها في قائمتك\nويُظهر أيضًا تذكيرًا إذا فتحت تطبيقًا اخترته لتغطية الشاشة والتغطية متوقفة. وحين تعمل تغطية الشاشة، في أندرويد 12 وما بعده، يرسم أيضًا مربعات التغطية فوق ما وجدته التغطية، لأن أندرويد لا يُظهر المربعات التي يرسمها روانو بنفسه إلا معتمة بنسبة 80%. وتظل اللمسات تصل إلى التطبيق تحتها.\n\nلا يغطي أبدًا شاشات إعدادات أندرويد ولا شاشة حذف التطبيق، ولا ينقر ولا يكتب ولا يغيّر أي إعداد. ويمكنك إيقافه من إعدادات إمكانية الوصول في أندرويد في أي وقت.</string>
     <string name="strong_guard_continue">المتابعة إلى إعدادات إمكانية الوصول</string>
     <string name="strong_guard_cancel">ليس الآن</string>
-    <string name="usage_disclosure_title">قبل السماح بالوصول إلى الاستخدام</string>
-    <string name="usage_disclosure_body">سيفتح أندرويد إعدادات «الوصول إلى الاستخدام». بهذا الإذن يعرف روانو أي تطبيق في الواجهة، وكم بقي كل تطبيق في الواجهة اليوم. يستخدم ذلك على هذا الهاتف فقط ليغطي التطبيقات المغلقة في روانو، ويطبّق الحدود اليومية للوقت، ويغطي الأشخاص في التطبيقات التي اخترتها لتغطية الشاشة فقط. لا يقرأ ما بداخل التطبيقات، ولا يحفظ هذه المعلومات ولا يرسلها.</string>
-    <string name="usage_disclosure_continue">المتابعة إلى إعدادات الوصول إلى الاستخدام</string>
+    <string name="usage_disclosure_title">قبل السماح بالوصول إلى بيانات الاستخدام</string>
+    <string name="usage_disclosure_body">سيفتح أندرويد إعدادات «الوصول إلى بيانات الاستخدام». بهذا الإذن يعرف روانو أي تطبيق في الواجهة، وكم بقي كل تطبيق في الواجهة اليوم. يستخدم ذلك على هذا الهاتف فقط ليغطي التطبيقات المغلقة في روانو، ويطبّق الحدود اليومية للوقت، ويغطي الأشخاص في التطبيقات التي اخترتها لتغطية الشاشة فقط. لا يقرأ ما بداخل التطبيقات، ولا يحفظ هذه المعلومات ولا يرسلها.</string>
+    <string name="usage_disclosure_continue">المتابعة إلى إعدادات الوصول إلى بيانات الاستخدام</string>
     <string name="strong_watcher">مراقب التطبيقات</string>
     <string name="strong_guard">حارس الإعدادات</string>
     <string name="strong_on">يعمل</string>
     <string name="strong_off">متوقف</string>
-    <string name="strong_need_usage">الخطوة 1: السماح بالوصول إلى الاستخدام</string>
+    <string name="strong_need_usage">الخطوة 1: السماح بالوصول إلى بيانات الاستخدام</string>
     <string name="strong_need_overlay">الخطوة 2: السماح بالظهور فوق التطبيقات</string>
     <string name="strong_turn_on_watcher">تشغيل مراقب التطبيقات</string>
     <string name="strong_turn_off_watcher">إيقاف مراقب التطبيقات</string>
     <string name="strong_turn_on_guard">تشغيل حارس الإعدادات</string>
 
     <!-- Delay picker and privacy -->
-    <string name="delay_title">كم يستغرق إيقاف الحماية؟</string>
+    <string name="delay_title">كم تريد أن يستغرق إيقاف الحماية؟</string>
     <string name="delay_body">إيقاف الحماية يبدأ انتظارًا لا يمكنك تخطيه. اختر المدة التي تحميك في لحظة ضعف.</string>
     <string name="delay_24h">24 ساعة</string>
     <string name="delay_48h">48 ساعة (موصى بها)</string>
@@ -190,23 +191,25 @@
 
     <!-- Ready and tutorial -->
     <string name="ready_title">كل شيء جاهز</string>
-    <string name="ready_hint">يعيد روانو فحص هذه البنود كلما فتحت هذه الصفحة.</string>
+    <string name="ready_hint">كل بند يعرض ما وجده روانو الآن.</string>
     <string name="ready_item_home">روانو هو الشاشة الرئيسية</string>
     <string name="ready_item_dns">مرشّح المواقع يعمل</string>
     <string name="ready_item_uninstall">حماية الحذف تعمل</string>
     <string name="ready_fix">إصلاح</string>
     <string name="ready_done">تم</string>
-    <string name="tutorial_title">جولة %1$d من %2$d</string>
+    <string name="tutorial_title">الخطوة %1$d من %2$d</string>
     <string name="tutorial_skip">تخطي</string>
     <string name="tutorial_1">اضغط على الساعة لفتح المنبهات. واضغط مطولًا على الساعة لفتح الحماية.</string>
     <string name="tutorial_2">اسحب لأعلى لرؤية تطبيقاتك. اكتب للبحث. وزر الترس في الأعلى يفتح الإعدادات.</string>
     <string name="tutorial_3">اضغط مطولًا على تطبيق لإضافته إلى المفضلة أو إيقافه مؤقتًا أو إخفائه أو عرض معلوماته.</string>
+    <string name="tutorial_3_guardian">اضغط مطولًا على تطبيق لإضافته إلى المفضلة. ويستطيع وليّ الأمر برمز PIN إيقافه مؤقتًا أو تحديد وقته.</string>
     <string name="app_installed_success">تم تثبيت %1$s بنجاح</string>
+    <string name="app_installed_guardian">تم تثبيت %1$s. سيظهر بعد موافقة وليّ الأمر.</string>
     <string name="dns_filter_title">مرشّح المواقع</string>
     <string name="dns_filter_subtitle">يرشّح مواقع البالغين. تُفحص أسماء المواقع عبر Cloudflare for Families.</string>
-    <string name="loading_apps">جاري تحميل التطبيقات…</string>
+    <string name="loading_apps">جارٍ تحميل التطبيقات…</string>
     <string name="apps_load_failed">تعذّر تحميل التطبيقات</string>
-    <string name="retry">محاولة مرة أخرى</string>
+    <string name="retry">أعد المحاولة</string>
     <string name="settings_privacy">سياسة الخصوصية</string>
     <string name="privacy_title">خصوصيتك</string>
     <string name="privacy_dns">إذا شغّلت مرشّح المواقع الاختياري، تُفحص أسماء المواقع عبر Cloudflare for Families.</string>
@@ -243,18 +246,19 @@
     <string name="paused_ask">وليّ الأمر: أدخل الرمز</string>
     <string name="paused_ask_hint">تحتاج هذا التطبيق الآن؟ أعطِ الهاتف لوليّ أمرك.</string>
     <string name="approved_resume">استئناف الآن</string>
-    <string name="banner_new_apps">تطبيقات جديدة تنتظر موافقتك. اضغط للمراجعة.</string>
+    <string name="banner_new_apps">تطبيقات جديدة تنتظر موافقة وليّ الأمر. وليّ الأمر: اضغط للمراجعة.</string>
     <string name="install_blocked_owner">مغلقة من أندرويد (مالك الجهاز)</string>
 
     <!-- User test 2. Draft Arabic: needs native review. -->
-    <string name="blocked_app_title">%1$s غير متاح</string>
+    <string name="blocked_app_title">تطبيق %1$s غير متاح</string>
     <string name="blocked_app_body_guardian">هذا التطبيق ليس ضمن التطبيقات التي وافق عليها وليّ أمرك. تحتاجه؟ اطلب من وليّ أمرك الموافقة عليه في روانو.</string>
     <string name="blocked_app_body_self">أخفيت هذا التطبيق في روانو. لاستخدامه من جديد، أظهره من الإعدادات، ضمن «التطبيقات المخفية».</string>
-    <string name="blocked_gate_title">%1$s مغلق الآن</string>
+    <string name="blocked_gate_title">تطبيق %1$s مغلق الآن</string>
     <string name="blocked_gate_body">التطبيقات مغلقة ما دام مرشّح المواقع لا يعمل. ارجع إلى الشاشة الرئيسية وشغّل المرشّح من جديد.</string>
     <string name="blocked_settings_title">هذه الصفحة مغلقة</string>
     <string name="blocked_settings_body_guardian">صفحة أندرويد هذه تستطيع إيقاف الحماية، لذلك يُبقيها روانو مغلقة. وليّ الأمر: غيّر الحماية من صفحة «الحماية» في روانو برمز PIN.</string>
-    <string name="blocked_install_title">التثبيت مغلق</string>
+    <string name="blocked_settings_body_waiting">صفحة أندرويد هذه تستطيع إيقاف الحماية، لذلك يُبقيها روانو مغلقة أثناء الانتظار أيضًا. عند انتهاء الانتظار، أتمّ إيقاف الحماية من روانو.</string>
+    <string name="blocked_install_title">تثبيت التطبيقات غير متاح هنا</string>
     <string name="blocked_install_body">لا يمكن تثبيت تطبيقات من خارج متجر Play على هذا الهاتف. وليّ الأمر: افتح «الحماية» في روانو واختر «السماح بالتثبيت لمدة 10 دقائق».</string>
     <string name="blocked_home_title">روانو هو الشاشة الرئيسية هنا</string>
     <string name="blocked_home_body">لا يمكن استخدام شاشة رئيسية أخرى ما دامت الحماية تعمل. وليّ الأمر: عيّن روانو شاشةً رئيسية من جديد.</string>
@@ -301,8 +305,8 @@
     <string name="limit_title_plain">انتهى الوقت لهذا اليوم</string>
     <string name="limit_body">انتهى الوقت اليومي لهذا التطبيق. يفتح من جديد غدًا.</string>
     <string name="limit_channel">حدود الوقت</string>
-    <string name="limit_warn_title">%1$s سيُغلق قريبًا</string>
-    <string name="limit_warn_body">بقي %1$s اليوم.</string>
+    <string name="limit_warn_title">تطبيق %1$s سيُغلق قريبًا</string>
+    <string name="limit_warn_body">بقيت %1$s اليوم.</string>
     <string name="limit_pick_title">الحد اليومي لتطبيق %1$s</string>
     <string name="limit_pick_hint">عند انتهاء الوقت يُغلق التطبيق حتى الغد. يحتاج إلى حارس الإعدادات أو مراقب التطبيقات (صفحة الحماية).</string>
     <string name="limit_none">بلا حد</string>
@@ -319,7 +323,7 @@
     <string name="cover_subtitle">يغطي الوجوه والأشخاص في الصور والفيديو، في التطبيقات التي تختارها. الفحص يتم على الهاتف، ولا يُسجَّل أو يُرسَل شيء. يسألك أندرويد قبل كل تشغيل. يستهلك بطارية أكثر.</string>
     <string name="cover_needs_overlay">اسمح أولًا بـ«الظهور فوق التطبيقات الأخرى». اضغط المفتاح.</string>
     <string name="blocked_tab_title">هذا الرابط مغلق</string>
-    <string name="blocked_tab_body">الروابط التي تُفتح داخل التطبيقات الأخرى مغلقة على هذا الهاتف. افتح الرابط في متصفح معتمد.</string>
+    <string name="blocked_tab_body">الروابط التي تُفتح داخل التطبيقات الأخرى مغلقة على هذا الهاتف. افتح الرابط في متصفحك بدلًا من ذلك.</string>
     <string name="list_title">قائمتك</string>
     <string name="list_summary">أغلق مجموعات مواقع، والروابط داخل التطبيقات، ومواقع وكلمات تختارها أنت.</string>
     <string name="list_open">فتح قائمتك</string>
@@ -341,13 +345,13 @@
     <string name="list_add">إضافة</string>
     <string name="list_remove">إزالة</string>
     <string name="list_bad_entry">هذا ليس اسم موقع أو كلمة يستطيع روانو استخدامها.</string>
-    <string name="list_bad_entry_latin">استخدم الحروف اللاتينية a-z والأرقام والشرطات فقط: لا تُكتب أسماء المواقع والكلمات هنا بالعربية.</string>
+    <string name="list_bad_entry_latin">اكتبه بالحروف اللاتينية (a-z): لا يمكن كتابة أسماء المواقع والكلمات هنا بالعربية.</string>
     <string name="list_removing">يفتح من جديد بعد %1$s</string>
     <string name="breathe_title">تنفّس لدقيقة</string>
     <string name="breathe_intro">التنفس البطيء يساعد الرغبة القوية على أن تمرّ.</string>
     <string name="breathe_open">ابدأ التنفّس</string>
     <string name="breathe_in">شهيق</string>
-    <string name="breathe_hold">انتظر</string>
+    <string name="breathe_hold">احبس النفس</string>
     <string name="breathe_out">زفير ببطء</string>
     <string name="breathe_finished">أحسنت</string>
     <string name="breathe_hint">اتبع الكلمات. توقف متى شئت.</string>
@@ -381,7 +385,7 @@
     <string name="journal_unreadable">تعذّرت قراءة اليوميات على هذا الهاتف. بقيت محفوظة ولم تُحذف.</string>
     <string name="mood_calm">هادئ</string>
     <string name="mood_okay">بخير</string>
-    <string name="mood_low">منخفض</string>
+    <string name="mood_low">مُحبَط</string>
     <string name="mood_stressed">متوتر</string>
     <string name="mood_strong">قوي</string>
     <string name="remind_title">جملة اليوم</string>
@@ -417,12 +421,12 @@
     <string name="cover_apps_none">لم تختر أي تطبيق، لذلك تعمل التغطية في كل التطبيقات. اختر التطبيقات التي تريد تغطيتها.</string>
     <string name="cover_apps_separator">"، "</string>
     <plurals name="cover_apps_more">
-        <item quantity="zero">%1$s</item>
-        <item quantity="one">%1$s وتطبيق آخر</item>
-        <item quantity="two">%1$s وتطبيقان آخران</item>
-        <item quantity="few">%1$s و%2$d تطبيقات أخرى</item>
-        <item quantity="many">%1$s و%2$d تطبيقًا آخر</item>
-        <item quantity="other">%1$s و%2$d تطبيق آخر</item>
+        <item quantity="zero">&#x200F;%1$s</item>
+        <item quantity="one">&#x200F;%1$s وتطبيق آخر</item>
+        <item quantity="two">&#x200F;%1$s وتطبيقان آخران</item>
+        <item quantity="few">&#x200F;%1$s و%2$d تطبيقات أخرى</item>
+        <item quantity="many">&#x200F;%1$s و%2$d تطبيقًا آخر</item>
+        <item quantity="other">&#x200F;%1$s و%2$d تطبيق آخر</item>
     </plurals>
     <string name="duration_pair">%1$s و%2$s</string>
     <string name="cover_apps_block_hint">تعمل التغطية في هذه التطبيقات فقط. لا ينظر روانو إلى غيرها، فيوفّر البطارية.</string>
@@ -438,8 +442,8 @@
     <string name="cover_apps_hint">اختر التطبيقات التي تظهر لك فيها صور أشخاص: المتصفحات، وتطبيقات التواصل، والفيديو، والصور. تعمل التغطية ما دام أحدها على الشاشة، وفي الرابط الذي يفتحه داخله.</string>
     <string name="cover_apps_count">تم اختيار %1$d</string>
     <string name="cover_apps_done">تم</string>
-    <string name="cover_front_unknown">ليعرف روانو أي تطبيق على الشاشة يحتاج إذن الوصول إلى الاستخدام. إلى أن تسمح به، تعمل التغطية في كل التطبيقات.</string>
-    <string name="cover_front_allow">السماح بالوصول إلى الاستخدام</string>
+    <string name="cover_front_unknown">ليعرف روانو أي تطبيق على الشاشة يحتاج إذن الوصول إلى بيانات الاستخدام. إلى أن تسمح به، تعمل التغطية في كل التطبيقات.</string>
+    <string name="cover_front_allow">السماح بالوصول إلى بيانات الاستخدام</string>
     <string name="cover_remind">ذكّرني إذا كانت التغطية متوقفة</string>
     <string name="cover_remind_hint">إذا فتحت أحد التطبيقات المختارة والتغطية متوقفة، يظهر إشعار يخبرك بذلك.</string>
     <string name="cover_remind_needs">التذكير يعمل ما دام حارس الإعدادات أو مراقب التطبيقات يعمل (صفحة الحماية).</string>
@@ -463,18 +467,19 @@
     <string name="cover_sens_low">منخفضة</string>
     <string name="help_q8">هل يمكن إخفاء رمز المفتاح والإشعارات؟</string>
     <string name="help_a8">رمز المفتاح علامة أندرويد نفسه لمرشّح المواقع، وعلامة مشاركة الشاشة علامة أندرويد أثناء تغطية الأشخاص. لا يستطيع أي تطبيق إخفاءهما. روانو نفسه يعرض إشعارًا صامتًا واحدًا لكل حمايته، لأن أندرويد يحتاج إليه لتبقى الحماية تعمل. يمكنك تصغيره من الزر بالأسفل، وتبقى الحماية تعمل.</string>
+    <string name="help_ask_parent">في وضع حماية طفل، يفتح وليّ الأمر إعدادات أندرويد هذه لروانو.</string>
     <string name="help_notice_button">فتح إعدادات إشعارات روانو</string>
     <string name="cover_gender">من يُغطّى</string>
     <string name="cover_gender_all">الجميع</string>
     <string name="cover_gender_women">النساء</string>
     <string name="cover_gender_men">الرجال</string>
-    <string name="cover_gender_note">يُحكم على الهاتف من الوجه، أو من الشخص كله إذا لم يظهر وجهه (نقاب، من الخلف، من بعيد). الأطفال لا يُغطّون لهذا السبب. يبقى الوجه مغطّى حتى يُحكم عليه. وقد يخطئ الحكم.</string>
+    <string name="cover_gender_note">يُحكم على الهاتف من الوجه، أو من الشخص كله إذا لم يظهر وجهه (نقاب، من الخلف، من بعيد). ولا يُغطّى الأطفال بسبب هذا الاختيار. يبقى الوجه مغطّى حتى يُحكم عليه. وقد يخطئ الحكم.</string>
     <string name="cover_options_hide">إخفاء خيارات التغطية</string>
-    <string name="cover_state_on">يعمل الآن.</string>
-    <string name="cover_state_off">متوقف.</string>
+    <string name="cover_state_on">تعمل الآن.</string>
+    <string name="cover_state_off">متوقفة.</string>
     <string name="cover_off_title">تغطية الشاشة متوقفة</string>
-    <string name="cover_off_body">يطلب أندرويد إذنك في كل مرة تبدأ فيها. افتح إعدادات روانو لتشغيلها من جديد.</string>
-    <string name="cover_guardian_hint">تشغيله وإيقافه وخياراته في صفحة الحماية (تطلب رمز PIN).</string>
+    <string name="cover_off_body">يطلب أندرويد الإذن في كل مرة تبدأ فيها. افتح روانو لتشغيلها من جديد؛ وفي وضع حماية طفل يفعل ذلك وليّ الأمر من صفحة الحماية.</string>
+    <string name="cover_guardian_hint">تشغيلها وإيقافها وخياراتها في صفحة الحماية (تطلب رمز PIN).</string>
     <string name="cover_open_protection">فتح صفحة الحماية</string>
     <string name="cover_adult">الصور الفاضحة</string>
     <string name="cover_adult_hint">تُغطّى مهما كان الاختيار أعلاه، إذا بدت الشاشة كلها أو شخص فيها فاضحًا.</string>

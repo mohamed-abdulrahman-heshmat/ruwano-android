@@ -69,7 +69,8 @@ class StrongLayerPolicyTest {
     @Test fun settingsGuardNeverTouchesUninstallOrOtherApps() {
         assertFalse(SettingsGuard.shouldBlock("com.google.android.packageinstaller", "UninstallerActivity", true))
         assertFalse(SettingsGuard.shouldBlock("com.android.settings", "com.android.settings.applications.InstalledAppDetails", true))
-        assertFalse(SettingsGuard.shouldBlock("com.android.settings", "com.android.settings.DeviceAdminAdd", true))
+        // Not an admin yet: Ruwano opens this screen to add itself (closed while the admin is on: see below).
+        assertFalse(SettingsGuard.shouldBlock("com.android.settings", "com.android.settings.DeviceAdminAdd", true, adminActive = false))
         assertFalse(SettingsGuard.shouldBlock("com.some.app", "com.some.app.VpnSettings", true))
     }
 

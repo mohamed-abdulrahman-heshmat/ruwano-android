@@ -65,6 +65,26 @@ Also from the review council:
 - **Two Arabic buttons in Approved apps say what they do:** «إلغاء الكل» ("cancel everything") is
   «إلغاء التحديد», like the checked apps in the hint above it, and «تشغيل الآن» is «استئناف الآن» (resume).
 
+### Words and screens (whole-app review)
+- **Arabic times use the right case.** A length that stands alone or is the subject now uses the nominative
+  dual: «بقيت ساعتان اليوم»، «الحد اليومي: ساعتان», and the step-away countdown. After «بعد» it stays
+  «بعد ساعتين». English lengths are written in full words ("2 hours 5 minutes"), which TalkBack reads well.
+- **Step away and a Self-lock pause say they cannot be ended early** before they start.
+- **The child no longer gets urge lines or the breathing button** on the not-available page; they stay for the
+  person in Self-lock mode, at an app or link they closed.
+- **The cover page tells the truth during the removal wait:** the guard stays on, so it no longer tells a person
+  who forgot the PIN to use it, but to finish in Ruwano when the wait ends.
+- **Help no longer gives the child Ruwano's app page** (where Ruwano can be stopped), which the child's own menu
+  hides; in child mode it says a parent opens those settings.
+- **Back in the journal keeps what was typed** instead of throwing it away.
+- **Parent words on the child's phone:** the new-apps notice, the third tip, the install message and the screen
+  cover notice now speak to whoever holds the phone, and say what a parent does.
+- **Arabic titles that begin with an app name stay right-to-left** («تطبيق YouTube غير متاح»).
+- **Copy:** setup's first line no longer assumes a child; "Installing apps is not available here"; feminine
+  agreement for the screen cover; one Arabic name for usage access; «الخطوة 2 من 3»; and smaller Arabic fixes.
+- **TalkBack:** page titles and section titles are headings; the Hidden apps "Show" button and the limit button
+  name their app ("Daily limit for WhatsApp: 2 hours").
+
 ### TalkBack
 - **Errors are read out.** A wrong PIN, a lockout, a PIN that is too short or does not match, a site name
   Ruwano cannot use, and a save that failed were shown in color only: with TalkBack the button seemed to do

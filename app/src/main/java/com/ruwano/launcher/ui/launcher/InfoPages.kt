@@ -53,7 +53,7 @@ fun PrivacyPage(onBack: () -> Unit) {
 }
 
 @Composable
-fun HelpPage(onBack: () -> Unit) {
+fun HelpPage(onBack: () -> Unit, guardian: Boolean = false) {
     val items = listOf(
         R.string.help_q1 to R.string.help_a1,
         R.string.help_q2 to R.string.help_a2,
@@ -69,6 +69,11 @@ fun HelpPage(onBack: () -> Unit) {
         items.forEach { (q, a) ->
             Text(stringResource(q), fontSize = 18.sp, color = RuwanoWhite)
             Text(stringResource(a), fontSize = 15.sp, color = RuwanoLightGray, modifier = Modifier.padding(bottom = 16.dp))
+        }
+        // In child mode the child's own menu has no app page (it can stop Ruwano): a parent opens these instead.
+        if (guardian) {
+            Text(stringResource(R.string.help_ask_parent), fontSize = 15.sp, color = RuwanoLightGray)
+            return@PageFrame
         }
         // Phone makers stop background apps to save battery; this opens Android's own page for Ruwano.
         FixButton(stringResource(R.string.help_battery_button)) {

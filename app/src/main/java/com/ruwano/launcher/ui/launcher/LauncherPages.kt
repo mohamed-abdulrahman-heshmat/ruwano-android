@@ -12,6 +12,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ruwano.launcher.ui.RuwanoMuted
@@ -62,5 +64,10 @@ internal fun FixButton(text: String, onClick: () -> Unit) {
 
 @Composable
 internal fun SectionLabel(text: String, first: Boolean = false) {
-    Text(text, fontSize = 14.sp, color = RuwanoMuted, modifier = Modifier.padding(top = if (first) 0.dp else 24.dp, bottom = 4.dp))
+    Text(
+        text,
+        fontSize = 14.sp,
+        color = RuwanoMuted,
+        modifier = Modifier.padding(top = if (first) 0.dp else 24.dp, bottom = 4.dp).semantics { heading() },
+    )
 }

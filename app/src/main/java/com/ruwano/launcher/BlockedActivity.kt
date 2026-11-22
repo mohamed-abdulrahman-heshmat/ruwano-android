@@ -30,6 +30,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ruwano.launcher.core.AppInfo
+import com.ruwano.launcher.core.RemovalStatus
+import com.ruwano.launcher.data.LockEngineProvider
 import com.ruwano.launcher.ui.CoverAppIcon
 import com.ruwano.launcher.ui.RuwanoAccent
 import com.ruwano.launcher.ui.RuwanoBlack
@@ -134,6 +136,10 @@ class BlockedActivity : ComponentActivity() {
                 if (label != null) stringResource(R.string.limit_title, label) else stringResource(R.string.limit_title_plain)
             BlockKind.InAppBrowser -> stringResource(R.string.blocked_tab_title)
         }
+        // Urge lines and breathing are for the person in Self-lock mode, at an app or link they closed. A child at the
+        // end of a game's daily time, or at an app the filter's state closed, is not having an urge (council review).
+        val calm = !r.guardian && r.kind != BlockKind.Settings && r.kind != BlockKind.Install && r.kind != BlockKind.Gate &&
+            r.kind != BlockKind.OtherHome
         val body = when (r.kind) {
             BlockKind.App -> stringResource(if (r.guardian) R.string.blocked_app_body_guardian else R.string.blocked_app_body_self)
             BlockKind.Paused -> {
@@ -146,7 +152,11 @@ class BlockedActivity : ComponentActivity() {
             }
             BlockKind.Gate -> stringResource(R.string.blocked_gate_body)
             // Android's settings screens are covered in Guardian mode only.
-            BlockKind.Settings -> stringResource(R.string.blocked_settings_body_guardian)
+            BlockKind.Settings -> {
+                // During the removal wait the guard stays on, but the person may not have the PIN ("Forgot PIN").
+                val waiting = remember { LockEngineProvider.get(this).removalStatus() != RemovalStatus.NotStarted }
+                stringResource(if (waiting) R.string.blocked_settings_body_waiting else R.string.blocked_settings_body_guardian)
+            }
             BlockKind.Install -> stringResource(R.string.blocked_install_body)
             BlockKind.OtherHome -> stringResource(R.string.blocked_home_body)
             BlockKind.TimeUp -> stringResource(R.string.limit_body)
@@ -167,14 +177,14 @@ class BlockedActivity : ComponentActivity() {
                 Text(title, fontSize = 26.sp, lineHeight = 32.sp, color = RuwanoWhite)
                 Spacer(Modifier.height(12.dp))
                 Text(body, fontSize = 18.sp, lineHeight = 26.sp, color = RuwanoLightGray)
-                if (r.kind != BlockKind.Settings && r.kind != BlockKind.Install) {
+                if (calm) {
                     // A new calm line on each visit (spec: rotating supportive message).
                     val line = remember(r) { com.ruwano.launcher.ui.calmLinesFor(r.guardian).random() }
                     Spacer(Modifier.height(24.dp))
                     Text(stringResource(line), fontSize = 17.sp, lineHeight = 24.sp, color = RuwanoAccent)
                 }
             }
-            if (r.kind != BlockKind.Settings && r.kind != BlockKind.Install) {
+            if (calm) {
                 var breathing by remember { mutableStateOf(false) }
                 if (breathing) com.ruwano.launcher.ui.BreathingDialog(onDismiss = { breathing = false })
                 androidx.compose.material3.OutlinedButton(

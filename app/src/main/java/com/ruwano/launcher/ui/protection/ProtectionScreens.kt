@@ -37,6 +37,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -377,7 +378,7 @@ private fun SectionTitle(text: String) {
         text,
         fontSize = 22.sp,
         color = RuwanoWhite,
-        modifier = Modifier.padding(top = 32.dp, bottom = 8.dp),
+        modifier = Modifier.padding(top = 32.dp, bottom = 8.dp).semantics { heading() },
     )
 }
 

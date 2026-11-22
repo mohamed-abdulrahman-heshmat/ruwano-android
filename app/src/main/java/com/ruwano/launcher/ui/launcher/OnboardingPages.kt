@@ -94,8 +94,9 @@ fun ReadyPage(items: List<ReadyItem>, extra: (@Composable () -> Unit)? = null, o
 
 /** Brief 7.5 step 10: coach marks, one at a time, over the real home screen. */
 @Composable
-fun TutorialDialog(step: Int, onNext: () -> Unit, onSkip: () -> Unit) {
-    val texts = listOf(R.string.tutorial_1, R.string.tutorial_2, R.string.tutorial_3)
+fun TutorialDialog(step: Int, onNext: () -> Unit, onSkip: () -> Unit, guardian: Boolean = false) {
+    // The child's menu has favorites only: the third tip must not promise pause, hide and info.
+    val texts = listOf(R.string.tutorial_1, R.string.tutorial_2, if (guardian) R.string.tutorial_3_guardian else R.string.tutorial_3)
     val shown = step.coerceIn(0, texts.lastIndex)
     AlertDialog(
         onDismissRequest = onSkip,

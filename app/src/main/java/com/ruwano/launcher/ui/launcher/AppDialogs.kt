@@ -139,7 +139,7 @@ fun VpnDisclosureDialog(onContinue: () -> Unit, onDismiss: () -> Unit) {
 
 /** "30 min" or "2 h", for daily limits. */
 fun minutesText(context: android.content.Context, minutes: Int): String =
-    com.ruwano.launcher.ui.durationText(context.resources, com.ruwano.launcher.core.DurationParts.limit(minutes))
+    com.ruwano.launcher.ui.durationText(context.resources, com.ruwano.launcher.core.DurationParts.limit(minutes), standalone = true)
 
 /** Choose a daily limit: the offered lengths, or no limit. */
 @Composable
@@ -213,6 +213,9 @@ fun AppMenuDialog(
             // Scrolls with a large font or on a small screen instead of cutting off the last rows.
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 if (pausing) {
+                    // Self-lock has no way to end a pause early: said before a slip onto "30 days" closes the app
+                    // for a month (council review of 0.6.12).
+                    Text(stringResource(R.string.pause_no_early_end), fontSize = 15.sp, lineHeight = 21.sp, color = RuwanoAmber)
                     val hour = 3_600_000L
                     MenuRow(stringResource(R.string.pause_1h)) { onPause(hour) }
                     MenuRow(stringResource(R.string.pause_1d)) { onPause(24 * hour) }

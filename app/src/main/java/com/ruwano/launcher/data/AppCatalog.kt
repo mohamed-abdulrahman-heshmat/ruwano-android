@@ -56,11 +56,11 @@ object AppCatalog {
                             val pm = c.packageManager
                             val info = pm.getApplicationInfo(pkg, 0)
                             val label = pm.getApplicationLabel(info).toString()
-                            val msg = c.getString(com.ruwano.launcher.R.string.app_installed_success, label)
+                            val msg = c.getString(installedText(c), label)
                             android.widget.Toast.makeText(c, msg, android.widget.Toast.LENGTH_SHORT).show()
                         } catch (expected: android.content.pm.PackageManager.NameNotFoundException) {
                             // Removed again before its name could be read: say it with the package name.
-                            val fallbackMsg = c.getString(com.ruwano.launcher.R.string.app_installed_success, pkg)
+                            val fallbackMsg = c.getString(installedText(c), pkg)
                             android.widget.Toast.makeText(c, fallbackMsg, android.widget.Toast.LENGTH_SHORT).show()
                         }
                     }
@@ -149,3 +149,11 @@ object AppCatalog {
         }
     }
 }
+
+/** In child mode a new app shows only after a parent approves it, so the toast does not promise it is ready. */
+private fun installedText(c: Context): Int =
+    if (LockEngineProvider.get(c).mode == com.ruwano.launcher.core.Mode.Guardian) {
+        com.ruwano.launcher.R.string.app_installed_guardian
+    } else {
+        com.ruwano.launcher.R.string.app_installed_success
+    }

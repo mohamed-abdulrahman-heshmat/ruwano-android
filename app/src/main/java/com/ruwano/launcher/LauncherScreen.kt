@@ -439,7 +439,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                     },
                 )
                 Screen.Journal -> com.ruwano.launcher.ui.launcher.JournalPage(onBack = { screen = Screen.Support })
-                Screen.Help -> HelpPage(onBack = { screen = Screen.Settings })
+                Screen.Help -> HelpPage(onBack = { screen = Screen.Settings }, guardian = mode == Mode.Guardian)
                 Screen.Hidden -> HiddenAppsPage(
                     apps = apps,
                     prefs = prefs,
@@ -577,6 +577,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
         if (tutorialStep >= 0 && screen == Screen.Home) {
             TutorialDialog(
                 step = tutorialStep,
+                guardian = mode == Mode.Guardian,
                 onNext = {
                     if (tutorialStep >= TUTORIAL_LAST_STEP) {
                         Onboarding.setTutorialDone(context)
