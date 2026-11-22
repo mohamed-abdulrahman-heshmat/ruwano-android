@@ -2,6 +2,7 @@ package com.ruwano.launcher.data
 
 import android.content.Intent
 import android.net.VpnService
+import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.util.Log
 import com.ruwano.launcher.core.DnsAddress
@@ -27,8 +28,7 @@ import javax.net.ssl.SSLSocket
 import javax.net.ssl.SSLSocketFactory
 
 /**
- * The DNS-VPN (brief 8.1). It routes one fake DNS address through the tunnel, and the well-known public
- * resolvers ([DnsRules.PUBLIC_RESOLVERS]) so they cannot be asked around the filter; every other packet
+ * The DNS-VPN (brief 8.1). It routes only one fake DNS address through the tunnel, so every other packet
  * leaves the phone untouched. Each name lookup is checked against [DnsRules] and then asked of the disclosed
  * filtering resolver. Nothing is logged or stored: a query is read, answered and forgotten.
  */
@@ -73,7 +73,10 @@ class RuwanoVpnService : VpnService() {
                 .addAddress(CLIENT_IP, 32)
                 .addDnsServer(DNS_IP)
                 .addRoute(DNS_IP, 32)
-                .apply { DnsRules.PUBLIC_RESOLVERS.forEach { addRoute(it, 32) } }
+                // Since Android 10 a VPN counts as metered unless it says otherwise, and then the whole phone looked
+                // metered even on Wi-Fi: no Wi-Fi-only updates or backups (council review of 0.6.12). This one only
+                // answers name lookups, so it takes the meteredness of the network under it.
+                .apply { if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) setMetered(false) }
                 .setBlocking(true)
                 .establish()
         } catch (e: RuntimeException) {

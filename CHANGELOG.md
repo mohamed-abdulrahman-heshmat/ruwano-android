@@ -12,6 +12,10 @@ From a whole-app review council (five Opus specialists), checked against the cod
 - **The filter and the app watcher start again after Ruwano is updated.** They stayed down until Home was
   pressed or the 15-minute check ran.
 
+### Stability
+- **The home screen can no longer freeze on a language or font change.** The Latin-digit resources were made
+  while holding a lock that Android's own resources lock could wait on, from the other side.
+
 ### Privacy
 - **The online check no longer keeps a list of visited sites.** Its answers were saved by site name with the
   date, up to 2000 of them, and nothing removed them, although the privacy texts said a week and "no history".
@@ -30,11 +34,11 @@ Found by a review council (three models) of 0.6.11, checked against the code:
   settings screens it covers, then tap "Keep protection on" with no trace. The guard now stays on until Finish.
   The way out still works: Finish releases the device admin itself, and the uninstall screen is never covered.
   The Settings guard disclosure says so.
-- **Public DNS servers go through the filter too.** The tunnel routed only its own address, so an app or a
-  browser's secure DNS set to Google (8.8.8.8), Cloudflare (1.1.1.1), Quad9 or another public resolver asked
-  it directly, around the filter. Thirty well-known resolver addresses are now routed into the tunnel: a plain
-  lookup sent to one is filtered, and encrypted DNS sent to one goes nowhere, so the app falls back to the
-  phone's resolver (`DnsRules.PUBLIC_RESOLVERS`, tested). IPv6 resolvers are not covered yet.
+- **Public DNS servers are no longer routed into the filter** (they were for a day in this version's work):
+  every other packet to them was dropped without an answer, so apps that check the connection with a socket to
+  8.8.8.8:53 said they were offline. Encrypted DNS services are still closed by name.
+- **The filter no longer makes the phone look metered on Wi-Fi** (Android 10 and later count a VPN as metered
+  unless it says otherwise): Wi-Fi-only updates and backups run again.
 - **The website filter no longer shows "Running" while Private DNS goes around it.** With Android's Private
   DNS set to a named server, every lookup goes to that server and the filter sees none, while the tunnel still
   runs. Settings now says so and how to fix it, the Quick Settings button shows the filter off, and the

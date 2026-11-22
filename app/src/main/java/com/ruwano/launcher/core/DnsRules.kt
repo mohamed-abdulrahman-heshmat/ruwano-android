@@ -32,27 +32,6 @@ object DnsRules {
      */
     val RESOLVER_ADDRESSES = listOf(RESOLVER_PRIMARY, RESOLVER_PRIMARY_V6, RESOLVER_SECONDARY, RESOLVER_SECONDARY_V6)
 
-    /**
-     * Well-known public resolvers that an app, a browser's secure DNS, or Android's Private DNS could ask
-     * instead of the phone's own resolver, which is the filter (council review of 0.6.11). The tunnel routes
-     * them too: a plain lookup sent to one of them is answered by the filter like any other, and anything else
-     * sent to them (DNS over HTTPS or TLS) goes nowhere, so the app falls back to the phone's resolver or
-     * fails, and never gets around the filter. IPv4 only, like the tunnel. Never the filtering resolver.
-     */
-    val PUBLIC_RESOLVERS = listOf(
-        "1.1.1.1", "1.0.0.1", "1.1.1.2", "1.0.0.2", // Cloudflare (the unfiltered and malware-only ones)
-        "8.8.8.8", "8.8.4.4", // Google
-        "9.9.9.9", "149.112.112.112", "9.9.9.10", "149.112.112.10", "9.9.9.11", "149.112.112.11", // Quad9
-        "208.67.222.222", "208.67.220.220", // OpenDNS
-        "94.140.14.14", "94.140.15.15", "94.140.14.140", "94.140.14.141", // AdGuard
-        "76.76.2.0", "76.76.10.0", // Control D
-        "194.242.2.2", "194.242.2.3", // Mullvad
-        "185.222.222.222", "45.11.45.11", // DNS.SB
-        "77.88.8.8", "77.88.8.1", // Yandex
-        "8.26.56.26", "8.20.247.20", // Comodo
-        "4.2.2.1", "4.2.2.2", // Level 3
-    )
-
     /** The name in the resolver's certificate. Lookups go to the addresses above over HTTPS, see [DohClient]. */
     const val RESOLVER_HOST = "family.cloudflare-dns.com"
 
