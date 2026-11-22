@@ -239,6 +239,7 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
                     SwitchResult.Ok, SwitchResult.Same -> {
                         // Self-lock's waits do not carry over: in Guardian mode they would end protection unseen.
                         com.ruwano.launcher.data.LooseningWaits.drop(getApplication())
+                        com.ruwano.launcher.data.GuardianSwitch.clear(getApplication())
                         done(e, Route.Launcher)
                     }
                     else -> failed()
@@ -421,14 +422,26 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
         viewModelScope.launch(Dispatchers.Default) { block(e) }
     }
 
+    /**
+     * Self-lock: the first tap starts the person's own wait ([com.ruwano.launcher.core.GuardianSwitchWait]); once
+     * it has ended, the tap goes on to create the guardian's PIN.
+     */
     fun startSwitchToGuardian() {
-        _ui.update {
-            if (it.route == Route.Protection && it.mode == Mode.SelfLock && !it.saving) {
-                it.copy(route = Route.SwitchGuardian, setup = SetupFlow.initial(SetupStep.CreatePin, Mode.Guardian), saveFailed = false)
-            } else {
-                it
-            }
+        val cur = _ui.value
+        if (cur.route != Route.Protection || cur.mode != Mode.SelfLock || cur.saving) return
+        val app = getApplication<Application>()
+        if (!com.ruwano.launcher.data.GuardianSwitch.ready(app)) {
+            com.ruwano.launcher.data.GuardianSwitch.request(app, cur.delayMs)
+            return
         }
+        _ui.update {
+            it.copy(route = Route.SwitchGuardian, setup = SetupFlow.initial(SetupStep.CreatePin, Mode.Guardian), saveFailed = false)
+        }
+    }
+
+    /** Self-lock: calls off the wait before switching to Guardian. */
+    fun cancelSwitchToGuardian() {
+        com.ruwano.launcher.data.GuardianSwitch.clear(getApplication())
     }
 
     fun openApprovedApps() {
@@ -497,6 +510,7 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
                     VpnController.stop(getApplication<Application>())
                     com.ruwano.launcher.data.AppPrefsStore.update { it.setDnsEnabled(false) }
                     com.ruwano.launcher.data.SiteCheck.clear(getApplication<Application>())
+                    com.ruwano.launcher.data.GuardianSwitch.clear(getApplication<Application>())
                     Onboarding.reset(getApplication<Application>())
                     done(e, Route.Launcher)
                 }

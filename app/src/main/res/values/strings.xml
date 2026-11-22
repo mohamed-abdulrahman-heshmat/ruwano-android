@@ -58,6 +58,9 @@
     <string name="protection_mode_guardian">Protecting a child</string>
     <string name="protection_mode_self">Protecting myself</string>
     <string name="protection_to_guardian">Switch to protecting a child</string>
+    <string name="protection_to_guardian_wait">Switch to protecting a child (after a wait of %1$s)</string>
+    <string name="protection_to_guardian_waiting">You can switch to protecting a child in %1$s. Until then nothing changes. In child mode a PIN loosens protection at once, so the switch takes the wait you chose.</string>
+    <string name="protection_to_guardian_cancel">Cancel switching</string>
     <string name="protection_to_self">Switch to protecting myself</string>
     <string name="protection_change_pin">Change PIN</string>
     <string name="protection_turn_off">Turn off protection</string>

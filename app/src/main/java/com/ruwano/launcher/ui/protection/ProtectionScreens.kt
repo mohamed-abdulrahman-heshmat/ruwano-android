@@ -203,6 +203,7 @@ private enum class Pending { SelfLock, TurnOff }
 
 class ProtectionActions(
     val onSwitchToGuardian: () -> Unit,
+    val onCancelSwitchToGuardian: () -> Unit = {},
     val onSwitchToSelfLock: () -> Unit,
     val onChangePin: () -> Unit,
     val onTurnOff: () -> Unit,
@@ -309,7 +310,7 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
                 if (guardian) {
                     ActionButton(stringResource(R.string.protection_to_self), enabled = !ui.saving, danger = true) { pending = Pending.SelfLock }
                 } else {
-                    ActionButton(stringResource(R.string.protection_to_guardian), enabled = !ui.saving, onClick = actions.onSwitchToGuardian)
+                    GuardianSwitchRow(ui, actions)
                 }
                 ActionButton(stringResource(R.string.protection_turn_off), enabled = !ui.saving, danger = true) { pending = Pending.TurnOff }
             }
@@ -380,6 +381,51 @@ private fun SectionTitle(text: String) {
         color = RuwanoWhite,
         modifier = Modifier.padding(top = 32.dp, bottom = 8.dp).semantics { heading() },
     )
+}
+
+/**
+ * Self-lock's way to Guardian takes the person's own wait ([com.ruwano.launcher.core.GuardianSwitchWait]):
+ * a button that starts it, then the time left and a way to call it off, then the switch itself.
+ */
+@Composable
+private fun GuardianSwitchRow(ui: ProtectionUi, actions: ProtectionActions) {
+    val context = LocalContext.current
+    var asked by remember { mutableIntStateOf(0) }
+    val at = remember(asked) { com.ruwano.launcher.data.GuardianSwitch.readyAt(context) }
+    val now by androidx.compose.runtime.produceState(com.ruwano.launcher.data.WaitClock.now(context), at) {
+        while (at != null) {
+            value = com.ruwano.launcher.data.WaitClock.now(context)
+            delay(30_000)
+        }
+    }
+    when {
+        at == null -> ActionButton(
+            stringResource(
+                R.string.protection_to_guardian_wait,
+                com.ruwano.launcher.ui.durationText(DurationParts.timeLeft(ui.delayMs)),
+            ),
+            enabled = !ui.saving,
+        ) {
+            actions.onSwitchToGuardian()
+            asked++
+        }
+        now < at -> {
+            Text(
+                stringResource(
+                    R.string.protection_to_guardian_waiting,
+                    com.ruwano.launcher.ui.durationText(DurationParts.timeLeft(at - now)),
+                ),
+                fontSize = 15.sp,
+                lineHeight = 21.sp,
+                color = RuwanoAmber,
+            )
+            ActionButton(stringResource(R.string.protection_to_guardian_cancel), enabled = !ui.saving, primary = true) {
+                actions.onCancelSwitchToGuardian()
+                asked++
+            }
+        }
+        else -> ActionButton(stringResource(R.string.protection_to_guardian), enabled = !ui.saving, onClick = actions.onSwitchToGuardian)
+    }
 }
 
 /** A state, not a button: a fixed-width mark, then the text (P7, P11). */

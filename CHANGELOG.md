@@ -11,6 +11,11 @@ From a whole-app review council (five Opus specialists), checked against the cod
   saving after Home was pressed (or the screen turned off) opened Protection again, unlocked.
 - **The filter and the app watcher start again after Ruwano is updated.** They stayed down until Home was
   pressed or the 15-minute check ran.
+- **Switching from Self-lock to protecting a child takes the person's own wait.** Child mode loosens at once
+  behind a PIN, and the person sets that PIN: an instant switch let them turn off the filter, the watcher and
+  their list in a weak moment, skipping the 24 hours, 48 hours or 7 days they chose. The first tap now starts that
+  wait; nothing changes meanwhile, it can be called off, and when it ends the switch goes on as before
+  (`GuardianSwitchWait`, tested).
 
 ### Stability
 - **The home screen can no longer freeze on a language or font change.** The Latin-digit resources were made

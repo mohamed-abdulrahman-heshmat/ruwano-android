@@ -54,6 +54,9 @@
     <string name="protection_mode_guardian">حماية طفل</string>
     <string name="protection_mode_self">حماية نفسي</string>
     <string name="protection_to_guardian">التحويل إلى حماية طفل</string>
+    <string name="protection_to_guardian_wait">التحويل إلى حماية طفل (بعد انتظار %1$s)</string>
+    <string name="protection_to_guardian_waiting">يمكنك التحويل إلى حماية طفل بعد %1$s. وحتى ذلك الحين لا يتغيّر شيء. في وضع حماية طفل يُخفَّف القفل فورًا برمز PIN، لذلك يأخذ التحويل الانتظار الذي اخترته.</string>
+    <string name="protection_to_guardian_cancel">إلغاء التحويل</string>
     <string name="protection_to_self">التحويل إلى حماية نفسي</string>
     <string name="protection_change_pin">تغيير الرمز</string>
     <string name="protection_turn_off">إيقاف الحماية</string>
