@@ -22,6 +22,10 @@ From a whole-app review council (five Opus specialists), checked against the cod
   watcher no longer restarts the filter behind the person's back, as the Settings guard already did.
 - **Turning the filter on asks for notifications (Android 13 and later)**, so its "filter is off" alert can be
   seen. A phone without Android's VPN dialog no longer crashes the home screen when the filter is turned on.
+- **The app watcher shows "On" only while it really runs.** It showed "On" once it was wanted and allowed,
+  though Android 15 can refuse to start it from the background; it now says "Not running yet" until it runs.
+- **A screen-cover model that fails to load is not tried again at every frame**, which burned the processor
+  while the cover found nothing.
 
 ### Privacy
 - **The online check no longer keeps a list of visited sites.** Its answers were saved by site name with the

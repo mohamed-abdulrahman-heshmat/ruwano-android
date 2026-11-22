@@ -614,8 +614,14 @@ private fun StrongLayerSection(guardian: Boolean, guardWorking: Boolean, onSyste
 
     FeatureCard(
         title = stringResource(R.string.strong_watcher),
-        state = if (watcherOn) on else off,
-        ok = if (watcherOn) true else null,
+        // "On" only while the service really runs, not because it is wanted and allowed: Android 15 can refuse to
+        // start it from the background (council review of 0.6.12; never show protection as on without a check).
+        state = when {
+            !watcherOn -> off
+            com.ruwano.launcher.data.ForegroundWatcherService.alive -> on
+            else -> stringResource(R.string.dns_filter_not_running)
+        },
+        ok = if (watcherOn) com.ruwano.launcher.data.ForegroundWatcherService.alive else null,
         description = stringResource(if (watcherSupported) R.string.strong_disclosure else R.string.strong_not_available),
     ) {
         if (watcherSupported) {

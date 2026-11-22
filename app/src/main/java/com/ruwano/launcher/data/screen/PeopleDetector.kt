@@ -22,7 +22,12 @@ class PeopleDetector(private val context: Context) {
     private var faces: FaceDetector? = null
     private var people: ObjectDetector? = null
 
-    private fun faces(): FaceDetector? = faces ?: runCatching {
+    // A model that failed to load is not tried again at every call (15-20 per look): that burned the processor and
+    // filled the log while the cover found nothing (council review of 0.6.12).
+    private var facesFailed = false
+    private var peopleFailed = false
+
+    private fun faces(): FaceDetector? = faces ?: if (facesFailed) null else runCatching {
         FaceDetector.createFromOptions(
             context,
             FaceDetector.FaceDetectorOptions.builder()
@@ -32,9 +37,12 @@ class PeopleDetector(private val context: Context) {
                 .setMinSuppressionThreshold(CoverRules.OVERLAP)
                 .build(),
         )
-    }.onFailure { Log.e(TAG, "Face model failed to load", it) }.getOrNull().also { faces = it }
+    }.onFailure {
+        Log.e(TAG, "Face model failed to load", it)
+        facesFailed = true
+    }.getOrNull().also { faces = it }
 
-    private fun people(): ObjectDetector? = people ?: runCatching {
+    private fun people(): ObjectDetector? = people ?: if (peopleFailed) null else runCatching {
         ObjectDetector.createFromOptions(
             context,
             ObjectDetector.ObjectDetectorOptions.builder()
@@ -45,7 +53,10 @@ class PeopleDetector(private val context: Context) {
                 .setCategoryAllowlist(listOf("person"))
                 .build(),
         )
-    }.onFailure { Log.e(TAG, "Person model failed to load", it) }.getOrNull().also { people = it }
+    }.onFailure {
+        Log.e(TAG, "Person model failed to load", it)
+        peopleFailed = true
+    }.getOrNull().also { people = it }
 
     private var frameNo = 0
 
