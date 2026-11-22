@@ -146,7 +146,7 @@
     <string name="help_q1">Why is an app or site not available?</string>
     <string name="help_a1">It is closed by your protection mode or by the filtering service. Names of sites are checked; pages are not read.</string>
     <string name="help_q2">Does Ruwano record my browsing?</string>
-    <string name="help_a2">No. Ruwano keeps no history, links or photos and uploads nothing. If the website filter is on, site names are checked by Cloudflare for Families.</string>
+    <string name="help_a2">No. Ruwano keeps no history, links or photos. If the website filter is on, site names are checked by Cloudflare for Families, and by DNS for Family if you turn on the online check. Nothing else leaves the phone.</string>
     <string name="help_q3">How do I change a setting?</string>
     <string name="help_a3">Long-press the clock. In protecting-a-child mode you enter the PIN first.</string>
     <string name="help_q4">I forgot the PIN.</string>
@@ -192,7 +192,7 @@
     <string name="delay_24h">24 hours</string>
     <string name="delay_48h">48 hours (recommended)</string>
     <string name="delay_7d">7 days</string>
-    <string name="privacy_short">Ruwano keeps no record of the sites you visit and uploads nothing: no history, no links, no photos.</string>
+    <string name="privacy_short">Ruwano keeps no record of the sites you visit: no history, no links, no photos. Site names go, encrypted, only to the filtering services you turn on.</string>
 
     <!-- Ready and tutorial -->
     <string name="ready_title">All set</string>
@@ -291,7 +291,7 @@
     <string name="privacy_h_filter">Website filter (optional)</string>
     <string name="privacy_p_filter">The filter is off until you turn it on. While it is on, the names of the sites this phone looks up (such as example.com) are sent encrypted to Cloudflare for Families instead of your internet provider, so that adult sites can be refused. Ruwano does not record or keep these names, and it never sees pages, searches, messages or photos. Cloudflare handles the lookups under its own privacy policy.</string>
     <string name="privacy_h_check">Extra online check (optional)</string>
-    <string name="privacy_p_check">Off unless you turn it on in “Your list”. For a site that is not on Ruwano\'s own list, Ruwano asks DNS for Family (dnsforfamily.com) whether it is an adult site. Only the main part of the site name is sent, encrypted, at most once a week per site, and the answers are kept on this phone for a week.</string>
+    <string name="privacy_p_check">Off unless you turn it on in “Your list”. For a site that is not on Ruwano\'s own list, Ruwano asks DNS for Family (dnsforfamily.com) whether it is an adult site. Only the main part of the site name is sent, encrypted, at most once a week per site. Ruwano saves no list of sites: a site found to be adult is saved only as a one-way code that does not show its name, other answers are forgotten when the phone restarts, and all of them are deleted when the website filter is turned off.</string>
     <string name="privacy_h_cover">Screen cover (optional)</string>
     <string name="privacy_p_cover">When you turn on “Cover people on screen”, Android asks for your permission to share the screen, each time. While it is on, Ruwano sees what is shown on the screen. It looks at the picture in memory, on this phone, only to find faces, people and explicit pictures in the apps you chose and draw covers over them. Pictures are never saved, recorded or sent.</string>
     <string name="privacy_h_guard">Settings guard and app watcher (optional)</string>
@@ -299,7 +299,7 @@
     <string name="privacy_h_permissions">Permissions</string>
     <string name="privacy_p_permissions">Device admin is used only so that Ruwano cannot be uninstalled by accident or by a child. The list of installed apps is used only to show your apps and to suggest apps for the screen cover. Notifications show that protection is running, warn before a daily limit ends, and say when the website filter or the screen cover is off.</string>
     <string name="privacy_h_child">Children</string>
-    <string name="privacy_p_child">In child mode a parent or guardian sets Ruwano up. Ruwano collects no information about the child.</string>
+    <string name="privacy_p_child">In child mode a parent or guardian sets Ruwano up. Ruwano asks for no information about the child. While the website filter is on, the names of sites the phone looks up go to Cloudflare for Families, and to DNS for Family if the online check is on.</string>
     <string name="privacy_h_delete">Deleting your data</string>
     <string name="privacy_p_delete">Everything Ruwano saved is erased when protection is turned off and the app is uninstalled, or when its data is cleared in Android settings.</string>
     <string name="privacy_updated">Last updated: November 2026</string>
@@ -400,7 +400,7 @@
     <string name="limit_waiting">From tomorrow: %1$s</string>
     <string name="list_group_check">Extra check</string>
     <string name="list_check">Check new sites online</string>
-    <string name="list_check_hint">The name of each new site (never the page) is sent once to the DNS for Family service. A site it knows as adult is closed from the next visit. Answers are kept on this phone for a week.</string>
+    <string name="list_check_hint">The name of each new site this phone looks up, in any app, is sent once to the DNS for Family service (never the page). A site it knows as adult is closed from the next visit. No list of sites is saved on this phone.</string>
     <string name="menu_guardian_options">Guardian options (asks for the PIN)</string>
     <string name="guardian_options_hint">PIN accepted. These options are for this app only and close when you leave Ruwano.</string>
     <string name="menu_remove_child">Remove from the child\'s apps</string>

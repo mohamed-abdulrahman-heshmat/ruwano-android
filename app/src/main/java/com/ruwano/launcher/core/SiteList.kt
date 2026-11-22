@@ -55,6 +55,20 @@ object SiteList {
     }
 
     /** A saved verdict, encoded as "1:time" (closed) or "0:time" (open). */
+    /**
+     * How a site the online check closed is saved on the phone: a one-way code (SHA-256) of its [checkName], never
+     * the name. The saved list then shows no sites, only codes Ruwano can match a new lookup against.
+     */
+    fun storedKey(checkName: String): String =
+        // Hex by hand: String.format would take the phone's digits, which are not 0-9 in every language.
+        java.security.MessageDigest.getInstance("SHA-256").digest(checkName.toByteArray(Charsets.UTF_8))
+            .joinToString("") { b -> "${HEX[(b.toInt() shr 4) and 0xf]}${HEX[b.toInt() and 0xf]}" }
+
+    private const val HEX = "0123456789abcdef"
+
+    /** A key written by [storedKey], not a site name saved by an earlier version. */
+    fun isStoredKey(key: String): Boolean = key.length == 64 && key.all { it in '0'..'9' || it in 'a'..'f' }
+
     data class Verdict(val blocked: Boolean, val checkedAtMs: Long) {
         fun fresh(nowMs: Long) = nowMs - checkedAtMs in 0 until CACHE_MS
         fun encode() = (if (blocked) "1:" else "0:") + checkedAtMs

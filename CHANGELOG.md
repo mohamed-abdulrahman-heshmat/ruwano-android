@@ -11,6 +11,14 @@ From a whole-app review council (five Opus specialists), checked against the cod
   saving after Home was pressed (or the screen turned off) opened Protection again, unlocked.
 - **The filter and the app watcher start again after Ruwano is updated.** They stayed down until Home was
   pressed or the 15-minute check ran.
+
+### Privacy
+- **The online check no longer keeps a list of visited sites.** Its answers were saved by site name with the
+  date, up to 2000 of them, and nothing removed them, although the privacy texts said a week and "no history".
+  Open answers now stay in memory only; a site found to be adult is saved as a one-way code (SHA-256), never its
+  name; names saved by earlier versions are turned into codes or dropped; and every answer is deleted when the
+  website filter is turned off (`SiteList.storedKey`, tested). The privacy texts say exactly this, and that site
+  names go to the filtering services the person turns on.
 Found by a review council (three models) of 0.6.11, checked against the code:
 - **A child can no longer turn off the device admin that stops Ruwano being uninstalled.** Android's
   "Deactivate this device admin app" screen is the same one that adds an admin, and the guard left it open so

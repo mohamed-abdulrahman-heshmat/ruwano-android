@@ -492,6 +492,7 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
                     DeviceProtection.release(getApplication<Application>())
                     VpnController.stop(getApplication<Application>())
                     com.ruwano.launcher.data.AppPrefsStore.update { it.setDnsEnabled(false) }
+                    com.ruwano.launcher.data.SiteCheck.clear(getApplication<Application>())
                     Onboarding.reset(getApplication<Application>())
                     done(e, Route.Launcher)
                 }

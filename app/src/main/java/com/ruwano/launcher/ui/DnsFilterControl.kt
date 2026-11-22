@@ -62,6 +62,8 @@ fun turnOffDnsFilter(context: Context) {
     AppPrefsStore.update { it.setDnsEnabled(false) }
     com.ruwano.launcher.data.DeviceProtection.lockVpn(context, on = false)
     VpnController.stop(context)
+    // The online check's answers go with the filter, as the privacy texts say.
+    com.ruwano.launcher.data.SiteCheck.clear(context)
 }
 
 /** Self-lock mode: the filter keeps working for a day after "turn off", so a hard moment cannot end it. */
