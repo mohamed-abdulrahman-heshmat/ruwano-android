@@ -28,11 +28,15 @@ import com.ruwano.launcher.ui.launcher.VpnDisclosureDialog
 fun rememberDnsEnabler(): () -> Unit {
     val context = LocalContext.current
     var showDisclosure by rememberSaveable { mutableStateOf(false) }
+    // Android 13 and later drop notifications until the person allows them, and the "filter is off" alert is how
+    // the phone says the filter stopped: ask once the filter is on (council review of 0.6.12).
+    val askNotifications = rememberNotificationAsk()
     val consent = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         if (VpnService.prepare(context) == null) {
             AppPrefsStore.update { p -> p.setDnsEnabled(true) }
             VpnController.start(context)
             com.ruwano.launcher.data.DeviceProtection.lockVpn(context, on = true)
+            askNotifications()
         }
         // A refusal changes nothing. The filter is saved as on only after Android grants it, so a new opt-in that
         // is declined stays off by itself. A filter that was already on stays wanted: Cancel on Android's dialog
@@ -48,8 +52,12 @@ fun rememberDnsEnabler(): () -> Unit {
                     AppPrefsStore.update { p -> p.setDnsEnabled(true) }
                     VpnController.start(context)
                     com.ruwano.launcher.data.DeviceProtection.lockVpn(context, on = true)
+                    askNotifications()
                 } else {
-                    consent.launch(ask)
+                    // A phone without Android's VPN dialog must not crash the home screen.
+                    runCatching { consent.launch(ask) }.onFailure {
+                        android.widget.Toast.makeText(context, com.ruwano.launcher.R.string.screen_not_available, android.widget.Toast.LENGTH_LONG).show()
+                    }
                 }
             },
             onDismiss = { showDisclosure = false },

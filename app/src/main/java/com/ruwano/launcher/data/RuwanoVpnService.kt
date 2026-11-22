@@ -233,7 +233,11 @@ class RuwanoVpnService : VpnService() {
         }
     }
 
-    private val doh = DohClient(dialer, DnsRules.RESOLVER_ADDRESSES, DnsRules.RESOLVER_HOST)
+    // A clock that keeps running while the phone sleeps: with System.nanoTime, cached answers outlived their time
+    // by the hours of a night, and the first lookup in the morning used a dead connection (council review of 0.6.12).
+    private val doh = DohClient(dialer, DnsRules.RESOLVER_ADDRESSES, DnsRules.RESOLVER_HOST) {
+        android.os.SystemClock.elapsedRealtime()
+    }
 
     /**
      * Asks the filtering resolver, encrypted (DNS over HTTPS). There is no plain fallback: when the resolver

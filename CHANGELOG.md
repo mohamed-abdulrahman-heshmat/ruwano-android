@@ -15,6 +15,13 @@ From a whole-app review council (five Opus specialists), checked against the cod
 ### Stability
 - **The home screen can no longer freeze on a language or font change.** The Latin-digit resources were made
   while holding a lock that Android's own resources lock could wait on, from the other side.
+- **The website filter's answers expire on time after the phone sleeps.** The cache used a clock that stops in
+  deep sleep, so overnight answers outlived their time by hours.
+- **The "filter is off" alert comes once, not every five seconds.** Once swiped away (Android 14 and later) it
+  came back with sound every five seconds; it now repeats at most every 30 minutes. In Self-lock mode the app
+  watcher no longer restarts the filter behind the person's back, as the Settings guard already did.
+- **Turning the filter on asks for notifications (Android 13 and later)**, so its "filter is off" alert can be
+  seen. A phone without Android's VPN dialog no longer crashes the home screen when the filter is turned on.
 
 ### Privacy
 - **The online check no longer keeps a list of visited sites.** Its answers were saved by site name with the
