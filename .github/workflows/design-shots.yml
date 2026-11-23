@@ -7,8 +7,9 @@ on:
 permissions:
   contents: read
 
-# Renders the main screens with Robolectric (DesignShots) and uploads them as a small, short-lived artifact, so a
-# design change can be reviewed without a phone.
+# Renders the main screens with Robolectric (DesignShots) so a design change can be reviewed without a phone. The
+# pictures are written into the job log as base64 lines ("SHOT <name> <chunk>"), because the artifact quota is often
+# full; tools/design-shots.sh puts them back together. They are also uploaded as an artifact when there is room.
 jobs:
   shots:
     runs-on: ubuntu-latest
@@ -20,8 +21,14 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@748248ddd2a24f49513d8f472f81c3a07d4d50e1 # v4.4.4
       - run: ./gradlew :app:testDebugUnitTest --tests '*DesignShots*' -Pruwano.shots=true --no-daemon
+      - name: Write the screenshots into the log
+        run: |
+          for f in app/build/design-shots/*.png; do
+            base64 -w0 "$f" | fold -w 4000 | sed "s|^|SHOT $(basename "$f") |"
+            echo
+          done
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        if: always()
+        continue-on-error: true
         with:
           name: design-shots
           path: app/build/design-shots/*.png
