@@ -115,12 +115,23 @@ android {
     packaging {
         jniLibs.useLegacyPackaging = true
     }
+    testOptions {
+        // Robolectric renders the design screenshots (DesignShots) with the app's own resources and fonts.
+        unitTests.isIncludeAndroidResources = true
+    }
     lint {
         // Phones only: the people models ship ARM code, so there is no x86_64 build for ChromeOS.
         disable += "ChromeOsAbiSupport"
         checkReleaseBuilds = true
         abortOnError = true
     }
+}
+
+// Design screenshots: `./gradlew :app:testDebugUnitTest --tests '*DesignShots*' -Pruwano.shots=true` renders the main
+// screens into app/build/design-shots (the Design screenshots workflow publishes them). Skipped in every other run.
+tasks.withType<Test>().configureEach {
+    systemProperty("ruwano.shots", providers.gradleProperty("ruwano.shots").orElse("false").get())
+    systemProperty("ruwano.shotsDir", layout.buildDirectory.dir("design-shots").get().asFile.absolutePath)
 }
 
 // Static checks. `./gradlew detekt ktlintCheck` must stay green; rules are in config/detekt.yml and .editorconfig.
@@ -219,6 +230,10 @@ dependencies {
     }
 
     testImplementation("junit:junit:4.13.2")
+    // Design screenshots only (DesignShots): Compose rendered by Robolectric's native graphics, no device needed.
+    testImplementation(composeBom)
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    testImplementation("org.robolectric:robolectric:4.14.1")
 
     // The BOM must be applied to the device-test classpath too; without it these two had no version and
     // the device tests never built. The test manifest belongs to the debug app, where the test activity runs.

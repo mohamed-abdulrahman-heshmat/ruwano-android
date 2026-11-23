@@ -629,7 +629,7 @@ private fun openLanguage(context: Context) {
 private const val TUTORIAL_LAST_STEP = 2
 
 @Composable
-private fun HomeScreen(
+internal fun HomeScreen(
     nowMs: Long,
     showHomeNotice: Boolean,
     removal: RemovalStatus,
@@ -972,7 +972,7 @@ private fun rememberHomeRoleRequest(onResult: () -> Unit): () -> Unit {
 }
 
 @Composable
-private fun AppListScreen(
+internal fun AppListScreen(
     apps: List<AppInfo>,
     recent: List<AppInfo>,
     loading: Boolean,
