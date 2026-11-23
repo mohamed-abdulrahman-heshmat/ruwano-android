@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12+ draws its own splash first: the same ink, and the app's mark on it. -->
+    <style name="Theme.Ruwano" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/ruwano_window</item>
+        <item name="android:colorBackground">@color/ruwano_window</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowSplashScreenBackground">@color/ruwano_window</item>
+    </style>
+</resources>

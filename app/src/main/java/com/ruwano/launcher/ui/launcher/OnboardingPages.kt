@@ -114,8 +114,9 @@ fun TutorialDialog(step: Int, onNext: () -> Unit, onSkip: () -> Unit, guardian: 
         onDismissRequest = onSkip,
         title = { Text(stringResource(R.string.tutorial_title, shown + 1, texts.size)) },
         text = { Text(stringResource(texts[shown])) },
+        // Next is the way on, Skip the way out: they no longer look the same (phone test of the Nocturne build).
         confirmButton = {
-            TextButton(onClick = onNext) {
+            Button(onClick = onNext, colors = ruwanoAccentButtonColors()) {
                 Text(stringResource(if (step == texts.lastIndex) R.string.ready_done else R.string.setup_next))
             }
         },

@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -37,6 +38,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -684,18 +686,25 @@ internal fun HomeScreen(
     // Kept for the page's life (a new one mid-swipe would start counting again); it calls the newest onOpenList.
     val openList by rememberUpdatedState(onOpenList)
     val upToList = remember(openAtEnd, openAtOnce) { SwipeUpToList(openAtEnd, openAtOnce) { openList() } }
+    // The page sits inside the system bars, but its glow starts behind the status bar: drawn from the page's top
+    // only, it ended in a hard line under the bar (phone test of the Nocturne build).
+    val barTop = WindowInsets.statusBars.getTop(density).toFloat()
+    val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
 
     Column(
         Modifier
             .fillMaxSize()
-            // A faint violet glow from the top corner: depth without a picture behind the text.
+            // A faint violet glow from the top corner on the clock's far side: depth without a picture behind the text.
             .drawBehind {
+                val top = -barTop
                 drawRect(
                     Brush.radialGradient(
                         listOf(RuwanoBrand.copy(alpha = 0.18f), Color.Transparent),
-                        center = Offset(size.width * 0.9f, 0f),
+                        center = Offset(if (rtl) size.width * 0.1f else size.width * 0.9f, top),
                         radius = size.width * 1.1f,
                     ),
+                    topLeft = Offset(0f, top),
+                    size = androidx.compose.ui.geometry.Size(size.width, size.height - top),
                 )
             }
             .pointerInput(openAtEnd, openAtOnce) {

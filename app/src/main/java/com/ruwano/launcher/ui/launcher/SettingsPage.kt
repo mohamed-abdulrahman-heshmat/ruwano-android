@@ -1,5 +1,6 @@
 package com.ruwano.launcher.ui.launcher
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,11 +9,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,6 +42,7 @@ import com.ruwano.launcher.ui.RuwanoCard
 import com.ruwano.launcher.ui.RuwanoGood
 import com.ruwano.launcher.ui.RuwanoLightGray
 import com.ruwano.launcher.ui.RuwanoMuted
+import com.ruwano.launcher.ui.RuwanoOutline
 import com.ruwano.launcher.ui.RuwanoSurfaceHigh
 import com.ruwano.launcher.ui.RuwanoWhite
 import com.ruwano.launcher.ui.StatusDot
@@ -66,20 +71,21 @@ fun SettingsPage(
     onBack: () -> Unit,
 ) {
     PageFrame(stringResource(R.string.settings_title), onBack) {
-        SectionLabel(stringResource(R.string.settings_group_protection), first = true)
+        // No "Protection" label over this card: its first row already says it, right under the page title.
         RuwanoCard {
             MenuRow(stringResource(R.string.settings_protection), onProtection)
             CardDivider()
             DnsRow(dnsEnabled, dnsRunning, dnsReachable, lookupsBypass, onTurnOnDns)
-        }
-        Spacer(Modifier.height(12.dp))
-        RuwanoCard(padded = true) {
             if (mode == Mode.Guardian) {
-                // Child mode: the cover's switch and choices are the guardian's, behind the PIN.
+                // Child mode: the cover's switch and choices are the guardian's, behind the PIN. One row of the
+                // protection card, like the filter, instead of a card of its own with a loose link.
+                CardDivider()
                 CoverGuardianRow(onProtection)
-            } else {
-                CoverSection()
             }
+        }
+        if (mode != Mode.Guardian) {
+            Spacer(Modifier.height(12.dp))
+            RuwanoCard(padded = true) { CoverSection() }
         }
 
         SectionLabel(stringResource(R.string.settings_group_general))
@@ -259,25 +265,43 @@ private const val PICK_NONE = 0
 private const val PICK_TO_CHANGE = 1
 private const val PICK_TO_START = 2
 
-/** Child mode, in Settings: whether the cover runs, and where the guardian changes it. */
+/** Child mode, in Settings: whether the cover runs, as a row that opens Protection (where the guardian changes it). */
 @Composable
 private fun CoverGuardianRow(onProtection: () -> Unit) {
     val running by com.ruwano.launcher.data.screen.ScreenCoverService.running.collectAsStateWithLifecycle()
-    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-        Text(stringResource(R.string.cover_title), style = MaterialTheme.typography.titleMedium, color = RuwanoWhite)
-        Text(
-            stringResource(if (running) R.string.cover_state_on else R.string.cover_state_off),
-            fontSize = 14.sp, lineHeight = 20.sp, color = if (running) RuwanoGood else RuwanoMuted,
-        )
-        Text(stringResource(R.string.cover_guardian_hint), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoMuted)
-        // No inner padding: the link lines up with the text above it.
-        TextButton(
-            onClick = onProtection,
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
-            modifier = Modifier.heightIn(min = 48.dp),
-        ) {
-            Text(stringResource(R.string.cover_open_protection), color = RuwanoAccent)
+    val inset = LocalRowInset.current
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onProtection)
+            .padding(horizontal = inset, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.cover_title), style = MaterialTheme.typography.titleMedium, color = RuwanoWhite)
+            Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                // A real state from the running service; the dot only repeats what the words say.
+                StatusDot(if (running) RuwanoGood else RuwanoOutline)
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    stringResource(if (running) R.string.cover_state_on else R.string.cover_state_off),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (running) RuwanoGood else RuwanoLightGray,
+                )
+            }
+            Text(
+                stringResource(R.string.cover_guardian_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = RuwanoMuted,
+                modifier = Modifier.padding(top = 4.dp),
+            )
         }
+        Icon(
+            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = RuwanoOutline,
+            modifier = Modifier.padding(start = 8.dp).size(22.dp),
+        )
     }
 }
 

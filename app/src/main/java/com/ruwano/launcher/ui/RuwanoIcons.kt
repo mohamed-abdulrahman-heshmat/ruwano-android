@@ -1,6 +1,8 @@
 package com.ruwano.launcher.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -41,18 +43,42 @@ fun BackButton(onClick: () -> Unit, enabled: Boolean = true, modifier: Modifier 
  */
 @Composable
 fun PageHeader(title: String, onBack: (() -> Unit)?) {
-    androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
+    androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth()) {
         if (onBack != null) {
             BackButton(onClick = onBack, modifier = Modifier.offset(x = (-12).dp))
         } else {
             androidx.compose.foundation.layout.Spacer(Modifier.size(12.dp))
         }
-        androidx.compose.material3.Text(
-            title,
-            style = androidx.compose.material3.MaterialTheme.typography.headlineLarge,
-            color = RuwanoWhite,
-            // A heading, so TalkBack can jump between pages' titles and sections.
-            modifier = Modifier.padding(top = 4.dp).semantics { heading() },
+        PageTitle(title)
+    }
+}
+
+/** A page's title in large type. A heading, so TalkBack can jump between pages' titles and sections. */
+@Composable
+fun PageTitle(title: String) {
+    androidx.compose.material3.Text(
+        title,
+        style = androidx.compose.material3.MaterialTheme.typography.headlineLarge,
+        color = RuwanoWhite,
+        modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 20.dp).semantics { heading() },
+    )
+}
+
+/**
+ * The back arrow of a page whose title scrolls (PageFrame). Its glyph lines up with the content edge; once content
+ * has scrolled under it, a hairline marks the edge so rows never look cut off.
+ */
+@Composable
+fun PageBackBar(onBack: () -> Unit, scrolled: Boolean) {
+    androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth()) {
+        androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp)) {
+            BackButton(onClick = onBack, modifier = Modifier.offset(x = (-12).dp))
+        }
+        androidx.compose.foundation.layout.Box(
+            Modifier
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(if (scrolled) RuwanoHairline else RuwanoHairline.copy(alpha = 0f)),
         )
     }
 }

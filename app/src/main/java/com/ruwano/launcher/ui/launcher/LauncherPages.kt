@@ -28,12 +28,20 @@ import com.ruwano.launcher.ui.SectionHeader
 import com.ruwano.launcher.ui.TonalButton
 import com.ruwano.launcher.ui.pageBody
 
-/** Shared frame for the secondary pages: back arrow + title, then the scrolling body. */
+/**
+ * Shared frame for the secondary pages. The back arrow stays put; the large title scrolls away with the body, and
+ * a hairline appears under the arrow once anything has scrolled under it. Before, the title stayed fixed and the
+ * rows were cut off under it with nothing to mark the edge (phone test of the Nocturne build).
+ */
 @Composable
 fun PageFrame(title: String, onBack: () -> Unit, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxSize().pageBody()) {
-        com.ruwano.launcher.ui.PageHeader(title, onBack)
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), content = content)
+    val scroll = rememberScrollState()
+    Column(Modifier.fillMaxSize().pageBody(top = false)) {
+        com.ruwano.launcher.ui.PageBackBar(onBack, scrolled = scroll.value > 0)
+        Column(Modifier.weight(1f).verticalScroll(scroll)) {
+            com.ruwano.launcher.ui.PageTitle(title)
+            content()
+        }
     }
 }
 
