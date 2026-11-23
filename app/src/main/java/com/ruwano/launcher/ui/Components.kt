@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -94,12 +95,13 @@ fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifi
     }
 }
 
-/** A secondary action: a quiet filled surface instead of an outline. */
+/** A secondary action: a quiet filled surface instead of an outline. [compact] for several side by side. */
 @Composable
-fun TonalButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+fun TonalButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, compact: Boolean = false) {
     Button(
         onClick = onClick,
         enabled = enabled,
+        contentPadding = if (compact) PaddingValues(horizontal = 8.dp) else ButtonDefaults.ContentPadding,
         colors = ButtonDefaults.buttonColors(
             containerColor = RuwanoSurfaceHigh,
             contentColor = RuwanoWhite,
@@ -108,7 +110,7 @@ fun TonalButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
         ),
         modifier = modifier.fillMaxWidth().heightIn(min = BUTTON_HEIGHT),
     ) {
-        Text(text, style = MaterialTheme.typography.labelLarge)
+        Text(text, style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false)
     }
 }
 

@@ -18,7 +18,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
@@ -111,9 +110,7 @@ internal fun CoverAppsBlock(s: CoverSettings, running: Boolean, onChoose: () -> 
                 modifier = Modifier.padding(top = 8.dp),
             )
         }
-        OutlinedButton(onClick = onChoose, modifier = Modifier.padding(top = 8.dp).heightIn(min = 48.dp)) {
-            Text(stringResource(R.string.cover_apps_choose), color = RuwanoWhite)
-        }
+        com.ruwano.launcher.ui.TonalButton(stringResource(R.string.cover_apps_choose), onChoose, Modifier.padding(top = 12.dp))
         if (s.apps.isNotEmpty() && !usage) {
             Text(
                 stringResource(R.string.cover_front_unknown),

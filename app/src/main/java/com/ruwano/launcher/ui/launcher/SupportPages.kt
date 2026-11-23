@@ -94,7 +94,7 @@ fun SupportPage(
             Spacer(Modifier.height(12.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 AppPrefs.STEP_AWAY_MINUTES.forEach { m ->
-                    TonalButton(quantityString(R.plurals.away_minutes, m.toLong()), { onStepAway(m) }, Modifier.weight(1f))
+                    TonalButton(quantityString(R.plurals.away_minutes, m.toLong()), { onStepAway(m) }, Modifier.weight(1f), compact = true)
                 }
             }
         }
