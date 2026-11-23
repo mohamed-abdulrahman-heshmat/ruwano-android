@@ -45,7 +45,8 @@ fun BackButton(onClick: () -> Unit, enabled: Boolean = true, modifier: Modifier 
 fun PageHeader(title: String, onBack: (() -> Unit)?) {
     androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth()) {
         if (onBack != null) {
-            BackButton(onClick = onBack, modifier = Modifier.offset(x = (-12).dp))
+            // Same place as PageBackBar's arrow: its callers' bodies start without top padding.
+            BackButton(onClick = onBack, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp).offset(x = (-12).dp))
         } else {
             androidx.compose.foundation.layout.Spacer(Modifier.size(12.dp))
         }

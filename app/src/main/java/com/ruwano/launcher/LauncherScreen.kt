@@ -35,6 +35,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -49,6 +50,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Button
@@ -134,7 +136,6 @@ import com.ruwano.launcher.ui.RuwanoCoral
 import com.ruwano.launcher.ui.RuwanoGood
 import com.ruwano.launcher.ui.RuwanoLightGray
 import com.ruwano.launcher.ui.RuwanoMuted
-import com.ruwano.launcher.ui.RuwanoOutline
 import com.ruwano.launcher.ui.RuwanoSurface
 import com.ruwano.launcher.ui.RuwanoSurfaceHigh
 import com.ruwano.launcher.ui.RuwanoWhite
@@ -819,7 +820,11 @@ internal fun HomeScreen(
     }
 }
 
-/** The protection state as a small pill: a dot and words, from [ProtectionStatus] (a real check). */
+/**
+ * The protection state in words, from [ProtectionStatus] (a real check), and the way into Protection. A line, not a
+ * pill: the pill's fill barely showed on the glow and its dot sat inset from the clock's edge (phone test of the
+ * Nocturne build). The dot lines up with the date; the touch area reaches past it so the line stays easy to tap.
+ */
 @Composable
 private fun StatusChip(health: ProtectionStatus, onClick: () -> Unit) {
     val (color, text) = when (health) {
@@ -829,34 +834,52 @@ private fun StatusChip(health: ProtectionStatus, onClick: () -> Unit) {
     }
     Row(
         Modifier
+            .offset(x = (-STATUS_TOUCH_PAD + 4.dp))
             .clip(CircleShape)
-            .background(RuwanoSurface)
             .clickable(role = Role.Button, onClick = onClick)
-            .heightIn(min = 36.dp)
-            .padding(horizontal = 14.dp, vertical = 8.dp),
+            .heightIn(min = 48.dp)
+            .padding(horizontal = STATUS_TOUCH_PAD),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         StatusDot(color)
-        Spacer(Modifier.width(8.dp))
+        Spacer(Modifier.width(10.dp))
         Text(stringResource(text), style = MaterialTheme.typography.labelLarge, color = RuwanoLightGray)
+        Icon(
+            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = RuwanoMuted,
+            modifier = Modifier.padding(start = 2.dp).size(18.dp),
+        )
     }
 }
 
-/** A visible way to every app (swiping up does the same): a small grip and the words. */
+private val STATUS_TOUCH_PAD = 12.dp
+
+/**
+ * A visible way to every app (swiping up does the same): an up arrow and the words, in a 48dp touch row. The grip
+ * and small grey label before it were easy to miss at the bottom of the page (phone test of the Nocturne build).
+ */
 @Composable
 private fun AllAppsHandle(onOpenList: () -> Unit) {
-    Column(
+    Row(
         Modifier
             .fillMaxWidth()
             .padding(top = 8.dp)
             .clip(MaterialTheme.shapes.medium)
             .clickable(role = Role.Button, onClick = onOpenList)
-            .padding(vertical = 10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+            .heightIn(min = 48.dp)
+            .padding(vertical = 8.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.width(36.dp).height(4.dp).clip(CircleShape).background(RuwanoOutline))
-        Spacer(Modifier.height(8.dp))
-        Text(stringResource(R.string.home_all_apps), style = MaterialTheme.typography.labelMedium, color = RuwanoMuted)
+        Icon(
+            Icons.Filled.KeyboardArrowUp,
+            contentDescription = null,
+            tint = RuwanoLightGray,
+            modifier = Modifier.size(20.dp),
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(stringResource(R.string.home_all_apps), style = MaterialTheme.typography.labelLarge, color = RuwanoLightGray)
     }
 }
 
@@ -1143,6 +1166,14 @@ internal fun AppListScreen(
             }
         }
 
+        // Once rows have scrolled under the search row, a hairline marks the edge so they do not look cut off.
+        val listScrolled by remember { androidx.compose.runtime.derivedStateOf { listState.canScrollBackward } }
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(if (listScrolled) com.ruwano.launcher.ui.RuwanoHairline else Color.Transparent),
+        )
         // App list. The bottom padding lets the last row scroll fully clear of the screen edge.
         LazyColumn(
             modifier = Modifier.weight(1f).nestedScroll(gestures),
@@ -1155,7 +1186,7 @@ internal fun AppListScreen(
                         stringResource(R.string.recent_title),
                         style = MaterialTheme.typography.labelMedium,
                         color = RuwanoAccent,
-                        modifier = Modifier.padding(top = 4.dp, bottom = 4.dp, start = 4.dp),
+                        modifier = Modifier.padding(top = 4.dp, bottom = 4.dp),
                     )
                 }
                 items(recent, key = { "recent-" + it.packageName }) { app ->
@@ -1257,7 +1288,8 @@ private fun AppRow(app: AppInfo, onOpen: (AppInfo) -> Unit, onLongPress: (AppInf
                 onClick = { onOpen(app) },
                 onLongClick = { onLongPress(app) },
             )
-            .padding(horizontal = 4.dp, vertical = 10.dp),
+            // No side inset: names (or icons) start on the search field's edge, one column down the page.
+            .padding(vertical = 10.dp),
     ) {
         AppIcon(app.packageName)
         Text(app.label, style = ListAppStyle, color = RuwanoWhite)

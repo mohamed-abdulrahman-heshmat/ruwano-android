@@ -83,13 +83,13 @@ import java.util.Date
 import kotlinx.coroutines.delay
 
 @Composable
-private fun ScreenFrame(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+private fun ScreenFrame(top: Boolean = true, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
     Column(
         Modifier
             .fillMaxSize()
             .background(RuwanoBlack)
             .safeDrawingPadding()
-            .pageBody(),
+            .pageBody(top),
         content = content,
     )
 }
@@ -262,9 +262,12 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
         shownWaiting = waiting
         scroll.animateScrollTo(0)
     }
-    ScreenFrame {
-        com.ruwano.launcher.ui.PageHeader(stringResource(R.string.protection_title), actions.onBack)
+    // The same frame as the other pages (PageFrame): the arrow stays, the title scrolls away with the cards. A fixed
+    // title cut the cards off under it in mid-line (phone test of the Nocturne build).
+    ScreenFrame(top = false) {
+        com.ruwano.launcher.ui.PageBackBar(actions.onBack, scrolled = scroll.value > 0)
         Column(Modifier.weight(1f).verticalScroll(scroll)) {
+            com.ruwano.launcher.ui.PageTitle(stringResource(R.string.protection_title))
             StatusLine(
                 label = stringResource(if (guardian) R.string.protection_mode_guardian else R.string.protection_mode_self),
                 ok = true,
@@ -275,16 +278,16 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
                 is RemovalStatus.Counting -> {
                     val t = RemainingTime.of(removal.remainingMs)
                     Spacer(Modifier.height(8.dp))
-                    Text(
+                    com.ruwano.launcher.ui.StatusNote(
                         stringResource(R.string.protection_counting, com.ruwano.launcher.ui.durationText(DurationParts.hoursMinutes(t))),
-                        fontSize = 17.sp,
-                        color = RuwanoAmber,
+                        RuwanoAmber,
+                        Modifier.padding(vertical = 6.dp),
                     )
                     ActionButton(stringResource(R.string.protection_cancel_off), enabled = !ui.saving, onClick = actions.onCancelTurnOff)
                 }
                 RemovalStatus.Eligible -> {
                     Spacer(Modifier.height(8.dp))
-                    Text(stringResource(R.string.protection_eligible), fontSize = 17.sp, color = RuwanoAmber)
+                    com.ruwano.launcher.ui.StatusNote(stringResource(R.string.protection_eligible), RuwanoAmber, Modifier.padding(vertical = 6.dp))
                     ActionButton(stringResource(R.string.finish_confirm), enabled = !ui.saving, onClick = actions.onFinish)
                 }
             }
@@ -423,14 +426,13 @@ private fun GuardianSwitchRow(ui: ProtectionUi, actions: ProtectionActions) {
             asked++
         }
         now < at -> {
-            Text(
+            com.ruwano.launcher.ui.StatusNote(
                 stringResource(
                     R.string.protection_to_guardian_waiting,
                     com.ruwano.launcher.ui.durationText(DurationParts.timeLeft(at - now)),
                 ),
-                fontSize = 15.sp,
-                lineHeight = 21.sp,
-                color = RuwanoAmber,
+                RuwanoAmber,
+                Modifier.padding(vertical = 6.dp),
             )
             ActionButton(stringResource(R.string.protection_to_guardian_cancel), enabled = !ui.saving, primary = true) {
                 actions.onCancelSwitchToGuardian()
@@ -492,19 +494,29 @@ private fun FeatureCard(title: String, state: String, ok: Boolean?, description:
         false -> RuwanoAmber
         null -> RuwanoMuted
     }
+    // A state of a word or two is a pill beside the title. A sentence (the filter going around Private DNS) is a
+    // line of its own under the title: in the pill it took the whole row, squeezed the title to nothing and was
+    // clipped by the pill's round ends (phone test of the Nocturne build).
+    val short = state.length <= SHORT_STATE
     com.ruwano.launcher.ui.RuwanoCard(Modifier.padding(top = 12.dp), padded = true) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(title, style = MaterialTheme.typography.titleMedium, color = RuwanoWhite, modifier = Modifier.weight(1f))
-            Text(
-                state,
-                style = MaterialTheme.typography.labelMedium,
-                color = color,
-                modifier = Modifier
-                    .padding(start = 8.dp)
-                    .clip(CircleShape)
-                    .background(color.copy(alpha = 0.14f))
-                    .padding(horizontal = 10.dp, vertical = 4.dp),
-            )
+            if (short) {
+                Text(
+                    state,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = color,
+                    maxLines = 1,
+                    modifier = Modifier
+                        .padding(start = 8.dp)
+                        .clip(CircleShape)
+                        .background(color.copy(alpha = 0.14f))
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                )
+            }
+        }
+        if (!short) {
+            com.ruwano.launcher.ui.StatusNote(state, color, Modifier.padding(top = 8.dp))
         }
         Spacer(Modifier.height(6.dp))
         Text(description, style = MaterialTheme.typography.bodyMedium, color = RuwanoMuted)
@@ -564,7 +576,7 @@ private fun StrongLayerSection(guardian: Boolean, guardWorking: Boolean, onSyste
         description = stringResource(if (guardian) R.string.strong_guard_desc_guardian else R.string.strong_guard_desc_self),
     ) {
         if (guardStuck) {
-            Text(stringResource(R.string.strong_guard_stuck), fontSize = 15.sp, lineHeight = 21.sp, color = RuwanoAmber)
+            com.ruwano.launcher.ui.StatusNote(stringResource(R.string.strong_guard_stuck), RuwanoAmber, Modifier.padding(vertical = 6.dp))
             Spacer(Modifier.height(4.dp))
             ActionButton(stringResource(R.string.strong_open_accessibility), true, primary = true) {
                 open(SystemScreens.accessibility())
@@ -612,7 +624,7 @@ private fun StrongLayerSection(guardian: Boolean, guardWorking: Boolean, onSyste
             }
         }
         if (!guardOn) {
-            Text(stringResource(R.string.lock_partial), fontSize = 15.sp, lineHeight = 21.sp, color = RuwanoAmber)
+            com.ruwano.launcher.ui.StatusNote(stringResource(R.string.lock_partial), RuwanoAmber, Modifier.padding(vertical = 6.dp))
         }
     }
 
@@ -658,9 +670,10 @@ private fun StrongLayerSection(guardian: Boolean, guardWorking: Boolean, onSyste
                 }
                 else -> {
                     val left = com.ruwano.launcher.core.RemainingTime.of(offAt - now)
-                    Text(
+                    com.ruwano.launcher.ui.StatusNote(
                         stringResource(R.string.dns_off_waiting, com.ruwano.launcher.ui.durationText(DurationParts.hoursMinutes(left))),
-                        fontSize = 15.sp, lineHeight = 21.sp, color = RuwanoAmber,
+                        RuwanoAmber,
+                        Modifier.padding(vertical = 6.dp),
                     )
                     ActionButton(stringResource(R.string.dns_off_cancel), true, primary = true) {
                         AppPrefsStore.update { it.cancelDnsOff() }
@@ -697,9 +710,10 @@ private fun StrongLayerSection(guardian: Boolean, guardWorking: Boolean, onSyste
                         }
                         else -> {
                             val left = com.ruwano.launcher.core.RemainingTime.of(watcherOffAt - now)
-                            Text(
+                            com.ruwano.launcher.ui.StatusNote(
                                 stringResource(R.string.watcher_off_waiting, com.ruwano.launcher.ui.durationText(DurationParts.hoursMinutes(left))),
-                                fontSize = 15.sp, lineHeight = 21.sp, color = RuwanoAmber,
+                                RuwanoAmber,
+                                Modifier.padding(vertical = 6.dp),
                             )
                             ActionButton(stringResource(R.string.watcher_off_cancel), true, primary = true) {
                                 StrongLayer.cancelWatcherOff(context)
@@ -763,6 +777,8 @@ private fun StrongLayerSection(guardian: Boolean, guardWorking: Boolean, onSyste
 }
 
 /** A numbered permission step: a button until granted, then a ✓ line (P7: confirmation after each grant). */
+private const val SHORT_STATE = 22
+
 @Composable
 private fun StepButton(text: String, done: Boolean, onClick: () -> Unit) {
     if (done) {

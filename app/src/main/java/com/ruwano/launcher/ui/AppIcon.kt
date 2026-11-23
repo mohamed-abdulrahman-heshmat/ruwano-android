@@ -1,6 +1,8 @@
 package com.ruwano.launcher.ui
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
@@ -21,14 +23,22 @@ import com.ruwano.launcher.data.rememberAppIcon
  * An app's own icon, drawn only while "Show app icons" is on (Settings, off by default; DESIGN.md). Used wherever
  * an app is named: Home, the app list, Hidden apps, Approved apps, the cover's app picker, app menus and covers.
  * Decorative: the name beside it says what the app is, so TalkBack skips the picture. Nothing is drawn while the
- * setting is off or until [com.ruwano.launcher.data.AppIconCache] has the icon.
+ * setting is off. In a row, an icon not loaded yet holds its place as an empty tile; a cover shows none until it loads.
  */
 
 /** Before an app's name in a row or a dialog title: 32dp, then a 12dp gap. */
 @Composable
 fun AppIcon(packageName: String) {
-    val icon = shownIcon(packageName) ?: return
-    IconImage(icon, ROW_ICON)
+    val on by AppPrefsStore.showIcons.collectAsStateWithLifecycle()
+    if (!on) return
+    // An app whose icon is still loading, or cannot be drawn, keeps an empty tile in the icon's place: its name
+    // started at the icon's edge and broke the list's column (phone test: CloudVeil Messenger).
+    val icon = rememberAppIcon(packageName)
+    if (icon != null) {
+        IconImage(icon, ROW_ICON)
+    } else {
+        Box(Modifier.size(ROW_ICON).clip(RoundedCornerShape(ROW_ICON / 4)).background(RuwanoSurfaceHigh))
+    }
     Spacer(Modifier.width(12.dp))
 }
 

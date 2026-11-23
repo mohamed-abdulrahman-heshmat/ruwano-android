@@ -48,7 +48,7 @@ fun PageFrame(title: String, onBack: () -> Unit, content: @Composable androidx.c
 /** Page frame without inner vertical scroll, suitable for LazyColumn children. */
 @Composable
 fun PageFrameWithoutScroll(title: String, onBack: () -> Unit, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxSize().pageBody()) {
+    Column(Modifier.fillMaxSize().pageBody(top = false)) {
         com.ruwano.launcher.ui.PageHeader(title, onBack)
         Column(Modifier.weight(1f), content = content)
     }

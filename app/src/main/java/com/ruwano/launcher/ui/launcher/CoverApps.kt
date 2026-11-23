@@ -202,7 +202,7 @@ internal fun CoverAppsDialog(starting: Boolean, onClose: (Boolean) -> Unit) {
 
     Dialog(onDismissRequest = { close(!starting) }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Column(
-            Modifier.fillMaxSize().background(RuwanoBlack).safeDrawingPadding().pageBody(),
+            Modifier.fillMaxSize().background(RuwanoBlack).safeDrawingPadding().pageBody(top = false),
         ) {
             PageHeader(stringResource(if (starting) R.string.cover_apps_start_title else R.string.cover_apps_title)) { close(!starting) }
             Text(stringResource(R.string.cover_apps_hint), fontSize = 15.sp, lineHeight = 21.sp, color = RuwanoLightGray)

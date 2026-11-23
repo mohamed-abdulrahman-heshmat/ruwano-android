@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,11 +14,12 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
@@ -33,7 +35,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -46,7 +47,6 @@ import com.ruwano.launcher.core.DurationParts
 import com.ruwano.launcher.core.RemainingTime
 import com.ruwano.launcher.core.SitePack
 import com.ruwano.launcher.data.CustomBlocksStore
-import com.ruwano.launcher.ui.PageHeader
 import com.ruwano.launcher.ui.RuwanoAccent
 import com.ruwano.launcher.ui.RuwanoAmber
 import com.ruwano.launcher.ui.RuwanoBlack
@@ -76,15 +76,21 @@ fun ClosedListPage(guardian: Boolean, onBack: () -> Unit) {
         }
     }
     Column(
-        Modifier.fillMaxSize().background(RuwanoBlack).safeDrawingPadding().imePadding().pageBody(),
+        Modifier.fillMaxSize().background(RuwanoBlack).safeDrawingPadding().imePadding().pageBody(top = false),
     ) {
-        PageHeader(stringResource(R.string.list_title), onBack)
+        // The arrow stays, the title scrolls away with the list (PageFrame): a fixed title cut rows off in mid-line.
+        val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+        val scrolled by remember {
+            androidx.compose.runtime.derivedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0 }
+        }
+        com.ruwano.launcher.ui.PageBackBar(onBack, scrolled)
         // Own sites and words can reach CustomBlocks.MAX_ENTRIES (500), so the page is a lazy list: only the
         // rows on screen are composed. Sorted once per change of the list, not on every recomposition.
         val sites = remember(blocks) { blocks.siteKeys() }
         val words = remember(blocks) { blocks.wordKeys() }
         // One composable per item: an item lays its children on top of each other, not in a column.
-        LazyColumn(Modifier.weight(1f)) {
+        LazyColumn(Modifier.weight(1f), state = listState) {
+            item { com.ruwano.launcher.ui.PageTitle(stringResource(R.string.list_title)) }
             item {
                 Text(
                     stringResource(if (guardian) R.string.list_hint_guardian else R.string.list_hint_self),
@@ -146,13 +152,10 @@ fun ClosedListPage(guardian: Boolean, onBack: () -> Unit) {
 
 @Composable
 private fun Group(text: String) {
-    // Section heading: the 22sp Title role (DESIGN.md), and a heading for TalkBack's heading navigation.
-    Text(
-        text,
-        style = MaterialTheme.typography.titleLarge,
-        color = RuwanoWhite,
-        modifier = Modifier.padding(top = 24.dp, bottom = 4.dp).semantics { heading() },
-    )
+    // Section heading: the same small label as Settings' sections, and a heading for TalkBack's heading navigation.
+    // The 22sp Title role was nearly the size of the switch names under it, so the page had no clear levels
+    // (phone test of the Nocturne build).
+    com.ruwano.launcher.ui.SectionHeader(text)
 }
 
 @Composable
@@ -207,13 +210,28 @@ private fun AddField(placeholder: String, clean: (String) -> String?, keyboard: 
                 // A site name or a Latin word: no autocorrect, and the keyboard's action key adds it, as the button does.
                 keyboardOptions = KeyboardOptions(keyboardType = keyboard, autoCorrectEnabled = false, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { add() }),
-                colors = TextFieldDefaults.colors(focusedContainerColor = RuwanoSurface, unfocusedContainerColor = RuwanoSurface),
+                // The input shape of DESIGN.md, without the underline: the same field as the app list's search.
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = com.ruwano.launcher.ui.RuwanoSurfaceHigh,
+                    unfocusedContainerColor = RuwanoSurface,
+                    errorContainerColor = RuwanoSurface,
+                    focusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
+                    unfocusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
+                    errorIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
+                    cursorColor = RuwanoAccent,
+                ),
                 modifier = Modifier.weight(1f),
             )
-            TextButton(
+            com.ruwano.launcher.ui.TonalButton(
+                stringResource(R.string.list_add),
                 onClick = { add() },
-                modifier = Modifier.heightIn(min = 48.dp),
-            ) { Text(stringResource(R.string.list_add), color = RuwanoAccent) }
+                modifier = Modifier
+                    .padding(start = 8.dp)
+                    .widthIn(min = 88.dp)
+                    .width(IntrinsicSize.Max),
+                compact = true,
+            )
         }
         if (bad) {
             // An Arabic word typed on an Arabic keyboard gets the reason, not only "cannot use".

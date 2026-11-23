@@ -88,6 +88,22 @@ fun StatusDot(color: Color, size: Dp = 8.dp) {
 }
 
 /**
+ * A state that takes a sentence: a dot on the first line, then the words in the state's colour. The dot sits on
+ * the first line, not in the middle of the block: centred on four lines it pointed at nothing (phone test of the
+ * Nocturne build).
+ */
+@Composable
+fun StatusNote(text: String, color: Color, modifier: Modifier = Modifier) {
+    val style = MaterialTheme.typography.bodyMedium
+    val line = with(androidx.compose.ui.platform.LocalDensity.current) { style.lineHeight.toDp() }
+    androidx.compose.foundation.layout.Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+        Box(Modifier.height(line), contentAlignment = Alignment.Center) { StatusDot(color) }
+        androidx.compose.foundation.layout.Spacer(Modifier.size(10.dp))
+        Text(text, style = style, color = color)
+    }
+}
+
+/**
  * A round mark before a status line: a check when a real check passed, an exclamation when something needs a look,
  * a dash when the state is not known. Drawn icons on a tint of [color]. Visual only: the line's words say the state.
  */

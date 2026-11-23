@@ -131,22 +131,18 @@ private fun DnsRow(dnsEnabled: Boolean, dnsRunning: Boolean, dnsReachable: Boole
                 val unreachable = dnsRunning && dnsReachable == false
                 val bypassed = dnsRunning && lookupsBypass
                 val good = dnsRunning && !unreachable && !bypassed
-                Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    StatusDot(if (good) RuwanoGood else RuwanoAmber)
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        stringResource(
-                            when {
-                                bypassed -> R.string.dns_filter_private_dns
-                                unreachable -> R.string.dns_filter_unreachable
-                                dnsRunning -> R.string.dns_filter_running
-                                else -> R.string.dns_filter_not_running
-                            },
-                        ),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = if (good) RuwanoGood else RuwanoAmber,
-                    )
-                }
+                com.ruwano.launcher.ui.StatusNote(
+                    stringResource(
+                        when {
+                            bypassed -> R.string.dns_filter_private_dns
+                            unreachable -> R.string.dns_filter_unreachable
+                            dnsRunning -> R.string.dns_filter_running
+                            else -> R.string.dns_filter_not_running
+                        },
+                    ),
+                    color = if (good) RuwanoGood else RuwanoAmber,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
                 // One place switches the filter off: the Protection page (user test 3, item 5).
                 Text(
                     stringResource(R.string.dns_filter_off_where),
