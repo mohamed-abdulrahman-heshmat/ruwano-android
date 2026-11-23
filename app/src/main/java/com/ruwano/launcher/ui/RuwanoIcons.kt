@@ -17,7 +17,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.ruwano.launcher.R
 
 /**
@@ -37,27 +36,23 @@ fun BackButton(onClick: () -> Unit, enabled: Boolean = true, modifier: Modifier 
 }
 
 /**
- * The header every secondary screen uses (finding P11): the arrow's glyph lines up with the content edge
- * (the 48dp touch target's 12dp inner inset is pulled outward), the title sits close to it, and long
- * titles wrap with a tight line height instead of a wide gap.
+ * The header every secondary screen uses: the back arrow on its own row (its glyph lined up with the content edge),
+ * then the page title in large type. Long titles wrap with a tight line height.
  */
 @Composable
 fun PageHeader(title: String, onBack: (() -> Unit)?) {
-    androidx.compose.foundation.layout.Row(
-        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
-        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-    ) {
+    androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
         if (onBack != null) {
             BackButton(onClick = onBack, modifier = Modifier.offset(x = (-12).dp))
+        } else {
+            androidx.compose.foundation.layout.Spacer(Modifier.size(12.dp))
         }
         androidx.compose.material3.Text(
             title,
-            fontSize = 26.sp,
-            lineHeight = 31.sp,
+            style = androidx.compose.material3.MaterialTheme.typography.headlineLarge,
             color = RuwanoWhite,
-            // A heading, so TalkBack can jump between pages' titles and sections (DESIGN.md).
-            modifier = (if (onBack != null) Modifier.offset(x = (-8).dp) else Modifier)
-                .semantics { heading() },
+            // A heading, so TalkBack can jump between pages' titles and sections.
+            modifier = Modifier.padding(top = 4.dp).semantics { heading() },
         )
     }
 }

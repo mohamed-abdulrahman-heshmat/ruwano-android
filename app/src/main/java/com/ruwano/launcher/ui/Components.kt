@@ -1,0 +1,125 @@
+package com.ruwano.launcher.ui
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.ruwano.launcher.R
+
+/**
+ * Inside a [RuwanoCard], rows pad their own sides by this much (so their touch ripple reaches the card's edges)
+ * and show a chevron. Zero everywhere else, for example in dialogs.
+ */
+internal val LocalRowInset = compositionLocalOf { 0.dp }
+
+/** Settings and support content sits in these: one lifted, rounded surface per group of related rows. */
+@Composable
+fun RuwanoCard(modifier: Modifier = Modifier, padded: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.large)
+            .background(RuwanoSurface)
+            .padding(vertical = if (padded) 18.dp else 4.dp, horizontal = if (padded) 18.dp else 0.dp),
+    ) {
+        CompositionLocalProvider(LocalRowInset provides if (padded) 0.dp else CARD_INSET) { content() }
+    }
+}
+
+/** A hairline between two rows of a card, inset like the rows' text. */
+@Composable
+fun CardDivider() {
+    Box(
+        Modifier
+            .padding(horizontal = LocalRowInset.current)
+            .fillMaxWidth()
+            .height(1.dp)
+            .background(RuwanoHairline),
+    )
+}
+
+/** A small label above a group of rows or a card. Read by TalkBack as a heading. */
+@Composable
+fun SectionHeader(text: String, modifier: Modifier = Modifier, first: Boolean = false) {
+    Text(
+        text,
+        style = MaterialTheme.typography.labelMedium,
+        color = RuwanoMuted,
+        modifier = modifier
+            .padding(top = if (first) 4.dp else 28.dp, bottom = 10.dp, start = 4.dp, end = 4.dp)
+            .semantics { heading() },
+    )
+}
+
+/** A status dot drawn beside words that already say the state (never the only signal). */
+@Composable
+fun StatusDot(color: Color, size: Dp = 8.dp) {
+    Box(Modifier.size(size).clip(CircleShape).background(color).clearAndSetSemantics {})
+}
+
+/** The one main action of a screen: full width, brand violet. */
+@Composable
+fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        colors = ruwanoAccentButtonColors(),
+        modifier = modifier.fillMaxWidth().heightIn(min = BUTTON_HEIGHT),
+    ) {
+        Text(text, style = MaterialTheme.typography.labelLarge.copy(fontSize = MaterialTheme.typography.titleMedium.fontSize))
+    }
+}
+
+/** A secondary action: a quiet filled surface instead of an outline. */
+@Composable
+fun TonalButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = RuwanoSurfaceHigh,
+            contentColor = RuwanoWhite,
+            disabledContainerColor = RuwanoSurface,
+            disabledContentColor = RuwanoDarkGray,
+        ),
+        modifier = modifier.fillMaxWidth().heightIn(min = BUTTON_HEIGHT),
+    ) {
+        Text(text, style = MaterialTheme.typography.labelLarge)
+    }
+}
+
+/** The app's own mark (the launcher icon's two layers), for the first screens of setup. Decorative. */
+@Composable
+fun BrandMark(size: Dp = 64.dp) {
+    Box(Modifier.size(size).clip(RoundedCornerShape(size * 0.3f)).clearAndSetSemantics {}) {
+        Image(painterResource(R.drawable.ic_launcher_background), contentDescription = null, modifier = Modifier.matchParentSize())
+        Image(painterResource(R.drawable.ic_launcher_foreground), contentDescription = null, modifier = Modifier.matchParentSize())
+    }
+}
+
+internal val CARD_INSET = 18.dp
+internal val BUTTON_HEIGHT = 52.dp

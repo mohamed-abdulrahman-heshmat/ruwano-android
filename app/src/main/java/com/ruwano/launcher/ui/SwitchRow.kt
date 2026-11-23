@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -14,10 +15,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 
 /**
- * Every on/off choice in the app: a 20sp label (DESIGN.md "Settings row"), an optional 14sp hint, any status lines
+ * Every on/off choice in the app: a medium-weight label, an optional small hint, any status lines
  * in [extra], and the switch. The whole row is the switch, so the touch target is the full width and TalkBack reads
  * the label, the hint and the state as one control.
  */
@@ -35,12 +35,14 @@ fun SwitchRow(
             .fillMaxWidth()
             .heightIn(min = 56.dp)
             .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
-            .padding(vertical = 8.dp),
+            .padding(horizontal = LocalRowInset.current, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f).padding(end = 12.dp)) {
-            Text(label, fontSize = 20.sp, lineHeight = 26.sp, color = RuwanoWhite)
-            if (hint != null) Text(hint, fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoMuted)
+        Column(Modifier.weight(1f).padding(end = 16.dp)) {
+            Text(label, style = MaterialTheme.typography.titleMedium, color = RuwanoWhite)
+            if (hint != null) {
+                Text(hint, style = MaterialTheme.typography.bodySmall, color = RuwanoMuted, modifier = Modifier.padding(top = 2.dp))
+            }
             extra()
         }
         // Null: the row takes the touch (see above).

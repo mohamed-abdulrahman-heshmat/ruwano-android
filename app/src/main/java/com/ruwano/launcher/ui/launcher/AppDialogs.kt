@@ -1,22 +1,18 @@
 package com.ruwano.launcher.ui.launcher
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -39,9 +35,7 @@ import com.ruwano.launcher.ui.RuwanoAmber
 import com.ruwano.launcher.ui.RuwanoBlack
 import com.ruwano.launcher.ui.RuwanoLightGray
 import com.ruwano.launcher.ui.RuwanoMuted
-import com.ruwano.launcher.ui.RuwanoOutline
 import com.ruwano.launcher.ui.RuwanoWhite
-import com.ruwano.launcher.ui.ruwanoAccentButtonColors
 
 /**
  * Finding P9: an opaque full-screen cover (nothing behind it shows), the time left instead of a date, and
@@ -71,31 +65,22 @@ fun PausedCover(
         verticalArrangement = Arrangement.Center,
     ) {
         CoverAppIcon(app.packageName)
-        Text(stringResource(R.string.paused_title, app.label), fontSize = 26.sp, lineHeight = 32.sp, color = RuwanoWhite)
+        Text(stringResource(R.string.paused_title, app.label), style = MaterialTheme.typography.headlineLarge, color = RuwanoWhite)
         Spacer(Modifier.height(12.dp))
         Text(
             stringResource(
                 if (guardian) R.string.paused_body_guardian else R.string.paused_body_self,
                 timeLeftText(untilMs - nowMs),
             ),
-            fontSize = 18.sp,
-            lineHeight = 26.sp,
+            style = MaterialTheme.typography.bodyLarge.copy(fontSize = 18.sp, lineHeight = 27.sp),
             color = RuwanoLightGray,
         )
         Spacer(Modifier.height(32.dp))
-        Button(
-            onClick = onDismiss,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-            colors = ruwanoAccentButtonColors(),
-        ) { Text(stringResource(R.string.paused_back)) }
+        com.ruwano.launcher.ui.PrimaryButton(stringResource(R.string.paused_back), onDismiss)
         if (guardian && onAskParent != null) {
-            Spacer(Modifier.height(8.dp))
-            Text(stringResource(R.string.paused_ask_hint), fontSize = 15.sp, lineHeight = 21.sp, color = RuwanoMuted)
-            OutlinedButton(
-                onClick = onAskParent,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(top = 8.dp),
-                border = androidx.compose.foundation.BorderStroke(1.dp, com.ruwano.launcher.ui.RuwanoOutline),
-            ) { Text(stringResource(R.string.paused_ask), color = RuwanoWhite) }
+            Spacer(Modifier.height(16.dp))
+            Text(stringResource(R.string.paused_ask_hint), style = MaterialTheme.typography.bodyMedium, color = RuwanoMuted)
+            com.ruwano.launcher.ui.TonalButton(stringResource(R.string.paused_ask), onAskParent, Modifier.padding(top = 8.dp))
         }
     }
 }

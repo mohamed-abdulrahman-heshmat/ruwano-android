@@ -2,7 +2,6 @@ package com.ruwano.launcher.ui.launcher
 
 import android.text.format.DateFormat
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,8 +21,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,21 +36,25 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ruwano.launcher.R
 import com.ruwano.launcher.core.AppPrefs
 import com.ruwano.launcher.ui.CameraOutlined
+import com.ruwano.launcher.ui.PrimaryButton
 import com.ruwano.launcher.ui.RuwanoAccent
 import com.ruwano.launcher.ui.RuwanoBlack
+import com.ruwano.launcher.ui.RuwanoCard
 import com.ruwano.launcher.ui.RuwanoLightGray
 import com.ruwano.launcher.ui.RuwanoMuted
-import com.ruwano.launcher.ui.RuwanoOutline
+import com.ruwano.launcher.ui.RuwanoSurfaceHigh
 import com.ruwano.launcher.ui.RuwanoWhite
 import com.ruwano.launcher.ui.SwitchRow
+import com.ruwano.launcher.ui.TonalButton
 import com.ruwano.launcher.ui.quantityString
-import com.ruwano.launcher.ui.ruwanoAccentButtonColors
 import java.util.Date
 
 @Composable
@@ -73,77 +76,120 @@ fun SupportPage(
     if (breathing) com.ruwano.launcher.ui.BreathingDialog(onDismiss = { breathing = false })
     PageFrame(stringResource(R.string.settings_support), onBack) {
         // What helps in a hard moment comes first; the counter, the numbers and the journal follow.
-        Text(stringResource(R.string.tips_title), fontSize = 22.sp, color = RuwanoWhite)
-        Text(stringResource(R.string.tips_body), fontSize = 16.sp, lineHeight = 23.sp, color = RuwanoLightGray)
-        Spacer(Modifier.height(16.dp))
-        Text(stringResource(R.string.breathe_title), fontSize = 22.sp, color = RuwanoWhite)
-        Text(stringResource(R.string.breathe_intro), fontSize = 15.sp, color = RuwanoLightGray)
-        FixButton(stringResource(R.string.breathe_open)) { breathing = true }
-        Spacer(Modifier.height(16.dp))
-        Text(stringResource(R.string.away_title), fontSize = 22.sp, color = RuwanoWhite)
-        Text(stringResource(R.string.away_body), fontSize = 15.sp, color = RuwanoLightGray)
-        Spacer(Modifier.height(8.dp))
-        AppPrefs.STEP_AWAY_MINUTES.forEach { m ->
-            FixButton(quantityString(R.plurals.away_minutes, m.toLong())) { onStepAway(m) }
+        RuwanoCard(padded = true) {
+            CardTitle(stringResource(R.string.tips_title))
+            Text(stringResource(R.string.tips_body), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
         }
-        Spacer(Modifier.height(16.dp))
-        Text(stringResource(R.string.counter_title), fontSize = 22.sp, color = RuwanoWhite)
-        val days = prefs.counterDays(nowMs)
-        Text(
-            if (days == null) stringResource(R.string.counter_none) else quantityString(R.plurals.counter_days, days),
-            fontSize = 17.sp,
-            color = RuwanoAccent,
-        )
-        val best = prefs.bestDays(nowMs)
-        if (best > 0) {
-            Text(stringResource(R.string.counter_best, quantityString(R.plurals.counter_days, best)), fontSize = 15.sp, color = RuwanoLightGray)
+        Gap()
+        RuwanoCard(padded = true) {
+            CardTitle(stringResource(R.string.breathe_title))
+            Text(stringResource(R.string.breathe_intro), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
+            Spacer(Modifier.height(12.dp))
+            PrimaryButton(stringResource(R.string.breathe_open), { breathing = true })
         }
-        if (restarted) {
-            Text(stringResource(R.string.counter_restarted), fontSize = 15.sp, lineHeight = 21.sp, color = RuwanoAccent)
-        }
-        Text(stringResource(R.string.counter_note), fontSize = 14.sp, color = RuwanoMuted)
-        Spacer(Modifier.height(8.dp))
-        if (days == null) {
-            FixButton(stringResource(R.string.counter_start), onStartCounter)
-        } else if (!confirmReset) {
-            FixButton(stringResource(R.string.counter_reset)) { confirmReset = true }
-        } else {
-            Text(stringResource(R.string.counter_reset_confirm), fontSize = 15.sp, color = RuwanoLightGray)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                TextButton(onClick = { confirmReset = false }) { Text(stringResource(R.string.counter_reset_no), color = RuwanoWhite) }
-                Button(
-                    onClick = { confirmReset = false; restarted = true; onResetCounter() },
-                    colors = ruwanoAccentButtonColors(),
-                ) { Text(stringResource(R.string.counter_reset_yes)) }
+        Gap()
+        RuwanoCard(padded = true) {
+            CardTitle(stringResource(R.string.away_title))
+            Text(stringResource(R.string.away_body), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
+            Spacer(Modifier.height(12.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AppPrefs.STEP_AWAY_MINUTES.forEach { m ->
+                    TonalButton(quantityString(R.plurals.away_minutes, m.toLong()), { onStepAway(m) }, Modifier.weight(1f))
+                }
             }
         }
-        Spacer(Modifier.height(16.dp))
-        val stats = remember { com.ruwano.launcher.data.ClosedStats.read(context) }
-        Text(stringResource(R.string.stats_title), fontSize = 22.sp, color = RuwanoWhite)
-        if (stats.sinceMs == 0L) {
-            Text(stringResource(R.string.stats_none), fontSize = 15.sp, color = RuwanoLightGray)
-        } else {
-            val since = android.text.format.DateFormat.getMediumDateFormat(context).format(java.util.Date(stats.sinceMs))
-            Text(stringResource(R.string.stats_sites, stats.sites), fontSize = 17.sp, color = RuwanoAccent)
-            Text(stringResource(R.string.stats_apps, stats.apps), fontSize = 17.sp, color = RuwanoAccent)
-            Text(stringResource(R.string.stats_since, since), fontSize = 14.sp, color = RuwanoMuted)
+        Gap()
+        RuwanoCard(padded = true) {
+            CardTitle(stringResource(R.string.counter_title))
+            val days = prefs.counterDays(nowMs)
+            Text(
+                if (days == null) stringResource(R.string.counter_none) else quantityString(R.plurals.counter_days, days),
+                style = if (days == null) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.displaySmall,
+                color = if (days == null) RuwanoLightGray else RuwanoAccent,
+            )
+            val best = prefs.bestDays(nowMs)
+            if (best > 0) {
+                Text(
+                    stringResource(R.string.counter_best, quantityString(R.plurals.counter_days, best)),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = RuwanoLightGray,
+                )
+            }
+            if (restarted) {
+                Text(stringResource(R.string.counter_restarted), style = MaterialTheme.typography.bodyMedium, color = RuwanoAccent)
+            }
+            Text(
+                stringResource(R.string.counter_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = RuwanoMuted,
+                modifier = Modifier.padding(top = 6.dp),
+            )
+            Spacer(Modifier.height(12.dp))
+            if (days == null) {
+                TonalButton(stringResource(R.string.counter_start), onStartCounter)
+            } else if (!confirmReset) {
+                TonalButton(stringResource(R.string.counter_reset), { confirmReset = true })
+            } else {
+                Text(stringResource(R.string.counter_reset_confirm), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
+                Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TonalButton(stringResource(R.string.counter_reset_no), { confirmReset = false }, Modifier.weight(1f))
+                    PrimaryButton(
+                        stringResource(R.string.counter_reset_yes),
+                        { confirmReset = false; restarted = true; onResetCounter() },
+                        Modifier.weight(1f),
+                    )
+                }
+            }
         }
-        Spacer(Modifier.height(16.dp))
-        Text(stringResource(R.string.journal_title), fontSize = 22.sp, color = RuwanoWhite)
-        Text(stringResource(R.string.journal_note), fontSize = 14.sp, color = RuwanoMuted)
-        FixButton(stringResource(R.string.journal_open), onJournal)
-        Spacer(Modifier.height(16.dp))
-        SwitchRow(
-            label = stringResource(R.string.remind_title),
-            checked = prefs.dailyReminder,
-            onCheckedChange = { on ->
-                if (on) askNotify()
-                onReminder(on)
-            },
-            hint = stringResource(R.string.remind_subtitle),
-        )
+        Gap()
+        val stats = remember { com.ruwano.launcher.data.ClosedStats.read(context) }
+        RuwanoCard(padded = true) {
+            CardTitle(stringResource(R.string.stats_title))
+            if (stats.sinceMs == 0L) {
+                Text(stringResource(R.string.stats_none), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
+            } else {
+                val since = android.text.format.DateFormat.getMediumDateFormat(context).format(java.util.Date(stats.sinceMs))
+                Text(stringResource(R.string.stats_sites, stats.sites), style = MaterialTheme.typography.titleMedium, color = RuwanoAccent)
+                Text(stringResource(R.string.stats_apps, stats.apps), style = MaterialTheme.typography.titleMedium, color = RuwanoAccent)
+                Text(stringResource(R.string.stats_since, since), style = MaterialTheme.typography.bodySmall, color = RuwanoMuted)
+            }
+        }
+        Gap()
+        RuwanoCard(padded = true) {
+            CardTitle(stringResource(R.string.journal_title))
+            Text(stringResource(R.string.journal_note), style = MaterialTheme.typography.bodySmall, color = RuwanoMuted)
+            Spacer(Modifier.height(12.dp))
+            TonalButton(stringResource(R.string.journal_open), onJournal)
+        }
+        Gap()
+        RuwanoCard {
+            SwitchRow(
+                label = stringResource(R.string.remind_title),
+                checked = prefs.dailyReminder,
+                onCheckedChange = { on ->
+                    if (on) askNotify()
+                    onReminder(on)
+                },
+                hint = stringResource(R.string.remind_subtitle),
+            )
+        }
+        Spacer(Modifier.height(24.dp))
     }
 }
+
+/** The title inside a support card. A heading for TalkBack. */
+@Composable
+private fun CardTitle(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.titleLarge,
+        color = RuwanoWhite,
+        modifier = Modifier.padding(bottom = 6.dp).semantics { heading() },
+    )
+}
+
+@Composable
+private fun Gap() = Spacer(Modifier.height(12.dp))
 
 /**
  * Shown while a step-away is running (user test 2, P8). One message, centered: you are away from the
@@ -176,8 +222,7 @@ fun StepAwayPage(untilMs: Long, nowMs: Long, onPhone: () -> Unit, onCamera: () -
             Spacer(Modifier.height(20.dp))
             Text(
                 timeLeftText(untilMs - nowMs, standalone = true),
-                fontSize = 56.sp,
-                lineHeight = 64.sp,
+                style = MaterialTheme.typography.displayMedium.copy(fontSize = 60.sp, lineHeight = 68.sp),
                 color = RuwanoAccent,
                 textAlign = TextAlign.Center,
             )
@@ -234,7 +279,7 @@ private fun AwayShortcut(icon: ImageVector, label: String, onClick: () -> Unit) 
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
-            Modifier.size(56.dp).border(1.dp, RuwanoOutline, CircleShape),
+            Modifier.size(64.dp).clip(CircleShape).background(RuwanoSurfaceHigh),
             contentAlignment = Alignment.Center,
         ) {
             Icon(icon, contentDescription = null, tint = RuwanoWhite, modifier = Modifier.size(26.dp))

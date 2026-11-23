@@ -1,9 +1,9 @@
 package com.ruwano.launcher.ui.protection
 
 import android.text.format.DateFormat
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,13 +13,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -32,12 +34,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -60,14 +62,13 @@ import com.ruwano.launcher.data.UninstallGuard
 import com.ruwano.launcher.data.VpnStatus
 import com.ruwano.launcher.ui.PinError
 import com.ruwano.launcher.ui.ProtectionUi
-import com.ruwano.launcher.ui.RuwanoAccent
 import com.ruwano.launcher.ui.RuwanoAmber
 import com.ruwano.launcher.ui.RuwanoBlack
 import com.ruwano.launcher.ui.RuwanoCoral
 import com.ruwano.launcher.ui.RuwanoDarkGray
+import com.ruwano.launcher.ui.RuwanoGood
 import com.ruwano.launcher.ui.RuwanoLightGray
 import com.ruwano.launcher.ui.RuwanoMuted
-import com.ruwano.launcher.ui.RuwanoOutline
 import com.ruwano.launcher.ui.RuwanoSurface
 import com.ruwano.launcher.ui.RuwanoWhite
 import com.ruwano.launcher.ui.pageBody
@@ -107,8 +108,15 @@ fun PinPromptScreen(
     SecureWindow()
     ScreenFrame {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            Text(stringResource(R.string.prompt_title), fontSize = 26.sp, lineHeight = 31.sp, color = RuwanoWhite)
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(12.dp))
+            Text(
+                stringResource(R.string.prompt_title),
+                style = MaterialTheme.typography.headlineLarge,
+                color = RuwanoWhite,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(Modifier.height(20.dp))
             PinDots(count = ui.pinEntry.length)
             val message = when {
                 ui.lockSeconds > 0 -> quantityString(R.plurals.prompt_locked, ui.lockSeconds)
@@ -121,9 +129,11 @@ fun PinPromptScreen(
             val spoken = remember(locked, ui.pinError) { message }
             Text(
                 message,
-                fontSize = 15.sp,
+                style = MaterialTheme.typography.bodyMedium,
                 color = RuwanoCoral,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 modifier = Modifier
+                    .fillMaxWidth()
                     .heightIn(min = 24.dp)
                     .clearAndSetSemantics {
                         contentDescription = spoken
@@ -136,6 +146,7 @@ fun PinPromptScreen(
         Row(
             Modifier.fillMaxWidth().padding(top = 8.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             com.ruwano.launcher.ui.BackButton(onClick = onBack)
             TextButton(onClick = onForgot, enabled = !ui.saving) {
@@ -145,7 +156,8 @@ fun PinPromptScreen(
                 onClick = onSubmit,
                 enabled = ui.pinEntry.isNotEmpty() && !ui.saving && ui.lockSeconds <= 0,
                 colors = ruwanoAccentButtonColors(),
-            ) { Text(stringResource(R.string.prompt_ok)) }
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) { Text(stringResource(R.string.prompt_ok), style = MaterialTheme.typography.labelLarge) }
         }
     }
 }
@@ -154,7 +166,7 @@ fun PinPromptScreen(
 fun ForgotPinScreen(ui: ProtectionUi, onConfirm: () -> Unit, onBack: () -> Unit) {
     ScreenFrame {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            Text(stringResource(R.string.forgot_title), fontSize = 26.sp, lineHeight = 31.sp, color = RuwanoWhite)
+            Text(stringResource(R.string.forgot_title), style = MaterialTheme.typography.headlineLarge, color = RuwanoWhite)
             Spacer(Modifier.height(16.dp))
             Text(stringResource(R.string.forgot_body), fontSize = 17.sp, color = RuwanoLightGray)
             Spacer(Modifier.height(12.dp))
@@ -180,7 +192,7 @@ fun ForgotPinScreen(ui: ProtectionUi, onConfirm: () -> Unit, onBack: () -> Unit)
 fun FinishRemovalScreen(ui: ProtectionUi, onFinish: () -> Unit, onBack: () -> Unit) {
     ScreenFrame {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            Text(stringResource(R.string.finish_title), fontSize = 26.sp, lineHeight = 31.sp, color = RuwanoWhite)
+            Text(stringResource(R.string.finish_title), style = MaterialTheme.typography.headlineLarge, color = RuwanoWhite)
             Spacer(Modifier.height(16.dp))
             Text(stringResource(R.string.finish_body), fontSize = 17.sp, color = RuwanoLightGray)
             if (ui.saveFailed) {
@@ -375,12 +387,7 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
 
 @Composable
 private fun SectionTitle(text: String) {
-    Text(
-        text,
-        fontSize = 22.sp,
-        color = RuwanoWhite,
-        modifier = Modifier.padding(top = 32.dp, bottom = 8.dp).semantics { heading() },
-    )
+    com.ruwano.launcher.ui.SectionHeader(text)
 }
 
 /**
@@ -428,30 +435,36 @@ private fun GuardianSwitchRow(ui: ProtectionUi, actions: ProtectionActions) {
     }
 }
 
-/** A state, not a button: a fixed-width mark, then the text (P7, P11). */
+/** A state, not a button: a round mark, then the words (P7, P11). The words say the state; the mark only echoes it. */
 @Composable
 private fun StatusLine(label: String, ok: Boolean?) {
+    val color = when (ok) {
+        true -> RuwanoGood
+        false -> RuwanoAmber
+        null -> RuwanoMuted
+    }
     // One spoken line for TalkBack: the label carries the state, the mark is visual only.
-    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.Top) {
-        Text(
-            when (ok) {
-                true -> "✓"
-                false -> "!"
-                null -> "–"
-            },
-            fontSize = 16.sp,
-            color = when (ok) {
-                true -> RuwanoAccent
-                false -> RuwanoAmber
-                null -> RuwanoMuted
-            },
-            modifier = Modifier.width(24.dp).clearAndSetSemantics {},
-        )
-        Text(label, fontSize = 16.sp, lineHeight = 22.sp, color = if (ok == false) RuwanoAmber else RuwanoWhite)
+    Row(Modifier.fillMaxWidth().padding(vertical = 7.dp).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            Modifier.size(26.dp).clip(CircleShape).background(color.copy(alpha = 0.16f)).clearAndSetSemantics {},
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                when (ok) {
+                    true -> "✓"
+                    false -> "!"
+                    null -> "–"
+                },
+                style = MaterialTheme.typography.labelLarge,
+                color = color,
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Text(label, style = MaterialTheme.typography.bodyLarge, color = if (ok == false) RuwanoAmber else RuwanoWhite)
     }
 }
 
-/** Safe actions are outlined, the next recommended step is filled, actions that weaken protection are coral. */
+/** Safe actions are quiet filled buttons, the next recommended step is violet, actions that weaken protection are coral. */
 @Composable
 private fun ActionButton(
     text: String,
@@ -460,47 +473,48 @@ private fun ActionButton(
     danger: Boolean = false,
     onClick: () -> Unit,
 ) {
-    val modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(vertical = 4.dp)
-    if (primary) {
-        Button(
+    val modifier = Modifier.padding(vertical = 5.dp)
+    when {
+        primary -> com.ruwano.launcher.ui.PrimaryButton(text, onClick, modifier, enabled)
+        danger -> Button(
             onClick = onClick,
             enabled = enabled,
-            modifier = modifier,
-            colors = ruwanoAccentButtonColors(),
-        ) { Text(text) }
-    } else {
-        OutlinedButton(
-            onClick = onClick,
-            enabled = enabled,
-            modifier = modifier,
-            border = BorderStroke(1.dp, if (danger) RuwanoCoral else RuwanoOutline),
-        ) {
-            Text(text, color = if (!enabled) RuwanoDarkGray else if (danger) RuwanoCoral else RuwanoWhite)
-        }
+            modifier = modifier.fillMaxWidth().heightIn(min = 52.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = RuwanoCoral.copy(alpha = 0.12f),
+                contentColor = RuwanoCoral,
+                disabledContainerColor = RuwanoSurface,
+                disabledContentColor = RuwanoDarkGray,
+            ),
+        ) { Text(text, style = MaterialTheme.typography.labelLarge) }
+        else -> com.ruwano.launcher.ui.TonalButton(text, onClick, modifier, enabled)
     }
 }
 
-/**
- * A feature block: title, its real state, a short plain description, then its steps. Flat (DESIGN.md: no
- * cards, no elevation): blocks are separated by space only.
- */
+/** A feature block on a card: title, its real state as a pill, a short plain description, then its steps. */
 @Composable
 private fun FeatureCard(title: String, state: String, ok: Boolean?, description: String, content: @Composable () -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 8.dp)) {
+    val color = when (ok) {
+        true -> RuwanoGood
+        false -> RuwanoAmber
+        null -> RuwanoMuted
+    }
+    com.ruwano.launcher.ui.RuwanoCard(Modifier.padding(top = 12.dp), padded = true) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(title, fontSize = 19.sp, color = RuwanoWhite, modifier = Modifier.weight(1f))
+            Text(title, style = MaterialTheme.typography.titleMedium, color = RuwanoWhite, modifier = Modifier.weight(1f))
             Text(
                 state,
-                fontSize = 16.sp,
-                color = when (ok) {
-                    true -> RuwanoAccent
-                    false -> RuwanoAmber
-                    null -> RuwanoMuted
-                },
+                style = MaterialTheme.typography.labelMedium,
+                color = color,
+                modifier = Modifier
+                    .padding(start = 8.dp)
+                    .clip(CircleShape)
+                    .background(color.copy(alpha = 0.14f))
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
             )
         }
         Spacer(Modifier.height(6.dp))
-        Text(description, fontSize = 15.sp, lineHeight = 21.sp, color = RuwanoMuted)
+        Text(description, style = MaterialTheme.typography.bodyMedium, color = RuwanoMuted)
         Spacer(Modifier.height(8.dp))
         content()
     }

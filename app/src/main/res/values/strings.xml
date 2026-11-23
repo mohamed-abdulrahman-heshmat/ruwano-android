@@ -489,4 +489,8 @@
     <string name="cover_adult">Explicit pictures</string>
     <string name="cover_adult_hint">Covered whatever is chosen above, when the whole screen or a person looks explicit.</string>
     <string name="cover_sens_hint">Higher covers more, and sometimes covers by mistake.</string>
+    <string name="home_status_on">Protection on</string>
+    <string name="home_status_checking">Checking protection…</string>
+    <string name="home_status_attention">Protection needs a look</string>
+    <string name="home_all_apps">All apps</string>
 </resources>

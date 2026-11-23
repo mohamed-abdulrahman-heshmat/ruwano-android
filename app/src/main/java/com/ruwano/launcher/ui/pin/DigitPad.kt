@@ -4,6 +4,8 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.view.WindowManager
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,14 +15,18 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
@@ -31,6 +37,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ruwano.launcher.R
 import com.ruwano.launcher.ui.RuwanoAccent
+import com.ruwano.launcher.ui.RuwanoOutline
+import com.ruwano.launcher.ui.RuwanoSurface
 import com.ruwano.launcher.ui.RuwanoWhite
 import com.ruwano.launcher.ui.quantityString
 
@@ -61,20 +69,25 @@ fun DigitPad(onDigit: (Char) -> Unit, onDelete: () -> Unit, modifier: Modifier =
 
 @Composable
 private fun RowScope.Key(text: String, description: String, onClick: () -> Unit) {
-    Box(
-        Modifier
-            .weight(1f)
-            // Grows with a large font instead of cutting the digit.
-            .heightIn(min = KEY_HEIGHT)
-            .semantics { contentDescription = description }
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(text, fontSize = 28.sp, color = RuwanoWhite)
+    // Grows with a large font instead of cutting the digit.
+    Box(Modifier.weight(1f).heightIn(min = KEY_HEIGHT), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier
+                .size(KEY_SIZE)
+                .clip(CircleShape)
+                .background(RuwanoSurface)
+                .semantics { contentDescription = description }
+                .clickable(onClick = onClick),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(text, style = MaterialTheme.typography.displaySmall.copy(fontSize = 30.sp, lineHeight = 36.sp), color = RuwanoWhite)
+        }
     }
 }
 
-private val KEY_HEIGHT = 64.dp
+private val KEY_HEIGHT = 80.dp
+
+private val KEY_SIZE = 70.dp
 
 private val PAD_MAX_WIDTH = 400.dp
 
@@ -90,11 +103,15 @@ fun PinDots(count: Int, modifier: Modifier = Modifier) {
             .fillMaxWidth()
             .heightIn(min = 48.dp)
             .semantics { contentDescription = description },
-        horizontalArrangement = Arrangement.Center,
+        horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // The PIN's length is not fixed, so only the digits typed are drawn; with none, one empty ring.
+        if (count == 0) {
+            Box(Modifier.size(14.dp).border(1.5.dp, RuwanoOutline, CircleShape))
+        }
         repeat(count) {
-            Text("●", fontSize = 22.sp, color = RuwanoAccent)
+            Box(Modifier.size(14.dp).clip(CircleShape).background(RuwanoAccent))
         }
     }
 }

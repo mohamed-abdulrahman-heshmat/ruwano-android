@@ -11,14 +11,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -40,7 +38,6 @@ import com.ruwano.launcher.ui.RuwanoTheme
 import com.ruwano.launcher.ui.RuwanoWhite
 import com.ruwano.launcher.ui.blackSystemBars
 import com.ruwano.launcher.ui.launcher.timeLeftText
-import com.ruwano.launcher.ui.ruwanoAccentButtonColors
 
 /** Why the page is shown. The page says what happened and what the person can do next. */
 enum class BlockKind {
@@ -174,30 +171,25 @@ class BlockedActivity : ComponentActivity() {
                 verticalArrangement = Arrangement.Center,
             ) {
                 r.pkg?.let { CoverAppIcon(it) }
-                Text(title, fontSize = 26.sp, lineHeight = 32.sp, color = RuwanoWhite)
+                Text(title, style = MaterialTheme.typography.headlineLarge, color = RuwanoWhite)
                 Spacer(Modifier.height(12.dp))
-                Text(body, fontSize = 18.sp, lineHeight = 26.sp, color = RuwanoLightGray)
+                Text(body, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 18.sp, lineHeight = 27.sp), color = RuwanoLightGray)
                 if (calm) {
                     // A new calm line on each visit (spec: rotating supportive message).
                     val line = remember(r) { com.ruwano.launcher.ui.calmLinesFor(r.guardian).random() }
-                    Spacer(Modifier.height(24.dp))
-                    Text(stringResource(line), fontSize = 17.sp, lineHeight = 24.sp, color = RuwanoAccent)
+                    Spacer(Modifier.height(28.dp))
+                    com.ruwano.launcher.ui.RuwanoCard(padded = true) {
+                        Text(stringResource(line), style = MaterialTheme.typography.titleMedium, color = RuwanoAccent)
+                    }
                 }
             }
             if (calm) {
                 var breathing by remember { mutableStateOf(false) }
                 if (breathing) com.ruwano.launcher.ui.BreathingDialog(onDismiss = { breathing = false })
-                androidx.compose.material3.OutlinedButton(
-                    onClick = { breathing = true },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                ) { Text(stringResource(R.string.breathe_open), color = RuwanoWhite) }
-                Spacer(Modifier.height(8.dp))
+                com.ruwano.launcher.ui.TonalButton(stringResource(R.string.breathe_open), { breathing = true })
+                Spacer(Modifier.height(10.dp))
             }
-            Button(
-                onClick = onLeave,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                colors = ruwanoAccentButtonColors(),
-            ) { Text(stringResource(R.string.overlay_home)) }
+            com.ruwano.launcher.ui.PrimaryButton(stringResource(R.string.overlay_home), onLeave)
         }
     }
 

@@ -22,10 +22,14 @@ import com.ruwano.launcher.data.UninstallGuard
 import com.ruwano.launcher.ui.ProtectionUi
 import com.ruwano.launcher.ui.RuwanoBlack
 import com.ruwano.launcher.ui.RuwanoTheme
+import com.ruwano.launcher.ui.launcher.ReadyItem
+import com.ruwano.launcher.ui.launcher.ReadyPage
 import com.ruwano.launcher.ui.launcher.SettingsPage
 import com.ruwano.launcher.ui.launcher.StepAwayPage
 import com.ruwano.launcher.ui.launcher.SupportPage
 import com.ruwano.launcher.ui.protection.PinPromptScreen
+import com.ruwano.launcher.ui.protection.ProtectionActions
+import com.ruwano.launcher.ui.protection.ProtectionScreen
 import com.ruwano.launcher.ui.setup.SetupScreen
 import java.io.File
 import org.junit.Assume.assumeTrue
@@ -145,6 +149,27 @@ class DesignShots {
 
     @Test fun pin() = shot("09-pin") {
         PinPromptScreen(ProtectionUi(pinEntry = "123"), onDigit = {}, onDelete = {}, onSubmit = {}, onForgot = {}, onBack = {})
+    }
+
+    @Test fun ready() = shot("11-ready") {
+        ReadyPage(
+            items = listOf(
+                ReadyItem("Ruwano is your Home app", "Ruwano is not your Home app", ok = true, fix = {}),
+                ReadyItem("Uninstall protection is on", "Uninstall protection is off", ok = false, fix = {}),
+                ReadyItem("Website filter is on", "Website filter is off", ok = false, fix = {}, optional = true),
+            ),
+            onDone = {},
+        )
+    }
+
+    @Test fun protection() = shot("12-protection") {
+        ProtectionScreen(
+            ProtectionUi(mode = Mode.SelfLock),
+            ProtectionActions(
+                onSwitchToGuardian = {}, onSwitchToSelfLock = {}, onChangePin = {}, onTurnOff = {}, onCancelTurnOff = {},
+                onFinish = {}, onApproved = {}, onBack = {}, guard = UninstallGuard.Admin, onEnableGuard = {},
+            ),
+        )
     }
 
     @Test fun stepAway() = shot("10-step-away") {

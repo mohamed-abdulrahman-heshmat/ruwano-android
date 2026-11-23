@@ -22,5 +22,5 @@ internal val MAX_READING_WIDTH = 600.dp
 internal fun Modifier.readingWidth(): Modifier =
     this.wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = MAX_READING_WIDTH).fillMaxWidth()
 
-/** The page column every full screen uses: [readingWidth], then the 24dp screen margin and 16dp vertical rhythm. */
-internal fun Modifier.pageBody(): Modifier = this.readingWidth().padding(horizontal = 24.dp, vertical = 16.dp)
+/** The page column every full screen uses: [readingWidth], then the 20dp screen margin and 16dp vertical rhythm. */
+internal fun Modifier.pageBody(): Modifier = this.readingWidth().padding(horizontal = 20.dp, vertical = 16.dp)

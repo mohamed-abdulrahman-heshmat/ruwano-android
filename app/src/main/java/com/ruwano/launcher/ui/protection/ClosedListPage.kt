@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
@@ -148,7 +149,7 @@ private fun Group(text: String) {
     // Section heading: the 22sp Title role (DESIGN.md), and a heading for TalkBack's heading navigation.
     Text(
         text,
-        fontSize = 22.sp,
+        style = MaterialTheme.typography.titleLarge,
         color = RuwanoWhite,
         modifier = Modifier.padding(top = 24.dp, bottom = 4.dp).semantics { heading() },
     )

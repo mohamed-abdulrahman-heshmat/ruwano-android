@@ -1,11 +1,15 @@
 package com.ruwano.launcher.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -16,7 +20,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -46,7 +53,35 @@ fun BreathingDialog(onDismiss: () -> Unit) {
         title = { Text(stringResource(R.string.breathe_title), color = RuwanoWhite) },
         text = {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                Spacer(Modifier.height(12.dp))
+                // A circle that grows while breathing in, stays while holding and shrinks while breathing out, over
+                // each phase's own length. Visual only: the words below say the same.
+                val phase = step?.phase
+                val scale by androidx.compose.animation.core.animateFloatAsState(
+                    targetValue = if (phase == Breathing.Phase.In || phase == Breathing.Phase.Hold) 1f else 0.55f,
+                    animationSpec = androidx.compose.animation.core.tween(
+                        durationMillis = (phase?.seconds ?: 1) * 1000,
+                        easing = androidx.compose.animation.core.FastOutSlowInEasing,
+                    ),
+                    label = "breath",
+                )
+                Spacer(Modifier.height(8.dp))
+                androidx.compose.foundation.layout.Box(
+                    Modifier.size(150.dp).clearAndSetSemantics {},
+                    contentAlignment = Alignment.Center,
+                ) {
+                    androidx.compose.foundation.layout.Box(
+                        Modifier
+                            .size(150.dp)
+                            .graphicsLayer { scaleX = scale; scaleY = scale }
+                            .clip(CircleShape)
+                            .background(RuwanoBrandGradient)
+                            .graphicsLayer { alpha = 0.85f },
+                    )
+                    if (step != null) {
+                        Text(step.secondsLeft.toString(), style = MaterialTheme.typography.displaySmall, color = RuwanoWhite)
+                    }
+                }
+                Spacer(Modifier.height(20.dp))
                 Text(
                     stringResource(
                         when (step?.phase) {
@@ -56,13 +91,10 @@ fun BreathingDialog(onDismiss: () -> Unit) {
                             null -> R.string.breathe_finished
                         },
                     ),
-                    fontSize = 30.sp,
+                    style = MaterialTheme.typography.headlineMedium,
                     color = RuwanoWhite,
                     textAlign = TextAlign.Center,
                 )
-                if (step != null) {
-                    Text(step.secondsLeft.toString(), fontSize = 22.sp, color = RuwanoAccent)
-                }
                 Spacer(Modifier.height(12.dp))
                 Text(stringResource(R.string.breathe_hint), fontSize = 14.sp, color = RuwanoMuted, textAlign = TextAlign.Center)
             }

@@ -487,4 +487,8 @@
     <string name="cover_adult">الصور الفاضحة</string>
     <string name="cover_adult_hint">تُغطّى مهما كان الاختيار أعلاه، إذا بدت الشاشة كلها أو شخص فيها فاضحًا.</string>
     <string name="cover_sens_hint">الأعلى يغطي أكثر، وقد يغطي أحيانًا بالخطأ.</string>
+    <string name="home_status_on">الحماية تعمل</string>
+    <string name="home_status_checking">جارٍ فحص الحماية…</string>
+    <string name="home_status_attention">الحماية تحتاج نظرة</string>
+    <string name="home_all_apps">كل التطبيقات</string>
 </resources>

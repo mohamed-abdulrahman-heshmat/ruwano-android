@@ -3,9 +3,14 @@ package com.ruwano.launcher.ui.launcher
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -24,13 +29,20 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ruwano.launcher.R
 import com.ruwano.launcher.core.Mode
+import com.ruwano.launcher.ui.CardDivider
+import com.ruwano.launcher.ui.LocalRowInset
 import com.ruwano.launcher.ui.RuwanoAccent
 import com.ruwano.launcher.ui.RuwanoAmber
-import com.ruwano.launcher.ui.RuwanoBlack
+import com.ruwano.launcher.ui.RuwanoBrand
+import com.ruwano.launcher.ui.RuwanoCard
+import com.ruwano.launcher.ui.RuwanoGood
 import com.ruwano.launcher.ui.RuwanoLightGray
 import com.ruwano.launcher.ui.RuwanoMuted
+import com.ruwano.launcher.ui.RuwanoSurfaceHigh
 import com.ruwano.launcher.ui.RuwanoWhite
+import com.ruwano.launcher.ui.StatusDot
 import com.ruwano.launcher.ui.SwitchRow
+import com.ruwano.launcher.ui.ruwanoAccentButtonColors
 
 @Composable
 fun SettingsPage(
@@ -55,22 +67,67 @@ fun SettingsPage(
 ) {
     PageFrame(stringResource(R.string.settings_title), onBack) {
         SectionLabel(stringResource(R.string.settings_group_protection), first = true)
-        MenuRow(stringResource(R.string.settings_protection), onProtection)
+        RuwanoCard {
+            MenuRow(stringResource(R.string.settings_protection), onProtection)
+            CardDivider()
+            DnsRow(dnsEnabled, dnsRunning, dnsReachable, lookupsBypass, onTurnOnDns)
+        }
+        Spacer(Modifier.height(12.dp))
+        RuwanoCard(padded = true) {
+            if (mode == Mode.Guardian) {
+                // Child mode: the cover's switch and choices are the guardian's, behind the PIN.
+                CoverGuardianRow(onProtection)
+            } else {
+                CoverSection()
+            }
+        }
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 8.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-                Text(stringResource(R.string.dns_filter_title), fontSize = 20.sp, color = RuwanoWhite)
-                Text(stringResource(R.string.dns_filter_subtitle), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoMuted)
-                if (dnsEnabled) {
-                    // One line, one truth: "Running" is not shown beside a service that cannot be reached (P6).
-                    val unreachable = dnsRunning && dnsReachable == false
-                    val bypassed = dnsRunning && lookupsBypass
+        SectionLabel(stringResource(R.string.settings_group_general))
+        RuwanoCard {
+            ShowIconsRow(showIcons, onShowIcons)
+            CardDivider()
+            if (mode == Mode.SelfLock) {
+                MenuRow(stringResource(R.string.settings_hidden), onHidden)
+                CardDivider()
+            }
+            MenuRow(stringResource(R.string.settings_language), onLanguage)
+            CardDivider()
+            MenuRow(stringResource(R.string.settings_privacy), onPrivacy)
+        }
+
+        SectionLabel(stringResource(R.string.settings_group_help))
+        RuwanoCard {
+            MenuRow(stringResource(R.string.settings_support), onSupport)
+            CardDivider()
+            MenuRow(stringResource(R.string.settings_help), onHelp)
+            CardDivider()
+            MenuRow(stringResource(R.string.settings_replay_tutorial), onReplayTutorial)
+        }
+        Spacer(Modifier.height(24.dp))
+    }
+}
+
+/** The website filter: what it does, whether it really runs (observed, never assumed), and a way to turn it on. */
+@Composable
+private fun DnsRow(dnsEnabled: Boolean, dnsRunning: Boolean, dnsReachable: Boolean?, lookupsBypass: Boolean, onTurnOnDns: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = LocalRowInset.current, vertical = 14.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(stringResource(R.string.dns_filter_title), style = MaterialTheme.typography.titleMedium, color = RuwanoWhite)
+            Text(stringResource(R.string.dns_filter_subtitle), style = MaterialTheme.typography.bodySmall, color = RuwanoMuted)
+            if (dnsEnabled) {
+                // One line, one truth: "Running" is not shown beside a service that cannot be reached (P6).
+                val unreachable = dnsRunning && dnsReachable == false
+                val bypassed = dnsRunning && lookupsBypass
+                val good = dnsRunning && !unreachable && !bypassed
+                Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    StatusDot(if (good) RuwanoGood else RuwanoAmber)
+                    Spacer(Modifier.width(8.dp))
                     Text(
                         stringResource(
                             when {
@@ -80,38 +137,24 @@ fun SettingsPage(
                                 else -> R.string.dns_filter_not_running
                             },
                         ),
-                        fontSize = 14.sp,
-                        lineHeight = 20.sp,
-                        color = if (dnsRunning && !unreachable && !bypassed) RuwanoAccent else RuwanoAmber,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = if (good) RuwanoGood else RuwanoAmber,
                     )
-                    // One place switches the filter off: the Protection page (user test 3, item 5).
-                    Text(stringResource(R.string.dns_filter_off_where), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoMuted)
                 }
-            }
-            if (!dnsEnabled) {
-                TextButton(onClick = onTurnOnDns, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.dns_turn_on_short), color = RuwanoAccent)
-                }
+                // One place switches the filter off: the Protection page (user test 3, item 5).
+                Text(
+                    stringResource(R.string.dns_filter_off_where),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = RuwanoMuted,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
             }
         }
-
-        if (mode == Mode.Guardian) {
-            // Child mode: the cover's switch and choices are the guardian's, behind the PIN.
-            CoverGuardianRow(onProtection)
-        } else {
-            CoverSection()
+        if (!dnsEnabled) {
+            Button(onClick = onTurnOnDns, colors = ruwanoAccentButtonColors(), modifier = Modifier.heightIn(min = 44.dp)) {
+                Text(stringResource(R.string.dns_turn_on_short), style = MaterialTheme.typography.labelLarge)
+            }
         }
-
-        SectionLabel(stringResource(R.string.settings_group_general))
-        ShowIconsRow(showIcons, onShowIcons)
-        if (mode == Mode.SelfLock) MenuRow(stringResource(R.string.settings_hidden), onHidden)
-        MenuRow(stringResource(R.string.settings_language), onLanguage)
-        MenuRow(stringResource(R.string.settings_privacy), onPrivacy)
-
-        SectionLabel(stringResource(R.string.settings_group_help))
-        MenuRow(stringResource(R.string.settings_support), onSupport)
-        MenuRow(stringResource(R.string.settings_help), onHelp)
-        MenuRow(stringResource(R.string.settings_replay_tutorial), onReplayTutorial)
     }
 }
 
@@ -221,10 +264,10 @@ private const val PICK_TO_START = 2
 private fun CoverGuardianRow(onProtection: () -> Unit) {
     val running by com.ruwano.launcher.data.screen.ScreenCoverService.running.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-        Text(stringResource(R.string.cover_title), fontSize = 20.sp, color = RuwanoWhite)
+        Text(stringResource(R.string.cover_title), style = MaterialTheme.typography.titleMedium, color = RuwanoWhite)
         Text(
             stringResource(if (running) R.string.cover_state_on else R.string.cover_state_off),
-            fontSize = 14.sp, lineHeight = 20.sp, color = if (running) RuwanoAccent else RuwanoMuted,
+            fontSize = 14.sp, lineHeight = 20.sp, color = if (running) RuwanoGood else RuwanoMuted,
         )
         Text(stringResource(R.string.cover_guardian_hint), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoMuted)
         // No inner padding: the link lines up with the text above it.
@@ -255,7 +298,7 @@ private fun CoverOptions() {
 
     @Composable
     fun Group(title: String, hint: String? = null) {
-        Text(title, fontSize = 17.sp, color = RuwanoWhite, modifier = Modifier.padding(top = 20.dp))
+        Text(title, style = MaterialTheme.typography.titleSmall, color = RuwanoWhite, modifier = Modifier.padding(top = 20.dp))
         if (hint != null) Text(hint, fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoMuted)
     }
 
@@ -269,7 +312,7 @@ private fun CoverOptions() {
                     label = { Text(stringResource(label), fontSize = 15.sp) },
                     modifier = Modifier.padding(end = 8.dp).heightIn(min = 40.dp),
                     colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = RuwanoAccent, selectedLabelColor = RuwanoBlack, labelColor = RuwanoWhite,
+                        selectedContainerColor = RuwanoBrand, selectedLabelColor = RuwanoWhite, labelColor = RuwanoLightGray,
                     ),
                 )
             }
@@ -321,7 +364,9 @@ private fun CoverOptions() {
                 modifier = Modifier.semantics { contentDescription = strengthLabel },
                 valueRange = 1f..10f,
                 steps = 8,
-                colors = androidx.compose.material3.SliderDefaults.colors(thumbColor = RuwanoAccent, activeTrackColor = RuwanoAccent),
+                colors = androidx.compose.material3.SliderDefaults.colors(
+                    thumbColor = RuwanoAccent, activeTrackColor = RuwanoBrand, inactiveTrackColor = RuwanoSurfaceHigh,
+                ),
             )
             Chips(listOf(R.string.cover_colors_keep, R.string.cover_colors_none), if (s.gray) 1 else 0) { i ->
                 change { it.copy(gray = i == 1) }

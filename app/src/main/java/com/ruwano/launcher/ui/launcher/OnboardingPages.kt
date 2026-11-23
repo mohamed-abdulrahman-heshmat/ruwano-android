@@ -1,5 +1,7 @@
 package com.ruwano.launcher.ui.launcher
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -12,24 +14,29 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.ruwano.launcher.R
-import com.ruwano.launcher.ui.RuwanoAccent
+import com.ruwano.launcher.ui.CardDivider
+import com.ruwano.launcher.ui.LocalRowInset
+import com.ruwano.launcher.ui.PrimaryButton
 import com.ruwano.launcher.ui.RuwanoAmber
+import com.ruwano.launcher.ui.RuwanoCard
+import com.ruwano.launcher.ui.RuwanoGood
 import com.ruwano.launcher.ui.RuwanoLightGray
 import com.ruwano.launcher.ui.RuwanoMuted
 import com.ruwano.launcher.ui.RuwanoWhite
@@ -43,52 +50,57 @@ fun ReadyPage(items: List<ReadyItem>, extra: (@Composable () -> Unit)? = null, o
     Column(Modifier.fillMaxSize().pageBody()) {
         com.ruwano.launcher.ui.PageHeader(stringResource(if (allOk) R.string.ready_title else R.string.ready_title_todo), onDone)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            Text(stringResource(R.string.ready_hint), fontSize = 15.sp, lineHeight = 21.sp, color = RuwanoMuted)
-            Spacer(Modifier.height(16.dp))
-            items.forEach { item ->
-                val color = when {
-                    item.ok -> RuwanoAccent
-                    item.optional -> RuwanoLightGray
-                    else -> RuwanoAmber
-                }
-                Row(
-                    Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    // The mark is visual only; the label already says on or off for TalkBack.
-                    // One fixed-width status column, so every label starts at the same x (P11).
-                    Text(
-                        if (item.ok) "✓" else "!",
-                        fontSize = 18.sp,
-                        color = color,
-                        modifier = Modifier.width(28.dp).clearAndSetSemantics {},
-                    )
-                    Text(
-                        if (item.ok) item.okText else item.offText,
-                        fontSize = 17.sp,
-                        lineHeight = 23.sp,
-                        color = if (item.ok) RuwanoWhite else color,
-                        modifier = Modifier.weight(1f),
-                    )
-                    if (!item.ok && item.fix != null) {
-                        Spacer(Modifier.width(8.dp))
-                        val fixLabel = stringResource(R.string.a11y_action_for, stringResource(item.fixLabel), item.offText)
-                        OutlinedButton(
-                            onClick = item.fix,
-                            modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = fixLabel },
-                        ) {
-                            Text(stringResource(item.fixLabel), color = RuwanoWhite)
-                        }
-                    }
+            Text(stringResource(R.string.ready_hint), style = MaterialTheme.typography.bodyMedium, color = RuwanoMuted)
+            Spacer(Modifier.height(20.dp))
+            RuwanoCard {
+                items.forEachIndexed { index, item ->
+                    if (index > 0) CardDivider()
+                    ReadyRow(item)
                 }
             }
             extra?.invoke()
         }
-        Button(
-            onClick = onDone,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(top = 8.dp),
-            colors = ruwanoAccentButtonColors(),
-        ) { Text(stringResource(R.string.ready_continue)) }
+        PrimaryButton(stringResource(R.string.ready_continue), onDone, Modifier.padding(top = 12.dp))
+    }
+}
+
+@Composable
+private fun ReadyRow(item: ReadyItem) {
+    val color = when {
+        item.ok -> RuwanoGood
+        item.optional -> RuwanoMuted
+        else -> RuwanoAmber
+    }
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = LocalRowInset.current, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        // The mark is visual only; the label already says on or off for TalkBack.
+        Box(
+            Modifier.size(28.dp).clip(CircleShape).background(color.copy(alpha = 0.16f)).clearAndSetSemantics {},
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(if (item.ok) "✓" else "!", style = MaterialTheme.typography.labelLarge, color = color)
+        }
+        Spacer(Modifier.width(14.dp))
+        Text(
+            if (item.ok) item.okText else item.offText,
+            style = MaterialTheme.typography.bodyLarge,
+            color = if (item.ok) RuwanoWhite else RuwanoLightGray,
+            modifier = Modifier.weight(1f),
+        )
+        if (!item.ok && item.fix != null) {
+            Spacer(Modifier.width(10.dp))
+            val fixLabel = stringResource(R.string.a11y_action_for, stringResource(item.fixLabel), item.offText)
+            Button(
+                onClick = item.fix,
+                colors = ruwanoAccentButtonColors(),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp),
+                modifier = Modifier.heightIn(min = 40.dp).semantics { contentDescription = fixLabel },
+            ) {
+                Text(stringResource(item.fixLabel), style = MaterialTheme.typography.labelLarge)
+            }
+        }
     }
 }
 
