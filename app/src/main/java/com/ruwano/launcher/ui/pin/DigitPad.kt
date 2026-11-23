@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,6 +37,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ruwano.launcher.R
+import com.ruwano.launcher.ui.BackspaceOutlined
 import com.ruwano.launcher.ui.RuwanoAccent
 import com.ruwano.launcher.ui.RuwanoOutline
 import com.ruwano.launcher.ui.RuwanoSurface
@@ -61,14 +63,15 @@ fun DigitPad(onDigit: (Char) -> Unit, onDelete: () -> Unit, modifier: Modifier =
             Row(Modifier.fillMaxWidth()) {
                 Box(Modifier.weight(1f).height(KEY_HEIGHT))
                 Key(label(0), description = label(0)) { onDigit('0') }
-                Key("⌫", description = stringResource(R.string.pin_delete)) { onDelete() }
+                Key(null, description = stringResource(R.string.pin_delete)) { onDelete() }
             }
         }
     }
 }
 
+/** A round key: a digit, or with [text] null the delete key's drawn icon. */
 @Composable
-private fun RowScope.Key(text: String, description: String, onClick: () -> Unit) {
+private fun RowScope.Key(text: String?, description: String, onClick: () -> Unit) {
     // Grows with a large font instead of cutting the digit.
     Box(Modifier.weight(1f).heightIn(min = KEY_HEIGHT), contentAlignment = Alignment.Center) {
         Box(
@@ -80,7 +83,11 @@ private fun RowScope.Key(text: String, description: String, onClick: () -> Unit)
                 .clickable(onClick = onClick),
             contentAlignment = Alignment.Center,
         ) {
-            Text(text, style = MaterialTheme.typography.displaySmall.copy(fontSize = 30.sp, lineHeight = 36.sp), color = RuwanoWhite)
+            if (text == null) {
+                Icon(BackspaceOutlined, contentDescription = null, tint = RuwanoWhite, modifier = Modifier.size(28.dp))
+            } else {
+                Text(text, style = MaterialTheme.typography.displaySmall.copy(fontSize = 30.sp, lineHeight = 36.sp), color = RuwanoWhite)
+            }
         }
     }
 }

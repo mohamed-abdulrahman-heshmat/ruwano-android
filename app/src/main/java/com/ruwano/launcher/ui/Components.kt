@@ -15,11 +15,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -63,7 +65,10 @@ fun CardDivider() {
     )
 }
 
-/** A small label above a group of rows or a card. Read by TalkBack as a heading. */
+/**
+ * A small label above a group of rows or a card, on the page's own edge: the same edge as the cards and as plain
+ * text under it (a 4dp step left it on neither). Read by TalkBack as a heading.
+ */
 @Composable
 fun SectionHeader(text: String, modifier: Modifier = Modifier, first: Boolean = false) {
     Text(
@@ -71,7 +76,7 @@ fun SectionHeader(text: String, modifier: Modifier = Modifier, first: Boolean = 
         style = MaterialTheme.typography.labelMedium,
         color = RuwanoMuted,
         modifier = modifier
-            .padding(top = if (first) 4.dp else 28.dp, bottom = 10.dp, start = 4.dp, end = 4.dp)
+            .padding(top = if (first) 4.dp else 28.dp, bottom = 10.dp)
             .semantics { heading() },
     )
 }
@@ -80,6 +85,29 @@ fun SectionHeader(text: String, modifier: Modifier = Modifier, first: Boolean = 
 @Composable
 fun StatusDot(color: Color, size: Dp = 8.dp) {
     Box(Modifier.size(size).clip(CircleShape).background(color).clearAndSetSemantics {})
+}
+
+/**
+ * A round mark before a status line: a check when a real check passed, an exclamation when something needs a look,
+ * a dash when the state is not known. Drawn icons on a tint of [color]. Visual only: the line's words say the state.
+ */
+@Composable
+fun StatusMark(ok: Boolean?, color: Color, size: Dp = 28.dp) {
+    Box(
+        Modifier.size(size).clip(CircleShape).background(color.copy(alpha = 0.16f)).clearAndSetSemantics {},
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            when (ok) {
+                true -> MarkCheck
+                false -> MarkAttention
+                null -> MarkUnknown
+            },
+            contentDescription = null,
+            tint = color,
+            modifier = Modifier.size(size * 0.6f),
+        )
+    }
 }
 
 /** The one main action of a screen: full width, brand violet. */

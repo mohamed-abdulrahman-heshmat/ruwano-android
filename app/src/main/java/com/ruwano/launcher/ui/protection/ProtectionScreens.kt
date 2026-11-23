@@ -3,7 +3,6 @@ package com.ruwano.launcher.ui.protection
 import android.text.format.DateFormat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -107,8 +106,14 @@ fun PinPromptScreen(
 ) {
     SecureWindow()
     ScreenFrame {
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            Spacer(Modifier.height(12.dp))
+        // The title, dots and pad sit together in the middle of the space above the buttons: at the top, a tall
+        // phone left a third of the screen empty under the pad. Still scrolls with a large font.
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f)) {
+        val fullHeight = maxHeight
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = fullHeight),
+            verticalArrangement = Arrangement.Center,
+        ) {
             Text(
                 stringResource(R.string.prompt_title),
                 style = MaterialTheme.typography.headlineLarge,
@@ -142,6 +147,7 @@ fun PinPromptScreen(
             )
             Spacer(Modifier.height(8.dp))
             DigitPad(onDigit = onDigit, onDelete = onDelete)
+        }
         }
         Row(
             Modifier.fillMaxWidth().padding(top = 8.dp),
@@ -445,20 +451,7 @@ private fun StatusLine(label: String, ok: Boolean?) {
     }
     // One spoken line for TalkBack: the label carries the state, the mark is visual only.
     Row(Modifier.fillMaxWidth().padding(vertical = 7.dp).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            Modifier.size(26.dp).clip(CircleShape).background(color.copy(alpha = 0.16f)).clearAndSetSemantics {},
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                when (ok) {
-                    true -> "✓"
-                    false -> "!"
-                    null -> "–"
-                },
-                style = MaterialTheme.typography.labelLarge,
-                color = color,
-            )
-        }
+        com.ruwano.launcher.ui.StatusMark(ok, color, size = 26.dp)
         Spacer(Modifier.width(12.dp))
         Text(label, style = MaterialTheme.typography.bodyLarge, color = if (ok == false) RuwanoAmber else RuwanoWhite)
     }

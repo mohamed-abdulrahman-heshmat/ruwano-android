@@ -102,3 +102,33 @@ private const val CAMERA_PATH =
     "M14.12,4l1.83,2L20,6v12L4,18L4,6h4.05l1.83,-2h4.24M15,2L9,2L7.17,4L4,4c-1.1,0 -2,0.9 -2,2v12c0,1.1 0.9,2 2,2h16" +
         "c1.1,0 2,-0.9 2,-2L22,6c0,-1.1 -0.9,-2 -2,-2h-3.17L15,2zM12,9c1.65,0 3,1.35 3,3s-1.35,3 -3,3 -3,-1.35 -3,-3" +
         " 1.35,-3 3,-3m0,-2c-2.76,0 -5,2.24 -5,5s2.24,5 5,5 5,-2.24 5,-5 -2.24,-5 -5,-5z"
+
+/**
+ * Material's outlined "backspace" (Apache 2.0), for the PIN pad's delete key. A drawn icon instead of the "⌫"
+ * character, whose shape and weight changed with the phone's fonts.
+ */
+internal val BackspaceOutlined: ImageVector by lazy { materialPath("Outlined.Backspace", BACKSPACE_PATH) }
+
+/** Material's "check" (Apache 2.0): a passed check in a status mark. */
+internal val MarkCheck: ImageVector by lazy { materialPath("Filled.Check", "M9,16.17L4.83,12l-1.42,1.41L9,19 21,7l-1.41,-1.41z") }
+
+/** Material's "priority_high" (Apache 2.0): something that needs a look, in a status mark. */
+internal val MarkAttention: ImageVector by lazy {
+    materialPath("Filled.PriorityHigh", "M12,19m-2,0a2,2 0,1 1,4 0a2,2 0,1 1,-4 0M10,3h4v12h-4z")
+}
+
+/** Material's "remove" (Apache 2.0): a state that is not known yet, in a status mark. */
+internal val MarkUnknown: ImageVector by lazy { materialPath("Filled.Remove", "M19,13H5v-2h14v2z") }
+
+private fun materialPath(name: String, path: String): ImageVector = ImageVector.Builder(
+    name = name,
+    defaultWidth = 24.dp,
+    defaultHeight = 24.dp,
+    viewportWidth = 24f,
+    viewportHeight = 24f,
+).addPath(pathData = addPathNodes(path), fill = SolidColor(RuwanoBlack)).build()
+
+private const val BACKSPACE_PATH =
+    "M22,3H7c-0.69,0 -1.23,0.35 -1.59,0.88L0,12l5.41,8.11c0.36,0.53 0.9,0.89 1.59,0.89h15c1.1,0 2,-0.9 2,-2V5" +
+        "c0,-1.1 -0.9,-2 -2,-2zM22,19H7.07L2.4,12l4.66,-7H22v14zM10.41,17L14,13.41 17.59,17 19,15.59 15.41,12 19,8.41" +
+        " 17.59,7 14,10.59 10.41,7 9,8.41 12.59,12 9,15.59z"
