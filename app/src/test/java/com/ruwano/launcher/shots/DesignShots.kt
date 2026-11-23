@@ -2,15 +2,14 @@ package com.ruwano.launcher.shots
 
 import android.app.Application
 import android.graphics.Bitmap
+import android.graphics.Canvas
+import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.ruwano.launcher.HomeScreen
 import com.ruwano.launcher.core.AppInfo
 import com.ruwano.launcher.core.AppPrefs
@@ -47,7 +46,7 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [34], application = Application::class, qualifiers = PHONE)
 class DesignShots {
     @get:Rule
-    val compose = createComposeRule()
+    val compose = createAndroidComposeRule<ComponentActivity>()
 
     @Before
     fun onlyWhenAsked() = assumeTrue(System.getProperty("ruwano.shots") == "true")
@@ -68,7 +67,10 @@ class DesignShots {
             RuwanoTheme { Box(Modifier.fillMaxSize().background(RuwanoBlack)) { content() } }
         }
         compose.waitForIdle()
-        val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
+        // Drawn in software straight from the window: PixelCopy (captureToImage) never answers under Robolectric.
+        val view = compose.activity.window.decorView
+        val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+        view.draw(Canvas(bitmap))
         val dir = File(System.getProperty("ruwano.shotsDir") ?: "build/design-shots").apply { mkdirs() }
         File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
