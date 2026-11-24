@@ -91,12 +91,12 @@
     <string name="settings_group_general">عام</string>
     <string name="settings_group_help">المساعدة</string>
     <string name="settings_protection">الحماية</string>
-    <string name="settings_support">الدعم</string>
+    <string name="settings_support">دعم وقت الرغبة</string>
     <string name="settings_hidden">التطبيقات المخفية</string>
     <string name="settings_language">اللغة</string>
     <string name="settings_show_icons">إظهار أيقونات التطبيقات</string>
     <string name="settings_show_icons_hint">بجانب كل اسم تطبيق: في الشاشة الرئيسية وقائمة التطبيقات والقوائم والأغطية. مُطفأ في البداية، فالأسماء وحدها أقل جذبًا للانتباه.</string>
-    <string name="settings_help">المساعدة</string>
+    <string name="settings_help">المساعدة والأسئلة الشائعة</string>
     <string name="settings_replay_tutorial">إعادة الجولة التعليمية</string>
     <string name="home_settings">الإعدادات</string>
     <string name="home_phone">الهاتف</string>
@@ -137,7 +137,7 @@
     <string name="counter_reset_confirm">تبدأ من اليوم من جديد؟ أفضل مدة تبقى محفوظة.</string>
     <string name="counter_reset_yes">ابدأ من جديد</string>
     <string name="counter_reset_no">الاحتفاظ بالعدّاد</string>
-    <string name="counter_note">خاص. محفوظ على هذا الهاتف فقط. ليس دليلًا على شيء.</string>
+    <string name="counter_note">لك وحدك. محفوظ على هذا الهاتف.</string>
     <string name="help_q1">لماذا لا يتوفر تطبيق أو موقع؟</string>
     <string name="help_a1">هو مغلق بحسب وضع الحماية أو خدمة الترشيح. تُفحص أسماء المواقع ولا تُقرأ الصفحات.</string>
     <string name="help_q2">هل يسجّل روانو تصفحي؟</string>
@@ -285,7 +285,7 @@
     <!-- Privacy policy, shown inside the app. Keep every sentence true to what the code does. -->
     <string name="privacy_intro">يعمل روانو على هذا الهاتف فقط. لا حساب فيه ولا إعلانات ولا أدوات تحليل، ولا يرسل أي شيء عنك أو عن طفلك إلى روانو.</string>
     <string name="privacy_h_phone">ما يُحفظ على هذا الهاتف</string>
-    <string name="privacy_p_phone">وضع الحماية؛ ورمز PIN محفوظًا كرمز في اتجاه واحد فقط، لا الرمز نفسه؛ واختياراتك للتطبيقات (الموافق عليها والمخفية والموقوفة مؤقتًا والمفضلة وحدود الوقت اليومية)؛ وقائمة المواقع المغلقة؛ واختيارات تغطية الشاشة؛ وعدّاد الأيام؛ ومذكّراتك، وهي مشفّرة. كل ذلك يبقى على هذا الهاتف ولا يدخل في النسخ الاحتياطي لأندرويد.</string>
+    <string name="privacy_p_phone">• وضع الحماية\n• رمز PIN محفوظًا كرمز في اتجاه واحد فقط، لا الرمز نفسه\n• اختياراتك للتطبيقات: الموافق عليها والمخفية والموقوفة مؤقتًا والمفضلة وحدود الوقت اليومية\n• قائمة المواقع المغلقة\n• اختيارات تغطية الشاشة\n• عدّاد الأيام\n• مذكّراتك، وهي مشفّرة\n\nكل ذلك يبقى على هذا الهاتف ولا يدخل في النسخ الاحتياطي لأندرويد.</string>
     <string name="privacy_h_filter">مرشّح المواقع (اختياري)</string>
     <string name="privacy_p_filter">المرشّح متوقف حتى تشغّله أنت. وأثناء عمله، تُرسل أسماء المواقع التي يطلبها هذا الهاتف (مثل example.com) مشفّرة إلى Cloudflare for Families بدل مزوّد الإنترنت، حتى تُرفض مواقع البالغين. لا يسجّل روانو هذه الأسماء ولا يحتفظ بها، ولا يرى الصفحات أو عمليات البحث أو الرسائل أو الصور أبدًا. وتعالج Cloudflare هذه الطلبات وفق سياسة الخصوصية الخاصة بها.</string>
     <string name="privacy_h_check">الفحص الإضافي عبر الإنترنت (اختياري)</string>
@@ -460,7 +460,7 @@
     <string name="cover_sens_low">منخفضة</string>
     <string name="help_q8">هل يمكن إخفاء رمز المفتاح والإشعارات؟</string>
     <string name="help_a8">رمز المفتاح علامة أندرويد نفسه لمرشّح المواقع، وعلامة مشاركة الشاشة علامة أندرويد أثناء تغطية الأشخاص. لا يستطيع أي تطبيق إخفاءهما. روانو نفسه يعرض إشعارًا صامتًا واحدًا لكل حمايته، لأن أندرويد يحتاج إليه لتبقى الحماية تعمل. يمكنك تصغيره من الزر بالأسفل، وتبقى الحماية تعمل.</string>
-    <string name="help_ask_parent">في وضع الإشراف، يفتح وليّ الأمر إعدادات أندرويد هذه لروانو.</string>
+    <string name="help_ask_parent">في وضع الإشراف، يفتح من يحمل رمز PIN إعدادات Android هذه لروانو.</string>
     <string name="help_notice_button">فتح إعدادات إشعارات روانو</string>
     <string name="cover_gender">من يُغطّى</string>
     <string name="cover_gender_all">الجميع</string>

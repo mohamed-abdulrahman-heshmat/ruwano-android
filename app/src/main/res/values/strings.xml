@@ -97,12 +97,12 @@
     <string name="settings_group_general">General</string>
     <string name="settings_group_help">Help</string>
     <string name="settings_protection">Protection</string>
-    <string name="settings_support">Support</string>
+    <string name="settings_support">Urge support</string>
     <string name="settings_hidden">Hidden apps</string>
     <string name="settings_language">Language</string>
     <string name="settings_show_icons">Show app icons</string>
     <string name="settings_show_icons_hint">Beside every app name: Home, the app list, menus and covers. Off at first, because names alone draw less attention.</string>
-    <string name="settings_help">Help</string>
+    <string name="settings_help">Help &amp; FAQ</string>
     <string name="settings_replay_tutorial">Replay tutorial</string>
     <string name="home_settings">Settings</string>
     <string name="home_phone">Phone</string>
@@ -143,7 +143,7 @@
     <string name="counter_reset_confirm">Start again from today? Your best run stays.</string>
     <string name="counter_reset_yes">Start again</string>
     <string name="counter_reset_no">Keep count</string>
-    <string name="counter_note">Private. Stored only on this phone. Not proof of anything.</string>
+    <string name="counter_note">For you only. Stored on this phone.</string>
     <string name="help_q1">Why is an app or site not available?</string>
     <string name="help_a1">It is closed by your protection mode or by the filtering service. Names of sites are checked; pages are not read.</string>
     <string name="help_q2">Does Ruwano record my browsing?</string>
@@ -151,7 +151,7 @@
     <string name="help_q3">How do I change a setting?</string>
     <string name="help_a3">Press and hold an empty spot on Home to open Settings. Protection is the first row there. In Supervised mode you enter the PIN first.</string>
     <string name="help_q4">I forgot the PIN.</string>
-    <string name="help_a4">Choose Forgot PIN on the PIN screen. Protection can be turned off after a 48-hour wait with the phone on. Until then, "Keep protection on" on the home page stops the wait, without the PIN.</string>
+    <string name="help_a4">Choose Forgot PIN on the PIN screen. Protection can be turned off after a 48-hour wait with the phone on. Until then, tap \"Keep protection on\" on Home to stop the wait, without the PIN.</string>
     <string name="help_q5">How do I uninstall Ruwano?</string>
     <string name="help_a5">Turn off protection on the Protection page and wait: 48 hours in Supervised mode, or the time you chose when you set up Delay lock. Then finish. Ruwano then releases its device-admin hold and Android lets you uninstall it.</string>
     <string name="help_q6">An app will not open.</string>
@@ -291,7 +291,7 @@
     <!-- Privacy policy, shown inside the app. Keep every sentence true to what the code does. -->
     <string name="privacy_intro">Ruwano works on this phone only. It has no account, no ads and no analytics, and it sends nothing about you or your child to Ruwano.</string>
     <string name="privacy_h_phone">What is saved on this phone</string>
-    <string name="privacy_p_phone">The protection mode; the PIN, kept only as a one-way code, never the PIN itself; your choices about apps (approved, hidden, paused, favorites, daily limits); your list of closed sites; the screen cover\'s choices; the day counter; and your journal, which is encrypted. All of it stays on this phone and is not included in Android backups.</string>
+    <string name="privacy_p_phone">• The protection mode\n• The PIN, kept only as a one-way code, never the PIN itself\n• Your choices about apps: approved, hidden, paused, favorites, daily limits\n• Your list of closed sites\n• The screen cover\'s choices\n• The day counter\n• Your journal, which is encrypted\n\nAll of it stays on this phone and is not included in Android backups.</string>
     <string name="privacy_h_filter">Website filter (optional)</string>
     <string name="privacy_p_filter">The filter is off until you turn it on. While it is on, the names of the sites this phone looks up (such as example.com) are sent encrypted to Cloudflare for Families instead of your internet provider, so that adult sites can be refused. Ruwano does not record or keep these names, and it never sees pages, searches, messages or photos. Cloudflare handles the lookups under its own privacy policy.</string>
     <string name="privacy_h_check">Extra online check (optional)</string>
@@ -462,7 +462,7 @@
     <string name="cover_sens_low">Low</string>
     <string name="help_q8">Can the key icon and the notices be hidden?</string>
     <string name="help_a8">The key icon is Android\'s own mark for the website filter, and the screen-sharing mark is Android\'s mark while people are covered. No app can hide them. Ruwano itself shows one silent notice for all its protection, because Android needs it to keep protection running. You can minimise it from the button below; protection keeps working.</string>
-    <string name="help_ask_parent">In Supervised mode, a parent opens these Android settings for Ruwano.</string>
+    <string name="help_ask_parent">In Supervised mode, the person who holds the PIN opens these Android settings for Ruwano.</string>
     <string name="help_notice_button">Open Ruwano\'s notification settings</string>
     <string name="cover_gender">Who to cover</string>
     <string name="cover_gender_all">Everyone</string>

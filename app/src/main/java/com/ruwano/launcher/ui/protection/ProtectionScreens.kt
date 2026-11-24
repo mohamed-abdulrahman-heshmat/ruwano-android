@@ -419,6 +419,7 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
  * X-02: every pending loosening in one place, at the top of Protection: one line each, with Cancel. Cancelling
  * keeps protection on, so it is instant in every mode and needs no PIN.
  */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun PendingChanges() {
     val context = LocalContext.current
@@ -460,7 +461,8 @@ private fun PendingChanges() {
                 stringResource(text, com.ruwano.launcher.ui.durationText(DurationParts.hoursMinutes(com.ruwano.launcher.core.RemainingTime.of(at - now)))),
                 RuwanoAmber,
             )
-            Row {
+            // Two short actions on one line when they fit, one under the other when they do not (phone test).
+            androidx.compose.foundation.layout.FlowRow {
                 TextButton(onClick = { cancel(); refresh++ }, modifier = Modifier.heightIn(min = 48.dp)) {
                     Text(stringResource(R.string.pending_cancel), color = RuwanoAccent)
                 }
