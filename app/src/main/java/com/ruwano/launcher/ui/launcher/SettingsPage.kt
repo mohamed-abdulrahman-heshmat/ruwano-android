@@ -174,7 +174,7 @@ private fun ShowIconsRow(on: Boolean, onChange: (Boolean) -> Unit) {
  * screen-sharing question.
  */
 @Composable
-private fun ScreenCoverRow(disclose: Boolean, onDisclose: (Boolean) -> Unit, onTurnOn: () -> Unit) {
+private fun ScreenCoverRow(disclose: Boolean, onDisclose: (Boolean) -> Unit, label: String, onTurnOn: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val running by com.ruwano.launcher.data.screen.ScreenCoverService.running.collectAsStateWithLifecycle()
     val consent = androidx.activity.compose.rememberLauncherForActivityResult(
@@ -209,7 +209,7 @@ private fun ScreenCoverRow(disclose: Boolean, onDisclose: (Boolean) -> Unit, onT
         )
     }
     SwitchRow(
-        label = stringResource(R.string.cover_title),
+        label = label,
         checked = running,
         onCheckedChange = { on ->
             when {
@@ -238,14 +238,16 @@ private fun ScreenCoverRow(disclose: Boolean, onDisclose: (Boolean) -> Unit, onT
  * [onSystemScreen]: an Android settings screen is about to open from here (the Protection page keeps its PIN).
  */
 @Composable
-internal fun CoverSection(onSystemScreen: () -> Unit = {}) {
+internal fun CoverSection(onSystemScreen: () -> Unit = {}, onOwnPage: Boolean = false) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val s by remember(context) { com.ruwano.launcher.data.screen.CoverSettingsStore.loaded(context) }.collectAsStateWithLifecycle()
     var picking by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(PICK_NONE) }
     var disclose by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     // The person chooses the apps before the cover first works (owner, 2026-11-17): a cover in every app was the
     // default before, and most people want it where they meet pictures, not in their bank or calendar.
-    ScreenCoverRow(disclose, { disclose = it }) { if (s.apps.isEmpty()) picking = PICK_TO_START else disclose = true }
+    // On its own page the title already names the feature, so the switch says what it does (phone test).
+    val label = stringResource(if (onOwnPage) R.string.cover_switch else R.string.cover_title)
+    ScreenCoverRow(disclose, { disclose = it }, label) { if (s.apps.isEmpty()) picking = PICK_TO_START else disclose = true }
     val running by com.ruwano.launcher.data.screen.ScreenCoverService.running.collectAsStateWithLifecycle()
     CoverAppsBlock(s, running, onChoose = { picking = PICK_TO_CHANGE }, onSystemScreen = onSystemScreen)
     CoverOptions()
@@ -262,7 +264,7 @@ internal fun CoverSection(onSystemScreen: () -> Unit = {}) {
 @Composable
 fun CoverPage(onBack: () -> Unit) {
     PageFrame(stringResource(R.string.cover_title), onBack) {
-        RuwanoCard(padded = true) { CoverSection() }
+        RuwanoCard(padded = true) { CoverSection(onOwnPage = true) }
         Spacer(Modifier.height(24.dp))
     }
 }

@@ -523,4 +523,7 @@
     <string name="pending_switch_test">Switching to Test mode in %1$s. Nothing changes until then.</string>
     <string name="help_q_modes">Test mode, Delay lock or Supervised?</string>
     <string name="help_a_modes">Test mode: try everything; protection works, and you can turn anything off at once. Delay lock: for when no one can hold a PIN; turning protection down waits 24 hours first. Supervised: someone else holds the PIN, and only they can turn protection down. Make it real, on the Protection page, moves you from Test mode to one of the other two.</string>
+    <string name="no_clock_app">No clock app on this phone.</string>
+    <string name="no_calendar_app">No calendar app on this phone.</string>
+    <string name="cover_switch">Cover on</string>
 </resources>

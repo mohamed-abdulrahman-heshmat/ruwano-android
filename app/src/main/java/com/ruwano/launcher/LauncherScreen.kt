@@ -619,12 +619,14 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
     }
 }
 
-private fun startSafely(context: Context, intent: Intent) {
+private fun startSafely(context: Context, intent: Intent, missing: Int? = null) {
     try {
         context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     } catch (e: Exception) {
         // Not the error itself: its message can name the app (package:...).
         Log.w(TAG, "No activity for ${intent.action}: ${e.javaClass.simpleName}")
+        // A tap that does nothing looks broken (phone test: no clock app answered SHOW_ALARMS). Say why.
+        if (missing != null) android.widget.Toast.makeText(context, missing, android.widget.Toast.LENGTH_SHORT).show()
     }
 }
 
@@ -640,10 +642,14 @@ private fun openDialer(context: Context) = startSafely(context, Intent(Intent.AC
 
 private fun openCamera(context: Context) = startSafely(context, Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA))
 
-private fun openAlarms(context: Context) = startSafely(context, Intent(AlarmClock.ACTION_SHOW_ALARMS))
+private fun openAlarms(context: Context) = startSafely(context, Intent(AlarmClock.ACTION_SHOW_ALARMS), R.string.no_clock_app)
 
 private fun openCalendar(context: Context) =
-    startSafely(context, Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALENDAR))
+    startSafely(
+        context,
+        Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALENDAR),
+        R.string.no_calendar_app,
+    )
 
 /**
  * G-01: the language is chosen here, not on Android's page for the whole phone. Each language is named in its own
