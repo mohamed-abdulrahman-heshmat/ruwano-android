@@ -506,4 +506,7 @@
     <string name="confirm_turn_off_test">Test mode: protection turns off at once. Turn it off?</string>
     <string name="a11y_open_settings">Open Settings</string>
     <string name="a11y_open_calendar">Open calendar</string>
+    <string name="language_title">Language / اللغة</string>
+    <string name="language_system">System default</string>
+    <string name="cancel">Cancel</string>
 </resources>

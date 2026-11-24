@@ -92,7 +92,7 @@ fun SettingsPage(
         RuwanoCard {
             ShowIconsRow(showIcons, onShowIcons)
             CardDivider()
-            if (mode == Mode.SelfLock) {
+            if (mode != Mode.Guardian) {
                 MenuRow(stringResource(R.string.settings_hidden), onHidden)
                 CardDivider()
             }

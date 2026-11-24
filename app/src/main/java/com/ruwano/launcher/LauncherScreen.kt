@@ -41,6 +41,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -210,6 +211,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
     var isHome by remember { mutableStateOf(true) }
     var screenEnteredFrom by rememberSaveable { mutableStateOf<Screen?>(null) }
     var menuApp by remember { mutableStateOf<AppInfo?>(null) }
+    var languageOpen by remember { mutableStateOf(false) }
     var pausedApp by remember { mutableStateOf<AppInfo?>(null) }
     var gateNotice by remember { mutableStateOf(false) }
     // Saveable: a rotation in the middle of the first-run tips started them again at the first one.
@@ -431,7 +433,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                         onSupport = { enterScreen(Screen.Support) },
                         onHidden = { enterScreen(Screen.Hidden) },
                         onHelp = { enterScreen(Screen.Help) },
-                        onLanguage = { openLanguage(context) },
+                        onLanguage = { languageOpen = true },
                         // Shown inside the app: the web page was empty, and a child phone may have no browser (P3).
                         onPrivacy = { enterScreen(Screen.Privacy) },
                         onProtection = input.onOpenProtection,
@@ -484,6 +486,8 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                 )
             }
         }
+
+        if (languageOpen) LanguageDialog(onDismiss = { languageOpen = false })
 
         menuApp?.let { app ->
             val homeOrder = favorites.map { it.packageName }
@@ -639,11 +643,50 @@ private fun openAlarms(context: Context) = startSafely(context, Intent(AlarmCloc
 private fun openCalendar(context: Context) =
     startSafely(context, Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALENDAR))
 
-private fun openLanguage(context: Context) {
-    val newApi = android.os.Build.VERSION.SDK_INT >= 33
-    val intent = Intent(if (newApi) Settings.ACTION_APP_LOCALE_SETTINGS else Settings.ACTION_LOCALE_SETTINGS)
-    if (newApi) intent.data = Uri.fromParts("package", context.packageName, null)
-    startSafely(context, intent)
+/**
+ * G-01: the language is chosen here, not on Android's page for the whole phone. Each language is named in its own
+ * script. It applies at once; changing how Ruwano reads needs no PIN.
+ */
+@Composable
+private fun LanguageDialog(onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val current = remember { com.ruwano.launcher.data.AppLanguage.current(context) }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.language_title), color = RuwanoWhite) },
+        text = {
+            Column {
+                com.ruwano.launcher.data.AppLanguage.CHOICES.forEach { tag ->
+                    val label = when (tag) {
+                        null -> stringResource(R.string.language_system)
+                        "ar" -> "العربية"
+                        else -> "English"
+                    }
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 52.dp)
+                            .selectable(selected = tag == current, role = androidx.compose.ui.semantics.Role.RadioButton) {
+                                onDismiss()
+                                if (tag != current && com.ruwano.launcher.data.AppLanguage.set(context, tag)) {
+                                    (context as? android.app.Activity)?.recreate()
+                                }
+                            },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        androidx.compose.material3.RadioButton(selected = tag == current, onClick = null)
+                        Spacer(Modifier.width(12.dp))
+                        Text(label, style = MaterialTheme.typography.bodyLarge, color = RuwanoWhite)
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            androidx.compose.material3.TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel), color = RuwanoWhite) }
+        },
+        containerColor = com.ruwano.launcher.ui.RuwanoSurface,
+    )
 }
 
 /** Index of the last tutorial card (three cards: the ring and the side letters are gone). */

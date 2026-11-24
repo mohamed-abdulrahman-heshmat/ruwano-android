@@ -31,7 +31,7 @@ object Gate {
 object AccessPolicy {
     fun decide(mode: Mode, app: AppRule, gateHealthy: Boolean, nowMs: Long): Decision {
         if (app.essential) return Decision.Open // essentials are never hidden or paused
-        if (mode == Mode.SelfLock && app.hidden) return Decision.Hidden
+        if (mode != Mode.Guardian && app.hidden) return Decision.Hidden // Delay lock and Test
         if (mode == Mode.Guardian) {
             if (!app.allowed) return Decision.Hidden
             if (!gateHealthy) return Decision.GateClosed
