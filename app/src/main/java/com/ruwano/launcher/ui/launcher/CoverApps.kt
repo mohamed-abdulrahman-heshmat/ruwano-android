@@ -1,6 +1,7 @@
 package com.ruwano.launcher.ui.launcher
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -17,7 +18,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
@@ -62,6 +66,7 @@ import com.ruwano.launcher.ui.RuwanoAmber
 import com.ruwano.launcher.ui.RuwanoBlack
 import com.ruwano.launcher.ui.RuwanoLightGray
 import com.ruwano.launcher.ui.RuwanoMuted
+import com.ruwano.launcher.ui.RuwanoOutline
 import com.ruwano.launcher.ui.RuwanoSurface
 import com.ruwano.launcher.ui.RuwanoWhite
 import com.ruwano.launcher.ui.SwitchRow
@@ -91,26 +96,40 @@ internal fun CoverAppsBlock(s: CoverSettings, running: Boolean, onChoose: () -> 
         apps.filter { it.packageName in s.apps }.map { it.label }.sortedWith(String.CASE_INSENSITIVE_ORDER)
     }
     Column(Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
-        Text(stringResource(R.string.cover_apps_title), fontSize = 17.sp, color = RuwanoWhite, modifier = Modifier.padding(top = 4.dp))
-        Text(stringResource(R.string.cover_apps_block_hint), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoMuted)
         val named = labels.take(NAMED).joinToString(stringResource(R.string.cover_apps_separator))
-        if (s.apps.isEmpty() || labels.isNotEmpty()) {
-            Text(
-                when {
-                    // Off, turning it on asks for the apps first; on with none (all removed), it covers every app.
-                    s.apps.isEmpty() && !running -> stringResource(R.string.cover_apps_none_yet)
-                    s.apps.isEmpty() -> stringResource(R.string.cover_apps_none)
-                    labels.size > NAMED -> androidx.compose.ui.res.pluralStringResource(
-                        R.plurals.cover_apps_more, labels.size - NAMED, named, labels.size - NAMED,
-                    )
-                    else -> named
-                },
-                fontSize = 15.sp, lineHeight = 21.sp,
-                color = if (s.apps.isEmpty() && running) RuwanoAmber else if (s.apps.isEmpty()) RuwanoMuted else RuwanoWhite,
-                modifier = Modifier.padding(top = 8.dp),
+        // C-11: one row, "Apps to cover · 1 app (Phone) ›", that opens the list.
+        val summary = when {
+            // Off, turning it on asks for the apps first; on with none (all removed), it covers every app.
+            s.apps.isEmpty() && !running -> stringResource(R.string.cover_apps_none_yet)
+            s.apps.isEmpty() -> stringResource(R.string.cover_apps_none)
+            labels.size > NAMED -> androidx.compose.ui.res.pluralStringResource(
+                R.plurals.cover_apps_more, labels.size - NAMED, named, labels.size - NAMED,
+            )
+            else -> androidx.compose.ui.res.pluralStringResource(R.plurals.cover_apps_summary, labels.size, labels.size, named)
+        }
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 56.dp)
+                .clickable(role = Role.Button, onClick = onChoose)
+                .padding(vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.cover_apps_title), fontSize = 17.sp, color = RuwanoWhite)
+                Text(
+                    summary,
+                    fontSize = 14.sp, lineHeight = 20.sp,
+                    color = if (s.apps.isEmpty() && running) RuwanoAmber else RuwanoMuted,
+                )
+            }
+            Icon(
+                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = RuwanoOutline,
+                modifier = Modifier.padding(start = 8.dp).size(22.dp),
             )
         }
-        com.ruwano.launcher.ui.TonalButton(stringResource(R.string.cover_apps_choose), onChoose, Modifier.padding(top = 12.dp))
         if (s.apps.isNotEmpty() && !usage) {
             Text(
                 stringResource(R.string.cover_front_unknown),

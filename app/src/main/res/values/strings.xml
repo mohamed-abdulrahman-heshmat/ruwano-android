@@ -433,7 +433,6 @@
         <item quantity="other">%1$s and %2$d more</item>
     </plurals>
     <string name="duration_pair">%1$s %2$s</string>
-    <string name="cover_apps_block_hint">The cover works only in these apps. Ruwano does not look at the others, which saves battery.</string>
     <string name="cover_apps_start_title">Where should the cover work?</string>
     <string name="cover_apps_suggested">Suggested</string>
     <string name="cover_apps_add_suggested">Add all suggested</string>
@@ -441,15 +440,14 @@
     <string name="cover_apps_others">Other apps</string>
     <string name="cover_apps_continue">Continue</string>
     <string name="cover_apps_need_one">Choose at least one app.</string>
-    <string name="cover_apps_choose">Choose apps</string>
     <string name="cover_apps_title">Apps to cover</string>
     <string name="cover_apps_hint">Choose the apps where you meet pictures of people: browsers, social apps, videos and photos. The cover works while one of them is on the screen, and in a link it opens inside itself.</string>
     <string name="cover_apps_count">%1$d chosen</string>
     <string name="cover_apps_done">Done</string>
     <string name="cover_front_unknown">To tell which app is on the screen, Ruwano needs usage access. Until you allow it, the cover works in every app.</string>
     <string name="cover_front_allow">Allow usage access</string>
-    <string name="cover_remind">Remind me when the cover is off</string>
-    <string name="cover_remind_hint">When you open one of your chosen apps while the cover is off, a notice says so.</string>
+    <string name="cover_remind">Warn me if I open these apps while cover is off</string>
+    <string name="cover_remind_hint">A notice, so the cover being off never goes unseen.</string>
     <string name="cover_remind_needs">Reminders work while the Settings guard or the App watcher is on (Protection page).</string>
     <string name="cover_remind_body">You opened %1$s while the screen cover is off. Open Ruwano to turn it on.</string>
     <string name="cover_style">Style</string>
@@ -457,14 +455,14 @@
     <string name="cover_style_blur">Blur</string>
     <string name="cover_style_black">Black</string>
     <string name="cover_style_gray">Gray</string>
-    <string name="cover_strength">Strength: %1$d</string>
-    <string name="cover_colors_keep">Keep colors</string>
-    <string name="cover_colors_none">No colors</string>
+    <string name="cover_strength">Cover strength: %1$d</string>
+    <string name="cover_colors_keep">Colored</string>
+    <string name="cover_colors_none">Black &amp; white</string>
     <string name="cover_who">What to cover</string>
     <string name="cover_who_both">Faces and people</string>
     <string name="cover_who_faces">Faces only</string>
     <string name="cover_who_people">Whole people only</string>
-    <string name="cover_sens">Sensitivity</string>
+    <string name="cover_sens">Detection sensitivity</string>
     <string name="cover_sens_highest">Highest</string>
     <string name="cover_sens_high">High</string>
     <string name="cover_sens_medium">Medium</string>
@@ -477,7 +475,7 @@
     <string name="cover_gender_all">Everyone</string>
     <string name="cover_gender_women">Women</string>
     <string name="cover_gender_men">Men</string>
-    <string name="cover_gender_note">Judged on the phone from the face, or from the whole person when the face does not show (veil, from behind, far away). Children are not covered for this. A face stays covered until it is judged. The judgement can be wrong.</string>
+    <string name="cover_gender_note">Women or Men is judged on the phone and can be wrong. Children are never covered for being a woman or a man.</string>
     <string name="cover_options_hide">Hide cover options</string>
     <string name="cover_state_on">On now.</string>
     <string name="cover_state_off">Off.</string>
@@ -485,7 +483,7 @@
     <string name="cover_off_body">Android asks for permission every time it starts. Open Ruwano to turn it on again; in Supervised mode a parent does this on the Protection page.</string>
     <string name="cover_guardian_hint">Turning it on or off, and its choices, are on the Protection page (asks for the PIN).</string>
     <string name="cover_adult">Explicit pictures</string>
-    <string name="cover_adult_hint">Covered whatever is chosen above, when the whole screen or a person looks explicit.</string>
+    <string name="cover_adult_hint">Always cover explicit images, whatever you chose above.</string>
     <string name="cover_sens_hint">Higher covers more, and sometimes covers by mistake.</string>
     <string name="home_status_on">Protection on</string>
     <string name="home_status_checking">Checking protection…</string>
@@ -530,4 +528,14 @@
     <string name="pending_cover_off">Cover turning off in %1$s</string>
     <string name="pending_cover_options">Your cover changes apply in %1$s. They cover less, so they wait.</string>
     <string name="pending_cancel_options">Cancel and keep current settings</string>
+    <string name="cover_group_catch">What to catch</string>
+    <string name="cover_group_always">Always cover</string>
+    <string name="cover_group_looks">How it looks</string>
+    <string name="cover_strength_light">Light</string>
+    <string name="cover_strength_strong">Strong</string>
+    <string name="cover_colors">Colors</string>
+    <plurals name="cover_apps_summary">
+        <item quantity="one">%1$d app (%2$s)</item>
+        <item quantity="other">%1$d apps (%2$s)</item>
+    </plurals>
 </resources>

@@ -431,7 +431,6 @@
         <item quantity="other">&#x200F;%1$s و%2$d تطبيق آخر</item>
     </plurals>
     <string name="duration_pair">%1$s و%2$s</string>
-    <string name="cover_apps_block_hint">تعمل التغطية في هذه التطبيقات فقط. لا ينظر روانو إلى غيرها، فيوفّر البطارية.</string>
     <string name="cover_apps_start_title">أين تريد أن تعمل التغطية؟</string>
     <string name="cover_apps_suggested">مقترحة</string>
     <string name="cover_apps_add_suggested">أضف كل المقترحة</string>
@@ -439,15 +438,14 @@
     <string name="cover_apps_others">تطبيقات أخرى</string>
     <string name="cover_apps_continue">متابعة</string>
     <string name="cover_apps_need_one">اختر تطبيقًا واحدًا على الأقل.</string>
-    <string name="cover_apps_choose">اختر التطبيقات</string>
     <string name="cover_apps_title">تطبيقات تعمل فيها التغطية</string>
     <string name="cover_apps_hint">اختر التطبيقات التي تظهر لك فيها صور أشخاص: المتصفحات، وتطبيقات التواصل، والفيديو، والصور. تعمل التغطية ما دام أحدها على الشاشة، وفي الرابط الذي يفتحه داخله.</string>
     <string name="cover_apps_count">تم اختيار %1$d</string>
     <string name="cover_apps_done">تم</string>
     <string name="cover_front_unknown">ليعرف روانو أي تطبيق على الشاشة يحتاج إذن الوصول إلى بيانات الاستخدام. إلى أن تسمح به، تعمل التغطية في كل التطبيقات.</string>
     <string name="cover_front_allow">السماح بالوصول إلى بيانات الاستخدام</string>
-    <string name="cover_remind">ذكّرني إذا كانت التغطية متوقفة</string>
-    <string name="cover_remind_hint">إذا فتحت أحد التطبيقات المختارة والتغطية متوقفة، يظهر إشعار يخبرك بذلك.</string>
+    <string name="cover_remind">نبّهني إذا فتحت هذه التطبيقات والتغطية متوقفة</string>
+    <string name="cover_remind_hint">إشعار، حتى لا يمرّ توقف التغطية دون أن تلاحظه.</string>
     <string name="cover_remind_needs">التذكير يعمل ما دام حارس الإعدادات أو مراقب التطبيقات يعمل (صفحة الحماية).</string>
     <string name="cover_remind_body">فتحت %1$s والتغطية متوقفة. افتح روانو لتشغيلها.</string>
     <string name="cover_style">شكل التغطية</string>
@@ -455,14 +453,14 @@
     <string name="cover_style_blur">تمويه</string>
     <string name="cover_style_black">أسود</string>
     <string name="cover_style_gray">رمادي</string>
-    <string name="cover_strength">القوة: %1$d</string>
-    <string name="cover_colors_keep">بالألوان</string>
-    <string name="cover_colors_none">بلا ألوان</string>
+    <string name="cover_strength">قوة التغطية: %1$d</string>
+    <string name="cover_colors_keep">ملوّن</string>
+    <string name="cover_colors_none">أبيض وأسود</string>
     <string name="cover_who">ما الذي يُغطّى</string>
     <string name="cover_who_both">الوجوه والأشخاص</string>
     <string name="cover_who_faces">الوجوه فقط</string>
     <string name="cover_who_people">الأشخاص كاملين فقط</string>
-    <string name="cover_sens">الحساسية</string>
+    <string name="cover_sens">حساسية الكشف</string>
     <string name="cover_sens_highest">الأعلى</string>
     <string name="cover_sens_high">عالية</string>
     <string name="cover_sens_medium">متوسطة</string>
@@ -475,7 +473,7 @@
     <string name="cover_gender_all">الجميع</string>
     <string name="cover_gender_women">النساء</string>
     <string name="cover_gender_men">الرجال</string>
-    <string name="cover_gender_note">يُحكم على الهاتف من الوجه، أو من الشخص كله إذا لم يظهر وجهه (نقاب، من الخلف، من بعيد). ولا يُغطّى الأطفال بسبب هذا الاختيار. يبقى الوجه مغطّى حتى يُحكم عليه. وقد يخطئ الحكم.</string>
+    <string name="cover_gender_note">الحكم على «نساء» أو «رجال» يتم على الهاتف وقد يخطئ. ولا يُغطّى الأطفال أبدًا لكونهم نساءً أو رجالًا.</string>
     <string name="cover_options_hide">إخفاء خيارات التغطية</string>
     <string name="cover_state_on">تعمل الآن.</string>
     <string name="cover_state_off">متوقفة.</string>
@@ -483,7 +481,7 @@
     <string name="cover_off_body">يطلب أندرويد الإذن في كل مرة تبدأ فيها. افتح روانو لتشغيلها من جديد؛ وفي وضع الإشراف يفعل ذلك وليّ الأمر من صفحة الحماية.</string>
     <string name="cover_guardian_hint">تشغيلها وإيقافها وخياراتها في صفحة الحماية (تطلب رمز PIN).</string>
     <string name="cover_adult">الصور الفاضحة</string>
-    <string name="cover_adult_hint">تُغطّى مهما كان الاختيار أعلاه، إذا بدت الشاشة كلها أو شخص فيها فاضحًا.</string>
+    <string name="cover_adult_hint">تُغطّى الصور الصريحة دائمًا، أيًّا كان اختيارك في الأعلى.</string>
     <string name="cover_sens_hint">الأعلى يغطي أكثر، وقد يغطي أحيانًا بالخطأ.</string>
     <string name="home_status_on">الحماية تعمل</string>
     <string name="home_status_checking">جارٍ فحص الحماية…</string>
@@ -528,4 +526,18 @@
     <string name="pending_cover_off">التغطية تتوقف بعد %1$s</string>
     <string name="pending_cover_options">تغييرات التغطية تُطبَّق بعد %1$s. هي تغطي أقل، لذلك تنتظر.</string>
     <string name="pending_cancel_options">إلغاء والإبقاء على الإعدادات الحالية</string>
+    <string name="cover_group_catch">ما يُلتقط</string>
+    <string name="cover_group_always">يُغطّى دائمًا</string>
+    <string name="cover_group_looks">الشكل</string>
+    <string name="cover_strength_light">خفيفة</string>
+    <string name="cover_strength_strong">قوية</string>
+    <string name="cover_colors">الألوان</string>
+    <plurals name="cover_apps_summary">
+        <item quantity="zero">لا تطبيقات</item>
+        <item quantity="one">تطبيق واحد (%2$s)</item>
+        <item quantity="two">تطبيقان (%2$s)</item>
+        <item quantity="few">%1$d تطبيقات (%2$s)</item>
+        <item quantity="many">%1$d تطبيقًا (%2$s)</item>
+        <item quantity="other">%1$d تطبيق (%2$s)</item>
+    </plurals>
 </resources>

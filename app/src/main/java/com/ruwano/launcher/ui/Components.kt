@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -26,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -169,3 +171,44 @@ fun BrandMark(size: Dp = 64.dp) {
 
 internal val CARD_INSET = 18.dp
 internal val BUTTON_HEIGHT = 52.dp
+
+/**
+ * X-04, C-04: one choice out of two to four, as equal segments in one row. Each segment is a radio button for
+ * TalkBack. Longer lists use radio rows instead.
+ */
+@Composable
+fun SegmentedChoice(labels: List<String>, selected: Int, onPick: (Int) -> Unit, modifier: Modifier = Modifier) {
+    androidx.compose.foundation.layout.Row(
+        modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp)
+            .clip(RoundedCornerShape(SEGMENT_RADIUS))
+            .background(RuwanoSurfaceHigh)
+            .padding(4.dp),
+    ) {
+        labels.forEachIndexed { i, label ->
+            val on = i == selected
+            Box(
+                Modifier
+                    .weight(1f)
+                    .heightIn(min = SEGMENT_HEIGHT)
+                    .clip(RoundedCornerShape(SEGMENT_RADIUS - 4.dp))
+                    .background(if (on) RuwanoBrand else Color.Transparent)
+                    .selectable(selected = on, role = Role.RadioButton, onClick = { onPick(i) })
+                    .padding(horizontal = 4.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    label,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (on) RuwanoWhite else RuwanoLightGray,
+                    maxLines = 2,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                )
+            }
+        }
+    }
+}
+
+private val SEGMENT_HEIGHT = 44.dp
+private val SEGMENT_RADIUS = 22.dp

@@ -1,5 +1,6 @@
 package com.ruwano.launcher.ui.launcher
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Button
@@ -24,9 +26,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -37,10 +41,13 @@ import com.ruwano.launcher.ui.CardDivider
 import com.ruwano.launcher.ui.LocalRowInset
 import com.ruwano.launcher.ui.RuwanoAccent
 import com.ruwano.launcher.ui.RuwanoAmber
+import com.ruwano.launcher.ui.RuwanoBlack
 import com.ruwano.launcher.ui.RuwanoBrand
 import com.ruwano.launcher.ui.RuwanoCard
+import com.ruwano.launcher.ui.RuwanoDarkGray
 import com.ruwano.launcher.ui.RuwanoGood
 import com.ruwano.launcher.ui.RuwanoLightGray
+import com.ruwano.launcher.ui.RuwanoMagenta
 import com.ruwano.launcher.ui.RuwanoMuted
 import com.ruwano.launcher.ui.RuwanoOutline
 import com.ruwano.launcher.ui.RuwanoSurfaceHigh
@@ -257,6 +264,8 @@ internal fun CoverSection(onSystemScreen: () -> Unit = {}, onOwnPage: Boolean = 
     // On its own page the title already names the feature, so the switch says what it does (phone test).
     val label = stringResource(if (onOwnPage) R.string.cover_switch else R.string.cover_title)
     ScreenCoverRow(disclose, { disclose = it }, label) { if (s.apps.isEmpty()) picking = PICK_TO_START else disclose = true }
+    // C-10: the reminder sits with the switch it is about. Turning it off covers less, so it waits like the rest (C-02).
+    CoverRemindRow(s) { f -> com.ruwano.launcher.data.screen.CoverSettingsStore.request(context, f) }
     val running by com.ruwano.launcher.data.screen.ScreenCoverService.running.collectAsStateWithLifecycle()
     CoverAppsBlock(s, running, onChoose = { picking = PICK_TO_CHANGE }, onSystemScreen = onSystemScreen)
     CoverOptions()
@@ -325,10 +334,10 @@ private fun CoverGuardianRow(onProtection: () -> Unit, hint: Boolean = true) {
 }
 
 /**
- * The cover's other choices, most important first: the reminder, whose pictures, explicit pictures, faces or
- * whole people, how strict, then how the cover looks. A change shows on the running cover at once.
+ * The cover's other choices (C-03), in three groups: what to catch (whose pictures, faces or whole people, how
+ * easily), what is always covered (explicit pictures), and how the cover looks. A change shows on the running
+ * cover at once; one that covers less waits in Delay lock (C-02).
  */
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun CoverOptions() {
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -342,29 +351,6 @@ private fun CoverOptions() {
         pendingAt = com.ruwano.launcher.data.screen.CoverSettingsStore.request(context, f)
     }
 
-    @Composable
-    fun Group(title: String, hint: String? = null) {
-        Text(title, style = MaterialTheme.typography.titleSmall, color = RuwanoWhite, modifier = Modifier.padding(top = 20.dp))
-        if (hint != null) Text(hint, fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoMuted)
-    }
-
-    @Composable
-    fun Chips(labels: List<Int>, selected: Int, onPick: (Int) -> Unit) {
-        androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 4.dp)) {
-            labels.forEachIndexed { i, label ->
-                androidx.compose.material3.FilterChip(
-                    selected = i == selected,
-                    onClick = { onPick(i) },
-                    label = { Text(stringResource(label), fontSize = 15.sp) },
-                    modifier = Modifier.padding(end = 8.dp).heightIn(min = 40.dp),
-                    colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = RuwanoBrand, selectedLabelColor = RuwanoWhite, labelColor = RuwanoLightGray,
-                    ),
-                )
-            }
-        }
-    }
-
     Column(Modifier.fillMaxWidth().padding(start = 4.dp, bottom = 8.dp)) {
         pendingAt?.let { at ->
             PendingNote(stringResource(R.string.pending_cover_options, pendingLeft(at)), R.string.pending_cancel_options) {
@@ -372,60 +358,186 @@ private fun CoverOptions() {
                 pendingAt = null
             }
         }
-        CoverRemindRow(s) { f -> change(f) }
 
-        Group(stringResource(R.string.cover_gender), stringResource(R.string.cover_gender_note))
-        Chips(listOf(R.string.cover_gender_all, R.string.cover_gender_women, R.string.cover_gender_men), s.gender.ordinal) { i ->
+        OptionsGroup(R.string.cover_group_catch)
+        OptionLabel(R.string.cover_gender, R.string.cover_gender_note)
+        Segments(listOf(R.string.cover_gender_all, R.string.cover_gender_women, R.string.cover_gender_men), s.gender.ordinal) { i ->
             change { it.copy(gender = com.ruwano.launcher.core.CoverGender.entries[i]) }
         }
-
-        SwitchRow(
-            label = stringResource(R.string.cover_adult),
-            checked = s.adult,
-            onCheckedChange = { on -> change { it.copy(adult = on) } },
-            modifier = Modifier.padding(top = 12.dp),
-            hint = stringResource(R.string.cover_adult_hint),
-        )
-
-        Group(stringResource(R.string.cover_who))
-        Chips(listOf(R.string.cover_who_both, R.string.cover_who_faces, R.string.cover_who_people), s.who.ordinal) { i ->
-            change { it.copy(who = com.ruwano.launcher.core.CoverWho.entries[i]) }
+        OptionLabel(R.string.cover_who)
+        // C-04: three long answers read better as radio rows than as squeezed segments.
+        listOf(R.string.cover_who_both, R.string.cover_who_faces, R.string.cover_who_people).forEachIndexed { i, label ->
+            RadioLine(stringResource(label), s.who.ordinal == i) {
+                change { it.copy(who = com.ruwano.launcher.core.CoverWho.entries[i]) }
+            }
         }
-
-        Group(stringResource(R.string.cover_sens), stringResource(R.string.cover_sens_hint))
-        Chips(
+        OptionLabel(R.string.cover_sens, R.string.cover_sens_hint)
+        Segments(
             listOf(R.string.cover_sens_highest, R.string.cover_sens_high, R.string.cover_sens_medium, R.string.cover_sens_low),
             s.sensitivity.ordinal,
         ) { i -> change { it.copy(sensitivity = com.ruwano.launcher.core.CoverSensitivity.entries[i]) } }
 
-        Group(stringResource(R.string.cover_style))
-        Chips(
+        OptionsGroup(R.string.cover_group_always)
+        SwitchRow(
+            label = stringResource(R.string.cover_adult),
+            checked = s.adult,
+            onCheckedChange = { on -> change { it.copy(adult = on) } },
+            modifier = Modifier.padding(top = 8.dp),
+            hint = stringResource(R.string.cover_adult_hint),
+        )
+
+        OptionsGroup(R.string.cover_group_looks)
+        CoverPreview(s)
+        OptionLabel(R.string.cover_style)
+        Segments(
             listOf(R.string.cover_style_pixelate, R.string.cover_style_blur, R.string.cover_style_black, R.string.cover_style_gray),
             s.style.ordinal,
         ) { i -> change { it.copy(style = com.ruwano.launcher.core.CoverStyle.entries[i]) } }
         val pictured = s.style == com.ruwano.launcher.core.CoverStyle.Pixelate || s.style == com.ruwano.launcher.core.CoverStyle.Blur
         if (pictured) {
-            val strengthLabel = stringResource(R.string.cover_strength, s.strength)
-            Text(
-                strengthLabel,
-                fontSize = 15.sp, color = RuwanoLightGray, modifier = Modifier.padding(top = 12.dp),
-            )
-            androidx.compose.material3.Slider(
-                value = s.strength.toFloat(),
-                onValueChange = { v -> change { it.copy(strength = kotlin.math.round(v).toInt().coerceIn(1, 10)) } },
-                modifier = Modifier.semantics { contentDescription = strengthLabel },
-                valueRange = 1f..10f,
-                steps = 8,
-                colors = androidx.compose.material3.SliderDefaults.colors(
-                    thumbColor = RuwanoAccent, activeTrackColor = RuwanoBrand, inactiveTrackColor = RuwanoSurfaceHigh,
-                ),
-            )
-            Chips(listOf(R.string.cover_colors_keep, R.string.cover_colors_none), if (s.gray) 1 else 0) { i ->
+            CoverStrength(s.strength) { v -> change { it.copy(strength = v) } }
+            OptionLabel(R.string.cover_colors)
+            Segments(listOf(R.string.cover_colors_keep, R.string.cover_colors_none), if (s.gray) 1 else 0) { i ->
                 change { it.copy(gray = i == 1) }
             }
         }
     }
 }
+
+/** A group title inside the cover options (C-03): what to catch, always cover, how it looks. */
+@Composable
+private fun OptionsGroup(title: Int) {
+    Text(
+        stringResource(title),
+        style = MaterialTheme.typography.labelLarge,
+        color = RuwanoAccent,
+        modifier = Modifier.padding(top = 24.dp).semantics { heading() },
+    )
+}
+
+@Composable
+private fun OptionLabel(title: Int, hint: Int? = null) {
+    Text(stringResource(title), style = MaterialTheme.typography.titleSmall, color = RuwanoWhite, modifier = Modifier.padding(top = 16.dp))
+    if (hint != null) Text(stringResource(hint), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoMuted)
+}
+
+@Composable
+private fun Segments(labels: List<Int>, selected: Int, onPick: (Int) -> Unit) =
+    com.ruwano.launcher.ui.SegmentedChoice(labels.map { stringResource(it) }, selected, onPick)
+
+/** One answer of a short list (C-04): the whole row is the touch target, and TalkBack reads it as a radio button. */
+@Composable
+private fun RadioLine(text: String, on: Boolean, onPick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .selectable(selected = on, role = androidx.compose.ui.semantics.Role.RadioButton, onClick = onPick),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        androidx.compose.material3.RadioButton(
+            selected = on,
+            onClick = null,
+            colors = androidx.compose.material3.RadioButtonDefaults.colors(selectedColor = RuwanoAccent, unselectedColor = RuwanoOutline),
+        )
+        Spacer(Modifier.width(12.dp))
+        Text(text, fontSize = 16.sp, color = RuwanoWhite)
+    }
+}
+
+/** C-05, C-08: "Cover strength", with the ends of the scale named so the number means something. */
+@Composable
+private fun CoverStrength(value: Int, onChange: (Int) -> Unit) {
+    val label = stringResource(R.string.cover_strength, value)
+    Text(label, style = MaterialTheme.typography.titleSmall, color = RuwanoWhite, modifier = Modifier.padding(top = 16.dp))
+    androidx.compose.material3.Slider(
+        value = value.toFloat(),
+        onValueChange = { v -> onChange(kotlin.math.round(v).toInt().coerceIn(1, 10)) },
+        modifier = Modifier.semantics { contentDescription = label },
+        valueRange = 1f..10f,
+        steps = 8,
+        colors = androidx.compose.material3.SliderDefaults.colors(
+            thumbColor = RuwanoAccent, activeTrackColor = RuwanoBrand, inactiveTrackColor = RuwanoSurfaceHigh,
+        ),
+    )
+    Row(Modifier.fillMaxWidth()) {
+        Text(stringResource(R.string.cover_strength_light), fontSize = 13.sp, color = RuwanoMuted, modifier = Modifier.weight(1f))
+        Text(stringResource(R.string.cover_strength_strong), fontSize = 13.sp, color = RuwanoMuted)
+    }
+}
+
+/**
+ * C-08: how the cover looks, on a plain drawn figure (never a photo of a person). It follows the style, the
+ * strength and the colors choice. Decorative: the choices below it say the same in words.
+ */
+@Composable
+private fun CoverPreview(s: com.ruwano.launcher.core.CoverSettings) {
+    val figure = if (s.gray) RuwanoLightGray else RuwanoMagenta
+    val back = RuwanoSurfaceHigh
+    androidx.compose.foundation.Canvas(
+        Modifier
+            .padding(top = 12.dp)
+            .fillMaxWidth()
+            .height(120.dp)
+            .clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
+            .background(back),
+    ) {
+        val cx = size.width / 2
+        val headR = size.height * 0.17f
+        val headY = size.height * 0.34f
+        val bodyTop = headY + headR * 1.15f
+        val bodyW = headR * 3.6f
+        val left = cx - bodyW / 2 - 8.dp.toPx()
+        val boxW = bodyW + 16.dp.toPx()
+        val top = headY - headR - 8.dp.toPx()
+        fun inside(x: Float, y: Float): Boolean {
+            val dx = x - cx
+            val dy = y - headY
+            return dx * dx + dy * dy <= headR * headR || (y >= bodyTop && kotlin.math.abs(dx) <= bodyW / 2)
+        }
+        fun figureAt(alpha: Float, dx: Float, dy: Float) {
+            drawCircle(figure, headR, androidx.compose.ui.geometry.Offset(cx + dx, headY + dy), alpha)
+            drawRoundRect(
+                figure,
+                androidx.compose.ui.geometry.Offset(cx - bodyW / 2 + dx, bodyTop + dy),
+                androidx.compose.ui.geometry.Size(bodyW, size.height - bodyTop + headR),
+                androidx.compose.ui.geometry.CornerRadius(headR, headR),
+                alpha = alpha,
+            )
+        }
+        when (s.style) {
+            com.ruwano.launcher.core.CoverStyle.Pixelate -> {
+                val cell = (3 + s.strength * 2.2f).dp.toPx()
+                var y = top
+                while (y < size.height) {
+                    var x = left
+                    while (x < left + boxW) {
+                        val c = if (inside(x + cell / 2, y + cell / 2)) figure else back
+                        drawRect(c, androidx.compose.ui.geometry.Offset(x, y), androidx.compose.ui.geometry.Size(cell - 1f, cell - 1f))
+                        x += cell
+                    }
+                    y += cell
+                }
+            }
+            // Spread copies at low alpha: a soft figure on every Android version, no RenderEffect needed.
+            com.ruwano.launcher.core.CoverStyle.Blur -> {
+                val spread = s.strength * 1.6f * density
+                for (i in -BLUR_STEPS..BLUR_STEPS) {
+                    for (j in -BLUR_STEPS..BLUR_STEPS) figureAt(BLUR_ALPHA, spread * i / BLUR_STEPS, spread * j / BLUR_STEPS)
+                }
+            }
+            com.ruwano.launcher.core.CoverStyle.Black -> drawRect(
+                RuwanoBlack, androidx.compose.ui.geometry.Offset(left, top), androidx.compose.ui.geometry.Size(boxW, size.height - top),
+            )
+            com.ruwano.launcher.core.CoverStyle.Gray -> drawRect(
+                RuwanoDarkGray, androidx.compose.ui.geometry.Offset(left, top), androidx.compose.ui.geometry.Size(boxW, size.height - top),
+            )
+        }
+    }
+}
+
+private const val BLUR_STEPS = 5
+private const val BLUR_ALPHA = 0.05f
 
 /** Time left on a wait, as "11 h 5 min" (X-02). */
 @Composable
