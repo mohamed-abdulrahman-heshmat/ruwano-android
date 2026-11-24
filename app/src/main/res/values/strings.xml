@@ -515,4 +515,7 @@
     <string name="pending_switch_guardian">Switching to Supervised in %1$s. Nothing changes until then.</string>
     <string name="pending_cancel">Cancel and keep it on</string>
     <string name="cover_auto_added">Added %1$s to the screen cover.</string>
+    <string name="away_confirm_title">Start a %1$s break?</string>
+    <string name="away_confirm_body">Only Phone and Camera will open. It cannot be ended early.</string>
+    <string name="away_confirm_start">Start the break</string>
 </resources>

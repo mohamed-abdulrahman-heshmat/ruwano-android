@@ -74,6 +74,25 @@ fun SupportPage(
     val context = LocalContext.current
     val askNotify = com.ruwano.launcher.ui.rememberNotificationAsk()
     if (breathing) com.ruwano.launcher.ui.BreathingDialog(onDismiss = { breathing = false })
+    // SU-04: a break cannot be ended early, so it is confirmed first, with its length and what still opens.
+    var awayAsk by remember { mutableStateOf<Int?>(null) }
+    awayAsk?.let { m ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { awayAsk = null },
+            title = { Text(stringResource(R.string.away_confirm_title, quantityString(R.plurals.away_minutes, m.toLong())), color = RuwanoWhite) },
+            text = { Text(stringResource(R.string.away_confirm_body), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray) },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = {
+                    awayAsk = null
+                    onStepAway(m)
+                }) { Text(stringResource(R.string.away_confirm_start), color = com.ruwano.launcher.ui.RuwanoAccent) }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = { awayAsk = null }) { Text(stringResource(R.string.cancel), color = RuwanoWhite) }
+            },
+            containerColor = com.ruwano.launcher.ui.RuwanoSurface,
+        )
+    }
     PageFrame(stringResource(R.string.settings_support), onBack) {
         // What helps in a hard moment comes first; the counter, the numbers and the journal follow.
         RuwanoCard(padded = true) {
@@ -94,7 +113,7 @@ fun SupportPage(
             Spacer(Modifier.height(12.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 AppPrefs.STEP_AWAY_MINUTES.forEach { m ->
-                    TonalButton(quantityString(R.plurals.away_minutes, m.toLong()), { onStepAway(m) }, Modifier.weight(1f), compact = true)
+                    TonalButton(quantityString(R.plurals.away_minutes, m.toLong()), { awayAsk = m }, Modifier.weight(1f), compact = true)
                 }
             }
         }

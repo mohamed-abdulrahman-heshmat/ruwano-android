@@ -513,4 +513,7 @@
     <string name="pending_switch_guardian">التحويل إلى الإشراف بعد %1$s. لا يتغيّر شيء حتى ذلك الحين.</string>
     <string name="pending_cancel">إلغاء وإبقاؤه يعمل</string>
     <string name="cover_auto_added">أُضيف %1$s إلى غطاء الشاشة.</string>
+    <string name="away_confirm_title">بدء استراحة %1$s؟</string>
+    <string name="away_confirm_body">لن يفتح إلا الهاتف والكاميرا. ولا يمكن إنهاؤها مبكرًا.</string>
+    <string name="away_confirm_start">ابدأ الاستراحة</string>
 </resources>
