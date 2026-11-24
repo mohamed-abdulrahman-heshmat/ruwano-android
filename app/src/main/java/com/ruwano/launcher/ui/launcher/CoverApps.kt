@@ -219,7 +219,15 @@ internal fun CoverAppsDialog(starting: Boolean, onClose: (Boolean) -> Unit) {
     }
     // C-02: taking an app off the list covers less, so it waits in Delay lock like the other cover choices.
     val waitNote = stringResource(R.string.cover_apps_remove_waits)
+    val keepOne = stringResource(R.string.cover_apps_keep_one)
     fun toggle(pkg: String, on: Boolean) {
+        // An empty list means every app, so taking off the last app would cover more, not less, against what
+        // the person meant. The last app stays; turning the cover off is the way to stop it (phone test).
+        val upcoming = CoverSettingsStore.upcoming(context).apps
+        if (!on && upcoming == setOf(pkg)) {
+            android.widget.Toast.makeText(context, keepOne, android.widget.Toast.LENGTH_LONG).show()
+            return
+        }
         val at = CoverSettingsStore.request(context) { it.copy(apps = if (on) it.apps + pkg else it.apps - pkg) }
         if (at != null && !on) android.widget.Toast.makeText(context, waitNote, android.widget.Toast.LENGTH_LONG).show()
     }

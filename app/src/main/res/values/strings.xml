@@ -556,4 +556,5 @@
     <string name="remind_evening">Evening</string>
     <string name="pending_list">Removal from Your list in %1$s</string>
     <string name="cover_apps_remove_waits">Taking an app off the list covers less, so it waits. See the cover options for the time and Cancel.</string>
+    <string name="cover_apps_keep_one">Keep at least one app. To stop the cover, turn it off on the cover page.</string>
 </resources>

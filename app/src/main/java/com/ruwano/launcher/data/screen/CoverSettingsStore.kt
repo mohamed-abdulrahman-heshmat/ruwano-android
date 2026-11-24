@@ -76,6 +76,12 @@ object CoverSettingsStore {
         return at
     }
 
+    /** The choices as they will be once a waiting change applies: the waiting ones, else the current ones. */
+    fun upcoming(context: Context): CoverSettings {
+        init(context)
+        return prefs(context).getString(PENDING, null)?.let { CoverSettings.decode(it) } ?: _settings.value
+    }
+
     /** When the waiting change takes effect, or null with none waiting. */
     fun pendingAt(context: Context): Long? = prefs(context).getLong(PENDING_AT, 0L).takeIf { it > 0 }
 
