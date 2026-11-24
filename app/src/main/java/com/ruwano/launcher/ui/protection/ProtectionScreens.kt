@@ -61,6 +61,7 @@ import com.ruwano.launcher.data.UninstallGuard
 import com.ruwano.launcher.data.VpnStatus
 import com.ruwano.launcher.ui.PinError
 import com.ruwano.launcher.ui.ProtectionUi
+import com.ruwano.launcher.ui.RuwanoAccent
 import com.ruwano.launcher.ui.RuwanoAmber
 import com.ruwano.launcher.ui.RuwanoBlack
 import com.ruwano.launcher.ui.RuwanoCoral
@@ -279,6 +280,7 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
                 ),
                 ok = true,
             )
+            PendingChanges()
             if (test) {
                 // MD-01: Test mode says plainly that it is not a lock, and offers the way to a real one.
                 com.ruwano.launcher.ui.StatusNote(stringResource(R.string.test_mode_note), RuwanoAmber, Modifier.padding(vertical = 6.dp))
@@ -404,6 +406,47 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
             },
             containerColor = RuwanoSurface,
         )
+    }
+}
+
+/**
+ * X-02: every pending loosening in one place, at the top of Protection: one line each, with Cancel. Cancelling
+ * keeps protection on, so it is instant in every mode and needs no PIN.
+ */
+@Composable
+private fun PendingChanges() {
+    val context = LocalContext.current
+    val prefs by AppPrefsStore.prefs.collectAsStateWithLifecycle()
+    var refresh by remember { mutableIntStateOf(0) }
+    val now by androidx.compose.runtime.produceState(com.ruwano.launcher.data.WaitClock.now(context), refresh) {
+        while (true) {
+            value = com.ruwano.launcher.data.WaitClock.now(context)
+            delay(30_000)
+        }
+    }
+    val dnsAt = prefs.dnsOffAtMs
+    val watcherAt = remember(refresh, now) { StrongLayer.watcherOffAt(context) }
+    val switchAt = remember(refresh, now) { com.ruwano.launcher.data.GuardianSwitch.readyAt(context) }
+    val lines = buildList {
+        if (dnsAt != null && dnsAt > now) add(Triple(R.string.pending_dns, dnsAt) { AppPrefsStore.update { it.cancelDnsOff() } })
+        if (watcherAt != null && watcherAt > now) add(Triple(R.string.pending_watcher, watcherAt) { StrongLayer.cancelWatcherOff(context) })
+        if (switchAt != null && switchAt > now) {
+            add(Triple(R.string.pending_switch_guardian, switchAt) { com.ruwano.launcher.data.GuardianSwitch.clear(context) })
+        }
+    }
+    if (lines.isEmpty()) return
+    Spacer(Modifier.height(8.dp))
+    com.ruwano.launcher.ui.RuwanoCard(padded = true) {
+        lines.forEachIndexed { i, (text, at, cancel) ->
+            if (i > 0) Spacer(Modifier.height(10.dp))
+            com.ruwano.launcher.ui.StatusNote(
+                stringResource(text, com.ruwano.launcher.ui.durationText(DurationParts.hoursMinutes(com.ruwano.launcher.core.RemainingTime.of(at - now)))),
+                RuwanoAmber,
+            )
+            TextButton(onClick = { cancel(); refresh++ }, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.pending_cancel), color = RuwanoAccent)
+            }
+        }
     }
 }
 
@@ -588,6 +631,8 @@ private fun StrongLayerSection(guardian: Boolean, guardWorking: Boolean, onSyste
     val watcherSupported = remember { SystemScreens.watcherSupported(context) }
     val on = stringResource(R.string.strong_on)
     val off = stringResource(R.string.strong_off)
+    // Test mode: turning off is instant, so the buttons say so and promise no wait (P-09).
+    val test = remember { com.ruwano.launcher.data.LockEngineProvider.get(context).mode == Mode.Test }
     val notAvailable = stringResource(R.string.screen_not_available)
     fun open(intents: List<android.content.Intent>) {
         onSystemScreen()
@@ -683,6 +728,8 @@ private fun StrongLayerSection(guardian: Boolean, guardWorking: Boolean, onSyste
         title = stringResource(R.string.dns_filter_title),
         state = when {
             !prefs.dnsEnabled -> off
+            // P-02: a pending turn-off is the state, not a footnote under "On".
+            offAt != null -> stringResource(R.string.state_turning_off_in, com.ruwano.launcher.ui.durationText(DurationParts.hoursMinutes(com.ruwano.launcher.core.RemainingTime.of(offAt - now))))
             bypassed -> stringResource(R.string.dns_filter_private_dns)
             dnsRunning -> stringResource(R.string.dns_filter_running)
             else -> stringResource(R.string.dns_filter_not_running)
@@ -697,6 +744,7 @@ private fun StrongLayerSection(guardian: Boolean, guardWorking: Boolean, onSyste
             when {
                 // The guardian is behind the PIN on this page: off at once.
                 guardian -> ActionButton(stringResource(R.string.dns_turn_off), true, danger = true) { turnOffDnsFilter(context) }
+                test -> ActionButton(stringResource(R.string.dns_turn_off), true, danger = true) { com.ruwano.launcher.ui.requestDnsOff(context) }
                 // Self-lock: loosening costs a wait (asymmetric locking; user test 3, item 5).
                 offAt == null -> ActionButton(stringResource(R.string.dns_turn_off_wait), true, danger = true) {
                     com.ruwano.launcher.ui.requestDnsOff(context)
@@ -722,6 +770,7 @@ private fun StrongLayerSection(guardian: Boolean, guardWorking: Boolean, onSyste
         // start it from the background (council review of 0.6.12; never show protection as on without a check).
         state = when {
             !watcherOn -> off
+            watcherOffAt != null -> stringResource(R.string.state_turning_off_in, com.ruwano.launcher.ui.durationText(DurationParts.hoursMinutes(com.ruwano.launcher.core.RemainingTime.of(watcherOffAt - now))))
             com.ruwano.launcher.data.ForegroundWatcherService.alive -> on
             else -> stringResource(R.string.dns_filter_not_running)
         },
@@ -736,6 +785,10 @@ private fun StrongLayerSection(guardian: Boolean, guardWorking: Boolean, onSyste
                     when {
                         // The guardian is behind the PIN on this page: off at once.
                         guardian -> ActionButton(stringResource(R.string.strong_turn_off_watcher), true) { StrongLayer.stopWatcher(context); refresh++ }
+                        test -> ActionButton(stringResource(R.string.strong_turn_off_watcher), true, danger = true) {
+                            StrongLayer.requestWatcherOff(context)
+                            refresh++
+                        }
                         // Self-lock: loosening costs a wait, like the website filter.
                         watcherOffAt == null -> ActionButton(stringResource(R.string.dns_turn_off_wait), true, danger = true) {
                             StrongLayer.requestWatcherOff(context)

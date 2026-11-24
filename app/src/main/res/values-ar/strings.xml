@@ -507,4 +507,9 @@
     <string name="language_title">اللغة / Language</string>
     <string name="language_system">لغة الهاتف</string>
     <string name="cancel">إلغاء</string>
+    <string name="state_turning_off_in">يتوقف بعد %1$s</string>
+    <string name="pending_dns">فلتر المواقع يتوقف بعد %1$s</string>
+    <string name="pending_watcher">مراقب التطبيقات يتوقف بعد %1$s</string>
+    <string name="pending_switch_guardian">التحويل إلى الإشراف بعد %1$s. لا يتغيّر شيء حتى ذلك الحين.</string>
+    <string name="pending_cancel">إلغاء وإبقاؤه يعمل</string>
 </resources>

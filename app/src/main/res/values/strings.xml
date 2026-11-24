@@ -509,4 +509,9 @@
     <string name="language_title">Language / اللغة</string>
     <string name="language_system">System default</string>
     <string name="cancel">Cancel</string>
+    <string name="state_turning_off_in">Turning off in %1$s</string>
+    <string name="pending_dns">Website filter turning off in %1$s</string>
+    <string name="pending_watcher">App watcher turning off in %1$s</string>
+    <string name="pending_switch_guardian">Switching to Supervised in %1$s. Nothing changes until then.</string>
+    <string name="pending_cancel">Cancel and keep it on</string>
 </resources>
