@@ -224,8 +224,6 @@ internal fun CoverAppsDialog(starting: Boolean, onClose: (Boolean) -> Unit) {
             Modifier.fillMaxSize().background(RuwanoBlack).safeDrawingPadding().pageBody(top = false),
         ) {
             PageHeader(stringResource(if (starting) R.string.cover_apps_start_title else R.string.cover_apps_title)) { close(!starting) }
-            Text(stringResource(R.string.cover_apps_hint), fontSize = 15.sp, lineHeight = 21.sp, color = RuwanoLightGray)
-            Spacer(Modifier.size(12.dp))
             TextField(
                 value = query,
                 onValueChange = { query = it },
@@ -252,6 +250,17 @@ internal fun CoverAppsDialog(starting: Boolean, onClose: (Boolean) -> Unit) {
             }
             val ready = suggested ?: return@Column
             LazyColumn(Modifier.weight(1f)) {
+                // The explanation scrolls with the list: fixed above it, at large text it left room for two rows
+                // (phone test at 200%).
+                if (query.isBlank()) {
+                    item {
+                        Text(
+                            stringResource(R.string.cover_apps_hint),
+                            fontSize = 15.sp, lineHeight = 21.sp, color = RuwanoLightGray,
+                            modifier = Modifier.padding(vertical = 8.dp),
+                        )
+                    }
+                }
                 if (query.isNotBlank()) {
                     rows(AppListModel.search(apps, query), s.apps, ::toggle)
                 } else {
