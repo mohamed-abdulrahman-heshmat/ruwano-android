@@ -35,6 +35,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        // Keeps getIntent() current, so a later read never sees an older intent.
+        setIntent(intent)
         if (intent.hasCategory(Intent.CATEGORY_HOME)) homeSignal++
         fixFilterIfAsked(intent)
         supportIfAsked(intent)
@@ -42,10 +44,17 @@ class MainActivity : ComponentActivity() {
 
     /** Opened from the Quick Settings tile (SU-02): show the Support page. */
     private fun supportIfAsked(intent: Intent?) {
-        if (intent?.getBooleanExtra(EXTRA_SUPPORT, false) != true) return
-        intent.removeExtra(EXTRA_SUPPORT)
+        if (!asked(intent, EXTRA_SUPPORT)) return
+        intent?.removeExtra(EXTRA_SUPPORT)
         com.ruwano.launcher.data.SupportRequest.asked.value = true
     }
+
+    /**
+     * Reads one of Ruwano's own flags. Both only open a page or turn protection on, so any sender may set them;
+     * extras another app sent that cannot be read count as "not asked" instead of closing the home screen.
+     */
+    private fun asked(intent: Intent?, key: String): Boolean =
+        runCatching { intent?.getBooleanExtra(key, false) == true }.getOrDefault(false)
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
@@ -54,8 +63,8 @@ class MainActivity : ComponentActivity() {
 
     /** Opened from the "filter is OFF" notice. Turning the filter on adds protection, so it needs no PIN. */
     private fun fixFilterIfAsked(intent: Intent?) {
-        if (intent?.getBooleanExtra(EXTRA_FIX_FILTER, false) != true) return
-        intent.removeExtra(EXTRA_FIX_FILTER)
+        if (!asked(intent, EXTRA_FIX_FILTER)) return
+        intent?.removeExtra(EXTRA_FIX_FILTER)
         com.ruwano.launcher.data.FilterFix.ask()
     }
 

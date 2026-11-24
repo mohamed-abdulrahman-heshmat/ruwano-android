@@ -1272,14 +1272,14 @@ internal fun AppListScreen(
                         modifier = Modifier.padding(top = 4.dp, bottom = 4.dp),
                     )
                 }
-                items(recent, key = { "recent-" + it.packageName }) { app ->
+                items(recent, key = { "recent-" + it.packageName }, contentType = { "app" }) { app ->
                     AppRow(app, onOpenApp, onLongPressApp)
                 }
                 item(key = "recent-gap") {
                     Box(Modifier.padding(vertical = 12.dp).fillMaxWidth().height(1.dp).background(com.ruwano.launcher.ui.RuwanoHairline))
                 }
             }
-            items(shown, key = { it.packageName }) { app ->
+            items(shown, key = { it.packageName }, contentType = { "app" }) { app ->
                 AppRow(app, onOpenApp, onLongPressApp)
             }
             if (shown.isEmpty()) {

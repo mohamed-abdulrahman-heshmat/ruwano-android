@@ -175,7 +175,7 @@ fun ApprovedAppsPage(
             }
         }
         LazyColumn(Modifier.fillMaxSize()) {
-            items(shown, key = { it.packageName }) { app ->
+            items(shown, key = { it.packageName }, contentType = { "app" }) { app ->
                 val checked = app.packageName in prefs.allowed
                 val warning = when (app.packageName) {
                     in storePackages -> R.string.approved_warn_store

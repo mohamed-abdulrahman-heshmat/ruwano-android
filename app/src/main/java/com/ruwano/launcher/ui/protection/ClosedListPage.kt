@@ -101,7 +101,7 @@ fun ClosedListPage(guardian: Boolean, onBack: () -> Unit) {
 
             item { Group(stringResource(R.string.list_group_packs)) }
             item { Text(stringResource(R.string.list_packs_hint), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoMuted) }
-            items(SitePack.entries, key = { it.name }) { p ->
+            items(SitePack.entries, key = { it.name }, contentType = { "pack" }) { p ->
                 val (label, hint) = when (p) {
                     SitePack.Ai -> R.string.pack_ai to R.plurals.pack_ai_hint
                     SitePack.Social -> R.string.pack_social to R.plurals.pack_social_hint
@@ -130,7 +130,7 @@ fun ClosedListPage(guardian: Boolean, onBack: () -> Unit) {
                     CustomBlocksStore.add(CustomBlocks.siteKey(it))
                 }
             }
-            items(sites, key = { it }) { key ->
+            items(sites, key = { it }, contentType = { "entry" }) { key ->
                 EntryRow(CustomBlocks.entryOf(key), blocks.removingAt(key), now, onKeep = { CustomBlocksStore.add(key) }) {
                     CustomBlocksStore.remove(context, key)
                 }
@@ -143,7 +143,7 @@ fun ClosedListPage(guardian: Boolean, onBack: () -> Unit) {
                     CustomBlocksStore.add(CustomBlocks.wordKey(it))
                 }
             }
-            items(words, key = { it }) { key ->
+            items(words, key = { it }, contentType = { "entry" }) { key ->
                 EntryRow(CustomBlocks.entryOf(key), blocks.removingAt(key), now, onKeep = { CustomBlocksStore.add(key) }) {
                     CustomBlocksStore.remove(context, key)
                 }

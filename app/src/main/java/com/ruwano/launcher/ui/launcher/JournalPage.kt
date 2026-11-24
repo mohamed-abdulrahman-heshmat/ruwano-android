@@ -108,7 +108,7 @@ fun JournalPage(onBack: () -> Unit) {
                     )
                 }
             }
-            items(journal.entries, key = { it.id }) { e ->
+            items(journal.entries, key = { it.id }, contentType = { "entry" }) { e ->
                 Column(
                     Modifier.fillMaxWidth().clickable { editing = e.id }.padding(vertical = 12.dp),
                 ) {

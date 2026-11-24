@@ -211,7 +211,7 @@ class ForegroundWatcherService : Service() {
     override fun onCreate() {
         super.onCreate()
         val filter = android.content.IntentFilter(Intent.ACTION_SCREEN_ON).apply { addAction(Intent.ACTION_USER_PRESENT) }
-        runCatching { registerReceiver(screenOn, filter) }.onFailure { Log.w(TAG, "Screen-on receiver failed", it) }
+        runCatching { androidx.core.content.ContextCompat.registerReceiver(this, screenOn, filter, androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED) }.onFailure { Log.w(TAG, "Screen-on receiver failed", it) }
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
