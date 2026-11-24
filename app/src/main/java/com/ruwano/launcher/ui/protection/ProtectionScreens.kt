@@ -448,6 +448,11 @@ private fun PendingChanges() {
         if (coverOffAt != null && coverOffAt > now) {
             add(Triple(R.string.pending_cover_off, coverOffAt) { com.ruwano.launcher.data.screen.CoverSettingsStore.cancelOff(context) })
         }
+        com.ruwano.launcher.data.CustomBlocksStore.init(context)
+        val listAt = com.ruwano.launcher.data.CustomBlocksStore.blocks.value.entries.values.filterNotNull().filter { it > now }.minOrNull()
+        if (listAt != null) {
+            add(Triple(R.string.pending_list, listAt) { com.ruwano.launcher.data.CustomBlocksStore.update { it.keepAll() } })
+        }
         if (switchAt != null && switchAt > now) {
             add(Triple(R.string.pending_switch_guardian, switchAt) { com.ruwano.launcher.data.GuardianSwitch.clear(context) })
         }

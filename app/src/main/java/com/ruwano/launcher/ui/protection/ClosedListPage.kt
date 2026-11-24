@@ -131,7 +131,9 @@ fun ClosedListPage(guardian: Boolean, onBack: () -> Unit) {
                 }
             }
             items(sites, key = { it }) { key ->
-                EntryRow(CustomBlocks.entryOf(key), blocks.removingAt(key), now) { CustomBlocksStore.remove(context, key) }
+                EntryRow(CustomBlocks.entryOf(key), blocks.removingAt(key), now, onKeep = { CustomBlocksStore.add(key) }) {
+                    CustomBlocksStore.remove(context, key)
+                }
             }
 
             item { Group(stringResource(R.string.list_group_words)) }
@@ -142,7 +144,9 @@ fun ClosedListPage(guardian: Boolean, onBack: () -> Unit) {
                 }
             }
             items(words, key = { it }) { key ->
-                EntryRow(CustomBlocks.entryOf(key), blocks.removingAt(key), now) { CustomBlocksStore.remove(context, key) }
+                EntryRow(CustomBlocks.entryOf(key), blocks.removingAt(key), now, onKeep = { CustomBlocksStore.add(key) }) {
+                    CustomBlocksStore.remove(context, key)
+                }
             }
             // Room under the last row, so it is never cut by the edge of the screen (user test 3, item 6).
             item { Spacer(Modifier.height(72.dp)) }
@@ -242,7 +246,7 @@ private fun AddField(placeholder: String, clean: (String) -> String?, keyboard: 
 }
 
 @Composable
-private fun EntryRow(text: String, removingAt: Long?, now: Long, onRemove: () -> Unit) {
+private fun EntryRow(text: String, removingAt: Long?, now: Long, onKeep: () -> Unit, onRemove: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = 48.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -257,6 +261,12 @@ private fun EntryRow(text: String, removingAt: Long?, now: Long, onRemove: () ->
             val label = stringResource(R.string.a11y_action_for, stringResource(R.string.list_remove), text)
             TextButton(onClick = onRemove, modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = label }) {
                 Text(stringResource(R.string.list_remove), color = RuwanoLightGray)
+            }
+        } else {
+            // X-01, X-02: a waiting removal can always be called off, at once and without the PIN; it keeps the entry.
+            val label = stringResource(R.string.a11y_action_for, stringResource(R.string.cancel), text)
+            TextButton(onClick = onKeep, modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = label }) {
+                Text(stringResource(R.string.cancel), color = com.ruwano.launcher.ui.RuwanoAccent)
             }
         }
     }

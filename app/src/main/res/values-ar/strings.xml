@@ -556,4 +556,5 @@
     <string name="remind_morning">صباحًا</string>
     <string name="remind_afternoon">ظهرًا</string>
     <string name="remind_evening">مساءً</string>
+    <string name="pending_list">الإزالة من قائمتك بعد %1$s</string>
 </resources>
