@@ -67,6 +67,7 @@ fun SettingsPage(
     onLanguage: () -> Unit,
     onPrivacy: () -> Unit,
     onProtection: () -> Unit,
+    onCover: () -> Unit = {},
     onReplayTutorial: () -> Unit,
     onBack: () -> Unit,
 ) {
@@ -81,11 +82,11 @@ fun SettingsPage(
                 // protection card, like the filter, instead of a card of its own with a loose link.
                 CardDivider()
                 CoverGuardianRow(onProtection)
+            } else {
+                // S-02, C-01: one row with the cover's real state; its choices live on a page of their own.
+                CardDivider()
+                CoverGuardianRow(onCover, hint = false)
             }
-        }
-        if (mode != Mode.Guardian) {
-            Spacer(Modifier.height(12.dp))
-            RuwanoCard(padded = true) { CoverSection() }
         }
 
         SectionLabel(stringResource(R.string.settings_group_general))
@@ -257,13 +258,22 @@ internal fun CoverSection(onSystemScreen: () -> Unit = {}) {
     }
 }
 
+/** C-01: the screen cover's own page, opened from its row in Settings (Delay lock and Test mode). */
+@Composable
+fun CoverPage(onBack: () -> Unit) {
+    PageFrame(stringResource(R.string.cover_title), onBack) {
+        RuwanoCard(padded = true) { CoverSection() }
+        Spacer(Modifier.height(24.dp))
+    }
+}
+
 private const val PICK_NONE = 0
 private const val PICK_TO_CHANGE = 1
 private const val PICK_TO_START = 2
 
 /** Child mode, in Settings: whether the cover runs, as a row that opens Protection (where the guardian changes it). */
 @Composable
-private fun CoverGuardianRow(onProtection: () -> Unit) {
+private fun CoverGuardianRow(onProtection: () -> Unit, hint: Boolean = true) {
     val running by com.ruwano.launcher.data.screen.ScreenCoverService.running.collectAsStateWithLifecycle()
     val inset = LocalRowInset.current
     Row(
@@ -285,12 +295,14 @@ private fun CoverGuardianRow(onProtection: () -> Unit) {
                     color = if (running) RuwanoGood else RuwanoLightGray,
                 )
             }
-            Text(
-                stringResource(R.string.cover_guardian_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = RuwanoMuted,
-                modifier = Modifier.padding(top = 4.dp),
-            )
+            if (hint) {
+                Text(
+                    stringResource(R.string.cover_guardian_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = RuwanoMuted,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
         }
         Icon(
             Icons.AutoMirrored.Filled.KeyboardArrowRight,
