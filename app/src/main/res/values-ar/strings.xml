@@ -145,7 +145,7 @@
     <string name="help_q2">هل يسجّل روانو تصفحي؟</string>
     <string name="help_a2">لا. لا يحتفظ روانو بأي سجل أو روابط أو صور. إذا كان مرشّح المواقع يعمل، تُفحص أسماء المواقع عبر Cloudflare for Families، وعبر DNS for Family إن شغّلت الفحص عبر الإنترنت. ولا يخرج من الهاتف شيء غير ذلك.</string>
     <string name="help_q3">كيف أغيّر إعدادًا؟</string>
-    <string name="help_a3">اضغط مطولًا على الساعة. في وضع الإشراف تُدخل رمز PIN أولًا.</string>
+    <string name="help_a3">اضغط مطولًا على مكان فارغ في الشاشة الرئيسية لفتح الإعدادات. والحماية أول صف فيها. في وضع الإشراف تُدخل رمز PIN أولًا.</string>
     <string name="help_q4">نسيت رمز PIN.</string>
     <string name="help_a4">اختر «نسيت الرمز» في شاشة الرمز. يمكن إيقاف الحماية بعد انتظار 48 ساعة والهاتف يعمل. وحتى ذلك الحين، يوقف زر «إلغاء الإيقاف والإبقاء على الحماية» في الصفحة الرئيسية الانتظار دون الرمز.</string>
     <string name="help_q5">كيف أحذف روانو؟</string>
@@ -201,7 +201,7 @@
     <string name="ready_done">تم</string>
     <string name="tutorial_title">الخطوة %1$d من %2$d</string>
     <string name="tutorial_skip">تخطي</string>
-    <string name="tutorial_1">اضغط على الساعة لفتح المنبهات. واضغط مطولًا على الساعة لفتح الحماية.</string>
+    <string name="tutorial_1">اضغط على الساعة للمنبهات وعلى التاريخ للتقويم. واضغط مطولًا على مكان فارغ لفتح الإعدادات.</string>
     <string name="tutorial_2">اسحب لأعلى لرؤية تطبيقاتك. اكتب للبحث. وزر الترس في الأعلى يفتح الإعدادات.</string>
     <string name="tutorial_3">اضغط مطولًا على تطبيق لإضافته إلى المفضلة أو إيقافه مؤقتًا أو إخفائه أو عرض معلوماته.</string>
     <string name="tutorial_3_guardian">اضغط مطولًا على تطبيق لإضافته إلى المفضلة. ويستطيع وليّ الأمر برمز PIN إيقافه مؤقتًا أو تحديد وقته.</string>
@@ -502,4 +502,6 @@
     <string name="test_reminder_body">يمكن إيقاف الحماية فورًا. اجعلها حقيقية عندما تكون مستعدًا.</string>
     <string name="test_reminder_channel">تذكيرات وضع التجربة</string>
     <string name="confirm_turn_off_test">وضع التجربة: تتوقف الحماية فورًا. هل توقفها؟</string>
+    <string name="a11y_open_settings">فتح الإعدادات</string>
+    <string name="a11y_open_calendar">فتح التقويم</string>
 </resources>

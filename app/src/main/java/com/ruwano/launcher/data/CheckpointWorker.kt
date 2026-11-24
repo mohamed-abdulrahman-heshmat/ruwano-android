@@ -16,6 +16,7 @@ class CheckpointWorker(context: Context, params: WorkerParameters) : Worker(cont
         // Also the periodic health check: a filter or watcher that should run and does not is started again.
         VpnController.ensureQuietly(applicationContext)
         runCatching { StrongLayer.ensure(applicationContext) }
+        runCatching { TestModeReminder.check(applicationContext) }
         return Result.success()
     }
 

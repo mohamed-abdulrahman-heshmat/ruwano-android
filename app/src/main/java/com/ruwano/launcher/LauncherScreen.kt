@@ -95,7 +95,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -402,6 +401,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                     onOpenApp = ::open,
                     onLongPressApp = { menuApp = it },
                     onOpenList = { enterScreen(Screen.List) },
+                    onOpenSettings = { enterScreen(Screen.Settings) },
                     onOpenProtection = input.onOpenProtection,
                     onOpenFinish = input.onOpenFinish,
                     onKeepProtection = input.onKeepProtection,
@@ -636,6 +636,9 @@ private fun openCamera(context: Context) = startSafely(context, Intent(MediaStor
 
 private fun openAlarms(context: Context) = startSafely(context, Intent(AlarmClock.ACTION_SHOW_ALARMS))
 
+private fun openCalendar(context: Context) =
+    startSafely(context, Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALENDAR))
+
 private fun openLanguage(context: Context) {
     val newApi = android.os.Build.VERSION.SDK_INT >= 33
     val intent = Intent(if (newApi) Settings.ACTION_APP_LOCALE_SETTINGS else Settings.ACTION_LOCALE_SETTINGS)
@@ -656,6 +659,7 @@ internal fun HomeScreen(
     onOpenApp: (AppInfo) -> Unit,
     onLongPressApp: (AppInfo) -> Unit,
     onOpenList: () -> Unit,
+    onOpenSettings: () -> Unit,
     onOpenProtection: () -> Unit,
     onOpenFinish: () -> Unit,
     onKeepProtection: () -> Unit,
@@ -708,6 +712,8 @@ internal fun HomeScreen(
                     size = androidx.compose.ui.geometry.Size(size.width, size.height - top),
                 )
             }
+            // H-04: a long press on any empty spot opens Settings. The clock, date and apps take their own presses.
+            .pointerInput(Unit) { detectTapGestures(onLongPress = { onOpenSettings() }) }
             .pointerInput(openAtEnd, openAtOnce) {
                 detectVerticalDragGestures(
                     onDragStart = { dragAccumulated = 0f },
@@ -731,32 +737,28 @@ internal fun HomeScreen(
         // ring that used to be there was pushed off the edge by the date and covered its last digits
         // (user test 2, P5). What needs attention is said in words at the bottom of the page instead.
         Column(Modifier.weight(1f).nestedScroll(upToList).verticalScroll(rememberScrollState())) {
-            val protectionLabel = stringResource(R.string.open_protection)
+            val settingsLabel = stringResource(R.string.a11y_open_settings)
             val alarmsLabel = stringResource(R.string.a11y_open_alarms)
+            val calendarLabel = stringResource(R.string.a11y_open_calendar)
             // TalkBack takes one-finger swipes for itself, so swiping up cannot open the app list. The same
             // action sits on the clock and on every favorite, in TalkBack's actions menu.
             val allAppsLabel = stringResource(R.string.a11y_all_apps)
-            val allAppsAction = remember(allAppsLabel) {
-                listOf(CustomAccessibilityAction(allAppsLabel) { openList(); true })
+            val allAppsAction = remember(allAppsLabel, settingsLabel) {
+                listOf(
+                    CustomAccessibilityAction(allAppsLabel) { openList(); true },
+                    CustomAccessibilityAction(settingsLabel) { onOpenSettings(); true },
+                )
             }
             val openLabel = stringResource(R.string.a11y_open_app)
             val optionsLabel = stringResource(R.string.a11y_app_options)
             Spacer(Modifier.height(20.dp))
             // The state of protection in words, from the real health check (never "on" without one).
             StatusChip(health, onOpenProtection)
+            // H-03: the clock opens the clock app, the date opens the calendar. Neither opens settings.
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .padding(top = 18.dp)
-                    .semantics {
-                        // The tap opens alarms: TalkBack offered only the long press.
-                        onClick(label = alarmsLabel) { openAlarms(context); true }
-                        onLongClick(label = protectionLabel) { onOpenProtection(); true }
-                        customActions = allAppsAction
-                    }
-                    .pointerInput(Unit) {
-                        detectTapGestures(onTap = { openAlarms(context) }, onLongPress = { onOpenProtection() })
-                    },
+                    .padding(top = 18.dp),
             ) {
                 var clockScale by remember { mutableFloatStateOf(1f) }
                 Text(
@@ -765,6 +767,12 @@ internal fun HomeScreen(
                     color = RuwanoWhite,
                     maxLines = 1,
                     softWrap = false,
+                    modifier = Modifier
+                        .semantics {
+                            onClick(label = alarmsLabel) { openAlarms(context); true }
+                            customActions = allAppsAction
+                        }
+                        .pointerInput(Unit) { detectTapGestures(onTap = { openAlarms(context) }, onLongPress = { onOpenSettings() }) },
                     onTextLayout = { result ->
                         if (result.didOverflowWidth && clockScale > MIN_CLOCK_SCALE) {
                             clockScale = (clockScale - 0.1f).coerceAtLeast(MIN_CLOCK_SCALE)
@@ -775,7 +783,10 @@ internal fun HomeScreen(
                     date,
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Normal),
                     color = RuwanoLightGray,
-                    modifier = Modifier.padding(start = 4.dp),
+                    modifier = Modifier
+                        .padding(start = 4.dp)
+                        .semantics { onClick(label = calendarLabel) { openCalendar(context); true } }
+                        .pointerInput(Unit) { detectTapGestures(onTap = { openCalendar(context) }, onLongPress = { onOpenSettings() }) },
                 )
             }
             Spacer(Modifier.height(40.dp))
