@@ -522,11 +522,13 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                 limitMin = prefs.limitFor(app.packageName, nowMs),
                 limitWaiting = prefs.waitingLimit(app.packageName, nowMs),
                 onLimit = { m ->
-                    // Self-lock: a longer limit, or none, starts tomorrow (asymmetric locking).
+                    // Self-lock: a longer limit, or none, starts tomorrow (asymmetric locking). Test mode: at once (X-01).
                     val now = System.currentTimeMillis()
+                    val instant = com.ruwano.launcher.core.FrictionPolicy.of(com.ruwano.launcher.core.Change.Loosen, mode) ==
+                        com.ruwano.launcher.core.Friction.Instant
                     AppPrefsStore.update {
                         it.setDailyLimit(
-                            app.packageName, m, immediate = false, nowMs = now,
+                            app.packageName, m, immediate = instant, nowMs = now,
                             effectiveAtMs = com.ruwano.launcher.data.UsageToday.nextMidnight(now),
                         )
                     }
