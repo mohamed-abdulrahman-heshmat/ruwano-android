@@ -1040,9 +1040,9 @@ private fun clockText(time: String, scale: Float = 1f): AnnotatedString = buildA
     val small = SpanStyle(fontSize = 22.sp * scale, fontWeight = FontWeight.Normal, letterSpacing = 0.sp)
     val before = time.substring(0, digits.range.first).trim()
     val after = time.substring(digits.range.last + 1).trim()
-    if (before.isNotEmpty()) withStyle(small) { append(before).append(' ') }
+    if (before.isNotEmpty()) withStyle(small) { append("$before ") }
     withStyle(SpanStyle(fontSize = 88.sp * scale)) { append(digits.value) }
-    if (after.isNotEmpty()) withStyle(small) { append(' ').append(after) }
+    if (after.isNotEmpty()) withStyle(small) { append(" $after") }
 }
 
 private const val MIN_CLOCK_SCALE = 0.6f
