@@ -28,7 +28,9 @@ object LatinDigitsContext {
      * language change Android sets them again from the app's [Cache] resources, which already have Latin digits.
      */
     fun applyToDefault() {
-        runCatching { LocaleList.setDefault(latin(LocaleList.getDefault())) }
+        // The phone's own languages, not the process default: that default already carries an earlier choice, so
+        // going back to "System default" kept the clock and date in it (phone test).
+        runCatching { LocaleList.setDefault(latin(android.content.res.Resources.getSystem().configuration.locales)) }
     }
 
     private fun latin(phone: LocaleList): LocaleList {
