@@ -63,6 +63,7 @@ fun HelpPage(onBack: () -> Unit, guardian: Boolean = false) {
         R.string.help_q6 to R.string.help_a6,
         R.string.help_q7 to R.string.help_a7,
         R.string.help_q8 to R.string.help_a8,
+        R.string.help_q_modes to R.string.help_a_modes,
     )
     val context = LocalContext.current
     PageFrame(stringResource(R.string.settings_help), onBack) {
