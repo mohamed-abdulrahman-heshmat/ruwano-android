@@ -31,7 +31,6 @@ import com.ruwano.launcher.ui.RuwanoAccent
 import com.ruwano.launcher.ui.RuwanoCard
 import com.ruwano.launcher.ui.RuwanoLightGray
 import com.ruwano.launcher.ui.RuwanoMuted
-import com.ruwano.launcher.ui.RuwanoWhite
 import com.ruwano.launcher.ui.TonalButton
 
 /** One person the user chose to reach in a hard moment. Kept on this phone only; never sent anywhere. */
@@ -92,7 +91,7 @@ internal fun TrustedContactCard() {
         runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
     }
     RuwanoCard(padded = true) {
-        Text(stringResource(R.string.trusted_title), style = MaterialTheme.typography.titleMedium, color = RuwanoWhite)
+        CardTitle(stringResource(R.string.trusted_title))
         val t = who
         if (t == null) {
             Text(stringResource(R.string.trusted_body), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)

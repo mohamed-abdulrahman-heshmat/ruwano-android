@@ -214,7 +214,7 @@ fun SupportPage(
 
 /** The title inside a support card. A heading for TalkBack. */
 @Composable
-private fun CardTitle(text: String) {
+internal fun CardTitle(text: String) {
     Text(
         text,
         style = MaterialTheme.typography.titleLarge,
