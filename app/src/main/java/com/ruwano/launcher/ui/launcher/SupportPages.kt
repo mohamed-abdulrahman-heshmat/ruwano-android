@@ -100,6 +100,9 @@ fun SupportPage(
             Text(stringResource(R.string.tips_body), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
         }
         Gap()
+        // SU-03: the tip "contact someone you trust" as a button.
+        TrustedContactCard()
+        Gap()
         RuwanoCard(padded = true) {
             CardTitle(stringResource(R.string.breathe_title))
             Text(stringResource(R.string.breathe_intro), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
@@ -177,8 +180,21 @@ fun SupportPage(
         RuwanoCard(padded = true) {
             CardTitle(stringResource(R.string.journal_title))
             Text(stringResource(R.string.journal_note), style = MaterialTheme.typography.bodySmall, color = RuwanoMuted)
+            // SU-07: an optional phone-lock check before the journal opens, only on a phone that has a screen lock.
+            if (JournalLock.available(context)) {
+                var locked by remember { mutableStateOf(JournalLock.on(context)) }
+                SwitchRow(
+                    label = stringResource(R.string.journal_lock),
+                    checked = locked,
+                    onCheckedChange = { on ->
+                        JournalLock.set(context, on)
+                        locked = on
+                    },
+                    hint = stringResource(R.string.journal_lock_hint),
+                )
+            }
             Spacer(Modifier.height(12.dp))
-            TonalButton(stringResource(R.string.journal_open), onJournal)
+            TonalButton(stringResource(R.string.journal_open), rememberJournalOpener(onJournal))
         }
         Gap()
         RuwanoCard {

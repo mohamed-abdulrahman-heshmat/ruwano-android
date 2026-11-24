@@ -285,7 +285,7 @@
     <!-- Privacy policy, shown inside the app. Keep every sentence true to what the code does. -->
     <string name="privacy_intro">يعمل روانو على هذا الهاتف فقط. لا حساب فيه ولا إعلانات ولا أدوات تحليل، ولا يرسل أي شيء عنك أو عن طفلك إلى روانو.</string>
     <string name="privacy_h_phone">ما يُحفظ على هذا الهاتف</string>
-    <string name="privacy_p_phone">• وضع الحماية\n• رمز PIN محفوظًا كرمز في اتجاه واحد فقط، لا الرمز نفسه\n• اختياراتك للتطبيقات: الموافق عليها والمخفية والموقوفة مؤقتًا والمفضلة وحدود الوقت اليومية\n• قائمة المواقع المغلقة\n• اختيارات تغطية الشاشة\n• عدّاد الأيام\n• مذكّراتك، وهي مشفّرة\n\nكل ذلك يبقى على هذا الهاتف ولا يدخل في النسخ الاحتياطي لأندرويد.</string>
+    <string name="privacy_p_phone">• وضع الحماية\n• رمز PIN محفوظًا كرمز في اتجاه واحد فقط، لا الرمز نفسه\n• اختياراتك للتطبيقات: الموافق عليها والمخفية والموقوفة مؤقتًا والمفضلة وحدود الوقت اليومية\n• قائمة المواقع المغلقة\n• اختيارات تغطية الشاشة\n• عدّاد الأيام\n• الشخص الذي تثق به إن اخترته: الاسم والرقم\n• مذكّراتك، وهي مشفّرة\n\nكل ذلك يبقى على هذا الهاتف ولا يدخل في النسخ الاحتياطي لأندرويد.</string>
     <string name="privacy_h_filter">مرشّح المواقع (اختياري)</string>
     <string name="privacy_p_filter">المرشّح متوقف حتى تشغّله أنت. وأثناء عمله، تُرسل أسماء المواقع التي يطلبها هذا الهاتف (مثل example.com) مشفّرة إلى Cloudflare for Families بدل مزوّد الإنترنت، حتى تُرفض مواقع البالغين. لا يسجّل روانو هذه الأسماء ولا يحتفظ بها، ولا يرى الصفحات أو عمليات البحث أو الرسائل أو الصور أبدًا. وتعالج Cloudflare هذه الطلبات وفق سياسة الخصوصية الخاصة بها.</string>
     <string name="privacy_h_check">الفحص الإضافي عبر الإنترنت (اختياري)</string>
@@ -370,7 +370,7 @@
     <string name="stats_apps">تطبيقات وشاشات: %1$d</string>
     <string name="stats_since">منذ %1$s. أعداد فقط بلا أسماء. محفوظة على هذا الهاتف فقط.</string>
     <string name="journal_title">اليوميات</string>
-    <string name="journal_note">خاصة. مشفّرة ومحفوظة على هذا الهاتف فقط.</string>
+    <string name="journal_note">خاصة. مشفّرة ومحفوظة على هذا الهاتف فقط. حذف روانو يحذفها، ولا تنتقل إلى هاتف جديد.</string>
     <string name="journal_open">فتح اليوميات</string>
     <string name="journal_new">تدوينة جديدة</string>
     <string name="journal_edit">تعديل التدوينة</string>
@@ -539,4 +539,14 @@
     <string name="why_wait_ok">فهمت</string>
     <string name="cancel_turning_off">إلغاء الإيقاف</string>
     <string name="strong_permissions_done">الأذونات · تمت</string>
+    <string name="trusted_title">شخص تثق به</string>
+    <string name="trusted_body">اختر شخصًا واحدًا تتصل به أو تراسله في لحظة صعبة. يبقى اسمه ورقمه على هذا الهاتف.</string>
+    <string name="trusted_choose">اختر جهة اتصال</string>
+    <string name="trusted_call">اتصال</string>
+    <string name="trusted_message">رسالة</string>
+    <string name="trusted_change">تغيير</string>
+    <string name="trusted_remove">إزالة</string>
+    <string name="journal_lock">اطلب قفل الهاتف لفتحها</string>
+    <string name="journal_lock_hint">البصمة أو الوجه أو رمز الهاتف نفسه. يتحقق منه Android، ولا يراه روانو.</string>
+    <string name="journal_lock_title">افتح مذكّراتك</string>
 </resources>

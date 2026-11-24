@@ -291,7 +291,7 @@
     <!-- Privacy policy, shown inside the app. Keep every sentence true to what the code does. -->
     <string name="privacy_intro">Ruwano works on this phone only. It has no account, no ads and no analytics, and it sends nothing about you or your child to Ruwano.</string>
     <string name="privacy_h_phone">What is saved on this phone</string>
-    <string name="privacy_p_phone">• The protection mode\n• The PIN, kept only as a one-way code, never the PIN itself\n• Your choices about apps: approved, hidden, paused, favorites, daily limits\n• Your list of closed sites\n• The screen cover\'s choices\n• The day counter\n• Your journal, which is encrypted\n\nAll of it stays on this phone and is not included in Android backups.</string>
+    <string name="privacy_p_phone">• The protection mode\n• The PIN, kept only as a one-way code, never the PIN itself\n• Your choices about apps: approved, hidden, paused, favorites, daily limits\n• Your list of closed sites\n• The screen cover\'s choices\n• The day counter\n• The person you trust, if you choose one: name and number\n• Your journal, which is encrypted\n\nAll of it stays on this phone and is not included in Android backups.</string>
     <string name="privacy_h_filter">Website filter (optional)</string>
     <string name="privacy_p_filter">The filter is off until you turn it on. While it is on, the names of the sites this phone looks up (such as example.com) are sent encrypted to Cloudflare for Families instead of your internet provider, so that adult sites can be refused. Ruwano does not record or keep these names, and it never sees pages, searches, messages or photos. Cloudflare handles the lookups under its own privacy policy.</string>
     <string name="privacy_h_check">Extra online check (optional)</string>
@@ -376,7 +376,7 @@
     <string name="stats_apps">Apps and screens: %1$d</string>
     <string name="stats_since">Since %1$s. Counts only, no names. Stored only on this phone.</string>
     <string name="journal_title">Journal</string>
-    <string name="journal_note">Private. Encrypted and kept only on this phone.</string>
+    <string name="journal_note">Private. Encrypted and kept only on this phone. Removing Ruwano deletes it, and it does not move to a new phone.</string>
     <string name="journal_open">Open journal</string>
     <string name="journal_new">New entry</string>
     <string name="journal_edit">Edit entry</string>
@@ -537,4 +537,14 @@
     <string name="why_wait_ok">Got it</string>
     <string name="cancel_turning_off">Cancel turning off</string>
     <string name="strong_permissions_done">Permissions · Done</string>
+    <string name="trusted_title">Someone you trust</string>
+    <string name="trusted_body">Choose one person to call or message in a hard moment. Their name and number stay on this phone.</string>
+    <string name="trusted_choose">Choose a contact</string>
+    <string name="trusted_call">Call</string>
+    <string name="trusted_message">Message</string>
+    <string name="trusted_change">Change</string>
+    <string name="trusted_remove">Remove</string>
+    <string name="journal_lock">Ask for the phone lock to open</string>
+    <string name="journal_lock_hint">Fingerprint, face or the phone\'s own PIN. Android checks it; Ruwano never sees it.</string>
+    <string name="journal_lock_title">Open your journal</string>
 </resources>

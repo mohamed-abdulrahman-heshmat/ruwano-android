@@ -1,0 +1,73 @@
+package com.ruwano.launcher.ui.launcher
+
+import android.app.KeyguardManager
+import android.content.Context
+import android.os.Build
+import android.os.CancellationSignal
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.core.content.edit
+import com.ruwano.launcher.R
+
+/**
+ * SU-07: the journal can ask for the phone's own lock (fingerprint, face, PIN, pattern or password) before it
+ * opens. Off unless the person turns it on, and only offered on a phone that has a screen lock. Android checks
+ * the lock itself; Ruwano never sees the fingerprint or the code. No extra library: Android's own prompt.
+ */
+internal object JournalLock {
+    private const val FILE = "ruwano_journal_lock"
+    private const val KEY = "on"
+
+    fun available(context: Context): Boolean =
+        context.getSystemService(KeyguardManager::class.java)?.isDeviceSecure == true
+
+    fun on(context: Context): Boolean =
+        available(context) && context.getSharedPreferences(FILE, Context.MODE_PRIVATE).getBoolean(KEY, false)
+
+    fun set(context: Context, on: Boolean) = context.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit { putBoolean(KEY, on) }
+}
+
+/**
+ * Returns a function that opens the journal: at once when the lock is off, after the phone's lock otherwise.
+ * A cancelled or failed check leaves the person where they were.
+ */
+@Composable
+internal fun rememberJournalOpener(open: () -> Unit): () -> Unit {
+    val context = LocalContext.current
+    val title = stringResource(R.string.journal_lock_title)
+    val legacy = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        if (r.resultCode == android.app.Activity.RESULT_OK) open()
+    }
+    return {
+        when {
+            !JournalLock.on(context) -> open()
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.R -> {
+                val prompt = android.hardware.biometrics.BiometricPrompt.Builder(context)
+                    .setTitle(title)
+                    .setAllowedAuthenticators(
+                        android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_WEAK or
+                            android.hardware.biometrics.BiometricManager.Authenticators.DEVICE_CREDENTIAL,
+                    )
+                    .build()
+                runCatching {
+                    prompt.authenticate(
+                        CancellationSignal(),
+                        context.mainExecutor,
+                        object : android.hardware.biometrics.BiometricPrompt.AuthenticationCallback() {
+                            override fun onAuthenticationSucceeded(result: android.hardware.biometrics.BiometricPrompt.AuthenticationResult?) =
+                                open()
+                        },
+                    )
+                }
+            }
+            else -> {
+                @Suppress("DEPRECATION")
+                val ask = context.getSystemService(KeyguardManager::class.java)?.createConfirmDeviceCredentialIntent(title, null)
+                if (ask == null) open() else runCatching { legacy.launch(ask) }
+            }
+        }
+    }
+}

@@ -260,6 +260,13 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
         menuApp = null
         pausedApp = null
     }
+    // SU-02: the Quick Settings tile asks for the Support page. After the Home handling above, so it wins.
+    val supportAsked by com.ruwano.launcher.data.SupportRequest.asked.collectAsStateWithLifecycle()
+    LaunchedEffect(supportAsked, homeSignal) {
+        if (!supportAsked) return@LaunchedEffect
+        com.ruwano.launcher.data.SupportRequest.asked.value = false
+        screen = Screen.Support
+    }
     // Re-check on every Home press and every screen change: the person may have just changed the default.
     LaunchedEffect(homeSignal, screen, defaultsCheck) {
         isHome = withContext(Dispatchers.IO) { AppRepository.isDefaultHome(context) }

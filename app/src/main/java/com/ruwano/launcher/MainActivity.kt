@@ -26,7 +26,10 @@ class MainActivity : ComponentActivity() {
         // Kept across a rotation: the launcher compares it with the last Home press it handled.
         homeSignal = savedInstanceState?.getInt(KEY_HOME_SIGNAL) ?: 0
         blackSystemBars()
-        if (savedInstanceState == null) fixFilterIfAsked(intent)
+        if (savedInstanceState == null) {
+            fixFilterIfAsked(intent)
+            supportIfAsked(intent)
+        }
         setContent { RootRouter(homeSignal) }
     }
 
@@ -34,6 +37,14 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         if (intent.hasCategory(Intent.CATEGORY_HOME)) homeSignal++
         fixFilterIfAsked(intent)
+        supportIfAsked(intent)
+    }
+
+    /** Opened from the Quick Settings tile (SU-02): show the Support page. */
+    private fun supportIfAsked(intent: Intent?) {
+        if (intent?.getBooleanExtra(EXTRA_SUPPORT, false) != true) return
+        intent.removeExtra(EXTRA_SUPPORT)
+        com.ruwano.launcher.data.SupportRequest.asked.value = true
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -62,7 +73,11 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         private const val EXTRA_FIX_FILTER = "com.ruwano.launcher.FIX_FILTER"
+        private const val EXTRA_SUPPORT = "com.ruwano.launcher.SUPPORT"
         private const val KEY_HOME_SIGNAL = "home_signal"
+
+        /** [homeIntent], then the Support page (Quick Settings tile). */
+        fun supportIntent(context: Context): Intent = homeIntent(context).putExtra(EXTRA_SUPPORT, true)
 
         /** [homeIntent], and the launcher starts turning the website filter on (its notice first, then Android's consent). */
         fun fixFilterIntent(context: Context): Intent = homeIntent(context).putExtra(EXTRA_FIX_FILTER, true)
