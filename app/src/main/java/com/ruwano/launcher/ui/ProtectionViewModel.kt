@@ -462,6 +462,21 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
+    /** Delay lock to Test mode, once its 24-hour wait has ended ([com.ruwano.launcher.data.TestSwitch]). */
+    fun switchToTest() {
+        val app = getApplication<Application>()
+        if (_ui.value.mode != Mode.SelfLock || !com.ruwano.launcher.data.TestSwitch.ready(app)) return
+        onProtection { e ->
+            when (e.switchMode(Mode.Test)) {
+                SwitchResult.Ok, SwitchResult.Same -> {
+                    com.ruwano.launcher.data.TestSwitch.clear(app)
+                    done(e, Route.Launcher)
+                }
+                else -> failed()
+            }
+        }
+    }
+
     fun switchToSelfLock() = onProtection { e ->
         when (e.switchMode(Mode.SelfLock, pin = sessionPin)) {
             SwitchResult.Ok, SwitchResult.Same -> done(e, Route.Launcher)

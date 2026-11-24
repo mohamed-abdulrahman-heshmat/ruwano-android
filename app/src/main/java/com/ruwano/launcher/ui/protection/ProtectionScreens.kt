@@ -224,6 +224,7 @@ class ProtectionActions(
     val onSwitchToGuardian: () -> Unit,
     val onCancelSwitchToGuardian: () -> Unit = {},
     val onSwitchToSelfLock: () -> Unit,
+    val onSwitchToTest: () -> Unit = {},
     val onChangePin: () -> Unit,
     val onTurnOff: () -> Unit,
     val onCancelTurnOff: () -> Unit,
@@ -346,6 +347,7 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
                     ActionButton(stringResource(R.string.protection_to_self), enabled = !ui.saving, danger = true) { pending = Pending.SelfLock }
                 } else if (!test) {
                     GuardianSwitchRow(ui, actions)
+                    TestSwitchRow(ui, actions)
                 }
                 ActionButton(stringResource(R.string.protection_turn_off), enabled = !ui.saving, danger = true) { pending = Pending.TurnOff }
             }
@@ -430,6 +432,8 @@ private fun PendingChanges() {
     val lines = buildList {
         if (dnsAt != null && dnsAt > now) add(Triple(R.string.pending_dns, dnsAt) { AppPrefsStore.update { it.cancelDnsOff() } })
         if (watcherAt != null && watcherAt > now) add(Triple(R.string.pending_watcher, watcherAt) { StrongLayer.cancelWatcherOff(context) })
+        val testAt = com.ruwano.launcher.data.TestSwitch.readyAt(context)
+        if (testAt != null && testAt > now) add(Triple(R.string.pending_switch_test, testAt) { com.ruwano.launcher.data.TestSwitch.clear(context) })
         if (switchAt != null && switchAt > now) {
             add(Triple(R.string.pending_switch_guardian, switchAt) { com.ruwano.launcher.data.GuardianSwitch.clear(context) })
         }
@@ -523,6 +527,35 @@ private fun GuardianSwitchRow(ui: ProtectionUi, actions: ProtectionActions) {
             }
         }
         else -> ActionButton(stringResource(R.string.protection_to_guardian), enabled = !ui.saving, onClick = actions.onSwitchToGuardian)
+    }
+}
+
+/** MD-03: Delay lock back to Test mode takes a 24-hour wait; then the switch itself. */
+@Composable
+private fun TestSwitchRow(ui: ProtectionUi, actions: ProtectionActions) {
+    val context = LocalContext.current
+    var asked by remember { mutableIntStateOf(0) }
+    val at = remember(asked) { com.ruwano.launcher.data.TestSwitch.readyAt(context) }
+    val now by androidx.compose.runtime.produceState(com.ruwano.launcher.data.WaitClock.now(context), at) {
+        while (at != null) {
+            value = com.ruwano.launcher.data.WaitClock.now(context)
+            delay(30_000)
+        }
+    }
+    when {
+        at == null -> ActionButton(
+            stringResource(
+                R.string.protection_to_test_wait,
+                com.ruwano.launcher.ui.durationText(DurationParts.timeLeft(com.ruwano.launcher.core.FrictionPolicy.TO_TEST_WAIT_MS)),
+            ),
+            enabled = !ui.saving,
+            danger = true,
+        ) {
+            com.ruwano.launcher.data.TestSwitch.request(context)
+            asked++
+        }
+        now < at -> Unit // shown with its Cancel in the pending card at the top
+        else -> ActionButton(stringResource(R.string.protection_to_test), enabled = !ui.saving, danger = true, onClick = actions.onSwitchToTest)
     }
 }
 

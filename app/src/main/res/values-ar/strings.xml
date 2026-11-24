@@ -516,4 +516,7 @@
     <string name="away_confirm_title">بدء استراحة %1$s؟</string>
     <string name="away_confirm_body">لن يفتح إلا الهاتف والكاميرا. ولا يمكن إنهاؤها مبكرًا.</string>
     <string name="away_confirm_start">ابدأ الاستراحة</string>
+    <string name="protection_to_test">التحويل إلى وضع التجربة</string>
+    <string name="protection_to_test_wait">التحويل إلى وضع التجربة (انتظار %1$s)</string>
+    <string name="pending_switch_test">التحويل إلى وضع التجربة بعد %1$s. لا يتغيّر شيء حتى ذلك الحين.</string>
 </resources>

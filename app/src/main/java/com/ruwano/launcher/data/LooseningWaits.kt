@@ -24,5 +24,6 @@ object LooseningWaits {
         if (StrongLayer.watcherOffAt(context) != null) StrongLayer.cancelWatcherOff(context)
         CustomBlocksStore.init(context)
         CustomBlocksStore.update { it.keepAll() }
+        TestSwitch.clear(context)
     }
 }
