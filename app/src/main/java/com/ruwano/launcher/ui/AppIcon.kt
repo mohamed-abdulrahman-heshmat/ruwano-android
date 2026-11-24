@@ -7,9 +7,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
@@ -37,7 +41,17 @@ fun AppIcon(packageName: String) {
     if (icon != null) {
         IconImage(icon, ROW_ICON)
     } else {
-        Box(Modifier.size(ROW_ICON).clip(RoundedCornerShape(ROW_ICON / 4)).background(RuwanoSurfaceHigh))
+        // I-02: the app's first letter in the same circle, never an empty or dark square.
+        val catalog by com.ruwano.launcher.data.AppCatalog.apps.collectAsStateWithLifecycle()
+        val letter = remember(packageName, catalog) {
+            catalog.firstOrNull { it.packageName == packageName }?.label?.trim()?.firstOrNull()?.uppercase() ?: ""
+        }
+        Box(
+            Modifier.size(ROW_ICON).clip(CircleShape).background(RuwanoSurfaceHigh),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(letter, style = MaterialTheme.typography.labelLarge, color = RuwanoLightGray)
+        }
     }
     Spacer(Modifier.width(12.dp))
 }
@@ -61,7 +75,7 @@ private fun IconImage(icon: ImageBitmap, size: Dp) {
     Image(
         bitmap = icon,
         contentDescription = null,
-        modifier = Modifier.size(size).clip(RoundedCornerShape(size / 4)),
+        modifier = Modifier.size(size).clip(CircleShape),
     )
 }
 

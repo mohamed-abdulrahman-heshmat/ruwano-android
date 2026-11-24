@@ -3,8 +3,11 @@ package com.ruwano.launcher.data
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.graphics.drawable.BitmapDrawable
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.Drawable
+import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -71,8 +74,10 @@ object AppIconCache {
                 memoryCache[pkg] = bitmap.asImageBitmap()
                 // The first screenful shows early instead of after every icon of the phone was loaded.
                 if (++added % SHOW_EVERY == 0) bump()
-            } catch (expected: Exception) {
-                // No icon for this app (removed meanwhile, or a broken icon): the row shows the name alone.
+            } catch (e: Exception) {
+                // I-02: no icon (removed meanwhile, or a broken drawable). The row shows the app's first letter in
+                // the same circle. Logged on the phone only, with the kind of failure and no package name.
+                Log.w("AppIconCache", "Icon could not be drawn: ${e.javaClass.simpleName}")
             }
         }
         if (added % SHOW_EVERY != 0) bump()
@@ -87,25 +92,45 @@ object AppIconCache {
     private const val MAX_PX = 96
 
     /**
-     * Icons are drawn at 30-56 dp; [MAX_PX] covers that on a 3x screen's list rows. Larger icons (adaptive icons
-     * report up to 192 px) only cost memory and time to put on screen.
+     * I-01: one shape for every icon, Ruwano's own circle rather than whatever mask the phone maker chose.
+     * - An adaptive icon: both layers drawn at their full 108-unit size, so the visible 72 units fill the circle.
+     * - A legacy icon (any shape of its own): shrunk to [LEGACY_SCALE] of the circle and set on a neutral plate,
+     *   never stretched or cut.
+     * Always [MAX_PX] square: icons are drawn at 32-56 dp, which that covers on a 3x screen.
      */
     private fun drawableToBitmap(drawable: Drawable): Bitmap {
-        if (drawable is BitmapDrawable && drawable.bitmap != null) {
-            val bmp = drawable.bitmap
-            if (bmp.width in 1..MAX_PX && bmp.height in 1..MAX_PX) {
-                return bmp
-            }
-            return Bitmap.createScaledBitmap(bmp, MAX_PX, MAX_PX, true)
-        }
-        val width = if (drawable.intrinsicWidth in 1..MAX_PX) drawable.intrinsicWidth else MAX_PX
-        val height = if (drawable.intrinsicHeight in 1..MAX_PX) drawable.intrinsicHeight else MAX_PX
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val size = MAX_PX
+        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
-        drawable.setBounds(0, 0, canvas.width, canvas.height)
-        drawable.draw(canvas)
+        val circle = Path().apply { addCircle(size / 2f, size / 2f, size / 2f, Path.Direction.CW) }
+        canvas.clipPath(circle)
+        if (drawable is AdaptiveIconDrawable) {
+            // The layers are 108 units with the icon in the middle 72: draw them half again as large, centred.
+            val extra = size / 4
+            drawable.background?.let { it.setBounds(-extra, -extra, size + extra, size + extra); it.draw(canvas) }
+            drawable.foreground?.let { it.setBounds(-extra, -extra, size + extra, size + extra); it.draw(canvas) }
+        } else {
+            canvas.drawCircle(size / 2f, size / 2f, size / 2f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = PLATE })
+            val inner = (size * LEGACY_SCALE).toInt()
+            val w = drawable.intrinsicWidth.takeIf { it > 0 } ?: inner
+            val h = drawable.intrinsicHeight.takeIf { it > 0 } ?: inner
+            // Keeps the icon's own proportions inside the inner square.
+            val scale = inner.toFloat() / maxOf(w, h)
+            val dw = (w * scale).toInt()
+            val dh = (h * scale).toInt()
+            val left = (size - dw) / 2
+            val top = (size - dh) / 2
+            drawable.setBounds(left, top, left + dw, top + dh)
+            drawable.draw(canvas)
+        }
         return bitmap
     }
+
+    /** The share of the circle a legacy icon takes: about the 66 of 108 units that adaptive icons keep safe. */
+    private const val LEGACY_SCALE = 0.64f
+
+    /** The plate behind legacy icons: a soft neutral that suits icons drawn for light backgrounds. */
+    private const val PLATE = 0xFFF1F0F5.toInt()
 
     fun clear() {
         memoryCache.clear()
