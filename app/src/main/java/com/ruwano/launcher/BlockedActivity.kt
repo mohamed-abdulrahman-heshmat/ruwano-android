@@ -93,6 +93,12 @@ class BlockedActivity : ComponentActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        // One surface (BL-01): the app watcher's black curtain comes down once this page is up.
+        com.ruwano.launcher.data.ForegroundWatcherService.pageShown()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
@@ -113,6 +119,7 @@ class BlockedActivity : ComponentActivity() {
     /** Always Ruwano's own home page, so the closed app or screen is not what comes back. */
     private fun leave() {
         startActivity(MainActivity.homeIntent(this))
+        // BL-03: excludeFromRecents keeps the page out of Recents; Home is Ruwano, so the closed app does not come back.
         finish()
     }
 

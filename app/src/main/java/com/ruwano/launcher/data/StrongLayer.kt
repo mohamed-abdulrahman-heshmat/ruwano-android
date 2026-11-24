@@ -20,17 +20,13 @@ import android.os.Process
 import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
-import android.view.Gravity
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
-import android.widget.Button
 import android.widget.LinearLayout
-import android.widget.TextView
 import com.ruwano.launcher.AppRepository
 import com.ruwano.launcher.BlockKind
 import com.ruwano.launcher.BlockedActivity
 import com.ruwano.launcher.MainActivity
-import com.ruwano.launcher.R
 import com.ruwano.launcher.core.AppInfo
 import com.ruwano.launcher.core.AppVisibility
 import com.ruwano.launcher.core.Decision
@@ -185,6 +181,8 @@ class ForegroundWatcherService : Service() {
     /** The app in front, remembered between polls (Android reports only changes). */
     @Volatile private var front: String? = null
     private var overlayKind: ForegroundVerdict? = null
+    private var lastPageKey: String? = null
+    private var lastPageAt = 0L
 
     private val tick = object : Runnable {
         override fun run() {
@@ -207,6 +205,7 @@ class ForegroundWatcherService : Service() {
             return START_NOT_STICKY
         }
         alive = true
+        current = this
         background.removeCallbacks(tick)
         background.post(tick)
         return START_STICKY
@@ -275,12 +274,13 @@ class ForegroundWatcherService : Service() {
                 }
             }
         }
+        val page = pageFor(verdict, fg?.first ?: front, mode, gate, now)
         main.post {
             if (destroyed) return@post
             if (verdict == ForegroundVerdict.Ignore) {
                 if (fg != null || overlayKind == ForegroundVerdict.TimeUp) hideOverlay()
             } else {
-                showOverlay(verdict)
+                showOverlay(verdict, page.app, mode == Mode.Guardian, page.untilMs, page.gateClosed)
             }
         }
     }
@@ -299,53 +299,53 @@ class ForegroundWatcherService : Service() {
         return last
     }
 
-    private fun showOverlay(verdict: ForegroundVerdict) {
-        if (overlay != null) return
-        val wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
-        val box = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setBackgroundColor(Color.BLACK)
-            setPadding(48, 48, 48, 48)
-        }
-        box.addView(TextView(this).apply {
-            setTextColor(Color.WHITE)
-            textSize = 22f
-            gravity = Gravity.CENTER
-            setText(
-                when (verdict) {
-                    ForegroundVerdict.Paused -> R.string.overlay_paused
-                    ForegroundVerdict.OtherHome -> R.string.blocked_home_title
-                    ForegroundVerdict.TimeUp -> R.string.limit_title_plain
-                    else -> R.string.overlay_unavailable
-                },
+    /**
+     * One surface for a closed app (BL-01): this window is a plain black curtain with no text or button. It only
+     * hides the closed app until Ruwano's own "not available" page ([BlockedActivity]) comes up, and that page
+     * takes it down in onResume. Two pages with different words for one event read as something broken.
+     */
+    private fun showOverlay(verdict: ForegroundVerdict, app: AppInfo?, guardian: Boolean, untilMs: Long?, gateClosed: Boolean) {
+        if (overlay == null) {
+            val wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
+            val curtain = LinearLayout(this).apply { setBackgroundColor(Color.BLACK) }
+            val lp = WindowManager.LayoutParams(
+                WindowManager.LayoutParams.MATCH_PARENT,
+                WindowManager.LayoutParams.MATCH_PARENT,
+                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED or
+                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+                PixelFormat.OPAQUE,
             )
-        })
-        box.addView(Button(this).apply {
-            setText(R.string.overlay_home)
-            setOnClickListener {
-                hideOverlay()
-                // Ruwano itself, not "the home app": another launcher may have been made the default.
-                startActivity(MainActivity.homeIntent(this@ForegroundWatcherService))
+            try {
+                wm.addView(curtain, lp)
+                overlay = curtain
+                com.ruwano.launcher.data.screen.OwnScreens.watcherOverlay = true
+                overlayKind = verdict
+            } catch (e: RuntimeException) {
+                // Usually the overlay permission was withdrawn; the next poll then reports the watcher as off.
+                Log.w(TAG, "Could not show the cover screen", e)
             }
-        })
-        val lp = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.MATCH_PARENT,
-            WindowManager.LayoutParams.MATCH_PARENT,
-            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            // Drawn by the GPU like an activity's window (a service's window is drawn by the main thread otherwise).
-            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
-            PixelFormat.OPAQUE,
-        )
+        }
+        // Debounce (BL-02): the same app reported again within a few seconds does not open the page again.
+        val key = (app?.packageName ?: verdict.name)
+        val tick = SystemClock.elapsedRealtime()
+        if (key == lastPageKey && tick - lastPageAt < PAGE_DEBOUNCE_MS) return
+        lastPageKey = key
+        lastPageAt = tick
+        ClosedStats.appClosed(this, front)
+        val kind = when (verdict) {
+            ForegroundVerdict.Paused -> BlockKind.Paused
+            ForegroundVerdict.OtherHome -> BlockKind.OtherHome
+            ForegroundVerdict.TimeUp -> BlockKind.TimeUp
+            else -> if (gateClosed) BlockKind.Gate else BlockKind.App
+        }
         try {
-            wm.addView(box, lp)
-            ClosedStats.appClosed(this, front)
-            overlay = box
-            com.ruwano.launcher.data.screen.OwnScreens.watcherOverlay = true
-            overlayKind = verdict
+            // Ruwano holds "display over other apps", which lets it open its page from the background.
+            startActivity(BlockedActivity.intent(this, kind, guardian, app, untilMs))
         } catch (e: RuntimeException) {
-            // Usually the overlay permission was withdrawn; the next poll then reports the watcher as off.
-            Log.w(TAG, "Could not show the cover screen", e)
+            Log.w(TAG, "Could not open the not-available page; going Home", e)
+            hideOverlay()
+            startActivity(MainActivity.homeIntent(this))
         }
     }
 
@@ -361,9 +361,21 @@ class ForegroundWatcherService : Service() {
         overlayKind = null
     }
 
+    private class Page(val app: AppInfo?, val untilMs: Long?, val gateClosed: Boolean)
+
+    private fun pageFor(verdict: ForegroundVerdict, pkg: String?, mode: Mode, gate: Boolean, now: Long): Page {
+        val app = pkg?.let { apps[it] }
+        val prefs = AppPrefsStore.prefs.value
+        val until = if (verdict == ForegroundVerdict.Paused && pkg != null) prefs.pausedUntil(pkg, now) else null
+        val gateClosed = verdict == ForegroundVerdict.NotAvailable && app != null &&
+            AppVisibility.decide(app, prefs, mode, gate, now) == Decision.GateClosed
+        return Page(app, until, gateClosed)
+    }
+
     override fun onDestroy() {
         destroyed = true
         alive = false
+        current = null
         background.removeCallbacks(tick)
         worker.quitSafely()
         hideOverlay()
@@ -379,9 +391,20 @@ class ForegroundWatcherService : Service() {
          */
         private const val PERMS_CHECK_MS = 5_000L
 
+        /** The same closed app reported again within this time does not open the page again (BL-02). */
+        private const val PAGE_DEBOUNCE_MS = 3_000L
+
         /** True while the service runs; it is one of the services that keep the shared notice up. */
         @Volatile var alive = false
             private set
+
+        @Volatile private var current: ForegroundWatcherService? = null
+
+        /** Ruwano's "not available" page is up: the black curtain under it comes down (BL-01). */
+        fun pageShown() {
+            val s = current ?: return
+            s.main.post { s.hideOverlay() }
+        }
     }
 }
 
