@@ -200,7 +200,8 @@ fun SegmentedChoice(labels: List<String>, selected: Int, onPick: (Int) -> Unit, 
             ) {
                 Text(
                     label,
-                    style = MaterialTheme.typography.labelLarge,
+                    // Four Arabic words need the smaller size to keep a gap between segments (phone test, RTL).
+                    style = if (labels.size >= 4) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge,
                     color = if (on) RuwanoWhite else RuwanoLightGray,
                     maxLines = 2,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,

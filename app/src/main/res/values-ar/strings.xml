@@ -474,7 +474,7 @@
     <string name="cover_off_body">يطلب أندرويد الإذن في كل مرة تبدأ فيها. افتح روانو لتشغيلها من جديد؛ وفي وضع الإشراف يفعل ذلك وليّ الأمر من صفحة الحماية.</string>
     <string name="cover_guardian_hint">تشغيلها وإيقافها وخياراتها في صفحة الحماية (تطلب رمز PIN).</string>
     <string name="cover_adult">الصور الفاضحة</string>
-    <string name="cover_adult_hint">تُغطّى الصور الصريحة دائمًا، أيًّا كان اختيارك في الأعلى.</string>
+    <string name="cover_adult_hint">تُغطّى الصور الفاضحة دائمًا، أيًّا كان اختيارك في الأعلى.</string>
     <string name="cover_sens_hint">الأعلى يغطي أكثر، وقد يغطي أحيانًا بالخطأ.</string>
     <string name="home_status_on">الحماية تعمل</string>
     <string name="home_status_checking">جارٍ فحص الحماية…</string>
