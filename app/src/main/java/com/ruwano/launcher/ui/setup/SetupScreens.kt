@@ -89,6 +89,13 @@ private fun ColumnScope.PickerStep(state: SetupState, onEvent: (SetupEvent) -> U
         Text(stringResource(R.string.setup_handover), style = MaterialTheme.typography.bodyLarge, color = RuwanoLightGray)
         Spacer(Modifier.height(28.dp))
         ModeCard(
+            selected = state.mode == Mode.Test,
+            title = stringResource(R.string.setup_test),
+            description = stringResource(R.string.setup_test_desc),
+            onClick = { onEvent(SetupEvent.Choose(Mode.Test)) },
+        )
+        Spacer(Modifier.height(12.dp))
+        ModeCard(
             selected = state.mode == Mode.Guardian,
             title = stringResource(R.string.setup_child),
             description = stringResource(R.string.setup_child_desc),
@@ -160,15 +167,22 @@ private fun ModeCard(selected: Boolean, title: String, description: String, onCl
 @Composable
 private fun ColumnScope.RecapStep(state: SetupState, onEvent: (SetupEvent) -> Unit) {
     val child = state.mode == Mode.Guardian
+    val test = state.mode == Mode.Test
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
         Title(stringResource(R.string.setup_recap_title))
         Spacer(Modifier.height(12.dp))
         Text(
-            stringResource(if (child) R.string.setup_recap_child else R.string.setup_recap_me),
+            stringResource(
+                when {
+                    child -> R.string.setup_recap_child
+                    test -> R.string.setup_recap_test
+                    else -> R.string.setup_recap_me
+                },
+            ),
             style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp, lineHeight = 26.sp),
             color = RuwanoLightGray,
         )
-        if (!child) {
+        if (!child && !test) {
             Spacer(Modifier.height(16.dp))
             Text(stringResource(R.string.delay_title), style = MaterialTheme.typography.titleLarge, color = RuwanoWhite)
             Text(stringResource(R.string.delay_body), style = MaterialTheme.typography.bodyMedium, color = RuwanoMuted)

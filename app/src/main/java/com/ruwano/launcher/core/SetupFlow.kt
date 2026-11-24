@@ -85,6 +85,7 @@ object SetupFlow {
         SetupStep.Recap -> when (s.mode) {
             null -> s to null
             Mode.SelfLock -> s to SetupEffect.Commit(Mode.SelfLock, null, s.delayHours)
+            Mode.Test -> s to SetupEffect.Commit(Mode.Test, null)
             Mode.Guardian -> s.copy(step = SetupStep.CreatePin, first = "", second = "", error = null) to null
         }
 

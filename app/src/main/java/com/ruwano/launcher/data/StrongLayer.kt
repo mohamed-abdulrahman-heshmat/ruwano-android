@@ -72,7 +72,6 @@ object StrongLayer {
     private const val FILE = "ruwano_strong"
     private const val KEY_WATCHER = "watcher"
     private const val KEY_WATCHER_OFF_AT = "watcher_off_at"
-    private const val WATCHER_OFF_DELAY_MS = 24L * 3600 * 1000
 
     private fun prefs(c: Context) = c.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
@@ -123,7 +122,10 @@ object StrongLayer {
     /** Starts the wait. A second request does not restart or shorten it. */
     fun requestWatcherOff(c: Context) {
         if (!watcherWanted(c) || watcherOffAt(c) != null) return
-        prefs(c).edit().putLong(KEY_WATCHER_OFF_AT, WaitClock.now(c) + WATCHER_OFF_DELAY_MS).apply()
+        val mode = LockEngineProvider.get(c).mode
+        val wait = com.ruwano.launcher.core.FrictionPolicy.waitMs(com.ruwano.launcher.core.Change.Loosen, mode)
+        if (wait == 0L) return stopWatcher(c) // Test mode: at once
+        prefs(c).edit().putLong(KEY_WATCHER_OFF_AT, WaitClock.now(c) + wait).apply()
     }
 
     fun cancelWatcherOff(c: Context) {

@@ -245,6 +245,7 @@ class ProtectionActions(
 fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
     var pending by rememberSaveable { mutableStateOf<Pending?>(null) }
     val guardian = ui.mode == Mode.Guardian
+    val test = ui.mode == Mode.Test
     var listOpen by rememberSaveable { mutableStateOf(false) }
     if (listOpen) {
         ClosedListPage(guardian = guardian, onBack = { listOpen = false })
@@ -269,9 +270,20 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
         Column(Modifier.weight(1f).verticalScroll(scroll)) {
             com.ruwano.launcher.ui.PageTitle(stringResource(R.string.protection_title))
             StatusLine(
-                label = stringResource(if (guardian) R.string.protection_mode_guardian else R.string.protection_mode_self),
+                label = stringResource(
+                    when (ui.mode) {
+                        Mode.Guardian -> R.string.protection_mode_guardian
+                        Mode.Test -> R.string.protection_mode_test
+                        else -> R.string.protection_mode_self
+                    },
+                ),
                 ok = true,
             )
+            if (test) {
+                // MD-01: Test mode says plainly that it is not a lock, and offers the way to a real one.
+                com.ruwano.launcher.ui.StatusNote(stringResource(R.string.test_mode_note), RuwanoAmber, Modifier.padding(vertical = 6.dp))
+                MakeItReal(ui, actions)
+            }
 
             when (removal) {
                 RemovalStatus.NotStarted -> Unit
@@ -330,7 +342,7 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
                 SectionTitle(stringResource(R.string.protection_group_danger))
                 if (guardian) {
                     ActionButton(stringResource(R.string.protection_to_self), enabled = !ui.saving, danger = true) { pending = Pending.SelfLock }
-                } else {
+                } else if (!test) {
                     GuardianSwitchRow(ui, actions)
                 }
                 ActionButton(stringResource(R.string.protection_turn_off), enabled = !ui.saving, danger = true) { pending = Pending.TurnOff }
@@ -360,6 +372,7 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
                     stringResource(
                         when {
                             toSelf -> R.string.confirm_to_self
+                            test -> R.string.confirm_turn_off_test
                             // The wait this phone really has: Self-lock chose 24 hours, 48 hours or 7 days at setup.
                             else -> when (com.ruwano.launcher.core.RemovalWait.of(ui.delayMs)) {
                                 com.ruwano.launcher.core.RemovalWait.Day -> R.string.confirm_turn_off_24h
@@ -392,6 +405,26 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
             containerColor = RuwanoSurface,
         )
     }
+}
+
+/**
+ * MD-02: the way out of Test mode. A PIN that someone else holds is the real lock; a waiting period is the
+ * second choice for a person with no one to ask (MD-04). Both are stricter, so both are instant.
+ */
+@Composable
+private fun MakeItReal(ui: ProtectionUi, actions: ProtectionActions) {
+    SectionTitle(stringResource(R.string.test_make_real))
+    Text(stringResource(R.string.test_make_real_body), fontSize = 15.sp, lineHeight = 21.sp, color = RuwanoLightGray)
+    Spacer(Modifier.height(8.dp))
+    ActionButton(stringResource(R.string.test_make_real_pin), enabled = !ui.saving, primary = true, onClick = actions.onSwitchToGuardian)
+    ActionButton(
+        stringResource(
+            R.string.test_make_real_delay,
+            com.ruwano.launcher.ui.durationText(DurationParts.timeLeft(com.ruwano.launcher.core.FrictionPolicy.LOOSEN_WAIT_MS)),
+        ),
+        enabled = !ui.saving,
+        onClick = actions.onSwitchToSelfLock,
+    )
 }
 
 @Composable

@@ -29,6 +29,7 @@ object LockStateCodec {
                 null -> "unset"
                 Mode.Guardian -> "guardian"
                 Mode.SelfLock -> "selflock"
+                Mode.Test -> "test"
             },
         )
         s.pinHash?.let { line("pinHash", it) }
@@ -56,7 +57,9 @@ object LockStateCodec {
         val mode: Mode? = when (m["mode"]) {
             null, "unset" -> if (pinHash != null) Mode.Guardian else null
             "guardian" -> Mode.Guardian
-            "selflock" -> Mode.SelfLock
+            "selflock", "self", "me" -> Mode.SelfLock
+            "test" -> Mode.Test
+            "child", "supervised" -> Mode.Guardian
             else -> Mode.Guardian
         }
         return LockState(

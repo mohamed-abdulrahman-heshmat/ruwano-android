@@ -298,7 +298,7 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
                         route = Route.PinPrompt, pinEntry = "", pinError = null,
                         lockSeconds = e.lockSecondsLeft(), saveFailed = false, pinForApp = null, unlockedApp = null,
                     )
-                    Mode.SelfLock -> cur.copy(route = Route.Protection, saveFailed = false, removal = removalOf(e))
+                    Mode.SelfLock, Mode.Test -> cur.copy(route = Route.Protection, saveFailed = false, removal = removalOf(e))
                     null -> cur
                 }
             }
@@ -428,9 +428,11 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
      */
     fun startSwitchToGuardian() {
         val cur = _ui.value
-        if (cur.route != Route.Protection || cur.mode != Mode.SelfLock || cur.saving) return
+        if (cur.route != Route.Protection || cur.saving) return
+        if (cur.mode != Mode.SelfLock && cur.mode != Mode.Test) return
         val app = getApplication<Application>()
-        if (!com.ruwano.launcher.data.GuardianSwitch.ready(app)) {
+        // Test to Supervised is stricter, so it is instant ("Make it real", MD-02).
+        if (cur.mode == Mode.SelfLock && !com.ruwano.launcher.data.GuardianSwitch.ready(app)) {
             com.ruwano.launcher.data.GuardianSwitch.request(app, cur.delayMs)
             return
         }

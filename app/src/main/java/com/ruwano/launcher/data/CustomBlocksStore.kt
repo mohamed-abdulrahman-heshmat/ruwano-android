@@ -3,7 +3,6 @@ package com.ruwano.launcher.data
 import android.content.Context
 import com.ruwano.launcher.core.CustomBlocks
 import com.ruwano.launcher.core.CustomBlocksCodec
-import com.ruwano.launcher.core.Mode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -41,10 +40,12 @@ object CustomBlocksStore {
 
     fun add(key: String) = update { it.add(key) }
 
-    /** Guardian mode removes at once (the page is behind the PIN); Self-lock waits a day. */
+    /** Supervised removes at once (the page is behind the PIN), Test at once, Delay lock waits a day. */
     fun remove(context: Context, key: String) {
-        val guardian = LockEngineProvider.get(context).mode == Mode.Guardian
-        update { it.remove(key, immediate = guardian, nowMs = WaitClock.now(context)) }
+        val mode = LockEngineProvider.get(context).mode
+        val immediate = com.ruwano.launcher.core.FrictionPolicy.of(com.ruwano.launcher.core.Change.Loosen, mode) !is
+            com.ruwano.launcher.core.Friction.Wait
+        update { it.remove(key, immediate = immediate, nowMs = WaitClock.now(context)) }
     }
 
     /** Fast; called for every lookup on the filter's threads. */

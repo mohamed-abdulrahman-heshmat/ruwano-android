@@ -5,12 +5,12 @@
     <string name="no_apps_found">No apps found</string>
 
     <!-- Setup. Proposed copy; Arabic needs native review before release. -->
-    <string name="setup_title">Who will use this phone?</string>
-    <string name="setup_handover">If this phone is for your child, set it up yourself before you hand it over.</string>
-    <string name="setup_child">My child</string>
-    <string name="setup_child_desc">Your child sees only the apps you approve, plus Phone, Camera and Settings. A PIN protects your choices.</string>
-    <string name="setup_me">Me</string>
-    <string name="setup_me_desc">You see all your apps, and you can pause the ones that distract you.</string>
+    <string name="setup_title">How do you want to start?</string>
+    <string name="setup_handover">Start in Test mode to try everything. Make it real later, with a PIN someone else holds or a waiting period.</string>
+    <string name="setup_child">Supervised</string>
+    <string name="setup_child_desc">Someone else holds the PIN. The phone shows only the apps that person approves, plus Phone, Camera and Settings.</string>
+    <string name="setup_me">Delay lock</string>
+    <string name="setup_me_desc">No one to hold a PIN? Turning protection down waits first, so a hard moment cannot end it.</string>
     <string name="setup_next">Next</string>
     <string name="setup_back">Back</string>
     <string name="setup_finish">Finish</string>
@@ -55,19 +55,19 @@
 
     <!-- Protection screen -->
     <string name="protection_title">Protection</string>
-    <string name="protection_mode_guardian">Protecting a child</string>
-    <string name="protection_mode_self">Protecting myself</string>
-    <string name="protection_to_guardian">Switch to protecting a child</string>
-    <string name="protection_to_guardian_wait">Switch to protecting a child (after a wait of %1$s)</string>
-    <string name="protection_to_guardian_waiting">You can switch to protecting a child in %1$s. Until then nothing changes. In child mode a PIN loosens protection at once, so the switch takes the wait you chose.</string>
+    <string name="protection_mode_guardian">Supervised</string>
+    <string name="protection_mode_self">Delay lock</string>
+    <string name="protection_to_guardian">Switch to Supervised</string>
+    <string name="protection_to_guardian_wait">Switch to Supervised mode (after a wait of %1$s)</string>
+    <string name="protection_to_guardian_waiting">You can switch to Supervised mode in %1$s. Until then nothing changes. In Supervised mode a PIN loosens protection at once, so the switch takes the wait you chose.</string>
     <string name="protection_to_guardian_cancel">Cancel switching</string>
-    <string name="protection_to_self">Switch to protecting myself</string>
+    <string name="protection_to_self">Switch to Delay lock</string>
     <string name="protection_change_pin">Change PIN</string>
     <string name="protection_turn_off">Turn off protection</string>
     <string name="protection_cancel_off">Cancel turning off</string>
     <string name="protection_counting">Protection turns off in %1$s.</string>
     <string name="protection_eligible">The wait is over. You can finish turning off protection.</string>
-    <string name="confirm_to_self">Your child will then see all apps. Switch?</string>
+    <string name="confirm_to_self">All apps will then show, and turning protection down will wait instead of asking for the PIN. Switch?</string>
     <string name="confirm_turn_off">This starts a 48-hour wait. Protection stays on until it ends. Start?</string>
     <string name="confirm_turn_off_24h">This starts a 24-hour wait. Protection stays on until it ends. Start?</string>
     <string name="confirm_turn_off_7d">This starts a 7-day wait. Protection stays on until it ends. Start?</string>
@@ -151,11 +151,11 @@
     <string name="help_q2">Does Ruwano record my browsing?</string>
     <string name="help_a2">No. Ruwano keeps no history, links or photos. If the website filter is on, site names are checked by Cloudflare for Families, and by DNS for Family if you turn on the online check. Nothing else leaves the phone.</string>
     <string name="help_q3">How do I change a setting?</string>
-    <string name="help_a3">Long-press the clock. In protecting-a-child mode you enter the PIN first.</string>
+    <string name="help_a3">Long-press the clock. In Supervised mode you enter the PIN first.</string>
     <string name="help_q4">I forgot the PIN.</string>
     <string name="help_a4">Choose Forgot PIN on the PIN screen. Protection can be turned off after a 48-hour wait with the phone on. Until then, "Keep protection on" on the home page stops the wait, without the PIN.</string>
     <string name="help_q5">How do I uninstall Ruwano?</string>
-    <string name="help_a5">Turn off protection on the Protection page and wait: 48 hours in child mode, or the time you chose when you set up Self-lock. Then finish. Ruwano then releases its device-admin hold and Android lets you uninstall it.</string>
+    <string name="help_a5">Turn off protection on the Protection page and wait: 48 hours in Supervised mode, or the time you chose when you set up Delay lock. Then finish. Ruwano then releases its device-admin hold and Android lets you uninstall it.</string>
     <string name="help_q6">An app will not open.</string>
     <string name="help_a6">It may be paused or not approved. If the website filter is on but stopped, apps also close until it runs again. Turn it on again in Settings.</string>
     <string name="approved_title">Approved apps</string>
@@ -168,12 +168,12 @@
     <string name="overlay_paused">This app is paused for now.</string>
     <string name="overlay_unavailable">This app is not available right now.</string>
     <string name="overlay_home">Go to home screen</string>
-    <string name="guard_service_description">Covers an app that is not available in Ruwano with a notice. Only in child mode, set up by a parent, it also covers the Android screens that can turn the protection off. It also shows a reminder when an app chosen for the screen cover opens while the cover is off, and on Android 12 and later it draws the screen cover\'s blocks, so they hide the faces fully. It reads app and screen names only, never what is on the screen.</string>
+    <string name="guard_service_description">Covers an app that is not available in Ruwano with a notice. Only in Supervised mode, set up by a parent, it also covers the Android screens that can turn the protection off. It also shows a reminder when an app chosen for the screen cover opens while the cover is off, and on Android 12 and later it draws the screen cover\'s blocks, so they hide the faces fully. It reads app and screen names only, never what is on the screen.</string>
     <string name="strong_title">Extra protection</string>
     <string name="strong_disclosure">Covers an app that is not available with a black screen if it opens some other way. Ruwano only reads which app is open, and stores nothing.</string>
     <string name="strong_guard_disclosure_title">Before you turn on Settings Guard</string>
-    <string name="strong_guard_disclosure_guardian" formatted="false">Settings Guard is an Android Accessibility service. When a window changes, it receives only the name of the app and the name of the screen. It cannot read the text on the screen or what is typed, and it does not save or send these names.\n\nIn child mode (set up by the parent behind the PIN) it uses them on this phone to cover the following with a Ruwano page that says why:\n• apps that are not available (for example not approved, paused, out of daily time, or closed while the website filter is not running), also when opened from inside another app\n• in-app browser tabs, if they are closed in the list\n• these Android settings screens, which can switch protection off: Accessibility, Device admin apps, VPN and the VPN disconnect dialog, Private DNS, Developer options, Usage access, and the default home app choice\n• screens that install apps from outside Play Store\n• another home app\nIt also turns the website filter back on if it was disconnected in Android settings, and shows a reminder when an app chosen for the screen cover opens while the cover is off. While the screen cover is on, on Android 12 and later, it also draws the cover\'s blocks over what the cover found: Android shows blocks that Ruwano draws by itself only 80% opaque. Touches still reach the app under them.\n\nIt never types or changes a setting and taps nothing; its one action is going to the Home screen if Ruwano\'s page cannot open. It never covers the uninstall screen itself. While uninstall protection is on, it also covers Android\'s screen that turns off Ruwano\'s device admin, which Android opens from Uninstall in App info: to uninstall, turn protection off in Ruwano first. It keeps covering these settings and install screens during the removal wait: turning protection off needs none of them, because Finish turning off in Ruwano removes the device admin itself. It leaves Usage access open while the parent allows it with the PIN, and the install screens while the parent allows installing.</string>
-    <string name="strong_guard_disclosure_self" formatted="false">Settings Guard is an Android Accessibility service. When a window changes, it receives only the name of the app and the name of the screen. It cannot read the text on the screen or what is typed, and it does not save or send these names.\n\nIn Self-lock mode it uses them on this phone only to cover the following with a Ruwano page that says why:\n• apps that are not available (hidden, paused or out of daily time), also when opened from inside another app\n• in-app browser tabs, if you closed them in your list\nIt also shows a reminder when an app you chose for the screen cover opens while the cover is off. While the screen cover is on, on Android 12 and later, it also draws the cover\'s blocks over what the cover found: Android shows blocks that Ruwano draws by itself only 80% opaque. Touches still reach the app under them.\n\nIt never covers Android settings screens or the uninstall screen, never types or changes a setting, and taps nothing; its one action is going to the Home screen if Ruwano\'s page cannot open. You can turn it off in Android Accessibility settings at any time.</string>
+    <string name="strong_guard_disclosure_guardian" formatted="false">Settings Guard is an Android Accessibility service. When a window changes, it receives only the name of the app and the name of the screen. It cannot read the text on the screen or what is typed, and it does not save or send these names.\n\nIn Supervised mode (set up by the parent behind the PIN) it uses them on this phone to cover the following with a Ruwano page that says why:\n• apps that are not available (for example not approved, paused, out of daily time, or closed while the website filter is not running), also when opened from inside another app\n• in-app browser tabs, if they are closed in the list\n• these Android settings screens, which can switch protection off: Accessibility, Device admin apps, VPN and the VPN disconnect dialog, Private DNS, Developer options, Usage access, and the default home app choice\n• screens that install apps from outside Play Store\n• another home app\nIt also turns the website filter back on if it was disconnected in Android settings, and shows a reminder when an app chosen for the screen cover opens while the cover is off. While the screen cover is on, on Android 12 and later, it also draws the cover\'s blocks over what the cover found: Android shows blocks that Ruwano draws by itself only 80% opaque. Touches still reach the app under them.\n\nIt never types or changes a setting and taps nothing; its one action is going to the Home screen if Ruwano\'s page cannot open. It never covers the uninstall screen itself. While uninstall protection is on, it also covers Android\'s screen that turns off Ruwano\'s device admin, which Android opens from Uninstall in App info: to uninstall, turn protection off in Ruwano first. It keeps covering these settings and install screens during the removal wait: turning protection off needs none of them, because Finish turning off in Ruwano removes the device admin itself. It leaves Usage access open while the parent allows it with the PIN, and the install screens while the parent allows installing.</string>
+    <string name="strong_guard_disclosure_self" formatted="false">Settings Guard is an Android Accessibility service. When a window changes, it receives only the name of the app and the name of the screen. It cannot read the text on the screen or what is typed, and it does not save or send these names.\n\nIn Delay lock mode it uses them on this phone only to cover the following with a Ruwano page that says why:\n• apps that are not available (hidden, paused or out of daily time), also when opened from inside another app\n• in-app browser tabs, if you closed them in your list\nIt also shows a reminder when an app you chose for the screen cover opens while the cover is off. While the screen cover is on, on Android 12 and later, it also draws the cover\'s blocks over what the cover found: Android shows blocks that Ruwano draws by itself only 80% opaque. Touches still reach the app under them.\n\nIt never covers Android settings screens or the uninstall screen, never types or changes a setting, and taps nothing; its one action is going to the Home screen if Ruwano\'s page cannot open. You can turn it off in Android Accessibility settings at any time.</string>
     <string name="strong_guard_continue">Continue to Accessibility settings</string>
     <string name="strong_guard_cancel">Not now</string>
     <string name="usage_disclosure_title">Before you allow usage access</string>
@@ -224,7 +224,7 @@
     <string name="protection_group_child">Your child’s apps</string>
     <string name="protection_group_danger">Change mode or turn off</string>
     <string name="strong_guard_desc_guardian">Recommended. Stops apps that are not available from opening inside other apps, stops installing apps from outside Play Store, keeps the Android settings screens that can switch protection off closed, and covers another home app.</string>
-    <string name="strong_guard_desc_self">Optional. Stops apps you hid or paused from opening from inside other apps. In Self-lock mode it never closes Android settings screens.</string>
+    <string name="strong_guard_desc_self">Optional. Stops apps you hid or paused from opening from inside other apps. In Delay lock mode it never closes Android settings screens.</string>
     <string name="strong_step_done">Done</string>
     <string name="strong_not_available">This phone does not support the app watcher. Turn on Settings guard instead: it covers the same apps.</string>
     <string name="screen_not_available">This phone does not have that settings screen. Open Android Settings and search for it by name.</string>
@@ -301,11 +301,11 @@
     <string name="privacy_h_cover">Screen cover (optional)</string>
     <string name="privacy_p_cover">When you turn on “Cover people on screen”, Android asks for your permission to share the screen, each time. While it is on, Ruwano sees what is shown on the screen. It looks at the picture in memory, on this phone, only to find faces, people and explicit pictures in the apps you chose and draw covers over them. Pictures are never saved, recorded or sent.</string>
     <string name="privacy_h_guard">Settings guard and app watcher (optional)</string>
-    <string name="privacy_p_guard">Settings guard receives the name of the app and of the screen that opens, so it can cover apps that are not available and, in child mode only, the screens that turn protection off. It also reminds you when an app you chose for the screen cover opens while the cover is off, and on Android 12 and later it draws the screen cover\'s blocks. App watcher reads which app is in front and for how long today, for closed apps, daily limits and the screen cover\'s apps. Neither reads what is on the screen, and nothing of this is saved or sent.</string>
+    <string name="privacy_p_guard">Settings guard receives the name of the app and of the screen that opens, so it can cover apps that are not available and, in Supervised mode only, the screens that turn protection off. It also reminds you when an app you chose for the screen cover opens while the cover is off, and on Android 12 and later it draws the screen cover\'s blocks. App watcher reads which app is in front and for how long today, for closed apps, daily limits and the screen cover\'s apps. Neither reads what is on the screen, and nothing of this is saved or sent.</string>
     <string name="privacy_h_permissions">Permissions</string>
     <string name="privacy_p_permissions">Device admin is used only so that Ruwano cannot be uninstalled by accident or by a child. The list of installed apps is used only to show your apps and to suggest apps for the screen cover. Notifications show that protection is running, warn before a daily limit ends, and say when the website filter or the screen cover is off.</string>
     <string name="privacy_h_child">Children</string>
-    <string name="privacy_p_child">In child mode a parent or guardian sets Ruwano up. Ruwano asks for no information about the child. While the website filter is on, the names of sites the phone looks up go to Cloudflare for Families, and to DNS for Family if the online check is on.</string>
+    <string name="privacy_p_child">In Supervised mode a parent or guardian sets Ruwano up. Ruwano asks for no information about the child. While the website filter is on, the names of sites the phone looks up go to Cloudflare for Families, and to DNS for Family if the online check is on.</string>
     <string name="privacy_h_delete">Deleting your data</string>
     <string name="privacy_p_delete">Everything Ruwano saved is erased when protection is turned off and the app is uninstalled, or when its data is cleared in Android settings.</string>
     <string name="privacy_updated">Last updated: November 2026</string>
@@ -471,7 +471,7 @@
     <string name="cover_sens_low">Low</string>
     <string name="help_q8">Can the key icon and the notices be hidden?</string>
     <string name="help_a8">The key icon is Android\'s own mark for the website filter, and the screen-sharing mark is Android\'s mark while people are covered. No app can hide them. Ruwano itself shows one silent notice for all its protection, because Android needs it to keep protection running. You can minimise it from the button below; protection keeps working.</string>
-    <string name="help_ask_parent">In child mode, a parent opens these Android settings for Ruwano.</string>
+    <string name="help_ask_parent">In Supervised mode, a parent opens these Android settings for Ruwano.</string>
     <string name="help_notice_button">Open Ruwano\'s notification settings</string>
     <string name="cover_gender">Who to cover</string>
     <string name="cover_gender_all">Everyone</string>
@@ -482,7 +482,7 @@
     <string name="cover_state_on">On now.</string>
     <string name="cover_state_off">Off.</string>
     <string name="cover_off_title">The screen cover is OFF</string>
-    <string name="cover_off_body">Android asks for permission every time it starts. Open Ruwano to turn it on again; in child mode a parent does this on the Protection page.</string>
+    <string name="cover_off_body">Android asks for permission every time it starts. Open Ruwano to turn it on again; in Supervised mode a parent does this on the Protection page.</string>
     <string name="cover_guardian_hint">Turning it on or off, and its choices, are on the Protection page (asks for the PIN).</string>
     <string name="cover_adult">Explicit pictures</string>
     <string name="cover_adult_hint">Covered whatever is chosen above, when the whole screen or a person looks explicit.</string>
@@ -491,4 +491,17 @@
     <string name="home_status_checking">Checking protection…</string>
     <string name="home_status_attention">Protection needs a look</string>
     <string name="home_all_apps">All apps</string>
+    <string name="setup_test">Test mode</string>
+    <string name="setup_test_desc">Try every feature now, with no PIN and no waiting. Protection works, and you can turn it off at once.</string>
+    <string name="setup_recap_test">Protection works for real, but you can turn anything off instantly. When you are ready, choose Make it real on the Protection page.</string>
+    <string name="protection_mode_test">Test mode</string>
+    <string name="test_mode_note">Protection can be turned off instantly.</string>
+    <string name="test_make_real">Make it real</string>
+    <string name="test_make_real_body">Real protection needs a PIN that someone else holds. Hand the phone to that person. They choose the PIN; you should not see it.</string>
+    <string name="test_make_real_pin">Hand over and set a PIN</string>
+    <string name="test_make_real_delay">No one available? Use a %1$s wait</string>
+    <string name="test_reminder_title">You are still in Test mode</string>
+    <string name="test_reminder_body">Protection can be turned off instantly. Make it real when you are ready.</string>
+    <string name="test_reminder_channel">Test mode reminders</string>
+    <string name="confirm_turn_off_test">Test mode: protection turns off at once. Turn it off?</string>
 </resources>

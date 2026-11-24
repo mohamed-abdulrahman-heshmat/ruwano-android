@@ -156,7 +156,7 @@ class LockEngine(
                 if (pin == null || !hasher.isValid(pin)) return@synchronized SetupResult.InvalidPin
                 hasher.hash(pin)
             }
-            Mode.SelfLock -> {
+            Mode.SelfLock, Mode.Test -> {
                 if (pin != null) return@synchronized SetupResult.InvalidPin
                 null
             }
@@ -182,9 +182,13 @@ class LockEngine(
                 if (newPin == null || !hasher.isValid(newPin)) return@synchronized SwitchResult.InvalidNewPin
                 current.copy(mode = to, pinHash = hasher.hash(newPin), fails = 0, lockRemainingMs = 0, delayMs = REMOVAL_MS)
             }
-            Mode.SelfLock -> {
-                val r = verifyOptional(pin)
-                if (r != PinResult.Ok) return@synchronized SwitchResult.PinRejected(r)
+            Mode.SelfLock, Mode.Test -> {
+                // Leaving Supervised needs the PIN. Between Test and Delay lock there is no PIN; the caller
+                // applies the wait ([FrictionPolicy.switch]).
+                if (from == Mode.Guardian) {
+                    val r = verifyOptional(pin)
+                    if (r != PinResult.Ok) return@synchronized SwitchResult.PinRejected(r)
+                }
                 current.copy(mode = to, pinHash = null, fails = 0, lockRemainingMs = 0)
             }
         }
@@ -213,7 +217,9 @@ class LockEngine(
             val r = verifyOptional(pin)
             if (r != PinResult.Ok) return@synchronized RemovalResult.PinRejected(r)
         }
-        if (commit(current.copy(removal = RemovalState(0, current.delayMs)))) RemovalResult.Started else RemovalResult.StoreFailed
+        // Test mode: protection comes off at once (a 1 ms wait, so the saved state still reads back).
+        val total = if (mode == Mode.Test) 1L else current.delayMs
+        if (commit(current.copy(removal = RemovalState(0, total)))) RemovalResult.Started else RemovalResult.StoreFailed
     }
 
     /**
