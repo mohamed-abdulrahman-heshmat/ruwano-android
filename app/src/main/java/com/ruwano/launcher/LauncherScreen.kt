@@ -240,6 +240,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
     LaunchedEffect(nowMs / 60_000, prefs.dnsOffAtMs) {
         com.ruwano.launcher.ui.settleDnsOff(context)
         com.ruwano.launcher.data.screen.CoverSettingsStore.settle(context)
+        com.ruwano.launcher.data.UnhideWaits.settle(context)
     }
     // First launch: everything already installed counts as seen. Afterwards drop entries for removed apps.
     LaunchedEffect(apps) {
@@ -475,7 +476,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                 Screen.Hidden -> HiddenAppsPage(
                     apps = apps,
                     prefs = prefs,
-                    onShow = { app -> AppPrefsStore.update { it.unhide(app.packageName) } },
+                    onShow = { app -> com.ruwano.launcher.data.UnhideWaits.request(context, app.packageName) },
                     onBack = { screen = Screen.Settings },
                 )
             }

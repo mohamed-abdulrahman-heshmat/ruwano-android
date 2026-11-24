@@ -285,6 +285,7 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
                 ok = true,
             )
             PendingChanges()
+            BatteryNote()
             if (test) {
                 // MD-01: Test mode says plainly that it is not a lock, and offers the way to a real one.
                 com.ruwano.launcher.ui.StatusNote(stringResource(R.string.test_mode_note), RuwanoAmber, Modifier.padding(vertical = 6.dp))
@@ -947,5 +948,37 @@ private fun ListRow(onOpen: () -> Unit) {
                 modifier = Modifier.padding(start = 8.dp).size(22.dp),
             )
         }
+    }
+}
+
+/**
+ * HE-06: Android's battery saving can stop protection in the background. Shown only when Android reports that
+ * Ruwano is under battery optimization; read again on every return to this page. Some phone makers add limits
+ * that Android does not report, which Help explains.
+ */
+@Composable
+private fun BatteryNote() {
+    val context = LocalContext.current
+    var refresh by remember { mutableIntStateOf(0) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { refresh++ }
+    val limited = remember(refresh) {
+        context.getSystemService(android.os.PowerManager::class.java)?.isIgnoringBatteryOptimizations(context.packageName) == false
+    }
+    if (!limited) return
+    Spacer(Modifier.height(8.dp))
+    com.ruwano.launcher.ui.RuwanoCard(padded = true) {
+        com.ruwano.launcher.ui.StatusNote(stringResource(R.string.battery_note), RuwanoAmber)
+        TextButton(
+            onClick = {
+                runCatching {
+                    context.startActivity(
+                        android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                            .setData(android.net.Uri.parse("package:" + context.packageName))
+                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                    )
+                }
+            },
+            modifier = Modifier.heightIn(min = 48.dp),
+        ) { Text(stringResource(R.string.help_battery_button), color = RuwanoAccent) }
     }
 }

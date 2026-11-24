@@ -124,7 +124,7 @@
     <string name="gate_closed">هذا التطبيق مغلق ما دام مرشّح المواقع لا يعمل. شغّل المرشّح من الشاشة الرئيسية أو من الإعدادات.</string>
     <string name="recent_title">المثبّتة حديثًا</string>
     <string name="hidden_title">التطبيقات المخفية</string>
-    <string name="hidden_empty">لا توجد تطبيقات مخفية.</string>
+    <string name="hidden_empty">التطبيقات المخفية لا تظهر في الشاشة الرئيسية ولا في قائمة التطبيقات. لإخفاء تطبيق، اضغط عليه مطولًا في قائمة التطبيقات واختر «إخفاء».</string>
     <string name="hidden_show">إظهار</string>
     <string name="away_title">ابتعد قليلًا</string>
     <string name="away_body">استراحة من الهاتف: حتى تنتهي لا يفتح إلا الهاتف والكاميرا. ولا يمكن إنهاؤها قبل موعدها. الحماية تبقى تعمل.</string>
@@ -549,4 +549,6 @@
     <string name="journal_lock">اطلب قفل الهاتف لفتحها</string>
     <string name="journal_lock_hint">البصمة أو الوجه أو رمز الهاتف نفسه. يتحقق منه Android، ولا يراه روانو.</string>
     <string name="journal_lock_title">افتح مذكّراتك</string>
+    <string name="hidden_showing_in">يظهر بعد %1$s</string>
+    <string name="battery_note">قد يوقف توفير البطارية الحماية على هذا الهاتف. اضبط بطارية روانو على «بدون قيود».</string>
 </resources>

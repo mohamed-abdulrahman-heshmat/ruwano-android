@@ -130,7 +130,7 @@
     <string name="gate_closed">This app is closed while the website filter is not running. Turn the filter on again from the home page or in Settings.</string>
     <string name="recent_title">Recently installed</string>
     <string name="hidden_title">Hidden apps</string>
-    <string name="hidden_empty">No hidden apps.</string>
+    <string name="hidden_empty">Hidden apps don\'t show on Home or in the app list. To hide one, press and hold it in the app list and choose Hide.</string>
     <string name="hidden_show">Show</string>
     <string name="away_title">Step away</string>
     <string name="away_body">A break from the phone: until it ends only Phone and Camera open. It cannot be ended early. Protection stays on.</string>
@@ -547,4 +547,6 @@
     <string name="journal_lock">Ask for the phone lock to open</string>
     <string name="journal_lock_hint">Fingerprint, face or the phone\'s own PIN. Android checks it; Ruwano never sees it.</string>
     <string name="journal_lock_title">Open your journal</string>
+    <string name="hidden_showing_in">Shows in %1$s</string>
+    <string name="battery_note">Battery saving may stop protection on this phone. Set Ruwano\'s battery to \"No restrictions\".</string>
 </resources>

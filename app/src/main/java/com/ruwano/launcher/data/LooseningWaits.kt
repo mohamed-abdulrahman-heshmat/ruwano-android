@@ -27,5 +27,6 @@ object LooseningWaits {
         TestSwitch.clear(context)
         com.ruwano.launcher.data.screen.CoverSettingsStore.cancelPending(context)
         com.ruwano.launcher.data.screen.CoverSettingsStore.cancelOff(context)
+        UnhideWaits.cancelAll(context)
     }
 }
