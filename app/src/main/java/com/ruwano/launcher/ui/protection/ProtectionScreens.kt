@@ -470,6 +470,13 @@ private fun MakeItReal(ui: ProtectionUi, actions: ProtectionActions) {
     )
 }
 
+/** "Turning off in 11h 5m": the state of a feature whose turn-off wait runs (P-02). */
+@Composable
+private fun turningOffIn(leftMs: Long): String = stringResource(
+    R.string.state_turning_off_in,
+    com.ruwano.launcher.ui.durationText(DurationParts.hoursMinutes(com.ruwano.launcher.core.RemainingTime.of(leftMs))),
+)
+
 @Composable
 private fun SectionTitle(text: String) {
     com.ruwano.launcher.ui.SectionHeader(text)
@@ -729,7 +736,7 @@ private fun StrongLayerSection(guardian: Boolean, guardWorking: Boolean, onSyste
         state = when {
             !prefs.dnsEnabled -> off
             // P-02: a pending turn-off is the state, not a footnote under "On".
-            offAt != null -> stringResource(R.string.state_turning_off_in, com.ruwano.launcher.ui.durationText(DurationParts.hoursMinutes(com.ruwano.launcher.core.RemainingTime.of(offAt - now))))
+            offAt != null -> turningOffIn(offAt - now)
             bypassed -> stringResource(R.string.dns_filter_private_dns)
             dnsRunning -> stringResource(R.string.dns_filter_running)
             else -> stringResource(R.string.dns_filter_not_running)
@@ -770,7 +777,7 @@ private fun StrongLayerSection(guardian: Boolean, guardWorking: Boolean, onSyste
         // start it from the background (council review of 0.6.12; never show protection as on without a check).
         state = when {
             !watcherOn -> off
-            watcherOffAt != null -> stringResource(R.string.state_turning_off_in, com.ruwano.launcher.ui.durationText(DurationParts.hoursMinutes(com.ruwano.launcher.core.RemainingTime.of(watcherOffAt - now))))
+            watcherOffAt != null -> turningOffIn(watcherOffAt - now)
             com.ruwano.launcher.data.ForegroundWatcherService.alive -> on
             else -> stringResource(R.string.dns_filter_not_running)
         },
