@@ -89,6 +89,7 @@ class DesignShots {
         onOpenApp = {},
         onLongPressApp = {},
         onOpenList = {},
+        onOpenSettings = {},
         onOpenProtection = {},
         onOpenFinish = {},
         onKeepProtection = {},
