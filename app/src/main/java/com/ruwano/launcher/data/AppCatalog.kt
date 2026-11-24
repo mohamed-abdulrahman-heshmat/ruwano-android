@@ -58,6 +58,22 @@ object AppCatalog {
                             val label = pm.getApplicationLabel(info).toString()
                             val msg = c.getString(installedText(c), label)
                             android.widget.Toast.makeText(c, msg, android.widget.Toast.LENGTH_SHORT).show()
+                            val result = goAsync()
+                            Thread {
+                                try {
+                                    val added = runCatching {
+                                        com.ruwano.launcher.data.screen.CoverSuggestions.addIfSuggested(c, pkg, label)
+                                    }.getOrDefault(false)
+                                    if (added) {
+                                        val text = c.getString(com.ruwano.launcher.R.string.cover_auto_added, label)
+                                        android.os.Handler(android.os.Looper.getMainLooper()).post {
+                                            android.widget.Toast.makeText(c, text, android.widget.Toast.LENGTH_LONG).show()
+                                        }
+                                    }
+                                } finally {
+                                    result.finish()
+                                }
+                            }.start()
                         } catch (expected: android.content.pm.PackageManager.NameNotFoundException) {
                             // Removed again before its name could be read: say it with the package name.
                             val fallbackMsg = c.getString(installedText(c), pkg)
