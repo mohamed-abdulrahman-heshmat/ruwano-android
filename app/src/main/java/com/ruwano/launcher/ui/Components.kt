@@ -137,7 +137,12 @@ fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifi
         colors = ruwanoAccentButtonColors(),
         modifier = modifier.fillMaxWidth().heightIn(min = BUTTON_HEIGHT),
     ) {
-        Text(text, style = MaterialTheme.typography.labelLarge.copy(fontSize = MaterialTheme.typography.titleMedium.fontSize))
+        // Centered when large text wraps it to two lines (phone test at 200%).
+        Text(
+            text,
+            style = MaterialTheme.typography.labelLarge.copy(fontSize = MaterialTheme.typography.titleMedium.fontSize),
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        )
     }
 }
 
@@ -156,7 +161,8 @@ fun TonalButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
         ),
         modifier = modifier.fillMaxWidth().heightIn(min = BUTTON_HEIGHT),
     ) {
-        Text(text, style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false)
+        // Wraps, centered, instead of being cut off at large text sizes (phone test at 200%).
+        Text(text, style = MaterialTheme.typography.labelLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
 }
 
@@ -178,7 +184,11 @@ internal val BUTTON_HEIGHT = 52.dp
  */
 @Composable
 fun SegmentedChoice(labels: List<String>, selected: Int, onPick: (Int) -> Unit, modifier: Modifier = Modifier) {
-    androidx.compose.foundation.layout.Row(
+    // Large text (Android's font size at 130% or more): four segments in one row broke words in the middle
+    // ("Hig-hest"; phone test at 200%). They go two by two then; two or three still fit on one line.
+    val large = androidx.compose.ui.platform.LocalDensity.current.fontScale >= LARGE_TEXT
+    val perRow = if (labels.size >= 4 && large) 2 else labels.size
+    Column(
         modifier
             .fillMaxWidth()
             .padding(top = 8.dp)
@@ -186,30 +196,35 @@ fun SegmentedChoice(labels: List<String>, selected: Int, onPick: (Int) -> Unit, 
             .background(RuwanoSurfaceHigh)
             .padding(4.dp),
     ) {
-        labels.forEachIndexed { i, label ->
-            val on = i == selected
-            Box(
-                Modifier
-                    .weight(1f)
-                    .heightIn(min = SEGMENT_HEIGHT)
-                    .clip(RoundedCornerShape(SEGMENT_RADIUS - 4.dp))
-                    .background(if (on) RuwanoBrand else Color.Transparent)
-                    .selectable(selected = on, role = Role.RadioButton, onClick = { onPick(i) })
-                    .padding(horizontal = 4.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    label,
-                    // Four Arabic words need the smaller size to keep a gap between segments (phone test, RTL).
-                    style = if (labels.size >= 4) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge,
-                    color = if (on) RuwanoWhite else RuwanoLightGray,
-                    maxLines = 2,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                )
+        labels.indices.chunked(perRow).forEach { row ->
+            androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth()) {
+                row.forEach { i ->
+                    val on = i == selected
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .heightIn(min = SEGMENT_HEIGHT)
+                            .clip(RoundedCornerShape(SEGMENT_RADIUS - 4.dp))
+                            .background(if (on) RuwanoBrand else Color.Transparent)
+                            .selectable(selected = on, role = Role.RadioButton, onClick = { onPick(i) })
+                            .padding(horizontal = 4.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            labels[i],
+                            // Four Arabic words need the smaller size to keep a gap between segments (phone test, RTL).
+                            style = if (perRow >= 4) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge,
+                            color = if (on) RuwanoWhite else RuwanoLightGray,
+                            maxLines = 2,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        )
+                    }
+                }
             }
         }
     }
 }
 
+private const val LARGE_TEXT = 1.3f
 private val SEGMENT_HEIGHT = 44.dp
 private val SEGMENT_RADIUS = 22.dp

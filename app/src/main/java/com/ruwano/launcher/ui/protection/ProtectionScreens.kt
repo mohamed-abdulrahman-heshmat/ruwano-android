@@ -616,7 +616,7 @@ private fun ActionButton(
             modifier = modifier.fillMaxWidth().heightIn(min = 52.dp),
             border = androidx.compose.foundation.BorderStroke(1.dp, if (enabled) RuwanoCoral.copy(alpha = 0.5f) else RuwanoDarkGray),
             colors = ButtonDefaults.outlinedButtonColors(contentColor = RuwanoCoral, disabledContentColor = RuwanoDarkGray),
-        ) { Text(text, style = MaterialTheme.typography.labelLarge) }
+        ) { Text(text, style = MaterialTheme.typography.labelLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
         else -> com.ruwano.launcher.ui.TonalButton(text, onClick, modifier, enabled)
     }
 }
