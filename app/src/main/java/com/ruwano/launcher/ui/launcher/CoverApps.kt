@@ -217,7 +217,12 @@ internal fun CoverAppsDialog(starting: Boolean, onClose: (Boolean) -> Unit) {
         if (done && !starting && s.remind) askNotifications()
         onClose(done)
     }
-    fun toggle(pkg: String, on: Boolean) = CoverSettingsStore.update(context) { it.copy(apps = if (on) it.apps + pkg else it.apps - pkg) }
+    // C-02: taking an app off the list covers less, so it waits in Delay lock like the other cover choices.
+    val waitNote = stringResource(R.string.cover_apps_remove_waits)
+    fun toggle(pkg: String, on: Boolean) {
+        val at = CoverSettingsStore.request(context) { it.copy(apps = if (on) it.apps + pkg else it.apps - pkg) }
+        if (at != null && !on) android.widget.Toast.makeText(context, waitNote, android.widget.Toast.LENGTH_LONG).show()
+    }
 
     Dialog(onDismissRequest = { close(!starting) }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Column(

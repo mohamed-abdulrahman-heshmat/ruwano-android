@@ -557,4 +557,5 @@
     <string name="remind_afternoon">ظهرًا</string>
     <string name="remind_evening">مساءً</string>
     <string name="pending_list">الإزالة من قائمتك بعد %1$s</string>
+    <string name="cover_apps_remove_waits">إزالة تطبيق من القائمة تغطي أقل، لذلك تنتظر. الوقت والإلغاء في خيارات التغطية.</string>
 </resources>

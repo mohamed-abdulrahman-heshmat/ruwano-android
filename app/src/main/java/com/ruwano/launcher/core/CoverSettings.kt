@@ -42,10 +42,13 @@ data class CoverSettings(
 
     /**
      * C-02: true when [next] covers less than this. A lower sensitivity or strength, fewer kinds of area or people,
-     * explicit pictures or the reminder off. Style and colors are looks only (matrix 3.3), and apps are their own list.
+     * explicit pictures or the reminder off, or an app taken off the chosen list. Style and colors are looks only
+     * (matrix 3.3). No chosen apps means every app, so emptying the list covers more, and the first choice of apps
+     * (from none) is setup, not a loosening.
      */
     fun loosenedBy(next: CoverSettings): Boolean =
-        next.sensitivity.strictness > sensitivity.strictness ||
+        (apps.isNotEmpty() && next.apps.isNotEmpty() && !next.apps.containsAll(apps)) ||
+            next.sensitivity.strictness > sensitivity.strictness ||
             next.strength < strength ||
             !kinds(next.who).containsAll(kinds(who)) ||
             !genders(next.gender).containsAll(genders(gender)) ||

@@ -53,15 +53,24 @@ object CoverSettingsStore {
         init(context)
         val p = prefs(context)
         val now = _settings.value
-        val base = p.getString(PENDING, null)?.let { CoverSettings.decode(it) } ?: now
-        val next = change(base)
+        val waiting = p.getString(PENDING, null)?.let { CoverSettings.decode(it) }
         val mode = com.ruwano.launcher.data.LockEngineProvider.get(context).mode
         val wait = com.ruwano.launcher.core.FrictionPolicy.waitMs(com.ruwano.launcher.core.Change.Loosen, mode)
-        if (!now.loosenedBy(next) || wait == 0L) {
-            p.edit { remove(PENDING).remove(PENDING_AT) }
-            update(context) { next }
-            return null
+        // A stricter choice (or any choice, when loosening costs nothing) applies now, even while another one waits;
+        // the waiting one gets the same choice, and ends when it no longer covers less than now.
+        val direct = change(now)
+        if (!now.loosenedBy(direct) || wait == 0L) {
+            update(context) { direct }
+            val rest = waiting?.let(change)
+            if (rest == null || wait == 0L || !direct.loosenedBy(rest)) {
+                p.edit { remove(PENDING).remove(PENDING_AT) }
+                return null
+            }
+            p.edit { putString(PENDING, rest.encode()) }
+            return pendingAt(context)
         }
+        // A choice that covers less waits; a second one while the first waits joins it and keeps its time.
+        val next = change(waiting ?: now)
         val at = p.getLong(PENDING_AT, 0L).takeIf { it > 0 } ?: (com.ruwano.launcher.data.WaitClock.now(context) + wait)
         p.edit { putString(PENDING, next.encode()).putLong(PENDING_AT, at) }
         return at

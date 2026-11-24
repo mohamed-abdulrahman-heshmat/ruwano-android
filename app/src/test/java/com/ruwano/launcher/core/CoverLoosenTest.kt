@@ -32,4 +32,12 @@ class CoverLoosenTest {
 
     @Test fun looksAreNotLoosening() =
         assertFalse(base.loosenedBy(base.copy(style = CoverStyle.Black, gray = true)))
+
+    @Test fun appRemovedLoosens() =
+        assertTrue(base.copy(apps = setOf("a", "b")).loosenedBy(base.copy(apps = setOf("a"))))
+
+    @Test fun appAddedTightens() =
+        assertFalse(base.copy(apps = setOf("a")).loosenedBy(base.copy(apps = setOf("a", "b"))))
+
+    @Test fun firstChoiceIsSetup() = assertFalse(base.loosenedBy(base.copy(apps = setOf("a"))))
 }
