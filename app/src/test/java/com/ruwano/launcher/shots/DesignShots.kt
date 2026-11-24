@@ -173,6 +173,32 @@ class DesignShots {
         )
     }
 
+    @Test fun setupTest() = shot("13-setup-test") {
+        SetupScreen(ProtectionUi(setup = SetupFlow.initial().copy(mode = Mode.Test)), onEvent = {})
+    }
+
+    @Test fun protectionTest() = shot("14-protection-test") {
+        ProtectionScreen(
+            ProtectionUi(mode = Mode.Test),
+            ProtectionActions(
+                onSwitchToGuardian = {}, onSwitchToSelfLock = {}, onChangePin = {}, onTurnOff = {}, onCancelTurnOff = {},
+                onFinish = {}, onApproved = {}, onBack = {}, guard = UninstallGuard.Admin, onEnableGuard = {},
+            ),
+        )
+    }
+
+    @Config(qualifiers = "ar-$PHONE")
+    @Test
+    fun protectionTestArabic() = shot("15-protection-test-ar") {
+        ProtectionScreen(
+            ProtectionUi(mode = Mode.Test),
+            ProtectionActions(
+                onSwitchToGuardian = {}, onSwitchToSelfLock = {}, onChangePin = {}, onTurnOff = {}, onCancelTurnOff = {},
+                onFinish = {}, onApproved = {}, onBack = {}, guard = UninstallGuard.Admin, onEnableGuard = {},
+            ),
+        )
+    }
+
     @Test fun stepAway() = shot("10-step-away") {
         StepAwayPage(untilMs = now + 25 * 60_000L, nowMs = now, onPhone = {}, onCamera = {})
     }
