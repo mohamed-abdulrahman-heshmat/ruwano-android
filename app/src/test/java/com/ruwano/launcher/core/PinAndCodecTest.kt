@@ -109,8 +109,20 @@ class PinAndCodecTest {
         assertEquals(Mode.Guardian, LockStateCodec.decode("pinHash=1:a:b\nfails=1\n").mode)
     }
 
-    @Test fun noModeLineWithoutAPinHashIsFirstRun() {
-        assertNull(LockStateCodec.decode("fails=1\nbootId=bc1\n").mode)
+    @Test fun noModeLineWithoutAPinHashIsGuardian() {
+        // Every build writes the mode line: text without it is damaged, and damaged is never a first run.
+        assertEquals(Mode.Guardian, LockStateCodec.decode("fails=1\nbootId=bc1\n").mode)
+    }
+
+    @Test fun textWithNoReadableLineIsGuardian() {
+        assertEquals(Mode.Guardian, LockStateCodec.decode("garbage without equals").mode)
+        assertEquals(Mode.Guardian, LockStateCodec.decode("=x\n").mode)
+    }
+
+    @Test fun everySavedStateLoadsBackAsItsMode() {
+        for (mode in listOf(null, Mode.Guardian, Mode.SelfLock, Mode.Test)) {
+            assertEquals(mode, LockStateCodec.decode(LockStateCodec.encode(LockState(mode = mode))).mode)
+        }
     }
 
     @Test fun unreadableModeValueIsGuardian() {

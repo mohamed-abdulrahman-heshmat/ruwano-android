@@ -167,7 +167,7 @@ fun SupportPage(
             }
         }
         Gap()
-        val stats = remember { com.ruwano.launcher.data.ClosedStats.read(context) }
+        val stats = remember(notifyCheck) { com.ruwano.launcher.data.ClosedStats.read(context) }
         RuwanoCard(padded = true) {
             CardTitle(stringResource(R.string.stats_title))
             if (stats.sinceMs == 0L) {

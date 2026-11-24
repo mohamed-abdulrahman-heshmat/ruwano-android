@@ -272,6 +272,7 @@ class ScreenCoverService : Service() {
     /** The phone was turned: capture and cover at the new size, and drop covers placed for the old one. */
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
+        turns.incrementAndGet()
         val d = display ?: return
         val m = metrics()
         if (m.widthPixels == screenW && m.heightPixels == screenH) return
@@ -632,6 +633,9 @@ class ScreenCoverService : Service() {
         return settings.adult && w != null && (w.adultAvailable && !adultChecked || w.wholeCovered(now))
     }
 
+    /** Counts screen turns; see [show]. */
+    private val turns = java.util.concurrent.atomic.AtomicInteger(0)
+
     private fun show(frame: Frame, covers: List<CoverArea>, settings: CoverSettings) {
         if (CoverRules.uncovers(shown, covers)) revealed = true
         val change = ghosts.changing(shown, covers)
@@ -648,10 +652,11 @@ class ScreenCoverService : Service() {
         val sw = screenW
         val sh = screenH
         frame.retain()
+        val turn = turns.get()
         main.post {
             // The covers copy the parts they need; the frame is given back as soon as nobody uses it. A chosen
             // app that left the front meanwhile gets none ([frontWatch]).
-            if (!stopped && (here || !CoverPlaces.limited(settings))) windows?.show(covers, sw, sh, frame.bitmap, SCALE, settings)
+            if (!stopped && turn == turns.get() && (here || !CoverPlaces.limited(settings))) windows?.show(covers, sw, sh, frame.bitmap, SCALE, settings)
             frame.release()
             ghosts.applied(change, System.nanoTime())
         }

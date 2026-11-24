@@ -1024,17 +1024,25 @@ private val HomeAppStyle = TextStyle(
     letterSpacing = (-0.3).sp,
 )
 
+/** The hours and minutes, in Latin or Arabic-Indic digits. */
+private val CLOCK_DIGITS = Regex("[0-9\\u0660-\\u0669]+[:.][0-9\\u0660-\\u0669]+")
+
+/**
+ * The digits large, AM/PM small. Some languages put AM/PM before the time ("\uC624\uC804 10:30"), so the digits are
+ * found, not taken as everything before the last space.
+ */
 private fun clockText(time: String, scale: Float = 1f): AnnotatedString = buildAnnotatedString {
-    val split = time.indexOfLast { it == ' ' || it == '\u00A0' || it == '\u202F' }
-    if (split > 0) {
-        withStyle(SpanStyle(fontSize = 88.sp * scale)) { append(time.substring(0, split)) }
-        withStyle(SpanStyle(fontSize = 22.sp * scale, fontWeight = FontWeight.Normal, letterSpacing = 0.sp)) {
-            append(" ")
-            append(time.substring(split + 1))
-        }
-    } else {
+    val digits = CLOCK_DIGITS.find(time)
+    if (digits == null) {
         withStyle(SpanStyle(fontSize = 88.sp * scale)) { append(time) }
+        return@buildAnnotatedString
     }
+    val small = SpanStyle(fontSize = 22.sp * scale, fontWeight = FontWeight.Normal, letterSpacing = 0.sp)
+    val before = time.substring(0, digits.range.first).trim()
+    val after = time.substring(digits.range.last + 1).trim()
+    if (before.isNotEmpty()) withStyle(small) { append(before).append(' ') }
+    withStyle(SpanStyle(fontSize = 88.sp * scale)) { append(digits.value) }
+    if (after.isNotEmpty()) withStyle(small) { append(' ').append(after) }
 }
 
 private const val MIN_CLOCK_SCALE = 0.6f

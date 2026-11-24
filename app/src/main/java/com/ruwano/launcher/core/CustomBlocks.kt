@@ -86,8 +86,16 @@ data class CustomBlocks(val entries: Map<String, Long?> = emptyMap()) {
         fun hasNonLatinLetters(input: String): Boolean = input.lowercase().any { it.isLetter() && it !in 'a'..'z' }
     }
 
-    fun add(key: String): CustomBlocks =
-        if (key !in entries && entries.size >= MAX_ENTRIES) this else copy(entries = entries + (key to null))
+    /**
+     * Adds [key]. [MAX_ENTRIES] counts own sites and words only: a full list must never stop a site group or
+     * the in-app tabs switch, which close more.
+     */
+    fun add(key: String): CustomBlocks {
+        val full = isOwnEntry(key) && key !in entries && entries.keys.count(::isOwnEntry) >= MAX_ENTRIES
+        return if (full) this else copy(entries = entries + (key to null))
+    }
+
+    private fun isOwnEntry(key: String) = key.startsWith(SITE) || key.startsWith(WORD)
 
     /** Guardian: gone now. Self-lock: still closed until the delay ends. A pending removal is not restarted. */
     fun remove(key: String, immediate: Boolean, nowMs: Long): CustomBlocks = when {

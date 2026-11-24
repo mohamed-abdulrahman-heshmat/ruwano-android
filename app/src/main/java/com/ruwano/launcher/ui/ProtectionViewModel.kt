@@ -35,6 +35,7 @@ import com.ruwano.launcher.data.UninstallGuard
 import com.ruwano.launcher.data.VpnController
 import com.ruwano.launcher.data.VpnStatus
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -164,12 +165,15 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
      * system checks for the status ring (default Home, VPN consent, device admin), which are binder calls
      * and run off the main thread.
      */
+    private var fullRefresh: kotlinx.coroutines.Job? = null
+
     fun refresh(full: Boolean) {
         val e = engine ?: return
         _ui.update { it.copy(mode = e.mode, lockSeconds = e.lockSecondsLeft(), removal = removalOf(e), delayMs = e.state.delayMs) }
         if (!full) return
         val app = getApplication<Application>()
-        viewModelScope.launch(Dispatchers.Default) {
+        fullRefresh?.cancel()
+        fullRefresh = viewModelScope.launch(Dispatchers.Default) {
             val guard = DeviceProtection.status(app)
             val vpn = VpnStatus.state(VpnService.prepare(app) == null)
             val dnsWanted = com.ruwano.launcher.data.AppPrefsStore.prefs.value.dnsEnabled
@@ -193,6 +197,7 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
                     ),
                 )
             } ?: ProtectionStatus.Checking
+            ensureActive()
             _ui.update {
                 it.copy(
                     mode = e.mode, lockSeconds = e.lockSecondsLeft(), removal = removalOf(e), guard = guard,

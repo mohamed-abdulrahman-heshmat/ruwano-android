@@ -40,6 +40,7 @@ class RuwanoVpnService : VpnService() {
     private var tun: ParcelFileDescriptor? = null
     private var reader: Thread? = null
     private var pool: ExecutorService? = null
+    private val writeLock = Any()
     private var out: FileOutputStream? = null
 
     @Volatile private var running = false
@@ -93,7 +94,15 @@ class RuwanoVpnService : VpnService() {
         // Lookups wait on the network, not the processor. A page asks for dozens of names at once; with four
         // threads the last ones waited for the first. Not more threads than the connections the resolver
         // client keeps open (8): with 16, every burst opened encrypted connections that were closed again.
-        pool = Executors.newFixedThreadPool(LOOKUP_THREADS)
+        // A bounded queue: a flood of lookups drops the oldest ones (apps ask again) instead of filling memory.
+        pool = java.util.concurrent.ThreadPoolExecutor(
+            LOOKUP_THREADS,
+            LOOKUP_THREADS,
+            0L,
+            java.util.concurrent.TimeUnit.MILLISECONDS,
+            java.util.concurrent.ArrayBlockingQueue(LOOKUP_QUEUE),
+            java.util.concurrent.ThreadPoolExecutor.DiscardOldestPolicy(),
+        )
         running = true
         VpnStatus.started()
         FilterOffAlert.clear(this)
@@ -138,7 +147,7 @@ class RuwanoVpnService : VpnService() {
             DnsPacket.refuse(query, q, DnsPacket.RCODE_SERVFAIL)
         }
         val reply = IpUdp.reply(udp, response)
-        synchronized(this) {
+        synchronized(writeLock) {
             try {
                 out?.write(reply)
             } catch (e: IOException) {
@@ -291,12 +300,15 @@ class RuwanoVpnService : VpnService() {
 
     private fun shutdown() {
         running = false
-        try {
-            out?.close()
-        } catch (e: IOException) {
-            Log.w(TAG, "Closing the output stream failed", e)
+        // Under the write lock: no reply is written while the stream closes.
+        synchronized(writeLock) {
+            try {
+                out?.close()
+            } catch (e: IOException) {
+                Log.w(TAG, "Closing the output stream failed", e)
+            }
+            out = null
         }
-        out = null
         try {
             tun?.close()
         } catch (e: IOException) {
@@ -315,5 +327,6 @@ class RuwanoVpnService : VpnService() {
         const val DNS_IP = "10.111.222.2"
         const val HTTPS_PORT = 443
         const val LOOKUP_THREADS = 8
+        const val LOOKUP_QUEUE = 64
     }
 }

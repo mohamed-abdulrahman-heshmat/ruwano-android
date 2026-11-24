@@ -18,7 +18,8 @@ interface LockStore {
  * - blank or missing text: first run
  * - `mode=unset`: first run, unless a PIN hash is present (then Guardian)
  * - `mode=guardian` or `mode=selflock`: that mode
- * - no `mode` line: Guardian if a PIN hash is present (older build), otherwise first run
+ * - no `mode` line, or no readable line at all: Guardian (every build writes the mode line, so this text is
+ *   damaged or changed by hand; unreadable means protective)
  * - any other `mode` value: Guardian (unreadable means protective)
  */
 object LockStateCodec {
@@ -51,11 +52,13 @@ object LockStateCodec {
     fun decode(text: String?): LockState {
         if (text.isNullOrBlank()) return LockState()
         val m = text.lineSequence().mapNotNull { l -> l.indexOf('=').takeIf { it > 0 }?.let { l.substring(0, it) to l.substring(it + 1) } }.toMap()
+        if (m.isEmpty()) return LockState(mode = Mode.Guardian)
         val credited = m["removalCredited"]?.toLongOrNull()
         val total = m["removalTotal"]?.toLongOrNull()
         val pinHash = m["pinHash"]?.takeIf { it.isNotEmpty() }
         val mode: Mode? = when (m["mode"]) {
-            null, "unset" -> if (pinHash != null) Mode.Guardian else null
+            "unset" -> if (pinHash != null) Mode.Guardian else null
+            null -> Mode.Guardian
             "guardian" -> Mode.Guardian
             "selflock", "self", "me" -> Mode.SelfLock
             "test" -> Mode.Test

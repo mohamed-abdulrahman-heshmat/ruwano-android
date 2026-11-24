@@ -143,7 +143,7 @@ class CoverWindows(private val app: Context) {
             val corner = CoverRules.cornerRadius(local.width(), local.height()).toFloat()
             clip.rewind()
             clip.addRoundRect(local, corner, corner, Path.Direction.CW)
-            pixels?.recycle()
+            // Not recycled here: a frame being drawn may still use the old picture. It is small; memory frees it.
             pixels = null
             when (settings.style) {
                 CoverStyle.Black -> fill.color = Color.BLACK

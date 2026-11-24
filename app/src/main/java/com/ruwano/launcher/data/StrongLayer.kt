@@ -194,8 +194,24 @@ class ForegroundWatcherService : Service() {
                 // One bad poll must not stop the watcher; the next poll runs in a second.
                 Log.w(TAG, "App watcher poll failed", e)
             }
-            background.postDelayed(this, POLL_MS)
+            // Screen off: no app is in front, so a slower check is enough. It never stops, so a missed
+            // screen-on broadcast cannot leave the watcher asleep.
+            if (!destroyed) background.postDelayed(this, if (power?.isInteractive == false) POLL_OFF_MS else POLL_MS)
         }
+    }
+
+    private val screenOn = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (destroyed) return
+            background.removeCallbacks(tick)
+            background.post(tick)
+        }
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        val filter = android.content.IntentFilter(Intent.ACTION_SCREEN_ON).apply { addAction(Intent.ACTION_USER_PRESENT) }
+        runCatching { registerReceiver(screenOn, filter) }.onFailure { Log.w(TAG, "Screen-on receiver failed", it) }
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -378,6 +394,7 @@ class ForegroundWatcherService : Service() {
         destroyed = true
         alive = false
         current = null
+        runCatching { unregisterReceiver(screenOn) }
         background.removeCallbacks(tick)
         worker.quitSafely()
         hideOverlay()
@@ -386,6 +403,7 @@ class ForegroundWatcherService : Service() {
 
     companion object {
         private const val POLL_MS = 1000L
+        private const val POLL_OFF_MS = 5000L
 
         /**
          * Usage access and "display over other apps" are asked of Android this often, not on every poll: two
@@ -448,8 +466,12 @@ class SettingsGuardService : AccessibilityService() {
     override fun onDestroy() {
         GuardState.setConnected(false)
         com.ruwano.launcher.data.screen.CoverHost.guardDown(this)
+        reminders.shutdownNow()
         super.onDestroy()
     }
+
+    /** Cover reminders run here, off the main thread that handles window events. */
+    private val reminders = java.util.concurrent.Executors.newSingleThreadExecutor { Thread(it, "ruwano-guard-bg") }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         event ?: return
@@ -457,7 +479,11 @@ class SettingsGuardService : AccessibilityService() {
         val pkg = event.packageName?.toString() ?: return
         if (pkg == packageName) return
         // An app chosen for the screen cover opened while the cover is off: a reminder (see CoverReminder).
-        runCatching { com.ruwano.launcher.data.screen.CoverReminder.opened(this, pkg) }.onFailure { Log.w(TAG, "Cover reminder failed", it) }
+        val appContext = applicationContext
+        reminders.execute {
+            runCatching { com.ruwano.launcher.data.screen.CoverReminder.opened(appContext, pkg) }
+                .onFailure { Log.w(TAG, "Cover reminder failed", it) }
+        }
         try {
             handle(pkg, event.className?.toString())
         } catch (e: RuntimeException) {
