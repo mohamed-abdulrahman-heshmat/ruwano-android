@@ -434,6 +434,14 @@ private fun PendingChanges() {
         if (watcherAt != null && watcherAt > now) add(Triple(R.string.pending_watcher, watcherAt) { StrongLayer.cancelWatcherOff(context) })
         val testAt = com.ruwano.launcher.data.TestSwitch.readyAt(context)
         if (testAt != null && testAt > now) add(Triple(R.string.pending_switch_test, testAt) { com.ruwano.launcher.data.TestSwitch.clear(context) })
+        val coverAt = com.ruwano.launcher.data.screen.CoverSettingsStore.pendingAt(context)
+        if (coverAt != null && coverAt > now) {
+            add(Triple(R.string.pending_cover_options, coverAt) { com.ruwano.launcher.data.screen.CoverSettingsStore.cancelPending(context) })
+        }
+        val coverOffAt = com.ruwano.launcher.data.screen.CoverSettingsStore.offAt(context)
+        if (coverOffAt != null && coverOffAt > now) {
+            add(Triple(R.string.pending_cover_off, coverOffAt) { com.ruwano.launcher.data.screen.CoverSettingsStore.cancelOff(context) })
+        }
         if (switchAt != null && switchAt > now) {
             add(Triple(R.string.pending_switch_guardian, switchAt) { com.ruwano.launcher.data.GuardianSwitch.clear(context) })
         }
@@ -760,6 +768,7 @@ private fun StrongLayerSection(guardian: Boolean, guardWorking: Boolean, onSyste
         while (true) {
             value = com.ruwano.launcher.data.WaitClock.now(context)
             com.ruwano.launcher.ui.settleDnsOff(context)
+            com.ruwano.launcher.data.screen.CoverSettingsStore.settle(context)
             if (StrongLayer.settleWatcherOff(context)) refresh++
             kotlinx.coroutines.delay(30_000)
         }

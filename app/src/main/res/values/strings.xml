@@ -259,8 +259,8 @@
 
     <!-- User test 2: the "not available" page, honest guard state, guardian windows -->
     <string name="blocked_app_title">%1$s is not available</string>
-    <string name="blocked_app_body_guardian">This app is not on the list your parent approved. Need it? Ask your parent to approve it in Ruwano.</string>
-    <string name="blocked_app_body_self">You hid this app in Ruwano. To use it again, show it in Settings, under Hidden apps.</string>
+    <string name="blocked_app_body_guardian">This app is not on the approved list. The person who holds the PIN can approve it in Ruwano.</string>
+    <string name="blocked_app_body_self">You hid this app in Ruwano. Showing it again takes %1$s, from Settings, under Hidden apps.</string>
     <string name="blocked_gate_title">%1$s is closed for now</string>
     <string name="blocked_gate_body">Apps are closed while the website filter is not running. Go to the home screen and turn the filter on again.</string>
     <string name="blocked_settings_title">This page is closed</string>
@@ -526,4 +526,8 @@
     <string name="no_clock_app">No clock app on this phone.</string>
     <string name="no_calendar_app">No calendar app on this phone.</string>
     <string name="cover_switch">Cover on</string>
+    <string name="blocked_app_body_test">You hid this app in Ruwano. You are in Test mode, so you can show it again now in Settings, under Hidden apps.</string>
+    <string name="pending_cover_off">Cover turning off in %1$s</string>
+    <string name="pending_cover_options">Your cover changes apply in %1$s. They cover less, so they wait.</string>
+    <string name="pending_cancel_options">Cancel and keep current settings</string>
 </resources>

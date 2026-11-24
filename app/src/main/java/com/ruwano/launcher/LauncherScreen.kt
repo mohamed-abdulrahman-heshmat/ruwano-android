@@ -237,7 +237,10 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
     }
     val nowMs = maxOf(wallNow, awayEnded)
     // Self-lock: a "turn the filter off" wait that is over ends here.
-    LaunchedEffect(nowMs / 60_000, prefs.dnsOffAtMs) { com.ruwano.launcher.ui.settleDnsOff(context) }
+    LaunchedEffect(nowMs / 60_000, prefs.dnsOffAtMs) {
+        com.ruwano.launcher.ui.settleDnsOff(context)
+        com.ruwano.launcher.data.screen.CoverSettingsStore.settle(context)
+    }
     // First launch: everything already installed counts as seen. Afterwards drop entries for removed apps.
     LaunchedEffect(apps) {
         if (apps.isEmpty()) return@LaunchedEffect

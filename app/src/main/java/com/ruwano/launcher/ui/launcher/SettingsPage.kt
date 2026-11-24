@@ -186,6 +186,8 @@ private fun ScreenCoverRow(disclose: Boolean, onDisclose: (Boolean) -> Unit, lab
         }
     }
     val needsOverlay = !android.provider.Settings.canDrawOverlays(context)
+    // C-02: in Delay lock "off" waits; the cover keeps running until then, and Cancel keeps it on.
+    var offAt by remember { mutableStateOf(com.ruwano.launcher.data.screen.CoverSettingsStore.offAt(context)) }
     // Android's own screen-sharing prompt is reached only through this notice (Play: prominent disclosure
     // and consent before capture). It is shown every time, as Android asks every time.
     if (disclose) {
@@ -213,7 +215,7 @@ private fun ScreenCoverRow(disclose: Boolean, onDisclose: (Boolean) -> Unit, lab
         checked = running,
         onCheckedChange = { on ->
             when {
-                !on -> com.ruwano.launcher.data.screen.ScreenCoverService.stop(context)
+                !on -> offAt = com.ruwano.launcher.data.screen.CoverSettingsStore.requestOff(context)
                 needsOverlay -> runCatching {
                     context.startActivity(
                         android.content.Intent(
@@ -229,6 +231,13 @@ private fun ScreenCoverRow(disclose: Boolean, onDisclose: (Boolean) -> Unit, lab
     ) {
         if (needsOverlay) {
             Text(stringResource(R.string.cover_needs_overlay), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoAmber)
+        }
+        val at = offAt
+        if (running && at != null) {
+            PendingNote(stringResource(R.string.pending_cover_off, pendingLeft(at))) {
+                com.ruwano.launcher.data.screen.CoverSettingsStore.cancelOff(context)
+                offAt = null
+            }
         }
     }
 }
@@ -327,8 +336,11 @@ private fun CoverOptions() {
     MenuRow(stringResource(if (open) R.string.cover_options_hide else R.string.cover_options)) { open = !open }
     if (!open) return
     val s by remember(context) { com.ruwano.launcher.data.screen.CoverSettingsStore.loaded(context) }.collectAsStateWithLifecycle()
-    fun change(f: (com.ruwano.launcher.core.CoverSettings) -> com.ruwano.launcher.core.CoverSettings) =
-        com.ruwano.launcher.data.screen.CoverSettingsStore.update(context, f)
+    // C-02: a choice that covers less waits in Delay lock (X-01); the rest apply at once.
+    var pendingAt by remember { mutableStateOf(com.ruwano.launcher.data.screen.CoverSettingsStore.pendingAt(context)) }
+    fun change(f: (com.ruwano.launcher.core.CoverSettings) -> com.ruwano.launcher.core.CoverSettings) {
+        pendingAt = com.ruwano.launcher.data.screen.CoverSettingsStore.request(context, f)
+    }
 
     @Composable
     fun Group(title: String, hint: String? = null) {
@@ -354,6 +366,12 @@ private fun CoverOptions() {
     }
 
     Column(Modifier.fillMaxWidth().padding(start = 4.dp, bottom = 8.dp)) {
+        pendingAt?.let { at ->
+            PendingNote(stringResource(R.string.pending_cover_options, pendingLeft(at)), R.string.pending_cancel_options) {
+                com.ruwano.launcher.data.screen.CoverSettingsStore.cancelPending(context)
+                pendingAt = null
+            }
+        }
         CoverRemindRow(s) { f -> change(f) }
 
         Group(stringResource(R.string.cover_gender), stringResource(R.string.cover_gender_note))
@@ -406,5 +424,24 @@ private fun CoverOptions() {
                 change { it.copy(gray = i == 1) }
             }
         }
+    }
+}
+
+/** Time left on a wait, as "11 h 5 min" (X-02). */
+@Composable
+private fun pendingLeft(at: Long): String {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val left = at - com.ruwano.launcher.data.WaitClock.now(context)
+    return com.ruwano.launcher.ui.durationText(
+        com.ruwano.launcher.core.DurationParts.hoursMinutes(com.ruwano.launcher.core.RemainingTime.of(left)),
+    )
+}
+
+/** One waiting change and its Cancel, the same look as the list on the Protection page (X-02). */
+@Composable
+private fun PendingNote(text: String, cancelLabel: Int = R.string.pending_cancel, onCancel: () -> Unit) {
+    com.ruwano.launcher.ui.StatusNote(text, RuwanoAmber)
+    androidx.compose.material3.TextButton(onClick = onCancel, modifier = Modifier.heightIn(min = 48.dp)) {
+        Text(stringResource(cancelLabel), color = RuwanoAccent)
     }
 }

@@ -39,6 +39,80 @@ object CoverSettingsStore {
         prefs(context).edit { putString(KEY, next.encode()) }
     }
 
+    private const val PENDING = "pending"
+    private const val PENDING_AT = "pending_at"
+    private const val OFF_AT = "off_at"
+
+    /**
+     * C-02, X-01: a change that covers less waits in Delay lock, like every other loosening. Stricter changes and
+     * looks apply at once. A new choice while one waits builds on the waiting one, and one that no longer covers
+     * less than now applies at once and ends the wait. In Supervised mode these choices sit behind the PIN already.
+     * Returns the time the change takes effect, or null when it took effect now.
+     */
+    fun request(context: Context, change: (CoverSettings) -> CoverSettings): Long? {
+        init(context)
+        val p = prefs(context)
+        val now = _settings.value
+        val base = p.getString(PENDING, null)?.let { CoverSettings.decode(it) } ?: now
+        val next = change(base)
+        val mode = com.ruwano.launcher.data.LockEngineProvider.get(context).mode
+        val wait = com.ruwano.launcher.core.FrictionPolicy.waitMs(com.ruwano.launcher.core.Change.Loosen, mode)
+        if (!now.loosenedBy(next) || wait == 0L) {
+            p.edit { remove(PENDING).remove(PENDING_AT) }
+            update(context) { next }
+            return null
+        }
+        val at = p.getLong(PENDING_AT, 0L).takeIf { it > 0 } ?: (com.ruwano.launcher.data.WaitClock.now(context) + wait)
+        p.edit { putString(PENDING, next.encode()).putLong(PENDING_AT, at) }
+        return at
+    }
+
+    /** When the waiting change takes effect, or null with none waiting. */
+    fun pendingAt(context: Context): Long? = prefs(context).getLong(PENDING_AT, 0L).takeIf { it > 0 }
+
+    fun cancelPending(context: Context) = prefs(context).edit { remove(PENDING).remove(PENDING_AT) }
+
+    /**
+     * Turning the cover off. Instant in Test mode; Delay lock keeps it running for the wait. Android ends screen
+     * capture on restart anyway, so this guards the moment, not the phone. Returns the time it goes off, or null.
+     */
+    fun requestOff(context: Context): Long? {
+        val mode = com.ruwano.launcher.data.LockEngineProvider.get(context).mode
+        val wait = com.ruwano.launcher.core.FrictionPolicy.waitMs(com.ruwano.launcher.core.Change.Loosen, mode)
+        if (wait == 0L) {
+            ScreenCoverService.stop(context)
+            return null
+        }
+        val p = prefs(context)
+        val at = p.getLong(OFF_AT, 0L).takeIf { it > 0 } ?: (com.ruwano.launcher.data.WaitClock.now(context) + wait)
+        p.edit { putLong(OFF_AT, at) }
+        return at
+    }
+
+    fun offAt(context: Context): Long? = prefs(context).getLong(OFF_AT, 0L).takeIf { it > 0 }
+
+    fun cancelOff(context: Context) = prefs(context).edit { remove(OFF_AT) }
+
+    /** Carries out waits that are over. Called while Ruwano's screens are open, like the filter's wait. */
+    fun settle(context: Context) {
+        init(context)
+        val p = prefs(context)
+        val now = com.ruwano.launcher.data.WaitClock.now(context)
+        val due = listOf(pendingAt(context), offAt(context)).any { it != null && it <= now }
+        if (!due) return
+        // A Self-lock wait left over in Guardian mode is called off, never carried out.
+        if (com.ruwano.launcher.data.LooseningWaits.dropInGuardian(context)) return
+        pendingAt(context)?.takeIf { it <= now }?.let {
+            val next = CoverSettings.decode(p.getString(PENDING, null))
+            cancelPending(context)
+            update(context) { next }
+        }
+        offAt(context)?.takeIf { it <= now }?.let {
+            cancelOff(context)
+            ScreenCoverService.stop(context)
+        }
+    }
+
     /**
      * Drops chosen apps that are no longer on the phone ([CoverPlaces.installedOnly]); called when an app is
      * removed and when the cover starts. With none left, the cover works in every app.

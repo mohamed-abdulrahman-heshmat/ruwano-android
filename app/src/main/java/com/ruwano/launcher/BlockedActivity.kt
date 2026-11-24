@@ -142,10 +142,20 @@ class BlockedActivity : ComponentActivity() {
         }
         // Urge lines and breathing are for the person in Self-lock mode, at an app or link they closed. A child at the
         // end of a game's daily time, or at an app the filter's state closed, is not having an urge (council review).
+        // BL-07: the daily limit is a rule the person set for time, not an urge, so no calm lines or breathing there.
         val calm = !r.guardian && r.kind != BlockKind.Settings && r.kind != BlockKind.Install && r.kind != BlockKind.Gate &&
-            r.kind != BlockKind.OtherHome
+            r.kind != BlockKind.OtherHome && r.kind != BlockKind.TimeUp
         val body = when (r.kind) {
-            BlockKind.App -> stringResource(if (r.guardian) R.string.blocked_app_body_guardian else R.string.blocked_app_body_self)
+            // BL-05: how to show the app again depends on the mode: instant in Test, a wait in Delay lock, the PIN in Supervised.
+            BlockKind.App -> when {
+                r.guardian -> stringResource(R.string.blocked_app_body_guardian)
+                remember { LockEngineProvider.get(this).mode } == com.ruwano.launcher.core.Mode.Test ->
+                    stringResource(R.string.blocked_app_body_test)
+                else -> stringResource(
+                    R.string.blocked_app_body_self,
+                    timeLeftText(com.ruwano.launcher.core.FrictionPolicy.LOOSEN_WAIT_MS),
+                )
+            }
             BlockKind.Paused -> {
                 val left = r.untilMs - System.currentTimeMillis()
                 if (left > 0) {

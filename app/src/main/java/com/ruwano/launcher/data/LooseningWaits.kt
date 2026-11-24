@@ -25,5 +25,7 @@ object LooseningWaits {
         CustomBlocksStore.init(context)
         CustomBlocksStore.update { it.keepAll() }
         TestSwitch.clear(context)
+        com.ruwano.launcher.data.screen.CoverSettingsStore.cancelPending(context)
+        com.ruwano.launcher.data.screen.CoverSettingsStore.cancelOff(context)
     }
 }

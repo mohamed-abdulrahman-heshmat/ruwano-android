@@ -40,6 +40,18 @@ data class CoverSettings(
      */
     fun block(w: Int, h: Int): Int = max(2, (max(w, h) * (0.02f + 0.02f * strength.coerceIn(1, 10))).roundToInt())
 
+    /**
+     * C-02: true when [next] covers less than this. A lower sensitivity or strength, fewer kinds of area or people,
+     * explicit pictures or the reminder off. Style and colors are looks only (matrix 3.3), and apps are their own list.
+     */
+    fun loosenedBy(next: CoverSettings): Boolean =
+        next.sensitivity.strictness > sensitivity.strictness ||
+            next.strength < strength ||
+            !kinds(next.who).containsAll(kinds(who)) ||
+            !genders(next.gender).containsAll(genders(gender)) ||
+            (adult && !next.adult) ||
+            (remind && !next.remind)
+
     fun encode(): String =
         listOf(style.name, strength, sensitivity.name, who.name, gray, gender.name, adult, CHOSEN, apps.sorted().joinToString(APPS), remind)
             .joinToString(",")
@@ -77,3 +89,7 @@ data class CoverSettings(
         }
     }
 }
+
+private fun kinds(who: CoverWho): Set<CoverWho> = if (who == CoverWho.Both) setOf(CoverWho.Faces, CoverWho.People) else setOf(who)
+
+private fun genders(g: CoverGender): Set<CoverGender> = if (g == CoverGender.All) setOf(CoverGender.Women, CoverGender.Men) else setOf(g)
