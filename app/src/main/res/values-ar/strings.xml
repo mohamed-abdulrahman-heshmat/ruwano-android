@@ -55,8 +55,6 @@
     <string name="protection_mode_self">قفل بانتظار</string>
     <string name="protection_to_guardian">التحويل إلى وضع الإشراف</string>
     <string name="protection_to_guardian_wait">التحويل إلى وضع الإشراف (بعد انتظار %1$s)</string>
-    <string name="protection_to_guardian_waiting">يمكنك التحويل إلى وضع الإشراف بعد %1$s. وحتى ذلك الحين لا يتغيّر شيء. في وضع الإشراف يُخفَّف القفل فورًا برمز PIN، لذلك يأخذ التحويل الانتظار الذي اخترته.</string>
-    <string name="protection_to_guardian_cancel">إلغاء التحويل</string>
     <string name="protection_to_self">التحويل إلى القفل بانتظار</string>
     <string name="protection_change_pin">تغيير الرمز</string>
     <string name="protection_turn_off">إيقاف الحماية</string>
@@ -328,7 +326,6 @@
     <string name="blocked_tab_body">الروابط التي تُفتح داخل التطبيقات الأخرى مغلقة على هذا الهاتف. افتح الرابط في متصفحك بدلًا من ذلك.</string>
     <string name="list_title">قائمتك</string>
     <string name="list_summary">أغلق مجموعات مواقع، والروابط داخل التطبيقات، ومواقع وكلمات تختارها أنت.</string>
-    <string name="list_open">فتح قائمتك</string>
     <string name="list_hint_guardian">إضافة أي عنصر تُغلقه فورًا. وإزالة أي عنصر فورية أيضًا، لأن هذه الصفحة تحتاج إلى رمز PIN.</string>
     <string name="list_hint_self">إضافة أي عنصر تُغلقه فورًا. إزالة أي عنصر تستغرق 24 ساعة، ويبقى مغلقًا خلالها، حتى لا تلغيه لحظة صعبة.</string>
     <string name="list_needs_filter">المواقع والكلمات تعمل ما دام مرشّح المواقع مفعّلًا.</string>
@@ -409,15 +406,11 @@
     <string name="dns_turn_on_short">تشغيل</string>
     <string name="dns_filter_off_where">للإيقاف، افتح صفحة الحماية.</string>
     <string name="dns_turn_off_wait">إيقاف بعد 24 ساعة</string>
-    <string name="dns_off_waiting">يتوقف المرشّح بعد %1$s. يبقى يعمل حتى ذلك الحين.</string>
-    <string name="dns_off_cancel">إبقاء المرشّح يعمل</string>
     <string name="protection_notification">حماية روانو تعمل</string>
     <string name="alert_channel">تنبيهات الحماية</string>
     <string name="protection_notification_filter_off">مرشّح المواقع متوقف. اضغط لتشغيله.</string>
     <string name="vpn_off_title">مرشّح المواقع متوقف</string>
     <string name="vpn_off_body">المواقع لا تُفحص الآن. اضغط لتشغيل المرشّح من جديد.</string>
-    <string name="watcher_off_waiting">يتوقف مراقب التطبيقات بعد %1$s. يبقى يعمل حتى ذلك الحين.</string>
-    <string name="watcher_off_cancel">إبقاء مراقب التطبيقات يعمل</string>
     <string name="cover_options">خيارات التغطية</string>
     <string name="cover_apps_none_yet">لم تختر أي تطبيق بعد. عند تشغيل التغطية تختارها أولًا.</string>
     <string name="cover_apps_none">لم تختر أي تطبيق، لذلك تعمل التغطية في كل التطبيقات. اختر التطبيقات التي تريد تغطيتها.</string>
@@ -540,4 +533,10 @@
         <item quantity="many">%1$d تطبيقًا (%2$s)</item>
         <item quantity="other">%1$d تطبيق (%2$s)</item>
     </plurals>
+    <string name="protection_group_main">الحماية الأساسية</string>
+    <string name="why_wait">لماذا الانتظار؟</string>
+    <string name="why_wait_body">في وضع الإشراف يوقف رمز PIN الحماية فورًا. لذلك يستغرق الوصول إليه نفس انتظار وضع «قفل بانتظار»، فلا تستطيع لحظة صعبة تخطّيه. لا يتغير شيء حتى ينتهي الانتظار، ويمكنك إلغاؤه في أي وقت.</string>
+    <string name="why_wait_ok">فهمت</string>
+    <string name="cancel_turning_off">إلغاء الإيقاف</string>
+    <string name="strong_permissions_done">الأذونات · تمت</string>
 </resources>

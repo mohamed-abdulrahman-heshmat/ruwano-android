@@ -59,8 +59,6 @@
     <string name="protection_mode_self">Delay lock</string>
     <string name="protection_to_guardian">Switch to Supervised</string>
     <string name="protection_to_guardian_wait">Switch to Supervised mode (after a wait of %1$s)</string>
-    <string name="protection_to_guardian_waiting">You can switch to Supervised mode in %1$s. Until then nothing changes. In Supervised mode a PIN loosens protection at once, so the switch takes the wait you chose.</string>
-    <string name="protection_to_guardian_cancel">Cancel switching</string>
     <string name="protection_to_self">Switch to Delay lock</string>
     <string name="protection_change_pin">Change PIN</string>
     <string name="protection_turn_off">Turn off protection</string>
@@ -334,7 +332,6 @@
     <string name="blocked_tab_body">Links that open inside other apps are closed on this phone. Open the link in your browser instead.</string>
     <string name="list_title">Your list</string>
     <string name="list_summary">Close groups of sites, links inside apps, and your own sites and words.</string>
-    <string name="list_open">Open your list</string>
     <string name="list_hint_guardian">Adding an item closes it at once. Removing one also takes effect at once, because this page needs the PIN.</string>
     <string name="list_hint_self">Adding an item closes it at once. Removing an item takes 24 hours, and it stays closed until then, so a hard moment cannot undo it.</string>
     <string name="list_needs_filter">Sites and words work while the website filter is on.</string>
@@ -415,15 +412,11 @@
     <string name="dns_turn_on_short">Turn on</string>
     <string name="dns_filter_off_where">To turn it off, open Protection.</string>
     <string name="dns_turn_off_wait">Turn off after 24 hours</string>
-    <string name="dns_off_waiting">The filter turns off in %1$s. It keeps working until then.</string>
-    <string name="dns_off_cancel">Keep the filter on</string>
     <string name="protection_notification">Ruwano protection is on</string>
     <string name="alert_channel">Protection alerts</string>
     <string name="protection_notification_filter_off">Website filter is OFF. Tap to turn it on.</string>
     <string name="vpn_off_title">The website filter is OFF</string>
     <string name="vpn_off_body">Sites are not being filtered now. Tap to turn the filter on again.</string>
-    <string name="watcher_off_waiting">The app watcher turns off in %1$s. It keeps working until then.</string>
-    <string name="watcher_off_cancel">Keep the app watcher on</string>
     <string name="cover_options">Cover options</string>
     <string name="cover_apps_none_yet">No app chosen yet. Turning the cover on asks for them first.</string>
     <string name="cover_apps_none">No app chosen, so the cover works in every app. Choose the apps you want covered.</string>
@@ -538,4 +531,10 @@
         <item quantity="one">%1$d app (%2$s)</item>
         <item quantity="other">%1$d apps (%2$s)</item>
     </plurals>
+    <string name="protection_group_main">Main protection</string>
+    <string name="why_wait">Why the wait?</string>
+    <string name="why_wait_body">In Supervised mode the PIN turns protection off at once. So getting there takes the same wait as Delay lock, and a hard moment cannot skip it. Nothing changes until the wait ends, and you can cancel it at any time.</string>
+    <string name="why_wait_ok">Got it</string>
+    <string name="cancel_turning_off">Cancel turning off</string>
+    <string name="strong_permissions_done">Permissions · Done</string>
 </resources>

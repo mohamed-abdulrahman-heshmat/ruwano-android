@@ -2,6 +2,7 @@ package com.ruwano.launcher.ui.protection
 
 import android.text.format.DateFormat
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,6 +18,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -328,11 +331,12 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
                 ActionButton(stringResource(R.string.protection_change_pin), enabled = !ui.saving, onClick = actions.onChangePin)
             }
 
-            SectionTitle(stringResource(R.string.list_title))
-            Text(stringResource(R.string.list_summary), fontSize = 15.sp, lineHeight = 21.sp, color = RuwanoMuted)
-            ActionButton(stringResource(R.string.list_open), enabled = true) { listOpen = true }
-
-            StrongLayerSection(guardian = guardian, guardWorking = ui.guardOn == true, onSystemScreen = actions.onSystemScreen)
+            StrongLayerSection(
+                guardian = guardian,
+                guardWorking = ui.guardOn == true,
+                onSystemScreen = actions.onSystemScreen,
+                onOpenList = { listOpen = true },
+            )
 
             // Child mode: the cover's switch and choices live here, behind the PIN. Part of "Extra protection":
             // a section title of its own repeated the switch's name right above it (phone test of 0.6.9).
@@ -447,6 +451,7 @@ private fun PendingChanges() {
         }
     }
     if (lines.isEmpty()) return
+    var why by rememberSaveable { mutableStateOf(false) }
     Spacer(Modifier.height(8.dp))
     com.ruwano.launcher.ui.RuwanoCard(padded = true) {
         lines.forEachIndexed { i, (text, at, cancel) ->
@@ -455,10 +460,30 @@ private fun PendingChanges() {
                 stringResource(text, com.ruwano.launcher.ui.durationText(DurationParts.hoursMinutes(com.ruwano.launcher.core.RemainingTime.of(at - now)))),
                 RuwanoAmber,
             )
-            TextButton(onClick = { cancel(); refresh++ }, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.pending_cancel), color = RuwanoAccent)
+            Row {
+                TextButton(onClick = { cancel(); refresh++ }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.pending_cancel), color = RuwanoAccent)
+                }
+                if (text == R.string.pending_switch_guardian) {
+                    TextButton(onClick = { why = true }, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.why_wait), color = RuwanoLightGray)
+                    }
+                }
             }
         }
+    }
+    if (why) {
+        AlertDialog(
+            onDismissRequest = { why = false },
+            title = { Text(stringResource(R.string.why_wait), color = RuwanoWhite) },
+            text = { Text(stringResource(R.string.why_wait_body), color = RuwanoLightGray) },
+            confirmButton = {
+                TextButton(onClick = { why = false }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.why_wait_ok), color = RuwanoWhite)
+                }
+            },
+            containerColor = RuwanoSurface,
+        )
     }
 }
 
@@ -520,20 +545,7 @@ private fun GuardianSwitchRow(ui: ProtectionUi, actions: ProtectionActions) {
             actions.onSwitchToGuardian()
             asked++
         }
-        now < at -> {
-            com.ruwano.launcher.ui.StatusNote(
-                stringResource(
-                    R.string.protection_to_guardian_waiting,
-                    com.ruwano.launcher.ui.durationText(DurationParts.timeLeft(at - now)),
-                ),
-                RuwanoAmber,
-                Modifier.padding(vertical = 6.dp),
-            )
-            ActionButton(stringResource(R.string.protection_to_guardian_cancel), enabled = !ui.saving, primary = true) {
-                actions.onCancelSwitchToGuardian()
-                asked++
-            }
-        }
+        now < at -> Unit // shown with its Cancel and "Why the wait?" in the pending card at the top (P-11)
         else -> ActionButton(stringResource(R.string.protection_to_guardian), enabled = !ui.saving, onClick = actions.onSwitchToGuardian)
     }
 }
@@ -595,16 +607,12 @@ private fun ActionButton(
     val modifier = Modifier.padding(vertical = 5.dp)
     when {
         primary -> com.ruwano.launcher.ui.PrimaryButton(text, onClick, modifier, enabled)
-        danger -> Button(
+        danger -> androidx.compose.material3.OutlinedButton(
             onClick = onClick,
             enabled = enabled,
             modifier = modifier.fillMaxWidth().heightIn(min = 52.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = RuwanoCoral.copy(alpha = 0.12f),
-                contentColor = RuwanoCoral,
-                disabledContainerColor = RuwanoSurface,
-                disabledContentColor = RuwanoDarkGray,
-            ),
+            border = androidx.compose.foundation.BorderStroke(1.dp, if (enabled) RuwanoCoral.copy(alpha = 0.5f) else RuwanoDarkGray),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = RuwanoCoral, disabledContentColor = RuwanoDarkGray),
         ) { Text(text, style = MaterialTheme.typography.labelLarge) }
         else -> com.ruwano.launcher.ui.TonalButton(text, onClick, modifier, enabled)
     }
@@ -659,7 +667,7 @@ private fun FeatureCard(title: String, state: String, ok: Boolean?, description:
  * (user test 2, P13).
  */
 @Composable
-private fun StrongLayerSection(guardian: Boolean, guardWorking: Boolean, onSystemScreen: () -> Unit) {
+private fun StrongLayerSection(guardian: Boolean, guardWorking: Boolean, onSystemScreen: () -> Unit, onOpenList: () -> Unit) {
     val context = LocalContext.current
     var showGuardDisclosure by rememberSaveable { mutableStateOf(false) }
     var showUsageDisclosure by rememberSaveable { mutableStateOf(false) }
@@ -688,6 +696,60 @@ private fun StrongLayerSection(guardian: Boolean, guardWorking: Boolean, onSyste
             android.widget.Toast.makeText(context, notAvailable, android.widget.Toast.LENGTH_LONG).show()
         }
     }
+
+    SectionTitle(stringResource(R.string.protection_group_main))
+    // The website filter. Turning it off is offered here only, behind the PIN in Guardian mode (P12).
+    val prefs by AppPrefsStore.prefs.collectAsStateWithLifecycle()
+    val dnsRunning by VpnStatus.running.collectAsStateWithLifecycle()
+    val lookupsReach by VpnStatus.lookupsReachFilter.collectAsStateWithLifecycle()
+    // Running, but the phone's lookups go around it: the same truth as Settings, never a green "Running".
+    val bypassed = dnsRunning && lookupsReach == false
+    val enableDns = rememberDnsEnabler()
+    val offAt = prefs.dnsOffAtMs
+    val watcherOffAt = remember(refresh) { StrongLayer.watcherOffAt(context) }
+    // Ticks while a turn-off wait runs, so the time left counts down and the wait ends on this page.
+    val now by androidx.compose.runtime.produceState(com.ruwano.launcher.data.WaitClock.now(context), offAt, watcherOffAt) {
+        while (true) {
+            value = com.ruwano.launcher.data.WaitClock.now(context)
+            com.ruwano.launcher.ui.settleDnsOff(context)
+            com.ruwano.launcher.data.screen.CoverSettingsStore.settle(context)
+            if (StrongLayer.settleWatcherOff(context)) refresh++
+            kotlinx.coroutines.delay(30_000)
+        }
+    }
+    FeatureCard(
+        title = stringResource(R.string.dns_filter_title),
+        state = when {
+            !prefs.dnsEnabled -> off
+            // P-02: a pending turn-off is the state, not a footnote under "On".
+            offAt != null -> turningOffIn(offAt - now)
+            bypassed -> stringResource(R.string.dns_filter_private_dns)
+            dnsRunning -> stringResource(R.string.dns_filter_running)
+            else -> stringResource(R.string.dns_filter_not_running)
+        },
+        ok = if (!prefs.dnsEnabled) null else dnsRunning && !bypassed && offAt == null,
+        description = stringResource(R.string.dns_filter_subtitle),
+    ) {
+        if (!prefs.dnsEnabled || !dnsRunning) {
+            ActionButton(stringResource(R.string.fix_vpn), true, primary = prefs.dnsEnabled, onClick = enableDns)
+        }
+        if (prefs.dnsEnabled) {
+            when {
+                // The guardian is behind the PIN on this page: off at once.
+                guardian -> ActionButton(stringResource(R.string.dns_turn_off), true, danger = true) { turnOffDnsFilter(context) }
+                test -> ActionButton(stringResource(R.string.dns_turn_off), true, danger = true) { com.ruwano.launcher.ui.requestDnsOff(context) }
+                // Self-lock: loosening costs a wait (asymmetric locking; user test 3, item 5).
+                offAt == null -> ActionButton(stringResource(R.string.dns_turn_off_wait), true, danger = true) {
+                    com.ruwano.launcher.ui.requestDnsOff(context)
+                }
+                else -> ActionButton(stringResource(R.string.cancel_turning_off), true, primary = true) {
+                    AppPrefsStore.update { it.cancelDnsOff() }
+                }
+            }
+        }
+    }
+
+    ListRow(onOpenList)
 
     SectionTitle(stringResource(R.string.strong_title))
 
@@ -754,65 +816,6 @@ private fun StrongLayerSection(guardian: Boolean, guardWorking: Boolean, onSyste
         }
     }
 
-    // The website filter. Turning it off is offered here only, behind the PIN in Guardian mode (P12).
-    val prefs by AppPrefsStore.prefs.collectAsStateWithLifecycle()
-    val dnsRunning by VpnStatus.running.collectAsStateWithLifecycle()
-    val lookupsReach by VpnStatus.lookupsReachFilter.collectAsStateWithLifecycle()
-    // Running, but the phone's lookups go around it: the same truth as Settings, never a green "Running".
-    val bypassed = dnsRunning && lookupsReach == false
-    val enableDns = rememberDnsEnabler()
-    val offAt = prefs.dnsOffAtMs
-    val watcherOffAt = remember(refresh) { StrongLayer.watcherOffAt(context) }
-    // Ticks while a turn-off wait runs, so the time left counts down and the wait ends on this page.
-    val now by androidx.compose.runtime.produceState(com.ruwano.launcher.data.WaitClock.now(context), offAt, watcherOffAt) {
-        while (true) {
-            value = com.ruwano.launcher.data.WaitClock.now(context)
-            com.ruwano.launcher.ui.settleDnsOff(context)
-            com.ruwano.launcher.data.screen.CoverSettingsStore.settle(context)
-            if (StrongLayer.settleWatcherOff(context)) refresh++
-            kotlinx.coroutines.delay(30_000)
-        }
-    }
-    FeatureCard(
-        title = stringResource(R.string.dns_filter_title),
-        state = when {
-            !prefs.dnsEnabled -> off
-            // P-02: a pending turn-off is the state, not a footnote under "On".
-            offAt != null -> turningOffIn(offAt - now)
-            bypassed -> stringResource(R.string.dns_filter_private_dns)
-            dnsRunning -> stringResource(R.string.dns_filter_running)
-            else -> stringResource(R.string.dns_filter_not_running)
-        },
-        ok = if (!prefs.dnsEnabled) null else dnsRunning && !bypassed,
-        description = stringResource(R.string.dns_filter_subtitle),
-    ) {
-        if (!prefs.dnsEnabled || !dnsRunning) {
-            ActionButton(stringResource(R.string.fix_vpn), true, primary = prefs.dnsEnabled, onClick = enableDns)
-        }
-        if (prefs.dnsEnabled) {
-            when {
-                // The guardian is behind the PIN on this page: off at once.
-                guardian -> ActionButton(stringResource(R.string.dns_turn_off), true, danger = true) { turnOffDnsFilter(context) }
-                test -> ActionButton(stringResource(R.string.dns_turn_off), true, danger = true) { com.ruwano.launcher.ui.requestDnsOff(context) }
-                // Self-lock: loosening costs a wait (asymmetric locking; user test 3, item 5).
-                offAt == null -> ActionButton(stringResource(R.string.dns_turn_off_wait), true, danger = true) {
-                    com.ruwano.launcher.ui.requestDnsOff(context)
-                }
-                else -> {
-                    val left = com.ruwano.launcher.core.RemainingTime.of(offAt - now)
-                    com.ruwano.launcher.ui.StatusNote(
-                        stringResource(R.string.dns_off_waiting, com.ruwano.launcher.ui.durationText(DurationParts.hoursMinutes(left))),
-                        RuwanoAmber,
-                        Modifier.padding(vertical = 6.dp),
-                    )
-                    ActionButton(stringResource(R.string.dns_off_cancel), true, primary = true) {
-                        AppPrefsStore.update { it.cancelDnsOff() }
-                    }
-                }
-            }
-        }
-    }
-
     FeatureCard(
         title = stringResource(R.string.strong_watcher),
         // "On" only while the service really runs, not because it is wanted and allowed: Android 15 can refuse to
@@ -823,12 +826,16 @@ private fun StrongLayerSection(guardian: Boolean, guardWorking: Boolean, onSyste
             com.ruwano.launcher.data.ForegroundWatcherService.alive -> on
             else -> stringResource(R.string.dns_filter_not_running)
         },
-        ok = if (watcherOn) com.ruwano.launcher.data.ForegroundWatcherService.alive else null,
+        ok = if (watcherOn) com.ruwano.launcher.data.ForegroundWatcherService.alive && watcherOffAt == null else null,
         description = stringResource(if (watcherSupported) R.string.strong_disclosure else R.string.strong_not_available),
     ) {
         if (watcherSupported) {
-            StepButton(stringResource(R.string.strong_need_usage), done = usage) { showUsageDisclosure = true }
-            StepButton(stringResource(R.string.strong_need_overlay), done = overlay) { open(SystemScreens.overlay(context)) }
+            if (usage && overlay) {
+                StatusLine(label = stringResource(R.string.strong_permissions_done), ok = true)
+            } else {
+                StepButton(stringResource(R.string.strong_need_usage), done = usage) { showUsageDisclosure = true }
+                StepButton(stringResource(R.string.strong_need_overlay), done = overlay) { open(SystemScreens.overlay(context)) }
+            }
             if (usage && overlay) {
                 if (watcherOn) {
                     when {
@@ -843,17 +850,9 @@ private fun StrongLayerSection(guardian: Boolean, guardWorking: Boolean, onSyste
                             StrongLayer.requestWatcherOff(context)
                             refresh++
                         }
-                        else -> {
-                            val left = com.ruwano.launcher.core.RemainingTime.of(watcherOffAt - now)
-                            com.ruwano.launcher.ui.StatusNote(
-                                stringResource(R.string.watcher_off_waiting, com.ruwano.launcher.ui.durationText(DurationParts.hoursMinutes(left))),
-                                RuwanoAmber,
-                                Modifier.padding(vertical = 6.dp),
-                            )
-                            ActionButton(stringResource(R.string.watcher_off_cancel), true, primary = true) {
-                                StrongLayer.cancelWatcherOff(context)
-                                refresh++
-                            }
+                        else -> ActionButton(stringResource(R.string.cancel_turning_off), true, primary = true) {
+                            StrongLayer.cancelWatcherOff(context)
+                            refresh++
                         }
                     }
                 } else {
@@ -920,5 +919,31 @@ private fun StepButton(text: String, done: Boolean, onClick: () -> Unit) {
         StatusLine(label = text + " · " + stringResource(R.string.strong_step_done), ok = true)
     } else {
         ActionButton(text, true, onClick = onClick)
+    }
+}
+
+/** P-07: the list as one row that opens it, with what it holds underneath. */
+@Composable
+private fun ListRow(onOpen: () -> Unit) {
+    com.ruwano.launcher.ui.RuwanoCard(Modifier.padding(top = 12.dp)) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 64.dp)
+                .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onOpen)
+                .padding(horizontal = 20.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.list_title), style = MaterialTheme.typography.titleMedium, color = RuwanoWhite)
+                Text(stringResource(R.string.list_summary), style = MaterialTheme.typography.bodyMedium, color = RuwanoMuted)
+            }
+            androidx.compose.material3.Icon(
+                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = com.ruwano.launcher.ui.RuwanoOutline,
+                modifier = Modifier.padding(start = 8.dp).size(22.dp),
+            )
+        }
     }
 }
