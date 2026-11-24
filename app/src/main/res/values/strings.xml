@@ -549,4 +549,9 @@
     <string name="journal_lock_title">Open your journal</string>
     <string name="hidden_showing_in">Shows in %1$s</string>
     <string name="battery_note">Battery saving may stop protection on this phone. Set Ruwano\'s battery to \"No restrictions\".</string>
+    <string name="remind_blocked">Android is not allowing Ruwano\'s notifications, so the daily line cannot show.</string>
+    <string name="remind_allow">Allow notifications</string>
+    <string name="remind_morning">Morning</string>
+    <string name="remind_afternoon">Afternoon</string>
+    <string name="remind_evening">Evening</string>
 </resources>

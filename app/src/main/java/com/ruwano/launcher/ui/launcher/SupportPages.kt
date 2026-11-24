@@ -73,6 +73,9 @@ fun SupportPage(
     var breathing by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val askNotify = com.ruwano.launcher.ui.rememberNotificationAsk()
+    var notifyCheck by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) { notifyCheck++ }
+    val notifyAllowed = remember(notifyCheck) { androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled() }
     if (breathing) com.ruwano.launcher.ui.BreathingDialog(onDismiss = { breathing = false })
     // SU-04: a break cannot be ended early, so it is confirmed first, with its length and what still opens.
     var awayAsk by remember { mutableStateOf<Int?>(null) }
@@ -200,13 +203,39 @@ fun SupportPage(
         RuwanoCard {
             SwitchRow(
                 label = stringResource(R.string.remind_title),
-                checked = prefs.dailyReminder,
+                // SU-08: on only when Android will really show it. Read again on every return to this page.
+                checked = prefs.dailyReminder && notifyAllowed,
                 onCheckedChange = { on ->
                     if (on) askNotify()
                     onReminder(on)
                 },
                 hint = stringResource(R.string.remind_subtitle),
-            )
+            ) {
+                if (prefs.dailyReminder && !notifyAllowed) {
+                    com.ruwano.launcher.ui.StatusNote(stringResource(R.string.remind_blocked), com.ruwano.launcher.ui.RuwanoAmber)
+                    androidx.compose.material3.TextButton(onClick = {
+                        runCatching {
+                            context.startActivity(
+                                android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                    .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
+                                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                            )
+                        }
+                    }) { Text(stringResource(R.string.remind_allow), color = com.ruwano.launcher.ui.RuwanoAccent) }
+                }
+                if (prefs.dailyReminder && notifyAllowed) {
+                    var hour by remember { mutableStateOf(com.ruwano.launcher.data.DailyReminderWorker.hour(context)) }
+                    val hours = com.ruwano.launcher.data.DailyReminderWorker.HOURS
+                    com.ruwano.launcher.ui.SegmentedChoice(
+                        listOf(R.string.remind_morning, R.string.remind_afternoon, R.string.remind_evening).map { stringResource(it) },
+                        hours.indexOf(hour).coerceAtLeast(0),
+                        { i ->
+                            hour = hours[i]
+                            com.ruwano.launcher.data.DailyReminderWorker.setHour(context, hours[i], on = true)
+                        },
+                    )
+                }
+            }
         }
         Spacer(Modifier.height(24.dp))
     }

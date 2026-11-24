@@ -35,6 +35,14 @@ class DailyReminderWorker(context: Context, params: WorkerParameters) : Worker(c
             .setStyle(Notification.BigTextStyle().bigText(line))
             .setContentIntent(open)
             .setAutoCancel(true)
+            // SU-08: on the lock screen only "Ruwano" shows; the line itself shows once the phone is unlocked.
+            .setVisibility(Notification.VISIBILITY_PRIVATE)
+            .setPublicVersion(
+                Notification.Builder(c, CHANNEL)
+                    .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
+                    .setContentTitle(c.getString(R.string.app_name))
+                    .build(),
+            )
             .build()
         try {
             nm.notify(ID, n)
@@ -49,11 +57,38 @@ class DailyReminderWorker(context: Context, params: WorkerParameters) : Worker(c
         private const val CHANNEL = "ruwano_reminder"
         private const val ID = 45
 
+        private const val PREFS = "ruwano_reminder"
+        private const val KEY_HOUR = "hour"
+
+        /** SU-08: the hours offered for the daily line: morning, afternoon, evening. */
+        val HOURS = listOf(9, 14, 20)
+
+        fun hour(context: Context): Int =
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(KEY_HOUR, HOURS.first())
+
+        /** Changes the time; a running reminder moves to it at once. */
+        fun setHour(context: Context, hour: Int, on: Boolean) {
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt(KEY_HOUR, hour).apply()
+            if (on) set(context, true)
+        }
+
         fun set(context: Context, on: Boolean) {
             val wm = WorkManager.getInstance(context)
             if (on) {
-                val request = PeriodicWorkRequestBuilder<DailyReminderWorker>(24, TimeUnit.HOURS).build()
-                wm.enqueueUniquePeriodicWork(NAME, ExistingPeriodicWorkPolicy.KEEP, request)
+                // The first one comes at the chosen hour, then every 24 hours. Android may shift it a little to save
+                // battery; it is a calm line, not an alarm.
+                val now = java.util.Calendar.getInstance()
+                val next = (now.clone() as java.util.Calendar).apply {
+                    set(java.util.Calendar.HOUR_OF_DAY, hour(context))
+                    set(java.util.Calendar.MINUTE, 0)
+                    set(java.util.Calendar.SECOND, 0)
+                    set(java.util.Calendar.MILLISECOND, 0)
+                    if (!after(now)) add(java.util.Calendar.DAY_OF_YEAR, 1)
+                }
+                val request = PeriodicWorkRequestBuilder<DailyReminderWorker>(24, TimeUnit.HOURS)
+                    .setInitialDelay(next.timeInMillis - now.timeInMillis, TimeUnit.MILLISECONDS)
+                    .build()
+                wm.enqueueUniquePeriodicWork(NAME, ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE, request)
             } else {
                 wm.cancelUniqueWork(NAME)
             }
