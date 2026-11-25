@@ -125,7 +125,7 @@ private fun ColumnScope.PickerStep(state: SetupState, onEvent: (SetupEvent) -> U
 /** Screen titles: one size everywhere, tight line height so a wrapped title still reads as one block (P11). */
 @Composable
 private fun Title(text: String) {
-    Text(text, style = MaterialTheme.typography.headlineLarge, color = RuwanoWhite)
+    com.ruwano.launcher.ui.ScreenTitle(text)
 }
 
 /**
@@ -230,7 +230,7 @@ private fun ColumnScope.PinStep(ui: ProtectionUi, onEvent: (SetupEvent) -> Unit)
         }
         Text(
             if (message != null) stringResource(message) else "",
-            fontSize = 15.sp,
+            style = MaterialTheme.typography.bodyMedium,
             color = RuwanoCoral,
             modifier = Modifier.heightIn(min = 24.dp).spokenWhenShown(),
         )
@@ -240,7 +240,7 @@ private fun ColumnScope.PinStep(ui: ProtectionUi, onEvent: (SetupEvent) -> Unit)
             onDelete = { onEvent(SetupEvent.Delete) },
         )
         Spacer(Modifier.height(16.dp))
-        Text(stringResource(R.string.pin_keep), fontSize = 15.sp, lineHeight = 21.sp, color = RuwanoMuted)
+        Text(stringResource(R.string.pin_keep), style = MaterialTheme.typography.bodyMedium, color = RuwanoMuted)
     }
     Buttons(
         backEnabled = !ui.saving,

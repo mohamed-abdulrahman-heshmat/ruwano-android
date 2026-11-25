@@ -180,7 +180,7 @@ private fun ScreenCoverRow(disclose: Boolean, onDisclose: (Boolean) -> Unit, lab
         hint = stringResource(R.string.cover_subtitle),
     ) {
         if (needsOverlay) {
-            Text(stringResource(R.string.cover_needs_overlay), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoAmber)
+            Text(stringResource(R.string.cover_needs_overlay), fontSize = 15.sp, lineHeight = 20.sp, color = RuwanoAmber)
         }
         val at = offAt
         if (running && at != null) {
@@ -314,7 +314,7 @@ private fun OptionsGroup(title: Int) {
 @Composable
 private fun OptionLabel(title: Int, hint: Int? = null) {
     Text(stringResource(title), style = MaterialTheme.typography.titleSmall, color = RuwanoWhite, modifier = Modifier.padding(top = 16.dp))
-    if (hint != null) Text(stringResource(hint), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoMuted)
+    if (hint != null) Text(stringResource(hint), fontSize = 15.sp, lineHeight = 20.sp, color = RuwanoMuted)
 }
 
 @Composable

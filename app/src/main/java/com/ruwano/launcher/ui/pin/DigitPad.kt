@@ -28,9 +28,12 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.LayoutDirection
@@ -39,7 +42,7 @@ import androidx.compose.ui.unit.sp
 import com.ruwano.launcher.R
 import com.ruwano.launcher.ui.BackspaceOutlined
 import com.ruwano.launcher.ui.RuwanoAccent
-import com.ruwano.launcher.ui.RuwanoOutline
+import com.ruwano.launcher.ui.RuwanoMuted
 import com.ruwano.launcher.ui.RuwanoSurface
 import com.ruwano.launcher.ui.RuwanoWhite
 import com.ruwano.launcher.ui.quantityString
@@ -72,6 +75,7 @@ fun DigitPad(onDigit: (Char) -> Unit, onDelete: () -> Unit, modifier: Modifier =
 /** A rounded-square key: a digit, or with [text] null the delete key's drawn icon. */
 @Composable
 private fun RowScope.Key(text: String?, description: String, onClick: () -> Unit) {
+    val haptic = LocalHapticFeedback.current
     // Grows with a large font instead of cutting the digit.
     Box(Modifier.weight(1f).heightIn(min = KEY_HEIGHT), contentAlignment = Alignment.Center) {
         Box(
@@ -80,7 +84,11 @@ private fun RowScope.Key(text: String?, description: String, onClick: () -> Unit
                 .clip(com.ruwano.launcher.ui.RuwanoButtonShape)
                 .background(RuwanoSurface)
                 .semantics { contentDescription = description }
-                .clickable(onClick = onClick),
+                // A button for TalkBack, and a light tick under the finger (a keypad that gives no touch feedback feels dead).
+                .clickable(role = Role.Button) {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onClick()
+                },
             contentAlignment = Alignment.Center,
         ) {
             if (text == null) {
@@ -115,7 +123,8 @@ fun PinDots(count: Int, modifier: Modifier = Modifier) {
     ) {
         // The PIN's length is not fixed, so only the digits typed are drawn; with none, one empty ring.
         if (count == 0) {
-            Box(Modifier.size(14.dp).border(1.5.dp, RuwanoOutline, CircleShape))
+            // RuwanoMuted, not the outline gray: an empty ring must read at 3:1 against the black page.
+            Box(Modifier.size(14.dp).border(1.5.dp, RuwanoMuted, CircleShape))
         }
         repeat(count) {
             Box(Modifier.size(14.dp).clip(CircleShape).background(RuwanoAccent))

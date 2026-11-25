@@ -67,6 +67,25 @@ fun PageTitle(title: String) {
 }
 
 /**
+ * The title of a page that is not a scrolling PageFrame: the blocked page, the PIN pages, the paused cover, setup. The same
+ * type and the same heading role as [PageTitle], so every page opens the same way and TalkBack finds its title.
+ */
+@Composable
+fun ScreenTitle(
+    title: String,
+    modifier: Modifier = Modifier,
+    textAlign: androidx.compose.ui.text.style.TextAlign? = null,
+) {
+    androidx.compose.material3.Text(
+        title,
+        style = androidx.compose.material3.MaterialTheme.typography.headlineLarge,
+        color = RuwanoWhite,
+        textAlign = textAlign,
+        modifier = modifier.semantics { heading() },
+    )
+}
+
+/**
  * The back arrow of a page whose large title scrolls (PageFrame): Material 3's large top app bar. Once the large
  * title has scrolled away ([collapsed]), the same title shows small beside the arrow, so the page keeps its name
  * (owner's review: an arrow alone gave no context). The arrow's glyph lines up with the content edge; no hairline.

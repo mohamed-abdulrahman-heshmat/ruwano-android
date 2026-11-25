@@ -116,7 +116,7 @@ fun JournalPage(onBack: () -> Unit) {
                     Modifier.fillMaxWidth().clickable { editing = e.id }.padding(vertical = 12.dp),
                 ) {
                     val date = dateFormat.format(Date(e.atMs))
-                    Text(date + (e.mood?.let { "  ·  " + moodText(it) } ?: ""), fontSize = 14.sp, color = RuwanoAccent)
+                    Text(date + (e.mood?.let { "  ·  " + moodText(it) } ?: ""), fontSize = 15.sp, color = RuwanoAccent)
                     Text(
                         e.text,
                         fontSize = 17.sp,

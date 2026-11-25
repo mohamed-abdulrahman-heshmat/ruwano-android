@@ -250,9 +250,13 @@
 
     <!-- User test 2. Draft Arabic: needs native review. -->
     <string name="blocked_app_title">تطبيق %1$s غير متاح</string>
-    <string name="blocked_app_body_guardian">هذا التطبيق ليس ضمن القائمة الموافق عليها. يمكن لمن يحمل رمز PIN الموافقة عليه في روانو.</string>
+    <string name="blocked_app_body_guardian">هذا التطبيق ليس ضمن القائمة الموافق عليها. وليّ الأمر: وافق عليه في روانو من صفحة «الحماية» برمز PIN‏.</string>
     <string name="blocked_gate_title">تطبيق %1$s مغلق الآن</string>
     <string name="blocked_gate_body">التطبيقات مغلقة ما دام مرشّح المواقع لا يعمل. ارجع إلى الشاشة الرئيسية وشغّل المرشّح من جديد.</string>
+    <string name="blocked_closed_title">تطبيق %1$s مغلق</string>
+    <string name="blocked_closed_body_self">يُبقي روانو هذا التطبيق مغلقًا لأن محتوى للبالغين يُتداول داخله. للتغيير، أوقف «التطبيقات التي يُتداول فيها محتوى للبالغين» في صفحة «الحماية».</string>
+    <string name="blocked_closed_body_guardian">يُبقي روانو هذا التطبيق مغلقًا لأن محتوى للبالغين يُتداول داخله. وليّ الأمر: غيّر ذلك من صفحة «الحماية» برمز PIN‏.</string>
+    <string name="blocked_gate_body_guardian">التطبيقات مغلقة ما دام مرشّح المواقع لا يعمل. وليّ الأمر: شغّل المرشّح من جديد من صفحة «الحماية».</string>
     <string name="blocked_settings_title">هذه الصفحة مغلقة</string>
     <string name="blocked_settings_body_guardian">صفحة أندرويد هذه تستطيع إيقاف الحماية، لذلك يُبقيها روانو مغلقة. وليّ الأمر: غيّر الحماية من صفحة «الحماية» في روانو برمز PIN‏.</string>
     <string name="blocked_settings_body_waiting">صفحة أندرويد هذه تستطيع إيقاف الحماية، لذلك يُبقيها روانو مغلقة أثناء الانتظار أيضًا. عند انتهاء الانتظار، أتمّ إيقاف الحماية من روانو.</string>

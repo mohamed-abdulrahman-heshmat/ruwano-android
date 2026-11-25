@@ -256,9 +256,13 @@
 
     <!-- User test 2: the "not available" page, honest guard state, guardian windows -->
     <string name="blocked_app_title">%1$s is not available</string>
-    <string name="blocked_app_body_guardian">This app is not on the approved list. The person who holds the PIN can approve it in Ruwano.</string>
+    <string name="blocked_app_body_guardian">This app is not on the approved list. Parent: approve it in Ruwano, on the Protection page, with your PIN.</string>
     <string name="blocked_gate_title">%1$s is closed for now</string>
     <string name="blocked_gate_body">Apps are closed while the website filter is not running. Go to the home screen and turn the filter on again.</string>
+    <string name="blocked_closed_title">%1$s is closed</string>
+    <string name="blocked_closed_body_self">Ruwano keeps this app closed because adult content is shared inside it. To change this, turn off “Apps where adult content is shared” on the Protection page.</string>
+    <string name="blocked_closed_body_guardian">Ruwano keeps this app closed because adult content is shared inside it. Parent: change this on the Protection page, with your PIN.</string>
+    <string name="blocked_gate_body_guardian">Apps are closed while the website filter is not running. Parent: turn the filter on again on the Protection page.</string>
     <string name="blocked_settings_title">This page is closed</string>
     <string name="blocked_settings_body_guardian">This Android page can turn protection off, so Ruwano keeps it closed. Parent: change protection from the Protection page in Ruwano, with your PIN.</string>
     <string name="blocked_settings_body_waiting">This Android page can turn protection off, so Ruwano keeps it closed during the wait too. When the wait ends, finish turning protection off in Ruwano.</string>

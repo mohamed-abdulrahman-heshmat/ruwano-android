@@ -73,18 +73,26 @@ fun HiddenAppsPage(apps: List<AppInfo>, prefs: AppPrefs, onShow: (AppInfo) -> Un
                         val at = due[app.packageName]
                         if (at != null) {
                             val left = at - com.ruwano.launcher.data.WaitClock.now(context)
-                            Text(stringResource(R.string.hidden_showing_in, timeLeftText(left)), fontSize = 14.sp, color = RuwanoAmber)
+                            Text(stringResource(R.string.hidden_showing_in, timeLeftText(left)), fontSize = 15.sp, color = RuwanoAmber)
                         }
                     }
                 }
                 if (due[app.packageName] != null) {
-                    TextButton(onClick = { com.ruwano.launcher.data.UnhideWaits.cancel(context, app.packageName) }) {
+                    TextButton(
+                        shape = com.ruwano.launcher.ui.RuwanoButtonShape,
+                        onClick = { com.ruwano.launcher.data.UnhideWaits.cancel(context, app.packageName) },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) {
                         Text(stringResource(R.string.cancel), color = RuwanoAccent)
                     }
                 } else {
                     // TalkBack names the app: "Show" repeats on every row.
                     val showLabel = stringResource(R.string.a11y_action_for, stringResource(R.string.hidden_show), app.label)
-                    TextButton(onClick = { onShow(app) }, modifier = Modifier.semantics { contentDescription = showLabel }) {
+                    TextButton(
+                        shape = com.ruwano.launcher.ui.RuwanoButtonShape,
+                        onClick = { onShow(app) },
+                        modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = showLabel },
+                    ) {
                         Text(stringResource(R.string.hidden_show), color = RuwanoAccent)
                     }
                 }

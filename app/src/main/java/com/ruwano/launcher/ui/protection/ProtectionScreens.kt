@@ -111,6 +111,10 @@ fun PinPromptScreen(
     onBack: () -> Unit,
 ) {
     SecureWindow()
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    androidx.compose.runtime.LaunchedEffect(ui.pinError) {
+        if (ui.pinError == PinError.Wrong) haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+    }
     ScreenFrame {
         // The title, dots and pad sit together in the middle of the space above the buttons: at the top, a tall
         // phone left a third of the screen empty under the pad. Still scrolls with a large font.
@@ -120,12 +124,10 @@ fun PinPromptScreen(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = fullHeight),
             verticalArrangement = Arrangement.Center,
         ) {
-            Text(
+            com.ruwano.launcher.ui.ScreenTitle(
                 stringResource(R.string.prompt_title),
-                style = MaterialTheme.typography.headlineLarge,
-                color = RuwanoWhite,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(),
+                Modifier.fillMaxWidth(),
+                androidx.compose.ui.text.style.TextAlign.Center,
             )
             Spacer(Modifier.height(20.dp))
             PinDots(count = ui.pinEntry.length)
@@ -153,6 +155,15 @@ fun PinPromptScreen(
             )
             Spacer(Modifier.height(8.dp))
             DigitPad(onDigit = onDigit, onDelete = onDelete)
+            // Under the pad, on its own line: beside Back and OK it was squeezed at a large font and in Arabic.
+            TextButton(
+                shape = com.ruwano.launcher.ui.RuwanoButtonShape,
+                onClick = onForgot,
+                enabled = !ui.saving,
+                modifier = Modifier.align(Alignment.CenterHorizontally).heightIn(min = 48.dp),
+            ) {
+                Text(stringResource(R.string.prompt_forgot), color = RuwanoLightGray)
+            }
         }
         }
         Row(
@@ -161,9 +172,6 @@ fun PinPromptScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             com.ruwano.launcher.ui.BackButton(onClick = onBack)
-            TextButton(onClick = onForgot, enabled = !ui.saving) {
-                Text(stringResource(R.string.prompt_forgot), color = RuwanoLightGray)
-            }
             Button(
                 shape = com.ruwano.launcher.ui.RuwanoButtonShape,
                 onClick = onSubmit,
@@ -181,7 +189,7 @@ fun ForgotPinScreen(ui: ProtectionUi, onConfirm: () -> Unit, onKeep: () -> Unit,
     val counting = ui.removal as? RemovalStatus.Counting
     ScreenFrame {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            Text(stringResource(R.string.forgot_title), style = MaterialTheme.typography.headlineLarge, color = RuwanoWhite)
+            com.ruwano.launcher.ui.ScreenTitle(stringResource(R.string.forgot_title))
             Spacer(Modifier.height(16.dp))
             if (counting != null) {
                 val t = RemainingTime.of(counting.remainingMs)
@@ -192,13 +200,13 @@ fun ForgotPinScreen(ui: ProtectionUi, onConfirm: () -> Unit, onKeep: () -> Unit,
                 Spacer(Modifier.height(16.dp))
                 com.ruwano.launcher.ui.PrimaryButton(stringResource(R.string.keep_protection), onKeep, enabled = !ui.saving)
             } else {
-                Text(stringResource(R.string.forgot_body), fontSize = 17.sp, color = RuwanoLightGray)
+                Text(stringResource(R.string.forgot_body), style = MaterialTheme.typography.bodyLarge, color = RuwanoLightGray)
             }
             Spacer(Modifier.height(12.dp))
-            Text(stringResource(R.string.forgot_limits), fontSize = 14.sp, color = RuwanoMuted)
+            Text(stringResource(R.string.forgot_limits), style = MaterialTheme.typography.bodyMedium, color = RuwanoMuted)
             if (ui.saveFailed) {
                 Spacer(Modifier.height(12.dp))
-                Text(stringResource(R.string.save_failed), fontSize = 15.sp, color = RuwanoCoral, modifier = Modifier.spokenWhenShown())
+                Text(stringResource(R.string.save_failed), style = MaterialTheme.typography.bodyMedium, color = RuwanoCoral, modifier = Modifier.spokenWhenShown())
             }
         }
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -220,16 +228,21 @@ fun ForgotPinScreen(ui: ProtectionUi, onConfirm: () -> Unit, onKeep: () -> Unit,
 fun FinishRemovalScreen(ui: ProtectionUi, onFinish: () -> Unit, onBack: () -> Unit) {
     ScreenFrame {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            Text(stringResource(R.string.finish_title), style = MaterialTheme.typography.headlineLarge, color = RuwanoWhite)
+            com.ruwano.launcher.ui.ScreenTitle(stringResource(R.string.finish_title))
             Spacer(Modifier.height(16.dp))
-            Text(stringResource(R.string.finish_body), fontSize = 17.sp, color = RuwanoLightGray)
+            Text(stringResource(R.string.finish_body), style = MaterialTheme.typography.bodyLarge, color = RuwanoLightGray)
             if (ui.saveFailed) {
                 Spacer(Modifier.height(12.dp))
-                Text(stringResource(R.string.save_failed), fontSize = 15.sp, color = RuwanoCoral, modifier = Modifier.spokenWhenShown())
+                Text(stringResource(R.string.save_failed), style = MaterialTheme.typography.bodyMedium, color = RuwanoCoral, modifier = Modifier.spokenWhenShown())
             }
         }
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            TextButton(onClick = onBack, enabled = !ui.saving) { Text(stringResource(R.string.finish_not_now), color = RuwanoWhite) }
+            TextButton(
+                shape = com.ruwano.launcher.ui.RuwanoButtonShape,
+                onClick = onBack,
+                enabled = !ui.saving,
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) { Text(stringResource(R.string.finish_not_now), color = RuwanoWhite) }
             Button(
                 shape = com.ruwano.launcher.ui.RuwanoButtonShape,
                 onClick = onFinish,
@@ -344,7 +357,7 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
 
             if (ui.saveFailed) {
                 Spacer(Modifier.height(12.dp))
-                Text(stringResource(R.string.save_failed), fontSize = 15.sp, color = RuwanoCoral, modifier = Modifier.spokenWhenShown())
+                Text(stringResource(R.string.save_failed), style = MaterialTheme.typography.bodyMedium, color = RuwanoCoral, modifier = Modifier.spokenWhenShown())
             }
             Spacer(Modifier.height(16.dp))
         }

@@ -372,7 +372,7 @@ class ForegroundWatcherService : Service() {
             ForegroundVerdict.Paused -> BlockKind.Paused
             ForegroundVerdict.OtherHome -> BlockKind.OtherHome
             ForegroundVerdict.TimeUp -> BlockKind.TimeUp
-            else -> if (gateClosed) BlockKind.Gate else BlockKind.App
+            else -> blockKindFor(app, gateClosed)
         }
         try {
             // Ruwano holds "display over other apps", which lets it open its page from the background.
@@ -556,7 +556,7 @@ class SettingsGuardService : AccessibilityService() {
             ForegroundVerdict.Paused -> block(BlockKind.Paused, guardian, app, prefs.pausedUntil(pkg, now))
             ForegroundVerdict.NotAvailable -> {
                 val gateClosed = app != null && AppVisibility.decide(app, prefs, mode, gate, now) == Decision.GateClosed
-                block(if (gateClosed) BlockKind.Gate else BlockKind.App, guardian, app)
+                block(blockKindFor(app, gateClosed), guardian, app)
             }
         }
     }
@@ -613,4 +613,14 @@ class SettingsGuardService : AccessibilityService() {
     }
 
     override fun onInterrupt() = Unit
+}
+
+/**
+ * The page for an app that is not available. An app of [com.ruwano.launcher.core.SharingApps] stays closed because of the
+ * "Also close" switch, not because it is unapproved or hidden, so the page says that, not "ask the person with the PIN".
+ */
+private fun blockKindFor(app: com.ruwano.launcher.core.AppInfo?, gateClosed: Boolean): BlockKind = when {
+    gateClosed -> BlockKind.Gate
+    app != null && AppVisibility.rule(app, AppPrefsStore.prefs.value).closed -> BlockKind.Closed
+    else -> BlockKind.App
 }

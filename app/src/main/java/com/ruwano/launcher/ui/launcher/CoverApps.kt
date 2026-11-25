@@ -119,7 +119,7 @@ internal fun CoverAppsBlock(s: CoverSettings, running: Boolean, onChoose: () -> 
                 Text(stringResource(R.string.cover_apps_title), fontSize = 17.sp, color = RuwanoWhite)
                 Text(
                     summary,
-                    fontSize = 14.sp, lineHeight = 20.sp,
+                    fontSize = 15.sp, lineHeight = 20.sp,
                     color = if (s.apps.isEmpty() && running) RuwanoAmber else RuwanoMuted,
                 )
             }
@@ -133,7 +133,7 @@ internal fun CoverAppsBlock(s: CoverSettings, running: Boolean, onChoose: () -> 
         if (s.apps.isNotEmpty() && !usage) {
             Text(
                 stringResource(R.string.cover_front_unknown),
-                fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoAmber, modifier = Modifier.padding(top = 8.dp),
+                fontSize = 15.sp, lineHeight = 20.sp, color = RuwanoAmber, modifier = Modifier.padding(top = 8.dp),
             )
             TextButton(onClick = { disclose = true }, contentPadding = PaddingValues(0.dp), modifier = Modifier.heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.cover_front_allow), color = RuwanoAccent)
@@ -184,7 +184,7 @@ internal fun CoverRemindRow(s: CoverSettings, change: ((CoverSettings) -> CoverS
         hint = stringResource(R.string.cover_remind_hint),
     ) {
         if (s.remind && !guard && !watcher) {
-            Text(stringResource(R.string.cover_remind_needs), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoAmber)
+            Text(stringResource(R.string.cover_remind_needs), fontSize = 15.sp, lineHeight = 20.sp, color = RuwanoAmber)
         }
     }
 }
@@ -321,7 +321,7 @@ private fun GroupLabel(text: String, action: @Composable () -> Unit = {}) {
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text, fontSize = 14.sp, color = RuwanoMuted, modifier = Modifier.weight(1f).semantics { heading() })
+        Text(text, fontSize = 15.sp, color = RuwanoMuted, modifier = Modifier.weight(1f).semantics { heading() })
         action()
     }
 }

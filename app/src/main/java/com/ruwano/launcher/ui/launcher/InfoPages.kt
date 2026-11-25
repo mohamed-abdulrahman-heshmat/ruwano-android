@@ -44,7 +44,7 @@ fun PrivacyPage(onBack: () -> Unit) {
         }
         Text(
             stringResource(R.string.privacy_updated),
-            fontSize = 14.sp,
+            fontSize = 15.sp,
             color = RuwanoMuted,
             modifier = Modifier.padding(top = 24.dp, bottom = 16.dp),
         )

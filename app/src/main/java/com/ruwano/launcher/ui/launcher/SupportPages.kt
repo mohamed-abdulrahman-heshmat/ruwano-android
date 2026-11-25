@@ -297,7 +297,7 @@ fun StepAwayPage(untilMs: Long, nowMs: Long, onPhone: () -> Unit, onCamera: () -
         }
         Text(
             stringResource(R.string.away_still_available),
-            fontSize = 14.sp,
+            fontSize = 15.sp,
             lineHeight = 20.sp,
             color = RuwanoMuted,
             textAlign = TextAlign.Center,
@@ -335,7 +335,7 @@ private fun AwayShortcut(icon: ImageVector, label: String, onClick: () -> Unit) 
             Icon(icon, contentDescription = null, tint = RuwanoWhite, modifier = Modifier.size(26.dp))
         }
         Spacer(Modifier.height(6.dp))
-        Text(label, fontSize = 14.sp, color = RuwanoWhite)
+        Text(label, fontSize = 15.sp, color = RuwanoWhite)
     }
 }
 

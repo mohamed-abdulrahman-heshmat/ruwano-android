@@ -25,6 +25,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ruwano.launcher.core.AppInfo
@@ -35,7 +37,6 @@ import com.ruwano.launcher.ui.RuwanoAccent
 import com.ruwano.launcher.ui.RuwanoBlack
 import com.ruwano.launcher.ui.RuwanoLightGray
 import com.ruwano.launcher.ui.RuwanoTheme
-import com.ruwano.launcher.ui.RuwanoWhite
 import com.ruwano.launcher.ui.blackSystemBars
 import com.ruwano.launcher.ui.launcher.timeLeftText
 
@@ -59,6 +60,9 @@ enum class BlockKind {
 
     /** The app's daily time limit is used up; it opens again tomorrow. */
     TimeUp,
+
+    /** An app where adult content is shared (Telegram, Discord, ...), closed by the "Also close" switch. */
+    Closed,
 }
 
 /**
@@ -135,6 +139,8 @@ class BlockedActivity : ComponentActivity() {
             BlockKind.OtherHome -> stringResource(R.string.blocked_home_title)
             BlockKind.TimeUp ->
                 if (label != null) stringResource(R.string.limit_title, label) else stringResource(R.string.limit_title_plain)
+            BlockKind.Closed ->
+                if (label != null) stringResource(R.string.blocked_closed_title, label) else stringResource(R.string.overlay_unavailable)
         }
         // Urge lines and breathing are for the person in Self-lock mode, at an app or link they closed. A child at the
         // end of a game's daily time, or at an app the filter's state closed, is not having an urge (council review).
@@ -152,7 +158,8 @@ class BlockedActivity : ComponentActivity() {
                     stringResource(R.string.overlay_paused)
                 }
             }
-            BlockKind.Gate -> stringResource(R.string.blocked_gate_body)
+            BlockKind.Gate -> stringResource(if (r.guardian) R.string.blocked_gate_body_guardian else R.string.blocked_gate_body)
+            BlockKind.Closed -> stringResource(if (r.guardian) R.string.blocked_closed_body_guardian else R.string.blocked_closed_body_self)
             // Android's settings screens are covered in Guardian mode only.
             BlockKind.Settings -> {
                 // During the removal wait the guard stays on, but the person may not have the PIN ("Forgot PIN").
@@ -168,14 +175,16 @@ class BlockedActivity : ComponentActivity() {
                 .fillMaxSize()
                 .background(RuwanoBlack)
                 .safeDrawingPadding()
-                .padding(horizontal = 24.dp, vertical = 24.dp),
+                .padding(horizontal = 24.dp, vertical = 24.dp)
+                // TalkBack says the title when the page comes up over the closed app.
+                .semantics { paneTitle = title },
         ) {
             Column(
                 Modifier.weight(1f).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.Center,
             ) {
                 r.pkg?.let { CoverAppIcon(it) }
-                Text(title, style = MaterialTheme.typography.headlineLarge, color = RuwanoWhite)
+                com.ruwano.launcher.ui.ScreenTitle(title)
                 Spacer(Modifier.height(12.dp))
                 Text(body, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 18.sp, lineHeight = 27.sp), color = RuwanoLightGray)
                 if (calm) {

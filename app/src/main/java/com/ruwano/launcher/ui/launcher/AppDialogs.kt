@@ -65,7 +65,7 @@ fun PausedCover(
         verticalArrangement = Arrangement.Center,
     ) {
         CoverAppIcon(app.packageName)
-        Text(stringResource(R.string.paused_title, app.label), style = MaterialTheme.typography.headlineLarge, color = RuwanoWhite)
+        com.ruwano.launcher.ui.ScreenTitle(stringResource(R.string.paused_title, app.label))
         Spacer(Modifier.height(12.dp))
         Text(
             stringResource(
@@ -234,7 +234,7 @@ fun AppMenuDialog(
                                     R.string.limit_waiting,
                                     if (limitWaiting.minutes > 0) minutesText(context, limitWaiting.minutes) else stringResource(R.string.limit_none),
                                 ),
-                                fontSize = 14.sp,
+                                fontSize = 15.sp,
                                 color = RuwanoAmber,
                             )
                         }
@@ -243,7 +243,7 @@ fun AppMenuDialog(
                         MenuRow(stringResource(R.string.menu_guardian_options), onGuardianOptions)
                     } else {
                         if (app.packageName in openContentPackages) {
-                            Text(stringResource(R.string.menu_open_content), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoAmber)
+                            Text(stringResource(R.string.menu_open_content), fontSize = 15.sp, lineHeight = 20.sp, color = RuwanoAmber)
                         }
                         if (canUninstall) MenuRow(stringResource(R.string.menu_uninstall), onUninstall)
                         MenuRow(stringResource(R.string.menu_info), onInfo)
@@ -288,7 +288,7 @@ fun GuardianAppOptionsDialog(
         },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text(stringResource(R.string.guardian_options_hint), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoLightGray)
+                Text(stringResource(R.string.guardian_options_hint), fontSize = 15.sp, lineHeight = 20.sp, color = RuwanoLightGray)
                 Spacer(Modifier.height(4.dp))
                 if (pausing) {
                     val hour = 3_600_000L
