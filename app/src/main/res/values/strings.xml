@@ -74,7 +74,7 @@
     <!-- Banner and finish -->
     <string name="keep_protection">Keep protection on</string>
     <string name="finish_title">Turn off protection?</string>
-    <string name="finish_body">Ruwano returns to first setup and no longer protects this phone until you set it up again.</string>
+    <string name="finish_body">Ruwano returns to first setup and no longer protects this phone. Hidden apps show again, and limits and pauses clear.</string>
     <string name="finish_confirm">Finish turning off</string>
     <string name="finish_not_now">Not now</string>
 
@@ -159,6 +159,8 @@
     <string name="approved_hint">Checked apps appear on your child’s phone. Unchecked apps are hidden. Phone, Camera and Settings are always there.</string>
     <string name="approved_new">New</string>
     <string name="protection_approved">Approved apps</string>
+    <string name="setup_recap_title_child">One more step</string>
+    <string name="protection_approved_hint">Choose which apps your child sees.</string>
 
     <!-- Strong layer -->
     <string name="watcher_channel">Protection</string>
@@ -213,7 +215,6 @@
     <string name="settings_privacy">Privacy policy</string>
     <string name="privacy_title">Your privacy</string>
     <string name="privacy_dns">If you turn on the optional website filter, site names are checked by Cloudflare for Families.</string>
-    <string name="protection_group_child">Your child’s apps</string>
     <string name="protection_group_danger">Change mode or turn off</string>
     <string name="strong_guard_desc_guardian">Recommended. Stops apps that are not available from opening inside other apps, stops installing apps from outside Play Store, keeps the Android settings screens that can switch protection off closed, and covers another home app.</string>
     <string name="strong_guard_desc_self">Stops apps you hid or paused from opening inside other apps. It never closes Android settings.</string>

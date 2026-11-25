@@ -180,7 +180,7 @@ private fun ColumnScope.RecapStep(state: SetupState, onEvent: (SetupEvent) -> Un
     val child = state.mode == Mode.Guardian
     val test = state.mode == Mode.Test
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-        Title(stringResource(R.string.setup_recap_title))
+        Title(stringResource(if (child) R.string.setup_recap_title_child else R.string.setup_recap_title))
         Spacer(Modifier.height(12.dp))
         Text(
             stringResource(

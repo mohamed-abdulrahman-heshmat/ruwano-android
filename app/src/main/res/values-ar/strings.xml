@@ -69,7 +69,7 @@
 
     <string name="keep_protection">إلغاء الإيقاف والإبقاء على الحماية</string>
     <string name="finish_title">إيقاف الحماية؟</string>
-    <string name="finish_body">يعود التطبيق إلى الإعداد الأول ولا يحمي هذا الهاتف حتى تعدّه من جديد.</string>
+    <string name="finish_body">يعود روانو إلى الإعداد الأول ولا يحمي هذا الهاتف بعد الآن. تظهر التطبيقات المخفية من جديد، وتُمسح الحدود والإيقافات المؤقتة.</string>
     <string name="finish_confirm">إتمام الإيقاف</string>
     <string name="finish_not_now">ليس الآن</string>
 
@@ -153,6 +153,8 @@
     <string name="approved_hint">التطبيقات المحددة تظهر على هاتف طفلك، وغير المحددة تُخفى. الهاتف والكاميرا والإعدادات موجودة دائمًا.</string>
     <string name="approved_new">جديد</string>
     <string name="protection_approved">التطبيقات المعتمدة</string>
+    <string name="setup_recap_title_child">خطوة أخيرة</string>
+    <string name="protection_approved_hint">اختر التطبيقات التي يراها طفلك.</string>
 
     <!-- Strong layer -->
     <string name="watcher_channel">الحماية</string>
@@ -207,7 +209,6 @@
     <string name="settings_privacy">سياسة الخصوصية</string>
     <string name="privacy_title">خصوصيتك</string>
     <string name="privacy_dns">إذا شغّلت مرشّح المواقع الاختياري، تُفحص أسماء المواقع عبر Cloudflare for Families.</string>
-    <string name="protection_group_child">تطبيقات طفلك</string>
     <string name="protection_group_danger">تغيير الوضع أو الإيقاف</string>
     <string name="strong_guard_desc_guardian">موصى به. يمنع فتح التطبيقات غير المتاحة من داخل تطبيقات أخرى، ويمنع تثبيت تطبيقات من خارج متجر Play، ويُبقي شاشات إعدادات أندرويد التي تستطيع إيقاف الحماية مغلقة، ويغطي أي شاشة رئيسية أخرى.</string>
     <string name="strong_guard_desc_self">يمنع التطبيقات التي أخفيتها أو أوقفتها مؤقتًا من الفتح داخل تطبيقات أخرى. ولا يغلق إعدادات أندرويد أبدًا.</string>

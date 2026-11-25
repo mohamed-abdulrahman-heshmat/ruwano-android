@@ -234,7 +234,7 @@ fun FinishRemovalScreen(ui: ProtectionUi, onFinish: () -> Unit, onBack: () -> Un
                 shape = com.ruwano.launcher.ui.RuwanoButtonShape,
                 onClick = onFinish,
                 enabled = !ui.saving,
-                colors = ruwanoAccentButtonColors(),
+                colors = ButtonDefaults.buttonColors(containerColor = RuwanoCoral, contentColor = RuwanoBlack),
             ) { Text(stringResource(R.string.finish_confirm)) }
         }
     }
@@ -329,8 +329,7 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
 
             val removalFree = removal == RemovalStatus.NotStarted
             if (guardian) {
-                SectionTitle(stringResource(R.string.protection_group_child))
-                ActionButton(stringResource(R.string.protection_approved), enabled = !ui.saving, onClick = actions.onApproved)
+                ListRow(stringResource(R.string.protection_approved), stringResource(R.string.protection_approved_hint), actions.onApproved)
             }
 
             StrongLayerSection(
@@ -750,7 +749,7 @@ private fun StrongLayerSection(guardian: Boolean, guardWorking: Boolean, onSyste
         }
     }
 
-    ListRow(onOpenList)
+    ListRow(stringResource(R.string.list_title), stringResource(R.string.list_summary), onOpenList)
 
     SectionTitle(stringResource(R.string.strong_title))
 
@@ -918,7 +917,7 @@ private fun StepButton(text: String, done: Boolean, onClick: () -> Unit) {
 
 /** P-07: the list as one row that opens it, with what it holds underneath. */
 @Composable
-private fun ListRow(onOpen: () -> Unit) {
+private fun ListRow(title: String, summary: String, onOpen: () -> Unit) {
     com.ruwano.launcher.ui.RuwanoCard(Modifier.padding(top = 12.dp)) {
         Row(
             Modifier
@@ -929,8 +928,8 @@ private fun ListRow(onOpen: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.list_title), style = MaterialTheme.typography.titleMedium, color = RuwanoWhite)
-                Text(stringResource(R.string.list_summary), style = MaterialTheme.typography.bodyMedium, color = RuwanoMuted)
+                Text(title, style = MaterialTheme.typography.titleMedium, color = RuwanoWhite)
+                Text(summary, style = MaterialTheme.typography.bodyMedium, color = RuwanoMuted)
             }
             androidx.compose.material3.Icon(
                 Icons.AutoMirrored.Filled.KeyboardArrowRight,
