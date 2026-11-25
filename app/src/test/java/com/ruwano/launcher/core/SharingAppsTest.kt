@@ -58,11 +58,8 @@ class SharingAppsTest {
         assertFalse(AiSites.closes("notcharacter.ai"))
         assertTrue(AppPrefsCodec.decode(AppPrefsCodec.encode(AppPrefs().setCloseAi(true))).closeAi)
         // A value saved before the switch moved here: it keeps what the custom list had.
-        assertTrue(AppPrefsCodec.decode("fav=
-", legacyAiOn = true).closeAi)
-        assertFalse(AppPrefsCodec.decode("fav=
-").closeAi)
-        assertFalse(AppPrefsCodec.decode("ai=false
-", legacyAiOn = true).closeAi)
+        assertTrue(AppPrefsCodec.decode("fav=\n", legacyAiOn = true).closeAi)
+        assertFalse(AppPrefsCodec.decode("fav=\n").closeAi)
+        assertFalse(AppPrefsCodec.decode("ai=false\n", legacyAiOn = true).closeAi)
     }
 }
