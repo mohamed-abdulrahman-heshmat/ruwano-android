@@ -14,7 +14,9 @@ import com.ruwano.launcher.HomeScreen
 import com.ruwano.launcher.core.AppInfo
 import com.ruwano.launcher.core.AppPrefs
 import com.ruwano.launcher.core.Mode
+import com.ruwano.launcher.core.RemovalStatus
 import com.ruwano.launcher.core.SetupFlow
+import com.ruwano.launcher.core.SetupStep
 import com.ruwano.launcher.data.UninstallGuard
 import com.ruwano.launcher.ui.ProtectionUi
 import com.ruwano.launcher.ui.RuwanoBlack
@@ -24,6 +26,8 @@ import com.ruwano.launcher.ui.launcher.ReadyPage
 import com.ruwano.launcher.ui.launcher.SettingsPage
 import com.ruwano.launcher.ui.launcher.StepAwayPage
 import com.ruwano.launcher.ui.launcher.SupportPage
+import com.ruwano.launcher.ui.protection.FinishRemovalScreen
+import com.ruwano.launcher.ui.protection.ForgotPinScreen
 import com.ruwano.launcher.ui.protection.PinPromptScreen
 import com.ruwano.launcher.ui.protection.ProtectionActions
 import com.ruwano.launcher.ui.protection.ProtectionScreen
@@ -182,6 +186,57 @@ class DesignShots {
 
     @Test fun stepAway() = shot("10-step-away") {
         StepAwayPage(untilMs = now + 25 * 60_000L, nowMs = now, onPhone = {}, onCamera = {}, onSettings = {})
+    }
+
+    private fun actions() = ProtectionActions(
+        onSwitchToGuardian = {}, onSwitchToSelfLock = {}, onChangePin = {}, onTurnOff = {}, onCancelTurnOff = {},
+        onFinish = {}, onApproved = {}, onBack = {}, guard = UninstallGuard.Admin, onEnableGuard = {},
+    )
+
+    @Test fun setupRecapChild() = shot("20-setup-recap-child") {
+        SetupScreen(ProtectionUi(setup = SetupFlow.initial().copy(step = SetupStep.Recap, mode = Mode.Guardian)), onEvent = {})
+    }
+
+    @Test fun setupRecapMe() = shot("21-setup-recap-me") {
+        SetupScreen(ProtectionUi(setup = SetupFlow.initial().copy(step = SetupStep.Recap, mode = Mode.SelfLock)), onEvent = {})
+    }
+
+    @Test fun setupCreatePin() = shot("22-setup-create-pin") {
+        SetupScreen(ProtectionUi(setup = SetupFlow.initial().copy(step = SetupStep.CreatePin, mode = Mode.Guardian, first = "123")), onEvent = {})
+    }
+
+    @Test fun setupConfirmPin() = shot("23-setup-confirm-pin") {
+        SetupScreen(
+            ProtectionUi(setup = SetupFlow.initial().copy(step = SetupStep.ConfirmPin, mode = Mode.Guardian, first = "1234", second = "12")),
+            onEvent = {},
+        )
+    }
+
+    @Test fun forgotPinCounting() = shot("24-forgot-pin-counting") {
+        ForgotPinScreen(ProtectionUi(mode = Mode.Guardian, removal = RemovalStatus.Counting(30 * 3_600_000L)), onConfirm = {}, onKeep = {}, onBack = {})
+    }
+
+    @Test fun forgotPinFresh() = shot("25-forgot-pin") {
+        ForgotPinScreen(ProtectionUi(mode = Mode.Guardian), onConfirm = {}, onKeep = {}, onBack = {})
+    }
+
+    @Test fun finishRemoval() = shot("26-finish-removal") {
+        FinishRemovalScreen(ProtectionUi(mode = Mode.Guardian, removal = RemovalStatus.Eligible), onFinish = {}, onBack = {})
+    }
+
+    @Test fun protectionChild() = shot("27-protection-child") {
+        ProtectionScreen(ProtectionUi(mode = Mode.Guardian, guardOn = true), actions())
+    }
+
+    @Test fun protectionChildCounting() = shot("28-protection-child-counting") {
+        ProtectionScreen(ProtectionUi(mode = Mode.Guardian, removal = RemovalStatus.Counting(30 * 3_600_000L)), actions())
+    }
+
+    @Test fun pinWrong() = shot("29-pin-wrong") {
+        PinPromptScreen(
+            ProtectionUi(pinEntry = "1234", pinError = com.ruwano.launcher.ui.PinError.Wrong),
+            onDigit = {}, onDelete = {}, onSubmit = {}, onForgot = {}, onBack = {},
+        )
     }
 }
 
