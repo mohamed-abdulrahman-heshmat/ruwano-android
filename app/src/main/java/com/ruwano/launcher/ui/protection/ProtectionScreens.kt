@@ -175,12 +175,24 @@ fun PinPromptScreen(
 }
 
 @Composable
-fun ForgotPinScreen(ui: ProtectionUi, onConfirm: () -> Unit, onBack: () -> Unit) {
+fun ForgotPinScreen(ui: ProtectionUi, onConfirm: () -> Unit, onKeep: () -> Unit, onBack: () -> Unit) {
+    // A wait already running: its time left and the one-tap way to stop it, without the PIN (Home shows neither).
+    val counting = ui.removal as? RemovalStatus.Counting
     ScreenFrame {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             Text(stringResource(R.string.forgot_title), style = MaterialTheme.typography.headlineLarge, color = RuwanoWhite)
             Spacer(Modifier.height(16.dp))
-            Text(stringResource(R.string.forgot_body), fontSize = 17.sp, color = RuwanoLightGray)
+            if (counting != null) {
+                val t = RemainingTime.of(counting.remainingMs)
+                com.ruwano.launcher.ui.StatusNote(
+                    stringResource(R.string.protection_counting, com.ruwano.launcher.ui.durationText(DurationParts.hoursMinutes(t))),
+                    RuwanoAmber,
+                )
+                Spacer(Modifier.height(16.dp))
+                com.ruwano.launcher.ui.PrimaryButton(stringResource(R.string.keep_protection), onKeep, enabled = !ui.saving)
+            } else {
+                Text(stringResource(R.string.forgot_body), fontSize = 17.sp, color = RuwanoLightGray)
+            }
             Spacer(Modifier.height(12.dp))
             Text(stringResource(R.string.forgot_limits), fontSize = 14.sp, color = RuwanoMuted)
             if (ui.saveFailed) {
@@ -190,11 +202,13 @@ fun ForgotPinScreen(ui: ProtectionUi, onConfirm: () -> Unit, onBack: () -> Unit)
         }
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             com.ruwano.launcher.ui.BackButton(onClick = onBack, enabled = !ui.saving)
-            Button(
-                onClick = onConfirm,
-                enabled = !ui.saving,
-                colors = ruwanoAccentButtonColors(),
-            ) { Text(stringResource(R.string.forgot_start)) }
+            if (counting == null) {
+                Button(
+                    onClick = onConfirm,
+                    enabled = !ui.saving,
+                    colors = ruwanoAccentButtonColors(),
+                ) { Text(stringResource(R.string.forgot_start)) }
+            }
         }
     }
 }
@@ -646,7 +660,7 @@ private fun ActionButton(
             onClick = onClick,
             enabled = enabled,
             // The text, not the button's inner padding, lines up with the card's other lines.
-            modifier = Modifier.offset(x = (-12).dp).heightIn(min = 48.dp),
+            modifier = modifier.offset(x = (-12).dp).heightIn(min = 48.dp),
         ) { Text(text, style = MaterialTheme.typography.labelLarge, color = if (enabled) RuwanoCoral else RuwanoDarkGray) }
         danger -> androidx.compose.material3.OutlinedButton(
             onClick = onClick,

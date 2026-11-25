@@ -47,7 +47,7 @@
 
     <!-- Forgot PIN -->
     <string name="forgot_title">Forgot the PIN?</string>
-    <string name="forgot_body">Protection can be turned off after a 48-hour wait. The phone must stay on during the wait. Until it ends, anyone can stop it from the home page with one tap, without the PIN.</string>
+    <string name="forgot_body">Protection can be turned off after a 48-hour wait. The phone must stay on during the wait. Until it ends, anyone can stop it here, under Forgot PIN, with one tap and without the PIN.</string>
     <string name="forgot_limits">Anyone holding the phone can start this wait. It is a way out, not a lock.</string>
     <string name="forgot_start">Start the 48-hour wait</string>
 
@@ -73,6 +73,7 @@
     <string name="confirm_dont_switch">Don\'t switch</string>
 
     <!-- Banner and finish -->
+    <string name="keep_protection">Keep protection on</string>
     <string name="finish_title">Turn off protection?</string>
     <string name="finish_body">Ruwano returns to first setup and no longer protects this phone until you set it up again.</string>
     <string name="finish_confirm">Finish turning off</string>
@@ -145,11 +146,11 @@
     <string name="help_q3">How do I change a setting?</string>
     <string name="help_a3">Press and hold an empty spot on Home to open Settings. Protection is the first row there. In child mode you enter the PIN first.</string>
     <string name="help_q4">I forgot the PIN.</string>
-    <string name="help_a4">Choose Forgot PIN on the PIN screen. Protection can be turned off after a 48-hour wait with the phone on. Until then, tap \"Keep protection on\" on Home to stop the wait, without the PIN.</string>
+    <string name="help_a4">Choose Forgot PIN on the PIN screen. Protection can be turned off after a 48-hour wait with the phone on. Until then, choose Forgot PIN again and tap \"Keep protection on\" to stop the wait, without the PIN. When the wait ends, Forgot PIN opens Finish turning off.</string>
     <string name="help_q5">How do I uninstall Ruwano?</string>
     <string name="help_a5">Turn off protection on the Protection page and wait: 48 hours in child mode, or the time you chose when you set up protecting yourself. Then finish. Ruwano then releases its device-admin hold and Android lets you uninstall it.</string>
     <string name="help_q6">An app will not open.</string>
-    <string name="help_a6">It may be paused or not approved. If the website filter is on but stopped, apps also close until it runs again. Turn it on again in Settings.</string>
+    <string name="help_a6">It may be paused or not approved. If the website filter is on but stopped, apps also close until it runs again. Turn it on again on the Protection page.</string>
     <string name="approved_title">Approved apps</string>
     <string name="approved_hint">Checked apps appear on your child’s phone. Unchecked apps are hidden. Phone, Camera and Settings are always there.</string>
     <string name="approved_new">New</string>

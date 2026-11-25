@@ -123,7 +123,7 @@ fun RootRouter(homeSignal: Int, vm: ProtectionViewModel = viewModel()) {
                 onForgot = vm::forgotPin,
                 onBack = vm::onBack,
             )
-            Route.ForgotPin -> ForgotPinScreen(ui = ui, onConfirm = vm::confirmForgotPin, onBack = vm::onBack)
+            Route.ForgotPin -> ForgotPinScreen(ui = ui, onConfirm = vm::confirmForgotPin, onKeep = vm::keepProtection, onBack = vm::onBack)
             Route.Protection -> ProtectionScreen(ui = ui, actions = actions)
             Route.ApprovedApps -> ApprovedAppsRoute(onBack = vm::onBack)
             Route.FinishRemoval -> FinishRemovalScreen(ui = ui, onFinish = vm::finishRemoval, onBack = vm::onBack)

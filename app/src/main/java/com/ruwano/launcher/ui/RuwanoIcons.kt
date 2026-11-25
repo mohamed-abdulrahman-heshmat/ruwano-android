@@ -99,13 +99,16 @@ fun PageBackBar(onBack: () -> Unit, title: String? = null, collapsed: Boolean = 
 /** True once a page has scrolled past its large title, for [PageBackBar]. */
 @Composable
 fun titleScrolledAway(scroll: androidx.compose.foundation.ScrollState): Boolean {
-    val past = with(androidx.compose.ui.platform.LocalDensity.current) { TITLE_BLOCK.roundToPx() }
+    // One line of PageTitle's type (it follows the font size setting) plus its padding: the bar's title appears as
+    // the large one leaves.
+    val line = androidx.compose.material3.MaterialTheme.typography.headlineLarge.lineHeight
+    val past = with(androidx.compose.ui.platform.LocalDensity.current) { line.roundToPx() + TITLE_PADDING.roundToPx() }
     val away by androidx.compose.runtime.remember(scroll, past) { androidx.compose.runtime.derivedStateOf { scroll.value > past } }
     return away
 }
 
-/** About the large title's height with its padding: the bar's title appears as the large one leaves. */
-private val TITLE_BLOCK = 56.dp
+/** PageTitle's top and bottom padding together. */
+private val TITLE_PADDING = 24.dp
 
 /**
  * Material's outlined "camera_alt" (Apache 2.0), for the Camera button on Step Away. Copied here because it is the

@@ -344,17 +344,6 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
         _ui.update { if (it.unlockedApp == null) it else it.copy(unlockedApp = null) }
     }
 
-    /** The banner on Home when a removal is Eligible: finishing needs no PIN (the wait was the gate). */
-    fun openFinish() {
-        _ui.update { cur ->
-            if (cur.route == Route.Launcher && cur.removal == RemovalStatus.Eligible) {
-                cur.copy(route = Route.FinishRemoval, saveFailed = false)
-            } else {
-                cur
-            }
-        }
-    }
-
     fun pinPress(digit: Char) {
         _ui.update { cur ->
             if (cur.route != Route.PinPrompt || cur.saving || digit !in '0'..'9' || cur.pinEntry.length >= SetupFlow.MAX_DIGITS) {
@@ -407,9 +396,21 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
+    /**
+     * Forgot PIN, from the PIN prompt. Home shows no removal line any more, so this is also the way back to a wait
+     * already running: an Eligible removal goes straight to finishing (no PIN: the wait was the gate), and a
+     * running one shows its countdown with "Keep protection on" (no PIN: it only keeps protection on).
+     */
     fun forgotPin() {
+        val e = engine ?: return
         _ui.update {
-            if (it.route == Route.PinPrompt && !it.saving) it.copy(route = Route.ForgotPin, pinEntry = "", pinError = null, pinForApp = null) else it
+            if (it.route != Route.PinPrompt || it.saving) {
+                it
+            } else {
+                val removal = removalOf(e)
+                val route = if (removal == RemovalStatus.Eligible) Route.FinishRemoval else Route.ForgotPin
+                it.copy(route = route, removal = removal, pinEntry = "", pinError = null, pinForApp = null, saveFailed = false)
+            }
         }
     }
 
@@ -509,7 +510,7 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     /**
-     * Home, the line that counts down the removal: "Keep protection on". No PIN and no Protection page: stopping
+     * Forgot PIN, while the removal counts down: "Keep protection on". No PIN and no Protection page: stopping
      * the wait only keeps protection on.
      */
     fun keepProtection() {
