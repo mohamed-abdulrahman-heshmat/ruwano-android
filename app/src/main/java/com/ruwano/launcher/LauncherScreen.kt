@@ -1052,7 +1052,7 @@ internal fun AppListScreen(
         }
     }
 
-    // One column on the page margins (user test 2, P7): the search bar, with Settings at its end, is the
+    // One column on the page margins (user test 2, P7): the search bar and a bare Settings icon share the
     // top row, and the list uses the full width and height below them. The side strip of letters is gone:
     // testers did not know what it was for, and search does the same job.
     Column(Modifier.fillMaxSize().shownWhen(visible).readingWidth().padding(horizontal = 20.dp)) {
@@ -1065,12 +1065,6 @@ internal fun AppListScreen(
                 onValueChange = { query = it },
                 placeholder = { Text(stringResource(R.string.search_apps), color = RuwanoMuted) },
                 leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null, tint = RuwanoMuted) },
-                // Settings sits inside the search bar (owner's choice): one shape on top, not a pill and a circle.
-                trailingIcon = {
-                    IconButton(onClick = onSettings) {
-                        Icon(Icons.Outlined.Settings, contentDescription = stringResource(R.string.home_settings), tint = RuwanoLightGray)
-                    }
-                },
                 textStyle = MaterialTheme.typography.bodyLarge,
                 singleLine = true,
                 // The keyboard's action key opens the first app found, so a search ends in one tap.
@@ -1086,6 +1080,11 @@ internal fun AppListScreen(
                 ),
                 modifier = Modifier.weight(1f),
             )
+            // A bare icon, not a second filled shape: the search bar leads, Settings stays quiet beside it.
+            // Not inside the bar, where an icon reads as part of the search (owner's review).
+            IconButton(onClick = onSettings, modifier = Modifier.padding(start = 4.dp).size(48.dp)) {
+                Icon(Icons.Outlined.Settings, contentDescription = stringResource(R.string.home_settings), tint = RuwanoLightGray)
+            }
         }
 
         // App list. The bottom padding lets the last row scroll fully clear of the screen edge.
