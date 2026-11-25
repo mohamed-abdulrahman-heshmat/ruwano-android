@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -623,18 +624,29 @@ private fun StatusLine(label: String, ok: Boolean?) {
     }
 }
 
-/** Safe actions are quiet filled buttons, the next recommended step is violet, actions that weaken protection are coral. */
+/**
+ * Safe actions are quiet filled buttons, the next recommended step is violet, actions that weaken protection are coral.
+ * [quiet] makes a coral action plain coral text: inside a feature card, turning one feature off is a small step, not
+ * the card's loudest element (owner's review). Turning all protection off keeps the outlined button.
+ */
 @Composable
 private fun ActionButton(
     text: String,
     enabled: Boolean,
     primary: Boolean = false,
     danger: Boolean = false,
+    quiet: Boolean = false,
     onClick: () -> Unit,
 ) {
     val modifier = Modifier.padding(vertical = 5.dp)
     when {
         primary -> com.ruwano.launcher.ui.PrimaryButton(text, onClick, modifier, enabled)
+        danger && quiet -> TextButton(
+            onClick = onClick,
+            enabled = enabled,
+            // The text, not the button's inner padding, lines up with the card's other lines.
+            modifier = Modifier.offset(x = (-12).dp).heightIn(min = 48.dp),
+        ) { Text(text, style = MaterialTheme.typography.labelLarge, color = if (enabled) RuwanoCoral else RuwanoDarkGray) }
         danger -> androidx.compose.material3.OutlinedButton(
             onClick = onClick,
             enabled = enabled,
@@ -675,11 +687,11 @@ private fun FeatureCard(title: String, state: String, ok: Boolean?, description:
                 )
             }
         }
-        if (!short) {
-            com.ruwano.launcher.ui.StatusNote(state, color, Modifier.padding(top = 8.dp))
-        }
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(4.dp))
         Text(description, style = MaterialTheme.typography.bodyMedium, color = RuwanoMuted)
+        if (!short) {
+            com.ruwano.launcher.ui.StatusNote(state, color, Modifier.padding(top = 10.dp))
+        }
         Spacer(Modifier.height(8.dp))
         content()
     }
@@ -764,10 +776,10 @@ private fun StrongLayerSection(guardian: Boolean, guardWorking: Boolean, onSyste
         if (prefs.dnsEnabled) {
             when {
                 // The guardian is behind the PIN on this page: off at once.
-                guardian -> ActionButton(stringResource(R.string.dns_turn_off), true, danger = true) { turnOffDnsFilter(context) }
-                test -> ActionButton(stringResource(R.string.dns_turn_off), true, danger = true) { com.ruwano.launcher.ui.requestDnsOff(context) }
+                guardian -> ActionButton(stringResource(R.string.dns_turn_off), true, danger = true, quiet = true) { turnOffDnsFilter(context) }
+                test -> ActionButton(stringResource(R.string.dns_turn_off), true, danger = true, quiet = true) { com.ruwano.launcher.ui.requestDnsOff(context) }
                 // Self-lock: loosening costs a wait (asymmetric locking; user test 3, item 5).
-                offAt == null -> ActionButton(stringResource(R.string.dns_turn_off_wait), true, danger = true) {
+                offAt == null -> ActionButton(stringResource(R.string.dns_turn_off_wait), true, danger = true, quiet = true) {
                     com.ruwano.launcher.ui.requestDnsOff(context)
                 }
                 else -> ActionButton(stringResource(R.string.cancel_turning_off), true, primary = true) {
@@ -858,9 +870,7 @@ private fun StrongLayerSection(guardian: Boolean, guardWorking: Boolean, onSyste
         description = stringResource(if (watcherSupported) R.string.strong_disclosure else R.string.strong_not_available),
     ) {
         if (watcherSupported) {
-            if (usage && overlay) {
-                StatusLine(label = stringResource(R.string.strong_permissions_done), ok = true)
-            } else {
+            if (!usage || !overlay) {
                 StepButton(stringResource(R.string.strong_need_usage), done = usage) { showUsageDisclosure = true }
                 StepButton(stringResource(R.string.strong_need_overlay), done = overlay) { open(SystemScreens.overlay(context)) }
             }
@@ -869,12 +879,12 @@ private fun StrongLayerSection(guardian: Boolean, guardWorking: Boolean, onSyste
                     when {
                         // The guardian is behind the PIN on this page: off at once.
                         guardian -> ActionButton(stringResource(R.string.strong_turn_off_watcher), true) { StrongLayer.stopWatcher(context); refresh++ }
-                        test -> ActionButton(stringResource(R.string.strong_turn_off_watcher), true, danger = true) {
+                        test -> ActionButton(stringResource(R.string.strong_turn_off_watcher), true, danger = true, quiet = true) {
                             StrongLayer.requestWatcherOff(context)
                             refresh++
                         }
                         // Self-lock: loosening costs a wait, like the website filter.
-                        watcherOffAt == null -> ActionButton(stringResource(R.string.dns_turn_off_wait), true, danger = true) {
+                        watcherOffAt == null -> ActionButton(stringResource(R.string.dns_turn_off_wait), true, danger = true, quiet = true) {
                             StrongLayer.requestWatcherOff(context)
                             refresh++
                         }
