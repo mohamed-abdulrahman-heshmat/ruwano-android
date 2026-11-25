@@ -449,7 +449,7 @@
     <string name="test_reminder_title">You are still in Test mode</string>
     <string name="test_reminder_body">Protection can be turned off instantly. Make it real when you are ready.</string>
     <string name="test_reminder_channel">Test mode reminders</string>
-    <string name="confirm_turn_off_test">Protection ends at once. Hidden apps show again, and limits and pauses clear. Ruwano goes back to setup.</string>
+    <string name="confirm_turn_off_test">Protection ends at once. The website filter, the app watcher and the screen cover stop, hidden apps show again, and limits and pauses clear. Ruwano goes back to setup.</string>
     <string name="a11y_open_settings">Open Settings</string>
     <string name="a11y_open_calendar">Open calendar</string>
     <string name="language_title">Language / اللغة</string>

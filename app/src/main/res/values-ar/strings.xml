@@ -447,7 +447,7 @@
     <string name="test_reminder_title">ما زلت في وضع التجربة</string>
     <string name="test_reminder_body">يمكن إيقاف الحماية فورًا. اجعلها حقيقية عندما تكون مستعدًا.</string>
     <string name="test_reminder_channel">تذكيرات وضع التجربة</string>
-    <string name="confirm_turn_off_test">تنتهي الحماية فورًا. تظهر التطبيقات المخفية من جديد، وتُمسح الحدود والإيقافات المؤقتة. ويعود روانو إلى الإعداد.</string>
+    <string name="confirm_turn_off_test">تنتهي الحماية فورًا. يتوقف مرشّح المواقع ومراقب التطبيقات وتغطية الشاشة، وتظهر التطبيقات المخفية من جديد، وتُمسح الحدود والإيقافات المؤقتة. ويعود روانو إلى الإعداد.</string>
     <string name="a11y_open_settings">فتح الإعدادات</string>
     <string name="a11y_open_calendar">فتح التقويم</string>
     <string name="language_title">اللغة / Language</string>
