@@ -395,7 +395,7 @@
     <string name="cover_apps_continue">Continue</string>
     <string name="cover_apps_need_one">Choose at least one app.</string>
     <string name="cover_apps_title">Apps to cover</string>
-    <string name="cover_apps_hint">Choose the apps where you meet pictures of people: browsers, social apps, videos and photos. The cover works while one of them is on the screen, and in a link it opens inside itself.</string>
+    <string name="cover_apps_hint">Choose the apps where you meet pictures of people: browsers, social apps, videos and photos. The cover works while one of them is on the screen, including pages it opens inside itself.</string>
     <string name="cover_apps_count">%1$d chosen</string>
     <string name="cover_apps_done">Done</string>
     <string name="cover_front_unknown">To tell which app is on the screen, Ruwano needs usage access. Until you allow it, the cover works in every app.</string>

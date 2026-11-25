@@ -153,10 +153,8 @@ fun ApprovedAppsPage(
             onValueChange = { query = it },
             placeholder = { Text(stringResource(R.string.search_apps)) },
             singleLine = true,
-            colors = androidx.compose.material3.TextFieldDefaults.colors(
-                focusedContainerColor = com.ruwano.launcher.ui.RuwanoSurface,
-                unfocusedContainerColor = com.ruwano.launcher.ui.RuwanoSurface,
-            ),
+            shape = androidx.compose.material3.MaterialTheme.shapes.small,
+            colors = com.ruwano.launcher.ui.ruwanoFieldColors(),
             modifier = Modifier.fillMaxWidth(),
         )
         Row(
