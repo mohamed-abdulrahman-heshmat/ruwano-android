@@ -1053,7 +1053,7 @@ internal fun AppListScreen(
         }
     }
 
-    // One column on the page margins (user test 2, P7): the search field and the Settings button share the
+    // One column on the page margins (user test 2, P7): the search bar, with Settings at its end, is the
     // top row, and the list uses the full width and height below them. The side strip of letters is gone:
     // testers did not know what it was for, and search does the same job.
     Column(Modifier.fillMaxSize().shownWhen(visible).readingWidth().padding(horizontal = 20.dp)) {
@@ -1066,6 +1066,12 @@ internal fun AppListScreen(
                 onValueChange = { query = it },
                 placeholder = { Text(stringResource(R.string.search_apps), color = RuwanoMuted) },
                 leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null, tint = RuwanoMuted) },
+                // Settings sits inside the search bar (owner's choice): one shape on top, not a pill and a circle.
+                trailingIcon = {
+                    IconButton(onClick = onSettings) {
+                        Icon(Icons.Outlined.Settings, contentDescription = stringResource(R.string.home_settings), tint = RuwanoLightGray)
+                    }
+                },
                 textStyle = MaterialTheme.typography.bodyLarge,
                 singleLine = true,
                 // The keyboard's action key opens the first app found, so a search ends in one tap.
@@ -1081,25 +1087,8 @@ internal fun AppListScreen(
                 ),
                 modifier = Modifier.weight(1f),
             )
-            Spacer(Modifier.width(8.dp))
-            IconButton(onClick = onSettings, modifier = Modifier.size(56.dp).clip(CircleShape).background(RuwanoSurface)) {
-                Icon(
-                    Icons.Outlined.Settings,
-                    contentDescription = stringResource(R.string.home_settings),
-                    tint = RuwanoWhite,
-                    modifier = Modifier.size(24.dp),
-                )
-            }
         }
 
-        // Once rows have scrolled under the search row, a hairline marks the edge so they do not look cut off.
-        val listScrolled by remember { androidx.compose.runtime.derivedStateOf { listState.canScrollBackward } }
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(1.dp)
-                .background(if (listScrolled) com.ruwano.launcher.ui.RuwanoHairline else Color.Transparent),
-        )
         // App list. The bottom padding lets the last row scroll fully clear of the screen edge.
         LazyColumn(
             modifier = Modifier.weight(1f).nestedScroll(gestures),
