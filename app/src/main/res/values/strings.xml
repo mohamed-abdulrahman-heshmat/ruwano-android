@@ -94,6 +94,9 @@
     <string name="settings_group_help">Help</string>
     <string name="settings_protection">Protection</string>
     <string name="settings_support">Help with an urge</string>
+    <string name="support_now">Right now</string>
+    <string name="support_progress">Your progress</string>
+    <string name="support_daily">Every day</string>
     <string name="settings_hidden">Hidden apps</string>
     <string name="settings_language">Language</string>
     <string name="settings_show_icons">Show app icons</string>
@@ -130,8 +133,6 @@
     <string name="hidden_show">Show</string>
     <string name="away_title">Step away</string>
     <string name="away_body">A break from the phone: until it ends only Phone and Camera open. It cannot be ended early. Protection stays on.</string>
-    <string name="tips_title">When an urge comes</string>
-    <string name="tips_body">Urges pass like a wave. Change your place. Contact someone you trust. Pausing is a choice made by the calm part of you.</string>
     <string name="counter_title">Day counter</string>
     <string name="counter_none">Not started.</string>
     <string name="counter_start">Start</string>

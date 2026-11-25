@@ -70,6 +70,11 @@ fun SettingsPage(
                 else -> R.string.protection_mode_self
             },
         )
+        // First: the page that helps in a hard moment is the one to find fastest (and not on Home, where others see it).
+        RuwanoCard {
+            MenuRow(stringResource(R.string.settings_support), onSupport)
+        }
+        Spacer(Modifier.height(12.dp))
         RuwanoCard {
             MenuRow(stringResource(R.string.settings_protection), modeName, onProtection)
         }
@@ -95,8 +100,6 @@ fun SettingsPage(
 
         SectionLabel(stringResource(R.string.settings_group_help))
         RuwanoCard {
-            MenuRow(stringResource(R.string.settings_support), onSupport)
-            CardDivider()
             MenuRow(stringResource(R.string.settings_help), onHelp)
             CardDivider()
             MenuRow(stringResource(R.string.settings_replay_tutorial), onReplayTutorial)

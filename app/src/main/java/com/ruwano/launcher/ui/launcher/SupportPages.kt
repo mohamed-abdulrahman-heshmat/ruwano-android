@@ -96,21 +96,18 @@ fun SupportPage(
         )
     }
     PageFrame(stringResource(R.string.settings_support), onBack) {
-        // What helps in a hard moment comes first; the counter, the numbers and the journal follow.
-        RuwanoCard(padded = true) {
-            CardTitle(stringResource(R.string.tips_title))
-            Text(stringResource(R.string.tips_body), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
-        }
-        Gap()
-        // SU-03: the tip "contact someone you trust" as a button.
-        TrustedContactCard()
-        Gap()
+        // In a hard moment the lightest help comes first, then the one that asks for more: breathe, someone you
+        // trust, a break from the phone. Progress and the daily habits follow (owner's review).
+        com.ruwano.launcher.ui.SectionHeader(stringResource(R.string.support_now), first = true)
         RuwanoCard(padded = true) {
             CardTitle(stringResource(R.string.breathe_title))
             Text(stringResource(R.string.breathe_intro), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
             Spacer(Modifier.height(12.dp))
             PrimaryButton(stringResource(R.string.breathe_open), { breathing = true })
         }
+        Gap()
+        // SU-03: the tip "contact someone you trust" as a button.
+        TrustedContactCard()
         Gap()
         RuwanoCard(padded = true) {
             CardTitle(stringResource(R.string.away_title))
@@ -122,7 +119,7 @@ fun SupportPage(
                 }
             }
         }
-        Gap()
+        com.ruwano.launcher.ui.SectionHeader(stringResource(R.string.support_progress))
         RuwanoCard(padded = true) {
             CardTitle(stringResource(R.string.counter_title))
             val days = prefs.counterDays(nowMs)
@@ -179,7 +176,7 @@ fun SupportPage(
                 Text(stringResource(R.string.stats_since, since), style = MaterialTheme.typography.bodySmall, color = RuwanoMuted)
             }
         }
-        Gap()
+        com.ruwano.launcher.ui.SectionHeader(stringResource(R.string.support_daily))
         RuwanoCard(padded = true) {
             CardTitle(stringResource(R.string.journal_title))
             Text(stringResource(R.string.journal_note), style = MaterialTheme.typography.bodySmall, color = RuwanoMuted)
