@@ -50,7 +50,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -88,7 +87,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
@@ -145,7 +143,6 @@ import com.ruwano.launcher.ui.launcher.StepAwayPage
 import com.ruwano.launcher.ui.launcher.SupportPage
 import com.ruwano.launcher.ui.launcher.TutorialDialog
 import com.ruwano.launcher.ui.readingWidth
-import com.ruwano.launcher.ui.ruwanoAccentButtonColors
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
