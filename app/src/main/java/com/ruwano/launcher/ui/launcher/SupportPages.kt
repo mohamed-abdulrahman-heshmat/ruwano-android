@@ -336,18 +336,18 @@ fun StepAwayPage(untilMs: Long, nowMs: Long, onPhone: () -> Unit, onCamera: () -
 /** U+00A0, written as a number so no invisible character sits in the source. */
 private val NO_BREAK_SPACE: Char = 0x00A0.toChar()
 
-/** A round outlined icon button with its label underneath; the whole column is the touch target. */
+/** A rounded-square icon button with its label underneath; the whole column is the touch target. */
 @Composable
 private fun AwayShortcut(icon: ImageVector, label: String, onClick: () -> Unit) {
     Column(
         Modifier
-            .clip(RoundedCornerShape(16.dp))
+            .clip(com.ruwano.launcher.ui.RuwanoButtonShape)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
-            Modifier.size(64.dp).clip(CircleShape).background(RuwanoSurfaceHigh),
+            Modifier.size(64.dp).clip(com.ruwano.launcher.ui.RuwanoButtonShape).background(RuwanoSurfaceHigh),
             contentAlignment = Alignment.Center,
         ) {
             Icon(icon, contentDescription = null, tint = RuwanoWhite, modifier = Modifier.size(26.dp))

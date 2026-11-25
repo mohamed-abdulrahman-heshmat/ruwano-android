@@ -377,12 +377,8 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
                         when {
                             toSelf -> R.string.confirm_to_self
                             test || ui.mode == Mode.SelfLock -> R.string.confirm_turn_off_test
-                            // The wait this phone really has: Self-lock chose 24 hours, 48 hours or 7 days at setup.
-                            else -> when (com.ruwano.launcher.core.RemovalWait.of(ui.delayMs)) {
-                                com.ruwano.launcher.core.RemovalWait.Day -> R.string.confirm_turn_off_24h
-                                com.ruwano.launcher.core.RemovalWait.TwoDays -> R.string.confirm_turn_off
-                                com.ruwano.launcher.core.RemovalWait.Week -> R.string.confirm_turn_off_7d
-                            }
+                            // Child mode only: the 48-hour wait.
+                            else -> R.string.confirm_turn_off
                         },
                     ),
                     fontSize = 16.sp,

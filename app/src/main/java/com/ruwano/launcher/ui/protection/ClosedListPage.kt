@@ -213,7 +213,7 @@ private fun AddField(placeholder: String, clean: (String) -> String?, keyboard: 
                 keyboardOptions = KeyboardOptions(keyboardType = keyboard, autoCorrectEnabled = false, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { add() }),
                 // The input shape of DESIGN.md, without the underline: the same field as the app list's search.
-                shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+                shape = androidx.compose.material3.MaterialTheme.shapes.small,
                 colors = TextFieldDefaults.colors(
                     focusedContainerColor = com.ruwano.launcher.ui.RuwanoSurfaceHigh,
                     unfocusedContainerColor = RuwanoSurface,

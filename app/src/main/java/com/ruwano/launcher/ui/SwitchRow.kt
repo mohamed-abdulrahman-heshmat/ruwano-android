@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.MaterialTheme
@@ -36,7 +37,9 @@ fun SwitchRow(
             .heightIn(min = 56.dp)
             .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
             .padding(horizontal = LocalRowInset.current, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        // A row with a hint has two lines or more: the switch sits on the label's line, like a radio mark does.
+        // A one-line row keeps it centred.
+        verticalAlignment = if (hint != null) Alignment.Top else Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f).padding(end = 16.dp)) {
             Text(label, style = MaterialTheme.typography.titleMedium, color = RuwanoWhite)
@@ -46,6 +49,16 @@ fun SwitchRow(
             extra()
         }
         // Null: the row takes the touch (see above).
-        Switch(checked = checked, onCheckedChange = null, colors = ruwanoSwitchColors())
+        val up = with(androidx.compose.ui.platform.LocalDensity.current) {
+            ((MaterialTheme.typography.titleMedium.lineHeight.toDp() - SWITCH_HEIGHT) / 2).coerceAtMost(0.dp)
+        }
+        Switch(
+            checked = checked,
+            onCheckedChange = null,
+            colors = ruwanoSwitchColors(),
+            modifier = if (hint != null) Modifier.offset(y = up) else Modifier,
+        )
     }
 }
+
+private val SWITCH_HEIGHT = 32.dp

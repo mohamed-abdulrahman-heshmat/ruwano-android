@@ -64,8 +64,6 @@
     <string name="protection_eligible">The wait is over. You can finish turning off protection.</string>
     <string name="confirm_to_self">All apps will then show, and there will be no PIN. Switch?</string>
     <string name="confirm_turn_off">This starts a 48-hour wait. Protection stays on until it ends. Start?</string>
-    <string name="confirm_turn_off_24h">This starts a 24-hour wait. Protection stays on until it ends. Start?</string>
-    <string name="confirm_turn_off_7d">This starts a 7-day wait. Protection stays on until it ends. Start?</string>
     <string name="confirm_start_wait">Start the wait</string>
     <string name="confirm_keep_on">Keep protection on</string>
     <string name="confirm_switch">Switch</string>
@@ -151,7 +149,7 @@
     <string name="help_q4">I forgot the PIN.</string>
     <string name="help_a4">Choose Forgot PIN on the PIN screen. Protection can be turned off after a 48-hour wait with the phone on. Until then, choose Forgot PIN again and tap \"Keep protection on\" to stop the wait, without the PIN. When the wait ends, Forgot PIN opens Finish turning off.</string>
     <string name="help_q5">How do I uninstall Ruwano?</string>
-    <string name="help_a5">Turn off protection on the Protection page and wait: 48 hours in child mode, or the time you chose when you set up protecting yourself. Then finish. Ruwano then releases its device-admin hold and Android lets you uninstall it.</string>
+    <string name="help_a5">Turn off protection on the Protection page. Protecting myself ends at once. Protecting a child starts a 48-hour wait. Then finish. Ruwano then releases its device-admin hold and Android lets you uninstall it.</string>
     <string name="help_q6">An app will not open.</string>
     <string name="help_a6">It may be paused or not approved. If the website filter is on but stopped, apps also close until it runs again. Turn it on again on the Protection page.</string>
     <string name="approved_title">Approved apps</string>
@@ -186,11 +184,6 @@
     <string name="strong_turn_on_guard">Turn on settings guard</string>
 
     <!-- Delay picker and privacy -->
-    <string name="delay_title">How long should turning protection off take?</string>
-    <string name="delay_body">Turning protection off starts a wait that you cannot skip. Pick the wait that protects you in a weak moment.</string>
-    <string name="delay_24h">24 hours</string>
-    <string name="delay_48h">48 hours (recommended)</string>
-    <string name="delay_7d">7 days</string>
     <string name="privacy_short">Ruwano keeps no record of the sites you visit: no history, no links, no photos. Site names go, encrypted, only to the filtering services you turn on.</string>
 
     <!-- Ready and tutorial -->
@@ -394,7 +387,6 @@
     <string name="help_q7">Protection stops by itself after a while.</string>
     <string name="help_a7">Some phones (Xiaomi, Oppo, Realme, Vivo, Samsung, Huawei, Infinix) stop apps in the background to save battery. Open Ruwano\'s app page below, then set Battery to \"No restrictions\" or \"Unrestricted\", and turn on Autostart if your phone has it.</string>
     <string name="help_battery_button">Open Ruwano\'s app page</string>
-    <string name="limit_looser_tomorrow">A longer limit, or no limit, starts tomorrow.</string>
     <string name="limit_waiting">From tomorrow: %1$s</string>
     <string name="list_group_check">Extra check</string>
     <string name="list_check">Check new sites online</string>
@@ -499,7 +491,7 @@
     <string name="protection_to_test_wait">Switch to Test mode (%1$s wait)</string>
     <string name="pending_switch_test">Switching to Test mode in %1$s. Nothing changes until then.</string>
     <string name="help_q_modes">Test mode, protecting myself or protecting a child?</string>
-    <string name="help_a_modes">Test mode: try everything; protection works, and you can turn anything off at once. Protecting myself: for when no one can hold a PIN; turning protection down waits 24 hours first. Protecting a child: someone else holds the PIN, and only they can turn protection down. Make it real, on the Protection page, moves you from Test mode to one of the other two.</string>
+    <string name="help_a_modes">Test mode: try everything; protection works, and you can turn anything off at once. Protecting myself: no PIN and no waiting; you can turn protection down at any time. Protecting a child: someone else holds the PIN, and only they can turn protection down. Make it real, on the Protection page, moves you from Test mode to one of the other two.</string>
     <string name="no_clock_app">No clock app on this phone.</string>
     <string name="no_calendar_app">No calendar app on this phone.</string>
     <string name="blocked_app_body_test">You hid this app in Ruwano. You are in Test mode, so you can show it again now in Settings, under Hidden apps.</string>

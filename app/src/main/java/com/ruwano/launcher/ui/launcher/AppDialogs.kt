@@ -128,7 +128,7 @@ fun minutesText(context: android.content.Context, minutes: Int): String =
 
 /** Choose a daily limit: the offered lengths, or no limit. */
 @Composable
-fun LimitDialog(appLabel: String, current: Int?, onPick: (Int?) -> Unit, onDismiss: () -> Unit, selfLock: Boolean = false) {
+fun LimitDialog(appLabel: String, current: Int?, onPick: (Int?) -> Unit, onDismiss: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val askNotify = com.ruwano.launcher.ui.rememberNotificationAsk()
     AlertDialog(
@@ -138,9 +138,6 @@ fun LimitDialog(appLabel: String, current: Int?, onPick: (Int?) -> Unit, onDismi
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(stringResource(R.string.limit_pick_hint), fontSize = 15.sp, color = RuwanoLightGray)
-                if (selfLock && current != null) {
-                    Text(stringResource(R.string.limit_looser_tomorrow), fontSize = 14.sp, color = RuwanoAmber)
-                }
                 Spacer(Modifier.height(8.dp))
                 AppPrefs.LIMIT_MINUTES.forEach { m ->
                     val text = minutesText(context, m) + if (m == current) "  ✓" else ""
@@ -178,12 +175,11 @@ fun AppMenuDialog(
     canUninstall: Boolean = true,
     onGuardianOptions: () -> Unit = {},
     /** A longer limit waits until midnight (Delay lock). Test mode applies it at once, so the note is not shown. */
-    limitsWait: Boolean = true,
 ) {
     var pausing by remember { mutableStateOf(false) }
     var limiting by remember { mutableStateOf(false) }
     if (limiting) {
-        LimitDialog(app.label, limitMin, onPick = { limiting = false; onLimit(it) }, onDismiss = { limiting = false }, selfLock = limitsWait)
+        LimitDialog(app.label, limitMin, onPick = { limiting = false; onLimit(it) }, onDismiss = { limiting = false })
         return
     }
     val context = androidx.compose.ui.platform.LocalContext.current
