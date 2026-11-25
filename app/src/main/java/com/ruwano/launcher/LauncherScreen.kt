@@ -1070,7 +1070,8 @@ internal fun AppListScreen(
                 // The keyboard's action key opens the first app found, so a search ends in one tap.
                 keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Go),
                 keyboardActions = KeyboardActions(onGo = { if (query.isNotBlank()) shown.firstOrNull()?.let(onOpenApp) }),
-                shape = CircleShape,
+                // 12dp on a 56dp field (the theme's small shape): a soft square, not a pill (owner's choice).
+                shape = MaterialTheme.shapes.small,
                 colors = TextFieldDefaults.colors(
                     focusedContainerColor = RuwanoSurfaceHigh,
                     unfocusedContainerColor = RuwanoSurface,
