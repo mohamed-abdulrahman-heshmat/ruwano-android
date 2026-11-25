@@ -11,7 +11,7 @@ object GuardianSwitch {
     private fun prefs(c: Context) = c.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
     /** When the switch may be made, or null when none was asked for. */
-    fun readyAt(c: Context): Long? = prefs(c).getLong(KEY_AT, 0L).takeIf { it > 0L }
+    fun readyAt(c: Context): Long? = prefs(c).getLong(KEY_AT, 0L).takeIf { it > 0L && !GuardianSwitchWait.lapsed(it, WaitClock.now(c)) }
 
     fun request(c: Context, delayMs: Long) {
         val at = GuardianSwitchWait.start(readyAt(c), WaitClock.now(c), delayMs)

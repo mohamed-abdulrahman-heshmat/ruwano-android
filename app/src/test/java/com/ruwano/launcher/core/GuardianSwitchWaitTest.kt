@@ -23,4 +23,15 @@ class GuardianSwitchWaitTest {
         assertFalse(GuardianSwitchWait.ready(day, day - 1))
         assertTrue(GuardianSwitchWait.ready(day, day))
     }
+
+    @Test fun aFinishedWaitIsReadyForOneHourOnly() {
+        val hour = GuardianSwitchWait.READY_FOR_MS
+        assertTrue(GuardianSwitchWait.ready(day, day + hour - 1))
+        assertFalse(GuardianSwitchWait.ready(day, day + hour))
+    }
+
+    @Test fun aLapsedWaitStartsAgainInFull() {
+        val hour = GuardianSwitchWait.READY_FOR_MS
+        assertEquals(day + hour + day, GuardianSwitchWait.start(day, day + hour, day))
+    }
 }

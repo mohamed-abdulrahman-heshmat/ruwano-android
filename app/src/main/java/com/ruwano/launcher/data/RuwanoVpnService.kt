@@ -114,7 +114,20 @@ class RuwanoVpnService : VpnService() {
     private fun readLoop(input: FileInputStream) {
         val buf = ByteArray(32767)
         try {
+            // Waits at most POLL_MS for a packet, so the loop sees `running` go false and ends: a read blocked
+            // in the kernel was not always woken by closing the tunnel, which left one thread per restart.
+            val waitFor = android.system.StructPollfd().apply {
+                fd = input.fd
+                events = android.system.OsConstants.POLLIN.toShort()
+            }
             while (running) {
+                val ready = try {
+                    android.system.Os.poll(arrayOf(waitFor), POLL_MS)
+                } catch (e: android.system.ErrnoException) {
+                    if (e.errno == android.system.OsConstants.EINTR) continue
+                    throw IOException(e)
+                }
+                if (ready <= 0 || !running) continue
                 val n = input.read(buf)
                 if (n < 0) break
                 if (n == 0) continue
@@ -325,6 +338,7 @@ class RuwanoVpnService : VpnService() {
     }
 
     private companion object {
+        const val POLL_MS = 500
         const val CLIENT_IP = "10.111.222.1"
         const val DNS_IP = "10.111.222.2"
         const val HTTPS_PORT = 443

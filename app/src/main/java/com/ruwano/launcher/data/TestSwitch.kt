@@ -14,7 +14,7 @@ object TestSwitch {
 
     private fun prefs(c: Context) = c.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
-    fun readyAt(c: Context): Long? = prefs(c).getLong(KEY_AT, 0L).takeIf { it > 0L }
+    fun readyAt(c: Context): Long? = prefs(c).getLong(KEY_AT, 0L).takeIf { it > 0L && !GuardianSwitchWait.lapsed(it, WaitClock.now(c)) }
 
     fun request(c: Context) {
         val at = GuardianSwitchWait.start(readyAt(c), WaitClock.now(c), FrictionPolicy.TO_TEST_WAIT_MS)

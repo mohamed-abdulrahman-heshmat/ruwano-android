@@ -100,6 +100,10 @@ object SettingsGuard {
         if (packageName.contains("vpndialogs", ignoreCase = true)) {
             return simpleName(className).contains("ManageDialog", ignoreCase = true)
         }
+        // Samsung's One UI keeps the Accessibility screens in their own package; the guard switch is there.
+        if (packageName.equals("com.samsung.accessibility", ignoreCase = true)) {
+            return className.contains("Accessibility", ignoreCase = true)
+        }
         if (!packageName.contains("settings", ignoreCase = true)) return false
         if (usageScreens.any { className.contains(it, ignoreCase = true) }) return !allowUsageAccess
         if (isDeviceAdminAdd(className)) return adminActive
@@ -122,6 +126,10 @@ object SettingsGuard {
      */
     fun isHomeSettings(packageName: String?, className: String?): Boolean {
         if (packageName == null || className == null) return false
+        // Samsung's One UI keeps the Accessibility screens in their own package; the guard switch is there.
+        if (packageName.equals("com.samsung.accessibility", ignoreCase = true)) {
+            return className.contains("Accessibility", ignoreCase = true)
+        }
         if (!packageName.contains("settings", ignoreCase = true)) return false
         return className.contains("HomeSettings", ignoreCase = true)
     }

@@ -8,8 +8,19 @@ package com.ruwano.launcher.core
  */
 object GuardianSwitchWait {
     /** When the switch may be made: [nowMs] plus [delayMs], unless a wait already runs. Never restarted or shortened. */
-    fun start(existingAt: Long?, nowMs: Long, delayMs: Long): Long = existingAt ?: (nowMs + delayMs)
+    fun start(existingAt: Long?, nowMs: Long, delayMs: Long): Long =
+        // A wait that ended and was not used in its hour starts again in full.
+        if (existingAt != null && nowMs - existingAt < READY_FOR_MS) existingAt else nowMs + delayMs
 
-    /** The wait asked for has ended. */
-    fun ready(at: Long?, nowMs: Long): Boolean = at != null && nowMs >= at
+    /**
+     * Ready only for [READY_FOR_MS] after the wait ends. A wait kept ready for good let one tap skip every wait
+     * weeks later, in a weak moment (code review); after the window it must be started again.
+     */
+    fun ready(at: Long?, nowMs: Long): Boolean = at != null && nowMs >= at && nowMs - at < READY_FOR_MS
+
+    /** The wait ended more than [READY_FOR_MS] ago and was not used: it counts as never asked. */
+    fun lapsed(at: Long, nowMs: Long): Boolean = nowMs - at >= READY_FOR_MS
+
+    /** One hour to use a finished wait. */
+    const val READY_FOR_MS = 60L * 60 * 1000
 }
