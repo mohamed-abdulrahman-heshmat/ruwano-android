@@ -59,9 +59,6 @@ enum class BlockKind {
 
     /** The app's daily time limit is used up; it opens again tomorrow. */
     TimeUp,
-
-    /** An app opened a link in its own browser tab, and the person chose to close those. */
-    InAppBrowser,
 }
 
 /**
@@ -138,7 +135,6 @@ class BlockedActivity : ComponentActivity() {
             BlockKind.OtherHome -> stringResource(R.string.blocked_home_title)
             BlockKind.TimeUp ->
                 if (label != null) stringResource(R.string.limit_title, label) else stringResource(R.string.limit_title_plain)
-            BlockKind.InAppBrowser -> stringResource(R.string.blocked_tab_title)
         }
         // Urge lines and breathing are for the person in Self-lock mode, at an app or link they closed. A child at the
         // end of a game's daily time, or at an app the filter's state closed, is not having an urge (council review).
@@ -166,7 +162,6 @@ class BlockedActivity : ComponentActivity() {
             BlockKind.Install -> stringResource(R.string.blocked_install_body)
             BlockKind.OtherHome -> stringResource(R.string.blocked_home_body)
             BlockKind.TimeUp -> stringResource(R.string.limit_body)
-            BlockKind.InAppBrowser -> stringResource(R.string.blocked_tab_body)
         }
         Column(
             Modifier

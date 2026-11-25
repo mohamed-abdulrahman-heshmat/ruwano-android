@@ -16,15 +16,14 @@ class CustomBlocksLimitTest {
         assertFalse(CustomBlocks.wordKey("extra") in b.add(CustomBlocks.wordKey("extra")).entries)
     }
 
-    @Test fun aFullListStillTakesSiteGroupsAndTheTabsSwitch() {
-        val b = full().add(CustomBlocks.packKey(SitePack.Ai)).add(CustomBlocks.TABS).add(CustomBlocks.ONLINE_CHECK)
+    @Test fun aFullListStillTakesTheSiteGroupAndTheCheckSwitch() {
+        val b = full().add(CustomBlocks.packKey(SitePack.Ai)).add(CustomBlocks.ONLINE_CHECK)
         assertTrue(CustomBlocks.packKey(SitePack.Ai) in b.entries)
-        assertTrue(CustomBlocks.TABS in b.entries)
         assertTrue(CustomBlocks.ONLINE_CHECK in b.entries)
     }
 
     @Test fun switchesDoNotUseUpRoomForOwnSites() {
-        val b = CustomBlocks().add(CustomBlocks.TABS).add(CustomBlocks.packKey(SitePack.Social))
+        val b = CustomBlocks().add(CustomBlocks.ONLINE_CHECK).add(CustomBlocks.packKey(SitePack.Ai))
         val filled = (1..CustomBlocks.MAX_ENTRIES).fold(b) { x, i -> x.add(CustomBlocks.siteKey("site$i.com")) }
         assertEquals(CustomBlocks.MAX_ENTRIES + 2, filled.entries.size)
     }

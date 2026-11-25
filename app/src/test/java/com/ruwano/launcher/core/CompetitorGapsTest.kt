@@ -53,15 +53,15 @@ class CustomBlocksTest {
     }
 
     @Test fun guardianRemovalIsImmediate() {
-        val key = CustomBlocks.TABS
+        val key = CustomBlocks.ONLINE_CHECK
         val b = CustomBlocks().add(key)
-        assertTrue(b.tabsClosed(0))
-        assertFalse(b.remove(key, immediate = true, nowMs = 0).tabsClosed(0))
+        assertTrue(b.onlineCheck(0))
+        assertFalse(b.remove(key, immediate = true, nowMs = 0).onlineCheck(0))
     }
 
     @Test fun codecRoundTripAndIgnoresJunk() {
-        val b = CustomBlocks().add(CustomBlocks.siteKey("x.com")).add(CustomBlocks.TABS)
-            .remove(CustomBlocks.TABS, immediate = false, nowMs = 7)
+        val b = CustomBlocks().add(CustomBlocks.siteKey("x.com")).add(CustomBlocks.ONLINE_CHECK)
+            .remove(CustomBlocks.ONLINE_CHECK, immediate = false, nowMs = 7)
         assertEquals(b, CustomBlocksCodec.decode(CustomBlocksCodec.encode(b)))
         assertEquals(CustomBlocks(), CustomBlocksCodec.decode("evil\t1\n\n"))
     }
@@ -155,7 +155,7 @@ class JournalTest {
     }
 
     @Test fun thereIsNoShoppingPack() {
-        assertEquals(listOf("ai", "social"), SitePack.entries.map { it.key })
+        assertEquals(listOf("ai"), SitePack.entries.map { it.key })
         assertNull(SitePack.of("shopping"))
         assertFalse(CustomBlocks().add("pack:shopping").closes("www.amazon.com", 0))
     }

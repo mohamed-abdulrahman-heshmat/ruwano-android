@@ -58,9 +58,4 @@ object CustomBlocksStore {
         init(context)
         return _blocks.value.onlineCheck(WaitClock.now(context))
     }
-
-    fun tabsClosed(context: Context): Boolean {
-        init(context)
-        return _blocks.value.tabsClosed(WaitClock.now(context))
-    }
 }

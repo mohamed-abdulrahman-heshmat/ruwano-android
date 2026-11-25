@@ -1,6 +1,6 @@
 package com.ruwano.launcher.core
 
-/** Optional groups of sites the person can close in one switch. */
+/** Optional ready-made groups of sites the person can close in one switch. */
 enum class SitePack(val key: String, val domains: List<String>) {
     /**
      * AI made for sexual chat and pictures: companion and role-play chat, and picture makers widely used for
@@ -15,17 +15,6 @@ enum class SitePack(val key: String, val domains: List<String>) {
             "seaart.ai", "novelai.net", "promptchan.ai",
         ),
     ),
-
-    /** Feeds where explicit content shows up without being searched for: the common way back to it. */
-    Social(
-        "social",
-        listOf(
-            "facebook.com", "fbcdn.net", "fb.com", "messenger.com", "instagram.com", "cdninstagram.com", "tiktok.com",
-            "tiktokcdn.com", "tiktokv.com", "byteoversea.com", "musical.ly", "snapchat.com", "snap.com", "sc-cdn.net",
-            "x.com", "twitter.com", "twimg.com", "t.co", "reddit.com", "redd.it", "redditmedia.com", "redditstatic.com",
-            "tumblr.com", "pinterest.com", "pinimg.com", "threads.net", "likee.video", "kwai.com", "bigo.tv", "vk.com",
-        ),
-    ),
     ;
 
     companion object {
@@ -34,7 +23,7 @@ enum class SitePack(val key: String, val domains: List<String>) {
 }
 
 /**
- * The person's own list: sites, words in site names, optional site packs and in-app browser tabs.
+ * The person's own list: sites, words in site names, an optional site group and the online check.
  * Asymmetric locking: adding is instant. Removing is instant in Guardian mode (the page is behind the PIN)
  * and waits [REMOVE_DELAY_MS] in Self-lock mode. Each entry maps to the time its removal takes effect, or
  * null while it stays. Pure, so it is unit-tested.
@@ -42,7 +31,6 @@ enum class SitePack(val key: String, val domains: List<String>) {
 data class CustomBlocks(val entries: Map<String, Long?> = emptyMap()) {
     companion object {
         const val REMOVE_DELAY_MS = 24L * 3600 * 1000
-        const val TABS = "tabs"
 
         /**
          * Opt-in: ask the public DNS for Family check about new site names. Off by default, because it sends
@@ -127,7 +115,7 @@ data class CustomBlocks(val entries: Map<String, Long?> = emptyMap()) {
 
     /** Keys of every own word, A to Z, including those whose removal is waiting. */
     fun wordKeys(): List<String> = entries.keys.filter { it.startsWith(WORD) }.sorted()
-    fun tabsClosed(nowMs: Long) = active(TABS, nowMs)
+
     fun onlineCheck(nowMs: Long) = active(ONLINE_CHECK, nowMs)
 
     private fun keys(prefix: String, nowMs: Long) =
@@ -165,7 +153,7 @@ object CustomBlocksCodec {
         val map = text.lines().mapNotNull { line ->
             val parts = line.split('\t')
             val key = parts[0].trim()
-            val known = key == CustomBlocks.TABS || key == CustomBlocks.ONLINE_CHECK || PREFIXES.any { key.startsWith(it) }
+            val known = key == CustomBlocks.ONLINE_CHECK || PREFIXES.any { key.startsWith(it) }
             if (!known) {
                 null
             } else {

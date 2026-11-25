@@ -537,9 +537,6 @@ class SettingsGuardService : AccessibilityService() {
             pkg, className, guardian, AppRepository.isDefaultHome(this),
         )
         if (blockSettings || blockHomePicker) return block(BlockKind.Settings, guardian)
-        if (SettingsGuard.isInAppBrowserTab(className) && CustomBlocksStore.tabsClosed(this)) {
-            return block(BlockKind.InAppBrowser, guardian)
-        }
 
         if (!refreshApps()) return
         val prefs = AppPrefsStore.prefs.value

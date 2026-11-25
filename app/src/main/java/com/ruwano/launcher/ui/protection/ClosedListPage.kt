@@ -58,8 +58,8 @@ import com.ruwano.launcher.ui.quantityString
 import com.ruwano.launcher.ui.spokenWhenShown
 
 /**
- * "Your list": site groups, in-app browser tabs, and the person's own sites and words. Reached from the
- * Protection page, which is behind the PIN in Guardian mode. In Self-lock mode a removal waits a day.
+ * "Your list": a ready-made group of sexual AI sites, the online check of new sites, and the person's own sites and
+ * words. Reached from the Protection page, which is behind the PIN in Guardian mode.
  */
 @Composable
 fun ClosedListPage(guardian: Boolean, onBack: () -> Unit) {
@@ -95,29 +95,20 @@ fun ClosedListPage(guardian: Boolean, onBack: () -> Unit) {
             }
             item { Text(stringResource(R.string.list_needs_filter), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoMuted) }
 
-            item { Group(stringResource(R.string.list_group_packs)) }
-            item { Text(stringResource(R.string.list_packs_hint), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoMuted) }
-            items(SitePack.entries, key = { it.name }, contentType = { "pack" }) { p ->
-                val (label, hint) = when (p) {
-                    SitePack.Ai -> R.string.pack_ai to R.plurals.pack_ai_hint
-                    SitePack.Social -> R.string.pack_social to R.plurals.pack_social_hint
-                }
-                // The line says what the list holds, with the number of names taken from the list itself (a
-                // plural: Arabic says the noun differently for 3-10, 11-99 and 100 names).
-                ToggleRow(stringResource(label), blocks, CustomBlocks.packKey(p), now, context, quantityString(hint, p.domains.size.toLong()))
+            item { Group(stringResource(R.string.list_group_extra)) }
+            item {
+                // The line says what the group holds, with the number of names taken from the group itself (a plural:
+                // Arabic says the noun differently for 3-10, 11-99 and 100 names).
+                ToggleRow(
+                    stringResource(R.string.pack_ai), blocks, CustomBlocks.packKey(SitePack.Ai), now, context,
+                    quantityString(R.plurals.pack_ai_hint, SitePack.Ai.domains.size.toLong()),
+                )
             }
-
-            item { Group(stringResource(R.string.list_group_check)) }
             item {
                 ToggleRow(
                     stringResource(R.string.list_check), blocks, CustomBlocks.ONLINE_CHECK, now, context,
                     stringResource(R.string.list_check_hint),
                 )
-            }
-
-            item { Group(stringResource(R.string.list_group_tabs)) }
-            item {
-                ToggleRow(stringResource(R.string.list_tabs), blocks, CustomBlocks.TABS, now, context, stringResource(R.string.list_tabs_hint))
             }
 
             item { Group(stringResource(R.string.list_group_sites)) }
