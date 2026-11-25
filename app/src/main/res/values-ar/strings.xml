@@ -247,7 +247,6 @@
     <!-- User test 2. Draft Arabic: needs native review. -->
     <string name="blocked_app_title">تطبيق %1$s غير متاح</string>
     <string name="blocked_app_body_guardian">هذا التطبيق ليس ضمن القائمة الموافق عليها. يمكن لمن يحمل رمز PIN الموافقة عليه في روانو.</string>
-    <string name="blocked_app_body_self">أخفيت هذا التطبيق في روانو. إظهاره من جديد يستغرق %1$s، من الإعدادات، ضمن «التطبيقات المخفية».</string>
     <string name="blocked_gate_title">تطبيق %1$s مغلق الآن</string>
     <string name="blocked_gate_body">التطبيقات مغلقة ما دام مرشّح المواقع لا يعمل. ارجع إلى الشاشة الرئيسية وشغّل المرشّح من جديد.</string>
     <string name="blocked_settings_title">هذه الصفحة مغلقة</string>
@@ -491,7 +490,7 @@
     <string name="help_a_modes">وضع التجربة: جرّب كل شيء؛ الحماية تعمل، ويمكنك إيقاف أي شيء فورًا. حماية نفسي: بلا رمز PIN وبلا انتظار؛ يمكنك تخفيف الحماية في أي وقت. حماية طفل: شخص آخر يحمل رمز PIN، وهو وحده يستطيع تخفيف الحماية. و«اجعلها حقيقية» في صفحة الحماية تنقلك من وضع التجربة إلى أحد الوضعين الآخرين.</string>
     <string name="no_clock_app">لا يوجد تطبيق ساعة على هذا الهاتف.</string>
     <string name="no_calendar_app">لا يوجد تطبيق تقويم على هذا الهاتف.</string>
-    <string name="blocked_app_body_test">أخفيت هذا التطبيق في روانو. أنت في وضع التجربة، فيمكنك إظهاره الآن من الإعدادات، ضمن «التطبيقات المخفية».</string>
+    <string name="blocked_app_body_test">أخفيت هذا التطبيق في روانو. يمكنك إظهاره الآن من الإعدادات، ضمن «التطبيقات المخفية».</string>
     <string name="pending_cover_off">التغطية تتوقف بعد %1$s</string>
     <string name="pending_cover_options">تغييرات التغطية تُطبَّق بعد %1$s. هي تغطي أقل، لذلك تنتظر.</string>
     <string name="pending_cancel_options">إلغاء والإبقاء على الإعدادات الحالية</string>

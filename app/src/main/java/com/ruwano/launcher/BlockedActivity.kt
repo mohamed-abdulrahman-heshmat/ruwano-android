@@ -146,16 +146,8 @@ class BlockedActivity : ComponentActivity() {
         val calm = !r.guardian && r.kind != BlockKind.Settings && r.kind != BlockKind.Install && r.kind != BlockKind.Gate &&
             r.kind != BlockKind.OtherHome && r.kind != BlockKind.TimeUp
         val body = when (r.kind) {
-            // BL-05: how to show the app again depends on the mode: instant in Test, a wait in Delay lock, the PIN in Supervised.
-            BlockKind.App -> when {
-                r.guardian -> stringResource(R.string.blocked_app_body_guardian)
-                remember { LockEngineProvider.get(this).mode } == com.ruwano.launcher.core.Mode.Test ->
-                    stringResource(R.string.blocked_app_body_test)
-                else -> stringResource(
-                    R.string.blocked_app_body_self,
-                    timeLeftText(com.ruwano.launcher.core.FrictionPolicy.LOOSEN_WAIT_MS),
-                )
-            }
+            // BL-05: how to show the app again: at once from Settings without a PIN, the guardian's approval in child mode.
+            BlockKind.App -> stringResource(if (r.guardian) R.string.blocked_app_body_guardian else R.string.blocked_app_body_test)
             BlockKind.Paused -> {
                 val left = r.untilMs - System.currentTimeMillis()
                 if (left > 0) {
