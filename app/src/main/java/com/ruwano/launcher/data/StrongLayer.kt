@@ -280,14 +280,11 @@ class ForegroundWatcherService : Service() {
         if (fg != null) front = fg.first
         // A chosen app opened while the screen cover is off gets a reminder (only then are the events read twice).
         if (com.ruwano.launcher.data.screen.CoverReminder.wanted(this)) com.ruwano.launcher.data.screen.FrontApp.poll(this)
-        var verdict = ForegroundPolicy.check(
-            fg?.first, packageName, apps, AppPrefsStore.prefs.value, mode, gate, now,
-            homesToCover(this, fg?.first, otherHomes), fg?.second, systemPassed(fg?.first, apps),
-        )
+        var verdict = judge(fg?.first, fg?.second, apps, homesToCover(this, fg?.first, otherHomes), mode, gate, now)
         if (verdict == ForegroundVerdict.Ignore) {
             // Daily limits are checked against the app that is in front, even when nothing changed recently.
             val pkg = front
-            val limit = if (systemPassed(pkg, apps)) null else TimeLimits.applies(pkg, packageName, apps, AppPrefsStore.prefs.value, now)
+            val limit = limitOf(pkg, apps, AppPrefsStore.prefs.value, now)
             if (pkg != null && limit != null) {
                 when (val st = TimeLimits.state(limit, UsageToday.usedMs(this, pkg))) {
                     TimeLimits.State.Used -> verdict = ForegroundVerdict.TimeUp
@@ -543,10 +540,10 @@ class SettingsGuardService : AccessibilityService() {
         val now = System.currentTimeMillis()
         val gate = com.ruwano.launcher.core.Gate.healthy(prefs.dnsEnabled, VpnStatus.running.value)
         val app = apps[pkg]
-        when (ForegroundPolicy.check(pkg, packageName, apps, prefs, mode, gate, now, homesToCover(this, pkg, otherHomes), className, systemPassed(pkg, apps))) {
+        when (judge(pkg, className, apps, homesToCover(this, pkg, otherHomes), mode, gate, now, prefs)) {
             ForegroundVerdict.Ignore -> {
                 // This runs on the main thread: use the last counts and refresh them in the background.
-                val limit = if (systemPassed(pkg, apps)) null else TimeLimits.applies(pkg, packageName, apps, prefs, now)
+                val limit = limitOf(pkg, apps, prefs, now)
                 if (limit != null && TimeLimits.state(limit, UsageToday.usedMsCached(this, pkg)) == TimeLimits.State.Used) {
                     block(BlockKind.TimeUp, guardian, app)
                 }
@@ -636,3 +633,24 @@ private fun Context.systemPassed(pkg: String?, apps: Map<String, AppInfo>): Bool
     val call = mode == android.media.AudioManager.MODE_IN_CALL || mode == android.media.AudioManager.MODE_RINGTONE
     return com.ruwano.launcher.core.SystemPass.covers(pkg, essential, call, SystemScreenPass.active())
 }
+
+/** What the foreground policy says about [pkg]: nothing during a call or for a step Ruwano opened, else the app's rules. */
+private fun Context.judge(
+    pkg: String?,
+    className: String?,
+    apps: Map<String, AppInfo>,
+    otherHomes: Set<String>,
+    mode: Mode,
+    gate: Boolean,
+    now: Long,
+    prefs: com.ruwano.launcher.core.AppPrefs = AppPrefsStore.prefs.value,
+): ForegroundVerdict =
+    if (systemPassed(pkg, apps)) {
+        ForegroundVerdict.Ignore
+    } else {
+        ForegroundPolicy.check(pkg, packageName, apps, prefs, mode, gate, now, otherHomes, className)
+    }
+
+/** The daily limit that applies to [pkg] now: none during a call or for a step Ruwano opened. */
+private fun Context.limitOf(pkg: String?, apps: Map<String, AppInfo>, prefs: com.ruwano.launcher.core.AppPrefs, now: Long): Int? =
+    if (systemPassed(pkg, apps)) null else TimeLimits.applies(pkg, packageName, prefs, now)

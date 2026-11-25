@@ -282,7 +282,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                 AppPrefsStore.update { it.markSeen(listOf(app.packageName)) }
                 // A daily limit that is used up closes the app from Home too, not only when the watcher or the
                 // guard runs. The counts are the last ones read (main thread); without Usage access they are 0.
-                val limit = com.ruwano.launcher.core.TimeLimits.applies(app.packageName, context.packageName, mapOf(app.packageName to app), prefs, now)
+                val limit = com.ruwano.launcher.core.TimeLimits.applies(app.packageName, context.packageName, prefs, now)
                 val used = limit != null && com.ruwano.launcher.core.TimeLimits.state(
                     limit,
                     com.ruwano.launcher.data.UsageToday.usedMsCached(context, app.packageName),

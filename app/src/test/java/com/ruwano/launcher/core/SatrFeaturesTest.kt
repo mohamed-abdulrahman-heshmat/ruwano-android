@@ -39,10 +39,10 @@ class TimeLimitsTest {
 
     @Test fun everyAppCanBeLimitedButRuwanoItself() {
         val p = AppPrefs(dailyLimitMin = mapOf("com.game" to 15, "com.phone" to 15, "own" to 15))
-        assertEquals(15, TimeLimits.applies("com.game", "own", apps, p, 0))
-        assertEquals(15, TimeLimits.applies("com.phone", "own", apps, p, 0))
-        assertNull(TimeLimits.applies("own", "own", apps, p, 0))
-        assertNull(TimeLimits.applies(null, "own", apps, p, 0))
+        assertEquals(15, TimeLimits.applies("com.game", "own", p, 0))
+        assertEquals(15, TimeLimits.applies("com.phone", "own", p, 0))
+        assertNull(TimeLimits.applies("own", "own", p, 0))
+        assertNull(TimeLimits.applies(null, "own", p, 0))
     }
 }
 

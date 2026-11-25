@@ -44,12 +44,6 @@ class StrongLayerPolicyTest {
     }
 
     @Test fun aCallAndRuwanosOwnSettingsStepsAreNeverCovered() {
-        val hidden = AppPrefs().hide("phone").hide("settings")
-        // check() has no pass argument by default; the pass is the caller's decision, [SystemPass].
-        assertEquals(
-            ForegroundVerdict.Ignore,
-            ForegroundPolicy.check("phone", "com.ruwano.launcher", apps, hidden, Mode.SelfLock, true, 0, passed = true),
-        )
         assertTrue(SystemPass.covers("phone", essential = true, callActive = true, settingsOpened = false))
         assertFalse(SystemPass.covers("phone", essential = true, callActive = false, settingsOpened = true))
         assertTrue(SystemPass.covers("com.android.settings", essential = true, callActive = false, settingsOpened = true))

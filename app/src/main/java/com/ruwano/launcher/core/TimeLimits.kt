@@ -20,7 +20,7 @@ object TimeLimits {
     }
 
     /** Every app can get a limit, Phone, Camera and Settings too; Ruwano itself never does. */
-    fun applies(pkg: String?, ownPackage: String, apps: Map<String, AppInfo>, prefs: AppPrefs, nowMs: Long): Int? {
+    fun applies(pkg: String?, ownPackage: String, prefs: AppPrefs, nowMs: Long): Int? {
         if (pkg == null || pkg == ownPackage) return null
         return prefs.limitFor(pkg, nowMs)
     }

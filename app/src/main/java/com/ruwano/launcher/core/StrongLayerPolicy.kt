@@ -21,8 +21,6 @@ object ForegroundPolicy {
      * @param otherHomes packages of other home apps (never Ruwano, never an essential such as Settings).
      * @param className the screen in front, when known. The system launcher also draws the Recents screen,
      * which must stay usable, so a screen whose name says "Recents" is never treated as a home screen.
-     * @param passed the app is one of Phone, Camera or Settings and a call is in progress, or Ruwano just opened a
-     * screen of Android's settings for a step the person is taking (see [SystemPass]).
      */
     fun check(
         pkg: String?,
@@ -34,11 +32,8 @@ object ForegroundPolicy {
         nowMs: Long,
         otherHomes: Set<String> = emptySet(),
         className: String? = null,
-        passed: Boolean = false,
     ): ForegroundVerdict {
         if (pkg == null || pkg == ownPackage) return ForegroundVerdict.Ignore
-        // A call in progress, or a step Ruwano itself opened in Android's settings: never covered, whatever the app's rules.
-        if (passed) return ForegroundVerdict.Ignore
         if (mode == Mode.Guardian && pkg in otherHomes && apps[pkg]?.essential != true) {
             val recents = className?.contains("recents", ignoreCase = true) == true
             // A launcher the guardian approved is the guardian's own choice; any other one is covered.
