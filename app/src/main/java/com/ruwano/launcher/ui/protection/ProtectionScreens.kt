@@ -244,9 +244,7 @@ private enum class Pending { SelfLock, TurnOff }
 
 class ProtectionActions(
     val onSwitchToGuardian: () -> Unit,
-    val onCancelSwitchToGuardian: () -> Unit = {},
     val onSwitchToSelfLock: () -> Unit,
-    val onSwitchToTest: () -> Unit = {},
     val onChangePin: () -> Unit,
     val onTurnOff: () -> Unit,
     val onCancelTurnOff: () -> Unit,
@@ -473,12 +471,9 @@ private fun PendingChanges() {
     }
     val dnsAt = prefs.dnsOffAtMs
     val watcherAt = remember(refresh, now) { StrongLayer.watcherOffAt(context) }
-    val switchAt = remember(refresh, now) { com.ruwano.launcher.data.GuardianSwitch.readyAt(context) }
     val lines = buildList {
         if (dnsAt != null && dnsAt > now) add(Triple(R.string.pending_dns, dnsAt) { AppPrefsStore.update { it.cancelDnsOff() } })
         if (watcherAt != null && watcherAt > now) add(Triple(R.string.pending_watcher, watcherAt) { StrongLayer.cancelWatcherOff(context) })
-        val testAt = com.ruwano.launcher.data.TestSwitch.readyAt(context)
-        if (testAt != null && testAt > now) add(Triple(R.string.pending_switch_test, testAt) { com.ruwano.launcher.data.TestSwitch.clear(context) })
         val coverAt = com.ruwano.launcher.data.screen.CoverSettingsStore.pendingAt(context)
         if (coverAt != null && coverAt > now) {
             add(Triple(R.string.pending_cover_options, coverAt) { com.ruwano.launcher.data.screen.CoverSettingsStore.cancelPending(context) })
@@ -497,12 +492,8 @@ private fun PendingChanges() {
         if (limitAt != null) {
             add(Triple(R.string.pending_limits, limitAt) { AppPrefsStore.update { it.copy(pendingLimit = emptyMap()) } })
         }
-        if (switchAt != null && switchAt > now) {
-            add(Triple(R.string.pending_switch_guardian, switchAt) { com.ruwano.launcher.data.GuardianSwitch.clear(context) })
-        }
     }
     if (lines.isEmpty()) return
-    var why by rememberSaveable { mutableStateOf(false) }
     Spacer(Modifier.height(8.dp))
     com.ruwano.launcher.ui.RuwanoCard(padded = true) {
         lines.forEachIndexed { i, (text, at, cancel) ->
@@ -511,31 +502,10 @@ private fun PendingChanges() {
                 stringResource(text, com.ruwano.launcher.ui.durationText(DurationParts.hoursMinutes(com.ruwano.launcher.core.RemainingTime.of(at - now)))),
                 RuwanoAmber,
             )
-            // Two short actions on one line when they fit, one under the other when they do not (phone test).
-            androidx.compose.foundation.layout.FlowRow {
-                TextButton(onClick = { cancel(); refresh++ }, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.pending_cancel), color = RuwanoAccent)
-                }
-                if (text == R.string.pending_switch_guardian) {
-                    TextButton(onClick = { why = true }, modifier = Modifier.heightIn(min = 48.dp)) {
-                        Text(stringResource(R.string.why_wait), color = RuwanoLightGray)
-                    }
-                }
+            TextButton(onClick = { cancel(); refresh++ }, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.pending_cancel), color = RuwanoAccent)
             }
         }
-    }
-    if (why) {
-        AlertDialog(
-            onDismissRequest = { why = false },
-            title = { Text(stringResource(R.string.why_wait), color = RuwanoWhite) },
-            text = { Text(stringResource(R.string.why_wait_body), color = RuwanoLightGray) },
-            confirmButton = {
-                TextButton(onClick = { why = false }, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.why_wait_ok), color = RuwanoWhite)
-                }
-            },
-            containerColor = RuwanoSurface,
-        )
     }
 }
 

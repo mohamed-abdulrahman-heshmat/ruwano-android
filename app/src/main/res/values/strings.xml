@@ -479,15 +479,11 @@
     <string name="state_turning_off_in">Turning off in %1$s</string>
     <string name="pending_dns">Website filter turning off in %1$s</string>
     <string name="pending_watcher">App watcher turning off in %1$s</string>
-    <string name="pending_switch_guardian">Switching to protecting a child in %1$s. Nothing changes until then.</string>
     <string name="pending_cancel">Cancel and keep it on</string>
     <string name="cover_auto_added">Added %1$s to the screen cover.</string>
     <string name="away_confirm_title">Start a break for %1$s?</string>
     <string name="away_confirm_body">Only Phone, Camera and Settings will open. It cannot be ended early.</string>
     <string name="away_confirm_start">Start the break</string>
-    <string name="protection_to_test">Switch to Test mode</string>
-    <string name="protection_to_test_wait">Switch to Test mode (%1$s wait)</string>
-    <string name="pending_switch_test">Switching to Test mode in %1$s. Nothing changes until then.</string>
     <string name="help_q_modes">Test mode, protecting myself or protecting a child?</string>
     <string name="help_a_modes">Test mode: try everything; protection works, and you can turn anything off at once. Protecting myself: no PIN and no waiting; you can turn protection down at any time. Protecting a child: someone else holds the PIN, and only they can turn protection down. Make it real, on the Protection page, moves you from Test mode to one of the other two.</string>
     <string name="no_clock_app">No clock app on this phone.</string>
@@ -507,9 +503,6 @@
         <item quantity="other">%1$d apps (%2$s)</item>
     </plurals>
     <string name="protection_group_main">Main protection</string>
-    <string name="why_wait">Why the wait?</string>
-    <string name="why_wait_body">In child mode the PIN turns protection off at once. So getting there takes the same wait as turning protection down, and a hard moment cannot skip it. Nothing changes until the wait ends, and you can cancel it at any time.</string>
-    <string name="why_wait_ok">Got it</string>
     <string name="cancel_turning_off">Cancel turning off</string>
     <string name="trusted_title">Someone you trust</string>
     <string name="trusted_body">Choose one person to call or message in a hard moment. Their name and number stay on this phone.</string>

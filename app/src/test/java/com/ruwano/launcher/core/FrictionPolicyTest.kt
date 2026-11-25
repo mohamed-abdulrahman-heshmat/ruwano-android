@@ -30,21 +30,6 @@ class FrictionPolicyTest {
         assertEquals(Friction.Instant, FrictionPolicy.of(Change.Loosen, null))
     }
 
-    @Test fun everySwitchPair() {
-        val expected = mapOf(
-            (Mode.Test to Mode.Test) to Friction.Instant,
-            (Mode.Test to Mode.SelfLock) to Friction.Instant,
-            (Mode.Test to Mode.Guardian) to Friction.Instant,
-            (Mode.SelfLock to Mode.Test) to Friction.Instant,
-            (Mode.SelfLock to Mode.SelfLock) to Friction.Instant,
-            (Mode.SelfLock to Mode.Guardian) to Friction.Instant,
-            (Mode.Guardian to Mode.Test) to Friction.Pin,
-            (Mode.Guardian to Mode.SelfLock) to Friction.Pin,
-            (Mode.Guardian to Mode.Guardian) to Friction.Instant,
-        )
-        for ((pair, f) in expected) assertEquals("$pair", f, FrictionPolicy.switch(pair.first, pair.second))
-    }
-
     @Test fun waitMsIsZeroWhenNotAWait() {
         assertEquals(0L, FrictionPolicy.waitMs(Change.Loosen, Mode.Test))
         assertEquals(0L, FrictionPolicy.waitMs(Change.Loosen, Mode.Guardian))

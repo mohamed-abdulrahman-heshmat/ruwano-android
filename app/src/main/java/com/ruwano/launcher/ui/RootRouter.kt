@@ -90,9 +90,7 @@ fun RootRouter(homeSignal: Int, vm: ProtectionViewModel = viewModel()) {
 
     val actions = ProtectionActions(
         onSwitchToGuardian = vm::startSwitchToGuardian,
-        onCancelSwitchToGuardian = vm::cancelSwitchToGuardian,
         onSwitchToSelfLock = vm::switchToSelfLock,
-        onSwitchToTest = vm::switchToTest,
         onChangePin = vm::startChangePin,
         onTurnOff = vm::startRemoval,
         onCancelTurnOff = vm::cancelRemoval,

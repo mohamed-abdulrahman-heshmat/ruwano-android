@@ -183,8 +183,7 @@ class LockEngine(
                 current.copy(mode = to, pinHash = hasher.hash(newPin), fails = 0, lockRemainingMs = 0, delayMs = REMOVAL_MS)
             }
             Mode.SelfLock, Mode.Test -> {
-                // Leaving Supervised needs the PIN. Between Test and Delay lock there is no PIN; the caller
-                // applies the wait ([FrictionPolicy.switch]).
+                // Leaving child mode needs the PIN. Between the modes without a PIN there is nothing to ask.
                 if (from == Mode.Guardian) {
                     val r = verifyOptional(pin)
                     if (r != PinResult.Ok) return@synchronized SwitchResult.PinRejected(r)

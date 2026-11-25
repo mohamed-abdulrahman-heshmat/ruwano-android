@@ -41,9 +41,6 @@ object FrictionPolicy {
     /** A feature turned off, an entry taken off the list: the Delay lock wait. */
     const val LOOSEN_WAIT_MS = 24L * 3600 * 1000
 
-    /** Delay lock back to Test. */
-    const val TO_TEST_WAIT_MS = 24L * 3600 * 1000
-
     /** Android's Settings opened from Ruwano stay open this long (HS-03). */
     const val SETTINGS_WINDOW_MS = 10L * 60 * 1000
 
@@ -59,16 +56,6 @@ object FrictionPolicy {
         // No PIN yet: nothing waits (owner's choice while testing). Only a PIN held by someone else is a lock.
         Mode.Test, Mode.SelfLock -> Friction.Instant
         Mode.Guardian -> Friction.Pin
-    }
-
-    /**
-     * Switching mode (section 3.4). To a stricter mode: instant. Delay lock to Test: 24 hours. Delay lock to
-     * Supervised: the person's own chosen wait, so a PIN they know cannot skip it. Supervised to anything: PIN.
-     */
-    fun switch(from: Mode, to: Mode): Friction = when {
-        from == to -> Friction.Instant
-        from == Mode.Guardian -> Friction.Pin
-        else -> Friction.Instant // no PIN held by someone else yet: no wait
     }
 
     /** The wait a loosening takes in [mode], or 0 when it is instant or needs the PIN instead. */

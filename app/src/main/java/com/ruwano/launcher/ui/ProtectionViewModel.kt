@@ -254,7 +254,6 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
                     SwitchResult.Ok, SwitchResult.Same -> {
                         // Self-lock's waits do not carry over: in Guardian mode they would end protection unseen.
                         com.ruwano.launcher.data.LooseningWaits.drop(getApplication())
-                        com.ruwano.launcher.data.GuardianSwitch.clear(getApplication())
                         done(e, Route.Launcher)
                     }
                     else -> failed()
@@ -448,11 +447,6 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
-    /** Self-lock: calls off the wait before switching to Guardian. */
-    fun cancelSwitchToGuardian() {
-        com.ruwano.launcher.data.GuardianSwitch.clear(getApplication())
-    }
-
     fun openApprovedApps() {
         _ui.update {
             if (it.route == Route.Protection && it.mode == Mode.Guardian && !it.saving) it.copy(route = Route.ApprovedApps) else it
@@ -465,21 +459,6 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
                 it.copy(route = Route.ChangePin, setup = SetupFlow.initial(SetupStep.CreatePin, Mode.Guardian), saveFailed = false)
             } else {
                 it
-            }
-        }
-    }
-
-    /** Delay lock to Test mode, once its 24-hour wait has ended ([com.ruwano.launcher.data.TestSwitch]). */
-    fun switchToTest() {
-        val app = getApplication<Application>()
-        if (_ui.value.mode != Mode.SelfLock || !com.ruwano.launcher.data.TestSwitch.ready(app)) return
-        onProtection { e ->
-            when (e.switchMode(Mode.Test)) {
-                SwitchResult.Ok, SwitchResult.Same -> {
-                    com.ruwano.launcher.data.TestSwitch.clear(app)
-                    done(e, Route.Launcher)
-                }
-                else -> failed()
             }
         }
     }
@@ -542,7 +521,6 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
         }
         com.ruwano.launcher.data.AppPrefsStore.update { it.clearRestrictions() }
         com.ruwano.launcher.data.SiteCheck.clear(getApplication<Application>())
-        com.ruwano.launcher.data.GuardianSwitch.clear(getApplication<Application>())
         Onboarding.reset(getApplication<Application>())
     }
 

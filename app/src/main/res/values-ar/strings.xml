@@ -477,15 +477,11 @@
     <string name="state_turning_off_in">يتوقف بعد %1$s</string>
     <string name="pending_dns">فلتر المواقع يتوقف بعد %1$s</string>
     <string name="pending_watcher">مراقب التطبيقات يتوقف بعد %1$s</string>
-    <string name="pending_switch_guardian">التحويل إلى حماية طفل بعد %1$s. لا يتغيّر شيء حتى ذلك الحين.</string>
     <string name="pending_cancel">إلغاء وإبقاؤه يعمل</string>
     <string name="cover_auto_added">أُضيف %1$s إلى غطاء الشاشة.</string>
     <string name="away_confirm_title">بدء استراحة لمدة %1$s؟</string>
     <string name="away_confirm_body">لن يفتح إلا الهاتف والكاميرا والإعدادات. ولا يمكن إنهاؤها مبكرًا.</string>
     <string name="away_confirm_start">ابدأ الاستراحة</string>
-    <string name="protection_to_test">التحويل إلى وضع التجربة</string>
-    <string name="protection_to_test_wait">التحويل إلى وضع التجربة (انتظار %1$s)</string>
-    <string name="pending_switch_test">التحويل إلى وضع التجربة بعد %1$s. لا يتغيّر شيء حتى ذلك الحين.</string>
     <string name="help_q_modes">وضع التجربة أم حماية نفسي أم حماية طفل؟</string>
     <string name="help_a_modes">وضع التجربة: جرّب كل شيء؛ الحماية تعمل، ويمكنك إيقاف أي شيء فورًا. حماية نفسي: بلا رمز PIN وبلا انتظار؛ يمكنك تخفيف الحماية في أي وقت. حماية طفل: شخص آخر يحمل رمز PIN، وهو وحده يستطيع تخفيف الحماية. و«اجعلها حقيقية» في صفحة الحماية تنقلك من وضع التجربة إلى أحد الوضعين الآخرين.</string>
     <string name="no_clock_app">لا يوجد تطبيق ساعة على هذا الهاتف.</string>
@@ -509,9 +505,6 @@
         <item quantity="other">%1$d تطبيق (%2$s)</item>
     </plurals>
     <string name="protection_group_main">الحماية الأساسية</string>
-    <string name="why_wait">لماذا الانتظار؟</string>
-    <string name="why_wait_body">في وضع حماية طفل يوقف رمز PIN الحماية فورًا. لذلك يستغرق الوصول إليه نفس انتظار تخفيف الحماية، فلا تستطيع لحظة صعبة تخطّيه. لا يتغير شيء حتى ينتهي الانتظار، ويمكنك إلغاؤه في أي وقت.</string>
-    <string name="why_wait_ok">فهمت</string>
     <string name="cancel_turning_off">إلغاء الإيقاف</string>
     <string name="trusted_title">شخص تثق به</string>
     <string name="trusted_body">اختر شخصًا واحدًا تتصل به أو تراسله في لحظة صعبة. يبقى اسمه ورقمه على هذا الهاتف.</string>
