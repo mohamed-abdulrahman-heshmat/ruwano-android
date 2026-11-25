@@ -167,6 +167,8 @@ fun SupportPage(
         RuwanoCard(padded = true) {
             CardTitle(stringResource(R.string.journal_title))
             Text(stringResource(R.string.journal_note), style = MaterialTheme.typography.bodySmall, color = RuwanoMuted)
+            Spacer(Modifier.height(12.dp))
+            TonalButton(stringResource(R.string.journal_open), rememberJournalOpener(onJournal))
             // SU-07: an optional phone-lock check before the journal opens, only on a phone that has a screen lock.
             if (JournalLock.available(context)) {
                 var locked by remember { mutableStateOf(JournalLock.on(context)) }
@@ -180,8 +182,6 @@ fun SupportPage(
                     hint = stringResource(R.string.journal_lock_hint),
                 )
             }
-            Spacer(Modifier.height(12.dp))
-            TonalButton(stringResource(R.string.journal_open), rememberJournalOpener(onJournal))
         }
         Gap()
         RuwanoCard {
