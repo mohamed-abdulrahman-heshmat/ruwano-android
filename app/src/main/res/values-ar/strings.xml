@@ -80,6 +80,10 @@
     <string name="guard_status_admin">حماية الحذف: تعمل (مدير الجهاز).</string>
     <string name="guard_status_owner">حماية الحذف: قوية (مالك الجهاز). الحذف ومسح البيانات والوضع الآمن غير متاحة.</string>
     <string name="guard_enable">تشغيل حماية الحذف</string>
+    <string name="not_home_note">روانو ليس شاشتك الرئيسية بعد، فزر الرئيسية يخرج منه.</string>
+    <string name="not_home_fix">اجعل روانو الشاشة الرئيسية</string>
+    <string name="guard_off_title">حماية الحذف متوقفة</string>
+    <string name="guard_off_body">يمكن حذف روانو الآن. افتح روانو وشغّلها من جديد من صفحة الحماية.</string>
 
     <!-- Launcher pages -->
     <string name="settings_title">الإعدادات</string>

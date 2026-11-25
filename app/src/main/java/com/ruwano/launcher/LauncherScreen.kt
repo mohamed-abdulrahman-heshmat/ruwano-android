@@ -981,7 +981,7 @@ private fun rememberWallClock(): State<Long> {
 }
 
 @Composable
-private fun rememberHomeRoleRequest(onResult: () -> Unit): () -> Unit {
+internal fun rememberHomeRoleRequest(onResult: () -> Unit): () -> Unit {
     val context = LocalContext.current
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode != Activity.RESULT_OK && !AppRepository.isDefaultHome(context)) openHomeSettings(context)

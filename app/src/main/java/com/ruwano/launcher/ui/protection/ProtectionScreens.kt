@@ -316,6 +316,7 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
             }
 
             BatteryNote()
+            HomeNote()
             if (actions.guard == UninstallGuard.Off) {
                 Spacer(Modifier.height(8.dp))
                 StatusLine(stringResource(R.string.guard_status_off), ok = false)
@@ -997,6 +998,27 @@ private fun ListRow(onOpen: () -> Unit) {
                 tint = com.ruwano.launcher.ui.RuwanoOutline,
                 modifier = Modifier.padding(start = 8.dp).size(22.dp),
             )
+        }
+    }
+}
+
+/**
+ * Ruwano is not the default Home app, so pressing Home leaves it and its closed apps behind. Home itself shows no
+ * notices (owner's choice), so this is said here, with the way to fix it. Read again on every return to the page.
+ */
+@Composable
+private fun HomeNote() {
+    val context = LocalContext.current
+    var refresh by remember { mutableIntStateOf(0) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { refresh++ }
+    val requestHome = com.ruwano.launcher.rememberHomeRoleRequest { refresh++ }
+    val isHome = remember(refresh) { com.ruwano.launcher.data.AppRepository.isDefaultHome(context) }
+    if (isHome) return
+    Spacer(Modifier.height(8.dp))
+    com.ruwano.launcher.ui.RuwanoCard(padded = true) {
+        com.ruwano.launcher.ui.StatusNote(stringResource(R.string.not_home_note), RuwanoAmber)
+        TextButton(onClick = requestHome, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.not_home_fix), color = RuwanoAccent)
         }
     }
 }
