@@ -315,6 +315,7 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
                     Spacer(Modifier.height(8.dp))
                     com.ruwano.launcher.ui.StatusNote(stringResource(R.string.protection_eligible), RuwanoAmber, Modifier.padding(vertical = 6.dp))
                     ActionButton(stringResource(R.string.finish_confirm), enabled = !ui.saving, onClick = actions.onFinish)
+                    if (!guardian) ActionButton(stringResource(R.string.keep_protection), enabled = !ui.saving, onClick = actions.onCancelTurnOff)
                 }
             }
 

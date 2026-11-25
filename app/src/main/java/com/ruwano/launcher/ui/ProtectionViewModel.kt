@@ -494,7 +494,15 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
 
     fun startRemoval() = onProtection { e ->
         when (e.startRemoval(pin = sessionPin)) {
-            RemovalResult.Started, RemovalResult.AlreadyRunning -> done(e, Route.Protection)
+            RemovalResult.Started, RemovalResult.AlreadyRunning -> {
+                // No PIN and no wait: the person has just confirmed, so it ends now, not on a second page.
+                if (e.mode != Mode.Guardian && e.confirmRemoval() == ConfirmResult.Ok) {
+                    releaseProtection()
+                    done(e, Route.Launcher)
+                } else {
+                    done(e, Route.Protection)
+                }
+            }
             is RemovalResult.PinRejected -> done(e, Route.Launcher)
             else -> failed()
         }
@@ -520,6 +528,24 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
+    /** Everything protection ran, stopped: the lock, the filter, the watcher and the cover. */
+    private fun releaseProtection() {
+        com.ruwano.launcher.data.GuardState.pass.revokeAll()
+        DeviceProtection.release(getApplication<Application>())
+        VpnController.stop(getApplication<Application>())
+        // The app watcher and the screen cover are protection too: left running, the watcher kept closing
+        // apps (as Delay lock, with no mode set) and the shared notice kept saying protection was on.
+        com.ruwano.launcher.data.StrongLayer.stopWatcher(getApplication<Application>())
+        if (com.ruwano.launcher.data.screen.ScreenCoverService.running.value) {
+            runCatching { com.ruwano.launcher.data.screen.ScreenCoverService.stop(getApplication<Application>()) }
+                .onFailure { Log.w(TAG, "Could not stop the screen cover", it) }
+        }
+        com.ruwano.launcher.data.AppPrefsStore.update { it.setDnsEnabled(false) }
+        com.ruwano.launcher.data.SiteCheck.clear(getApplication<Application>())
+        com.ruwano.launcher.data.GuardianSwitch.clear(getApplication<Application>())
+        Onboarding.reset(getApplication<Application>())
+    }
+
     /** Ends protection after the wait: the app returns to first-run setup. */
     fun finishRemoval() {
         val e = engine ?: return
@@ -529,20 +555,7 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
         viewModelScope.launch(Dispatchers.Default) {
             when (e.confirmRemoval()) {
                 ConfirmResult.Ok -> {
-                    com.ruwano.launcher.data.GuardState.pass.revokeAll()
-                    DeviceProtection.release(getApplication<Application>())
-                    VpnController.stop(getApplication<Application>())
-                    // The app watcher and the screen cover are protection too: left running, the watcher kept closing
-                    // apps (as Delay lock, with no mode set) and the shared notice kept saying protection was on.
-                    com.ruwano.launcher.data.StrongLayer.stopWatcher(getApplication<Application>())
-                    if (com.ruwano.launcher.data.screen.ScreenCoverService.running.value) {
-                        runCatching { com.ruwano.launcher.data.screen.ScreenCoverService.stop(getApplication<Application>()) }
-                            .onFailure { Log.w(TAG, "Could not stop the screen cover", it) }
-                    }
-                    com.ruwano.launcher.data.AppPrefsStore.update { it.setDnsEnabled(false) }
-                    com.ruwano.launcher.data.SiteCheck.clear(getApplication<Application>())
-                    com.ruwano.launcher.data.GuardianSwitch.clear(getApplication<Application>())
-                    Onboarding.reset(getApplication<Application>())
+                    releaseProtection()
                     done(e, Route.Launcher)
                 }
                 ConfirmResult.NotEligible -> done(e, Route.Launcher)

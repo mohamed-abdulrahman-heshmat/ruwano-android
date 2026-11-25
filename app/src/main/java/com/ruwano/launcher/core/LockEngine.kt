@@ -231,7 +231,8 @@ class LockEngine(
         tick()
         if (current.mode == null) return@synchronized CancelResult.NothingToCancel
         val removal = current.removal ?: return@synchronized CancelResult.NothingToCancel
-        if (removal.creditedMs >= removal.totalMs) return@synchronized CancelResult.NothingToCancel
+        // An eligible removal in child mode ends only through [confirmRemoval]; without a PIN it is just an undo.
+        if (removal.creditedMs >= removal.totalMs && current.mode == Mode.Guardian) return@synchronized CancelResult.NothingToCancel
         if (commit(current.copy(removal = null))) CancelResult.Ok else CancelResult.StoreFailed
     }
 
