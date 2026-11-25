@@ -398,7 +398,6 @@
     <string name="menu_remove_child">إزالته من تطبيقات الطفل</string>
     <string name="menu_open_content">لا يستطيع روانو ترشيح ما يُعرض داخل هذا التطبيق. يمكنك إخفاؤه أو تحديد وقت يومي له.</string>
     <string name="approved_warn_open">غير مرشَّح من الداخل: البحث فيه قد يصل إلى محتوى للبالغين</string>
-    <string name="dns_turn_off_wait">إيقاف بعد 24 ساعة</string>
     <string name="protection_notification">حماية روانو تعمل</string>
     <string name="alert_channel">تنبيهات الحماية</string>
     <string name="protection_notification_filter_off">مرشّح المواقع متوقف. اضغط لتشغيله.</string>

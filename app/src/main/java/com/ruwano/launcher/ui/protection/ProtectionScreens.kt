@@ -680,7 +680,6 @@ private fun StrongLayerSection(guardian: Boolean, guardWorking: Boolean, onSyste
     val on = stringResource(R.string.strong_on)
     val off = stringResource(R.string.strong_off)
     // Test mode: turning off is instant, so the buttons say so and promise no wait (P-09).
-    val test = remember { com.ruwano.launcher.data.LockEngineProvider.get(context).mode == Mode.Test }
     val notAvailable = stringResource(R.string.screen_not_available)
     fun open(intents: List<android.content.Intent>) {
         onSystemScreen()
@@ -729,9 +728,8 @@ private fun StrongLayerSection(guardian: Boolean, guardWorking: Boolean, onSyste
             when {
                 // The guardian is behind the PIN on this page: off at once.
                 guardian -> ActionButton(stringResource(R.string.dns_turn_off), true, danger = true, quiet = true) { turnOffDnsFilter(context) }
-                test -> ActionButton(stringResource(R.string.dns_turn_off), true, danger = true, quiet = true) { com.ruwano.launcher.ui.requestDnsOff(context) }
-                // Self-lock: loosening costs a wait (asymmetric locking; user test 3, item 5).
-                offAt == null -> ActionButton(stringResource(R.string.dns_turn_off_wait), true, danger = true, quiet = true) {
+                // No PIN yet: off at once (requestDnsOff reads the mode). A wait left from before can still be cancelled.
+                offAt == null -> ActionButton(stringResource(R.string.dns_turn_off), true, danger = true, quiet = true) {
                     com.ruwano.launcher.ui.requestDnsOff(context)
                 }
                 else -> ActionButton(stringResource(R.string.cancel_turning_off), true, primary = true) {
@@ -831,12 +829,7 @@ private fun StrongLayerSection(guardian: Boolean, guardWorking: Boolean, onSyste
                     when {
                         // The guardian is behind the PIN on this page: off at once.
                         guardian -> ActionButton(stringResource(R.string.strong_turn_off_watcher), true) { StrongLayer.stopWatcher(context); refresh++ }
-                        test -> ActionButton(stringResource(R.string.strong_turn_off_watcher), true, danger = true, quiet = true) {
-                            StrongLayer.requestWatcherOff(context)
-                            refresh++
-                        }
-                        // Self-lock: loosening costs a wait, like the website filter.
-                        watcherOffAt == null -> ActionButton(stringResource(R.string.dns_turn_off_wait), true, danger = true, quiet = true) {
+                        watcherOffAt == null -> ActionButton(stringResource(R.string.strong_turn_off_watcher), true, danger = true, quiet = true) {
                             StrongLayer.requestWatcherOff(context)
                             refresh++
                         }

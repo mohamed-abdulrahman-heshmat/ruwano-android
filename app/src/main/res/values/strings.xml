@@ -404,7 +404,6 @@
     <string name="menu_remove_child">Remove from the child\'s apps</string>
     <string name="menu_open_content">Ruwano cannot filter what is shown inside this app. You can hide it or give it a daily time limit.</string>
     <string name="approved_warn_open">Not filtered inside: its search can reach adult content</string>
-    <string name="dns_turn_off_wait">Turn off after 24 hours</string>
     <string name="protection_notification">Ruwano protection is on</string>
     <string name="alert_channel">Protection alerts</string>
     <string name="protection_notification_filter_off">Website filter is OFF. Tap to turn it on.</string>
