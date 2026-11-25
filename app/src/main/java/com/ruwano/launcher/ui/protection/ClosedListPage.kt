@@ -80,7 +80,8 @@ fun ClosedListPage(guardian: Boolean, onBack: () -> Unit) {
     ) {
         // The arrow stays, the title scrolls away with the list (PageFrame): a fixed title cut rows off in mid-line.
         val listState = androidx.compose.foundation.lazy.rememberLazyListState()
-        com.ruwano.launcher.ui.PageBackBar(onBack)
+        val titleGone by remember { androidx.compose.runtime.derivedStateOf { listState.firstVisibleItemIndex > 0 } }
+        com.ruwano.launcher.ui.PageBackBar(onBack, stringResource(R.string.list_title), titleGone)
         // Own sites and words can reach CustomBlocks.MAX_ENTRIES (500), so the page is a lazy list: only the
         // rows on screen are composed. Sorted once per change of the list, not on every recomposition.
         val sites = remember(blocks) { blocks.siteKeys() }

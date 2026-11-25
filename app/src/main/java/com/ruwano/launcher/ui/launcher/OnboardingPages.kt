@@ -44,9 +44,10 @@ fun ReadyPage(items: List<ReadyItem>, extra: (@Composable () -> Unit)? = null, o
     val allOk = items.all { it.ok || it.optional }
     val scroll = rememberScrollState()
     Column(Modifier.fillMaxSize().pageBody(top = false)) {
-        com.ruwano.launcher.ui.PageBackBar(onDone)
+        val title = stringResource(if (allOk) R.string.ready_title else R.string.ready_title_todo)
+        com.ruwano.launcher.ui.PageBackBar(onDone, title, com.ruwano.launcher.ui.titleScrolledAway(scroll))
         Column(Modifier.weight(1f).verticalScroll(scroll)) {
-            com.ruwano.launcher.ui.PageTitle(stringResource(if (allOk) R.string.ready_title else R.string.ready_title_todo))
+            com.ruwano.launcher.ui.PageTitle(title)
             Text(stringResource(R.string.ready_hint), style = MaterialTheme.typography.bodyMedium, color = RuwanoMuted)
             Spacer(Modifier.height(20.dp))
             RuwanoCard {

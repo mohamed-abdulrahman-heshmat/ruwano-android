@@ -273,9 +273,10 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
     // The same frame as the other pages (PageFrame): the arrow stays, the title scrolls away with the cards. A fixed
     // title cut the cards off under it in mid-line (phone test of the Nocturne build).
     ScreenFrame(top = false) {
-        com.ruwano.launcher.ui.PageBackBar(actions.onBack)
+        val title = stringResource(R.string.protection_title)
+        com.ruwano.launcher.ui.PageBackBar(actions.onBack, title, com.ruwano.launcher.ui.titleScrolledAway(scroll))
         Column(Modifier.weight(1f).verticalScroll(scroll)) {
-            com.ruwano.launcher.ui.PageTitle(stringResource(R.string.protection_title))
+            com.ruwano.launcher.ui.PageTitle(title)
             // First the mode, in words: who changes protection and how (a PIN, or a wait). Then what waits or needs a
             // look, then what protects the phone, then changing the mode or turning it off (owner's review).
             ModeCard(ui, actions)
@@ -323,7 +324,7 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
             // The cover's switch and choices, in every mode, as a card of "Extra protection": every protection lives
             // on this page (owner's review). In child mode it is behind the PIN; elsewhere a change that covers
             // less waits, like the rest (C-02).
-            com.ruwano.launcher.ui.RuwanoCard(Modifier.padding(top = 12.dp), padded = true) {
+            com.ruwano.launcher.ui.RuwanoCard(Modifier.padding(top = 12.dp)) {
                 com.ruwano.launcher.ui.launcher.CoverSection(onSystemScreen = actions.onSystemScreen)
             }
 

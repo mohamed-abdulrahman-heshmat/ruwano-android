@@ -52,7 +52,7 @@
     <string name="protection_mode_guardian">حماية طفل</string>
     <string name="protection_mode_self">حماية نفسي</string>
     <string name="protection_to_guardian">التحويل إلى حماية طفل</string>
-    <string name="protection_to_guardian_wait">التحويل إلى حماية طفل (بعد انتظار %1$s)</string>
+    <string name="protection_to_guardian_wait">حماية طفل بدلًا من ذلك (انتظار %1$s)</string>
     <string name="protection_to_self">التحويل إلى حماية نفسي</string>
     <string name="protection_change_pin">تغيير الرمز</string>
     <string name="protection_turn_off">إيقاف الحماية</string>
@@ -311,7 +311,7 @@
     <string name="cover_disclosure_title">قبل تشغيل تغطية الشاشة</string>
     <string name="cover_disclosure_body">سيطلب أندرويد مشاركة شاشتك مع روانو. ما دامت التغطية تعمل، يرى روانو كل ما يظهر على الشاشة في كل التطبيقات، ومنه الرسائل والإشعارات. يستخدم ذلك على هذا الهاتف فقط ليجد الوجوه والأشخاص والصور الفاضحة ويضع غطاءً فوقها. ويقدّر على الهاتف أيضًا هل الوجه لامرأة أو رجل أو طفل، فقط ليختار ما يغطيه. تُفحص الشاشة في الذاكرة، ولا يُحفظ أو يُسجَّل أو يُرسَل شيء. للإيقاف، أطفئ هذا المفتاح أو أوقف المشاركة من أندرويد.</string>
     <string name="cover_disclosure_continue">المتابعة إلى مشاركة الشاشة في أندرويد</string>
-    <string name="cover_subtitle">يغطي الوجوه والأشخاص في الصور والفيديو، في التطبيقات التي تختارها. الفحص يتم على الهاتف، ولا يُسجَّل أو يُرسَل شيء. يسألك أندرويد قبل كل تشغيل. يستهلك بطارية أكثر.</string>
+    <string name="cover_subtitle">يغطي الوجوه والأشخاص في الصور والفيديو، في التطبيقات التي تختارها. يُفحص على الهاتف، ولا يُرسَل شيء.</string>
     <string name="cover_needs_overlay">اسمح أولًا بـ«الظهور فوق التطبيقات الأخرى». اضغط المفتاح.</string>
     <string name="blocked_tab_title">هذا الرابط مغلق</string>
     <string name="blocked_tab_body">الروابط التي تُفتح داخل التطبيقات الأخرى مغلقة على هذا الهاتف. افتح الرابط في متصفحك بدلًا من ذلك.</string>

@@ -56,7 +56,7 @@
     <string name="protection_mode_guardian">Protecting a child</string>
     <string name="protection_mode_self">Protecting myself</string>
     <string name="protection_to_guardian">Switch to protecting a child</string>
-    <string name="protection_to_guardian_wait">Switch to protecting a child (after a wait of %1$s)</string>
+    <string name="protection_to_guardian_wait">Protect a child instead (%1$s wait)</string>
     <string name="protection_to_self">Switch to protecting myself</string>
     <string name="protection_change_pin">Change PIN</string>
     <string name="protection_turn_off">Turn off protection</string>
@@ -317,7 +317,7 @@
     <string name="cover_disclosure_title">Before you turn on the screen cover</string>
     <string name="cover_disclosure_body">Android will ask you to share your screen with Ruwano. While the cover is on, Ruwano sees everything shown on the screen, in every app, including messages and notifications. It uses this on this phone only, to find faces, people and explicit pictures and draw a cover over them. On the phone it also estimates whether a face is a woman, a man or a child, only to choose what to cover. The screen is checked in memory: nothing is saved, recorded or sent. To stop, turn this switch off or stop the sharing from Android.</string>
     <string name="cover_disclosure_continue">Continue to Android\'s screen sharing</string>
-    <string name="cover_subtitle">Covers faces and people in photos and videos, in the apps you choose. Checked on the phone; nothing is recorded or sent. Android asks before each start. Uses more battery.</string>
+    <string name="cover_subtitle">Covers faces and people in photos and videos, in the apps you choose. Checked on the phone; nothing is sent.</string>
     <string name="cover_needs_overlay">First allow \"Display over other apps\". Tap the switch.</string>
     <string name="blocked_tab_title">This link is closed</string>
     <string name="blocked_tab_body">Links that open inside other apps are closed on this phone. Open the link in your browser instead.</string>

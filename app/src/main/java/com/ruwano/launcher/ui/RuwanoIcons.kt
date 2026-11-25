@@ -9,11 +9,14 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -64,15 +67,45 @@ fun PageTitle(title: String) {
 }
 
 /**
- * The back arrow of a page whose title scrolls (PageFrame). Its glyph lines up with the content edge. No hairline
- * under it when rows scroll beneath: the same clean edge as the app list (owner's choice).
+ * The back arrow of a page whose large title scrolls (PageFrame): Material 3's large top app bar. Once the large
+ * title has scrolled away ([collapsed]), the same title shows small beside the arrow, so the page keeps its name
+ * (owner's review: an arrow alone gave no context). The arrow's glyph lines up with the content edge; no hairline.
  */
 @Composable
-fun PageBackBar(onBack: () -> Unit) {
-    androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp)) {
+fun PageBackBar(onBack: () -> Unit, title: String? = null, collapsed: Boolean = false) {
+    val shown by androidx.compose.animation.core.animateFloatAsState(if (collapsed && title != null) 1f else 0f, label = "barTitle")
+    androidx.compose.foundation.layout.Box(
+        Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp),
+        contentAlignment = androidx.compose.ui.Alignment.CenterStart,
+    ) {
         BackButton(onClick = onBack, modifier = Modifier.offset(x = (-12).dp))
+        if (title != null && shown > 0f) {
+            // Visual only while the large title, a heading, is in the page: TalkBack reads that one.
+            androidx.compose.material3.Text(
+                title,
+                style = androidx.compose.material3.MaterialTheme.typography.titleLarge,
+                color = RuwanoWhite,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .padding(start = 44.dp)
+                    .graphicsLayer { alpha = shown }
+                    .clearAndSetSemantics {},
+            )
+        }
     }
 }
+
+/** True once a page has scrolled past its large title, for [PageBackBar]. */
+@Composable
+fun titleScrolledAway(scroll: androidx.compose.foundation.ScrollState): Boolean {
+    val past = with(androidx.compose.ui.platform.LocalDensity.current) { TITLE_BLOCK.roundToPx() }
+    val away by androidx.compose.runtime.remember(scroll, past) { androidx.compose.runtime.derivedStateOf { scroll.value > past } }
+    return away
+}
+
+/** About the large title's height with its padding: the bar's title appears as the large one leaves. */
+private val TITLE_BLOCK = 56.dp
 
 /**
  * Material's outlined "camera_alt" (Apache 2.0), for the Camera button on Step Away. Copied here because it is the
