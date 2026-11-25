@@ -82,7 +82,13 @@ fun SettingsPage(
                 MenuRow(stringResource(R.string.settings_hidden), onHidden)
                 CardDivider()
             }
-            MenuRow(stringResource(R.string.settings_language), onLanguage)
+            // The current language, like Protection names its mode: a row that opens a choice shows the choice.
+            val language = when (com.ruwano.launcher.data.AppLanguage.current(androidx.compose.ui.platform.LocalContext.current)) {
+                null -> stringResource(R.string.language_system)
+                "ar" -> "العربية"
+                else -> "English"
+            }
+            MenuRow(stringResource(R.string.settings_language), language, onLanguage)
             CardDivider()
             MenuRow(stringResource(R.string.settings_privacy), onPrivacy)
         }
