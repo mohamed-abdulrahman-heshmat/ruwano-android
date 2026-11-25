@@ -229,6 +229,7 @@ object AppPrefsCodec {
             if (i < 0) null else line.substring(0, i) to line.substring(i + 1)
         }.toMap()
         fun list(k: String) = map[k].orEmpty().split(',').filter { it.isNotBlank() }
+        fun flag(k: String, default: Boolean) = map[k]?.toBooleanStrictOrNull() ?: default
         return AppPrefs(
             favorites = list("fav").distinct(),
             hidden = list("hidden").toSet(),
@@ -241,13 +242,13 @@ object AppPrefsCodec {
             }.toMap(),
             stepAwayUntil = map["away"]?.toLongOrNull(),
             counterStart = map["counter"]?.toLongOrNull(),
-            dnsEnabled = map["dns"]?.toBooleanStrictOrNull() ?: legacyDnsOn,
+            dnsEnabled = flag("dns", legacyDnsOn),
             dnsOffAtMs = map["dnsoff"]?.toLongOrNull(),
             bestDays = map["best"]?.toLongOrNull()?.coerceAtLeast(0) ?: 0,
-            dailyReminder = map["remind"]?.toBooleanStrictOrNull() ?: false,
-            showIcons = map["icons"]?.toBooleanStrictOrNull() ?: false,
-            closeSharing = map["share"]?.toBooleanStrictOrNull() ?: true,
-            closeAi = map["ai"]?.toBooleanStrictOrNull() ?: legacyAiOn,
+            dailyReminder = flag("remind", false),
+            showIcons = flag("icons", false),
+            closeSharing = flag("share", true),
+            closeAi = flag("ai", legacyAiOn),
             pendingLimit = list("plimit").mapNotNull {
                 val parts = it.split(':')
                 val m = parts.getOrNull(parts.size - 2)?.toIntOrNull()
