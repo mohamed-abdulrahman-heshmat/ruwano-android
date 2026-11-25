@@ -1012,7 +1012,7 @@ private fun HomeNote() {
     var refresh by remember { mutableIntStateOf(0) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { refresh++ }
     val requestHome = com.ruwano.launcher.rememberHomeRoleRequest { refresh++ }
-    val isHome = remember(refresh) { com.ruwano.launcher.data.AppRepository.isDefaultHome(context) }
+    val isHome = remember(refresh) { com.ruwano.launcher.AppRepository.isDefaultHome(context) }
     if (isHome) return
     Spacer(Modifier.height(8.dp))
     com.ruwano.launcher.ui.RuwanoCard(padded = true) {
