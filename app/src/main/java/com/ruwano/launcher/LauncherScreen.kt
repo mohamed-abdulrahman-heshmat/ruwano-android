@@ -21,7 +21,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -35,7 +34,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -50,7 +48,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Button
@@ -115,11 +112,9 @@ import com.ruwano.launcher.core.AppListModel
 import com.ruwano.launcher.core.AppPrefs
 import com.ruwano.launcher.core.AppVisibility
 import com.ruwano.launcher.core.Decision
-import com.ruwano.launcher.core.DurationParts
 import com.ruwano.launcher.core.Mode
 import com.ruwano.launcher.core.ProtectionStatus
 import com.ruwano.launcher.core.Reason
-import com.ruwano.launcher.core.RemainingTime
 import com.ruwano.launcher.core.RemovalStatus
 import com.ruwano.launcher.data.AppCatalog
 import com.ruwano.launcher.data.AppPrefsStore
@@ -132,13 +127,11 @@ import com.ruwano.launcher.ui.RuwanoAmber
 import com.ruwano.launcher.ui.RuwanoBlack
 import com.ruwano.launcher.ui.RuwanoBrand
 import com.ruwano.launcher.ui.RuwanoCoral
-import com.ruwano.launcher.ui.RuwanoGood
 import com.ruwano.launcher.ui.RuwanoLightGray
 import com.ruwano.launcher.ui.RuwanoMuted
 import com.ruwano.launcher.ui.RuwanoSurface
 import com.ruwano.launcher.ui.RuwanoSurfaceHigh
 import com.ruwano.launcher.ui.RuwanoWhite
-import com.ruwano.launcher.ui.StatusDot
 import com.ruwano.launcher.ui.launcher.AppMenuDialog
 import com.ruwano.launcher.ui.launcher.GateClosedDialog
 import com.ruwano.launcher.ui.launcher.HelpPage

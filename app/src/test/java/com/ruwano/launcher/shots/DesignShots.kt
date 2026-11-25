@@ -14,9 +14,6 @@ import com.ruwano.launcher.HomeScreen
 import com.ruwano.launcher.core.AppInfo
 import com.ruwano.launcher.core.AppPrefs
 import com.ruwano.launcher.core.Mode
-import com.ruwano.launcher.core.ProtectionStatus
-import com.ruwano.launcher.core.Reason
-import com.ruwano.launcher.core.RemovalStatus
 import com.ruwano.launcher.core.SetupFlow
 import com.ruwano.launcher.data.UninstallGuard
 import com.ruwano.launcher.ui.ProtectionUi
@@ -90,7 +87,6 @@ class DesignShots {
     )
 
     @Test fun home() = shot("01-home") { Home() }
-
 
     @Config(qualifiers = "ar-$PHONE")
     @Test
