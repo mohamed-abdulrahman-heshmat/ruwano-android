@@ -728,50 +728,49 @@ private fun StrongLayerSection(
         } else if (!guardOn) {
             ActionButton(stringResource(R.string.strong_turn_on_guard), true, primary = guardian) { showGuardDisclosure = true }
         }
-    }
-    if (guardian) {
-        val ownerBlocks = remember(refresh) { DeviceProtection.blocksUnknownSources(context) }
-        val installLeft = remember(refresh) { GuardState.pass.remainingMs(GuardPass.Kind.Install) }
-        val allowedNow = guardOn && !ownerBlocks && installLeft > 0
-        // The line goes back to "Blocked" by itself when the allowed time ends.
-        LaunchedEffect(installLeft) {
-            if (installLeft > 0) {
-                delay(installLeft + 250)
-                refresh++
+        if (guardian) {
+            val ownerBlocks = remember(refresh) { DeviceProtection.blocksUnknownSources(context) }
+            val installLeft = remember(refresh) { GuardState.pass.remainingMs(GuardPass.Kind.Install) }
+            val allowedNow = guardOn && !ownerBlocks && installLeft > 0
+            // The line goes back to "Blocked" by itself when the allowed time ends.
+            LaunchedEffect(installLeft) {
+                if (installLeft > 0) {
+                    delay(installLeft + 250)
+                    refresh++
+                }
             }
-        }
-        val status = when {
-            ownerBlocks -> stringResource(R.string.install_blocked_owner)
-            allowedNow -> stringResource(
-                R.string.install_allowed_until,
-                DateFormat.getTimeFormat(context).format(Date(System.currentTimeMillis() + installLeft)),
+            val status = when {
+                ownerBlocks -> stringResource(R.string.install_blocked_owner)
+                allowedNow -> stringResource(
+                    R.string.install_allowed_until,
+                    DateFormat.getTimeFormat(context).format(Date(System.currentTimeMillis() + installLeft)),
+                )
+                guardOn -> stringResource(R.string.install_blocked)
+                else -> stringResource(R.string.install_not_blocked)
+            }
+            StatusLine(
+                label = stringResource(R.string.install_status_title) + ": " + status,
+                ok = (ownerBlocks || guardOn) && !allowedNow,
             )
-            guardOn -> stringResource(R.string.install_blocked)
-            else -> stringResource(R.string.install_not_blocked)
-        }
-        StatusLine(
-            label = stringResource(R.string.install_status_title) + ": " + status,
-            ok = (ownerBlocks || guardOn) && !allowedNow,
-        )
-        if (guardOn && !ownerBlocks) {
-            if (allowedNow) {
-                ActionButton(stringResource(R.string.install_stop_allowing), true) {
-                    GuardState.pass.revoke(GuardPass.Kind.Install)
-                    refresh++
-                }
-            } else {
-                // The guardian's own way to install an app or an update of Ruwano while the guard is on.
-                ActionButton(stringResource(R.string.install_allow), true) {
-                    GuardState.pass.grant(GuardPass.Kind.Install, GuardPass.INSTALL_MS)
-                    refresh++
+            if (guardOn && !ownerBlocks) {
+                if (allowedNow) {
+                    ActionButton(stringResource(R.string.install_stop_allowing), true) {
+                        GuardState.pass.revoke(GuardPass.Kind.Install)
+                        refresh++
+                    }
+                } else {
+                    // The guardian's own way to install an app or an update of Ruwano while the guard is on.
+                    ActionButton(stringResource(R.string.install_allow), true) {
+                        GuardState.pass.grant(GuardPass.Kind.Install, GuardPass.INSTALL_MS)
+                        refresh++
+                    }
                 }
             }
-        }
-        if (!guardOn) {
-            com.ruwano.launcher.ui.StatusNote(stringResource(R.string.lock_partial), RuwanoAmber, Modifier.padding(vertical = 6.dp))
+            if (!guardOn) {
+                com.ruwano.launcher.ui.StatusNote(stringResource(R.string.lock_partial), RuwanoAmber, Modifier.padding(vertical = 6.dp))
+            }
         }
     }
-
     FeatureCard(
         title = stringResource(R.string.strong_watcher),
         // "On" only while the service really runs, not because it is wanted and allowed: Android 15 can refuse to

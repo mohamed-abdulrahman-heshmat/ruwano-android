@@ -219,7 +219,7 @@
     <string name="privacy_title">Your privacy</string>
     <string name="privacy_dns">If you turn on the optional website filter, site names are checked by Cloudflare for Families.</string>
     <string name="protection_group_danger">Change mode or turn off</string>
-    <string name="strong_guard_desc_guardian">Recommended. Stops apps that are not available from opening inside other apps, stops installing apps from outside Play Store, keeps the Android settings screens that can switch protection off closed, and covers another home app.</string>
+    <string name="strong_guard_desc_guardian">Recommended. Keeps hidden and paused apps from opening inside other apps, stops installing apps from outside Play Store, closes the Android screens that can switch protection off, and covers other home apps.</string>
     <string name="strong_guard_desc_self">Keeps hidden and paused apps from opening from inside other apps. It never closes Android settings.</string>
     <string name="strong_step_done">Done</string>
     <string name="strong_not_available">This phone does not support the app watcher. Turn on Settings guard instead: it covers the same apps.</string>
