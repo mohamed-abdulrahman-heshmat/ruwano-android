@@ -90,7 +90,7 @@
     <string name="settings_support">مساعدة وقت الرغبة</string>
     <string name="support_now">الآن</string>
     <string name="support_progress">تقدّمك</string>
-    <string name="support_daily">كل يوم</string>
+    <string name="support_daily">واصل</string>
     <string name="settings_hidden">التطبيقات المخفية</string>
     <string name="settings_language">اللغة</string>
     <string name="settings_show_icons">إظهار أيقونات التطبيقات</string>
@@ -353,11 +353,6 @@
     <string name="calm_6">عشرة أنفاس بطيئة. ثم قرّر.</string>
     <string name="counter_best">الأفضل: %1$s</string>
     <string name="counter_restarted">بداية جديدة. ما تعلّمته يبقى معك.</string>
-    <string name="stats_title">ما أغلقه روانو</string>
-    <string name="stats_none">لا شيء بعد.</string>
-    <string name="stats_sites">مواقع: %1$d</string>
-    <string name="stats_apps">تطبيقات وشاشات: %1$d</string>
-    <string name="stats_since">منذ %1$s. أعداد فقط بلا أسماء. محفوظة على هذا الهاتف فقط.</string>
     <string name="journal_title">اليوميات</string>
     <string name="journal_note">خاصة. مشفّرة ومحفوظة على هذا الهاتف فقط. حذف روانو يحذفها، ولا تنتقل إلى هاتف جديد.</string>
     <string name="journal_open">فتح اليوميات</string>

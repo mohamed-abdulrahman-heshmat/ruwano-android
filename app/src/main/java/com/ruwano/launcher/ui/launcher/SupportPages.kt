@@ -163,19 +163,6 @@ fun SupportPage(
                 }
             }
         }
-        Gap()
-        val stats = remember(notifyCheck) { com.ruwano.launcher.data.ClosedStats.read(context) }
-        RuwanoCard(padded = true) {
-            CardTitle(stringResource(R.string.stats_title))
-            if (stats.sinceMs == 0L) {
-                Text(stringResource(R.string.stats_none), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
-            } else {
-                val since = android.text.format.DateFormat.getMediumDateFormat(context).format(java.util.Date(stats.sinceMs))
-                Text(stringResource(R.string.stats_sites, stats.sites), style = MaterialTheme.typography.titleMedium, color = RuwanoAccent)
-                Text(stringResource(R.string.stats_apps, stats.apps), style = MaterialTheme.typography.titleMedium, color = RuwanoAccent)
-                Text(stringResource(R.string.stats_since, since), style = MaterialTheme.typography.bodySmall, color = RuwanoMuted)
-            }
-        }
         com.ruwano.launcher.ui.SectionHeader(stringResource(R.string.support_daily))
         RuwanoCard(padded = true) {
             CardTitle(stringResource(R.string.journal_title))

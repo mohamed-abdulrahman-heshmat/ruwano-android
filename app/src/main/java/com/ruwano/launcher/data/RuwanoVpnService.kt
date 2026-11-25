@@ -173,21 +173,14 @@ class RuwanoVpnService : VpnService() {
 
     private fun respond(query: ByteArray, q: DnsQuestion, mode: Mode): ByteArray = when (val d = DnsRules.decide(q.name, mode)) {
         DnsDecision.Closed -> {
-            if (!DnsRules.isPlumbing(q.name)) ClosedStats.siteClosed(applicationContext, q.name)
             DnsPacket.refuse(query, q, DnsPacket.RCODE_NXDOMAIN)
         }
         DnsDecision.Allow ->
             if (CustomBlocksStore.closes(applicationContext, q.name) || SiteCheck.blocked(applicationContext, q.name)) {
-                ClosedStats.siteClosed(applicationContext, q.name)
                 DnsPacket.refuse(query, q, DnsPacket.RCODE_NXDOMAIN)
             } else {
                 if (CustomBlocksStore.onlineCheck(applicationContext)) SiteCheck.checkLater(applicationContext, q.name)
-                val answer = forward(query)
-                // The filtering resolver answers 0.0.0.0 for a site it closes.
-                if (answer != null && q.type == DnsPacket.TYPE_A && closedByResolver(answer)) {
-                    ClosedStats.siteClosed(applicationContext, q.name)
-                }
-                answer ?: DnsPacket.refuse(query, q, DnsPacket.RCODE_SERVFAIL)
+                forward(query) ?: DnsPacket.refuse(query, q, DnsPacket.RCODE_SERVFAIL)
             }
         is DnsDecision.Rewrite -> rewrite(query, q, d.target)
         DnsDecision.Canary -> DnsPacket.answer(
@@ -199,11 +192,6 @@ class RuwanoVpnService : VpnService() {
                 emptyList()
             },
         )
-    }
-
-    private fun closedByResolver(answer: ByteArray): Boolean {
-        val a = DnsPacket.addresses(answer).filter { it.type == DnsPacket.TYPE_A }
-        return a.isNotEmpty() && a.all { addr -> addr.data.all { it.toInt() == 0 } }
     }
 
     private fun rewrite(query: ByteArray, q: DnsQuestion, target: String): ByteArray {

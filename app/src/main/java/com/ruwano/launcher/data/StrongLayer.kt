@@ -368,7 +368,6 @@ class ForegroundWatcherService : Service() {
         if (key == lastPageKey && tick - lastPageAt < PAGE_DEBOUNCE_MS) return
         lastPageKey = key
         lastPageAt = tick
-        ClosedStats.appClosed(this, front)
         val kind = when (verdict) {
             ForegroundVerdict.Paused -> BlockKind.Paused
             ForegroundVerdict.OtherHome -> BlockKind.OtherHome
@@ -608,7 +607,6 @@ class SettingsGuardService : AccessibilityService() {
      * it raced with any cover that was already showing. Home is only the fallback when the page cannot open.
      */
     private fun block(kind: BlockKind, guardian: Boolean, app: AppInfo? = null, untilMs: Long? = null) {
-        if (kind != BlockKind.Settings && kind != BlockKind.Install) ClosedStats.appClosed(this, app?.packageName ?: kind.name)
         try {
             startActivity(BlockedActivity.intent(this, kind, guardian, app, untilMs))
         } catch (e: RuntimeException) {

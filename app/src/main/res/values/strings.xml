@@ -96,7 +96,7 @@
     <string name="settings_support">Help with an urge</string>
     <string name="support_now">Right now</string>
     <string name="support_progress">Your progress</string>
-    <string name="support_daily">Every day</string>
+    <string name="support_daily">Keep going</string>
     <string name="settings_hidden">Hidden apps</string>
     <string name="settings_language">Language</string>
     <string name="settings_show_icons">Show app icons</string>
@@ -359,11 +359,6 @@
     <string name="calm_6">Ten slow breaths. Then decide.</string>
     <string name="counter_best">Best: %1$s</string>
     <string name="counter_restarted">A new start. What you learned stays with you.</string>
-    <string name="stats_title">What Ruwano closed</string>
-    <string name="stats_none">Nothing yet.</string>
-    <string name="stats_sites">Sites: %1$d</string>
-    <string name="stats_apps">Apps and screens: %1$d</string>
-    <string name="stats_since">Since %1$s. Counts only, no names. Stored only on this phone.</string>
     <string name="journal_title">Journal</string>
     <string name="journal_note">Private. Encrypted and kept only on this phone. Removing Ruwano deletes it, and it does not move to a new phone.</string>
     <string name="journal_open">Open journal</string>
