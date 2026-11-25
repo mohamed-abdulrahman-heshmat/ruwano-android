@@ -86,6 +86,13 @@ fun RootRouter(homeSignal: Int, vm: ProtectionViewModel = viewModel()) {
         }
     }
     val openProtection: () -> Unit = remember(vm) { vm::openProtection }
+    val protectionAsked by com.ruwano.launcher.data.ProtectionRequest.asked.collectAsStateWithLifecycle()
+    LaunchedEffect(protectionAsked) {
+        if (protectionAsked) {
+            com.ruwano.launcher.data.ProtectionRequest.asked.value = false
+            vm.openProtection()
+        }
+    }
     val recheck: () -> Unit = remember(vm) { { vm.refresh(full = true) } }
 
     val actions = ProtectionActions(

@@ -1,8 +1,7 @@
 package com.ruwano.launcher.ui.launcher
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -30,9 +29,7 @@ import com.ruwano.launcher.R
 import com.ruwano.launcher.core.AppInfo
 import com.ruwano.launcher.core.AppPrefs
 import com.ruwano.launcher.ui.AppIcon
-import com.ruwano.launcher.ui.CoverAppIcon
 import com.ruwano.launcher.ui.RuwanoAmber
-import com.ruwano.launcher.ui.RuwanoBlack
 import com.ruwano.launcher.ui.RuwanoLightGray
 import com.ruwano.launcher.ui.RuwanoMuted
 import com.ruwano.launcher.ui.RuwanoWhite
@@ -52,36 +49,31 @@ fun PausedCover(
     onDismiss: () -> Unit,
 ) {
     androidx.activity.compose.BackHandler(onBack = onDismiss)
-    Column(
+    Box(
         Modifier
             .fillMaxSize()
-            .background(RuwanoBlack)
             // Consumes every touch, so nothing behind the cover can be tapped.
             .clickable(
                 interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
                 indication = null,
-            ) {}
-            .padding(horizontal = 24.dp, vertical = 48.dp),
-        verticalArrangement = Arrangement.Center,
+            ) {},
     ) {
-        CoverAppIcon(app.packageName)
-        com.ruwano.launcher.ui.ScreenTitle(stringResource(R.string.paused_title, app.label))
-        Spacer(Modifier.height(12.dp))
-        Text(
-            stringResource(
+        com.ruwano.launcher.ui.UnavailablePage(
+            packageName = app.packageName,
+            title = stringResource(R.string.paused_title, app.label),
+            body = stringResource(
                 if (guardian) R.string.paused_body_guardian else R.string.paused_body_self,
                 timeLeftText(untilMs - nowMs),
             ),
-            style = MaterialTheme.typography.bodyLarge.copy(fontSize = 18.sp, lineHeight = 27.sp),
-            color = RuwanoLightGray,
+            primaryLabel = stringResource(R.string.paused_back),
+            onPrimary = onDismiss,
+            pinned = {
+                if (guardian && onAskParent != null) {
+                    Text(stringResource(R.string.paused_ask_hint), style = MaterialTheme.typography.bodyMedium, color = RuwanoMuted)
+                    com.ruwano.launcher.ui.TonalButton(stringResource(R.string.paused_ask), onAskParent, Modifier.padding(vertical = 8.dp))
+                }
+            },
         )
-        Spacer(Modifier.height(32.dp))
-        com.ruwano.launcher.ui.PrimaryButton(stringResource(R.string.paused_back), onDismiss)
-        if (guardian && onAskParent != null) {
-            Spacer(Modifier.height(16.dp))
-            Text(stringResource(R.string.paused_ask_hint), style = MaterialTheme.typography.bodyMedium, color = RuwanoMuted)
-            com.ruwano.launcher.ui.TonalButton(stringResource(R.string.paused_ask), onAskParent, Modifier.padding(top = 8.dp))
-        }
     }
 }
 

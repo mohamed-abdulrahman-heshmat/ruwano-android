@@ -1,0 +1,58 @@
+package com.ruwano.launcher.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+/**
+ * The page for an app or screen that is not available: closed, paused, used up. The watcher opens it over the app
+ * ([com.ruwano.launcher.BlockedActivity]) and the launcher opens it for a tap on a paused app, and the person sees the
+ * same page either way: the icon, the title and the reason in the middle, [pinned] choices above one primary button at
+ * the bottom. [inScroll] goes under the reason and scrolls with it.
+ */
+@Composable
+fun UnavailablePage(
+    packageName: String?,
+    title: String,
+    body: String,
+    primaryLabel: String,
+    onPrimary: () -> Unit,
+    modifier: Modifier = Modifier,
+    inScroll: @Composable ColumnScope.() -> Unit = {},
+    pinned: @Composable ColumnScope.() -> Unit = {},
+) {
+    Column(
+        modifier
+            .fillMaxSize()
+            .background(RuwanoBlack)
+            .safeDrawingPadding()
+            .padding(horizontal = 24.dp, vertical = 24.dp),
+    ) {
+        Column(
+            Modifier.weight(1f).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.Center,
+        ) {
+            packageName?.let { CoverAppIcon(it) }
+            ScreenTitle(title)
+            Spacer(Modifier.height(12.dp))
+            Text(body, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 18.sp, lineHeight = 27.sp), color = RuwanoLightGray)
+            inScroll()
+        }
+        pinned()
+        PrimaryButton(primaryLabel, onPrimary)
+    }
+}

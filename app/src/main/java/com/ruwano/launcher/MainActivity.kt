@@ -49,6 +49,7 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) {
             fixFilterIfAsked(intent)
             supportIfAsked(intent)
+            protectionIfAsked(intent)
         }
         setContent { RootRouter(homeSignal) }
     }
@@ -60,6 +61,14 @@ class MainActivity : ComponentActivity() {
         if (intent.hasCategory(Intent.CATEGORY_HOME)) homeSignal++
         fixFilterIfAsked(intent)
         supportIfAsked(intent)
+        protectionIfAsked(intent)
+    }
+
+    /** Opened from the "not available" page by a parent: open Protection, which asks for the PIN first in child mode. */
+    private fun protectionIfAsked(intent: Intent?) {
+        if (!asked(intent, EXTRA_PROTECTION)) return
+        intent?.removeExtra(EXTRA_PROTECTION)
+        com.ruwano.launcher.data.ProtectionRequest.asked.value = true
     }
 
     /** Opened from the Quick Settings tile (SU-02): show the Support page. */
@@ -103,7 +112,12 @@ class MainActivity : ComponentActivity() {
     companion object {
         private const val EXTRA_FIX_FILTER = "com.ruwano.launcher.FIX_FILTER"
         private const val EXTRA_SUPPORT = "com.ruwano.launcher.SUPPORT"
+        private const val EXTRA_PROTECTION = "com.ruwano.launcher.PROTECTION"
         private const val KEY_HOME_SIGNAL = "home_signal"
+
+        /** Ruwano, then Protection (its PIN prompt in child mode). Not a Home intent: nothing resets the page it opens. */
+        fun protectionIntent(context: Context): Intent =
+            Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra(EXTRA_PROTECTION, true)
 
         /** [homeIntent], then the Support page (Quick Settings tile). */
         fun supportIntent(context: Context): Intent = homeIntent(context).putExtra(EXTRA_SUPPORT, true)

@@ -6,16 +6,9 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,14 +21,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.ruwano.launcher.core.AppInfo
 import com.ruwano.launcher.core.RemovalStatus
 import com.ruwano.launcher.data.LockEngineProvider
-import com.ruwano.launcher.ui.CoverAppIcon
 import com.ruwano.launcher.ui.RuwanoAccent
-import com.ruwano.launcher.ui.RuwanoBlack
-import com.ruwano.launcher.ui.RuwanoLightGray
+import com.ruwano.launcher.ui.RuwanoMuted
 import com.ruwano.launcher.ui.RuwanoTheme
 import com.ruwano.launcher.ui.blackSystemBars
 import com.ruwano.launcher.ui.launcher.timeLeftText
@@ -170,23 +160,18 @@ class BlockedActivity : ComponentActivity() {
             BlockKind.OtherHome -> stringResource(R.string.blocked_home_body)
             BlockKind.TimeUp -> stringResource(R.string.limit_body)
         }
-        Column(
-            Modifier
-                .fillMaxSize()
-                .background(RuwanoBlack)
-                .safeDrawingPadding()
-                .padding(horizontal = 24.dp, vertical = 24.dp)
-                // TalkBack says the title when the page comes up over the closed app.
-                .semantics { paneTitle = title },
-        ) {
-            Column(
-                Modifier.weight(1f).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.Center,
-            ) {
-                r.pkg?.let { CoverAppIcon(it) }
-                com.ruwano.launcher.ui.ScreenTitle(title)
-                Spacer(Modifier.height(12.dp))
-                Text(body, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 18.sp, lineHeight = 27.sp), color = RuwanoLightGray)
+        // A parent holding the phone can go straight to the PIN from here, as from the paused cover in the launcher.
+        val askParent = r.guardian
+        val ask = r.kind == BlockKind.App || r.kind == BlockKind.Paused || r.kind == BlockKind.TimeUp || r.kind == BlockKind.Closed
+        com.ruwano.launcher.ui.UnavailablePage(
+            packageName = r.pkg,
+            title = title,
+            body = body,
+            primaryLabel = stringResource(R.string.overlay_home),
+            onPrimary = onLeave,
+            // TalkBack says the title when the page comes up over the closed app.
+            modifier = Modifier.semantics { paneTitle = title },
+            inScroll = {
                 if (calm) {
                     // A new calm line on each visit (spec: rotating supportive message).
                     val line = remember(r) { com.ruwano.launcher.ui.calmLinesFor(r.guardian).random() }
@@ -195,15 +180,26 @@ class BlockedActivity : ComponentActivity() {
                         Text(stringResource(line), style = MaterialTheme.typography.titleMedium, color = RuwanoAccent)
                     }
                 }
-            }
-            if (calm) {
-                var breathing by remember { mutableStateOf(false) }
-                if (breathing) com.ruwano.launcher.ui.BreathingDialog(onDismiss = { breathing = false })
-                com.ruwano.launcher.ui.TonalButton(stringResource(R.string.breathe_open), { breathing = true })
-                Spacer(Modifier.height(10.dp))
-            }
-            com.ruwano.launcher.ui.PrimaryButton(stringResource(R.string.overlay_home), onLeave)
-        }
+            },
+            pinned = {
+                if (calm) {
+                    var breathing by remember { mutableStateOf(false) }
+                    if (breathing) com.ruwano.launcher.ui.BreathingDialog(onDismiss = { breathing = false })
+                    com.ruwano.launcher.ui.TonalButton(stringResource(R.string.breathe_open), { breathing = true })
+                    Spacer(Modifier.height(10.dp))
+                }
+                if (askParent) {
+                    if (ask) Text(stringResource(R.string.paused_ask_hint), style = MaterialTheme.typography.bodyMedium, color = RuwanoMuted)
+                    com.ruwano.launcher.ui.TonalButton(stringResource(R.string.paused_ask), ::askForPin, Modifier.padding(vertical = 8.dp))
+                }
+            },
+        )
+    }
+
+    /** Ruwano's own page, asking for the PIN: the way a parent resumes an app, approves it or changes protection. */
+    private fun askForPin() {
+        startActivity(MainActivity.protectionIntent(this))
+        finish()
     }
 
     companion object {
