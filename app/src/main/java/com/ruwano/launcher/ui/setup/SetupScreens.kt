@@ -133,7 +133,9 @@ private fun ModeCard(selected: Boolean, title: String, description: String, onCl
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .heightIn(min = 60.dp)
             .padding(horizontal = 18.dp, vertical = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        // Top, not centre: with a multi-line description the mark sits on the title's line, where the eye starts
+        // (Material's rule for list items of three lines or more).
+        verticalAlignment = Alignment.Top,
     ) {
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleLarge, color = RuwanoWhite)
@@ -144,8 +146,12 @@ private fun ModeCard(selected: Boolean, title: String, description: String, onCl
         }
         Spacer(Modifier.width(14.dp))
         // Drawn only: the card already tells TalkBack it is selected.
+        val markTop = with(androidx.compose.ui.platform.LocalDensity.current) {
+            ((MaterialTheme.typography.titleLarge.lineHeight.toDp() - 24.dp) / 2).coerceAtLeast(0.dp)
+        }
         Box(
             Modifier
+                .padding(top = markTop)
                 .size(24.dp)
                 .clip(CircleShape)
                 .border(2.dp, if (selected) RuwanoAccent else RuwanoOutline, CircleShape)
