@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -97,6 +98,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
@@ -1082,7 +1084,8 @@ internal fun AppListScreen(
             )
             // A bare icon, not a second filled shape: the search bar leads, Settings stays quiet beside it.
             // Not inside the bar, where an icon reads as part of the search (owner's review).
-            IconButton(onClick = onSettings, modifier = Modifier.padding(start = 4.dp).size(48.dp)) {
+            // Nudged by its inner padding so the gear's edge, not its touch area, sits on the page margin.
+            IconButton(onClick = onSettings, modifier = Modifier.padding(start = 4.dp).offset(x = 12.dp).size(48.dp)) {
                 Icon(Icons.Outlined.Settings, contentDescription = stringResource(R.string.home_settings), tint = RuwanoLightGray)
             }
         }
@@ -1122,63 +1125,39 @@ internal fun AppListScreen(
                     ) {
                         when {
                             loading -> {
-                                CircularProgressIndicator(modifier = Modifier.height(24.dp))
+                                CircularProgressIndicator(modifier = Modifier.size(24.dp), color = RuwanoAccent, strokeWidth = 2.dp)
                                 Spacer(Modifier.height(12.dp))
-                                Text(
-                                    stringResource(R.string.loading_apps),
-                                    color = RuwanoLightGray,
-                                    fontSize = 16.sp,
-                                )
+                                Text(stringResource(R.string.loading_apps), style = MaterialTheme.typography.bodyLarge, color = RuwanoLightGray)
                             }
                             loadError != null -> {
-                                // Visual only: the message below says it in words (DESIGN.md: marks hidden from TalkBack).
-                                Text(
-                                    "\u26A0",
-                                    color = RuwanoCoral,
-                                    fontSize = 24.sp,
-                                    modifier = Modifier.size(24.dp).clearAndSetSemantics {},
-                                )
-                                Spacer(Modifier.height(12.dp))
                                 Text(
                                     stringResource(R.string.apps_load_failed),
+                                    style = MaterialTheme.typography.bodyLarge,
                                     color = RuwanoCoral,
-                                    fontSize = 16.sp,
+                                    textAlign = TextAlign.Center,
                                 )
-                                Spacer(Modifier.height(12.dp))
-                                Button(
-                                    onClick = { AppCatalog.refresh(context); onRetry() },
-                                    colors = ruwanoAccentButtonColors(),
-                                ) {
-                                    Text(stringResource(R.string.retry))
-                                }
+                                Spacer(Modifier.height(16.dp))
+                                com.ruwano.launcher.ui.PrimaryButton(stringResource(R.string.retry), { AppCatalog.refresh(context); onRetry() })
                             }
                             // The guardian's hint is for a list with nothing approved. A search that finds
                             // nothing (phone test, 0.6.9) says only that, on the child's phone too.
                             mode == Mode.Guardian && query.isBlank() -> {
-                                Text(
-                                    stringResource(R.string.no_apps_found),
-                                    color = com.ruwano.launcher.ui.RuwanoMuted,
-                                    fontSize = 16.sp,
-                                )
-                                Spacer(Modifier.height(16.dp))
+                                Text(stringResource(R.string.no_apps_found), style = MaterialTheme.typography.bodyLarge, color = RuwanoLightGray)
+                                Spacer(Modifier.height(8.dp))
                                 Text(
                                     stringResource(R.string.approved_hint),
-                                    fontSize = 14.sp,
-                                    color = RuwanoLightGray,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = com.ruwano.launcher.ui.RuwanoMuted,
+                                    textAlign = TextAlign.Center,
                                     modifier = Modifier.padding(horizontal = 16.dp),
                                 )
-                                Spacer(Modifier.height(12.dp))
-                                Button(
-                                    onClick = onOpenProtection,
-                                    colors = ruwanoAccentButtonColors(),
-                                ) {
-                                    Text(stringResource(R.string.protection_approved))
-                                }
+                                Spacer(Modifier.height(20.dp))
+                                com.ruwano.launcher.ui.PrimaryButton(stringResource(R.string.protection_approved), onOpenProtection)
                             }
                             else -> Text(
                                 stringResource(R.string.no_apps_found),
-                                color = com.ruwano.launcher.ui.RuwanoMuted,
-                                fontSize = 16.sp,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = RuwanoLightGray,
                             )
                         }
                     }

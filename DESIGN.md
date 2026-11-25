@@ -27,7 +27,7 @@ typography:
   label: { fontSize: "13sp", fontWeight: 500, letterSpacing: "0.4sp" }
 rounded:
   chip: "12dp"
-  input: "16dp"
+  input: "12dp"
   card: "22dp"
   dialog: "28dp"
   button: "full"
