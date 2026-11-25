@@ -458,6 +458,9 @@ private fun CoverStrength(value: Int, onChange: (Int) -> Unit) {
         steps = 8,
         colors = androidx.compose.material3.SliderDefaults.colors(
             thumbColor = RuwanoAccent, activeTrackColor = RuwanoBrand, inactiveTrackColor = RuwanoSurfaceHigh,
+            // Nine dots and an end mark looked like a broken track (phone test); the number above says the step.
+            activeTickColor = androidx.compose.ui.graphics.Color.Transparent,
+            inactiveTickColor = androidx.compose.ui.graphics.Color.Transparent,
         ),
     )
     Row(Modifier.fillMaxWidth()) {

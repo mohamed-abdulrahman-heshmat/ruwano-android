@@ -168,9 +168,13 @@ class CoverWindows(private val app: Context) {
             return try {
                 val crop = Bitmap.createBitmap(f, left, top, w, h)
                 val block = settings.block(w, h)
-                val small = Bitmap.createScaledBitmap(crop, max(1, w / block), max(1, h / block), settings.style == CoverStyle.Blur)
+                val blur = settings.style == CoverStyle.Blur
+                // Blur: a picture twice as fine as the blocks, then a real blur over it (three box passes, close to
+                // a Gaussian, like a browser's CSS blur). Only scaling down and up left soft squares (phone test).
+                val div = if (blur) max(1, block / 2) else block
+                val small = Bitmap.createScaledBitmap(crop, max(1, w / div), max(1, h / div), blur)
                 if (small !== crop) crop.recycle()
-                small
+                if (blur) CoverBlur.apply(small, BLUR_RADIUS) else small
             } catch (expected: RuntimeException) {
                 // The frame was recycled meanwhile or memory is short: the cover is drawn as a plain fill.
                 null
@@ -186,6 +190,7 @@ class CoverWindows(private val app: Context) {
 
         private companion object {
             val GRAY = Color.rgb(107, 114, 128)
+            const val BLUR_RADIUS = 2
         }
 
         override fun onDetachedFromWindow() {

@@ -947,14 +947,13 @@ private fun AllAppsHandle(onOpenList: () -> Unit) {
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // Only the arrow: the words made Home busy (owner's phone test). TalkBack still hears "Show all apps".
         Icon(
             Icons.Filled.KeyboardArrowUp,
-            contentDescription = null,
-            tint = RuwanoLightGray,
-            modifier = Modifier.size(20.dp),
+            contentDescription = stringResource(R.string.a11y_all_apps),
+            tint = RuwanoMuted,
+            modifier = Modifier.size(28.dp),
         )
-        Spacer(Modifier.width(6.dp))
-        Text(stringResource(R.string.home_all_apps), style = MaterialTheme.typography.labelLarge, color = RuwanoLightGray)
     }
 }
 

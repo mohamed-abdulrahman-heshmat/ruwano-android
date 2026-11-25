@@ -157,11 +157,12 @@ fun SupportPage(
             } else {
                 Text(stringResource(R.string.counter_reset_confirm), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TonalButton(stringResource(R.string.counter_reset_no), { confirmReset = false }, Modifier.weight(1f))
+                    TonalButton(stringResource(R.string.counter_reset_no), { confirmReset = false }, Modifier.weight(1f), compact = true)
                     PrimaryButton(
                         stringResource(R.string.counter_reset_yes),
                         { confirmReset = false; restarted = true; onResetCounter() },
                         Modifier.weight(1f),
+                        compact = true,
                     )
                 }
             }

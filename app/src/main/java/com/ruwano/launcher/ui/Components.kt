@@ -20,6 +20,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
@@ -130,17 +132,19 @@ fun StatusMark(ok: Boolean?, color: Color, size: Dp = 28.dp) {
 
 /** The one main action of a screen: full width, brand violet. */
 @Composable
-fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, compact: Boolean = false) {
     Button(
         onClick = onClick,
         enabled = enabled,
         colors = ruwanoAccentButtonColors(),
+        contentPadding = if (compact) PaddingValues(horizontal = 8.dp) else ButtonDefaults.ContentPadding,
         modifier = modifier.fillMaxWidth().heightIn(min = BUTTON_HEIGHT),
     ) {
         // Centered when large text wraps it to two lines (phone test at 200%).
         Text(
             text,
-            style = MaterialTheme.typography.labelLarge.copy(fontSize = MaterialTheme.typography.titleMedium.fontSize),
+            // Side by side with a TonalButton it uses the same size, so neither breaks onto two lines alone.
+            style = if (compact) MaterialTheme.typography.labelLarge else MaterialTheme.typography.labelLarge.copy(fontSize = MaterialTheme.typography.titleMedium.fontSize),
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
     }
@@ -210,13 +214,18 @@ fun SegmentedChoice(labels: List<String>, selected: Int, onPick: (Int) -> Unit, 
                             .padding(horizontal = 4.dp),
                         contentAlignment = Alignment.Center,
                     ) {
+                        // One line, never a word broken in the middle ("Mornin-g", phone test): a label too wide for
+                        // its segment shrinks a step at a time until it fits.
+                        val base = if (perRow >= 3) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge
+                        var shrink by androidx.compose.runtime.remember(labels[i]) { androidx.compose.runtime.mutableFloatStateOf(1f) }
                         Text(
                             labels[i],
-                            // Four Arabic words need the smaller size to keep a gap between segments (phone test, RTL).
-                            style = if (perRow >= 4) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge,
+                            style = base.copy(fontSize = base.fontSize * shrink, letterSpacing = androidx.compose.ui.unit.TextUnit.Unspecified),
                             color = if (on) RuwanoWhite else RuwanoLightGray,
-                            maxLines = 2,
+                            maxLines = 1,
+                            softWrap = false,
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            onTextLayout = { r -> if (r.didOverflowWidth && shrink > MIN_SHRINK) shrink -= SHRINK_STEP },
                         )
                     }
                 }
@@ -226,5 +235,7 @@ fun SegmentedChoice(labels: List<String>, selected: Int, onPick: (Int) -> Unit, 
 }
 
 private const val LARGE_TEXT = 1.3f
+private const val MIN_SHRINK = 0.7f
+private const val SHRINK_STEP = 0.05f
 private val SEGMENT_HEIGHT = 44.dp
 private val SEGMENT_RADIUS = 22.dp

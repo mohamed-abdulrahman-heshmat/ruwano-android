@@ -67,17 +67,17 @@ fun HiddenAppsPage(apps: List<AppInfo>, prefs: AppPrefs, onShow: (AppInfo) -> Un
                     modifier = Modifier.weight(1f).padding(vertical = 12.dp),
                 ) {
                     AppIcon(app.packageName)
-                    Text(app.label, fontSize = 19.sp, color = RuwanoWhite)
+                    // The name always shows; the wait sits under it (the name was squeezed out, phone test).
+                    androidx.compose.foundation.layout.Column {
+                        Text(app.label, fontSize = 19.sp, color = RuwanoWhite, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        val at = due[app.packageName]
+                        if (at != null) {
+                            val left = at - com.ruwano.launcher.data.WaitClock.now(context)
+                            Text(stringResource(R.string.hidden_showing_in, timeLeftText(left)), fontSize = 14.sp, color = RuwanoAmber)
+                        }
+                    }
                 }
-                val at = due[app.packageName]
-                if (at != null) {
-                    val left = at - com.ruwano.launcher.data.WaitClock.now(context)
-                    Text(
-                        stringResource(R.string.hidden_showing_in, timeLeftText(left)),
-                        fontSize = 14.sp,
-                        color = RuwanoAmber,
-                        modifier = Modifier.padding(start = 8.dp),
-                    )
+                if (due[app.packageName] != null) {
                     TextButton(onClick = { com.ruwano.launcher.data.UnhideWaits.cancel(context, app.packageName) }) {
                         Text(stringResource(R.string.cancel), color = RuwanoAccent)
                     }

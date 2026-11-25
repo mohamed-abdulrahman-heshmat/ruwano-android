@@ -1,6 +1,7 @@
 package com.ruwano.launcher.data
 
 import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -69,8 +70,10 @@ object AppIconCache {
         for (pkg in packageNames) {
             if (memoryCache.containsKey(pkg)) continue
             try {
-                val drawable = pm.getApplicationIcon(pkg)
-                val bitmap = drawableToBitmap(drawable)
+                val bitmap = runCatching { drawableToBitmap(pm.getApplicationIcon(pkg)) }
+                    // Some apps' own icon cannot be drawn into a bitmap; their launcher activity's icon usually can.
+                    .recoverCatching { drawableToBitmap(launcherIcon(pm, pkg) ?: throw it) }
+                    .getOrThrow()
                 memoryCache[pkg] = bitmap.asImageBitmap()
                 // The first screenful shows early instead of after every icon of the phone was loaded.
                 if (++added % SHOW_EVERY == 0) bump()
@@ -84,8 +87,19 @@ object AppIconCache {
     }
 
     /** One app changed (installed, updated, removed): only its icon is loaded again. */
-    fun forget(packageName: String) {
+    fun forget(context: Context, packageName: String) {
         if (memoryCache.remove(packageName) != null) bump()
+        // Loaded again at once: the list of apps may not change (an update keeps the same entry), and then nothing
+        // else would load it, so the row kept the first letter for good (phone test: Files, CloudVeil Messenger).
+        if (AppPrefsStore.showIcons.value) {
+            val app = context.applicationContext
+            scope.launch { preload(app, listOf(packageName)) }
+        }
+    }
+
+    private fun launcherIcon(pm: android.content.pm.PackageManager, pkg: String): Drawable? {
+        val main = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(pkg)
+        return pm.queryIntentActivities(main, 0).firstOrNull()?.loadIcon(pm)
     }
 
     private const val SHOW_EVERY = 12
