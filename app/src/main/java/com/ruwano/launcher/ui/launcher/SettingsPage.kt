@@ -1,8 +1,6 @@
 package com.ruwano.launcher.ui.launcher
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,10 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,23 +32,19 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ruwano.launcher.R
 import com.ruwano.launcher.core.Mode
 import com.ruwano.launcher.ui.CardDivider
-import com.ruwano.launcher.ui.LocalRowInset
 import com.ruwano.launcher.ui.RuwanoAccent
 import com.ruwano.launcher.ui.RuwanoAmber
 import com.ruwano.launcher.ui.RuwanoBlack
 import com.ruwano.launcher.ui.RuwanoBrand
 import com.ruwano.launcher.ui.RuwanoCard
 import com.ruwano.launcher.ui.RuwanoDarkGray
-import com.ruwano.launcher.ui.RuwanoGood
 import com.ruwano.launcher.ui.RuwanoLightGray
 import com.ruwano.launcher.ui.RuwanoMagenta
 import com.ruwano.launcher.ui.RuwanoMuted
 import com.ruwano.launcher.ui.RuwanoOutline
 import com.ruwano.launcher.ui.RuwanoSurfaceHigh
 import com.ruwano.launcher.ui.RuwanoWhite
-import com.ruwano.launcher.ui.StatusDot
 import com.ruwano.launcher.ui.SwitchRow
-import com.ruwano.launcher.ui.ruwanoAccentButtonColors
 
 @Composable
 fun SettingsPage(

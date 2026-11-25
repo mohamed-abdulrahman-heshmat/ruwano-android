@@ -113,7 +113,6 @@ import com.ruwano.launcher.core.AppVisibility
 import com.ruwano.launcher.core.Decision
 import com.ruwano.launcher.core.Mode
 import com.ruwano.launcher.core.ProtectionStatus
-import com.ruwano.launcher.core.Reason
 import com.ruwano.launcher.core.RemovalStatus
 import com.ruwano.launcher.data.AppCatalog
 import com.ruwano.launcher.data.AppPrefsStore
@@ -312,7 +311,6 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
     // The disclosure, then Android's consent. The tunnel starts, and the filter is saved as on, only if Android
     // really granted the VPN (P5). A refusal leaves the saved choice as it was (see rememberDnsEnabler).
     val dnsRunning by com.ruwano.launcher.data.VpnStatus.running.collectAsStateWithLifecycle()
-    val dnsReachable by com.ruwano.launcher.data.VpnStatus.resolverReachable.collectAsStateWithLifecycle()
     val fixVpn = com.ruwano.launcher.ui.rememberDnsEnabler()
     // The "filter is OFF" notice was tapped: go straight to turning it on (the notice, then Android's consent).
     val fixAsked by com.ruwano.launcher.data.FilterFix.asked.collectAsStateWithLifecycle()
