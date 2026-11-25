@@ -57,7 +57,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -127,7 +126,6 @@ import com.ruwano.launcher.ui.RuwanoCoral
 import com.ruwano.launcher.ui.RuwanoLightGray
 import com.ruwano.launcher.ui.RuwanoMuted
 import com.ruwano.launcher.ui.RuwanoSurface
-import com.ruwano.launcher.ui.RuwanoSurfaceHigh
 import com.ruwano.launcher.ui.RuwanoWhite
 import com.ruwano.launcher.ui.launcher.AppMenuDialog
 import com.ruwano.launcher.ui.launcher.GateClosedDialog
