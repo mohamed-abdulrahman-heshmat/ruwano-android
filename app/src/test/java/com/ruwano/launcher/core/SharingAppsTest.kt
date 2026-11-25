@@ -49,4 +49,20 @@ class SharingAppsTest {
         assertFalse(AppPrefsCodec.decode(AppPrefsCodec.encode(off)).closeSharing)
         assertTrue(AppPrefsCodec.decode(AppPrefsCodec.encode(AppPrefs())).closeSharing)
     }
+
+    @Test fun sexualAiSitesAreOptInAndSurviveSaving() {
+        assertFalse(AppPrefs().closeAi)
+        assertTrue(AiSites.closes("www.character.ai"))
+        assertTrue(AiSites.closes("cdn.civitai.com"))
+        assertFalse(AiSites.closes("chatgpt.com"))
+        assertFalse(AiSites.closes("notcharacter.ai"))
+        assertTrue(AppPrefsCodec.decode(AppPrefsCodec.encode(AppPrefs().setCloseAi(true))).closeAi)
+        // A value saved before the switch moved here: it keeps what the custom list had.
+        assertTrue(AppPrefsCodec.decode("fav=
+", legacyAiOn = true).closeAi)
+        assertFalse(AppPrefsCodec.decode("fav=
+").closeAi)
+        assertFalse(AppPrefsCodec.decode("ai=false
+", legacyAiOn = true).closeAi)
+    }
 }

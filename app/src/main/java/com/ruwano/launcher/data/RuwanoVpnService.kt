@@ -5,6 +5,7 @@ import android.net.VpnService
 import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.util.Log
+import com.ruwano.launcher.core.AiSites
 import com.ruwano.launcher.core.DnsAddress
 import com.ruwano.launcher.core.DnsDecision
 import com.ruwano.launcher.core.DnsPacket
@@ -177,10 +178,9 @@ class RuwanoVpnService : VpnService() {
             DnsPacket.refuse(query, q, DnsPacket.RCODE_NXDOMAIN)
         }
         DnsDecision.Allow ->
-            if (CustomBlocksStore.closes(applicationContext, q.name) || SiteCheck.blocked(applicationContext, q.name) || closedSharing(q.name)) {
+            if (closedByChoice(q.name)) {
                 DnsPacket.refuse(query, q, DnsPacket.RCODE_NXDOMAIN)
             } else {
-                if (CustomBlocksStore.onlineCheck(applicationContext)) SiteCheck.checkLater(applicationContext, q.name)
                 forward(query) ?: DnsPacket.refuse(query, q, DnsPacket.RCODE_SERVFAIL)
             }
         is DnsDecision.Rewrite -> rewrite(query, q, d.target)
@@ -195,10 +195,11 @@ class RuwanoVpnService : VpnService() {
         )
     }
 
-    /** The sites of [SharingApps], while the person keeps them closed (the default). */
-    private fun closedSharing(name: String): Boolean {
+    /** The sites of [SharingApps] (on by default) and of [AiSites] (opt-in), while the person keeps them closed. */
+    private fun closedByChoice(name: String): Boolean {
         AppPrefsStore.init(applicationContext)
-        return AppPrefsStore.prefs.value.closeSharing && SharingApps.closes(name)
+        val p = AppPrefsStore.prefs.value
+        return (p.closeSharing && SharingApps.closes(name)) || (p.closeAi && AiSites.closes(name))
     }
 
     private fun rewrite(query: ByteArray, q: DnsQuestion, target: String): ByteArray {

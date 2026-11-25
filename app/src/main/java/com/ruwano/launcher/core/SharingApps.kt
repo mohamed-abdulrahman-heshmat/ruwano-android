@@ -39,3 +39,22 @@ object SharingApps {
         return SiteList.suffixes(host).any { it in domains }
     }
 }
+
+/**
+ * AI made for sexual chat and pictures: companion and role-play chat, and picture makers widely used for explicit
+ * images. General assistants (ChatGPT, Gemini, Claude...) are not in it (owner decision, 0.6.6).
+ */
+object AiSites {
+    val domains: List<String> = listOf(
+        "character.ai", "c.ai", "janitorai.com", "crushon.ai", "candy.ai", "replika.com", "replika.ai",
+        "chai-research.com", "spicychat.ai", "perchance.org", "civitai.com", "pixai.art", "tensor.art",
+        "seaart.ai", "novelai.net", "promptchan.ai",
+    )
+    private val set = domains.toSet()
+
+    fun closes(name: String): Boolean {
+        val host = SiteList.normalize(name)
+        if (host.isEmpty()) return false
+        return SiteList.suffixes(host).any { it in set }
+    }
+}

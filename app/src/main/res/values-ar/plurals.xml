@@ -32,7 +32,7 @@
         <item quantity="many">%1$d يومًا</item>
         <item quantity="other">%1$d يوم</item>
     </plurals>
-    <plurals name="pack_ai_hint">
+    <plurals name="closed_ai_hint">
         <item quantity="zero">تُغلق مواقع رفقاء الذكاء الاصطناعي ولعب الأدوار ومولّدات الصور الشائع استخدامها للصور الصريحة، مثل Character.AI و JanitorAI و Replika و Civitai (%1$d اسم). المساعدات العامة مثل ChatGPT تبقى مفتوحة.</item>
         <item quantity="one">تُغلق مواقع رفقاء الذكاء الاصطناعي ولعب الأدوار ومولّدات الصور الشائع استخدامها للصور الصريحة، مثل Character.AI و JanitorAI و Replika و Civitai (اسم واحد). المساعدات العامة مثل ChatGPT تبقى مفتوحة.</item>
         <item quantity="two">تُغلق مواقع رفقاء الذكاء الاصطناعي ولعب الأدوار ومولّدات الصور الشائع استخدامها للصور الصريحة، مثل Character.AI و JanitorAI و Replika و Civitai (اسمان). المساعدات العامة مثل ChatGPT تبقى مفتوحة.</item>

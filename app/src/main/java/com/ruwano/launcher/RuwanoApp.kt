@@ -35,7 +35,6 @@ class RuwanoApp : Application() {
         noticeLocales = baseContext.resources.configuration.locales
         registerActivityLifecycleCallbacks(com.ruwano.launcher.data.screen.OwnScreens)
         AppPrefsStore.init(this)
-        com.ruwano.launcher.data.CustomBlocksStore.init(this)
         AppCatalog.init(this)
         com.ruwano.launcher.data.AppIconCache.start(this)
         // The process was started again (by the person, a restart of the phone, or the periodic check).

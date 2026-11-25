@@ -268,11 +268,6 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
     var pending by rememberSaveable { mutableStateOf<Pending?>(null) }
     val guardian = ui.mode == Mode.Guardian
     val test = ui.mode == Mode.Test
-    var listOpen by rememberSaveable { mutableStateOf(false) }
-    if (listOpen) {
-        ClosedListPage(guardian = guardian, onBack = { listOpen = false })
-        return
-    }
     val removal = ui.removal
     val scroll = rememberScrollState()
     // The countdown appears at the top of the page: bring it into view when the wait starts or is cancelled.
@@ -328,7 +323,6 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
                 guardian = guardian,
                 guardWorking = ui.guardOn == true,
                 onSystemScreen = actions.onSystemScreen,
-                onOpenList = { listOpen = true },
                 pictures = {
                     // The cover's switch and choices, in every mode: every protection lives on this page. In child
                     // mode it is behind the PIN.
@@ -467,11 +461,6 @@ private fun PendingChanges() {
         val coverOffAt = com.ruwano.launcher.data.screen.CoverSettingsStore.offAt(context)
         if (coverOffAt != null && coverOffAt > now) {
             add(Triple(R.string.pending_cover_off, coverOffAt) { com.ruwano.launcher.data.screen.CoverSettingsStore.cancelOff(context) })
-        }
-        com.ruwano.launcher.data.CustomBlocksStore.init(context)
-        val listAt = com.ruwano.launcher.data.CustomBlocksStore.blocks.value.entries.values.filterNotNull().filter { it > now }.minOrNull()
-        if (listAt != null) {
-            add(Triple(R.string.pending_list, listAt) { com.ruwano.launcher.data.CustomBlocksStore.update { it.keepAll() } })
         }
         // Longer daily limits waiting for midnight; Cancel keeps every current limit.
         val limitAt = prefs.pendingLimit.values.map { it.atMs }.filter { it > now }.minOrNull()
@@ -629,7 +618,6 @@ private fun StrongLayerSection(
     guardian: Boolean,
     guardWorking: Boolean,
     onSystemScreen: () -> Unit,
-    onOpenList: () -> Unit,
     pictures: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
@@ -713,7 +701,8 @@ private fun StrongLayerSection(
         }
     }
 
-    ListRow(stringResource(R.string.list_title), stringResource(R.string.list_summary), onOpenList)
+    SectionTitle(stringResource(R.string.closed_group))
+    ClosedChoices()
 
     SectionTitle(stringResource(R.string.protection_group_pictures))
     pictures()
@@ -866,6 +855,31 @@ private fun StrongLayerSection(
                 }
             },
             containerColor = RuwanoSurface,
+        )
+    }
+}
+
+/**
+ * What else stays closed, as two switches. The apps where adult content is shared are on by default for everyone; in
+ * child mode this page needs the PIN, so a child cannot turn them off. Neither needs a wait: the person who can change
+ * this page is the one who may.
+ */
+@Composable
+private fun ClosedChoices() {
+    val prefs by AppPrefsStore.prefs.collectAsStateWithLifecycle()
+    com.ruwano.launcher.ui.RuwanoCard(Modifier.padding(top = 12.dp), padded = true) {
+        com.ruwano.launcher.ui.SwitchRow(
+            label = stringResource(R.string.closed_sharing),
+            checked = prefs.closeSharing,
+            onCheckedChange = { on -> AppPrefsStore.update { it.setCloseSharing(on) } },
+            hint = stringResource(R.string.closed_sharing_hint),
+        )
+        Spacer(Modifier.height(20.dp))
+        com.ruwano.launcher.ui.SwitchRow(
+            label = stringResource(R.string.closed_ai),
+            checked = prefs.closeAi,
+            onCheckedChange = { on -> AppPrefsStore.update { it.setCloseAi(on) } },
+            hint = quantityString(R.plurals.closed_ai_hint, com.ruwano.launcher.core.AiSites.domains.size.toLong()),
         )
     }
 }

@@ -41,6 +41,8 @@ data class AppPrefs(
      * "Your list" (in child mode that page needs the PIN, so a child cannot).
      */
     val closeSharing: Boolean = true,
+    /** Opt-in: the sexual AI chat and image sites in [AiSites] stay closed. */
+    val closeAi: Boolean = false,
 ) {
     companion object {
         const val MAX_FAVORITES = 8
@@ -127,6 +129,8 @@ data class AppPrefs(
 
     fun setCloseSharing(on: Boolean) = copy(closeSharing = on)
 
+    fun setCloseAi(on: Boolean) = copy(closeAi = on)
+
     /** Whole days since the counter started; null when it is not running. */
     fun counterDays(nowMs: Long): Long? = counterStart?.let { ((nowMs - it).coerceAtLeast(0)) / 86_400_000L }
 
@@ -208,15 +212,17 @@ object AppPrefsCodec {
         appendLine("remind=" + p.dailyReminder)
         appendLine("icons=" + p.showIcons)
         appendLine("share=" + p.closeSharing)
+        appendLine("ai=" + p.closeAi)
         appendLine("plimit=" + p.pendingLimit.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value.minutes}:${it.value.atMs}" })
         appendLine("limit=" + p.dailyLimitMin.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value}" })
     }
 
     /**
      * [legacyDnsOn] answers for a value saved before the `dns` key existed: such an install keeps the filter
-     * it was already running, instead of losing it to the new opt-in default.
+     * it was already running, instead of losing it to the new opt-in default. [legacyAiOn] does the same for the
+     * sexual AI sites, which used to be a switch on the custom list.
      */
-    fun decode(text: String?, legacyDnsOn: Boolean = false): AppPrefs {
+    fun decode(text: String?, legacyDnsOn: Boolean = false, legacyAiOn: Boolean = false): AppPrefs {
         if (text.isNullOrBlank()) return AppPrefs()
         val map = text.lines().mapNotNull { line ->
             val i = line.indexOf('=')
@@ -241,6 +247,7 @@ object AppPrefsCodec {
             dailyReminder = map["remind"]?.toBooleanStrictOrNull() ?: false,
             showIcons = map["icons"]?.toBooleanStrictOrNull() ?: false,
             closeSharing = map["share"]?.toBooleanStrictOrNull() ?: true,
+            closeAi = map["ai"]?.toBooleanStrictOrNull() ?: legacyAiOn,
             pendingLimit = list("plimit").mapNotNull {
                 val parts = it.split(':')
                 val m = parts.getOrNull(parts.size - 2)?.toIntOrNull()

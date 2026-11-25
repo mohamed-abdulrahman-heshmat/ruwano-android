@@ -149,7 +149,7 @@
     <string name="help_q1">Why is an app or site not available?</string>
     <string name="help_a1">It is closed by your protection mode or by the filtering service. Names of sites are checked; pages are not read.</string>
     <string name="help_q2">Does Ruwano record my browsing?</string>
-    <string name="help_a2">No. Ruwano keeps no history, links or photos. If the website filter is on, site names are checked by Cloudflare for Families, and by DNS for Family if you turn on the online check. Nothing else leaves the phone.</string>
+    <string name="help_a2">No. Ruwano keeps no history, links or photos. If the website filter is on, site names are checked by Cloudflare for Families. Nothing else leaves the phone.</string>
     <string name="help_q3">How do I change a setting?</string>
     <string name="help_a3">Press and hold an empty spot on Home to open Settings. Protection is the first row there. In child mode you enter the PIN first.</string>
     <string name="help_q4">I forgot the PIN.</string>
@@ -286,11 +286,9 @@
     <!-- Privacy policy, shown inside the app. Keep every sentence true to what the code does. -->
     <string name="privacy_intro">Ruwano works on this phone only. It has no account, no ads and no analytics, and it sends nothing about you or your child to Ruwano.</string>
     <string name="privacy_h_phone">What is saved on this phone</string>
-    <string name="privacy_p_phone">• The protection mode\n• The PIN, kept only as a one-way code, never the PIN itself\n• Your choices about apps: approved, hidden, paused, favorites, daily limits\n• Your list of closed sites\n• The screen cover\'s choices\n• The day counter\n• The person you trust, if you choose one: name and number\n• Your journal, which is encrypted\n\nAll of it stays on this phone and is not included in Android backups.</string>
+    <string name="privacy_p_phone">• The protection mode\n• The PIN, kept only as a one-way code, never the PIN itself\n• Your choices about apps: approved, hidden, paused, favorites, daily limits\n• Which apps and sites you chose to close\n• The screen cover\'s choices\n• The day counter\n• The person you trust, if you choose one: name and number\n• Your journal, which is encrypted\n\nAll of it stays on this phone and is not included in Android backups.</string>
     <string name="privacy_h_filter">Website filter (optional)</string>
     <string name="privacy_p_filter">The filter is off until you turn it on. While it is on, the names of the sites this phone looks up (such as example.com) are sent encrypted to Cloudflare for Families instead of your internet provider, so that adult sites can be refused. Ruwano does not record or keep these names, and it never sees pages, searches, messages or photos. Cloudflare handles the lookups under its own privacy policy.</string>
-    <string name="privacy_h_check">Extra online check (optional)</string>
-    <string name="privacy_p_check">Off unless you turn it on in “Your list”. For a site that is not on Ruwano\'s own list, Ruwano asks DNS for Family (dnsforfamily.com) whether it is an adult site. Only the main part of the site name is sent, encrypted, at most once a week per site. Ruwano saves no list of sites: a site found to be adult is saved only as a one-way code that does not show its name, other answers are forgotten when the phone restarts, and all of them are deleted when the website filter is turned off.</string>
     <string name="privacy_h_cover">Screen cover (optional)</string>
     <string name="privacy_p_cover">When you turn on “Cover people on screen”, Android asks for your permission to share the screen, each time. While it is on, Ruwano sees what is shown on the screen. It looks at the picture in memory, on this phone, only to find faces, people and explicit pictures in the apps you chose and draw covers over them. Pictures are never saved, recorded or sent.</string>
     <string name="privacy_h_guard">Settings guard and app watcher (optional)</string>
@@ -298,7 +296,7 @@
     <string name="privacy_h_permissions">Permissions</string>
     <string name="privacy_p_permissions">Device admin is used only so that Ruwano cannot be uninstalled by accident or by a child. The list of installed apps is used only to show your apps and to suggest apps for the screen cover. Notifications show that protection is running, warn before a daily limit ends, and say when the website filter or the screen cover is off.</string>
     <string name="privacy_h_child">Children</string>
-    <string name="privacy_p_child">In child mode a parent or guardian sets Ruwano up. Ruwano asks for no information about the child. While the website filter is on, the names of sites the phone looks up go to Cloudflare for Families, and to DNS for Family if the online check is on.</string>
+    <string name="privacy_p_child">In child mode a parent or guardian sets Ruwano up. Ruwano asks for no information about the child. While the website filter is on, the names of sites the phone looks up go to Cloudflare for Families.</string>
     <string name="privacy_h_delete">Deleting your data</string>
     <string name="privacy_p_delete">Everything Ruwano saved is erased when protection is turned off and the app is uninstalled, or when its data is cleared in Android settings.</string>
     <string name="privacy_updated">Last updated: November 2026</string>
@@ -323,25 +321,10 @@
     <string name="cover_disclosure_continue">Continue to Android\'s screen sharing</string>
     <string name="cover_subtitle">Covers faces and people in photos and videos, in the apps you choose. Checked on the phone; nothing is sent.</string>
     <string name="cover_needs_overlay">First allow \"Display over other apps\". Tap the switch.</string>
-    <string name="list_title">Your list</string>
-    <string name="list_summary">Apps where adult content is shared, plus sites and words of your own.</string>
-    <string name="list_hint_guardian">Adding an item closes it at once. Removing one also takes effect at once, because this page needs the PIN.</string>
-    <string name="list_hint_self">Adding an item closes it at once.</string>
-    <string name="list_needs_filter">Sites and words work while the website filter is on.</string>
-    <string name="pack_ai">Sexual AI chat and image sites</string>
-    <string name="list_group_extra">Also close</string>
-    <string name="list_sharing_hint">Closes Telegram, Discord, Reddit, X, Tumblr and Snapchat, and their sites. Adult channels, groups and bots inside these apps cannot be filtered, so the apps stay closed.</string>
-    <string name="list_sharing">Apps where adult content is shared</string>
-    <string name="list_group_sites">Close a site</string>
-    <string name="list_site_hint">example.com</string>
-    <string name="list_group_words">Close sites with a word in their name</string>
-    <string name="list_words_hint">For example porn or xxx. Any site with the word in its name is closed, new ones too. Use Latin letters, digits and dashes, 3 or more. A short word can close an innocent site too.</string>
-    <string name="list_word_hint">word</string>
-    <string name="list_add">Add</string>
-    <string name="list_remove">Remove</string>
-    <string name="list_bad_entry">That is not a site name or word Ruwano can use.</string>
-    <string name="list_bad_entry_latin">Write it in Latin letters (a-z): site names and words here cannot be written in Arabic.</string>
-    <string name="list_removing">Opens again in %1$s</string>
+    <string name="closed_ai">Sexual AI chat and image sites</string>
+    <string name="closed_group">Also close</string>
+    <string name="closed_sharing_hint">Closes Telegram, Discord, Reddit, X, Tumblr and Snapchat, and their sites. Adult channels, groups and bots inside these apps cannot be filtered, so the apps stay closed.</string>
+    <string name="closed_sharing">Apps where adult content is shared</string>
     <string name="breathe_title">Breathe for a minute</string>
     <string name="breathe_intro">Slow breathing helps a strong urge pass.</string>
     <string name="breathe_open">Start breathing</string>
@@ -385,8 +368,6 @@
     <string name="help_a7">Some phones (Xiaomi, Oppo, Realme, Vivo, Samsung, Huawei, Infinix) stop apps in the background to save battery. Open Ruwano\'s app page below, then set Battery to \"No restrictions\" or \"Unrestricted\", and turn on Autostart if your phone has it.</string>
     <string name="help_battery_button">Open Ruwano\'s app page</string>
     <string name="limit_waiting">From tomorrow: %1$s</string>
-    <string name="list_check">Check new sites online</string>
-    <string name="list_check_hint">Sends each new site name this phone looks up, in any app, to DNS for Family, a family-safe DNS service. Never the page. A site it knows as adult is closed from the next visit. Nothing is saved on this phone.</string>
     <string name="menu_guardian_options">Child options (asks for the PIN)</string>
     <string name="guardian_options_hint">PIN accepted. These options are for this app only and close when you leave Ruwano.</string>
     <string name="menu_remove_child">Remove from the child\'s apps</string>
@@ -520,7 +501,6 @@
     <string name="remind_morning">Morning</string>
     <string name="remind_afternoon">Afternoon</string>
     <string name="remind_evening">Evening</string>
-    <string name="pending_list">Removal from Your list in %1$s</string>
     <string name="pending_limits">Longer daily limits in %1$s</string>
     <string name="cover_apps_remove_waits">Taking an app off the list covers less, so it waits. See the cover options for the time and Cancel.</string>
     <string name="cover_apps_keep_one">Keep at least one app. To stop the cover, turn it off on the cover page.</string>

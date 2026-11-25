@@ -24,7 +24,6 @@ fun PrivacyPage(onBack: () -> Unit) {
     val sections = listOf(
         R.string.privacy_h_phone to R.string.privacy_p_phone,
         R.string.privacy_h_filter to R.string.privacy_p_filter,
-        R.string.privacy_h_check to R.string.privacy_p_check,
         R.string.privacy_h_cover to R.string.privacy_p_cover,
         R.string.privacy_h_guard to R.string.privacy_p_guard,
         R.string.privacy_h_permissions to R.string.privacy_p_permissions,

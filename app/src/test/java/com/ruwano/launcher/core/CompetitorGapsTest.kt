@@ -6,80 +6,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class CustomBlocksTest {
-    private val day = CustomBlocks.REMOVE_DELAY_MS
-
-    @Test fun nonLatinLettersAreNamed() {
-        assertTrue(CustomBlocks.hasNonLatinLetters("جنس"))
-        assertTrue(CustomBlocks.hasNonLatinLetters("موقع.مصر"))
-        assertFalse(CustomBlocks.hasNonLatinLetters("Example-1.com"))
-        assertFalse(CustomBlocks.hasNonLatinLetters("not a site"))
-    }
-
-    @Test fun cleanSiteAndWord() {
-        assertEquals("example.com", CustomBlocks.cleanSite("https://www.Example.com/page?x=1"))
-        assertEquals("a.b.co", CustomBlocks.cleanSite(" a.b.co. "))
-        assertNull(CustomBlocks.cleanSite("not a site"))
-        assertNull(CustomBlocks.cleanSite("localhost"))
-        assertEquals("porn", CustomBlocks.cleanWord(" PORN "))
-        assertNull(CustomBlocks.cleanWord("ab"))
-        assertNull(CustomBlocks.cleanWord("كلمة"))
-    }
-
-    @Test fun closesSitesWordsAndPacks() {
-        val b = CustomBlocks()
-            .add(CustomBlocks.siteKey("bad.com"))
-            .add(CustomBlocks.wordKey("casino"))
-            .add(CustomBlocks.packKey(SitePack.Ai))
-        assertTrue(b.closes("cdn.bad.com", 0))
-        assertFalse(b.closes("notbad.com", 0))
-        assertTrue(b.closes("www.bestcasino.net", 0))
-        assertTrue(b.closes("www.janitorai.com", 0))
-        // General assistants are not in the AI pack (owner decision, 0.6.6).
-        assertFalse(b.closes("chatgpt.com", 0))
-        assertFalse(b.closes("www.google.com", 0))
-    }
-
-    @Test fun selfLockRemovalWaitsAndCanBeCancelled() {
-        val key = CustomBlocks.siteKey("bad.com")
-        val b = CustomBlocks().add(key).remove(key, immediate = false, nowMs = 1000)
-        assertTrue(b.closes("bad.com", 1000 + day - 1))
-        assertFalse(b.closes("bad.com", 1000 + day))
-        // A second tap does not restart the wait.
-        assertEquals(b, b.remove(key, immediate = false, nowMs = 5000))
-        // Adding again cancels the removal.
-        assertNull(b.add(key).removingAt(key))
-        assertTrue(b.prune(1000 + day).entries.isEmpty())
-    }
-
-    @Test fun guardianRemovalIsImmediate() {
-        val key = CustomBlocks.ONLINE_CHECK
-        val b = CustomBlocks().add(key)
-        assertTrue(b.onlineCheck(0))
-        assertFalse(b.remove(key, immediate = true, nowMs = 0).onlineCheck(0))
-    }
-
-    @Test fun codecRoundTripAndIgnoresJunk() {
-        val b = CustomBlocks().add(CustomBlocks.siteKey("x.com")).add(CustomBlocks.ONLINE_CHECK)
-            .remove(CustomBlocks.ONLINE_CHECK, immediate = false, nowMs = 7)
-        assertEquals(b, CustomBlocksCodec.decode(CustomBlocksCodec.encode(b)))
-        assertEquals(CustomBlocks(), CustomBlocksCodec.decode("evil\t1\n\n"))
-    }
-
-    @Test fun onlineCheckIsOffUntilSwitchedOn() {
-        assertFalse(CustomBlocks().onlineCheck(0))
-        val on = CustomBlocks().add(CustomBlocks.ONLINE_CHECK)
-        assertTrue(on.onlineCheck(0))
-        assertEquals(on, CustomBlocksCodec.decode(CustomBlocksCodec.encode(on)))
-    }
-
-    @Test fun entryCap() {
-        var b = CustomBlocks()
-        repeat(CustomBlocks.MAX_ENTRIES + 5) { b = b.add(CustomBlocks.siteKey("s$it.com")) }
-        assertEquals(CustomBlocks.MAX_ENTRIES, b.entries.size)
-    }
-}
-
 class InAppBrowserTabTest {
     @Test fun matchesCustomTabsOnly() {
         assertTrue(SettingsGuard.isInAppBrowserTab("org.chromium.chrome.browser.customtabs.CustomTabActivity"))
@@ -153,12 +79,6 @@ class JournalTest {
         assertEquals(DnsDecision.Allow, DnsRules.decide("mail.yahoo.com", Mode.Guardian))
         assertEquals(DnsDecision.Closed, DnsRules.decide("search.yahoo.com", Mode.SelfLock))
     }
-
-    @Test fun thereIsNoShoppingPack() {
-        assertEquals(listOf("ai"), SitePack.entries.map { it.key })
-        assertNull(SitePack.of("shopping"))
-        assertFalse(CustomBlocks().add("pack:shopping").closes("www.amazon.com", 0))
-    }
 }
 
 class ShowIconsTest {
@@ -172,19 +92,5 @@ class ShowIconsTest {
         val on = AppPrefs().setShowIcons(true)
         assertTrue(AppPrefsCodec.decode(AppPrefsCodec.encode(on)).showIcons)
         assertFalse(AppPrefsCodec.decode(AppPrefsCodec.encode(on.setShowIcons(false))).showIcons)
-    }
-}
-
-class CustomBlocksKeysTest {
-    @Test fun listKeysIncludeWaitingRemovalsAndShowTheEntry() {
-        val b = CustomBlocks()
-            .add(CustomBlocks.siteKey("b.com"))
-            .add(CustomBlocks.siteKey("a.com"))
-            .add(CustomBlocks.wordKey("bet"))
-            .add(CustomBlocks.packKey(SitePack.Ai))
-            .remove(CustomBlocks.siteKey("b.com"), immediate = false, nowMs = 0)
-        assertEquals(listOf("site:a.com", "site:b.com"), b.siteKeys())
-        assertEquals(listOf("word:bet"), b.wordKeys())
-        assertEquals("a.com", CustomBlocks.entryOf(b.siteKeys().first()))
     }
 }

@@ -16,7 +16,7 @@
         <item quantity="one">%1$d day</item>
         <item quantity="other">%1$d days</item>
     </plurals>
-    <plurals name="pack_ai_hint">
+    <plurals name="closed_ai_hint">
         <item quantity="one">Closes AI companion and role-play chat sites and picture makers widely used for explicit images, such as Character.AI, JanitorAI, Replika and Civitai (%1$d name). General assistants like ChatGPT stay open.</item>
         <item quantity="other">Closes AI companion and role-play chat sites and picture makers widely used for explicit images, such as Character.AI, JanitorAI, Replika and Civitai (%1$d names). General assistants like ChatGPT stay open.</item>
     </plurals>
