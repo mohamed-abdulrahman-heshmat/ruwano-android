@@ -88,13 +88,6 @@ private fun ColumnScope.PickerStep(state: SetupState, onEvent: (SetupEvent) -> U
         Text(stringResource(R.string.setup_handover), style = MaterialTheme.typography.bodyLarge, color = RuwanoLightGray)
         Spacer(Modifier.height(28.dp))
         ModeCard(
-            selected = state.mode == Mode.Test,
-            title = stringResource(R.string.setup_test),
-            description = stringResource(R.string.setup_test_desc),
-            onClick = { onEvent(SetupEvent.Choose(Mode.Test)) },
-        )
-        Spacer(Modifier.height(12.dp))
-        ModeCard(
             selected = state.mode == Mode.Guardian,
             title = stringResource(R.string.setup_child),
             description = stringResource(R.string.setup_child_desc),

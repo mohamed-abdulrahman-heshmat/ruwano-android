@@ -6,7 +6,7 @@
 
     <!-- Setup. Draft Arabic: needs native review (Egyptian or Modern Standard) before release. -->
     <string name="setup_title">كيف تريد أن تبدأ؟</string>
-    <string name="setup_handover">ابدأ بوضع التجربة لتجرّب كل شيء. واجعل الحماية حقيقية لاحقًا، برمز PIN يحمله شخص آخر.</string>
+    <string name="setup_handover">لمن هذه الحماية؟ يمكنك التغيير لاحقًا.</string>
     <string name="setup_child">طفلي</string>
     <string name="setup_child_desc">شخص آخر يحمل رمز PIN. ولا يعرض الهاتف إلا التطبيقات التي يوافق عليها هذا الشخص، مع الهاتف والكاميرا والإعدادات.</string>
     <string name="setup_me">أنا</string>

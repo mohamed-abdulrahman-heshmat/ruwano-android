@@ -6,7 +6,7 @@
 
     <!-- Setup. Proposed copy; Arabic needs native review before release. -->
     <string name="setup_title">How do you want to start?</string>
-    <string name="setup_handover">Start in Test mode to try everything. Make it real later, with a PIN that someone else holds.</string>
+    <string name="setup_handover">Who is the protection for? You can change this later.</string>
     <string name="setup_child">My child</string>
     <string name="setup_child_desc">Someone else holds the PIN. The phone shows only the apps that person approves, plus Phone, Camera and Settings.</string>
     <string name="setup_me">Me</string>
