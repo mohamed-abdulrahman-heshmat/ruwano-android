@@ -318,12 +318,14 @@
     <string name="cover_subtitle">يغطي الوجوه والأشخاص في الصور والفيديو، في التطبيقات التي تختارها. يُفحص على الهاتف، ولا يُرسَل شيء.</string>
     <string name="cover_needs_overlay">اسمح أولًا بـ«الظهور فوق التطبيقات الأخرى». اضغط المفتاح.</string>
     <string name="list_title">قائمتك</string>
-    <string name="list_summary">أغلق مواقع وكلمات تختارها أنت، وقائمة جاهزة.</string>
+    <string name="list_summary">التطبيقات التي يُتداول فيها محتوى للبالغين، ومواقع وكلمات تختارها أنت.</string>
     <string name="list_hint_guardian">إضافة أي عنصر تُغلقه فورًا. وإزالة أي عنصر فورية أيضًا، لأن هذه الصفحة تحتاج إلى رمز PIN.</string>
     <string name="list_hint_self">إضافة أي عنصر تُغلقه فورًا.</string>
     <string name="list_needs_filter">المواقع والكلمات تعمل ما دام مرشّح المواقع مفعّلًا.</string>
     <string name="pack_ai">مواقع الذكاء الاصطناعي للمحادثة والصور الجنسية</string>
     <string name="list_group_extra">أغلق أيضًا</string>
+    <string name="list_sharing_hint">يُغلق تيليجرام وديسكورد وريديت وX وتمبلر وسناب شات ومواقعها. لا يمكن ترشيح القنوات والمجموعات والبوتات للبالغين داخل هذه التطبيقات، لذلك تبقى التطبيقات مغلقة.</string>
+    <string name="list_sharing">التطبيقات التي يُتداول فيها محتوى للبالغين</string>
     <string name="list_group_sites">إغلاق موقع</string>
     <string name="list_site_hint">example.com</string>
     <string name="list_group_words">إغلاق المواقع التي يحتوي اسمها على كلمة</string>

@@ -36,6 +36,11 @@ data class AppPrefs(
     val dailyReminder: Boolean = false,
     /** Opt-in: app icons beside app names wherever they appear (see `AppIcon`). Off by default (DESIGN.md). */
     val showIcons: Boolean = false,
+    /**
+     * On by default, for everyone: the apps in [SharingApps] and their sites stay closed. The person turns it off on
+     * "Your list" (in child mode that page needs the PIN, so a child cannot).
+     */
+    val closeSharing: Boolean = true,
 ) {
     companion object {
         const val MAX_FAVORITES = 8
@@ -120,6 +125,8 @@ data class AppPrefs(
 
     fun setShowIcons(on: Boolean) = copy(showIcons = on)
 
+    fun setCloseSharing(on: Boolean) = copy(closeSharing = on)
+
     /** Whole days since the counter started; null when it is not running. */
     fun counterDays(nowMs: Long): Long? = counterStart?.let { ((nowMs - it).coerceAtLeast(0)) / 86_400_000L }
 
@@ -200,6 +207,7 @@ object AppPrefsCodec {
         appendLine("best=" + p.bestDays)
         appendLine("remind=" + p.dailyReminder)
         appendLine("icons=" + p.showIcons)
+        appendLine("share=" + p.closeSharing)
         appendLine("plimit=" + p.pendingLimit.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value.minutes}:${it.value.atMs}" })
         appendLine("limit=" + p.dailyLimitMin.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value}" })
     }
@@ -232,6 +240,7 @@ object AppPrefsCodec {
             bestDays = map["best"]?.toLongOrNull()?.coerceAtLeast(0) ?: 0,
             dailyReminder = map["remind"]?.toBooleanStrictOrNull() ?: false,
             showIcons = map["icons"]?.toBooleanStrictOrNull() ?: false,
+            closeSharing = map["share"]?.toBooleanStrictOrNull() ?: true,
             pendingLimit = list("plimit").mapNotNull {
                 val parts = it.split(':')
                 val m = parts.getOrNull(parts.size - 2)?.toIntOrNull()
@@ -259,6 +268,7 @@ object AppVisibility {
         essential = app.essential,
         allowed = app.packageName in prefs.allowed,
         hidden = app.packageName in prefs.hidden,
+        closed = prefs.closeSharing && app.packageName in SharingApps.packages,
         pausedUntilMs = prefs.pausedUntil[app.packageName],
     )
 

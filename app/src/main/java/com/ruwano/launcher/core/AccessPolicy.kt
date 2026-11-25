@@ -6,6 +6,8 @@ data class AppRule(
     val essential: Boolean = false,
     val allowed: Boolean = false, // Guardian allowlist
     val hidden: Boolean = false,
+    /** Closed in every mode, even when approved: an app of [SharingApps]. */
+    val closed: Boolean = false,
     val pausedUntilMs: Long? = null,
 )
 
@@ -31,6 +33,7 @@ object Gate {
 object AccessPolicy {
     fun decide(mode: Mode, app: AppRule, gateHealthy: Boolean, nowMs: Long): Decision {
         if (app.essential) return Decision.Open // essentials are never hidden or paused
+        if (app.closed) return Decision.Hidden
         if (mode != Mode.Guardian && app.hidden) return Decision.Hidden // Delay lock and Test
         if (mode == Mode.Guardian) {
             if (!app.allowed) return Decision.Hidden

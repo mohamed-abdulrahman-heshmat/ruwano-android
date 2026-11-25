@@ -97,6 +97,15 @@ fun ClosedListPage(guardian: Boolean, onBack: () -> Unit) {
 
             item { Group(stringResource(R.string.list_group_extra)) }
             item {
+                val prefs by com.ruwano.launcher.data.AppPrefsStore.prefs.collectAsStateWithLifecycle()
+                SwitchRow(
+                    label = stringResource(R.string.list_sharing),
+                    checked = prefs.closeSharing,
+                    onCheckedChange = { on -> com.ruwano.launcher.data.AppPrefsStore.update { it.setCloseSharing(on) } },
+                    hint = stringResource(R.string.list_sharing_hint),
+                )
+            }
+            item {
                 // The line says what the group holds, with the number of names taken from the group itself (a plural:
                 // Arabic says the noun differently for 3-10, 11-99 and 100 names).
                 ToggleRow(

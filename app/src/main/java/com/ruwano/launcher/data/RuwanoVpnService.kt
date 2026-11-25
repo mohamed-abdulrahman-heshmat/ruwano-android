@@ -15,6 +15,7 @@ import com.ruwano.launcher.core.DohConnection
 import com.ruwano.launcher.core.DohDialer
 import com.ruwano.launcher.core.IpUdp
 import com.ruwano.launcher.core.Mode
+import com.ruwano.launcher.core.SharingApps
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.IOException
@@ -176,7 +177,7 @@ class RuwanoVpnService : VpnService() {
             DnsPacket.refuse(query, q, DnsPacket.RCODE_NXDOMAIN)
         }
         DnsDecision.Allow ->
-            if (CustomBlocksStore.closes(applicationContext, q.name) || SiteCheck.blocked(applicationContext, q.name)) {
+            if (CustomBlocksStore.closes(applicationContext, q.name) || SiteCheck.blocked(applicationContext, q.name) || closedSharing(q.name)) {
                 DnsPacket.refuse(query, q, DnsPacket.RCODE_NXDOMAIN)
             } else {
                 if (CustomBlocksStore.onlineCheck(applicationContext)) SiteCheck.checkLater(applicationContext, q.name)
@@ -192,6 +193,12 @@ class RuwanoVpnService : VpnService() {
                 emptyList()
             },
         )
+    }
+
+    /** The sites of [SharingApps], while the person keeps them closed (the default). */
+    private fun closedSharing(name: String): Boolean {
+        AppPrefsStore.init(applicationContext)
+        return AppPrefsStore.prefs.value.closeSharing && SharingApps.closes(name)
     }
 
     private fun rewrite(query: ByteArray, q: DnsQuestion, target: String): ByteArray {

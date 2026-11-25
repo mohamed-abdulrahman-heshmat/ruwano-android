@@ -324,12 +324,14 @@
     <string name="cover_subtitle">Covers faces and people in photos and videos, in the apps you choose. Checked on the phone; nothing is sent.</string>
     <string name="cover_needs_overlay">First allow \"Display over other apps\". Tap the switch.</string>
     <string name="list_title">Your list</string>
-    <string name="list_summary">Close sites and words of your own, and a ready-made list.</string>
+    <string name="list_summary">Apps where adult content is shared, plus sites and words of your own.</string>
     <string name="list_hint_guardian">Adding an item closes it at once. Removing one also takes effect at once, because this page needs the PIN.</string>
     <string name="list_hint_self">Adding an item closes it at once.</string>
     <string name="list_needs_filter">Sites and words work while the website filter is on.</string>
     <string name="pack_ai">Sexual AI chat and image sites</string>
     <string name="list_group_extra">Also close</string>
+    <string name="list_sharing_hint">Closes Telegram, Discord, Reddit, X, Tumblr and Snapchat, and their sites. Adult channels, groups and bots inside these apps cannot be filtered, so the apps stay closed.</string>
+    <string name="list_sharing">Apps where adult content is shared</string>
     <string name="list_group_sites">Close a site</string>
     <string name="list_site_hint">example.com</string>
     <string name="list_group_words">Close sites with a word in their name</string>
