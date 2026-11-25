@@ -6,11 +6,11 @@
 
     <!-- Setup. Draft Arabic: needs native review (Egyptian or Modern Standard) before release. -->
     <string name="setup_title">كيف تريد أن تبدأ؟</string>
-    <string name="setup_handover">ابدأ بوضع التجربة لتجرّب كل شيء. واجعل الحماية حقيقية لاحقًا، برمز PIN يحمله شخص آخر أو بمدة انتظار.</string>
+    <string name="setup_handover">ابدأ بوضع التجربة لتجرّب كل شيء. واجعل الحماية حقيقية لاحقًا، برمز PIN يحمله شخص آخر.</string>
     <string name="setup_child">طفلي</string>
     <string name="setup_child_desc">شخص آخر يحمل رمز PIN. ولا يعرض الهاتف إلا التطبيقات التي يوافق عليها هذا الشخص، مع الهاتف والكاميرا والإعدادات.</string>
     <string name="setup_me">أنا</string>
-    <string name="setup_me_desc">لا يوجد مَن يحمل رمز PIN؟ تخفيف الحماية ينتظر أولًا، فلا تُنهيها لحظة صعبة.</string>
+    <string name="setup_me_desc">لنفسك. بلا رمز PIN وبلا انتظار: يمكنك تخفيف الحماية في أي وقت.</string>
     <string name="setup_next">التالي</string>
     <string name="setup_back">رجوع</string>
     <string name="setup_finish">إنهاء</string>
@@ -58,7 +58,7 @@
     <string name="protection_cancel_off">إلغاء الإيقاف</string>
     <string name="protection_counting">تتوقف الحماية بعد %1$s.</string>
     <string name="protection_eligible">انتهى الانتظار. يمكنك إتمام إيقاف الحماية.</string>
-    <string name="confirm_to_self">ستظهر كل التطبيقات بعد ذلك، وسينتظر تخفيف الحماية بدل أن يطلب رمز PIN. هل تحوّل؟</string>
+    <string name="confirm_to_self">ستظهر كل التطبيقات بعد ذلك، ولن يكون هناك رمز PIN. هل تحوّل؟</string>
     <string name="confirm_turn_off">يبدأ هذا انتظار 48 ساعة، وتبقى الحماية تعمل حتى ينتهي. هل تبدأ؟</string>
     <string name="confirm_turn_off_24h">يبدأ هذا انتظار 24 ساعة، وتبقى الحماية تعمل حتى ينتهي. هل تبدأ؟</string>
     <string name="confirm_turn_off_7d">يبدأ هذا انتظار 7 أيام، وتبقى الحماية تعمل حتى ينتهي. هل تبدأ؟</string>
@@ -471,11 +471,11 @@
     <string name="setup_recap_test">الحماية تعمل فعلًا، لكن يمكنك إيقاف أي شيء فورًا. وعندما تكون مستعدًا، اختر «اجعلها حقيقية» في صفحة الحماية.</string>
     <string name="protection_mode_test">وضع التجربة</string>
     <string name="test_mode_note">يمكن إيقاف الحماية فورًا.</string>
-    <string name="mode_self_explain">بلا رمز PIN. تخفيف الحماية ينتظر أولًا، ويمكنك إلغاء الانتظار. وزيادتها فورية.</string>
+    <string name="mode_self_explain">بلا رمز PIN وبلا انتظار. يمكنك تخفيف الحماية في أي وقت.</string>
     <string name="test_make_real">اجعلها حقيقية</string>
     <string name="test_make_real_body">الحماية الحقيقية تحتاج رمز PIN يحمله شخص آخر. أعطِ الهاتف لهذا الشخص. هو يختار الرمز، ولا يجب أن تراه أنت.</string>
     <string name="test_make_real_pin">أعطِ الهاتف واضبط رمز PIN</string>
-    <string name="test_make_real_delay">لا يوجد أحد؟ استخدم انتظار %1$s</string>
+    <string name="test_make_real_delay">لا يوجد من يحمل رمز PIN؟ استمر في حماية نفسك</string>
     <string name="test_reminder_title">ما زلت في وضع التجربة</string>
     <string name="test_reminder_body">يمكن إيقاف الحماية فورًا. اجعلها حقيقية عندما تكون مستعدًا.</string>
     <string name="test_reminder_channel">تذكيرات وضع التجربة</string>

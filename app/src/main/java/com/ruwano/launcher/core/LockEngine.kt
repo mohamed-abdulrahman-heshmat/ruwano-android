@@ -217,8 +217,8 @@ class LockEngine(
             val r = verifyOptional(pin)
             if (r != PinResult.Ok) return@synchronized RemovalResult.PinRejected(r)
         }
-        // Test mode: protection comes off at once (a 1 ms wait, so the saved state still reads back).
-        val total = if (mode == Mode.Test) 1L else current.delayMs
+        // Without a PIN held by someone else, protection comes off at once (a 1 ms wait, so the saved state still reads back).
+        val total = if (mode != Mode.Guardian) 1L else current.delayMs
         if (commit(current.copy(removal = RemovalState(0, total)))) RemovalResult.Started else RemovalResult.StoreFailed
     }
 

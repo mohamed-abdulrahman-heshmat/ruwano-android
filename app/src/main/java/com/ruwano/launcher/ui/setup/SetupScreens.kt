@@ -182,27 +182,6 @@ private fun ColumnScope.RecapStep(state: SetupState, onEvent: (SetupEvent) -> Un
             style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp, lineHeight = 26.sp),
             color = RuwanoLightGray,
         )
-        if (!child && !test) {
-            Spacer(Modifier.height(16.dp))
-            Text(stringResource(R.string.delay_title), style = MaterialTheme.typography.titleLarge, color = RuwanoWhite)
-            Text(stringResource(R.string.delay_body), style = MaterialTheme.typography.bodyMedium, color = RuwanoMuted)
-            Spacer(Modifier.height(8.dp))
-            SetupFlow.DELAY_HOURS.forEach { h ->
-                ModeCard(
-                    selected = state.delayHours == h,
-                    title = stringResource(
-                        when (h) {
-                            24 -> R.string.delay_24h
-                            168 -> R.string.delay_7d
-                            else -> R.string.delay_48h
-                        },
-                    ),
-                    description = "",
-                    onClick = { onEvent(SetupEvent.ChooseDelay(h)) },
-                )
-                Spacer(Modifier.height(8.dp))
-            }
-        }
         Spacer(Modifier.height(20.dp))
         // Privacy as its own titled block instead of a gray footnote (P10). Flat, per DESIGN.md: no card.
         RuwanoCard(padded = true) {

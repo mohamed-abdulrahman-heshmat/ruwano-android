@@ -349,7 +349,6 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
                     ActionButton(stringResource(R.string.protection_to_self), enabled = !ui.saving, danger = true) { pending = Pending.SelfLock }
                 } else if (!test) {
                     ActionButton(stringResource(R.string.protection_to_guardian), enabled = !ui.saving, onClick = actions.onSwitchToGuardian)
-                    TestSwitchRow(ui, actions)
                 }
                 ActionButton(stringResource(R.string.protection_turn_off), enabled = !ui.saving, danger = true) { pending = Pending.TurnOff }
             }
@@ -374,7 +373,7 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
                     stringResource(
                         when {
                             toSelf -> R.string.confirm_to_self
-                            test -> R.string.confirm_turn_off_test
+                            test || ui.mode == Mode.SelfLock -> R.string.confirm_turn_off_test
                             // The wait this phone really has: Self-lock chose 24 hours, 48 hours or 7 days at setup.
                             else -> when (com.ruwano.launcher.core.RemovalWait.of(ui.delayMs)) {
                                 com.ruwano.launcher.core.RemovalWait.Day -> R.string.confirm_turn_off_24h
@@ -562,35 +561,6 @@ private fun turningOffIn(leftMs: Long): String = stringResource(
 @Composable
 private fun SectionTitle(text: String) {
     com.ruwano.launcher.ui.SectionHeader(text)
-}
-
-/** MD-03: Delay lock back to Test mode takes a 24-hour wait; then the switch itself. */
-@Composable
-private fun TestSwitchRow(ui: ProtectionUi, actions: ProtectionActions) {
-    val context = LocalContext.current
-    var asked by remember { mutableIntStateOf(0) }
-    val at = remember(asked) { com.ruwano.launcher.data.TestSwitch.readyAt(context) }
-    val now by androidx.compose.runtime.produceState(com.ruwano.launcher.data.WaitClock.now(context), at) {
-        while (at != null) {
-            value = com.ruwano.launcher.data.WaitClock.now(context)
-            delay(30_000)
-        }
-    }
-    when {
-        at == null -> ActionButton(
-            stringResource(
-                R.string.protection_to_test_wait,
-                com.ruwano.launcher.ui.durationText(DurationParts.timeLeft(com.ruwano.launcher.core.FrictionPolicy.TO_TEST_WAIT_MS)),
-            ),
-            enabled = !ui.saving,
-            danger = true,
-        ) {
-            com.ruwano.launcher.data.TestSwitch.request(context)
-            asked++
-        }
-        now < at -> Unit // shown with its Cancel in the pending card at the top
-        else -> ActionButton(stringResource(R.string.protection_to_test), enabled = !ui.saving, danger = true, onClick = actions.onSwitchToTest)
-    }
 }
 
 /** A state, not a button: a round mark, then the words (P7, P11). The words say the state; the mark only echoes it. */

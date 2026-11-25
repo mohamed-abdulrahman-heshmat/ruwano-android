@@ -57,8 +57,8 @@ object FrictionPolicy {
     }
 
     private fun loosen(mode: Mode, waitMs: Long): Friction = when (mode) {
-        Mode.Test -> Friction.Instant
-        Mode.SelfLock -> Friction.Wait(waitMs)
+        // No PIN yet: nothing waits (owner's choice while testing). Only a PIN held by someone else is a lock.
+        Mode.Test, Mode.SelfLock -> Friction.Instant
         Mode.Guardian -> Friction.Pin
     }
 
@@ -69,9 +69,7 @@ object FrictionPolicy {
     fun switch(from: Mode, to: Mode, delayMs: Long): Friction = when {
         from == to -> Friction.Instant
         from == Mode.Guardian -> Friction.Pin
-        from == Mode.Test -> Friction.Instant
-        to == Mode.Test -> Friction.Wait(TO_TEST_WAIT_MS)
-        else -> Friction.Wait(delayMs) // Delay lock to Supervised
+        else -> Friction.Instant // no PIN held by someone else yet: no wait
     }
 
     /** The wait a loosening takes in [mode], or 0 when it is instant or needs the PIN instead. */
