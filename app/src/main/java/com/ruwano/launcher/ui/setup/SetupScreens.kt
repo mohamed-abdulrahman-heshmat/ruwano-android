@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -100,6 +101,17 @@ private fun ColumnScope.PickerStep(state: SetupState, onEvent: (SetupEvent) -> U
             description = stringResource(R.string.setup_me_desc),
             onClick = { onEvent(SetupEvent.Choose(Mode.SelfLock)) },
         )
+        val context = androidx.compose.ui.platform.LocalContext.current
+        TextButton(
+            onClick = {
+                runCatching {
+                    context.startActivity(
+                        android.content.Intent(android.provider.Settings.ACTION_HOME_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                    )
+                }
+            },
+            modifier = Modifier.padding(top = 8.dp).heightIn(min = 48.dp),
+        ) { Text(stringResource(R.string.setup_other_home), color = RuwanoMuted) }
     }
     Buttons(
         backEnabled = false,

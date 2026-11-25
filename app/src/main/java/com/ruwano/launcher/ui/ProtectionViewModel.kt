@@ -540,7 +540,7 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
             runCatching { com.ruwano.launcher.data.screen.ScreenCoverService.stop(getApplication<Application>()) }
                 .onFailure { Log.w(TAG, "Could not stop the screen cover", it) }
         }
-        com.ruwano.launcher.data.AppPrefsStore.update { it.setDnsEnabled(false) }
+        com.ruwano.launcher.data.AppPrefsStore.update { it.clearRestrictions() }
         com.ruwano.launcher.data.SiteCheck.clear(getApplication<Application>())
         com.ruwano.launcher.data.GuardianSwitch.clear(getApplication<Application>())
         Onboarding.reset(getApplication<Application>())

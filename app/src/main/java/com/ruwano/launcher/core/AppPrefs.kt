@@ -70,6 +70,21 @@ data class AppPrefs(
         return copy(favorites = list)
     }
 
+    /**
+     * Protection was ended: what it did to apps and the filter is undone, so nothing stays hidden, paused or limited
+     * by a lock that no longer exists. What the person made for themselves (favorites, counter, reminder, icons) stays.
+     */
+    fun clearRestrictions(): AppPrefs = copy(
+        hidden = emptySet(),
+        allowed = emptySet(),
+        pausedUntil = emptyMap(),
+        stepAwayUntil = null,
+        dnsEnabled = false,
+        dnsOffAtMs = null,
+        dailyLimitMin = emptyMap(),
+        pendingLimit = emptyMap(),
+    )
+
     fun hide(pkg: String) = copy(hidden = hidden + pkg, favorites = favorites - pkg)
     fun unhide(pkg: String) = copy(hidden = hidden - pkg)
 

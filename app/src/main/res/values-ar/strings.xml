@@ -14,6 +14,7 @@
     <string name="setup_next">التالي</string>
     <string name="setup_back">رجوع</string>
     <string name="setup_finish">إنهاء</string>
+    <string name="setup_other_home">استخدم شاشة رئيسية أخرى بدلًا من ذلك</string>
     <string name="setup_recap_title">جاهز للبدء</string>
     <string name="setup_recap_child">الخطوة التالية: اختر رمز PIN. لا يستطيع تغيير ما يراه طفلك إلا من يعرف الرمز.</string>
     <string name="setup_recap_me">أنت تحمي نفسك. تظهر كل التطبيقات، ولا يوجد رمز PIN ولا انتظار: يمكنك تخفيف الحماية في أي وقت.</string>
@@ -467,7 +468,7 @@
     <string name="test_reminder_title">ما زلت في وضع التجربة</string>
     <string name="test_reminder_body">يمكن إيقاف الحماية فورًا. اجعلها حقيقية عندما تكون مستعدًا.</string>
     <string name="test_reminder_channel">تذكيرات وضع التجربة</string>
-    <string name="confirm_turn_off_test">تنتهي الحماية فورًا، ويعود روانو إلى الإعداد.</string>
+    <string name="confirm_turn_off_test">تنتهي الحماية فورًا. تظهر التطبيقات المخفية من جديد، وتُمسح الحدود والإيقافات المؤقتة. ويعود روانو إلى الإعداد.</string>
     <string name="a11y_open_settings">فتح الإعدادات</string>
     <string name="a11y_open_calendar">فتح التقويم</string>
     <string name="language_title">اللغة / Language</string>
