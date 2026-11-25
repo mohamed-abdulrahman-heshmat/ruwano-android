@@ -14,9 +14,9 @@
     <string name="setup_next">التالي</string>
     <string name="setup_back">رجوع</string>
     <string name="setup_finish">إنهاء</string>
-    <string name="setup_recap_title">قبل أن تبدأ</string>
+    <string name="setup_recap_title">جاهز للبدء</string>
     <string name="setup_recap_child">الخطوة التالية: اختر رمز PIN. لا يستطيع تغيير ما يراه طفلك إلا من يعرف الرمز.</string>
-    <string name="setup_recap_me">سترى كل تطبيقاتك.</string>
+    <string name="setup_recap_me">أنت تحمي نفسك. تظهر كل التطبيقات، ولا يوجد رمز PIN ولا انتظار: يمكنك تخفيف الحماية في أي وقت.</string>
 
     <!-- PIN -->
     <string name="pin_create">اختر رمز PIN (من 4 إلى 12 رقمًا)</string>

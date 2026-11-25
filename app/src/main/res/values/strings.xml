@@ -14,9 +14,9 @@
     <string name="setup_next">Next</string>
     <string name="setup_back">Back</string>
     <string name="setup_finish">Finish</string>
-    <string name="setup_recap_title">Before you start</string>
+    <string name="setup_recap_title">Ready to start</string>
     <string name="setup_recap_child">Next you choose a PIN. Only someone who knows the PIN can change what your child sees.</string>
-    <string name="setup_recap_me">You will see all your apps.</string>
+    <string name="setup_recap_me">You are protecting yourself. Every app shows, and there is no PIN and no waiting: you can turn protection down at any time.</string>
 
     <!-- PIN -->
     <string name="pin_create">Choose a PIN (4 to 12 digits)</string>
