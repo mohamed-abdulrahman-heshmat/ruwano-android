@@ -453,6 +453,11 @@ private fun PendingChanges() {
         if (listAt != null) {
             add(Triple(R.string.pending_list, listAt) { com.ruwano.launcher.data.CustomBlocksStore.update { it.keepAll() } })
         }
+        // Longer daily limits waiting for midnight; Cancel keeps every current limit.
+        val limitAt = prefs.pendingLimit.values.map { it.atMs }.filter { it > now }.minOrNull()
+        if (limitAt != null) {
+            add(Triple(R.string.pending_limits, limitAt) { AppPrefsStore.update { it.copy(pendingLimit = emptyMap()) } })
+        }
         if (switchAt != null && switchAt > now) {
             add(Triple(R.string.pending_switch_guardian, switchAt) { com.ruwano.launcher.data.GuardianSwitch.clear(context) })
         }

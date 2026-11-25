@@ -21,6 +21,11 @@ object LooseningWaits {
     /** Calls off every wait; what each one would have turned off stays on. */
     fun drop(context: Context) {
         if (AppPrefsStore.prefs.value.dnsOffAtMs != null) AppPrefsStore.update { it.cancelDnsOff() }
+        // A looser daily limit waiting for midnight is a Self-lock wait too. One whose midnight has come is already
+        // in force and is kept; one still waiting is called off, so the current limit stays. Limits use wall time.
+        if (AppPrefsStore.prefs.value.pendingLimit.isNotEmpty()) {
+            AppPrefsStore.update { it.settleLimits(System.currentTimeMillis()).copy(pendingLimit = emptyMap()) }
+        }
         if (StrongLayer.watcherOffAt(context) != null) StrongLayer.cancelWatcherOff(context)
         CustomBlocksStore.init(context)
         CustomBlocksStore.update { it.keepAll() }

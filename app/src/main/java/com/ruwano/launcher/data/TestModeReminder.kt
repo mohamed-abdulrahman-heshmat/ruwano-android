@@ -20,7 +20,7 @@ object TestModeReminder {
     private const val KEY_SINCE = "since"
     private const val KEY_SHOWN = "shown"
     private const val CHANNEL = "ruwano_test_mode"
-    private const val ID = 46
+    private const val ID = NoticeIds.TEST_MODE
     private const val TAG = "TestModeReminder"
 
     fun check(c: Context) {

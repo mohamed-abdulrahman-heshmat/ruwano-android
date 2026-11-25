@@ -289,7 +289,8 @@ internal fun CoverAppsDialog(starting: Boolean, onClose: (Boolean) -> Unit) {
                             GroupLabel(stringResource(R.string.cover_apps_suggested)) {
                                 if (ideas.any { it.packageName !in s.apps }) {
                                     TextButton(
-                                        onClick = { CoverSettingsStore.update(context) { it.copy(apps = it.apps + ideas.map { a -> a.packageName }) } },
+                                        // request: a waiting looser choice gets these apps too, so its end does not drop them.
+                                        onClick = { CoverSettingsStore.request(context) { it.copy(apps = it.apps + ideas.map { a -> a.packageName }) } },
                                         modifier = Modifier.heightIn(min = 48.dp),
                                     ) { Text(stringResource(R.string.cover_apps_add_suggested), color = RuwanoAccent) }
                                 }

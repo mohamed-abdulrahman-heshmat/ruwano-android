@@ -177,11 +177,13 @@ fun AppMenuDialog(
     limitWaiting: com.ruwano.launcher.core.PendingLimit? = null,
     canUninstall: Boolean = true,
     onGuardianOptions: () -> Unit = {},
+    /** A longer limit waits until midnight (Delay lock). Test mode applies it at once, so the note is not shown. */
+    limitsWait: Boolean = true,
 ) {
     var pausing by remember { mutableStateOf(false) }
     var limiting by remember { mutableStateOf(false) }
     if (limiting) {
-        LimitDialog(app.label, limitMin, onPick = { limiting = false; onLimit(it) }, onDismiss = { limiting = false }, selfLock = true)
+        LimitDialog(app.label, limitMin, onPick = { limiting = false; onLimit(it) }, onDismiss = { limiting = false }, selfLock = limitsWait)
         return
     }
     val context = androidx.compose.ui.platform.LocalContext.current

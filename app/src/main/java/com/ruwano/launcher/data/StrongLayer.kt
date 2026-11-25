@@ -180,6 +180,10 @@ class ForegroundWatcherService : Service() {
     private var apps: Map<String, AppInfo> = emptyMap()
     private var otherHomes: Set<String> = emptySet()
 
+    /** The watcher's own app list, used only while [AppCatalog] has none. Worker thread only. */
+    private var coldList: List<AppInfo> = emptyList()
+    private var coldAt = 0L
+
     /** The app in front, remembered between polls (Android reports only changes). */
     @Volatile private var front: String? = null
     private var overlayKind: ForegroundVerdict? = null
@@ -261,10 +265,8 @@ class ForegroundWatcherService : Service() {
         val now = System.currentTimeMillis()
         // The shared catalog is kept current by package broadcasts; rebuild the lookup only when it changes.
         var list = AppCatalog.apps.value
-        if (list.isEmpty()) {
-            // Cold start: load here (this is the worker thread) rather than let apps through while it loads.
-            list = AppRepository.loadApps(this)
-        }
+        // Cold start: load here (this is the worker thread) rather than let apps through while it loads.
+        if (list.isEmpty()) list = coldApps()
         if (list !== appsSource) {
             appsSource = list
             apps = list.associateBy { it.packageName }
@@ -303,6 +305,20 @@ class ForegroundWatcherService : Service() {
                 showOverlay(verdict, page.app, mode == Mode.Guardian, page.untilMs, page.gateClosed)
             }
         }
+    }
+
+    /**
+     * The watcher's own app list while [AppCatalog] has none, read at most once a minute. Read on every poll, it
+     * read every app's name and the home apps each second while the shared list stayed empty. The minute still
+     * brings in an app installed meanwhile.
+     */
+    private fun coldApps(): List<AppInfo> {
+        val now = SystemClock.elapsedRealtime()
+        if (coldList.isEmpty() || now - coldAt >= COLD_RELOAD_MS) {
+            coldList = AppRepository.loadApps(this)
+            coldAt = now
+        }
+        return coldList
     }
 
     /** The package and screen class that came to the front last, or null when nothing changed recently. */
@@ -415,6 +431,9 @@ class ForegroundWatcherService : Service() {
 
         /** The same closed app reported again within this time does not open the page again (BL-02). */
         private const val PAGE_DEBOUNCE_MS = 3_000L
+
+        /** How often the watcher's own app list is read again while the shared one is still empty. */
+        private const val COLD_RELOAD_MS = 60_000L
 
         /** True while the service runs; it is one of the services that keep the shared notice up. */
         @Volatile var alive = false

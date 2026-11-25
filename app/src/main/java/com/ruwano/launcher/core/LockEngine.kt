@@ -223,13 +223,9 @@ class LockEngine(
     }
 
     /**
-     * Cancelling adds protection back. Self-lock: immediate. Guardian: needs [pin] (brief 7.1).
-     * No removal, or an Eligible one, returns NothingToCancel before any PIN check: an Eligible removal
-     * ends only through [confirmRemoval].
-     */
-    /**
      * Stops a removal wait. Needs no PIN in either mode: it only keeps protection on. A child who chose "Forgot
      * PIN" in a weak moment can take it back at once (owner decision, 0.6.6).
+     * No removal, or an Eligible one, returns NothingToCancel: an Eligible removal ends only through [confirmRemoval].
      */
     fun cancelRemoval(): CancelResult = synchronized(lock) {
         tick()

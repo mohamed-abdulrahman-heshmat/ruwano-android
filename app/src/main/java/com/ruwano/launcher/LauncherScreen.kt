@@ -360,6 +360,9 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                 nowMs = nowMs,
                 onPhone = { openDialer(context) },
                 onCamera = { openCamera(context) },
+                onSettings = {
+                    com.ruwano.launcher.data.SystemScreens.open(context, listOf(android.content.Intent(android.provider.Settings.ACTION_SETTINGS)))
+                },
             )
         } else {
             when (screen) {
@@ -532,6 +535,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                 },
                 limitMin = prefs.limitFor(app.packageName, nowMs),
                 limitWaiting = prefs.waitingLimit(app.packageName, nowMs),
+                limitsWait = mode == Mode.SelfLock,
                 onLimit = { m ->
                     // Self-lock: a longer limit, or none, starts tomorrow (asymmetric locking). Test mode: at once (X-01).
                     val now = System.currentTimeMillis()

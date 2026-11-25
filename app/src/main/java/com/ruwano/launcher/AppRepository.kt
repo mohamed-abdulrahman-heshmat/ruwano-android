@@ -71,7 +71,10 @@ object AppRepository {
                         .map { it.activityInfo.packageName }
                     // The chosen default; "android" is the chooser shown when there is none.
                     val chosen = pm.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName
-                    system + listOfNotNull(chosen?.takeIf { it != "android" })
+                    // Under a guardian a downloaded app made default (the child taps "Always") never counts: it
+                    // would skip the approved list. Elsewhere the person's own choice of dialer or camera counts.
+                    val guardian = com.ruwano.launcher.data.LockEngineProvider.get(context).mode == com.ruwano.launcher.core.Mode.Guardian
+                    system + listOfNotNull(chosen?.takeIf { it != "android" && (!guardian || it in system) })
                 } catch (e: RuntimeException) {
                     Log.w(TAG, "Essential-app query failed for ${intent.action}", e)
                     emptyList()

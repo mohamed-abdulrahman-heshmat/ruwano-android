@@ -189,6 +189,10 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
             val dnsWanted = com.ruwano.launcher.data.AppPrefsStore.prefs.value.dnsEnabled
             // Switched on and really running: a guard Android lists as on but has not connected blocks nothing.
             val guardOn = com.ruwano.launcher.data.StrongLayer.guardWorking(app)
+            // Published only after ensureActive below: a check that was cancelled meanwhile (a newer one runs, or the
+            // filter stopped) must not leave its answer behind. The Settings guard opens the Private DNS screen while it
+            // says "false".
+            val lookups = if (vpn == VpnState.Running) com.ruwano.launcher.data.FilterCheck.lookupsReachFilter() else null
             val health = e.mode?.let { m ->
                 ProtectionHealth.evaluate(
                     HealthInputs(
@@ -199,15 +203,12 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
                         pinSet = e.pinSet,
                         dnsWanted = dnsWanted,
                         guardOn = guardOn,
-                        lookupsReachFilter = if (vpn == VpnState.Running) {
-                            com.ruwano.launcher.data.FilterCheck.lookupsReachFilter().also { VpnStatus.lookupsChecked(it) }
-                        } else {
-                            null
-                        },
+                        lookupsReachFilter = lookups,
                     ),
                 )
             } ?: ProtectionStatus.Checking
             ensureActive()
+            if (vpn == VpnState.Running && VpnStatus.running.value) VpnStatus.lookupsChecked(lookups)
             _ui.update {
                 it.copy(
                     mode = e.mode, lockSeconds = e.lockSecondsLeft(), removal = removalOf(e), guard = guard,
@@ -539,6 +540,13 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
                     com.ruwano.launcher.data.GuardState.pass.revokeAll()
                     DeviceProtection.release(getApplication<Application>())
                     VpnController.stop(getApplication<Application>())
+                    // The app watcher and the screen cover are protection too: left running, the watcher kept closing
+                    // apps (as Delay lock, with no mode set) and the shared notice kept saying protection was on.
+                    com.ruwano.launcher.data.StrongLayer.stopWatcher(getApplication<Application>())
+                    if (com.ruwano.launcher.data.screen.ScreenCoverService.running.value) {
+                        runCatching { com.ruwano.launcher.data.screen.ScreenCoverService.stop(getApplication<Application>()) }
+                            .onFailure { Log.w(TAG, "Could not stop the screen cover", it) }
+                    }
                     com.ruwano.launcher.data.AppPrefsStore.update { it.setDnsEnabled(false) }
                     com.ruwano.launcher.data.SiteCheck.clear(getApplication<Application>())
                     com.ruwano.launcher.data.GuardianSwitch.clear(getApplication<Application>())

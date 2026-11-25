@@ -126,10 +126,7 @@ object SettingsGuard {
      */
     fun isHomeSettings(packageName: String?, className: String?): Boolean {
         if (packageName == null || className == null) return false
-        // Samsung's One UI keeps the Accessibility screens in their own package; the guard switch is there.
-        if (packageName.equals("com.samsung.accessibility", ignoreCase = true)) {
-            return className.contains("Accessibility", ignoreCase = true)
-        }
+        // Not Samsung's Accessibility screens: those are not the home picker, and shouldBlock covers them already.
         if (!packageName.contains("settings", ignoreCase = true)) return false
         return className.contains("HomeSettings", ignoreCase = true)
     }

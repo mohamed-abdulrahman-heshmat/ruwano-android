@@ -69,9 +69,12 @@ object CoverSettingsStore {
             p.edit { putString(PENDING, rest.encode()) }
             return pendingAt(context)
         }
-        // A choice that covers less waits; a second one while the first waits joins it and keeps its time.
+        // A choice that covers less waits. A second one joins the first and keeps its time only if it loosens
+        // nothing more; one that covers less again starts a full wait, so a change asked a minute before the
+        // first applies never skips the wait (code review).
         val next = change(waiting ?: now)
-        val at = p.getLong(PENDING_AT, 0L).takeIf { it > 0 } ?: (com.ruwano.launcher.data.WaitClock.now(context) + wait)
+        val kept = p.getLong(PENDING_AT, 0L).takeIf { it > 0 && (waiting == null || !waiting.loosenedBy(next)) }
+        val at = kept ?: (com.ruwano.launcher.data.WaitClock.now(context) + wait)
         p.edit { putString(PENDING, next.encode()).putLong(PENDING_AT, at) }
         return at
     }

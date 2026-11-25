@@ -200,7 +200,7 @@ class DesignShots {
     }
 
     @Test fun stepAway() = shot("10-step-away") {
-        StepAwayPage(untilMs = now + 25 * 60_000L, nowMs = now, onPhone = {}, onCamera = {})
+        StepAwayPage(untilMs = now + 25 * 60_000L, nowMs = now, onPhone = {}, onCamera = {}, onSettings = {})
     }
 }
 

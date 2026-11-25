@@ -21,6 +21,9 @@ internal object NoticeIds {
     const val FILTER_OFF = 46
     const val COVER_OFF = 47
     const val COVER_REMIND = 48
+
+    /** "Still in Test mode" ([TestModeReminder]). It used 46 before, the same id as [FILTER_OFF]. */
+    const val TEST_MODE = 49
 }
 
 private const val PROTECTION_CHANNEL = "ruwano_protection"

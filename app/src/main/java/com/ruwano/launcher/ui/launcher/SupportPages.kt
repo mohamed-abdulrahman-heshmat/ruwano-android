@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Call
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -263,7 +264,7 @@ private fun Gap() = Spacer(Modifier.height(12.dp))
  * they are real icon buttons with labels instead of two small words on the bottom edge.
  */
 @Composable
-fun StepAwayPage(untilMs: Long, nowMs: Long, onPhone: () -> Unit, onCamera: () -> Unit) {
+fun StepAwayPage(untilMs: Long, nowMs: Long, onPhone: () -> Unit, onCamera: () -> Unit, onSettings: () -> Unit) {
     val context = LocalContext.current
     // A no-break space keeps "4:12 AM" together on one line.
     val time = DateFormat.getTimeFormat(context).format(Date(untilMs)).replace(' ', NO_BREAK_SPACE)
@@ -322,10 +323,12 @@ fun StepAwayPage(untilMs: Long, nowMs: Long, onPhone: () -> Unit, onCamera: () -
         )
         Row(
             Modifier.fillMaxWidth().padding(bottom = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(48.dp, Alignment.CenterHorizontally),
+            horizontalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterHorizontally),
         ) {
             AwayShortcut(Icons.Outlined.Call, stringResource(R.string.home_phone), onPhone)
             AwayShortcut(CameraOutlined, stringResource(R.string.home_camera), onCamera)
+            // Basic settings are never paused (CLAUDE.md): Wi-Fi, sound or the alarm may be needed meanwhile.
+            AwayShortcut(Icons.Outlined.Settings, stringResource(R.string.home_settings), onSettings)
         }
     }
 }

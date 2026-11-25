@@ -72,7 +72,15 @@ fun JournalPage(onBack: () -> Unit) {
     var editing by rememberSaveable { androidx.compose.runtime.mutableLongStateOf(-1L) }
     if (editing >= 0) {
         val existing = journal.entries.firstOrNull { it.id == editing }
-        JournalEditor(existing, onDone = { editing = -1L }, onSave = { e -> JournalStore.updateAsync(context) { it.save(e) } }, onDelete = { id ->
+        // The id is chosen against the journal as it is when the save runs (after it was read), not the one shown:
+        // a save made before the journal was read took id 1 and replaced the oldest entry.
+        JournalEditor(existing, onDone = { editing = -1L }, onSave = { e ->
+            val id = editing
+            JournalStore.updateAsync(context) { j ->
+                val old = if (id > 0) j.entries.firstOrNull { it.id == id } else null
+                j.save(e.copy(id = old?.id ?: j.nextId(), atMs = old?.atMs ?: e.atMs))
+            }
+        }, onDelete = { id ->
             JournalStore.updateAsync(context) { it.delete(id) }
         }, nextId = journal.nextId())
         return

@@ -280,7 +280,7 @@
     <string name="away_tip_1">الرغبة تمرّ مثل موجة.</string>
     <string name="away_tip_2">غيّر مكانك.</string>
     <string name="away_tip_3">تواصل مع شخص تثق به.</string>
-    <string name="away_still_available">الهاتف والكاميرا ما زالا يعملان.</string>
+    <string name="away_still_available">الهاتف والكاميرا والإعدادات ما زالت تعمل.</string>
 
     <!-- Privacy policy, shown inside the app. Keep every sentence true to what the code does. -->
     <string name="privacy_intro">يعمل روانو على هذا الهاتف فقط. لا حساب فيه ولا إعلانات ولا أدوات تحليل، ولا يرسل أي شيء عنك أو عن طفلك إلى روانو.</string>
@@ -556,6 +556,7 @@
     <string name="remind_afternoon">ظهرًا</string>
     <string name="remind_evening">مساءً</string>
     <string name="pending_list">الإزالة من قائمتك بعد %1$s</string>
+    <string name="pending_limits">الحدود اليومية الأطول بعد %1$s</string>
     <string name="cover_apps_remove_waits">إزالة تطبيق من القائمة تغطي أقل، لذلك تنتظر. الوقت والإلغاء في خيارات التغطية.</string>
     <string name="cover_apps_keep_one">أبقِ تطبيقًا واحدًا على الأقل. لإيقاف التغطية، أوقفها من صفحة التغطية.</string>
 </resources>
