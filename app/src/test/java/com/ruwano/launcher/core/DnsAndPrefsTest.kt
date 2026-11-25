@@ -267,7 +267,7 @@ class DnsAndPrefsTest {
         // Saved and read back: the flag stays, so a child's own later removal of Phone is not undone.
         val again = AppPrefsCodec.decode(AppPrefsCodec.encode(kept))
         assertTrue(again.essentialsKept)
-        assertFalse(AppPrefsCodec.decode("fav=" + chr(92) + "n").essentialsKept)
+        assertFalse(AppPrefsCodec.decode("fav=\\n").essentialsKept)
     }
 
     @Test fun recentlyInstalledIsEmptyUntilSeeded() {
