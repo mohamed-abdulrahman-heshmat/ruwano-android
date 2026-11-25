@@ -95,7 +95,8 @@ internal fun CoverAppsBlock(s: CoverSettings, running: Boolean, onChoose: () -> 
     val labels = remember(apps, s.apps) {
         apps.filter { it.packageName in s.apps }.map { it.label }.sortedWith(String.CASE_INSENSITIVE_ORDER)
     }
-    Column(Modifier.fillMaxWidth().padding(start = com.ruwano.launcher.ui.LocalRowInset.current, end = com.ruwano.launcher.ui.LocalRowInset.current, bottom = 4.dp)) {
+    val inset = com.ruwano.launcher.ui.LocalRowInset.current
+    Column(Modifier.fillMaxWidth().padding(start = inset, end = inset, bottom = 4.dp)) {
         val named = labels.take(NAMED).joinToString(stringResource(R.string.cover_apps_separator))
         // C-11: one row, "Apps to cover · 1 app (Phone) ›", that opens the list.
         val summary = when {
