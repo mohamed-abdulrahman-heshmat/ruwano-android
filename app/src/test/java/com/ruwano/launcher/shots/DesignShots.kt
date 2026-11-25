@@ -80,36 +80,21 @@ class DesignShots {
     }
 
     @Composable
-    private fun Home(health: ProtectionStatus, guard: UninstallGuard, homeNotice: Boolean = false) = HomeScreen(
+    private fun Home() = HomeScreen(
         nowMs = now,
-        showHomeNotice = homeNotice,
-        removal = RemovalStatus.NotStarted,
-        health = health,
         favorites = favorites,
         onOpenApp = {},
         onLongPressApp = {},
         onOpenList = {},
         onOpenSettings = {},
-        onOpenProtection = {},
-        onOpenFinish = {},
-        onKeepProtection = {},
-        guard = guard,
-        newAppsWaiting = false,
-        onEnableGuard = {},
-        guardStuck = false,
-        onFixVpn = {},
-        onRequestHome = {},
     )
 
-    @Test fun home() = shot("01-home") { Home(ProtectionStatus.Active, UninstallGuard.Admin) }
+    @Test fun home() = shot("01-home") { Home() }
 
-    @Test fun homeAttention() = shot("02-home-attention") {
-        Home(ProtectionStatus.NeedsAttention(listOf(Reason.VpnStopped)), UninstallGuard.Off, homeNotice = true)
-    }
 
     @Config(qualifiers = "ar-$PHONE")
     @Test
-    fun homeArabic() = shot("03-home-ar") { Home(ProtectionStatus.Active, UninstallGuard.Admin) }
+    fun homeArabic() = shot("03-home-ar") { Home() }
 
     @Test fun appList() = shot("04-app-list") {
         com.ruwano.launcher.AppListScreen(

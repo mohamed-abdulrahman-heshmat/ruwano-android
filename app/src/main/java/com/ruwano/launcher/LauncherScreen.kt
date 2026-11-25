@@ -180,12 +180,7 @@ data class LauncherInputs(
     val guard: UninstallGuard,
     /** Settings guard on and really running; `null` until checked. Without it the Guardian lock is partial (P2, P3). */
     val guardOn: Boolean? = null,
-    /** Android lists the Settings guard as switched on, but it is not running: it needs to be switched off and on. */
-    val guardStuck: Boolean = false,
     val onOpenProtection: () -> Unit,
-    val onOpenFinish: () -> Unit,
-    /** Stops a removal wait from Home (no PIN: it keeps protection on). */
-    val onKeepProtection: () -> Unit = {},
     val onEnableGuard: () -> Unit,
     /** The person may have changed the default Home app: re-run the system checks now. */
     val onDefaultsChanged: () -> Unit,
@@ -421,24 +416,11 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                 )
                 Screen.Home -> HomeScreen(
                     nowMs = wallNow,
-                    showHomeNotice = !isHome,
-                    removal = input.removal,
-                    health = input.health,
                     favorites = favorites,
                     onOpenApp = ::open,
                     onLongPressApp = { menuApp = it },
                     onOpenList = { enterScreen(Screen.List) },
                     onOpenSettings = { enterScreen(Screen.Settings) },
-                    onOpenProtection = input.onOpenProtection,
-                    onOpenFinish = input.onOpenFinish,
-                    onKeepProtection = input.onKeepProtection,
-                    guard = input.guard,
-                    newAppsWaiting = mode == Mode.Guardian && prefs.seen.isNotEmpty() &&
-                        apps.any { !it.essential && it.packageName !in prefs.seen && it.packageName !in prefs.allowed },
-                    onEnableGuard = input.onEnableGuard,
-                    guardStuck = input.guardStuck,
-                    onFixVpn = fixVpn,
-                    onRequestHome = requestHome,
                 )
                 // Drawn below: the list is kept composed so that it opens without being built again.
                 Screen.List -> Unit
@@ -731,23 +713,11 @@ private const val TUTORIAL_LAST_STEP = 2
 @Composable
 internal fun HomeScreen(
     nowMs: Long,
-    showHomeNotice: Boolean,
-    removal: RemovalStatus,
-    health: ProtectionStatus,
     favorites: List<AppInfo>,
     onOpenApp: (AppInfo) -> Unit,
     onLongPressApp: (AppInfo) -> Unit,
     onOpenList: () -> Unit,
     onOpenSettings: () -> Unit,
-    onOpenProtection: () -> Unit,
-    onOpenFinish: () -> Unit,
-    onKeepProtection: () -> Unit,
-    guard: UninstallGuard,
-    newAppsWaiting: Boolean,
-    onEnableGuard: () -> Unit,
-    guardStuck: Boolean,
-    onFixVpn: () -> Unit,
-    onRequestHome: () -> Unit,
 ) {
     val context = LocalContext.current
     val locale = Locale.getDefault()
@@ -830,10 +800,9 @@ internal fun HomeScreen(
             }
             val openLabel = stringResource(R.string.a11y_open_app)
             val optionsLabel = stringResource(R.string.a11y_app_options)
+            // Home stays clean (owner's choice): no status line or notice here. Protection and the system
+            // notifications say what needs a look.
             Spacer(Modifier.height(20.dp))
-            // The state of protection in words, from the real health check (never "on" without one).
-            // Home stays clean (owner's choice): the line shows only when something needs a look, never "on".
-            if (health is ProtectionStatus.NeedsAttention) StatusChip(health, onOpenProtection)
             // H-03: the clock opens the clock app, the date opens the calendar. Neither opens settings.
             Column(
                 Modifier
@@ -892,114 +861,7 @@ internal fun HomeScreen(
             }
         }
 
-        // Pinned bottom: what needs attention, then the way to every app.
-        Column(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
-            // The website filter was switched on but is not running (stopped, replaced, or its permission taken away).
-            val dnsDown = (health as? ProtectionStatus.NeedsAttention)?.reasons.orEmpty().any {
-                it == Reason.VpnStopped || it == Reason.VpnRevoked || it == Reason.VpnNotConsented
-            }
-            Banner(
-                removal, showHomeNotice, guard, newAppsWaiting, dnsDown, guardStuck,
-                onOpenProtection, onOpenFinish, onEnableGuard, onRequestHome, onFixVpn,
-            )
-            if (removal is RemovalStatus.Counting) {
-                // Right under the countdown: taking it back needs nothing, so a weak moment is easy to undo.
-                com.ruwano.launcher.ui.PrimaryButton(stringResource(R.string.keep_protection), onKeepProtection)
-            }
-            // No handle (owner's choice): swiping up opens every app; TalkBack has the action on the clock.
-        }
-    }
-}
-
-/**
- * The protection state in words, from [ProtectionStatus] (a real check), and the way into Protection. A line, not a
- * pill: the pill's fill barely showed on the glow and its dot sat inset from the clock's edge (phone test of the
- * Nocturne build). The dot lines up with the date; the touch area reaches past it so the line stays easy to tap.
- */
-@Composable
-private fun StatusChip(health: ProtectionStatus, onClick: () -> Unit) {
-    val (color, text) = when (health) {
-        ProtectionStatus.Active -> RuwanoGood to R.string.home_status_on
-        ProtectionStatus.Checking -> RuwanoAmber to R.string.home_status_checking
-        is ProtectionStatus.NeedsAttention -> RuwanoCoral to R.string.home_status_attention
-    }
-    Row(
-        Modifier
-            .offset(x = (-STATUS_TOUCH_PAD + 4.dp))
-            .clip(CircleShape)
-            .clickable(role = Role.Button, onClick = onClick)
-            .heightIn(min = 48.dp)
-            .padding(horizontal = STATUS_TOUCH_PAD),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        StatusDot(color)
-        Spacer(Modifier.width(10.dp))
-        Text(stringResource(text), style = MaterialTheme.typography.labelLarge, color = RuwanoLightGray)
-        Icon(
-            Icons.AutoMirrored.Filled.KeyboardArrowRight,
-            contentDescription = null,
-            tint = RuwanoMuted,
-            modifier = Modifier.padding(start = 2.dp).size(18.dp),
-        )
-    }
-}
-
-private val STATUS_TOUCH_PAD = 12.dp
-
-@Composable
-private fun Banner(
-    removal: RemovalStatus,
-    showHomeNotice: Boolean,
-    guard: UninstallGuard,
-    newAppsWaiting: Boolean,
-    dnsDown: Boolean,
-    guardStuck: Boolean,
-    onOpenProtection: () -> Unit,
-    onOpenFinish: () -> Unit,
-    onEnableGuard: () -> Unit,
-    onRequestHome: () -> Unit,
-    onFixVpn: () -> Unit,
-) {
-    val banners = buildList {
-        if (newAppsWaiting) add(stringResource(R.string.banner_new_apps) to onOpenProtection)
-        if (showHomeNotice) add(stringResource(R.string.home_notice) to onRequestHome)
-        if (dnsDown) add(stringResource(R.string.banner_dns_down) to onFixVpn)
-        if (guardStuck) add(stringResource(R.string.banner_guard_stuck) to onOpenProtection)
-        if (guard == UninstallGuard.Off) add(stringResource(R.string.banner_guard_off) to onEnableGuard)
-        when (removal) {
-            RemovalStatus.NotStarted -> Unit
-            is RemovalStatus.Counting -> {
-                val t = RemainingTime.of(removal.remainingMs)
-                add(stringResource(R.string.banner_counting, com.ruwano.launcher.ui.durationText(DurationParts.hoursMinutes(t))) to onOpenProtection)
-            }
-            RemovalStatus.Eligible -> add(stringResource(R.string.banner_eligible) to onOpenFinish)
-        }
-    }
-    Column(Modifier.fillMaxWidth()) {
-        banners.forEach { (text, onClick) ->
-            // A button for TalkBack, not a line of text that happens to react.
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 8.dp)
-                    .clip(MaterialTheme.shapes.medium)
-                    .background(RuwanoSurface)
-                    .clickable(role = Role.Button, onClick = onClick)
-                    .heightIn(min = 56.dp)
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                StatusDot(RuwanoAmber)
-                Spacer(Modifier.width(12.dp))
-                Text(text, style = MaterialTheme.typography.bodyMedium, color = RuwanoWhite, modifier = Modifier.weight(1f))
-                Icon(
-                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                    contentDescription = null,
-                    tint = RuwanoMuted,
-                    modifier = Modifier.padding(start = 8.dp).size(20.dp),
-                )
-            }
-        }
+        // No handle (owner's choice): swiping up opens every app; TalkBack has the action on the clock.
     }
 }
 

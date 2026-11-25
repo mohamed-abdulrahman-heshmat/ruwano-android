@@ -86,7 +86,6 @@ fun RootRouter(homeSignal: Int, vm: ProtectionViewModel = viewModel()) {
         }
     }
     val openProtection: () -> Unit = remember(vm) { vm::openProtection }
-    val openFinish: () -> Unit = remember(vm) { vm::openFinish }
     val recheck: () -> Unit = remember(vm) { { vm.refresh(full = true) } }
 
     val actions = ProtectionActions(
@@ -138,10 +137,7 @@ fun RootRouter(homeSignal: Int, vm: ProtectionViewModel = viewModel()) {
                         gateHealthy = ui.gateHealthy,
                         guard = ui.guard,
                         guardOn = ui.guardOn,
-                        guardStuck = ui.guardStuck,
                         onOpenProtection = openProtection,
-                        onOpenFinish = openFinish,
-                        onKeepProtection = vm::keepProtection,
                         onEnableGuard = enableGuard,
                         onDefaultsChanged = recheck,
                         unlockedApp = ui.unlockedApp,

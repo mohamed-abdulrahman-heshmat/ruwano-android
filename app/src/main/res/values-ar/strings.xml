@@ -31,7 +31,6 @@
     <string name="limits_short">لا يستطيع تغيير هذه الإعدادات إلا من يعرف الرمز. إذا نسيته، اختر «نسيت الرمز» لبدء انتظار 48 ساعة.</string>
 
     <!-- Default home -->
-    <string name="home_notice">روانو ليس شاشتك الرئيسية بعد. اضغط للتعيين.</string>
 
     <!-- PIN prompt. Draft Arabic: needs native review. -->
     <string name="open_protection">فتح إعدادات الحماية</string>
@@ -70,9 +69,6 @@
     <string name="confirm_switch">تحويل</string>
     <string name="confirm_dont_switch">عدم التحويل</string>
 
-    <string name="banner_counting">تتوقف الحماية بعد %1$s. اضغط للإدارة.</string>
-    <string name="banner_eligible">يمكن الآن إيقاف الحماية. اضغط للإتمام.</string>
-    <string name="keep_protection">إلغاء الإيقاف والإبقاء على الحماية</string>
     <string name="finish_title">إيقاف الحماية؟</string>
     <string name="finish_body">يعود التطبيق إلى الإعداد الأول ولا يحمي هذا الهاتف حتى تعدّه من جديد.</string>
     <string name="finish_confirm">إتمام الإيقاف</string>
@@ -80,7 +76,6 @@
 
     <string name="guard_explanation">يحتاج روانو هذا الإذن حتى لا يُحذف التطبيق بالخطأ أو بواسطة طفل. ولإزالته، أوقف الحماية من روانو: «إتمام الإيقاف» يلغيه.</string>
     <string name="guard_disable_warning">إيقاف هذا يسمح بحذف روانو وينهي حمايته.</string>
-    <string name="banner_guard_off">حماية الحذف متوقفة. اضغط لتشغيلها.</string>
     <string name="guard_status_off">حماية الحذف: متوقفة. يمكن حذف روانو من إعدادات أندرويد.</string>
     <string name="guard_status_admin">حماية الحذف: تعمل (مدير الجهاز).</string>
     <string name="guard_status_owner">حماية الحذف: قوية (مالك الجهاز). الحذف ومسح البيانات والوضع الآمن غير متاحة.</string>
@@ -246,7 +241,6 @@
     <string name="paused_ask">وليّ الأمر: أدخل الرمز</string>
     <string name="paused_ask_hint">تحتاج هذا التطبيق الآن؟ أعطِ الهاتف لوليّ أمرك.</string>
     <string name="approved_resume">استئناف الآن</string>
-    <string name="banner_new_apps">تطبيقات جديدة تنتظر موافقة وليّ الأمر. وليّ الأمر: اضغط للمراجعة.</string>
     <string name="install_blocked_owner">مغلقة من أندرويد (مالك الجهاز)</string>
 
     <!-- User test 2. Draft Arabic: needs native review. -->
@@ -271,8 +265,6 @@
     <string name="dns_turn_off">إيقاف مرشّح المواقع</string>
     <string name="dns_filter_unreachable">مفعّل، لكن تعذّر الوصول إلى خدمة الترشيح. تحقق من اتصال الإنترنت.</string>
     <string name="dns_filter_private_dns">مفعّل، لكن طلبات أسماء المواقع على هذا الهاتف لا تمر به، فلا تُرشَّح المواقع. قد يكون «DNS الخاص» في أندرويد أو تطبيق آخر مضبوطًا: من إعدادات أندرويد، اضبط «DNS الخاص» على «إيقاف» أو «تلقائي».</string>
-    <string name="banner_dns_down">مرشّح المواقع لا يعمل. اضغط لتشغيله.</string>
-    <string name="banner_guard_stuck">حارس الإعدادات توقف عن العمل. اضغط لإصلاحه.</string>
 
     <!-- Step away -->
     <string name="away_heading">أنت في استراحة من الهاتف</string>
@@ -476,9 +468,6 @@
     <string name="cover_adult">الصور الفاضحة</string>
     <string name="cover_adult_hint">تُغطّى الصور الفاضحة دائمًا، أيًّا كان اختيارك في الأعلى.</string>
     <string name="cover_sens_hint">الأعلى يغطي أكثر، وقد يغطي أحيانًا بالخطأ.</string>
-    <string name="home_status_on">الحماية تعمل</string>
-    <string name="home_status_checking">جارٍ فحص الحماية…</string>
-    <string name="home_status_attention">الحماية تحتاج نظرة</string>
     <string name="setup_test">وضع التجربة</string>
     <string name="setup_test_desc">جرّب كل الميزات الآن، بلا رمز PIN وبلا انتظار. الحماية تعمل، ويمكنك إيقافها فورًا.</string>
     <string name="setup_recap_test">الحماية تعمل فعلًا، لكن يمكنك إيقاف أي شيء فورًا. وعندما تكون مستعدًا، اختر «اجعلها حقيقية» في صفحة الحماية.</string>

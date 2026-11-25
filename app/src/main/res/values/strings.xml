@@ -31,7 +31,6 @@
     <string name="limits_short">Only someone with the PIN can change these settings. If you forget it, choose Forgot PIN to start a 48-hour wait.</string>
 
     <!-- Default home -->
-    <string name="home_notice">Ruwano is not your home screen yet. Tap to open settings.</string>
 
     <!-- PIN prompt (Guardian mode) -->
     <string name="open_protection">Open protection settings</string>
@@ -75,9 +74,6 @@
     <string name="confirm_dont_switch">Don\'t switch</string>
 
     <!-- Banner and finish -->
-    <string name="banner_counting">Protection turns off in %1$s. Tap to manage.</string>
-    <string name="banner_eligible">Protection can now be turned off. Tap to finish.</string>
-    <string name="keep_protection">Keep protection on</string>
     <string name="finish_title">Turn off protection?</string>
     <string name="finish_body">Ruwano returns to first setup and no longer protects this phone until you set it up again.</string>
     <string name="finish_confirm">Finish turning off</string>
@@ -86,7 +82,6 @@
     <!-- Uninstall protection -->
     <string name="guard_explanation">Ruwano needs this so the app cannot be uninstalled by accident or by a child. To remove it, turn protection off in Ruwano: Finish turning off releases it.</string>
     <string name="guard_disable_warning">Turning this off lets Ruwano be uninstalled and ends its protection.</string>
-    <string name="banner_guard_off">Uninstall protection is off. Tap to turn it on.</string>
     <string name="guard_status_off">Uninstall protection: off. Ruwano can be uninstalled from Android settings.</string>
     <string name="guard_status_admin">Uninstall protection: on (device admin).</string>
     <string name="guard_status_owner">Uninstall protection: strong (device owner). Uninstall, Clear Data and safe mode are not available.</string>
@@ -252,7 +247,6 @@
     <string name="paused_ask">Parent: enter PIN</string>
     <string name="paused_ask_hint">Need this app now? Hand the phone to your parent.</string>
     <string name="approved_resume">Resume now</string>
-    <string name="banner_new_apps">New apps are waiting for a parent\'s approval. Parent: tap to review.</string>
     <string name="install_blocked_owner">Closed by Android (device owner)</string>
 
     <!-- User test 2: the "not available" page, honest guard state, guardian windows -->
@@ -277,8 +271,6 @@
     <string name="dns_turn_off">Turn off the website filter</string>
     <string name="dns_filter_unreachable">On, but the filtering service cannot be reached. Check the internet connection.</string>
     <string name="dns_filter_private_dns">On, but this phone\'s site lookups go around it, so sites are not filtered. Android\'s Private DNS or another app may be set: in Android settings, set Private DNS to Off or Automatic.</string>
-    <string name="banner_dns_down">The website filter is not running. Tap to turn it on.</string>
-    <string name="banner_guard_stuck">Settings guard stopped working. Tap to fix it.</string>
 
     <!-- Step away -->
     <string name="away_heading">You are taking a break from the phone</string>
@@ -478,9 +470,6 @@
     <string name="cover_adult">Explicit pictures</string>
     <string name="cover_adult_hint">Always cover explicit images, whatever you chose above.</string>
     <string name="cover_sens_hint">Higher covers more, and sometimes covers by mistake.</string>
-    <string name="home_status_on">Protection on</string>
-    <string name="home_status_checking">Checking protection…</string>
-    <string name="home_status_attention">Protection needs a look</string>
     <string name="setup_test">Test mode</string>
     <string name="setup_test_desc">Try every feature now, with no PIN and no waiting. Protection works, and you can turn it off at once.</string>
     <string name="setup_recap_test">Protection works for real, but you can turn anything off instantly. When you are ready, choose Make it real on the Protection page.</string>
