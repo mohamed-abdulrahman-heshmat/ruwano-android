@@ -67,9 +67,18 @@ fun HelpPage(onBack: () -> Unit, guardian: Boolean = false) {
     )
     val context = LocalContext.current
     PageFrame(stringResource(R.string.settings_help), onBack) {
+        // One card per question, like the pages of Protection and Help with an urge: the question is the heading,
+        // the answer is quieter, and the next question starts a new block instead of running on.
         items.forEach { (q, a) ->
-            Text(stringResource(q), fontSize = 18.sp, color = RuwanoWhite)
-            Text(stringResource(a), fontSize = 15.sp, color = RuwanoLightGray, modifier = Modifier.padding(bottom = 16.dp))
+            com.ruwano.launcher.ui.RuwanoCard(Modifier.padding(bottom = 12.dp), padded = true) {
+                Text(
+                    stringResource(q),
+                    style = androidx.compose.material3.MaterialTheme.typography.titleMedium,
+                    color = RuwanoWhite,
+                    modifier = Modifier.padding(bottom = 6.dp),
+                )
+                Text(stringResource(a), style = androidx.compose.material3.MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
+            }
         }
         // In child mode the child's own menu has no app page (it can stop Ruwano): a parent opens these instead.
         if (guardian) {
