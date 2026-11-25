@@ -42,6 +42,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -274,24 +275,11 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
         com.ruwano.launcher.ui.PageBackBar(actions.onBack)
         Column(Modifier.weight(1f).verticalScroll(scroll)) {
             com.ruwano.launcher.ui.PageTitle(stringResource(R.string.protection_title))
-            StatusLine(
-                label = stringResource(
-                    when (ui.mode) {
-                        Mode.Guardian -> R.string.protection_mode_guardian
-                        Mode.Test -> R.string.protection_mode_test
-                        else -> R.string.protection_mode_self
-                    },
-                ),
-                ok = true,
-            )
+            // First the mode, in words: who changes protection and how (a PIN, or a wait). Then what waits or needs a
+            // look, then what protects the phone, then changing the mode or turning it off (owner's review).
+            ModeCard(ui, actions)
+            if (test) MakeItReal(ui, actions)
             PendingChanges()
-            BatteryNote()
-            if (test) {
-                // MD-01: Test mode says plainly that it is not a lock, and offers the way to a real one.
-                com.ruwano.launcher.ui.StatusNote(stringResource(R.string.test_mode_note), RuwanoAmber, Modifier.padding(vertical = 6.dp))
-                MakeItReal(ui, actions)
-            }
-
             when (removal) {
                 RemovalStatus.NotStarted -> Unit
                 is RemovalStatus.Counting -> {
@@ -311,17 +299,10 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
                 }
             }
 
-            StatusLine(
-                label = stringResource(
-                    when (actions.guard) {
-                        UninstallGuard.Off -> R.string.guard_status_off
-                        UninstallGuard.Admin -> R.string.guard_status_admin
-                        UninstallGuard.Owner -> R.string.guard_status_owner
-                    },
-                ),
-                ok = actions.guard != UninstallGuard.Off,
-            )
+            BatteryNote()
             if (actions.guard == UninstallGuard.Off) {
+                Spacer(Modifier.height(8.dp))
+                StatusLine(stringResource(R.string.guard_status_off), ok = false)
                 ActionButton(stringResource(R.string.guard_enable), enabled = true, primary = true, onClick = actions.onEnableGuard)
             }
 
@@ -329,7 +310,6 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
             if (guardian) {
                 SectionTitle(stringResource(R.string.protection_group_child))
                 ActionButton(stringResource(R.string.protection_approved), enabled = !ui.saving, onClick = actions.onApproved)
-                ActionButton(stringResource(R.string.protection_change_pin), enabled = !ui.saving, onClick = actions.onChangePin)
             }
 
             StrongLayerSection(
@@ -360,10 +340,6 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
             if (ui.saveFailed) {
                 Spacer(Modifier.height(12.dp))
                 Text(stringResource(R.string.save_failed), fontSize = 15.sp, color = RuwanoCoral, modifier = Modifier.spokenWhenShown())
-            }
-            if (guardian) {
-                Spacer(Modifier.height(24.dp))
-                Text(stringResource(R.string.limits_short), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoMuted)
             }
             Spacer(Modifier.height(16.dp))
         }
@@ -413,6 +389,45 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
             },
             containerColor = RuwanoSurface,
         )
+    }
+}
+
+/**
+ * The mode and what it means, at the top of the page: its name, then who can turn protection down and how. A PIN
+ * exists only when protecting a child, so the PIN's button lives here too (owner's review: "where is the PIN?").
+ * Uninstall protection, when on, is a fact of the same lock, so it is said here; when off it is a step to take.
+ */
+@Composable
+private fun ModeCard(ui: ProtectionUi, actions: ProtectionActions) {
+    val (name, meaning) = when (ui.mode) {
+        Mode.Guardian -> R.string.protection_mode_guardian to R.string.limits_short
+        Mode.Test -> R.string.protection_mode_test to R.string.test_mode_note
+        else -> R.string.protection_mode_self to R.string.mode_self_explain
+    }
+    com.ruwano.launcher.ui.RuwanoCard(padded = true) {
+        Text(
+            stringResource(name),
+            style = MaterialTheme.typography.titleLarge,
+            color = RuwanoWhite,
+            modifier = Modifier.semantics { heading() },
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(
+            stringResource(meaning),
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (ui.mode == Mode.Test) RuwanoAmber else RuwanoLightGray,
+        )
+        if (actions.guard != UninstallGuard.Off) {
+            Spacer(Modifier.height(12.dp))
+            com.ruwano.launcher.ui.StatusNote(
+                stringResource(if (actions.guard == UninstallGuard.Owner) R.string.guard_status_owner else R.string.guard_status_admin),
+                RuwanoGood,
+            )
+        }
+        if (ui.mode == Mode.Guardian) {
+            Spacer(Modifier.height(8.dp))
+            ActionButton(stringResource(R.string.protection_change_pin), enabled = !ui.saving, onClick = actions.onChangePin)
+        }
     }
 }
 
