@@ -192,7 +192,7 @@
     <string name="strong_turn_on_guard">Turn on settings guard</string>
 
     <!-- Delay picker and privacy -->
-    <string name="privacy_short">Ruwano keeps no record of the sites you visit: no history, no links, no photos. Site names go, encrypted, only to the website filter's service, and only if you turn it on.</string>
+    <string name="privacy_short">Ruwano keeps no record of the sites you visit: no history, no links, no photos. Site names go, encrypted, only to the service behind the website filter, and only if you turn it on.</string>
 
     <!-- Ready and tutorial -->
     <string name="ready_title">All set</string>
