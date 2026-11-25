@@ -479,7 +479,6 @@
     <string name="home_status_on">الحماية تعمل</string>
     <string name="home_status_checking">جارٍ فحص الحماية…</string>
     <string name="home_status_attention">الحماية تحتاج نظرة</string>
-    <string name="home_all_apps">كل التطبيقات</string>
     <string name="setup_test">وضع التجربة</string>
     <string name="setup_test_desc">جرّب كل الميزات الآن، بلا رمز PIN وبلا انتظار. الحماية تعمل، ويمكنك إيقافها فورًا.</string>
     <string name="setup_recap_test">الحماية تعمل فعلًا، لكن يمكنك إيقاف أي شيء فورًا. وعندما تكون مستعدًا، اختر «اجعلها حقيقية» في صفحة الحماية.</string>

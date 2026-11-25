@@ -481,7 +481,6 @@
     <string name="home_status_on">Protection on</string>
     <string name="home_status_checking">Checking protection…</string>
     <string name="home_status_attention">Protection needs a look</string>
-    <string name="home_all_apps">All apps</string>
     <string name="setup_test">Test mode</string>
     <string name="setup_test_desc">Try every feature now, with no PIN and no waiting. Protection works, and you can turn it off at once.</string>
     <string name="setup_recap_test">Protection works for real, but you can turn anything off instantly. When you are ready, choose Make it real on the Protection page.</string>

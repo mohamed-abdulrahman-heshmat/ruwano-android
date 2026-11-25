@@ -51,7 +51,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Button
@@ -817,7 +816,8 @@ internal fun HomeScreen(
             val optionsLabel = stringResource(R.string.a11y_app_options)
             Spacer(Modifier.height(20.dp))
             // The state of protection in words, from the real health check (never "on" without one).
-            StatusChip(health, onOpenProtection)
+            // Home stays clean (owner's choice): the line shows only when something needs a look, never "on".
+            if (health is ProtectionStatus.NeedsAttention) StatusChip(health, onOpenProtection)
             // H-03: the clock opens the clock app, the date opens the calendar. Neither opens settings.
             Column(
                 Modifier
@@ -890,7 +890,7 @@ internal fun HomeScreen(
                 // Right under the countdown: taking it back needs nothing, so a weak moment is easy to undo.
                 com.ruwano.launcher.ui.PrimaryButton(stringResource(R.string.keep_protection), onKeepProtection)
             }
-            AllAppsHandle(onOpenList)
+            // No handle (owner's choice): swiping up opens every app; TalkBack has the action on the clock.
         }
     }
 }
@@ -929,33 +929,6 @@ private fun StatusChip(health: ProtectionStatus, onClick: () -> Unit) {
 }
 
 private val STATUS_TOUCH_PAD = 12.dp
-
-/**
- * A visible way to every app (swiping up does the same): an up arrow and the words, in a 48dp touch row. The grip
- * and small grey label before it were easy to miss at the bottom of the page (phone test of the Nocturne build).
- */
-@Composable
-private fun AllAppsHandle(onOpenList: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(top = 8.dp)
-            .clip(MaterialTheme.shapes.medium)
-            .clickable(role = Role.Button, onClick = onOpenList)
-            .heightIn(min = 48.dp)
-            .padding(vertical = 8.dp),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        // Only the arrow: the words made Home busy (owner's phone test). TalkBack still hears "Show all apps".
-        Icon(
-            Icons.Filled.KeyboardArrowUp,
-            contentDescription = stringResource(R.string.a11y_all_apps),
-            tint = RuwanoMuted,
-            modifier = Modifier.size(28.dp),
-        )
-    }
-}
 
 @Composable
 private fun Banner(
