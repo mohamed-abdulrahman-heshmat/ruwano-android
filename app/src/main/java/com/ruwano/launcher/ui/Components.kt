@@ -179,7 +179,7 @@ fun TonalButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
 /** The app's own mark (the launcher icon's two layers), for the first screens of setup. Decorative. */
 @Composable
 fun BrandMark(size: Dp = 64.dp) {
-    Box(Modifier.size(size).clip(RoundedCornerShape(size * 0.3f)).clearAndSetSemantics {}) {
+    Box(Modifier.size(size).clip(RoundedCornerShape(25)).clearAndSetSemantics {}) {
         Image(painterResource(R.drawable.ic_launcher_background), contentDescription = null, modifier = Modifier.matchParentSize())
         Image(painterResource(R.drawable.ic_launcher_foreground), contentDescription = null, modifier = Modifier.matchParentSize())
     }

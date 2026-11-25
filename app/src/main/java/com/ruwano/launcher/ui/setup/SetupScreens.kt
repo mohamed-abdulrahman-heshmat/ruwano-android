@@ -122,7 +122,8 @@ private fun Title(text: String) {
  */
 @Composable
 private fun ModeCard(selected: Boolean, title: String, description: String, onClick: () -> Unit) {
-    val shape = MaterialTheme.shapes.large
+    // A choice you tap is a control, so it shares the buttons' 12dp corner, not the 22dp of a resting card.
+    val shape = com.ruwano.launcher.ui.RuwanoButtonShape
     Row(
         Modifier
             .fillMaxWidth()
