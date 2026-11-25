@@ -1,5 +1,8 @@
 package com.ruwano.launcher.data
 
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.util.Log
 import com.ruwano.launcher.core.DnsRules
 import java.net.InetAddress
@@ -11,20 +14,32 @@ import java.net.UnknownHostException
  * and only while the filter runs.
  */
 object FilterCheck {
-    /** true: lookups reach the filter. false: they go around it. null: the check could not run. */
-    fun lookupsReachFilter(): Boolean? = try {
+    /**
+     * true: lookups reach the filter. false: they go around it. null: the check could not run, which includes a phone
+     * with no working network: a lookup fails there whatever the filter does, and must not read as "goes around".
+     */
+    fun lookupsReachFilter(context: Context): Boolean? = try {
         val answers = InetAddress.getAllByName(DnsRules.CANARY_NAME)
         val reach = answers.any { a ->
             a.address.size == 4 && a.address.indices.all { (a.address[it].toInt() and 0xff) == DnsRules.CANARY_ADDRESS[it] }
         }
-        if (!reach) Log.w(TAG, "Filter check: answers " + answers.joinToString { it.hostAddress.orEmpty() })
         reach
     } catch (expected: UnknownHostException) {
         // Some other resolver answered: only this filter knows the name.
         Log.w(TAG, "Filter check: no answer (" + expected.message + ")")
-        false
+        if (hasNetwork(context)) false else null
     } catch (e: SecurityException) {
         Log.w(TAG, "Filter check not allowed", e)
         null
+    }
+
+    /** A network other than this filter's own that Android has found to reach the internet. */
+    @Suppress("DEPRECATION")
+    private fun hasNetwork(context: Context): Boolean {
+        val cm = context.getSystemService(ConnectivityManager::class.java) ?: return true
+        return cm.allNetworks.any { n ->
+            val c = cm.getNetworkCapabilities(n)
+            c != null && !c.hasTransport(NetworkCapabilities.TRANSPORT_VPN) && c.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+        }
     }
 }

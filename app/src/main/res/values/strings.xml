@@ -247,6 +247,7 @@
     <string name="approved_warn_store">Can install new apps</string>
     <string name="approved_warn_chat">Your child can message anyone</string>
     <string name="dns_filter_running">Running</string>
+    <string name="dns_filter_unchecked">On. Not checked yet.</string>
     <string name="dns_filter_not_running">Not running yet</string>
     <string name="paused_ask">Parent: enter PIN</string>
     <string name="paused_ask_hint">Need this app now? Hand the phone to your parent.</string>

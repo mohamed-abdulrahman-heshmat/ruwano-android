@@ -241,6 +241,7 @@
     <string name="approved_warn_store">يمكنه تثبيت تطبيقات جديدة</string>
     <string name="approved_warn_chat">يستطيع طفلك مراسلة أي شخص</string>
     <string name="dns_filter_running">يعمل</string>
+    <string name="dns_filter_unchecked">مفعّل. لم يُفحص بعد.</string>
     <string name="dns_filter_not_running">لا يعمل بعد</string>
     <string name="paused_ask">وليّ الأمر: أدخل الرمز</string>
     <string name="paused_ask_hint">تحتاج هذا التطبيق الآن؟ أعطِ الهاتف لوليّ أمرك.</string>

@@ -192,7 +192,7 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
             // Published only after ensureActive below: a check that was cancelled meanwhile (a newer one runs, or the
             // filter stopped) must not leave its answer behind. The Settings guard opens the Private DNS screen while it
             // says "false".
-            val lookups = if (vpn == VpnState.Running) com.ruwano.launcher.data.FilterCheck.lookupsReachFilter() else null
+            val lookups = if (vpn == VpnState.Running) com.ruwano.launcher.data.FilterCheck.lookupsReachFilter(app) else null
             val health = e.mode?.let { m ->
                 ProtectionHealth.evaluate(
                     HealthInputs(

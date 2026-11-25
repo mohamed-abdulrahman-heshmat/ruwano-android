@@ -4,6 +4,8 @@
 
     <!-- The DNS filter forwards name lookups to the disclosed resolver; the boot receiver restarts it. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Read-only: tells "no connection" apart from "lookups go around the filter" in the filter check. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <!-- Strong layer (opt-in, disclosed): foreground-app watcher with a calm cover screen, and the settings guard. -->

@@ -687,10 +687,12 @@ private fun StrongLayerSection(
             // P-02: a pending turn-off is the state, not a footnote under "On".
             offAt != null -> turningOffIn(offAt - now)
             bypassed -> stringResource(R.string.dns_filter_private_dns)
+            // Running, but the check could not answer (no connection yet): not "Running" and not a fault.
+            dnsRunning && lookupsReach == null -> stringResource(R.string.dns_filter_unchecked)
             dnsRunning -> stringResource(R.string.dns_filter_running)
             else -> stringResource(R.string.dns_filter_not_running)
         },
-        ok = if (!prefs.dnsEnabled) null else dnsRunning && !bypassed && offAt == null,
+        ok = if (!prefs.dnsEnabled || (dnsRunning && lookupsReach == null)) null else dnsRunning && !bypassed && offAt == null,
         description = stringResource(R.string.dns_filter_subtitle),
     ) {
         if (!prefs.dnsEnabled || !dnsRunning) {
