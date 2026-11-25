@@ -7,8 +7,6 @@ import org.junit.Test
 
 class TimeLimitsTest {
     private val app = AppInfo(label = "Game", packageName = "com.game")
-    private val phone = AppInfo(label = "Phone", packageName = "com.phone", essential = true)
-    private val apps = mapOf(app.packageName to app, phone.packageName to phone)
 
     @Test fun onlyOfferedLengthsAreSaved() {
         val p = AppPrefs().setDailyLimit("com.game", 30).setDailyLimit("com.other", 7)
