@@ -233,54 +233,59 @@ private fun CoverOptions() {
         pendingAt = com.ruwano.launcher.data.screen.CoverSettingsStore.request(context, f)
     }
 
-    Column(Modifier.fillMaxWidth().padding(start = 4.dp, bottom = 8.dp)) {
-        pendingAt?.let { at ->
-            PendingNote(stringResource(R.string.pending_cover_options, pendingLeft(at)), R.string.pending_cancel_options) {
-                com.ruwano.launcher.data.screen.CoverSettingsStore.cancelPending(context)
-                pendingAt = null
+    // Inside a card whose rows pad themselves, the choices take the card's inset as a block, and their own rows
+    // sit flush within it.
+    val inset = com.ruwano.launcher.ui.LocalRowInset.current
+    androidx.compose.runtime.CompositionLocalProvider(com.ruwano.launcher.ui.LocalRowInset provides 0.dp) {
+        Column(Modifier.fillMaxWidth().padding(start = inset + 4.dp, end = inset, bottom = 8.dp)) {
+            pendingAt?.let { at ->
+                PendingNote(stringResource(R.string.pending_cover_options, pendingLeft(at)), R.string.pending_cancel_options) {
+                    com.ruwano.launcher.data.screen.CoverSettingsStore.cancelPending(context)
+                    pendingAt = null
+                }
             }
-        }
 
-        OptionsGroup(R.string.cover_group_catch)
-        OptionLabel(R.string.cover_gender, R.string.cover_gender_note)
-        Segments(listOf(R.string.cover_gender_all, R.string.cover_gender_women, R.string.cover_gender_men), s.gender.ordinal) { i ->
-            change { it.copy(gender = com.ruwano.launcher.core.CoverGender.entries[i]) }
-        }
-        OptionLabel(R.string.cover_who)
-        // C-04: three long answers read better as radio rows than as squeezed segments.
-        listOf(R.string.cover_who_both, R.string.cover_who_faces, R.string.cover_who_people).forEachIndexed { i, label ->
-            RadioLine(stringResource(label), s.who.ordinal == i) {
-                change { it.copy(who = com.ruwano.launcher.core.CoverWho.entries[i]) }
+            OptionsGroup(R.string.cover_group_catch)
+            OptionLabel(R.string.cover_gender, R.string.cover_gender_note)
+            Segments(listOf(R.string.cover_gender_all, R.string.cover_gender_women, R.string.cover_gender_men), s.gender.ordinal) { i ->
+                change { it.copy(gender = com.ruwano.launcher.core.CoverGender.entries[i]) }
             }
-        }
-        OptionLabel(R.string.cover_sens, R.string.cover_sens_hint)
-        Segments(
-            listOf(R.string.cover_sens_highest, R.string.cover_sens_high, R.string.cover_sens_medium, R.string.cover_sens_low),
-            s.sensitivity.ordinal,
-        ) { i -> change { it.copy(sensitivity = com.ruwano.launcher.core.CoverSensitivity.entries[i]) } }
+            OptionLabel(R.string.cover_who)
+            // C-04: three long answers read better as radio rows than as squeezed segments.
+            listOf(R.string.cover_who_both, R.string.cover_who_faces, R.string.cover_who_people).forEachIndexed { i, label ->
+                RadioLine(stringResource(label), s.who.ordinal == i) {
+                    change { it.copy(who = com.ruwano.launcher.core.CoverWho.entries[i]) }
+                }
+            }
+            OptionLabel(R.string.cover_sens, R.string.cover_sens_hint)
+            Segments(
+                listOf(R.string.cover_sens_highest, R.string.cover_sens_high, R.string.cover_sens_medium, R.string.cover_sens_low),
+                s.sensitivity.ordinal,
+            ) { i -> change { it.copy(sensitivity = com.ruwano.launcher.core.CoverSensitivity.entries[i]) } }
 
-        OptionsGroup(R.string.cover_group_always)
-        SwitchRow(
-            label = stringResource(R.string.cover_adult),
-            checked = s.adult,
-            onCheckedChange = { on -> change { it.copy(adult = on) } },
-            modifier = Modifier.padding(top = 8.dp),
-            hint = stringResource(R.string.cover_adult_hint),
-        )
+            OptionsGroup(R.string.cover_group_always)
+            SwitchRow(
+                label = stringResource(R.string.cover_adult),
+                checked = s.adult,
+                onCheckedChange = { on -> change { it.copy(adult = on) } },
+                modifier = Modifier.padding(top = 8.dp),
+                hint = stringResource(R.string.cover_adult_hint),
+            )
 
-        OptionsGroup(R.string.cover_group_looks)
-        CoverPreview(s)
-        OptionLabel(R.string.cover_style)
-        Segments(
-            listOf(R.string.cover_style_pixelate, R.string.cover_style_blur, R.string.cover_style_black, R.string.cover_style_gray),
-            s.style.ordinal,
-        ) { i -> change { it.copy(style = com.ruwano.launcher.core.CoverStyle.entries[i]) } }
-        val pictured = s.style == com.ruwano.launcher.core.CoverStyle.Pixelate || s.style == com.ruwano.launcher.core.CoverStyle.Blur
-        if (pictured) {
-            CoverStrength(s.strength) { v -> change { it.copy(strength = v) } }
-            OptionLabel(R.string.cover_colors)
-            Segments(listOf(R.string.cover_colors_keep, R.string.cover_colors_none), if (s.gray) 1 else 0) { i ->
-                change { it.copy(gray = i == 1) }
+            OptionsGroup(R.string.cover_group_looks)
+            CoverPreview(s)
+            OptionLabel(R.string.cover_style)
+            Segments(
+                listOf(R.string.cover_style_pixelate, R.string.cover_style_blur, R.string.cover_style_black, R.string.cover_style_gray),
+                s.style.ordinal,
+            ) { i -> change { it.copy(style = com.ruwano.launcher.core.CoverStyle.entries[i]) } }
+            val pictured = s.style == com.ruwano.launcher.core.CoverStyle.Pixelate || s.style == com.ruwano.launcher.core.CoverStyle.Blur
+            if (pictured) {
+                CoverStrength(s.strength) { v -> change { it.copy(strength = v) } }
+                OptionLabel(R.string.cover_colors)
+                Segments(listOf(R.string.cover_colors_keep, R.string.cover_colors_none), if (s.gray) 1 else 0) { i ->
+                    change { it.copy(gray = i == 1) }
+                }
             }
         }
     }
