@@ -33,7 +33,6 @@
     <!-- Default home -->
 
     <!-- PIN prompt (Guardian mode) -->
-    <string name="open_protection">Open protection settings</string>
     <!-- TalkBack only: actions on Home and app rows (the app list otherwise opens by swiping up). -->
     <string name="a11y_all_apps">Show all apps</string>
     <string name="a11y_open_alarms">Open alarms</string>
