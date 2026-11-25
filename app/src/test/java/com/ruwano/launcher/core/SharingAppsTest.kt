@@ -14,7 +14,10 @@ class SharingAppsTest {
     }
 
     @Test fun theirSitesAndPictureServersAreClosedWithSubdomains() {
-        listOf("web.telegram.org", "t.me", "cdn4.cdn-telegram.org", "cdn.discordapp.com", "i.redd.it", "pbs.twimg.com", "x.com", "64.media.tumblr.com", "app.snapchat.com")
+        listOf(
+            "web.telegram.org", "t.me", "cdn4.cdn-telegram.org", "cdn.discordapp.com", "i.redd.it",
+            "pbs.twimg.com", "x.com", "64.media.tumblr.com", "app.snapchat.com",
+        )
             .forEach { assertTrue(it, SharingApps.closes(it)) }
         assertFalse(SharingApps.closes("example.com"))
         assertFalse(SharingApps.closes("notreddit.com"))
