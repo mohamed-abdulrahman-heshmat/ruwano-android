@@ -48,6 +48,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.CircularProgressIndicator
@@ -1063,6 +1064,16 @@ internal fun AppListScreen(
                 onValueChange = { query = it },
                 placeholder = { Text(stringResource(R.string.search_apps), color = RuwanoMuted) },
                 leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null, tint = RuwanoMuted) },
+                // Only while there is something to clear: an icon inside the bar belongs to the search.
+                trailingIcon = if (query.isEmpty()) {
+                    null
+                } else {
+                    {
+                        IconButton(onClick = { query = "" }) {
+                            Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.clear_search), tint = RuwanoLightGray)
+                        }
+                    }
+                },
                 textStyle = MaterialTheme.typography.bodyLarge,
                 singleLine = true,
                 // The keyboard's action key opens the first app found, so a search ends in one tap.

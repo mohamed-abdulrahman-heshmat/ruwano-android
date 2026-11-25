@@ -234,6 +234,7 @@
     <string name="approved_count">%1$d من %2$d معتمدة</string>
     <string name="approved_all">اعتماد الكل</string>
     <string name="approved_none">إلغاء التحديد</string>
+    <string name="clear_search">مسح البحث</string>
     <string name="approved_warn_store">يمكنه تثبيت تطبيقات جديدة</string>
     <string name="approved_warn_chat">يستطيع طفلك مراسلة أي شخص</string>
     <string name="dns_filter_running">يعمل</string>

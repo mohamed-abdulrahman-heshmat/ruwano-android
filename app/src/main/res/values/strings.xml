@@ -240,6 +240,7 @@
     <string name="approved_count">%1$d of %2$d approved</string>
     <string name="approved_all">Approve all</string>
     <string name="approved_none">Clear all</string>
+    <string name="clear_search">Clear search</string>
     <string name="approved_warn_store">Can install new apps</string>
     <string name="approved_warn_chat">Your child can message anyone</string>
     <string name="dns_filter_running">Running</string>
