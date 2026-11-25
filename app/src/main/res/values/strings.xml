@@ -412,7 +412,7 @@
     <string name="cover_strength">Cover strength: %1$d</string>
     <string name="cover_colors_keep">Colored</string>
     <string name="cover_colors_none">Black &amp; white</string>
-    <string name="cover_who">What to cover</string>
+    <string name="cover_who">Which part</string>
     <string name="cover_who_both">Faces and people</string>
     <string name="cover_who_faces">Faces only</string>
     <string name="cover_who_people">Whole people only</string>
@@ -425,16 +425,16 @@
     <string name="help_a8">The key icon is Android\'s own mark for the website filter, and the screen-sharing mark is Android\'s mark while people are covered. No app can hide them. Ruwano itself shows one silent notice for all its protection, because Android needs it to keep protection running. You can minimise it from the button below; protection keeps working.</string>
     <string name="help_ask_parent">In child mode, the person who holds the PIN opens these Android settings for Ruwano.</string>
     <string name="help_notice_button">Open Ruwano\'s notification settings</string>
-    <string name="cover_gender">Who to cover</string>
+    <string name="cover_gender">Which people</string>
     <string name="cover_gender_all">Everyone</string>
     <string name="cover_gender_women">Women</string>
     <string name="cover_gender_men">Men</string>
-    <string name="cover_gender_note">Women or Men is judged on the phone and can be wrong. Children are never covered for being a woman or a man.</string>
+    <string name="cover_gender_note">Women and Men are guessed on the phone and can be wrong. A child is never counted as either.</string>
     <string name="cover_options_hide">Hide cover options</string>
     <string name="cover_off_title">The screen cover is OFF</string>
     <string name="cover_off_body">Android asks for permission every time it starts. Open Ruwano to turn it on again; in child mode a parent does this on the Protection page.</string>
     <string name="cover_adult">Explicit pictures</string>
-    <string name="cover_adult_hint">Always cover explicit images, whatever you chose above.</string>
+    <string name="cover_adult_hint">Covered in every case, whatever you chose above.</string>
     <string name="cover_sens_hint">Higher covers more, and sometimes covers by mistake.</string>
     <string name="setup_test">Test mode</string>
     <string name="setup_test_desc">Try every feature now, with no PIN and no waiting. Protection works, and you can turn it off at once.</string>
@@ -471,7 +471,7 @@
     <string name="pending_cover_off">Cover turning off in %1$s</string>
     <string name="pending_cover_options">Your cover changes apply in %1$s. They cover less, so they wait.</string>
     <string name="pending_cancel_options">Cancel and keep current settings</string>
-    <string name="cover_group_catch">What to catch</string>
+    <string name="cover_group_catch">What to cover</string>
     <string name="cover_group_always">Always cover</string>
     <string name="cover_group_looks">How it looks</string>
     <string name="cover_strength_light">Light</string>

@@ -410,7 +410,7 @@
     <string name="cover_strength">قوة التغطية: %1$d</string>
     <string name="cover_colors_keep">ملوّن</string>
     <string name="cover_colors_none">أبيض وأسود</string>
-    <string name="cover_who">ما الذي يُغطّى</string>
+    <string name="cover_who">أي جزء</string>
     <string name="cover_who_both">الوجوه والأشخاص</string>
     <string name="cover_who_faces">الوجوه فقط</string>
     <string name="cover_who_people">الأشخاص كاملين فقط</string>
@@ -423,16 +423,16 @@
     <string name="help_a8">رمز المفتاح علامة أندرويد نفسه لمرشّح المواقع، وعلامة مشاركة الشاشة علامة أندرويد أثناء تغطية الأشخاص. لا يستطيع أي تطبيق إخفاءهما. روانو نفسه يعرض إشعارًا صامتًا واحدًا لكل حمايته، لأن أندرويد يحتاج إليه لتبقى الحماية تعمل. يمكنك تصغيره من الزر بالأسفل، وتبقى الحماية تعمل.</string>
     <string name="help_ask_parent">في وضع حماية طفل، يفتح من يحمل رمز PIN إعدادات Android هذه لروانو.</string>
     <string name="help_notice_button">فتح إعدادات إشعارات روانو</string>
-    <string name="cover_gender">من يُغطّى</string>
+    <string name="cover_gender">أي الأشخاص</string>
     <string name="cover_gender_all">الجميع</string>
     <string name="cover_gender_women">النساء</string>
     <string name="cover_gender_men">الرجال</string>
-    <string name="cover_gender_note">الحكم على «نساء» أو «رجال» يتم على الهاتف وقد يخطئ. ولا يُغطّى الأطفال أبدًا لكونهم نساءً أو رجالًا.</string>
+    <string name="cover_gender_note">يُخمَّن «نساء» و«رجال» على الهاتف وقد يخطئ. ولا يُعدّ الطفل منهما أبدًا.</string>
     <string name="cover_options_hide">إخفاء خيارات التغطية</string>
     <string name="cover_off_title">تغطية الشاشة متوقفة</string>
     <string name="cover_off_body">يطلب أندرويد الإذن في كل مرة تبدأ فيها. افتح روانو لتشغيلها من جديد؛ وفي وضع حماية طفل يفعل ذلك وليّ الأمر من صفحة الحماية.</string>
     <string name="cover_adult">الصور الفاضحة</string>
-    <string name="cover_adult_hint">تُغطّى الصور الفاضحة دائمًا، أيًّا كان اختيارك في الأعلى.</string>
+    <string name="cover_adult_hint">تُغطّى في كل الأحوال، أيًّا كان اختيارك في الأعلى.</string>
     <string name="cover_sens_hint">الأعلى يغطي أكثر، وقد يغطي أحيانًا بالخطأ.</string>
     <string name="setup_test">وضع التجربة</string>
     <string name="setup_test_desc">جرّب كل الميزات الآن، بلا رمز PIN وبلا انتظار. الحماية تعمل، ويمكنك إيقافها فورًا.</string>
@@ -469,7 +469,7 @@
     <string name="pending_cover_off">التغطية تتوقف بعد %1$s</string>
     <string name="pending_cover_options">تغييرات التغطية تُطبَّق بعد %1$s. هي تغطي أقل، لذلك تنتظر.</string>
     <string name="pending_cancel_options">إلغاء والإبقاء على الإعدادات الحالية</string>
-    <string name="cover_group_catch">ما يُلتقط</string>
+    <string name="cover_group_catch">ما يُغطّى</string>
     <string name="cover_group_always">يُغطّى دائمًا</string>
     <string name="cover_group_looks">الشكل</string>
     <string name="cover_strength_light">خفيفة</string>
