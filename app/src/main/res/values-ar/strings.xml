@@ -51,8 +51,7 @@
     <string name="protection_title">الحماية</string>
     <string name="protection_mode_guardian">حماية طفل</string>
     <string name="protection_mode_self">حماية نفسي</string>
-    <string name="protection_to_guardian">التحويل إلى حماية طفل</string>
-    <string name="protection_to_guardian_wait">حماية طفل بدلًا من ذلك (انتظار %1$s)</string>
+    <string name="protection_to_guardian">حماية طفل بدلًا من ذلك</string>
     <string name="protection_to_self">التحويل إلى حماية نفسي</string>
     <string name="protection_change_pin">تغيير الرمز</string>
     <string name="protection_turn_off">إيقاف الحماية</string>

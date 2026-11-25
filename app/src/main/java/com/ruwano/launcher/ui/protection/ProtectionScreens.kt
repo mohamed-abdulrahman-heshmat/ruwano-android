@@ -348,7 +348,7 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
                 if (guardian) {
                     ActionButton(stringResource(R.string.protection_to_self), enabled = !ui.saving, danger = true) { pending = Pending.SelfLock }
                 } else if (!test) {
-                    GuardianSwitchRow(ui, actions)
+                    ActionButton(stringResource(R.string.protection_to_guardian), enabled = !ui.saving, onClick = actions.onSwitchToGuardian)
                     TestSwitchRow(ui, actions)
                 }
                 ActionButton(stringResource(R.string.protection_turn_off), enabled = !ui.saving, danger = true) { pending = Pending.TurnOff }
@@ -562,37 +562,6 @@ private fun turningOffIn(leftMs: Long): String = stringResource(
 @Composable
 private fun SectionTitle(text: String) {
     com.ruwano.launcher.ui.SectionHeader(text)
-}
-
-/**
- * Self-lock's way to Guardian takes the person's own wait ([com.ruwano.launcher.core.GuardianSwitchWait]):
- * a button that starts it, then the time left and a way to call it off, then the switch itself.
- */
-@Composable
-private fun GuardianSwitchRow(ui: ProtectionUi, actions: ProtectionActions) {
-    val context = LocalContext.current
-    var asked by remember { mutableIntStateOf(0) }
-    val at = remember(asked) { com.ruwano.launcher.data.GuardianSwitch.readyAt(context) }
-    val now by androidx.compose.runtime.produceState(com.ruwano.launcher.data.WaitClock.now(context), at) {
-        while (at != null) {
-            value = com.ruwano.launcher.data.WaitClock.now(context)
-            delay(30_000)
-        }
-    }
-    when {
-        at == null -> ActionButton(
-            stringResource(
-                R.string.protection_to_guardian_wait,
-                com.ruwano.launcher.ui.durationText(DurationParts.timeLeft(ui.delayMs)),
-            ),
-            enabled = !ui.saving,
-        ) {
-            actions.onSwitchToGuardian()
-            asked++
-        }
-        now < at -> Unit // shown with its Cancel and "Why the wait?" in the pending card at the top (P-11)
-        else -> ActionButton(stringResource(R.string.protection_to_guardian), enabled = !ui.saving, onClick = actions.onSwitchToGuardian)
-    }
 }
 
 /** MD-03: Delay lock back to Test mode takes a 24-hour wait; then the switch itself. */

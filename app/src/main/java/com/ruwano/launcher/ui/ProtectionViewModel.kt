@@ -438,20 +438,11 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
         viewModelScope.launch(Dispatchers.Default) { block(e) }
     }
 
-    /**
-     * Self-lock: the first tap starts the person's own wait ([com.ruwano.launcher.core.GuardianSwitchWait]); once
-     * it has ended, the tap goes on to create the guardian's PIN.
-     */
+    /** To Guardian: straight to creating the PIN. Stricter, so no wait (owner's choice while testing). */
     fun startSwitchToGuardian() {
         val cur = _ui.value
         if (cur.route != Route.Protection || cur.saving) return
         if (cur.mode != Mode.SelfLock && cur.mode != Mode.Test) return
-        val app = getApplication<Application>()
-        // Test to Supervised is stricter, so it is instant ("Make it real", MD-02).
-        if (cur.mode == Mode.SelfLock && !com.ruwano.launcher.data.GuardianSwitch.ready(app)) {
-            com.ruwano.launcher.data.GuardianSwitch.request(app, cur.delayMs)
-            return
-        }
         _ui.update {
             it.copy(route = Route.SwitchGuardian, setup = SetupFlow.initial(SetupStep.CreatePin, Mode.Guardian), saveFailed = false)
         }

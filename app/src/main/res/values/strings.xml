@@ -55,8 +55,7 @@
     <string name="protection_title">Protection</string>
     <string name="protection_mode_guardian">Protecting a child</string>
     <string name="protection_mode_self">Protecting myself</string>
-    <string name="protection_to_guardian">Switch to protecting a child</string>
-    <string name="protection_to_guardian_wait">Protect a child instead (%1$s wait)</string>
+    <string name="protection_to_guardian">Protect a child instead</string>
     <string name="protection_to_self">Switch to protecting myself</string>
     <string name="protection_change_pin">Change PIN</string>
     <string name="protection_turn_off">Turn off protection</string>
