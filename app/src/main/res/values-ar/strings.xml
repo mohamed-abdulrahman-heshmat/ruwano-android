@@ -264,7 +264,6 @@
     <string name="install_allow">السماح بالتثبيت لمدة 10 دقائق</string>
     <string name="install_stop_allowing">إيقاف السماح الآن</string>
     <string name="dns_turn_off">إيقاف مرشّح المواقع</string>
-    <string name="dns_filter_unreachable">مفعّل، لكن تعذّر الوصول إلى خدمة الترشيح. تحقق من اتصال الإنترنت.</string>
     <string name="dns_filter_private_dns">مفعّل، لكن «DNS الخاص» يتخطّاه. اضبطه على «إيقاف» أو «تلقائي» في إعدادات أندرويد.</string>
 
     <!-- Step away -->
@@ -396,7 +395,6 @@
     <string name="menu_remove_child">إزالته من تطبيقات الطفل</string>
     <string name="menu_open_content">لا يستطيع روانو ترشيح ما يُعرض داخل هذا التطبيق. يمكنك إخفاؤه أو تحديد وقت يومي له.</string>
     <string name="approved_warn_open">غير مرشَّح من الداخل: البحث فيه قد يصل إلى محتوى للبالغين</string>
-    <string name="dns_turn_on_short">تشغيل</string>
     <string name="dns_turn_off_wait">إيقاف بعد 24 ساعة</string>
     <string name="protection_notification">حماية روانو تعمل</string>
     <string name="alert_channel">تنبيهات الحماية</string>
@@ -460,11 +458,8 @@
     <string name="cover_gender_men">الرجال</string>
     <string name="cover_gender_note">الحكم على «نساء» أو «رجال» يتم على الهاتف وقد يخطئ. ولا يُغطّى الأطفال أبدًا لكونهم نساءً أو رجالًا.</string>
     <string name="cover_options_hide">إخفاء خيارات التغطية</string>
-    <string name="cover_state_on">تعمل الآن.</string>
-    <string name="cover_state_off">متوقفة.</string>
     <string name="cover_off_title">تغطية الشاشة متوقفة</string>
     <string name="cover_off_body">يطلب أندرويد الإذن في كل مرة تبدأ فيها. افتح روانو لتشغيلها من جديد؛ وفي وضع حماية طفل يفعل ذلك وليّ الأمر من صفحة الحماية.</string>
-    <string name="cover_guardian_hint">تشغيلها وإيقافها وخياراتها في صفحة الحماية (تطلب رمز PIN).</string>
     <string name="cover_adult">الصور الفاضحة</string>
     <string name="cover_adult_hint">تُغطّى الصور الفاضحة دائمًا، أيًّا كان اختيارك في الأعلى.</string>
     <string name="cover_sens_hint">الأعلى يغطي أكثر، وقد يغطي أحيانًا بالخطأ.</string>
@@ -503,7 +498,6 @@
     <string name="help_a_modes">وضع التجربة: جرّب كل شيء؛ الحماية تعمل، ويمكنك إيقاف أي شيء فورًا. حماية نفسي: حين لا يوجد مَن يحمل رمز PIN؛ تخفيف الحماية ينتظر 24 ساعة أولًا. حماية طفل: شخص آخر يحمل رمز PIN، وهو وحده يستطيع تخفيف الحماية. و«اجعلها حقيقية» في صفحة الحماية تنقلك من وضع التجربة إلى أحد الوضعين الآخرين.</string>
     <string name="no_clock_app">لا يوجد تطبيق ساعة على هذا الهاتف.</string>
     <string name="no_calendar_app">لا يوجد تطبيق تقويم على هذا الهاتف.</string>
-    <string name="cover_switch">تشغيل التغطية</string>
     <string name="blocked_app_body_test">أخفيت هذا التطبيق في روانو. أنت في وضع التجربة، فيمكنك إظهاره الآن من الإعدادات، ضمن «التطبيقات المخفية».</string>
     <string name="pending_cover_off">التغطية تتوقف بعد %1$s</string>
     <string name="pending_cover_options">تغييرات التغطية تُطبَّق بعد %1$s. هي تغطي أقل، لذلك تنتظر.</string>

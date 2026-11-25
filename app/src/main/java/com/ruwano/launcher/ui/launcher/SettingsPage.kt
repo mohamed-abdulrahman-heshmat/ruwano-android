@@ -59,41 +59,29 @@ import com.ruwano.launcher.ui.ruwanoAccentButtonColors
 @Composable
 fun SettingsPage(
     mode: Mode,
-    dnsEnabled: Boolean,
-    dnsRunning: Boolean,
-    /** `false` when the last lookup could not reach the filtering service (usually no internet). */
-    dnsReachable: Boolean?,
-    /** The filter runs, but the last check found the phone's lookups going around it. */
-    lookupsBypass: Boolean,
     showIcons: Boolean,
     onShowIcons: (Boolean) -> Unit,
-    onTurnOnDns: () -> Unit,
     onSupport: () -> Unit,
     onHidden: () -> Unit,
     onHelp: () -> Unit,
     onLanguage: () -> Unit,
     onPrivacy: () -> Unit,
     onProtection: () -> Unit,
-    onCover: () -> Unit = {},
     onReplayTutorial: () -> Unit,
     onBack: () -> Unit,
 ) {
     PageFrame(stringResource(R.string.settings_title), onBack) {
-        // No "Protection" label over this card: its first row already says it, right under the page title.
+        // One row: everything that protects the phone (filter, list, cover, guard) lives on Protection, with its
+        // state, so Settings does not repeat half of it (owner's review). The row names the mode in use.
+        val modeName = stringResource(
+            when (mode) {
+                Mode.Guardian -> R.string.protection_mode_guardian
+                Mode.Test -> R.string.protection_mode_test
+                else -> R.string.protection_mode_self
+            },
+        )
         RuwanoCard {
-            MenuRow(stringResource(R.string.settings_protection), onProtection)
-            CardDivider()
-            DnsRow(dnsEnabled, dnsRunning, dnsReachable, lookupsBypass, onTurnOnDns, onProtection)
-            if (mode == Mode.Guardian) {
-                // Child mode: the cover's switch and choices are the guardian's, behind the PIN. One row of the
-                // protection card, like the filter, instead of a card of its own with a loose link.
-                CardDivider()
-                CoverGuardianRow(onProtection)
-            } else {
-                // S-02, C-01: one row with the cover's real state; its choices live on a page of their own.
-                CardDivider()
-                CoverGuardianRow(onCover, hint = false)
-            }
+            MenuRow(stringResource(R.string.settings_protection), modeName, onProtection)
         }
 
         SectionLabel(stringResource(R.string.settings_group_general))
@@ -118,63 +106,6 @@ fun SettingsPage(
             MenuRow(stringResource(R.string.settings_replay_tutorial), onReplayTutorial)
         }
         Spacer(Modifier.height(24.dp))
-    }
-}
-
-/** The website filter: what it does, whether it really runs (observed, never assumed), and a way to turn it on. */
-@Composable
-private fun DnsRow(
-    dnsEnabled: Boolean,
-    dnsRunning: Boolean,
-    dnsReachable: Boolean?,
-    lookupsBypass: Boolean,
-    onTurnOnDns: () -> Unit,
-    onProtection: () -> Unit,
-) {
-    // Once on, the whole row opens Protection, the one place it is switched off (user test 3, item 5): a row with a
-    // chevron, like the others, instead of a line telling the way there.
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .then(if (dnsEnabled) Modifier.clickable(onClick = onProtection) else Modifier)
-            .padding(horizontal = LocalRowInset.current, vertical = 14.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-            Text(stringResource(R.string.dns_filter_title), style = MaterialTheme.typography.titleMedium, color = RuwanoWhite)
-            Text(stringResource(R.string.dns_filter_subtitle), style = MaterialTheme.typography.bodySmall, color = RuwanoMuted)
-            if (dnsEnabled) {
-                // One line, one truth: "Running" is not shown beside a service that cannot be reached (P6).
-                val unreachable = dnsRunning && dnsReachable == false
-                val bypassed = dnsRunning && lookupsBypass
-                val good = dnsRunning && !unreachable && !bypassed
-                com.ruwano.launcher.ui.StatusNote(
-                    stringResource(
-                        when {
-                            bypassed -> R.string.dns_filter_private_dns
-                            unreachable -> R.string.dns_filter_unreachable
-                            dnsRunning -> R.string.dns_filter_running
-                            else -> R.string.dns_filter_not_running
-                        },
-                    ),
-                    color = if (good) RuwanoGood else RuwanoAmber,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
-            }
-        }
-        if (dnsEnabled) {
-            Icon(
-                Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = null,
-                tint = RuwanoOutline,
-                modifier = Modifier.size(22.dp),
-            )
-        } else {
-            Button(onClick = onTurnOnDns, colors = ruwanoAccentButtonColors(), modifier = Modifier.heightIn(min = 44.dp)) {
-                Text(stringResource(R.string.dns_turn_on_short), style = MaterialTheme.typography.labelLarge)
-            }
-        }
     }
 }
 
@@ -267,15 +198,14 @@ private fun ScreenCoverRow(disclose: Boolean, onDisclose: (Boolean) -> Unit, lab
  * [onSystemScreen]: an Android settings screen is about to open from here (the Protection page keeps its PIN).
  */
 @Composable
-internal fun CoverSection(onSystemScreen: () -> Unit = {}, onOwnPage: Boolean = false) {
+internal fun CoverSection(onSystemScreen: () -> Unit = {}) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val s by remember(context) { com.ruwano.launcher.data.screen.CoverSettingsStore.loaded(context) }.collectAsStateWithLifecycle()
     var picking by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(PICK_NONE) }
     var disclose by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     // The person chooses the apps before the cover first works (owner, 2026-11-17): a cover in every app was the
     // default before, and most people want it where they meet pictures, not in their bank or calendar.
-    // On its own page the title already names the feature, so the switch says what it does (phone test).
-    val label = stringResource(if (onOwnPage) R.string.cover_switch else R.string.cover_title)
+    val label = stringResource(R.string.cover_title)
     ScreenCoverRow(disclose, { disclose = it }, label) { if (s.apps.isEmpty()) picking = PICK_TO_START else disclose = true }
     // C-10: the reminder sits with the switch it is about. Turning it off covers less, so it waits like the rest (C-02).
     CoverRemindRow(s) { f -> com.ruwano.launcher.data.screen.CoverSettingsStore.request(context, f) }
@@ -291,60 +221,9 @@ internal fun CoverSection(onSystemScreen: () -> Unit = {}, onOwnPage: Boolean = 
     }
 }
 
-/** C-01: the screen cover's own page, opened from its row in Settings (Delay lock and Test mode). */
-@Composable
-fun CoverPage(onBack: () -> Unit) {
-    PageFrame(stringResource(R.string.cover_title), onBack) {
-        RuwanoCard(padded = true) { CoverSection(onOwnPage = true) }
-        Spacer(Modifier.height(24.dp))
-    }
-}
-
 private const val PICK_NONE = 0
 private const val PICK_TO_CHANGE = 1
 private const val PICK_TO_START = 2
-
-/** Child mode, in Settings: whether the cover runs, as a row that opens Protection (where the guardian changes it). */
-@Composable
-private fun CoverGuardianRow(onProtection: () -> Unit, hint: Boolean = true) {
-    val running by com.ruwano.launcher.data.screen.ScreenCoverService.running.collectAsStateWithLifecycle()
-    val inset = LocalRowInset.current
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onProtection)
-            .padding(horizontal = inset, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.cover_title), style = MaterialTheme.typography.titleMedium, color = RuwanoWhite)
-            Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                // A real state from the running service; the dot only repeats what the words say.
-                StatusDot(if (running) RuwanoGood else RuwanoOutline)
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    stringResource(if (running) R.string.cover_state_on else R.string.cover_state_off),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = if (running) RuwanoGood else RuwanoLightGray,
-                )
-            }
-            if (hint) {
-                Text(
-                    stringResource(R.string.cover_guardian_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = RuwanoMuted,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
-            }
-        }
-        Icon(
-            Icons.AutoMirrored.Filled.KeyboardArrowRight,
-            contentDescription = null,
-            tint = RuwanoOutline,
-            modifier = Modifier.padding(start = 8.dp).size(22.dp),
-        )
-    }
-}
 
 /**
  * The cover's other choices (C-03), in three groups: what to catch (whose pictures, faces or whole people, how

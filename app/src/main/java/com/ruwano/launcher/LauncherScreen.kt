@@ -155,7 +155,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private enum class Screen { Home, List, Settings, Support, Help, Hidden, Privacy, Ready, Journal, Cover }
+private enum class Screen { Home, List, Settings, Support, Help, Hidden, Privacy, Ready, Journal }
 
 private const val SETTINGS_STATE_KEY = "settings"
 
@@ -418,16 +418,8 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                 Screen.Settings -> settingsState.SaveableStateProvider(SETTINGS_STATE_KEY) {
                     SettingsPage(
                         mode = mode,
-                        dnsEnabled = prefs.dnsEnabled,
-                        dnsRunning = dnsRunning,
-                        dnsReachable = dnsReachable,
-                        lookupsBypass = (input.health as? ProtectionStatus.NeedsAttention)?.reasons.orEmpty()
-                            .contains(Reason.LookupsBypassFilter),
                         showIcons = prefs.showIcons,
                         onShowIcons = { on -> AppPrefsStore.update { it.setShowIcons(on) } },
-                        // Turning the filter on adds protection: free in both modes. Turning it off is on the
-                        // Protection page only (PIN in Guardian mode, a day's wait in Self-lock mode).
-                        onTurnOnDns = fixVpn,
                         onSupport = { enterScreen(Screen.Support) },
                         onHidden = { enterScreen(Screen.Hidden) },
                         onHelp = { enterScreen(Screen.Help) },
@@ -435,7 +427,6 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                         // Shown inside the app: the web page was empty, and a child phone may have no browser (P3).
                         onPrivacy = { enterScreen(Screen.Privacy) },
                         onProtection = input.onOpenProtection,
-                        onCover = { enterScreen(Screen.Cover) },
                         onReplayTutorial = {
                             screen = Screen.Home
                             tutorialStep = 0
@@ -444,7 +435,6 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                     )
                 }
                 Screen.Privacy -> PrivacyPage(onBack = { screen = Screen.Settings })
-                Screen.Cover -> com.ruwano.launcher.ui.launcher.CoverPage(onBack = { screen = Screen.Settings })
                 Screen.Support -> SupportPage(
                     prefs = prefs,
                     nowMs = nowMs,

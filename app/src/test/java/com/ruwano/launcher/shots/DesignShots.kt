@@ -109,8 +109,8 @@ class DesignShots {
 
     @Test fun settings() = shot("05-settings") {
         SettingsPage(
-            mode = Mode.SelfLock, dnsEnabled = true, dnsRunning = true, dnsReachable = true, lookupsBypass = false,
-            showIcons = false, onShowIcons = {}, onTurnOnDns = {}, onSupport = {}, onHidden = {}, onHelp = {},
+            mode = Mode.SelfLock,
+            showIcons = false, onShowIcons = {}, onSupport = {}, onHidden = {}, onHelp = {},
             onLanguage = {}, onPrivacy = {}, onProtection = {}, onReplayTutorial = {}, onBack = {},
         )
     }

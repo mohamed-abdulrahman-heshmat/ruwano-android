@@ -270,7 +270,6 @@
     <string name="install_allow">Allow installing for 10 minutes</string>
     <string name="install_stop_allowing">Stop allowing now</string>
     <string name="dns_turn_off">Turn off the website filter</string>
-    <string name="dns_filter_unreachable">On, but the filtering service cannot be reached. Check the internet connection.</string>
     <string name="dns_filter_private_dns">On, but Private DNS goes around it. In Android settings, set Private DNS to Off or Automatic.</string>
 
     <!-- Step away -->
@@ -402,7 +401,6 @@
     <string name="menu_remove_child">Remove from the child\'s apps</string>
     <string name="menu_open_content">Ruwano cannot filter what is shown inside this app. You can hide it or give it a daily time limit.</string>
     <string name="approved_warn_open">Not filtered inside: its search can reach adult content</string>
-    <string name="dns_turn_on_short">Turn on</string>
     <string name="dns_turn_off_wait">Turn off after 24 hours</string>
     <string name="protection_notification">Ruwano protection is on</string>
     <string name="alert_channel">Protection alerts</string>
@@ -462,11 +460,8 @@
     <string name="cover_gender_men">Men</string>
     <string name="cover_gender_note">Women or Men is judged on the phone and can be wrong. Children are never covered for being a woman or a man.</string>
     <string name="cover_options_hide">Hide cover options</string>
-    <string name="cover_state_on">On now.</string>
-    <string name="cover_state_off">Off.</string>
     <string name="cover_off_title">The screen cover is OFF</string>
     <string name="cover_off_body">Android asks for permission every time it starts. Open Ruwano to turn it on again; in child mode a parent does this on the Protection page.</string>
-    <string name="cover_guardian_hint">Turning it on or off, and its choices, are on the Protection page (asks for the PIN).</string>
     <string name="cover_adult">Explicit pictures</string>
     <string name="cover_adult_hint">Always cover explicit images, whatever you chose above.</string>
     <string name="cover_sens_hint">Higher covers more, and sometimes covers by mistake.</string>
@@ -505,7 +500,6 @@
     <string name="help_a_modes">Test mode: try everything; protection works, and you can turn anything off at once. Protecting myself: for when no one can hold a PIN; turning protection down waits 24 hours first. Protecting a child: someone else holds the PIN, and only they can turn protection down. Make it real, on the Protection page, moves you from Test mode to one of the other two.</string>
     <string name="no_clock_app">No clock app on this phone.</string>
     <string name="no_calendar_app">No calendar app on this phone.</string>
-    <string name="cover_switch">Cover on</string>
     <string name="blocked_app_body_test">You hid this app in Ruwano. You are in Test mode, so you can show it again now in Settings, under Hidden apps.</string>
     <string name="pending_cover_off">Cover turning off in %1$s</string>
     <string name="pending_cover_options">Your cover changes apply in %1$s. They cover less, so they wait.</string>

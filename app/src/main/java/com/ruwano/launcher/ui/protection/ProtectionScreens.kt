@@ -320,10 +320,10 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
                 onOpenList = { listOpen = true },
             )
 
-            // Child mode: the cover's switch and choices live here, behind the PIN. Part of "Extra protection":
-            // a section title of its own repeated the switch's name right above it (phone test of 0.6.9).
-            if (guardian) {
-                Spacer(Modifier.height(16.dp))
+            // The cover's switch and choices, in every mode, as a card of "Extra protection": every protection lives
+            // on this page (owner's review). In child mode it is behind the PIN; elsewhere a change that covers
+            // less waits, like the rest (C-02).
+            com.ruwano.launcher.ui.RuwanoCard(Modifier.padding(top = 12.dp), padded = true) {
                 com.ruwano.launcher.ui.launcher.CoverSection(onSystemScreen = actions.onSystemScreen)
             }
 
