@@ -214,15 +214,7 @@ private fun AddField(placeholder: String, clean: (String) -> String?, keyboard: 
                 keyboardActions = KeyboardActions(onDone = { add() }),
                 // The input shape of DESIGN.md, without the underline: the same field as the app list's search.
                 shape = androidx.compose.material3.MaterialTheme.shapes.small,
-                colors = TextFieldDefaults.colors(
-                    focusedContainerColor = com.ruwano.launcher.ui.RuwanoSurfaceHigh,
-                    unfocusedContainerColor = RuwanoSurface,
-                    errorContainerColor = RuwanoSurface,
-                    focusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
-                    unfocusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
-                    errorIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
-                    cursorColor = RuwanoAccent,
-                ),
+                colors = com.ruwano.launcher.ui.ruwanoFieldColors(),
                 modifier = Modifier.weight(1f),
             )
             com.ruwano.launcher.ui.TonalButton(

@@ -176,6 +176,18 @@ fun TonalButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
     }
 }
 
+/** Every text field: a raised surface, no underline; its 12dp corner comes from the field's shape. */
+@Composable
+fun ruwanoFieldColors() = androidx.compose.material3.TextFieldDefaults.colors(
+    focusedContainerColor = RuwanoSurfaceHigh,
+    unfocusedContainerColor = RuwanoSurface,
+    errorContainerColor = RuwanoSurface,
+    focusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
+    unfocusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
+    errorIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
+    cursorColor = RuwanoAccent,
+)
+
 /** The app's own mark (the launcher icon's two layers), for the first screens of setup. Decorative. */
 @Composable
 fun BrandMark(size: Dp = 64.dp) {

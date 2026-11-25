@@ -1067,13 +1067,7 @@ internal fun AppListScreen(
                 keyboardActions = KeyboardActions(onGo = { if (query.isNotBlank()) shown.firstOrNull()?.let(onOpenApp) }),
                 // 12dp on a 56dp field (the theme's small shape): a soft square, not a pill (owner's choice).
                 shape = MaterialTheme.shapes.small,
-                colors = TextFieldDefaults.colors(
-                    focusedContainerColor = RuwanoSurfaceHigh,
-                    unfocusedContainerColor = RuwanoSurface,
-                    focusedIndicatorColor = Color.Transparent,
-                    unfocusedIndicatorColor = Color.Transparent,
-                    cursorColor = com.ruwano.launcher.ui.RuwanoAccent,
-                ),
+                colors = com.ruwano.launcher.ui.ruwanoFieldColors(),
                 modifier = Modifier.weight(1f),
             )
             // A bare icon, not a second filled shape: the search bar leads, Settings stays quiet beside it.

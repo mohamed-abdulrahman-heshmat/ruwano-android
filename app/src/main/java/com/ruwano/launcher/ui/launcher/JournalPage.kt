@@ -90,9 +90,6 @@ fun JournalPage(onBack: () -> Unit) {
     val dateFormat = remember(context) { DateFormat.getMediumDateFormat(context) }
     PageFrameWithoutScroll(stringResource(R.string.journal_title), onBack) {
         LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
-            item {
-                Text(stringResource(R.string.journal_note), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoMuted)
-            }
             if (!readable) {
                 item {
                     Text(stringResource(R.string.journal_unreadable), fontSize = 15.sp, lineHeight = 21.sp, color = RuwanoAmber)
@@ -103,7 +100,7 @@ fun JournalPage(onBack: () -> Unit) {
                 Button(
                     shape = com.ruwano.launcher.ui.RuwanoButtonShape,
                     onClick = { editing = 0L },
-                    modifier = Modifier.padding(top = 8.dp).fillMaxWidth().heightIn(min = 48.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                     colors = ruwanoAccentButtonColors(),
                 ) { Text(stringResource(R.string.journal_new)) }
             }
@@ -123,8 +120,16 @@ fun JournalPage(onBack: () -> Unit) {
                 ) {
                     val date = dateFormat.format(Date(e.atMs))
                     Text(date + (e.mood?.let { "  ·  " + moodText(it) } ?: ""), fontSize = 14.sp, color = RuwanoAccent)
-                    Text(e.text, fontSize = 17.sp, lineHeight = 24.sp, color = RuwanoWhite, maxLines = 3)
+                    Text(
+                        e.text,
+                        fontSize = 17.sp,
+                        lineHeight = 24.sp,
+                        color = RuwanoWhite,
+                        maxLines = 3,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    )
                 }
+                androidx.compose.material3.HorizontalDivider(color = com.ruwano.launcher.ui.RuwanoHairline)
             }
         }
     }
@@ -159,6 +164,7 @@ private fun JournalEditor(
                     selected = mood == m,
                     onClick = { mood = if (mood == m) null else m },
                     label = { Text(moodText(m)) },
+                    shape = com.ruwano.launcher.ui.RuwanoButtonShape,
                     modifier = Modifier.padding(end = 8.dp),
                     colors = FilterChipDefaults.filterChipColors(selectedContainerColor = com.ruwano.launcher.ui.RuwanoBrand, selectedLabelColor = RuwanoWhite),
                 )
@@ -169,7 +175,8 @@ private fun JournalEditor(
             value = text,
             onValueChange = { text = it.take(com.ruwano.launcher.core.Journal.MAX_TEXT) },
             placeholder = { Text(stringResource(R.string.journal_placeholder)) },
-            colors = TextFieldDefaults.colors(focusedContainerColor = RuwanoSurface, unfocusedContainerColor = RuwanoSurface),
+            shape = androidx.compose.material3.MaterialTheme.shapes.small,
+            colors = com.ruwano.launcher.ui.ruwanoFieldColors(),
             modifier = Modifier.fillMaxWidth().heightIn(min = 180.dp),
         )
         Spacer(Modifier.height(12.dp))
