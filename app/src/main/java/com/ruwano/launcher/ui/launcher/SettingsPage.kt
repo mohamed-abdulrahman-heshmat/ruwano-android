@@ -446,22 +446,27 @@ private fun RadioLine(text: String, on: Boolean, onPick: () -> Unit) {
 }
 
 /** C-05, C-08: "Cover strength", with the ends of the scale named so the number means something. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 private fun CoverStrength(value: Int, onChange: (Int) -> Unit) {
     val label = stringResource(R.string.cover_strength, value)
     Text(label, style = MaterialTheme.typography.titleSmall, color = RuwanoWhite, modifier = Modifier.padding(top = 16.dp))
+    val colors = androidx.compose.material3.SliderDefaults.colors(
+        thumbColor = RuwanoAccent, activeTrackColor = RuwanoBrand, inactiveTrackColor = RuwanoSurfaceHigh,
+        activeTickColor = androidx.compose.ui.graphics.Color.Transparent,
+        inactiveTickColor = androidx.compose.ui.graphics.Color.Transparent,
+    )
     androidx.compose.material3.Slider(
         value = value.toFloat(),
         onValueChange = { v -> onChange(kotlin.math.round(v).toInt().coerceIn(1, 10)) },
         modifier = Modifier.semantics { contentDescription = label },
         valueRange = 1f..10f,
         steps = 8,
-        colors = androidx.compose.material3.SliderDefaults.colors(
-            thumbColor = RuwanoAccent, activeTrackColor = RuwanoBrand, inactiveTrackColor = RuwanoSurfaceHigh,
-            // Nine dots and an end mark looked like a broken track (phone test); the number above says the step.
-            activeTickColor = androidx.compose.ui.graphics.Color.Transparent,
-            inactiveTickColor = androidx.compose.ui.graphics.Color.Transparent,
-        ),
+        colors = colors,
+        // Nine dots and an end mark looked like a broken track (phone test); the number above says the step.
+        track = { state ->
+            androidx.compose.material3.SliderDefaults.Track(sliderState = state, colors = colors, drawStopIndicator = null)
+        },
     )
     Row(Modifier.fillMaxWidth()) {
         Text(stringResource(R.string.cover_strength_light), fontSize = 13.sp, color = RuwanoMuted, modifier = Modifier.weight(1f))
