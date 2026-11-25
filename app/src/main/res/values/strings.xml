@@ -65,6 +65,7 @@
     <string name="confirm_to_self">All apps will then show, and there will be no PIN. Switch?</string>
     <string name="confirm_turn_off">This starts a 48-hour wait. Protection stays on until it ends. Start?</string>
     <string name="confirm_start_wait">Start the wait</string>
+    <string name="confirm_turn_off_now">Turn off</string>
     <string name="confirm_keep_on">Keep protection on</string>
     <string name="confirm_switch">Switch</string>
     <string name="confirm_dont_switch">Don\'t switch</string>
@@ -80,7 +81,7 @@
     <string name="guard_explanation">Ruwano needs this so the app cannot be uninstalled by accident or by a child. To remove it, turn protection off in Ruwano: Finish turning off releases it.</string>
     <string name="guard_disable_warning">Turning this off lets Ruwano be uninstalled and ends its protection.</string>
     <string name="guard_status_off">Uninstall protection: off. Ruwano can be uninstalled from Android settings.</string>
-    <string name="guard_status_admin">Uninstall protection: on (device admin).</string>
+    <string name="guard_status_admin">Uninstall protection: on.</string>
     <string name="guard_status_owner">Uninstall protection: strong (device owner). Uninstall, Clear Data and safe mode are not available.</string>
     <string name="guard_enable">Turn on uninstall protection</string>
     <string name="not_home_note">Ruwano is not your Home app yet, so pressing Home leaves it.</string>
@@ -421,7 +422,7 @@
     <string name="cover_front_allow">Allow usage access</string>
     <string name="cover_remind">Warn me if I open these apps while cover is off</string>
     <string name="cover_remind_hint">A notice, so the cover being off never goes unseen.</string>
-    <string name="cover_remind_needs">Reminders work while the Settings guard or the App watcher is on (Protection page).</string>
+    <string name="cover_remind_needs">Reminders work while the Settings guard or the App watcher is on.</string>
     <string name="cover_remind_body">You opened %1$s while the screen cover is off. Open Ruwano to turn it on.</string>
     <string name="cover_style">Style</string>
     <string name="cover_style_pixelate">Pixelate</string>

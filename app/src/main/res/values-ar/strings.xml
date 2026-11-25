@@ -61,6 +61,7 @@
     <string name="confirm_to_self">ستظهر كل التطبيقات بعد ذلك، ولن يكون هناك رمز PIN. هل تحوّل؟</string>
     <string name="confirm_turn_off">يبدأ هذا انتظار 48 ساعة، وتبقى الحماية تعمل حتى ينتهي. هل تبدأ؟</string>
     <string name="confirm_start_wait">ابدأ الانتظار</string>
+    <string name="confirm_turn_off_now">إيقاف</string>
     <string name="confirm_keep_on">إبقاء الحماية تعمل</string>
     <string name="confirm_switch">تحويل</string>
     <string name="confirm_dont_switch">عدم التحويل</string>
@@ -74,7 +75,7 @@
     <string name="guard_explanation">يحتاج روانو هذا الإذن حتى لا يُحذف التطبيق بالخطأ أو بواسطة طفل. ولإزالته، أوقف الحماية من روانو: «إتمام الإيقاف» يلغيه.</string>
     <string name="guard_disable_warning">إيقاف هذا يسمح بحذف روانو وينهي حمايته.</string>
     <string name="guard_status_off">حماية الحذف: متوقفة. يمكن حذف روانو من إعدادات أندرويد.</string>
-    <string name="guard_status_admin">حماية الحذف: تعمل (مدير الجهاز).</string>
+    <string name="guard_status_admin">حماية الحذف: تعمل.</string>
     <string name="guard_status_owner">حماية الحذف: قوية (مالك الجهاز). الحذف ومسح البيانات والوضع الآمن غير متاحة.</string>
     <string name="guard_enable">تشغيل حماية الحذف</string>
     <string name="not_home_note">روانو ليس شاشتك الرئيسية بعد، فزر الرئيسية يخرج منه.</string>
@@ -419,7 +420,7 @@
     <string name="cover_front_allow">السماح بالوصول إلى بيانات الاستخدام</string>
     <string name="cover_remind">نبّهني إذا فتحت هذه التطبيقات والتغطية متوقفة</string>
     <string name="cover_remind_hint">إشعار، حتى لا يمرّ توقف التغطية دون أن تلاحظه.</string>
-    <string name="cover_remind_needs">التذكير يعمل ما دام حارس الإعدادات أو مراقب التطبيقات يعمل (صفحة الحماية).</string>
+    <string name="cover_remind_needs">التذكير يعمل ما دام حارس الإعدادات أو مراقب التطبيقات يعمل.</string>
     <string name="cover_remind_body">فتحت %1$s والتغطية متوقفة. افتح روانو لتشغيلها.</string>
     <string name="cover_style">شكل التغطية</string>
     <string name="cover_style_pixelate">مربعات</string>

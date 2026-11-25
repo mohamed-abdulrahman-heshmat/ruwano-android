@@ -397,7 +397,15 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
                     enabled = !ui.saving,
                     modifier = Modifier.heightIn(min = 48.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = RuwanoCoral, contentColor = RuwanoBlack),
-                ) { Text(stringResource(if (toSelf) R.string.confirm_switch else R.string.confirm_start_wait)) }
+                ) { Text(
+                    stringResource(
+                        when {
+                            toSelf -> R.string.confirm_switch
+                            guardian -> R.string.confirm_start_wait
+                            else -> R.string.confirm_turn_off_now
+                        },
+                    ),
+                ) }
             },
             dismissButton = {
                 TextButton(onClick = { pending = null }, modifier = Modifier.heightIn(min = 48.dp)) {
@@ -842,7 +850,7 @@ private fun StrongLayerSection(guardian: Boolean, guardWorking: Boolean, onSyste
                         }
                     }
                 } else {
-                    ActionButton(stringResource(R.string.strong_turn_on_watcher), true, primary = true) { StrongLayer.startWatcher(context); refresh++ }
+                    ActionButton(stringResource(R.string.strong_turn_on_watcher), true, primary = guardian) { StrongLayer.startWatcher(context); refresh++ }
                 }
             }
         }
