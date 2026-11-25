@@ -66,21 +66,13 @@ fun PageTitle(title: String) {
 }
 
 /**
- * The back arrow of a page whose title scrolls (PageFrame). Its glyph lines up with the content edge; once content
- * has scrolled under it, a hairline marks the edge so rows never look cut off.
+ * The back arrow of a page whose title scrolls (PageFrame). Its glyph lines up with the content edge. No hairline
+ * under it when rows scroll beneath: the same clean edge as the app list (owner's choice).
  */
 @Composable
-fun PageBackBar(onBack: () -> Unit, scrolled: Boolean) {
-    androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth()) {
-        androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp)) {
-            BackButton(onClick = onBack, modifier = Modifier.offset(x = (-12).dp))
-        }
-        androidx.compose.foundation.layout.Box(
-            Modifier
-                .fillMaxWidth()
-                .height(1.dp)
-                .background(if (scrolled) RuwanoHairline else RuwanoHairline.copy(alpha = 0f)),
-        )
+fun PageBackBar(onBack: () -> Unit) {
+    androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp)) {
+        BackButton(onClick = onBack, modifier = Modifier.offset(x = (-12).dp))
     }
 }
 

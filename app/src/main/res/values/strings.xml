@@ -96,7 +96,7 @@
     <string name="settings_hidden">Hidden apps</string>
     <string name="settings_language">Language</string>
     <string name="settings_show_icons">Show app icons</string>
-    <string name="settings_show_icons_hint">Beside every app name: Home, the app list, menus and covers. Off at first, because names alone draw less attention.</string>
+    <string name="settings_show_icons_hint">Beside every app name.</string>
     <string name="settings_help">Help &amp; FAQ</string>
     <string name="settings_replay_tutorial">Replay tutorial</string>
     <string name="home_settings">Settings</string>
@@ -271,7 +271,7 @@
     <string name="install_stop_allowing">Stop allowing now</string>
     <string name="dns_turn_off">Turn off the website filter</string>
     <string name="dns_filter_unreachable">On, but the filtering service cannot be reached. Check the internet connection.</string>
-    <string name="dns_filter_private_dns">On, but this phone\'s site lookups go around it, so sites are not filtered. Android\'s Private DNS or another app may be set: in Android settings, set Private DNS to Off or Automatic.</string>
+    <string name="dns_filter_private_dns">On, but Private DNS goes around it. In Android settings, set Private DNS to Off or Automatic.</string>
 
     <!-- Step away -->
     <string name="away_heading">You are taking a break from the phone</string>
@@ -403,7 +403,6 @@
     <string name="menu_open_content">Ruwano cannot filter what is shown inside this app. You can hide it or give it a daily time limit.</string>
     <string name="approved_warn_open">Not filtered inside: its search can reach adult content</string>
     <string name="dns_turn_on_short">Turn on</string>
-    <string name="dns_filter_off_where">To turn it off, open Protection.</string>
     <string name="dns_turn_off_wait">Turn off after 24 hours</string>
     <string name="protection_notification">Ruwano protection is on</string>
     <string name="alert_channel">Protection alerts</string>

@@ -271,7 +271,7 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
     // The same frame as the other pages (PageFrame): the arrow stays, the title scrolls away with the cards. A fixed
     // title cut the cards off under it in mid-line (phone test of the Nocturne build).
     ScreenFrame(top = false) {
-        com.ruwano.launcher.ui.PageBackBar(actions.onBack, scrolled = scroll.value > 0)
+        com.ruwano.launcher.ui.PageBackBar(actions.onBack)
         Column(Modifier.weight(1f).verticalScroll(scroll)) {
             com.ruwano.launcher.ui.PageTitle(stringResource(R.string.protection_title))
             StatusLine(

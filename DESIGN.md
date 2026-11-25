@@ -113,6 +113,8 @@ separated by 12dp; groups by 28dp. Depth comes from surface steps, never from sh
 
 Control icons (back, settings, search, chevrons, phone, camera) come from Material icons-core. App icons are
 opt-in (Settings → General → "Show app icons") and drawn through `AppIcon`; they never replace the name.
+Every app icon is drawn in Ruwano's own soft square (corners a quarter of the side: 8dp at 32dp), whatever mask the
+phone maker uses.
 
 ## Product rules that the design keeps
 

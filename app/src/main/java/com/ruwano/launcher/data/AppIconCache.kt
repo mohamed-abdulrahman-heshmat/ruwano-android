@@ -106,9 +106,10 @@ object AppIconCache {
     private const val MAX_PX = 96
 
     /**
-     * I-01: one shape for every icon, Ruwano's own circle rather than whatever mask the phone maker chose.
-     * - An adaptive icon: both layers drawn at their full 108-unit size, so the visible 72 units fill the circle.
-     * - A legacy icon (any shape of its own): shrunk to [LEGACY_SCALE] of the circle and set on a neutral plate,
+     * I-01: one shape for every icon, Ruwano's own soft square rather than whatever mask the phone maker chose.
+     * It echoes the search field and the cards (owner's choice: a soft square over a circle).
+     * - An adaptive icon: both layers drawn at their full 108-unit size, so the visible 72 units fill the square.
+     * - A legacy icon (any shape of its own): shrunk to [LEGACY_SCALE] of the square and set on a neutral plate,
      *   never stretched or cut.
      * Always [MAX_PX] square: icons are drawn at 32-56 dp, which that covers on a 3x screen.
      */
@@ -116,15 +117,16 @@ object AppIconCache {
         val size = MAX_PX
         val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
-        val circle = Path().apply { addCircle(size / 2f, size / 2f, size / 2f, Path.Direction.CW) }
-        canvas.clipPath(circle)
+        val corner = size * CORNER_SHARE
+        val shape = Path().apply { addRoundRect(0f, 0f, size.toFloat(), size.toFloat(), corner, corner, Path.Direction.CW) }
+        canvas.clipPath(shape)
         if (drawable is AdaptiveIconDrawable) {
             // The layers are 108 units with the icon in the middle 72: draw them half again as large, centred.
             val extra = size / 4
             drawable.background?.let { it.setBounds(-extra, -extra, size + extra, size + extra); it.draw(canvas) }
             drawable.foreground?.let { it.setBounds(-extra, -extra, size + extra, size + extra); it.draw(canvas) }
         } else {
-            canvas.drawCircle(size / 2f, size / 2f, size / 2f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = PLATE })
+            canvas.drawPaint(Paint(Paint.ANTI_ALIAS_FLAG).apply { color = PLATE })
             val inner = (size * LEGACY_SCALE).toInt()
             val w = drawable.intrinsicWidth.takeIf { it > 0 } ?: inner
             val h = drawable.intrinsicHeight.takeIf { it > 0 } ?: inner
@@ -140,7 +142,10 @@ object AppIconCache {
         return bitmap
     }
 
-    /** The share of the circle a legacy icon takes: about the 66 of 108 units that adaptive icons keep safe. */
+    /** Corner radius as a share of the icon's side: 8dp on a 32dp row icon, as in AppIcon's ICON_SHAPE. */
+    private const val CORNER_SHARE = 0.25f
+
+    /** The share of the square a legacy icon takes: about the 66 of 108 units that adaptive icons keep safe. */
     private const val LEGACY_SCALE = 0.64f
 
     /** The plate behind legacy icons: a soft neutral that suits icons drawn for light backgrounds. */

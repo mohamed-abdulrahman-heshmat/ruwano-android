@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,13 +41,13 @@ fun AppIcon(packageName: String) {
     if (icon != null) {
         IconImage(icon, ROW_ICON)
     } else {
-        // I-02: the app's first letter in the same circle, never an empty or dark square.
+        // I-02: the app's first letter in the same soft square, never an empty or dark tile.
         val catalog by com.ruwano.launcher.data.AppCatalog.apps.collectAsStateWithLifecycle()
         val letter = remember(packageName, catalog) {
             catalog.firstOrNull { it.packageName == packageName }?.label?.trim()?.firstOrNull()?.uppercase() ?: ""
         }
         Box(
-            Modifier.size(ROW_ICON).clip(CircleShape).background(RuwanoSurfaceHigh),
+            Modifier.size(ROW_ICON).clip(ICON_SHAPE).background(RuwanoSurfaceHigh),
             contentAlignment = Alignment.Center,
         ) {
             Text(letter, style = MaterialTheme.typography.labelLarge, color = RuwanoLightGray)
@@ -75,9 +75,12 @@ private fun IconImage(icon: ImageBitmap, size: Dp) {
     Image(
         bitmap = icon,
         contentDescription = null,
-        modifier = Modifier.size(size).clip(CircleShape),
+        modifier = Modifier.size(size).clip(ICON_SHAPE),
     )
 }
+
+/** A soft square: a quarter of the side, so 8dp at 32dp and 14dp at 56dp. */
+private val ICON_SHAPE = RoundedCornerShape(25)
 
 private val ROW_ICON = 32.dp
 private val COVER_ICON = 56.dp

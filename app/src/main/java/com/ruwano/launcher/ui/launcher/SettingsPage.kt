@@ -83,7 +83,7 @@ fun SettingsPage(
         RuwanoCard {
             MenuRow(stringResource(R.string.settings_protection), onProtection)
             CardDivider()
-            DnsRow(dnsEnabled, dnsRunning, dnsReachable, lookupsBypass, onTurnOnDns)
+            DnsRow(dnsEnabled, dnsRunning, dnsReachable, lookupsBypass, onTurnOnDns, onProtection)
             if (mode == Mode.Guardian) {
                 // Child mode: the cover's switch and choices are the guardian's, behind the PIN. One row of the
                 // protection card, like the filter, instead of a card of its own with a loose link.
@@ -123,10 +123,20 @@ fun SettingsPage(
 
 /** The website filter: what it does, whether it really runs (observed, never assumed), and a way to turn it on. */
 @Composable
-private fun DnsRow(dnsEnabled: Boolean, dnsRunning: Boolean, dnsReachable: Boolean?, lookupsBypass: Boolean, onTurnOnDns: () -> Unit) {
+private fun DnsRow(
+    dnsEnabled: Boolean,
+    dnsRunning: Boolean,
+    dnsReachable: Boolean?,
+    lookupsBypass: Boolean,
+    onTurnOnDns: () -> Unit,
+    onProtection: () -> Unit,
+) {
+    // Once on, the whole row opens Protection, the one place it is switched off (user test 3, item 5): a row with a
+    // chevron, like the others, instead of a line telling the way there.
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .then(if (dnsEnabled) Modifier.clickable(onClick = onProtection) else Modifier)
             .padding(horizontal = LocalRowInset.current, vertical = 14.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
@@ -151,16 +161,16 @@ private fun DnsRow(dnsEnabled: Boolean, dnsRunning: Boolean, dnsReachable: Boole
                     color = if (good) RuwanoGood else RuwanoAmber,
                     modifier = Modifier.padding(top = 8.dp),
                 )
-                // One place switches the filter off: the Protection page (user test 3, item 5).
-                Text(
-                    stringResource(R.string.dns_filter_off_where),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = RuwanoMuted,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
             }
         }
-        if (!dnsEnabled) {
+        if (dnsEnabled) {
+            Icon(
+                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = RuwanoOutline,
+                modifier = Modifier.size(22.dp),
+            )
+        } else {
             Button(onClick = onTurnOnDns, colors = ruwanoAccentButtonColors(), modifier = Modifier.heightIn(min = 44.dp)) {
                 Text(stringResource(R.string.dns_turn_on_short), style = MaterialTheme.typography.labelLarge)
             }

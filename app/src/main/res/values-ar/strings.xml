@@ -90,7 +90,7 @@
     <string name="settings_hidden">التطبيقات المخفية</string>
     <string name="settings_language">اللغة</string>
     <string name="settings_show_icons">إظهار أيقونات التطبيقات</string>
-    <string name="settings_show_icons_hint">بجانب كل اسم تطبيق: في الشاشة الرئيسية وقائمة التطبيقات والقوائم والأغطية. مُطفأ في البداية، فالأسماء وحدها أقل جذبًا للانتباه.</string>
+    <string name="settings_show_icons_hint">بجانب اسم كل تطبيق.</string>
     <string name="settings_help">المساعدة والأسئلة الشائعة</string>
     <string name="settings_replay_tutorial">إعادة الجولة التعليمية</string>
     <string name="home_settings">الإعدادات</string>
@@ -265,7 +265,7 @@
     <string name="install_stop_allowing">إيقاف السماح الآن</string>
     <string name="dns_turn_off">إيقاف مرشّح المواقع</string>
     <string name="dns_filter_unreachable">مفعّل، لكن تعذّر الوصول إلى خدمة الترشيح. تحقق من اتصال الإنترنت.</string>
-    <string name="dns_filter_private_dns">مفعّل، لكن طلبات أسماء المواقع على هذا الهاتف لا تمر به، فلا تُرشَّح المواقع. قد يكون «DNS الخاص» في أندرويد أو تطبيق آخر مضبوطًا: من إعدادات أندرويد، اضبط «DNS الخاص» على «إيقاف» أو «تلقائي».</string>
+    <string name="dns_filter_private_dns">مفعّل، لكن «DNS الخاص» يتخطّاه. اضبطه على «إيقاف» أو «تلقائي» في إعدادات أندرويد.</string>
 
     <!-- Step away -->
     <string name="away_heading">أنت في استراحة من الهاتف</string>
@@ -397,7 +397,6 @@
     <string name="menu_open_content">لا يستطيع روانو ترشيح ما يُعرض داخل هذا التطبيق. يمكنك إخفاؤه أو تحديد وقت يومي له.</string>
     <string name="approved_warn_open">غير مرشَّح من الداخل: البحث فيه قد يصل إلى محتوى للبالغين</string>
     <string name="dns_turn_on_short">تشغيل</string>
-    <string name="dns_filter_off_where">للإيقاف، افتح صفحة الحماية.</string>
     <string name="dns_turn_off_wait">إيقاف بعد 24 ساعة</string>
     <string name="protection_notification">حماية روانو تعمل</string>
     <string name="alert_channel">تنبيهات الحماية</string>
