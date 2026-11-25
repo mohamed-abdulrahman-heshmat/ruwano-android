@@ -29,15 +29,19 @@ object Gate {
  * page. Guardian: the Approved apps list (hiding is not offered there, and the Hidden apps page is not shown).
  * So [AppRule.hidden] counts in Self-lock only. Otherwise an app hidden in Self-lock stayed hidden in Guardian
  * mode after the guardian approved it, and only switching back to Self-lock could show it again.
+ *
+ * Phone, Camera and Settings follow the same rules as every other app (owner's decision, 2026-11-25): they can be hidden,
+ * paused, limited and left off the approved list. [AppRule.essential] now means one thing: the gate does not close them,
+ * because a filter that is down is no reason to cut a phone call. A call in progress and the steps Ruwano itself opens in
+ * Android's settings are never covered either; that is decided in [ForegroundPolicy].
  */
 object AccessPolicy {
     fun decide(mode: Mode, app: AppRule, gateHealthy: Boolean, nowMs: Long): Decision {
-        if (app.essential) return Decision.Open // essentials are never hidden or paused
         if (app.closed) return Decision.Hidden
         if (mode != Mode.Guardian && app.hidden) return Decision.Hidden // Delay lock and Test
         if (mode == Mode.Guardian) {
             if (!app.allowed) return Decision.Hidden
-            if (!gateHealthy) return Decision.GateClosed
+            if (!gateHealthy && !app.essential) return Decision.GateClosed
         }
         val until = app.pausedUntilMs
         if (until != null && nowMs < until) return Decision.ShowPause

@@ -21,6 +21,26 @@ class MainActivity : ComponentActivity() {
     override fun attachBaseContext(newBase: Context) =
         super.attachBaseContext(com.ruwano.launcher.data.LatinDigitsContext.wrap(newBase))
 
+    // Every screen of Android's settings that Ruwano opens passes the Settings app's own rules for a few minutes.
+    override fun startActivity(intent: Intent?, options: Bundle?) {
+        notePassFor(intent)
+        super.startActivity(intent, options)
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun startActivityForResult(intent: Intent, requestCode: Int, options: Bundle?) {
+        notePassFor(intent)
+        @Suppress("DEPRECATION")
+        super.startActivityForResult(intent, requestCode, options)
+    }
+
+    private fun notePassFor(intent: Intent?) {
+        val action = intent?.action ?: return
+        if (action.startsWith("android.settings.") || action == android.app.admin.DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN) {
+            com.ruwano.launcher.data.SystemScreenPass.grant()
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Kept across a rotation: the launcher compares it with the last Home press it handled.

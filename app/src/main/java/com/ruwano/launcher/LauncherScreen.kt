@@ -358,8 +358,8 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                             input.guard != UninstallGuard.Off, input.onEnableGuard,
                         ),
                         if (mode == Mode.Guardian) {
-                            val total = apps.count { !it.essential }
-                            val approved = apps.count { !it.essential && it.packageName in prefs.allowed }
+                            val total = apps.size
+                            val approved = apps.count { it.packageName in prefs.allowed }
                             ReadyItem(
                                 stringResource(R.string.approved_count, approved, total),
                                 stringResource(R.string.ready_item_apps_none),

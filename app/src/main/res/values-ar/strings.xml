@@ -153,7 +153,7 @@
     <string name="help_q6">تطبيق لا يفتح.</string>
     <string name="help_a6">قد يكون متوقفًا مؤقتًا أو غير معتمد. وإذا كان مرشّح المواقع مفعّلًا لكنه متوقف، تُغلق التطبيقات حتى يعمل من جديد. شغّله من صفحة الحماية.</string>
     <string name="approved_title">التطبيقات المعتمدة</string>
-    <string name="approved_hint">التطبيقات المحددة تظهر على هاتف طفلك، وغير المحددة تُخفى. الهاتف والكاميرا والإعدادات موجودة دائمًا.</string>
+    <string name="approved_hint">التطبيقات المحددة تظهر على هاتف طفلك، وغير المحددة تُخفى، ومنها الهاتف والكاميرا والإعدادات.</string>
     <string name="approved_new">جديد</string>
     <string name="protection_approved">التطبيقات المعتمدة</string>
     <string name="setup_recap_title_child">خطوة أخيرة</string>

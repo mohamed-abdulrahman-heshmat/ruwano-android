@@ -218,7 +218,7 @@ fun AppMenuDialog(
                         )
                     }
                     if (canMoveUp) MenuRow(stringResource(R.string.menu_move_up), onMoveUp)
-                    if (!guardian && !app.essential) {
+                    if (!guardian) {
                         MenuRow(stringResource(R.string.menu_pause)) { pausing = true }
                         MenuRow(stringResource(R.string.menu_hide), onHide)
                         MenuRow(
@@ -297,17 +297,15 @@ fun GuardianAppOptionsDialog(
                     MenuRow(stringResource(R.string.pause_7d)) { onPause(7 * 24 * hour) }
                     MenuRow(stringResource(R.string.pause_30d)) { onPause(30 * 24 * hour) }
                 } else {
-                    if (!app.essential) {
-                        MenuRow(stringResource(R.string.menu_pause)) { pausing = true }
-                        MenuRow(
-                            if (limitMin == null) {
-                                stringResource(R.string.menu_limit)
-                            } else {
-                                stringResource(R.string.menu_limit_set, minutesText(context, limitMin))
-                            },
-                        ) { limiting = true }
-                        MenuRow(stringResource(R.string.menu_remove_child), onRemoveFromChild)
-                    }
+                    MenuRow(stringResource(R.string.menu_pause)) { pausing = true }
+                    MenuRow(
+                        if (limitMin == null) {
+                            stringResource(R.string.menu_limit)
+                        } else {
+                            stringResource(R.string.menu_limit_set, minutesText(context, limitMin))
+                        },
+                    ) { limiting = true }
+                    MenuRow(stringResource(R.string.menu_remove_child), onRemoveFromChild)
                     if (canUninstall) MenuRow(stringResource(R.string.menu_uninstall), onUninstall)
                     MenuRow(stringResource(R.string.menu_info), onInfo)
                 }

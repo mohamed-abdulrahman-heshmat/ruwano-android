@@ -148,7 +148,7 @@ fun ApprovedAppsPage(
     // An app of SharingApps stays closed even when approved, so it is not offered here.
     val candidates = remember(apps, prefs.closeSharing) {
         com.ruwano.launcher.core.AppListModel.sorted(
-            apps.filter { !it.essential && !(prefs.closeSharing && it.packageName in com.ruwano.launcher.core.SharingApps.packages) },
+            apps.filter { !(prefs.closeSharing && it.packageName in com.ruwano.launcher.core.SharingApps.packages) },
         )
     }
     val shown = remember(candidates, query) { com.ruwano.launcher.core.AppListModel.search(candidates, query) }

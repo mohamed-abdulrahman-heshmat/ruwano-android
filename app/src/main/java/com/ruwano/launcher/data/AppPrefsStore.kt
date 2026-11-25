@@ -52,6 +52,11 @@ object AppPrefsStore {
                 AppPrefs()
             }
             _showIcons.value = _prefs.value.showIcons
+            // Once: Phone, Camera and Settings join the approved list, so a child who had them keeps them.
+            if (!_prefs.value.essentialsKept) {
+                val essentials = runCatching { com.ruwano.launcher.AppRepository.essentialPackages(app) }.getOrDefault(emptySet())
+                update { it.keepEssentials(essentials) }
+            }
         }
     }
 

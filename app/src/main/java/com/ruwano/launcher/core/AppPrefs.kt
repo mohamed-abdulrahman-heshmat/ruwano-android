@@ -43,6 +43,11 @@ data class AppPrefs(
     val closeSharing: Boolean = true,
     /** Opt-in: the sexual AI chat and image sites in [AiSites] stay closed. */
     val closeAi: Boolean = false,
+    /**
+     * Phone, Camera and Settings were always shown to a child; now they are on the approved list like any app. This is set once,
+     * after they were added to it, so an update does not take them away from a phone that has been using them.
+     */
+    val essentialsKept: Boolean = false,
 ) {
     companion object {
         const val MAX_FAVORITES = 8
@@ -131,6 +136,8 @@ data class AppPrefs(
 
     fun setCloseAi(on: Boolean) = copy(closeAi = on)
 
+    fun keepEssentials(essentials: Set<String>) = copy(allowed = allowed + essentials, essentialsKept = true)
+
     /** Whole days since the counter started; null when it is not running. */
     fun counterDays(nowMs: Long): Long? = counterStart?.let { ((nowMs - it).coerceAtLeast(0)) / 86_400_000L }
 
@@ -213,6 +220,7 @@ object AppPrefsCodec {
         appendLine("icons=" + p.showIcons)
         appendLine("share=" + p.closeSharing)
         appendLine("ai=" + p.closeAi)
+        appendLine("ess=" + p.essentialsKept)
         appendLine("plimit=" + p.pendingLimit.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value.minutes}:${it.value.atMs}" })
         appendLine("limit=" + p.dailyLimitMin.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value}" })
     }
@@ -249,6 +257,7 @@ object AppPrefsCodec {
             showIcons = flag("icons", false),
             closeSharing = flag("share", true),
             closeAi = flag("ai", legacyAiOn),
+            essentialsKept = flag("ess", false),
             pendingLimit = list("plimit").mapNotNull {
                 val parts = it.split(':')
                 val m = parts.getOrNull(parts.size - 2)?.toIntOrNull()

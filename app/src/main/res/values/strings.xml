@@ -159,7 +159,7 @@
     <string name="help_q6">An app will not open.</string>
     <string name="help_a6">It may be paused or not approved. If the website filter is on but stopped, apps also close until it runs again. Turn it on again on the Protection page.</string>
     <string name="approved_title">Approved apps</string>
-    <string name="approved_hint">Checked apps appear on your child’s phone. Unchecked apps are hidden. Phone, Camera and Settings are always there.</string>
+    <string name="approved_hint">Checked apps appear on your child’s phone. Unchecked apps are hidden, Phone, Camera and Settings too.</string>
     <string name="approved_new">New</string>
     <string name="protection_approved">Approved apps</string>
     <string name="setup_recap_title_child">One more step</string>

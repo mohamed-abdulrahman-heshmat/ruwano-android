@@ -21,6 +21,8 @@ object ForegroundPolicy {
      * @param otherHomes packages of other home apps (never Ruwano, never an essential such as Settings).
      * @param className the screen in front, when known. The system launcher also draws the Recents screen,
      * which must stay usable, so a screen whose name says "Recents" is never treated as a home screen.
+     * @param passed the app is one of Phone, Camera or Settings and a call is in progress, or Ruwano just opened a
+     * screen of Android's settings for a step the person is taking (see [SystemPass]).
      */
     fun check(
         pkg: String?,
@@ -32,8 +34,11 @@ object ForegroundPolicy {
         nowMs: Long,
         otherHomes: Set<String> = emptySet(),
         className: String? = null,
+        passed: Boolean = false,
     ): ForegroundVerdict {
         if (pkg == null || pkg == ownPackage) return ForegroundVerdict.Ignore
+        // A call in progress, or a step Ruwano itself opened in Android's settings: never covered, whatever the app's rules.
+        if (passed) return ForegroundVerdict.Ignore
         if (mode == Mode.Guardian && pkg in otherHomes && apps[pkg]?.essential != true) {
             val recents = className?.contains("recents", ignoreCase = true) == true
             // A launcher the guardian approved is the guardian's own choice; any other one is covered.
@@ -184,4 +189,26 @@ object SettingsGuard {
     }
 
     private fun simpleName(className: String): String = className.substringAfterLast('.')
+}
+
+/**
+ * Phone, Camera and Settings are ordinary apps for hiding, pausing, limits and the approved list, with two exceptions
+ * that keep the person from being locked out of their own phone.
+ *
+ * A call in progress: its screen belongs to the dialer, and covering it would make an incoming call impossible to answer.
+ * Ruwano's own steps: permission screens, the home-app picker and the like are opened by Ruwano itself, and a Settings
+ * app that is hidden, paused or used up would otherwise cover the very screen that fixes protection.
+ */
+object SystemPass {
+    /** Packages of Android's Settings app and its permission screens, by name like the rest of the guard. */
+    fun isSettingsPackage(pkg: String?): Boolean =
+        pkg != null && (pkg.contains("settings", ignoreCase = true) || pkg.contains("permissioncontroller", ignoreCase = true))
+
+    /**
+     * @param essential the app is Phone, Camera or Settings ([AppInfo.essential]).
+     * @param callActive the phone is ringing or in a call.
+     * @param settingsOpened Ruwano opened a screen of Android's settings in the last minutes.
+     */
+    fun covers(pkg: String?, essential: Boolean, callActive: Boolean, settingsOpened: Boolean): Boolean =
+        essential && (callActive || (settingsOpened && isSettingsPackage(pkg)))
 }

@@ -282,12 +282,12 @@ class ForegroundWatcherService : Service() {
         if (com.ruwano.launcher.data.screen.CoverReminder.wanted(this)) com.ruwano.launcher.data.screen.FrontApp.poll(this)
         var verdict = ForegroundPolicy.check(
             fg?.first, packageName, apps, AppPrefsStore.prefs.value, mode, gate, now,
-            homesToCover(this, fg?.first, otherHomes), fg?.second,
+            homesToCover(this, fg?.first, otherHomes), fg?.second, systemPassed(fg?.first, apps),
         )
         if (verdict == ForegroundVerdict.Ignore) {
             // Daily limits are checked against the app that is in front, even when nothing changed recently.
             val pkg = front
-            val limit = TimeLimits.applies(pkg, packageName, apps, AppPrefsStore.prefs.value, now)
+            val limit = if (systemPassed(pkg, apps)) null else TimeLimits.applies(pkg, packageName, apps, AppPrefsStore.prefs.value, now)
             if (pkg != null && limit != null) {
                 when (val st = TimeLimits.state(limit, UsageToday.usedMs(this, pkg))) {
                     TimeLimits.State.Used -> verdict = ForegroundVerdict.TimeUp
@@ -543,10 +543,10 @@ class SettingsGuardService : AccessibilityService() {
         val now = System.currentTimeMillis()
         val gate = com.ruwano.launcher.core.Gate.healthy(prefs.dnsEnabled, VpnStatus.running.value)
         val app = apps[pkg]
-        when (ForegroundPolicy.check(pkg, packageName, apps, prefs, mode, gate, now, homesToCover(this, pkg, otherHomes), className)) {
+        when (ForegroundPolicy.check(pkg, packageName, apps, prefs, mode, gate, now, homesToCover(this, pkg, otherHomes), className, systemPassed(pkg, apps))) {
             ForegroundVerdict.Ignore -> {
                 // This runs on the main thread: use the last counts and refresh them in the background.
-                val limit = TimeLimits.applies(pkg, packageName, apps, prefs, now)
+                val limit = if (systemPassed(pkg, apps)) null else TimeLimits.applies(pkg, packageName, apps, prefs, now)
                 if (limit != null && TimeLimits.state(limit, UsageToday.usedMsCached(this, pkg)) == TimeLimits.State.Used) {
                     block(BlockKind.TimeUp, guardian, app)
                 }
@@ -623,4 +623,16 @@ private fun blockKindFor(app: com.ruwano.launcher.core.AppInfo?, gateClosed: Boo
     gateClosed -> BlockKind.Gate
     app != null && AppVisibility.rule(app, AppPrefsStore.prefs.value).closed -> BlockKind.Closed
     else -> BlockKind.App
+}
+
+/**
+ * Phone, Camera and Settings are covered like any app, except during a call and for the Android settings screens Ruwano
+ * itself just opened (see [SystemPass]). Both are read at the moment the foreground app is judged.
+ */
+private fun Context.systemPassed(pkg: String?, apps: Map<String, AppInfo>): Boolean {
+    val essential = pkg != null && apps[pkg]?.essential == true
+    if (!essential) return false
+    val mode = getSystemService(android.media.AudioManager::class.java)?.mode
+    val call = mode == android.media.AudioManager.MODE_IN_CALL || mode == android.media.AudioManager.MODE_RINGTONE
+    return com.ruwano.launcher.core.SystemPass.covers(pkg, essential, call, SystemScreenPass.active())
 }
