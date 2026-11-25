@@ -317,13 +317,7 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
                 }
             }
 
-            BatteryNote()
-            HomeNote()
-            if (actions.guard == UninstallGuard.Off) {
-                Spacer(Modifier.height(8.dp))
-                StatusLine(stringResource(R.string.guard_status_off), ok = false)
-                ActionButton(stringResource(R.string.guard_enable), enabled = true, primary = true, onClick = actions.onEnableGuard)
-            }
+            StatusChecks(actions)
 
             val removalFree = removal == RemovalStatus.NotStarted
             if (guardian) {
@@ -417,7 +411,6 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
 /**
  * The mode and what it means, at the top of the page: its name, then who can turn protection down and how. A PIN
  * exists only when protecting a child, so the PIN's button lives here too (owner's review: "where is the PIN?").
- * Uninstall protection, when on, is a fact of the same lock, so it is said here; when off it is a step to take.
  */
 @Composable
 private fun ModeCard(ui: ProtectionUi, actions: ProtectionActions) {
@@ -439,13 +432,6 @@ private fun ModeCard(ui: ProtectionUi, actions: ProtectionActions) {
             style = MaterialTheme.typography.bodyMedium,
             color = if (ui.mode == Mode.Test) RuwanoAmber else RuwanoLightGray,
         )
-        if (actions.guard != UninstallGuard.Off) {
-            Spacer(Modifier.height(12.dp))
-            com.ruwano.launcher.ui.StatusNote(
-                stringResource(if (actions.guard == UninstallGuard.Owner) R.string.guard_status_owner else R.string.guard_status_admin),
-                RuwanoGood,
-            )
-        }
         if (ui.mode == Mode.Guardian) {
             Spacer(Modifier.height(8.dp))
             ActionButton(stringResource(R.string.protection_change_pin), enabled = !ui.saving, onClick = actions.onChangePin)
@@ -547,7 +533,7 @@ private fun StatusLine(label: String, ok: Boolean?) {
         null -> RuwanoMuted
     }
     // One spoken line for TalkBack: the label carries the state, the mark is visual only.
-    Row(Modifier.fillMaxWidth().padding(vertical = 7.dp).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 7.dp).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.Top) {
         com.ruwano.launcher.ui.StatusMark(ok, color, size = 26.dp)
         Spacer(Modifier.width(12.dp))
         Text(label, style = MaterialTheme.typography.bodyLarge, color = if (ok == false) RuwanoAmber else RuwanoWhite)
@@ -921,46 +907,41 @@ private fun ListRow(title: String, summary: String, onOpen: () -> Unit) {
 }
 
 /**
- * Ruwano is not the default Home app, so pressing Home leaves it and its closed apps behind. Home itself shows no
- * notices (owner's choice), so this is said here, with the way to fix it. Read again on every return to the page.
+ * What keeps protection running, as checks to read at a glance. Each comes from Android and is read again on every
+ * return to this page, so a fix made in Android's settings shows here as done (the old battery note disappeared
+ * without a word, and the person could not tell whether the fix had worked). Android reports battery optimization
+ * only; some phone makers add limits it does not report, which Help explains. Home itself shows no notices (owner's
+ * choice), so a Ruwano that is not the Home app is said here, with the way to fix it.
  */
 @Composable
-private fun HomeNote() {
+private fun StatusChecks(actions: ProtectionActions) {
     val context = LocalContext.current
     var refresh by remember { mutableIntStateOf(0) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { refresh++ }
     val requestHome = com.ruwano.launcher.rememberHomeRoleRequest { refresh++ }
     val isHome = remember(refresh) { com.ruwano.launcher.AppRepository.isDefaultHome(context) }
-    if (isHome) return
-    Spacer(Modifier.height(8.dp))
-    com.ruwano.launcher.ui.RuwanoCard(padded = true) {
-        com.ruwano.launcher.ui.StatusNote(stringResource(R.string.not_home_note), RuwanoAmber)
-        TextButton(onClick = requestHome, modifier = Modifier.heightIn(min = 48.dp)) {
-            Text(stringResource(R.string.not_home_fix), color = RuwanoAccent)
-        }
-    }
-}
-
-/**
- * HE-06: Android's battery saving can stop protection in the background. Shown only when Android reports that
- * Ruwano is under battery optimization; read again on every return to this page. Some phone makers add limits
- * that Android does not report, which Help explains.
- */
-@Composable
-private fun BatteryNote() {
-    val context = LocalContext.current
-    var refresh by remember { mutableIntStateOf(0) }
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { refresh++ }
-    val limited = remember(refresh) {
+    val batteryLimited = remember(refresh) {
         context.getSystemService(android.os.PowerManager::class.java)?.isIgnoringBatteryOptimizations(context.packageName) == false
     }
-    if (!limited) return
-    Spacer(Modifier.height(8.dp))
+    val guard = actions.guard
+    SectionTitle(stringResource(R.string.status_title))
     com.ruwano.launcher.ui.RuwanoCard(padded = true) {
-        com.ruwano.launcher.ui.StatusNote(stringResource(R.string.battery_note), RuwanoAmber)
-        TextButton(
-            shape = com.ruwano.launcher.ui.RuwanoButtonShape,
-            onClick = {
+        StatusLine(stringResource(if (isHome) R.string.home_ok else R.string.not_home_note), ok = isHome)
+        if (!isHome) StatusFix(R.string.not_home_fix, requestHome)
+        StatusLine(
+            stringResource(
+                when (guard) {
+                    UninstallGuard.Off -> R.string.guard_status_off
+                    UninstallGuard.Owner -> R.string.guard_status_owner
+                    UninstallGuard.Admin -> R.string.guard_status_admin
+                },
+            ),
+            ok = guard != UninstallGuard.Off,
+        )
+        if (guard == UninstallGuard.Off) StatusFix(R.string.guard_enable, actions.onEnableGuard)
+        StatusLine(stringResource(if (batteryLimited) R.string.battery_note else R.string.battery_ok), ok = !batteryLimited)
+        if (batteryLimited) {
+            StatusFix(R.string.help_battery_button) {
                 runCatching {
                     context.startActivity(
                         android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
@@ -968,8 +949,17 @@ private fun BatteryNote() {
                             .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
                     )
                 }
-            },
-            modifier = Modifier.heightIn(min = 48.dp),
-        ) { Text(stringResource(R.string.help_battery_button), color = RuwanoAccent) }
+            }
+        }
     }
+}
+
+/** The step under a check that needs a look: its text lines up with the check's words, after the round mark. */
+@Composable
+private fun StatusFix(label: Int, onClick: () -> Unit) {
+    TextButton(
+        shape = com.ruwano.launcher.ui.RuwanoButtonShape,
+        onClick = onClick,
+        modifier = Modifier.padding(start = 26.dp).heightIn(min = 48.dp),
+    ) { Text(stringResource(label), color = RuwanoAccent) }
 }
