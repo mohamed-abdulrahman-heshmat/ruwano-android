@@ -335,14 +335,14 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
                 guardWorking = ui.guardOn == true,
                 onSystemScreen = actions.onSystemScreen,
                 onOpenList = { listOpen = true },
+                pictures = {
+                    // The cover's switch and choices, in every mode: every protection lives on this page. In child
+                    // mode it is behind the PIN.
+                    com.ruwano.launcher.ui.RuwanoCard(Modifier.padding(top = 12.dp)) {
+                        com.ruwano.launcher.ui.launcher.CoverSection(onSystemScreen = actions.onSystemScreen)
+                    }
+                },
             )
-
-            // The cover's switch and choices, in every mode, as a card of "Extra protection": every protection lives
-            // on this page (owner's review). In child mode it is behind the PIN; elsewhere a change that covers
-            // less waits, like the rest (C-02).
-            com.ruwano.launcher.ui.RuwanoCard(Modifier.padding(top = 12.dp)) {
-                com.ruwano.launcher.ui.launcher.CoverSection(onSystemScreen = actions.onSystemScreen)
-            }
 
             if (removalFree) {
                 SectionTitle(stringResource(R.string.protection_group_danger))
@@ -639,7 +639,13 @@ private fun FeatureCard(title: String, state: String, ok: Boolean?, description:
  * (user test 2, P13).
  */
 @Composable
-private fun StrongLayerSection(guardian: Boolean, guardWorking: Boolean, onSystemScreen: () -> Unit, onOpenList: () -> Unit) {
+private fun StrongLayerSection(
+    guardian: Boolean,
+    guardWorking: Boolean,
+    onSystemScreen: () -> Unit,
+    onOpenList: () -> Unit,
+    pictures: @Composable () -> Unit,
+) {
     val context = LocalContext.current
     var showGuardDisclosure by rememberSaveable { mutableStateOf(false) }
     var showUsageDisclosure by rememberSaveable { mutableStateOf(false) }
@@ -720,6 +726,9 @@ private fun StrongLayerSection(guardian: Boolean, guardWorking: Boolean, onSyste
     }
 
     ListRow(stringResource(R.string.list_title), stringResource(R.string.list_summary), onOpenList)
+
+    SectionTitle(stringResource(R.string.protection_group_pictures))
+    pictures()
 
     SectionTitle(stringResource(R.string.strong_title))
 

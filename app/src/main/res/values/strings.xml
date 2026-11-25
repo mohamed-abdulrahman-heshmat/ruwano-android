@@ -168,8 +168,8 @@
     <string name="overlay_unavailable">This app is not available right now.</string>
     <string name="overlay_home">Go to home screen</string>
     <string name="guard_service_description">Covers an app that is not available in Ruwano with a notice. Only in child mode, set up by a parent, it also covers the Android screens that can turn the protection off. It also shows a reminder when an app chosen for the screen cover opens while the cover is off, and on Android 12 and later it draws the screen cover\'s blocks, so they hide the faces fully. It reads app and screen names only, never what is on the screen.</string>
-    <string name="strong_title">Extra protection</string>
-    <string name="strong_disclosure">Covers an app that is not available if it opens some other way. Reads only which app is open; stores nothing.</string>
+    <string name="strong_title">Stronger protection</string>
+    <string name="strong_disclosure">If a hidden or paused app opens anyway, a notice covers it. Reads only which app is open; stores nothing.</string>
     <string name="strong_guard_disclosure_title">Before you turn on Settings Guard</string>
     <string name="strong_guard_disclosure_guardian" formatted="false">Settings Guard is an Android Accessibility service. When a window changes, it receives only the name of the app and the name of the screen. It cannot read the text on the screen or what is typed, and it does not save or send these names.\n\nIn child mode (set up by the parent behind the PIN) it uses them on this phone to cover the following with a Ruwano page that says why:\n• apps that are not available (for example not approved, paused, out of daily time, or closed while the website filter is not running), also when opened from inside another app\n• in-app browser tabs, if they are closed in the list\n• these Android settings screens, which can switch protection off: Accessibility, Device admin apps, VPN and the VPN disconnect dialog, Private DNS, Developer options, Usage access, and the default home app choice\n• screens that install apps from outside Play Store\n• another home app\nIt also turns the website filter back on if it was disconnected in Android settings, and shows a reminder when an app chosen for the screen cover opens while the cover is off. While the screen cover is on, on Android 12 and later, it also draws the cover\'s blocks over what the cover found: Android shows blocks that Ruwano draws by itself only 80% opaque. Touches still reach the app under them.\n\nIt never types or changes a setting and taps nothing; its one action is going to the Home screen if Ruwano\'s page cannot open. It never covers the uninstall screen itself. While uninstall protection is on, it also covers Android\'s screen that turns off Ruwano\'s device admin, which Android opens from Uninstall in App info: to uninstall, turn protection off in Ruwano first. It keeps covering these settings and install screens during the removal wait: turning protection off needs none of them, because Finish turning off in Ruwano removes the device admin itself. It leaves Usage access open while the parent allows it with the PIN, and the install screens while the parent allows installing.</string>
     <string name="strong_guard_disclosure_self" formatted="false">Settings Guard is an Android Accessibility service. When a window changes, it receives only the name of the app and the name of the screen. It cannot read the text on the screen or what is typed, and it does not save or send these names.\n\nWhen you protect yourself, it uses them on this phone only to cover the following with a Ruwano page that says why:\n• apps that are not available (hidden, paused or out of daily time), also when opened from inside another app\n• in-app browser tabs, if you closed them in your list\nIt also shows a reminder when an app you chose for the screen cover opens while the cover is off. While the screen cover is on, on Android 12 and later, it also draws the cover\'s blocks over what the cover found: Android shows blocks that Ruwano draws by itself only 80% opaque. Touches still reach the app under them.\n\nIt never covers Android settings screens or the uninstall screen, never types or changes a setting, and taps nothing; its one action is going to the Home screen if Ruwano\'s page cannot open. You can turn it off in Android Accessibility settings at any time.</string>
@@ -208,7 +208,7 @@
     <string name="app_installed_success">%1$s was installed successfully</string>
     <string name="app_installed_guardian">%1$s was installed. It appears after a parent approves it.</string>
     <string name="dns_filter_title">Website filter</string>
-    <string name="dns_filter_subtitle">Filters adult sites. Site names are checked by Cloudflare for Families.</string>
+    <string name="dns_filter_subtitle">Filters adult sites in every browser and app. Site names are checked by Cloudflare for Families.</string>
     <string name="loading_apps">Loading apps…</string>
     <string name="apps_load_failed">Could not load apps</string>
     <string name="retry">Retry</string>
@@ -217,7 +217,7 @@
     <string name="privacy_dns">If you turn on the optional website filter, site names are checked by Cloudflare for Families.</string>
     <string name="protection_group_danger">Change mode or turn off</string>
     <string name="strong_guard_desc_guardian">Recommended. Stops apps that are not available from opening inside other apps, stops installing apps from outside Play Store, keeps the Android settings screens that can switch protection off closed, and covers another home app.</string>
-    <string name="strong_guard_desc_self">Stops apps you hid or paused from opening inside other apps. It never closes Android settings.</string>
+    <string name="strong_guard_desc_self">Keeps hidden and paused apps from opening from inside other apps. It never closes Android settings.</string>
     <string name="strong_step_done">Done</string>
     <string name="strong_not_available">This phone does not support the app watcher. Turn on Settings guard instead: it covers the same apps.</string>
     <string name="screen_not_available">This phone does not have that settings screen. Open Android Settings and search for it by name.</string>
@@ -421,8 +421,8 @@
     <string name="cover_apps_done">Done</string>
     <string name="cover_front_unknown">To tell which app is on the screen, Ruwano needs usage access. Until you allow it, the cover works in every app.</string>
     <string name="cover_front_allow">Allow usage access</string>
-    <string name="cover_remind">Warn me if I open these apps while cover is off</string>
-    <string name="cover_remind_hint">A notice, so the cover being off never goes unseen.</string>
+    <string name="cover_remind">Remind me when the cover is off</string>
+    <string name="cover_remind_hint">A notice appears if you open one of your cover apps while the cover is off.</string>
     <string name="cover_remind_needs">Reminders work while the Settings guard or the App watcher is on.</string>
     <string name="cover_remind_body">You opened %1$s while the screen cover is off. Open Ruwano to turn it on.</string>
     <string name="cover_style">Style</string>
@@ -502,7 +502,8 @@
         <item quantity="one">%1$d app (%2$s)</item>
         <item quantity="other">%1$d apps (%2$s)</item>
     </plurals>
-    <string name="protection_group_main">Main protection</string>
+    <string name="protection_group_main">Websites</string>
+    <string name="protection_group_pictures">Pictures</string>
     <string name="cancel_turning_off">Cancel turning off</string>
     <string name="trusted_title">Someone you trust</string>
     <string name="trusted_body">Choose one person to call or message in a hard moment. Their name and number stay on this phone.</string>
