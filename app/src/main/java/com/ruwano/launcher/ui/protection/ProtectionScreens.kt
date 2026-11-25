@@ -542,10 +542,7 @@ private fun MakeItReal(ui: ProtectionUi, actions: ProtectionActions) {
     Spacer(Modifier.height(8.dp))
     ActionButton(stringResource(R.string.test_make_real_pin), enabled = !ui.saving, primary = true, onClick = actions.onSwitchToGuardian)
     ActionButton(
-        stringResource(
-            R.string.test_make_real_delay,
-            com.ruwano.launcher.ui.durationText(DurationParts.timeLeft(com.ruwano.launcher.core.FrictionPolicy.LOOSEN_WAIT_MS)),
-        ),
+        stringResource(R.string.test_make_real_delay),
         enabled = !ui.saving,
         onClick = actions.onSwitchToSelfLock,
     )

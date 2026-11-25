@@ -47,16 +47,15 @@ object FrictionPolicy {
     /** Android's Settings opened from Ruwano stay open this long (HS-03). */
     const val SETTINGS_WINDOW_MS = 10L * 60 * 1000
 
-    fun of(change: Change, mode: Mode?, delayMs: Long = LockEngine.REMOVAL_MS): Friction {
+    fun of(change: Change, mode: Mode?): Friction {
         if (mode == null) return Friction.Instant // first run: nothing to protect yet
         return when (change) {
             Change.Tighten, Change.Cosmetic, Change.CancelPending -> Friction.Instant
-            Change.Loosen, Change.OpenSystemSettings, Change.ShowHidden -> loosen(mode, LOOSEN_WAIT_MS)
-            Change.Uninstall -> loosen(mode, delayMs)
+            Change.Loosen, Change.OpenSystemSettings, Change.ShowHidden, Change.Uninstall -> loosen(mode)
         }
     }
 
-    private fun loosen(mode: Mode, waitMs: Long): Friction = when (mode) {
+    private fun loosen(mode: Mode): Friction = when (mode) {
         // No PIN yet: nothing waits (owner's choice while testing). Only a PIN held by someone else is a lock.
         Mode.Test, Mode.SelfLock -> Friction.Instant
         Mode.Guardian -> Friction.Pin
@@ -66,13 +65,12 @@ object FrictionPolicy {
      * Switching mode (section 3.4). To a stricter mode: instant. Delay lock to Test: 24 hours. Delay lock to
      * Supervised: the person's own chosen wait, so a PIN they know cannot skip it. Supervised to anything: PIN.
      */
-    fun switch(from: Mode, to: Mode, delayMs: Long): Friction = when {
+    fun switch(from: Mode, to: Mode): Friction = when {
         from == to -> Friction.Instant
         from == Mode.Guardian -> Friction.Pin
         else -> Friction.Instant // no PIN held by someone else yet: no wait
     }
 
     /** The wait a loosening takes in [mode], or 0 when it is instant or needs the PIN instead. */
-    fun waitMs(change: Change, mode: Mode?, delayMs: Long = LockEngine.REMOVAL_MS): Long =
-        (of(change, mode, delayMs) as? Friction.Wait)?.ms ?: 0L
+    fun waitMs(change: Change, mode: Mode?): Long = (of(change, mode) as? Friction.Wait)?.ms ?: 0L
 }

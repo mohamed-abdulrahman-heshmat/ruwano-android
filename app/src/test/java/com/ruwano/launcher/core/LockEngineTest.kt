@@ -404,12 +404,11 @@ class LockEngineTest {
         assertEquals(PinResult.Ok, e.verifyPin("1234"))
     }
 
-    @Test fun selfLockCancelIsImmediate() {
+    @Test fun selfLockRemovalIsAtOnce() {
         val e = selfLock()
         e.startRemoval()
-        clock.advance(10 * hour)
-        assertEquals(CancelResult.Ok, e.cancelRemoval())
-        assertEquals(RemovalStatus.NotStarted, e.removalStatus())
+        clock.advance(10)
+        assertEquals(RemovalStatus.Eligible, e.removalStatus())
     }
 
     @Test fun nothingToCancelSpendsNoAttempt() {

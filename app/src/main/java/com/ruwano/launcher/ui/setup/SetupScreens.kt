@@ -35,7 +35,6 @@ import com.ruwano.launcher.R
 import com.ruwano.launcher.core.Mode
 import com.ruwano.launcher.core.SetupError
 import com.ruwano.launcher.core.SetupEvent
-import com.ruwano.launcher.core.SetupFlow
 import com.ruwano.launcher.core.SetupState
 import com.ruwano.launcher.core.SetupStep
 import com.ruwano.launcher.ui.BrandMark
