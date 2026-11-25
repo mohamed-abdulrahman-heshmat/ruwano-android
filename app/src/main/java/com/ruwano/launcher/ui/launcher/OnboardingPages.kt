@@ -86,6 +86,7 @@ private fun ReadyRow(item: ReadyItem) {
             Spacer(Modifier.width(10.dp))
             val fixLabel = stringResource(R.string.a11y_action_for, stringResource(item.fixLabel), item.offText)
             Button(
+                shape = com.ruwano.launcher.ui.RuwanoButtonShape,
                 onClick = item.fix,
                 colors = ruwanoAccentButtonColors(),
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp),
@@ -109,7 +110,7 @@ fun TutorialDialog(step: Int, onNext: () -> Unit, onSkip: () -> Unit, guardian: 
         text = { Text(stringResource(texts[shown])) },
         // Next is the way on, Skip the way out: they no longer look the same (phone test of the Nocturne build).
         confirmButton = {
-            Button(onClick = onNext, colors = ruwanoAccentButtonColors()) {
+            Button(onClick = onNext, shape = com.ruwano.launcher.ui.RuwanoButtonShape, colors = ruwanoAccentButtonColors()) {
                 Text(stringResource(if (step == texts.lastIndex) R.string.ready_done else R.string.setup_next))
             }
         },

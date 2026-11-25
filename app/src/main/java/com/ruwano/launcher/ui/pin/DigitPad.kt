@@ -69,7 +69,7 @@ fun DigitPad(onDigit: (Char) -> Unit, onDelete: () -> Unit, modifier: Modifier =
     }
 }
 
-/** A round key: a digit, or with [text] null the delete key's drawn icon. */
+/** A rounded-square key: a digit, or with [text] null the delete key's drawn icon. */
 @Composable
 private fun RowScope.Key(text: String?, description: String, onClick: () -> Unit) {
     // Grows with a large font instead of cutting the digit.
@@ -77,7 +77,7 @@ private fun RowScope.Key(text: String?, description: String, onClick: () -> Unit
         Box(
             Modifier
                 .size(KEY_SIZE)
-                .clip(CircleShape)
+                .clip(com.ruwano.launcher.ui.RuwanoButtonShape)
                 .background(RuwanoSurface)
                 .semantics { contentDescription = description }
                 .clickable(onClick = onClick),

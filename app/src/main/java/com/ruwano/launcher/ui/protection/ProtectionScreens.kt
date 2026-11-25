@@ -165,6 +165,7 @@ fun PinPromptScreen(
                 Text(stringResource(R.string.prompt_forgot), color = RuwanoLightGray)
             }
             Button(
+                shape = com.ruwano.launcher.ui.RuwanoButtonShape,
                 onClick = onSubmit,
                 enabled = ui.pinEntry.isNotEmpty() && !ui.saving && ui.lockSeconds <= 0,
                 colors = ruwanoAccentButtonColors(),
@@ -204,6 +205,7 @@ fun ForgotPinScreen(ui: ProtectionUi, onConfirm: () -> Unit, onKeep: () -> Unit,
             com.ruwano.launcher.ui.BackButton(onClick = onBack, enabled = !ui.saving)
             if (counting == null) {
                 Button(
+                    shape = com.ruwano.launcher.ui.RuwanoButtonShape,
                     onClick = onConfirm,
                     enabled = !ui.saving,
                     colors = ruwanoAccentButtonColors(),
@@ -229,6 +231,7 @@ fun FinishRemovalScreen(ui: ProtectionUi, onFinish: () -> Unit, onBack: () -> Un
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             TextButton(onClick = onBack, enabled = !ui.saving) { Text(stringResource(R.string.finish_not_now), color = RuwanoWhite) }
             Button(
+                shape = com.ruwano.launcher.ui.RuwanoButtonShape,
                 onClick = onFinish,
                 enabled = !ui.saving,
                 colors = ruwanoAccentButtonColors(),
@@ -389,6 +392,7 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
             },
             confirmButton = {
                 Button(
+                    shape = com.ruwano.launcher.ui.RuwanoButtonShape,
                     onClick = {
                         pending = null
                         if (toSelf) actions.onSwitchToSelfLock() else actions.onTurnOff()
@@ -594,12 +598,14 @@ private fun ActionButton(
     when {
         primary -> com.ruwano.launcher.ui.PrimaryButton(text, onClick, modifier, enabled)
         danger && quiet -> TextButton(
+            shape = com.ruwano.launcher.ui.RuwanoButtonShape,
             onClick = onClick,
             enabled = enabled,
             // The text, not the button's inner padding, lines up with the card's other lines.
             modifier = modifier.offset(x = (-12).dp).heightIn(min = 48.dp),
         ) { Text(text, style = MaterialTheme.typography.labelLarge, color = if (enabled) RuwanoCoral else RuwanoDarkGray) }
         danger -> androidx.compose.material3.OutlinedButton(
+            shape = com.ruwano.launcher.ui.RuwanoButtonShape,
             onClick = onClick,
             enabled = enabled,
             modifier = modifier.fillMaxWidth().heightIn(min = 52.dp),
@@ -970,6 +976,7 @@ private fun BatteryNote() {
     com.ruwano.launcher.ui.RuwanoCard(padded = true) {
         com.ruwano.launcher.ui.StatusNote(stringResource(R.string.battery_note), RuwanoAmber)
         TextButton(
+            shape = com.ruwano.launcher.ui.RuwanoButtonShape,
             onClick = {
                 runCatching {
                     context.startActivity(

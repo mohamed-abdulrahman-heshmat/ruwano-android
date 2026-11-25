@@ -148,6 +148,12 @@ private val RuwanoTypography = Typography(
 )
 
 /** Corners: small for chips, medium for inputs, large for cards, extra large for dialogs and sheets. */
+/**
+ * Every button is a rounded square, never a pill: one 12dp corner (the top of the 2/4/6/8/12 scale) from the 48dp
+ * text button to the 70dp PIN key, so a button's corner always reads as the same family as the cards and the input.
+ */
+val RuwanoButtonShape = RoundedCornerShape(12.dp)
+
 private val RuwanoShapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
     small = RoundedCornerShape(12.dp),

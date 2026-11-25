@@ -101,6 +101,7 @@ fun JournalPage(onBack: () -> Unit) {
             }
             item {
                 Button(
+                    shape = com.ruwano.launcher.ui.RuwanoButtonShape,
                     onClick = { editing = 0L },
                     modifier = Modifier.padding(top = 8.dp).fillMaxWidth().heightIn(min = 48.dp),
                     colors = ruwanoAccentButtonColors(),
@@ -173,6 +174,7 @@ private fun JournalEditor(
         )
         Spacer(Modifier.height(12.dp))
         Button(
+            shape = com.ruwano.launcher.ui.RuwanoButtonShape,
             onClick = {
                 onSave(JournalEntry(existing?.id ?: nextId, existing?.atMs ?: System.currentTimeMillis(), mood, text))
                 onDone()

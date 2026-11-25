@@ -134,6 +134,7 @@ fun StatusMark(ok: Boolean?, color: Color, size: Dp = 28.dp) {
 @Composable
 fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, compact: Boolean = false) {
     Button(
+        shape = com.ruwano.launcher.ui.RuwanoButtonShape,
         onClick = onClick,
         enabled = enabled,
         colors = ruwanoAccentButtonColors(),
@@ -158,6 +159,7 @@ fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifi
 @Composable
 fun TonalButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, compact: Boolean = false) {
     Button(
+        shape = com.ruwano.launcher.ui.RuwanoButtonShape,
         onClick = onClick,
         enabled = enabled,
         contentPadding = if (compact) PaddingValues(horizontal = 8.dp) else ButtonDefaults.ContentPadding,
