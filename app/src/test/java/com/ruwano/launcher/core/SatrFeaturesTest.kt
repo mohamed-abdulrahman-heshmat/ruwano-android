@@ -6,7 +6,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TimeLimitsTest {
-    private val app = AppInfo(label = "Game", packageName = "com.game")
 
     @Test fun onlyOfferedLengthsAreSaved() {
         val p = AppPrefs().setDailyLimit("com.game", 30).setDailyLimit("com.other", 7)
