@@ -206,7 +206,7 @@ fun ForgotPinScreen(ui: ProtectionUi, onConfirm: () -> Unit, onKeep: () -> Unit,
             Text(stringResource(R.string.forgot_limits), style = MaterialTheme.typography.bodyMedium, color = RuwanoMuted)
             if (ui.saveFailed) {
                 Spacer(Modifier.height(12.dp))
-                Text(stringResource(R.string.save_failed), style = MaterialTheme.typography.bodyMedium, color = RuwanoCoral, modifier = Modifier.spokenWhenShown())
+                SaveFailedNote()
             }
         }
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -233,7 +233,7 @@ fun FinishRemovalScreen(ui: ProtectionUi, onFinish: () -> Unit, onBack: () -> Un
             Text(stringResource(R.string.finish_body), style = MaterialTheme.typography.bodyLarge, color = RuwanoLightGray)
             if (ui.saveFailed) {
                 Spacer(Modifier.height(12.dp))
-                Text(stringResource(R.string.save_failed), style = MaterialTheme.typography.bodyMedium, color = RuwanoCoral, modifier = Modifier.spokenWhenShown())
+                SaveFailedNote()
             }
         }
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -357,7 +357,7 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
 
             if (ui.saveFailed) {
                 Spacer(Modifier.height(12.dp))
-                Text(stringResource(R.string.save_failed), style = MaterialTheme.typography.bodyMedium, color = RuwanoCoral, modifier = Modifier.spokenWhenShown())
+                SaveFailedNote()
             }
             Spacer(Modifier.height(16.dp))
         }
@@ -990,4 +990,15 @@ private fun StatusFix(label: Int, onClick: () -> Unit) {
         onClick = onClick,
         modifier = Modifier.padding(start = 26.dp).heightIn(min = 48.dp),
     ) { Text(stringResource(label), color = RuwanoAccent) }
+}
+
+/** The line under a screen when saving did not work; TalkBack reads it when it appears. */
+@Composable
+private fun SaveFailedNote() {
+    Text(
+        stringResource(R.string.save_failed),
+        style = MaterialTheme.typography.bodyMedium,
+        color = RuwanoCoral,
+        modifier = Modifier.spokenWhenShown(),
+    )
 }
