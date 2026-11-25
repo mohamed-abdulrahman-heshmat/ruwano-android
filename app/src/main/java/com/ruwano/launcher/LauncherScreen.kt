@@ -294,10 +294,22 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
 
     fun open(app: AppInfo) {
         // The tap decides with the current time, so a pause that just ended never shows its screen.
-        when (AppVisibility.decide(app, prefs, mode, input.gateHealthy, System.currentTimeMillis())) {
+        val now = System.currentTimeMillis()
+        when (AppVisibility.decide(app, prefs, mode, input.gateHealthy, now)) {
             Decision.Open -> {
                 AppPrefsStore.update { it.markSeen(listOf(app.packageName)) }
-                AppRepository.launch(context, app)
+                // A daily limit that is used up closes the app from Home too, not only when the watcher or the
+                // guard runs. The counts are the last ones read (main thread); without Usage access they are 0.
+                val limit = com.ruwano.launcher.core.TimeLimits.applies(app.packageName, context.packageName, mapOf(app.packageName to app), prefs, now)
+                val used = limit != null && com.ruwano.launcher.core.TimeLimits.state(
+                    limit,
+                    com.ruwano.launcher.data.UsageToday.usedMsCached(context, app.packageName),
+                ) == com.ruwano.launcher.core.TimeLimits.State.Used
+                if (used) {
+                    startSafely(context, BlockedActivity.intent(context, BlockKind.TimeUp, mode == Mode.Guardian, app))
+                } else {
+                    AppRepository.launch(context, app)
+                }
             }
             Decision.ShowPause -> pausedApp = app
             Decision.GateClosed -> gateNotice = true

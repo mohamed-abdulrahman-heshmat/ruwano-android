@@ -117,6 +117,10 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
     /** The Guardian PIN that was verified to open Protection; used for the actions on that screen. */
     @Volatile private var sessionPin: String? = null
 
+    /** Guards [fullRefresh]. Declared before init: the collectors started there call [refresh] at once. */
+    private val refreshLock = Any()
+    private var fullRefresh: kotlinx.coroutines.Job? = null
+
     init {
         viewModelScope.launch(Dispatchers.Default) {
             try {
@@ -165,15 +169,21 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
      * system checks for the status ring (default Home, VPN consent, device admin), which are binder calls
      * and run off the main thread.
      */
-    private var fullRefresh: kotlinx.coroutines.Job? = null
-
     fun refresh(full: Boolean) {
         val e = engine ?: return
         _ui.update { it.copy(mode = e.mode, lockSeconds = e.lockSecondsLeft(), removal = removalOf(e), delayMs = e.state.delayMs) }
         if (!full) return
         val app = getApplication<Application>()
-        fullRefresh?.cancel()
-        fullRefresh = viewModelScope.launch(Dispatchers.Default) {
+        // Called from several collectors on different threads: one lock, so an older check is always cancelled and
+        // cannot publish its result after a newer one.
+        synchronized(refreshLock) {
+            fullRefresh?.cancel()
+            fullRefresh = launchFullRefresh(e, app)
+        }
+    }
+
+    private fun launchFullRefresh(e: LockEngine, app: Application): kotlinx.coroutines.Job =
+        viewModelScope.launch(Dispatchers.Default) {
             val guard = DeviceProtection.status(app)
             val vpn = VpnStatus.state(VpnService.prepare(app) == null)
             val dnsWanted = com.ruwano.launcher.data.AppPrefsStore.prefs.value.dnsEnabled
@@ -207,7 +217,6 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
                 )
             }
         }
-    }
 
     // ---- Setup, switch to Guardian, change PIN (all use the SetupFlow reducer) ----
 

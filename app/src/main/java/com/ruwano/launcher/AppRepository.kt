@@ -50,7 +50,10 @@ object AppRepository {
     }
 
     /**
-     * Every app that answers the dial, still-camera or Settings intents.
+     * The phone's own apps that answer the dial, still-camera or Settings intents, plus the app the person chose
+     * as the default for each. Any app can declare those intents, so a downloaded app that does (a camera app, a
+     * dialer, or anything else) is not essential just for that: it would skip the approved list, pauses, hiding
+     * and the gate.
      */
     fun essentialPackages(context: Context): Set<String> {
         val pm = context.packageManager
@@ -59,16 +62,21 @@ object AppRepository {
             Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA),
             Intent(Settings.ACTION_SETTINGS),
         )
+        val systemFlags = android.content.pm.ApplicationInfo.FLAG_SYSTEM or android.content.pm.ApplicationInfo.FLAG_UPDATED_SYSTEM_APP
         return intents
-            .flatMap {
+            .flatMap { intent ->
                 try {
-                    pm.queryIntentActivities(it, PackageManager.MATCH_DEFAULT_ONLY)
+                    val system = pm.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY)
+                        .filter { (it.activityInfo.applicationInfo.flags and systemFlags) != 0 }
+                        .map { it.activityInfo.packageName }
+                    // The chosen default; "android" is the chooser shown when there is none.
+                    val chosen = pm.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName
+                    system + listOfNotNull(chosen?.takeIf { it != "android" })
                 } catch (e: RuntimeException) {
-                    Log.w(TAG, "Essential-app query failed for ${it.action}", e)
+                    Log.w(TAG, "Essential-app query failed for ${intent.action}", e)
                     emptyList()
                 }
             }
-            .map { it.activityInfo.packageName }
             .filter { it != context.packageName }
             .toSet()
     }

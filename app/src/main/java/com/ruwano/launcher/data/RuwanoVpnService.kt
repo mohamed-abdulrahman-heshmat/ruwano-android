@@ -145,7 +145,10 @@ class RuwanoVpnService : VpnService() {
             Log.w(TAG, "Lookup failed: ${e.javaClass.simpleName}")
             DnsPacket.refuse(query, q, DnsPacket.RCODE_SERVFAIL)
         }
-        val reply = IpUdp.reply(udp, response)
+        // An IPv4 packet holds at most 65,535 bytes; a longer answer (the resolver may send up to 64 KB) would
+        // wrap the length fields. Such an answer is refused instead.
+        val fits = if (response.size <= MAX_UDP_PAYLOAD) response else DnsPacket.refuse(query, q, DnsPacket.RCODE_SERVFAIL)
+        val reply = IpUdp.reply(udp, fits)
         synchronized(writeLock) {
             try {
                 out?.write(reply)
@@ -327,5 +330,8 @@ class RuwanoVpnService : VpnService() {
         const val HTTPS_PORT = 443
         const val LOOKUP_THREADS = 8
         const val LOOKUP_QUEUE = 64
+
+        /** 65,535 bytes of IPv4 packet less its 20-byte IP and 8-byte UDP headers. */
+        const val MAX_UDP_PAYLOAD = 65_535 - 28
     }
 }

@@ -523,12 +523,7 @@ class SettingsGuardService : AccessibilityService() {
             return block(BlockKind.InAppBrowser, guardian)
         }
 
-        val currentApps = AppCatalog.apps.value
-        if (currentApps !== appsSource) {
-            appsSource = currentApps
-            apps = currentApps.associateBy { it.packageName }
-            otherHomes = AppRepository.otherHomePackages(this)
-        }
+        if (!refreshApps()) return
         val prefs = AppPrefsStore.prefs.value
         val now = System.currentTimeMillis()
         val gate = com.ruwano.launcher.core.Gate.healthy(prefs.dnsEnabled, VpnStatus.running.value)
@@ -547,6 +542,44 @@ class SettingsGuardService : AccessibilityService() {
             ForegroundVerdict.NotAvailable -> {
                 val gateClosed = app != null && AppVisibility.decide(app, prefs, mode, gate, now) == Decision.GateClosed
                 block(if (gateClosed) BlockKind.Gate else BlockKind.App, guardian, app)
+            }
+        }
+    }
+
+    /**
+     * Brings [apps] up to date. The shared list is empty until its first load ends (or for good, if every load
+     * failed). Without it no app could be told apart and every one opened, so the guard then loads its own copy
+     * off the main thread and returns false: this window is let through, the next ones are checked.
+     */
+    private fun refreshApps(): Boolean {
+        val currentApps = AppCatalog.apps.value.ifEmpty { coldApps }
+        if (currentApps.isEmpty()) {
+            loadColdApps()
+            return false
+        }
+        if (currentApps !== appsSource) {
+            appsSource = currentApps
+            apps = currentApps.associateBy { it.packageName }
+            otherHomes = AppRepository.otherHomePackages(this)
+        }
+        return true
+    }
+
+    /** The guard's own app list, used only while [AppCatalog] has none. */
+    @Volatile private var coldApps: List<AppInfo> = emptyList()
+    private val coldLoading = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    private fun loadColdApps() {
+        if (!coldLoading.compareAndSet(false, true)) return
+        val appContext = applicationContext
+        AppCatalog.refresh(appContext)
+        reminders.execute {
+            try {
+                coldApps = AppRepository.loadApps(appContext)
+            } catch (e: RuntimeException) {
+                Log.w(TAG, "Settings guard could not load the app list", e)
+            } finally {
+                coldLoading.set(false)
             }
         }
     }

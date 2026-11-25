@@ -184,17 +184,20 @@ private fun ShowIconsRow(on: Boolean, onChange: (Boolean) -> Unit) {
 private fun ScreenCoverRow(disclose: Boolean, onDisclose: (Boolean) -> Unit, label: String, onTurnOn: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val running by com.ruwano.launcher.data.screen.ScreenCoverService.running.collectAsStateWithLifecycle()
+    // C-02: in Delay lock "off" waits; the cover keeps running until then, and Cancel keeps it on.
+    var offAt by remember { mutableStateOf(com.ruwano.launcher.data.screen.CoverSettingsStore.offAt(context)) }
     val consent = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult(),
     ) { r ->
         val data = r.data
         if (r.resultCode == android.app.Activity.RESULT_OK && data != null) {
+            // Turning it on calls off an "off" wait left from an earlier run (the service does the same).
+            com.ruwano.launcher.data.screen.CoverSettingsStore.cancelOff(context)
+            offAt = null
             com.ruwano.launcher.data.screen.ScreenCoverService.start(context, r.resultCode, data)
         }
     }
     val needsOverlay = !android.provider.Settings.canDrawOverlays(context)
-    // C-02: in Delay lock "off" waits; the cover keeps running until then, and Cancel keeps it on.
-    var offAt by remember { mutableStateOf(com.ruwano.launcher.data.screen.CoverSettingsStore.offAt(context)) }
     // Android's own screen-sharing prompt is reached only through this notice (Play: prominent disclosure
     // and consent before capture). It is shown every time, as Android asks every time.
     if (disclose) {

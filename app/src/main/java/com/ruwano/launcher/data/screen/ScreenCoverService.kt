@@ -256,6 +256,8 @@ class ScreenCoverService : Service() {
         }
         CoverSettingsStore.init(this)
         CoverSettingsStore.forgetRemoved(this)
+        // Turning the cover on adds protection: an "off" wait left from an earlier run must not stop this one.
+        CoverSettingsStore.cancelOff(this)
         windows = CoverWindows(this)
         detector = PeopleDetector(this)
         judge = PeopleJudgeWorker(applicationContext)
