@@ -137,6 +137,10 @@ class ScreenCoverService : Service() {
      */
     private var movedUnder = false
 
+    /** When the last two frames were taken (a clock in nanoseconds), to ask [ImageBounds] how far the page moved between them. */
+    private var prevAt = 0L
+    private var frameAt = 0L
+
     /** The covers on the screen now. */
     private var shown: List<CoverArea> = emptyList()
 
@@ -516,6 +520,8 @@ class ScreenCoverService : Service() {
         val swap = prevPixels
         prevPixels = pixels
         pixels = swap
+        prevAt = frameAt
+        frameAt = android.os.SystemClock.elapsedRealtimeNanos()
         val cells = cells(fresh)
         val last = lastCells
         lastCells = cells
@@ -550,12 +556,15 @@ class ScreenCoverService : Service() {
         if (prevPixels.size != pixels.size) return false
         val t0 = android.os.SystemClock.elapsedRealtime()
         // The app's own bars do not move with the page: left in, they outweigh it when covers hide most of the page.
-        val dy = ScrollShift.estimate(prevPixels, pixels, w, h, covered + StaticBands.of(prevPixels, pixels, w, h))
+        // The system's own word on where the pictures are comes first (exact, and needs no pixels of the page); the pixels
+        // are asked when it is not known (the service is off, or the app shows no pictures it can tell).
+        val fromBounds = ImageBounds.moved(prevAt, frameAt)?.let { (it * h / screenH).roundToInt() }?.takeIf { it != 0 }
+        val dy = fromBounds ?: ScrollShift.estimate(prevPixels, pixels, w, h, covered + StaticBands.of(prevPixels, pixels, w, h))
         lastShift = dy ?: 0
         if (diagnostics()) {
             val ms = android.os.SystemClock.elapsedRealtime() - t0
             val still = "still=%.2f".format(ScrollShift.lastStill)
-            Log.i(DIAG_TAG, if (dy == null) "scroll unmeasured ms=$ms $still ${ScrollShift.lastWhy}" else "scroll dy=$dy ms=$ms")
+            Log.i(DIAG_TAG, if (dy == null) "scroll unmeasured ms=$ms $still ${ScrollShift.lastWhy}" else "scroll dy=$dy ms=$ms${if (fromBounds != null) " bounds" else ""}")
         }
         if (dy == null) {
             // Most of the page moved, by how much is not known: answers wait until their faces show again closely.

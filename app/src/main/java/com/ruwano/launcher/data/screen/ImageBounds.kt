@@ -1,15 +1,20 @@
 package com.ruwano.launcher.data.screen
 
-import android.graphics.Rect
+import com.ruwano.launcher.core.BoundsTimeline
+import com.ruwano.launcher.core.PlaceRect
 
 /**
- * Where the pictures of the front app were on the screen at the last few moments, as [CoverBoundsService] read them.
- * Read by the capture loop. Each [Snapshot] has the time it was read (the clock of [android.os.SystemClock.elapsedRealtimeNanos]).
+ * Where the pictures of the front app are on the screen, as [CoverBoundsService] reads them, kept as the page's scroll
+ * over time ([BoundsTimeline]). The capture loop asks how far the page moved between two of its frames.
  */
 object ImageBounds {
-    class Snapshot(val atNanos: Long, val pkg: String, val rects: List<Rect>)
+    /** The page moves less than this many screen pixels between two readings (a row of pictures is about 240). */
+    private const val LIMIT = 330
 
-    private val history = ArrayDeque<Snapshot>()
+    private val timeline = BoundsTimeline(LIMIT)
+
+    @Volatile
+    private var pkg = ""
 
     @Volatile
     var isConnected = false
@@ -17,16 +22,19 @@ object ImageBounds {
 
     fun connected(on: Boolean) {
         isConnected = on
-        if (!on) synchronized(history) { history.clear() }
+        if (!on) timeline.clear()
     }
 
-    fun publish(s: Snapshot) = synchronized(history) {
-        history.addLast(s)
-        while (history.size > KEEP) history.removeFirst()
+    /** A reading of [pkg]'s pictures at [atNanos] ([android.os.SystemClock.elapsedRealtimeNanos]). */
+    fun publish(atNanos: Long, pkg: String, rects: List<PlaceRect>) {
+        // Another app in front: its page is not the page before.
+        if (pkg != this.pkg) timeline.clear()
+        this.pkg = pkg
+        timeline.add(atNanos, rects)
     }
 
-    /** The snapshots from the last [KEEP], oldest first. */
-    fun recent(): List<Snapshot> = synchronized(history) { history.toList() }
+    /** How far the page moved between two moments, in screen pixels (up positive); null when it is not known. */
+    fun moved(fromNanos: Long, toNanos: Long): Double? = if (isConnected) timeline.moved(fromNanos, toNanos) else null
 
-    private const val KEEP = 24
+    fun reset() = timeline.clear()
 }
