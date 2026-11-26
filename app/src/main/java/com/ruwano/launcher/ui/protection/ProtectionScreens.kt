@@ -738,6 +738,8 @@ private fun StrongLayerSection(
             com.ruwano.launcher.ui.StatusNote(stringResource(R.string.strong_guard_stuck), RuwanoAmber, Modifier.padding(vertical = 6.dp))
             Spacer(Modifier.height(4.dp))
             ActionButton(stringResource(R.string.strong_open_accessibility), true, primary = true) {
+                // The Settings guard closes this Android screen for everyone but the PIN holder: a short window.
+                GuardState.pass.grant(GuardPass.Kind.Accessibility, GuardPass.ACCESSIBILITY_MS)
                 open(SystemScreens.accessibility())
             }
         } else if (!guardOn) {
@@ -858,6 +860,7 @@ private fun StrongLayerSection(
             confirmButton = {
                 TextButton(onClick = {
                     showGuardDisclosure = false
+                    GuardState.pass.grant(GuardPass.Kind.Accessibility, GuardPass.ACCESSIBILITY_MS)
                     open(SystemScreens.accessibility())
                 }) {
                     Text(stringResource(R.string.strong_guard_continue), color = RuwanoWhite)
