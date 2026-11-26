@@ -464,6 +464,8 @@
     <string name="state_turning_off_in">يتوقف بعد %1$s</string>
     <string name="pending_dns">فلتر المواقع يتوقف بعد %1$s</string>
     <string name="pending_watcher">مراقب التطبيقات يتوقف بعد %1$s</string>
+    <string name="pending_close_sharing">تطبيقات المحتوى للبالغين تُفتح بعد %1$s</string>
+    <string name="pending_close_ai">مواقع الذكاء الاصطناعي الجنسية تُفتح بعد %1$s</string>
     <string name="pending_cancel">إلغاء وإبقاؤه يعمل</string>
     <string name="cover_auto_added">أُضيف %1$s إلى غطاء الشاشة.</string>
     <string name="away_confirm_title">بدء استراحة لمدة %1$s؟</string>

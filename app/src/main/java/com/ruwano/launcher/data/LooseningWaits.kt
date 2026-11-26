@@ -26,6 +26,7 @@ object LooseningWaits {
         if (AppPrefsStore.prefs.value.pendingLimit.isNotEmpty()) {
             AppPrefsStore.update { it.settleLimits(System.currentTimeMillis()).copy(pendingLimit = emptyMap()) }
         }
+        AppPrefsStore.update { it.cancelCloseOffs() }
         if (StrongLayer.watcherOffAt(context) != null) StrongLayer.cancelWatcherOff(context)
         com.ruwano.launcher.data.screen.CoverSettingsStore.cancelPending(context)
         com.ruwano.launcher.data.screen.CoverSettingsStore.cancelOff(context)

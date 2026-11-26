@@ -466,6 +466,8 @@
     <string name="state_turning_off_in">Turning off in %1$s</string>
     <string name="pending_dns">Website filter turning off in %1$s</string>
     <string name="pending_watcher">App watcher turning off in %1$s</string>
+    <string name="pending_close_sharing">Adult-content apps reopen in %1$s</string>
+    <string name="pending_close_ai">Sexual AI sites reopen in %1$s</string>
     <string name="pending_cancel">Cancel and keep it on</string>
     <string name="cover_auto_added">Added %1$s to the screen cover.</string>
     <string name="away_confirm_title">Start a break for %1$s?</string>
