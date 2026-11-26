@@ -985,7 +985,6 @@ class ScreenCoverService : Service() {
         private const val SAME_PERSON = 0.4f
         private const val WHOLE_SCREEN = 0.99f
 
-
         /** Quick looks at most in a row on a screen that keeps changing, before a full one (see look()). */
         private const val QUICK_IN_A_ROW = 4
 
