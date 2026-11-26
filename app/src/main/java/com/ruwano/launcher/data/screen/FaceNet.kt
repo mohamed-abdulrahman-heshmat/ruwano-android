@@ -14,7 +14,7 @@ import kotlin.math.roundToInt
 
 /**
  * The face detector: YuNet (75 thousand numbers, 0.2 MB, MIT licence, from OpenCV Zoo), run with ONNX Runtime. One
- * look takes a 640 x 640 picture and finds faces of every size in it at once, with about one false face in a
+ * look takes a picture of up to 640 x 640 and finds faces of every size in it at once, with about one false face in a
  * hundred pictures, where the model before needed 15-20 looks at pieces of the screen to find the small ones and
  * made a dozen false faces a picture on the way. The geometry and the arithmetic are in [FaceFinder].
  * Used from one thread only (the capture loop).
@@ -38,9 +38,8 @@ class FaceNet(context: Context) {
         )
     }
 
-    private val plane = FaceFinder.INPUT * FaceFinder.INPUT
-    private val data = FloatArray(3 * plane)
-    private val px = IntArray(plane)
+    private val data = FloatArray(3 * FaceFinder.INPUT * FaceFinder.INPUT)
+    private val px = IntArray(FaceFinder.INPUT * FaceFinder.INPUT)
 
     /** Faces of [frame] found in [region] of it, as areas of the whole frame. */
     fun find(frame: Bitmap, region: FaceFinder.Region): List<CoverArea> {
@@ -50,35 +49,39 @@ class FaceNet(context: Context) {
         if (w < 2 || h < 2) return emptyList()
         val sw = (w * region.scale).roundToInt().coerceIn(1, FaceFinder.INPUT)
         val sh = (h * region.scale).roundToInt().coerceIn(1, FaceFinder.INPUT)
+        // The detector costs as much as the pixels it is given: a narrow look gets a narrow picture, padded only to
+        // the next multiple of 32.
+        val padW = FaceFinder.padded(sw)
+        val padH = FaceFinder.padded(sh)
         val piece = Bitmap.createBitmap(frame, region.x, region.y, w, h)
         val scaled = if (sw == w && sh == h) piece else Bitmap.createScaledBitmap(piece, sw, sh, true)
         if (scaled !== piece) piece.recycle()
         try {
-            fill(scaled, sw, sh)
+            fill(scaled, sw, sh, padW, padH)
         } finally {
             scaled.recycle()
         }
-        val side = FaceFinder.INPUT.toLong()
-        OnnxTensor.createTensor(env, FloatBuffer.wrap(data), longArrayOf(1, 3, side, side)).use { input ->
+        val values = FloatBuffer.wrap(data, 0, 3 * padW * padH)
+        OnnxTensor.createTensor(env, values, longArrayOf(1, 3, padH.toLong(), padW.toLong())).use { input ->
             session.run(mapOf(session.inputNames.first() to input)).use { r ->
                 fun out(from: Int): List<FloatArray> = (from until from + 3).map { i ->
                     val t = r.get(i) as OnnxTensor
                     val b = t.floatBuffer
                     FloatArray(b.remaining()).also { b.get(it) }
                 }
-                val boxes = FaceFinder.decode(out(CLS), out(OBJ), out(BBOX))
+                val boxes = FaceFinder.decode(out(CLS), out(OBJ), out(BBOX), width = padW)
                 return FaceFinder.toAreas(boxes, region.copy(w = w, h = h), frame.width, frame.height)
             }
         }
     }
 
     /** The picture in the detector's order: blue, green, red planes of 0..255, black where the picture ends. */
-    private fun fill(b: Bitmap, sw: Int, sh: Int) {
-        java.util.Arrays.fill(data, 0f)
+    private fun fill(b: Bitmap, sw: Int, sh: Int, padW: Int, padH: Int) {
+        val plane = padW * padH
+        java.util.Arrays.fill(data, 0, 3 * plane, 0f)
         b.getPixels(px, 0, sw, 0, 0, sw, sh)
-        val side = FaceFinder.INPUT
         for (y in 0 until sh) {
-            val row = y * side
+            val row = y * padW
             for (x in 0 until sw) {
                 val p = px[y * sw + x]
                 val i = row + x

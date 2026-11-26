@@ -57,6 +57,28 @@ class FaceFinderTest {
         assertEquals(Math.exp(2.0).toFloat() * 8, f.right - f.left, 1e-2f)
     }
 
+    @Test fun theDetectorsPictureIsPaddedToWhatItsGridsNeed() {
+        assertEquals(640, FaceFinder.padded(615))
+        assertEquals(544, FaceFinder.padded(540))
+        assertEquals(288, FaceFinder.padded(288))
+        assertEquals(32, FaceFinder.padded(1))
+    }
+
+    @Test fun aNarrowPictureHasShorterRowsOfCells() {
+        // A 288 wide picture: rows of 36 cells at stride 8, 18 at 16, 9 at 32.
+        val cells = FaceFinder.STRIDES.map { (640 / it) * (288 / it) }
+        val cls = cells.map { FloatArray(it) }
+        val obj = cells.map { FloatArray(it) }
+        val box = cells.map { FloatArray(it * 4) }
+        val j = 10 * 36 + 20
+        cls[0][j] = 0.9f
+        obj[0][j] = 0.9f
+        val f = FaceFinder.decode(cls, obj, box, width = 288).single()
+        // Row 10 of 36 cells, column 20 (not row 3, column 2 of a 640 wide grid): the centre is (20, 10) cells of 8 px.
+        assertEquals(20f * 8, (f.left + f.right) / 2, 1e-3f)
+        assertEquals(10f * 8, (f.top + f.bottom) / 2, 1e-3f)
+    }
+
     @Test fun cellsUnderTheFloorAreNotFaces() {
         val (cls, obj, box) = outputs(0.4f)
         assertTrue(FaceFinder.decode(cls, obj, box).isEmpty())

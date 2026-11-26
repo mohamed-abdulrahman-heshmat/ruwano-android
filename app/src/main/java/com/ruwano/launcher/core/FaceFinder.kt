@@ -9,8 +9,8 @@ import kotlin.math.sqrt
 
 /**
  * The geometry and the arithmetic around the face detector (YuNet: 75 thousand numbers, MIT licence, from OpenCV
- * Zoo), so it is unit-tested apart from the model. The detector takes a 640 x 640 picture. A whole tall screen
- * squeezed into it shrinks every face to 0.8 of its size on the half-size capture; a face of 20 pixels, the
+ * Zoo), so it is unit-tested apart from the model. The detector takes a picture of up to 640 x 640 (any size in
+ * multiples of 32: it costs as much as its pixels). A whole tall screen squeezed into it shrinks every face to 0.8 of its size on the half-size capture; a face of 20 pixels, the
  * smallest the judge looks at, would then be 16 and often missed. The screen is therefore looked at in bands that
  * each fill the detector's picture at a larger scale ([bands]), or at once in one smaller look ([whole]).
  */
@@ -46,16 +46,25 @@ object FaceFinder {
         return List(count) { i -> Region(0, ((h - bandH).toFloat() * i / (count - 1)).roundToInt(), w, bandH, scale) }
     }
 
+    /** The side of the detector's picture for a look [side] pixels long: the next multiple of 32, which its grids need. */
+    fun padded(side: Int): Int = (side + 31) / 32 * 32
+
     /**
      * Faces from the detector's outputs, the nine that matter: [cls], [obj] and [bbox] for each of the three
-     * [STRIDES], each flattened row by row over its grid of [INPUT] / stride cells a side ([bbox]: four numbers a
-     * cell). A cell's score is the square root of class and object scores; the box is its centre offset and the
-     * log of its size, in cells.
+     * [STRIDES], each flattened row by row over its grid of [width] / stride cells a row ([bbox]: four numbers a
+     * cell), [width] being the width of the picture the detector was given. A cell's score is the square root of
+     * class and object scores; the box is its centre offset and the log of its size, in cells.
      */
-    fun decode(cls: List<FloatArray>, obj: List<FloatArray>, bbox: List<FloatArray>, threshold: Float = SCORE_FLOOR): List<Box> {
+    fun decode(
+        cls: List<FloatArray>,
+        obj: List<FloatArray>,
+        bbox: List<FloatArray>,
+        width: Int = INPUT,
+        threshold: Float = SCORE_FLOOR,
+    ): List<Box> {
         val out = ArrayList<Box>()
         for ((i, stride) in STRIDES.withIndex()) {
-            val cells = INPUT / stride
+            val cells = width / stride
             val c = cls[i]
             val o = obj[i]
             val b = bbox[i]
