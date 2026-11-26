@@ -29,6 +29,14 @@ internal class ScrollVeil {
         return false
     }
 
+    /** Puts the columns up through [put] while the veil lasts (only when they differ from [shown], or [changed]); true then. */
+    fun cover(now: Long, changed: Boolean, shown: List<CoverArea>, put: (List<CoverArea>) -> Unit): Boolean {
+        if (!active(now)) return false
+        val columns = areas()
+        if (changed || columns != shown) put(columns)
+        return true
+    }
+
     /** The columns, one for each cover that was up when the page began to move. */
     fun areas(): List<CoverArea> = base.map { CoverArea(it.left, TOP, minOf(it.right, RIGHT), BOTTOM, 1f, CoverKind.Person) }
         .filter { it.right > it.left }

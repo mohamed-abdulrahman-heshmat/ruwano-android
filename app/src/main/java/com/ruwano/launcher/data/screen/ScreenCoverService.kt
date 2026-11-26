@@ -696,14 +696,12 @@ class ScreenCoverService : Service() {
     }
 
     /** Chooses and shows the covers for [seen]. Returns true when a later tick has something left to do. */
-    private fun step(frame: Frame, settings: CoverSettings, changed: Boolean, looked: Boolean): Boolean {
+    private fun step(frame: Frame, settings: CoverSettings, changed: Boolean, looked: Boolean): Boolean =
+        veil.cover(android.os.SystemClock.elapsedRealtime(), changed, shown) { show(frame, it, settings) } || chooseAndShow(frame, settings, changed, looked)
+
+    private fun chooseAndShow(frame: Frame, settings: CoverSettings, changed: Boolean, looked: Boolean): Boolean {
         val bitmap = frame.bitmap
         val now = System.currentTimeMillis()
-        if (veil.active(android.os.SystemClock.elapsedRealtime())) {
-            val columns = veil.areas()
-            if (changed || columns != shown) show(frame, columns, settings)
-            return true
-        }
         val level = PeopleJudge.levelOf(settings.sensitivity)
         val kept = CoverRules.keep(seen, settings.sensitivity.strictness)
         val w = judge
