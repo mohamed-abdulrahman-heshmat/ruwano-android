@@ -106,23 +106,6 @@ class ScreenCoverService : Service() {
     /** Quick looks in a row while the screen keeps changing (see [look]). */
     private var quickInARow = 0
 
-    /**
-     * The looks for people run on a thread of their own ([lookAsync]), so the capture loop goes on following the
-     * page while a look takes 0.3-2 s on a slow phone: the covers kept still for that long before, and a scroll
-     * left them behind (owner's phone, Files, 2026-11-26).
-     */
-    private val detectThread = HandlerThread("ruwano-detect").apply { start() }
-    private val detectLoop = Handler(detectThread.looper)
-
-    /** A look is running on [detectLoop]. Read and written on the capture loop only. */
-    private var lookRunning = false
-
-    /** Changed whenever what a running look finds would no longer fit the screen: a new screen, a lost scroll. */
-    private var lookEpoch = 0
-
-    /** How far the page has scrolled since the cover started, in shares of the screen's height (positive: up). */
-    private var scrolled = 0f
-
     /** The screen changed while a look ran: the next decision treats it as a change. */
     private var changedMeanwhile = false
 
@@ -177,6 +160,13 @@ class ScreenCoverService : Service() {
     private val main = Handler(Looper.getMainLooper())
     private val worker = HandlerThread("ruwano-cover").apply { start() }
     private val loop = Handler(worker.looper)
+
+    /**
+     * The looks for people run on a thread of their own ([lookAsync]), so the capture loop goes on following the
+     * page while a look takes 0.3-2 s on a slow phone: the covers kept still for that long before, and a scroll
+     * left them behind (owner's phone, Files, 2026-11-26).
+     */
+    private val looks = LookRunner(loop) { detector }
 
     @Volatile private var stopped = false
 
@@ -284,7 +274,10 @@ class ScreenCoverService : Service() {
         judge = PeopleJudgeWorker(applicationContext)
         if (Build.VERSION.SDK_INT >= 29) thermalWatch = ThermalWatch(power) { thermal = it }.also { it.start() }
         _running.value = true
-        if (diagnostics()) watchMainThread()
+        if (diagnostics()) {
+            watchingMain = true
+            watchMainThread(DIAG_TAG)
+        }
         CoverReminder.started(this)
         com.ruwano.launcher.data.clearCoverOffNotice(this)
         loop.post(tick)
@@ -327,7 +320,7 @@ class ScreenCoverService : Service() {
             lately.clear()
             ghosts.reset()
             movedUnder = false
-            lookEpoch++
+            looks.invalidate()
         }
     }
 
@@ -385,7 +378,7 @@ class ScreenCoverService : Service() {
      * decision after it. Also tells whether the screen counts as changed for a look this tick starts.
      */
     private fun decideTick(news: Boolean, waiting: Boolean, turns: Int, settled: Boolean): Pair<CoverPass, Boolean> {
-        val running = lookRunning
+        val running = looks.running
         val decision = if (running) CoverPass.Reuse else decide(news || changedMeanwhile, waiting, turns, settled)
         val fresher = news || changedMeanwhile
         if (running) {
@@ -462,46 +455,34 @@ class ScreenCoverService : Service() {
     private fun asyncLooks(): Boolean = !(debuggable && java.io.File(cacheDir, "sync_look").exists())
 
     /**
-     * [look] on [detectLoop]: the frame is held for the look, the capture loop goes on ticking, and what the look
-     * finds is moved by the scroll that happened meanwhile ([scrolled]) before it joins [seen]. A look whose screen
-     * changed for good meanwhile ([lookEpoch]) is let go. The faces of a full look are taken in as soon as they are
-     * found, as before, so their covers go up before the person model has run.
+     * [look] on the runner's thread: the frame is held for the look, the capture loop goes on ticking, and what the
+     * look finds is moved by the scroll that happened meanwhile ([LookRunner.scrolled]) before it joins [seen]. A
+     * look whose screen changed for good meanwhile ([LookRunner.epoch]) is let go. The faces of a full look are
+     * taken in as soon as they are found, as before, so their covers go up before the person model has run.
      */
     private fun lookAsync(frame: Frame, settings: CoverSettings, changed: Boolean, fresh: Boolean): Boolean {
-        val det = detector ?: return false
         val t0 = android.os.SystemClock.elapsedRealtime()
         val quick = fresh && quickInARow < QUICK_IN_A_ROW
         quickInARow = if (quick) quickInARow + 1 else 0
         val share = if (movedUnder) MOVED_UNDER_SHARE else HIDDEN_SHARE
         val inFrame = shown
-        val epoch = lookEpoch
-        val from = scrolled
-        val who = looksFor(settings)
-        lookRunning = true
-        frame.retain()
-        detectLoop.post {
-            var raw: List<CoverArea> = emptyList()
-            try {
-                raw = det.find(frame.bitmap, who, quick, null) { faces ->
-                    loop.post { if (epoch == lookEpoch && !stopped) takeIn(faces, inFrame, share, from, replace = false, early = true) }
+        val epoch = looks.epoch
+        val from = looks.scrolled
+        looks.start(
+            frame, looksFor(settings), quick,
+            early = { faces -> if (epoch == looks.epoch && !stopped) takeIn(faces, inFrame, share, from, replace = false, early = true) },
+            done = { raw ->
+                if (!stopped) {
+                    lastDetectMs = android.os.SystemClock.elapsedRealtime() - t0
+                    if (epoch != looks.epoch) {
+                        lastFound = "dropped"
+                    } else {
+                        takeIn(raw, inFrame, share, from, replace = changed, early = false)
+                        movedUnder = false
+                    }
                 }
-            } catch (e: RuntimeException) {
-                Log.w(TAG, "Look failed", e)
-            } finally {
-                frame.release()
-            }
-            loop.post {
-                lookRunning = false
-                if (stopped) return@post
-                lastDetectMs = android.os.SystemClock.elapsedRealtime() - t0
-                if (epoch != lookEpoch) {
-                    lastFound = "dropped"
-                    return@post
-                }
-                takeIn(raw, inFrame, share, from, replace = changed, early = false)
-                movedUnder = false
-            }
-        }
+            },
+        )
         return false
     }
 
@@ -509,7 +490,7 @@ class ScreenCoverService : Service() {
     private fun takeIn(areas: List<CoverArea>, inFrame: List<CoverArea>, share: Float, from: Float, replace: Boolean, early: Boolean) {
         val notUnder = areas.filterNot { CoverRules.hidden(it, inFrame, share) }
         val found = notUnder.filterNot { ghosts.hides(it) }
-        val delta = scrolled - from
+        val delta = looks.scrolled - from
         val here = if (delta == 0f) found else found.mapNotNull { CoverRules.shift(it, delta) }
         seen = if (replace) here else (seen + here).distinct().takeLast(MAX_SEEN)
         if (!early) lastFound = "found=${areas.size}-under${areas.size - notUnder.size}-ghost${notUnder.size - found.size}"
@@ -548,7 +529,7 @@ class ScreenCoverService : Service() {
             // the covers of another screen. Before, they came down two looks later while their faces, under them
             // and so not found again, stayed (emulator, 0.6.8).
             if (whole && !measured) {
-                lookEpoch++
+                looks.invalidate()
                 tracker.newScreen()
             }
             return true
@@ -581,7 +562,7 @@ class ScreenCoverService : Service() {
             return false
         }
         val share = dy.toFloat() / h
-        scrolled += share
+        looks.scrolled += share
         tracker.shift(share)
         judge?.memory?.shift(share)
         // What was found moves too: a tick that does not look gives it to the tracker again, which before put the
@@ -598,7 +579,7 @@ class ScreenCoverService : Service() {
     private fun pageMovedUnderCovers() {
         judge?.memory?.unsure()
         seen = emptyList()
-        lookEpoch++
+        looks.invalidate()
         if (shown.isNotEmpty()) movedUnder = true
     }
 
@@ -618,7 +599,7 @@ class ScreenCoverService : Service() {
             // The page moved under covers that fill the screen: they belong to what was there before.
             logOpen("moved-under-covers", open)
             blindSince = 0L
-            lookEpoch++
+            looks.invalidate()
             tracker.newScreen()
             judge?.memory?.reset()
             seen = emptyList()
@@ -636,7 +617,7 @@ class ScreenCoverService : Service() {
         if (now - blindSince < BLIND_HOLD_MS) return false
         logOpen("blind-recheck", open)
         blindSince = 0L
-        lookEpoch++
+        looks.invalidate()
         tracker.newScreen()
         seen = emptyList()
         return true
@@ -657,7 +638,7 @@ class ScreenCoverService : Service() {
             revealed = false
             owed = false
             movedUnder = false
-            lookEpoch++
+            looks.invalidate()
             tracker.reset()
             pacing.reset()
             main.post {
@@ -865,34 +846,6 @@ class ScreenCoverService : Service() {
         )
     }
 
-    /**
-     * Diagnostics only: logs every task on the main thread that takes 30 ms or more (the task's class name and
-     * its time), and once every 5 seconds how busy the main thread was. Never content.
-     */
-    private fun watchMainThread() {
-        watchingMain = true
-        var startedNs = 0L
-        var what = ""
-        var busyNs = 0L
-        var windowStart = System.nanoTime()
-        Looper.getMainLooper().setMessageLogging { line ->
-            val now = System.nanoTime()
-            if (line.startsWith(">>>>>")) {
-                startedNs = now
-                what = line.substringAfter("} ", line).take(MAIN_LOG_CHARS)
-            } else if (line.startsWith("<<<<<") && startedNs != 0L) {
-                val took = now - startedNs
-                busyNs += took
-                if (took >= SLOW_MAIN_NS) Log.i(DIAG_TAG, "main slow ms=${took / 1_000_000} $what")
-                if (now - windowStart >= MAIN_WINDOW_NS) {
-                    Log.i(DIAG_TAG, "main busy=${busyNs * 100 / (now - windowStart)}%")
-                    busyNs = 0L
-                    windowStart = now
-                }
-            }
-        }
-    }
-
     /** Android's lock screen is showing. Asked at most twice a second (it is a call into Android). */
     private fun locked(): Boolean {
         val now = android.os.SystemClock.elapsedRealtime()
@@ -1028,10 +981,7 @@ class ScreenCoverService : Service() {
             judge?.close()
             worker.quitSafely()
         }
-        detectLoop.post {
-            detector?.close()
-            detectThread.quitSafely()
-        }
+        looks.close { detector?.close() }
         tracker.reset()
         if (_running.value) CoverReminder.stopped(this, byAndroid = endedByAndroid)
         _running.value = false
@@ -1089,9 +1039,6 @@ class ScreenCoverService : Service() {
 
         /** `adb shell setprop log.tag.RuwanoCover DEBUG` turns the once-a-second diagnostic line on in any build. */
         private const val DIAG_TAG = "RuwanoCover"
-        private const val SLOW_MAIN_NS = 30_000_000L
-        private const val MAIN_WINDOW_NS = 5_000_000_000L
-        private const val MAIN_LOG_CHARS = 160
         private const val ACTION_STOP = "com.ruwano.launcher.STOP_COVER"
         private const val EXTRA_CODE = "code"
         private const val EXTRA_DATA = "data"
