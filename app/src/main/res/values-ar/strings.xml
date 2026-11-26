@@ -20,9 +20,9 @@
     <string name="setup_recap_me">أنت تحمي نفسك. تظهر كل التطبيقات، ولا يوجد رمز PIN ولا انتظار: يمكنك تخفيف الحماية في أي وقت.</string>
 
     <!-- PIN -->
-    <string name="pin_create">اختر رمز PIN (من 4 إلى 12 رقمًا)</string>
+    <string name="pin_create">اختر رمز PIN (من 8 إلى 16 رقمًا)</string>
     <string name="pin_confirm">اكتب الرمز مرة أخرى</string>
-    <string name="pin_too_short">استخدم 4 أرقام على الأقل.</string>
+    <string name="pin_too_short">استخدم 8 أرقام على الأقل.</string>
     <string name="pin_mismatch">الرمزان غير متطابقين. حاول مرة أخرى.</string>
     <string name="pin_keep">احتفظ بهذا الرمز في مكان آمن.</string>
     <string name="pin_delete">حذف</string>

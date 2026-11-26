@@ -35,7 +35,7 @@ sealed interface Friction {
 
 /**
  * The one place that decides how hard a change is (X-01, MD-03). Screens ask it; none decides on its own.
- * Stricter is always instant. Looser costs nothing in Test, a wait in Delay lock and the PIN in Supervised.
+ * Stricter is always instant. Looser costs nothing in the trial, a wait in Self-lock and the PIN in Guardian mode.
  */
 object FrictionPolicy {
     /** A feature turned off, an entry taken off the list: the Delay lock wait. */
@@ -53,8 +53,9 @@ object FrictionPolicy {
     }
 
     private fun loosen(mode: Mode): Friction = when (mode) {
-        // No PIN yet: nothing waits (owner's choice while testing). Only a PIN held by someone else is a lock.
-        Mode.Test, Mode.SelfLock -> Friction.Instant
+        // The trial (Test) has no lock. Self-lock has no PIN: loosening waits. Guardian mode asks for the guardian's PIN.
+        Mode.Test -> Friction.Instant
+        Mode.SelfLock -> Friction.Wait(LOOSEN_WAIT_MS)
         Mode.Guardian -> Friction.Pin
     }
 

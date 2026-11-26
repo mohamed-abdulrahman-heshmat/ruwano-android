@@ -485,7 +485,7 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
         when (e.startRemoval(pin = sessionPin)) {
             RemovalResult.Started, RemovalResult.AlreadyRunning -> {
                 // No PIN and no wait: the person has just confirmed, so it ends now, not on a second page.
-                if (e.mode != Mode.Guardian && e.confirmRemoval() == ConfirmResult.Ok) {
+                if (e.mode == Mode.Test && e.confirmRemoval() == ConfirmResult.Ok) {
                     releaseProtection()
                     done(e, Route.Launcher)
                 } else {

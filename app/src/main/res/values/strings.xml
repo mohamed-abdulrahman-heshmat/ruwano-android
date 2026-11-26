@@ -20,9 +20,9 @@
     <string name="setup_recap_me">You are protecting yourself. Every app shows, and there is no PIN and no waiting: you can turn protection down at any time.</string>
 
     <!-- PIN -->
-    <string name="pin_create">Choose a PIN (4 to 12 digits)</string>
+    <string name="pin_create">Choose a PIN (8 to 16 digits)</string>
     <string name="pin_confirm">Type the PIN again</string>
-    <string name="pin_too_short">Use at least 4 digits.</string>
+    <string name="pin_too_short">Use at least 8 digits.</string>
     <string name="pin_mismatch">These do not match. Try again.</string>
     <string name="pin_keep">Keep this PIN somewhere safe.</string>
     <string name="pin_delete">Delete</string>

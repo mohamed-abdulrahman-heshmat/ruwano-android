@@ -27,7 +27,7 @@ data class LockState(
     val lastElapsedMs: Long = 0,
     val bootId: String = "",
     val mode: Mode? = null,
-    /** How long a removal wait lasts. Chosen at Self-lock setup; Guardian mode always uses 48 hours. */
+    /** How long a removal wait lasts. Chosen at Self-lock setup (24 hours, 48 hours or 7 days); Guardian mode uses 48 hours. */
     val delayMs: Long = 48L * 3600 * 1000,
 )
 
@@ -68,7 +68,7 @@ class LockEngine(
         const val MAX_FAILS = 5
         const val LOCK_BASE_MS = 30_000L
         const val REMOVAL_MS = 48L * 3600 * 1000
-        const val MIN_PIN_LENGTH = 4
+        const val MIN_PIN_LENGTH = 8
         val ALLOWED_DELAYS_MS = listOf(24L * 3600 * 1000, REMOVAL_MS, 7L * 24 * 3600 * 1000)
     }
 
@@ -216,8 +216,9 @@ class LockEngine(
             val r = verifyOptional(pin)
             if (r != PinResult.Ok) return@synchronized RemovalResult.PinRejected(r)
         }
-        // Without a PIN held by someone else, protection comes off at once (a 1 ms wait, so the saved state still reads back).
-        val total = if (mode != Mode.Guardian) 1L else current.delayMs
+        // Only the trial comes off at once (a 1 ms wait, so the saved state still reads back). Self-lock waits for the
+        // time its owner chose; Guardian mode waits too, unless the PIN was given.
+        val total = if (mode == Mode.Test) 1L else current.delayMs
         if (commit(current.copy(removal = RemovalState(0, total)))) RemovalResult.Started else RemovalResult.StoreFailed
     }
 

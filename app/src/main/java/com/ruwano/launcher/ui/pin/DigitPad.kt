@@ -118,12 +118,15 @@ private fun label(n: Int): String = n.toString()
 @Composable
 fun PinDots(count: Int, modifier: Modifier = Modifier) {
     val description = quantityString(R.plurals.pin_dots_desc, count.toLong())
+    // A PIN can be up to 16 digits: from the tenth the dots get smaller and closer, so they stay on a narrow screen.
+    val dot = if (count <= 9) 14.dp else 11.dp
+    val gap = if (count <= 9) 14.dp else 6.dp
     Row(
         modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
             .semantics { contentDescription = description },
-        horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally),
+        horizontalArrangement = Arrangement.spacedBy(gap, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // The PIN's length is not fixed, so only the digits typed are drawn; with none, one empty ring.
@@ -132,7 +135,7 @@ fun PinDots(count: Int, modifier: Modifier = Modifier) {
             Box(Modifier.size(14.dp).border(1.5.dp, RuwanoMuted, CircleShape))
         }
         repeat(count) {
-            Box(Modifier.size(14.dp).clip(CircleShape).background(RuwanoAccent))
+            Box(Modifier.size(dot).clip(CircleShape).background(RuwanoAccent))
         }
     }
 }
