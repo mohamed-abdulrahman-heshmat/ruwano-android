@@ -119,15 +119,40 @@ object CoverRules {
      * in a photo whose frame was found, the whole photo: a cover that stops at the photo's edge hides the picture,
      * not a patch of it and a bit of the page around.
      */
-    fun cover(d: CoverArea): CoverArea {
+    fun cover(d: CoverArea, uncovered: List<CoverArea> = emptyList()): CoverArea {
         val g = grow(d)
-        val p = d.photo ?: return g
+        val p = d.photo?.let { apart(it, d, uncovered) } ?: return g
         return g.copy(
             left = min(g.left, p.left).coerceIn(0f, 1f),
             top = min(g.top, p.top).coerceIn(0f, 1f),
             right = max(g.right, p.right).coerceIn(0f, 1f),
             bottom = max(g.bottom, p.bottom).coerceIn(0f, 1f),
         )
+    }
+
+    /**
+     * [photo], cut back where it reaches a face that gets no cover (a man's, when women are covered): photos side
+     * by side with hardly a gap between them are found as one, and the cover of one must not take the other's.
+     * The cut is midway between the two faces, across the direction in which they lie further apart.
+     */
+    fun apart(photo: Extent, own: CoverArea, uncovered: List<CoverArea>): Extent {
+        var p = photo
+        val ox = (own.left + own.right) / 2
+        val oy = (own.top + own.bottom) / 2
+        for (o in uncovered) {
+            val cx = (o.left + o.right) / 2
+            val cy = (o.top + o.bottom) / 2
+            if (cx < p.left || cx > p.right || cy < p.top || cy > p.bottom) continue
+            val dx = abs(cx - ox) / max(own.width, o.width).coerceAtLeast(1e-6f)
+            val dy = abs(cy - oy) / max(own.height, o.height).coerceAtLeast(1e-6f)
+            p = when {
+                dx >= dy && cx > ox -> p.copy(right = min(p.right, max(own.right, (own.right + o.left) / 2)))
+                dx >= dy -> p.copy(left = max(p.left, min(own.left, (own.left + o.right) / 2)))
+                cy > oy -> p.copy(bottom = min(p.bottom, max(own.bottom, (own.bottom + o.top) / 2)))
+                else -> p.copy(top = max(p.top, min(own.top, (own.top + o.bottom) / 2)))
+            }
+        }
+        return p
     }
 
     /** Grow an area a little so hair and chin are covered too. */

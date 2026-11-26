@@ -25,6 +25,7 @@ import androidx.core.content.ContextCompat
 import com.ruwano.launcher.core.CoverArea
 import com.ruwano.launcher.core.CoverGender
 import com.ruwano.launcher.core.CoverGhosts
+import com.ruwano.launcher.core.CoverKind
 import com.ruwano.launcher.core.CoverPacing
 import com.ruwano.launcher.core.CoverPass
 import com.ruwano.launcher.core.CoverPlaces
@@ -625,7 +626,9 @@ class ScreenCoverService : Service() {
         val adult = if (settings.adult && w != null) w.adultCovers(people, now) else emptyList()
         val found = byKind + adult.filter { a -> byKind.none { CoverRules.overlap(it, a) > SAME_AREA } }
         logDebug(kept, toJudge.size, found.size, adult.size, now)
-        val covers = tracker.update(grid(bitmap), found, now, looked).map { if (it.area >= WHOLE_SCREEN) it else CoverRules.cover(it) }
+        // The faces that get no cover: a photo that reaches one of them stops short of it.
+        val apart = kept.filter { f -> f.kind == CoverKind.Face && found.none { CoverRules.same(it, f, SAME_AREA) } }
+        val covers = tracker.update(grid(bitmap), found, now, looked).map { if (it.area >= WHOLE_SCREEN) it else CoverRules.cover(it, apart) }
         // The same covers over the same screen are already up: drawing them again would only make Android
         // send a new frame, and the loop would never rest.
         if (changed || covers != shown) show(frame, covers, settings)

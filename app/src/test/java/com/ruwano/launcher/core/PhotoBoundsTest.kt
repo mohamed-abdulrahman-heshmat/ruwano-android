@@ -90,4 +90,24 @@ class PhotoBoundsTest {
         // Scrolled far off the screen the photo is dropped.
         assertNull(CoverRules.shift(f.copy(top = 0.5f, bottom = 0.6f), 1.2f))
     }
+
+    @Test fun aPhotoStopsShortOfAFaceThatGetsNoCover() {
+        // Two photos side by side found as one (a gap of two pixels): the woman's cover must not take the man's.
+        val woman = face(60, 180, 120, 250).copy(photo = Extent(0f, 100f / h, 1f, 400f / h))
+        val man = face(240, 180, 300, 250)
+        val c = CoverRules.cover(woman, listOf(man))
+        // Cut midway between her face (right edge 120) and his (left edge 240): 180.
+        assertEquals(180f / w, c.right, 1e-4f)
+        assertEquals(0f, c.left, 1e-6f)
+        // Nobody to leave out: the whole photo.
+        assertEquals(1f, CoverRules.cover(woman).right, 1e-6f)
+    }
+
+    @Test fun aFaceAboveOrBelowIsCutAcross() {
+        val upper = face(120, 150, 180, 220).copy(photo = Extent(0f, 0f, 1f, 1f))
+        val lower = face(120, 450, 180, 520)
+        val c = CoverRules.cover(upper, listOf(lower))
+        assertTrue(c.bottom < 450f / h && c.bottom > 220f / h)
+    }
 }
+
