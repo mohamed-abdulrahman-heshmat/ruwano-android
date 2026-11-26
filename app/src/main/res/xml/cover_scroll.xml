@@ -5,7 +5,7 @@
     android:accessibilityEventTypes="typeViewScrolled"
     android:accessibilityFeedbackType="feedbackGeneric"
     android:accessibilityFlags="flagIncludeNotImportantViews"
-    android:canRetrieveWindowContent="false"
+    android:canRetrieveWindowContent="true"
     android:isAccessibilityTool="false"
     android:notificationTimeout="0"
     android:description="@string/scroll_service_description" />
