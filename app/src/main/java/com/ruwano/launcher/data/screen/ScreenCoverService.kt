@@ -168,6 +168,9 @@ class ScreenCoverService : Service() {
      */
     private val looks = LookRunner(loop) { detector }
 
+    /** Whether Android's lock screen is showing. */
+    private val lock = LockWatch(this)
+
     @Volatile private var stopped = false
 
     @Volatile private var screenW = 0
@@ -659,7 +662,7 @@ class ScreenCoverService : Service() {
      * there, and the lock screen's clock and face-unlock picture were taken for faces. With covering in chosen
      * apps only, neither is any other app, and nothing is looked for there.
      */
-    private fun looksHere(settings: CoverSettings): Boolean = !OwnScreens.showing && !locked() && (here || !CoverPlaces.limited(settings))
+    private fun looksHere(settings: CoverSettings): Boolean = !OwnScreens.showing && !lock.locked() && (here || !CoverPlaces.limited(settings))
 
     /**
      * With covering in chosen apps only ([CoverPlaces]): whether the app in front is one of them, from usage
@@ -846,20 +849,6 @@ class ScreenCoverService : Service() {
         )
     }
 
-    /** Android's lock screen is showing. Asked at most twice a second (it is a call into Android). */
-    private fun locked(): Boolean {
-        val now = android.os.SystemClock.elapsedRealtime()
-        if (now - lockCheckedAt >= LOCK_CHECK_MS) {
-            lockCheckedAt = now
-            lockShown = runCatching { getSystemService(android.app.KeyguardManager::class.java)?.isKeyguardLocked == true }
-                .getOrDefault(false)
-        }
-        return lockShown
-    }
-
-    private var lockCheckedAt = 0L
-    private var lockShown = false
-
     /** One line per pass that does work (diagnostics only; numbers, never pictures). */
     private fun logPass(decision: CoverPass, fresh: Boolean, changed: Boolean, waiting: Boolean) {
         if (decision == CoverPass.Rest || !diagnostics()) return
@@ -1029,7 +1018,6 @@ class ScreenCoverService : Service() {
 
         /** Covers that leave nothing of the page open are looked at again after this long (see differs()). */
         private const val BLIND_HOLD_MS = 10_000L
-        private const val LOCK_CHECK_MS = 500L
 
         /** How often the app in front is read from usage events, for covering in chosen apps only. */
         private const val FRONT_READ_MS = 250L

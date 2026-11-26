@@ -1,5 +1,6 @@
 package com.ruwano.launcher.data.screen
 
+import android.content.Context
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
@@ -82,5 +83,25 @@ internal fun watchMainThread(tag: String) {
                 windowStart = now
             }
         }
+    }
+}
+
+/** Android's lock screen is showing. Asked at most twice a second (it is a call into Android). */
+internal class LockWatch(private val context: Context) {
+    private var checkedAt = 0L
+    private var shown = false
+
+    fun locked(): Boolean {
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (now - checkedAt >= CHECK_MS) {
+            checkedAt = now
+            shown = runCatching { context.getSystemService(android.app.KeyguardManager::class.java)?.isKeyguardLocked == true }
+                .getOrDefault(false)
+        }
+        return shown
+    }
+
+    private companion object {
+        const val CHECK_MS = 500L
     }
 }
