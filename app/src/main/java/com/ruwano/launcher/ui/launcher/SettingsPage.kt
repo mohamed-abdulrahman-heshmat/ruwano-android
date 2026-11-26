@@ -211,6 +211,7 @@ internal fun CoverSection(onSystemScreen: () -> Unit = {}) {
     val running by com.ruwano.launcher.data.screen.ScreenCoverService.running.collectAsStateWithLifecycle()
     CoverAppsBlock(s, running, onChoose = { picking = PICK_TO_CHANGE }, onSystemScreen = onSystemScreen)
     CoverOptions()
+    MenuRow(stringResource(R.string.safe_browser_open)) { com.ruwano.launcher.SafeBrowserActivity.open(context) }
     if (picking != PICK_NONE) {
         val starting = picking == PICK_TO_START
         CoverAppsDialog(starting) { done ->

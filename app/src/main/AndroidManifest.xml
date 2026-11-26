@@ -84,6 +84,13 @@
             </intent-filter>
         </activity>
 
+        <!-- The safe browser: pictures come covered, inside the picture. Ruwano only. -->
+        <activity
+            android:name=".SafeBrowserActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:windowSoftInputMode="adjustResize" />
+
         <!-- The "not available" page the Settings guard opens over a closed app or screen. Ruwano only. -->
         <activity
             android:name=".BlockedActivity"

@@ -319,6 +319,10 @@
     <string name="tile_label">Ruwano</string>
     <string name="tile_on">Website filter on</string>
     <string name="tile_off">Website filter off</string>
+    <string name="safe_browser_open">Open the safe browser</string>
+    <string name="safe_browser_hint">Search or type an address</string>
+    <string name="safe_browser_back">Back</string>
+    <string name="safe_browser_reload">Reload</string>
     <string name="cover_title">Cover people on screen</string>
     <string name="cover_disclosure_title">Before you turn on the screen cover</string>
     <string name="cover_disclosure_body">Android will ask you to share your screen with Ruwano. While the cover is on, Ruwano sees everything shown on the screen, in every app, including messages and notifications. It uses this on this phone only, to find faces, people and explicit pictures and draw a cover over them. On the phone it also estimates whether a face is a woman, a man or a child, only to choose what to cover. The screen is checked in memory: nothing is saved, recorded or sent. To stop, turn this switch off or stop the sharing from Android.</string>
