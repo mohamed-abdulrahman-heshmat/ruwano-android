@@ -470,7 +470,9 @@ private fun PendingChanges() {
     val aiAt = prefs.closeAiOffAtMs
     val lines = buildList {
         if (dnsAt != null && dnsAt > now) add(Triple(R.string.pending_dns, dnsAt) { AppPrefsStore.update { it.cancelDnsOff() } })
-        if (shareAt != null && shareAt > now) add(Triple(R.string.pending_close_sharing, shareAt) { AppPrefsStore.update { it.copy(closeSharingOffAtMs = null) } })
+        if (shareAt != null && shareAt > now) {
+            add(Triple(R.string.pending_close_sharing, shareAt) { AppPrefsStore.update { it.copy(closeSharingOffAtMs = null) } })
+        }
         if (aiAt != null && aiAt > now) add(Triple(R.string.pending_close_ai, aiAt) { AppPrefsStore.update { it.copy(closeAiOffAtMs = null) } })
         if (watcherAt != null && watcherAt > now) add(Triple(R.string.pending_watcher, watcherAt) { StrongLayer.cancelWatcherOff(context) })
         val coverAt = com.ruwano.launcher.data.screen.CoverSettingsStore.pendingAt(context)
@@ -919,7 +921,11 @@ private fun ClosedChoices() {
             checked = prefs.closeSharing,
             // Off goes through the role's rule: Self-lock waits, Guardian mode is already behind the PIN, the trial is at once.
             onCheckedChange = { on ->
-                if (on) AppPrefsStore.update { it.setCloseSharing(true) } else com.ruwano.launcher.data.CloseWaits.requestOff(context, com.ruwano.launcher.data.CloseWaits.Which.Sharing)
+                if (on) {
+                    AppPrefsStore.update { it.setCloseSharing(true) }
+                } else {
+                    com.ruwano.launcher.data.CloseWaits.requestOff(context, com.ruwano.launcher.data.CloseWaits.Which.Sharing)
+                }
             },
             hint = stringResource(R.string.closed_sharing_hint),
         )
@@ -928,7 +934,11 @@ private fun ClosedChoices() {
             label = stringResource(R.string.closed_ai),
             checked = prefs.closeAi,
             onCheckedChange = { on ->
-                if (on) AppPrefsStore.update { it.setCloseAi(true) } else com.ruwano.launcher.data.CloseWaits.requestOff(context, com.ruwano.launcher.data.CloseWaits.Which.Ai)
+                if (on) {
+                    AppPrefsStore.update { it.setCloseAi(true) }
+                } else {
+                    com.ruwano.launcher.data.CloseWaits.requestOff(context, com.ruwano.launcher.data.CloseWaits.Which.Ai)
+                }
             },
             hint = quantityString(R.plurals.closed_ai_hint, com.ruwano.launcher.core.AiSites.domains.size.toLong()),
         )
