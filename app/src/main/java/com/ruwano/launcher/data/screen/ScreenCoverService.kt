@@ -137,9 +137,6 @@ class ScreenCoverService : Service() {
      */
     private var movedUnder = false
 
-    /** The covers' columns while the page moves unmeasured (see [ScrollVeil]). */
-    private val veil = ScrollVeil()
-
     /** The covers on the screen now. */
     private var shown: List<CoverArea> = emptyList()
 
@@ -563,10 +560,7 @@ class ScreenCoverService : Service() {
         if (dy == null) {
             // Most of the page moved, by how much is not known: answers wait until their faces show again closely.
             // A part that changes on a page that stays (a video, an animation) does not count.
-            if (ScrollShift.lastStill < PAGE_STAYED) {
-                pageMovedUnderCovers()
-                veil.moved(shown, android.os.SystemClock.elapsedRealtime())
-            }
+            if (ScrollShift.lastStill < PAGE_STAYED) pageMovedUnderCovers()
             return false
         }
         val share = dy.toFloat() / h
@@ -696,10 +690,7 @@ class ScreenCoverService : Service() {
     }
 
     /** Chooses and shows the covers for [seen]. Returns true when a later tick has something left to do. */
-    private fun step(frame: Frame, settings: CoverSettings, changed: Boolean, looked: Boolean): Boolean =
-        veil.cover(android.os.SystemClock.elapsedRealtime(), changed, shown) { show(frame, it, settings) } || chooseAndShow(frame, settings, changed, looked)
-
-    private fun chooseAndShow(frame: Frame, settings: CoverSettings, changed: Boolean, looked: Boolean): Boolean {
+    private fun step(frame: Frame, settings: CoverSettings, changed: Boolean, looked: Boolean): Boolean {
         val bitmap = frame.bitmap
         val now = System.currentTimeMillis()
         val level = PeopleJudge.levelOf(settings.sensitivity)
