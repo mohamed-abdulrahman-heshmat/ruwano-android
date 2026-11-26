@@ -39,6 +39,7 @@ import com.ruwano.launcher.core.JudgeLevel
 import com.ruwano.launcher.core.OpenView
 import com.ruwano.launcher.core.PeopleJudge
 import com.ruwano.launcher.core.ScrollShift
+import com.ruwano.launcher.core.StaticBands
 import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -548,7 +549,8 @@ class ScreenCoverService : Service() {
     private fun followScroll(w: Int, h: Int, covered: List<CoverArea>): Boolean {
         if (prevPixels.size != pixels.size) return false
         val t0 = android.os.SystemClock.elapsedRealtime()
-        val dy = ScrollShift.estimate(prevPixels, pixels, w, h, covered)
+        // The app's own bars do not move with the page: left in, they outweigh it when covers hide most of the page.
+        val dy = ScrollShift.estimate(prevPixels, pixels, w, h, covered + StaticBands.of(prevPixels, pixels, w, h))
         lastShift = dy ?: 0
         if (diagnostics()) {
             val ms = android.os.SystemClock.elapsedRealtime() - t0
