@@ -76,6 +76,8 @@
     <string name="confirm_turn_off_now">Turn off</string>
     <string name="confirm_keep_on">Keep protection on</string>
     <string name="confirm_switch">Switch</string>
+    <string name="confirm_to_guardian">A Guardian will hold a PIN, chosen on the next screen. Any wait you started to turn something off is cancelled, and from then on only the Guardian can loosen protection.</string>
+    <string name="confirm_to_guardian_go">Choose a PIN</string>
     <string name="confirm_dont_switch">Don\'t switch</string>
 
     <!-- Banner and finish -->

@@ -276,7 +276,7 @@ fun FinishRemovalScreen(ui: ProtectionUi, onFinish: () -> Unit, onBack: () -> Un
     }
 }
 
-private enum class Pending { SelfLock, TurnOff }
+private enum class Pending { SelfLock, TurnOff, Guardian }
 
 class ProtectionActions(
     val onSwitchToGuardian: () -> Unit,
@@ -372,7 +372,7 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
                 if (guardian) {
                     ActionButton(stringResource(R.string.protection_to_self), enabled = !ui.saving, danger = true) { pending = Pending.SelfLock }
                 } else if (!test) {
-                    ActionButton(stringResource(R.string.protection_to_guardian), enabled = !ui.saving, onClick = actions.onSwitchToGuardian)
+                    ActionButton(stringResource(R.string.protection_to_guardian), enabled = !ui.saving) { pending = Pending.Guardian }
                 }
                 ActionButton(stringResource(R.string.protection_turn_off), enabled = !ui.saving, danger = true) { pending = Pending.TurnOff }
             }
@@ -387,15 +387,27 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
 
     pending?.let { which ->
         val toSelf = which == Pending.SelfLock
+        val toGuardian = which == Pending.Guardian
         AlertDialog(
             onDismissRequest = { pending = null },
             title = {
-                Text(stringResource(if (toSelf) R.string.protection_to_self else R.string.finish_title), color = RuwanoWhite)
+                Text(
+                    stringResource(
+                        when {
+                            toSelf -> R.string.protection_to_self
+                            toGuardian -> R.string.protection_to_guardian
+                            else -> R.string.finish_title
+                        },
+                    ),
+                    color = RuwanoWhite,
+                )
             },
             text = {
                 Text(
                     when {
                         toSelf -> stringResource(R.string.confirm_to_self)
+                        // The new PIN is chosen on the next screen; waits that were running are called off.
+                        toGuardian -> stringResource(R.string.confirm_to_guardian)
                         test -> stringResource(R.string.confirm_turn_off_test)
                         // On my own and with a Guardian: the full stop waits for the time fixed at setup.
                         else -> stringResource(
@@ -413,7 +425,11 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
                     shape = com.ruwano.launcher.ui.RuwanoButtonShape,
                     onClick = {
                         pending = null
-                        if (toSelf) actions.onSwitchToSelfLock() else actions.onTurnOff()
+                        when {
+                            toSelf -> actions.onSwitchToSelfLock()
+                            toGuardian -> actions.onSwitchToGuardian()
+                            else -> actions.onTurnOff()
+                        }
                     },
                     enabled = !ui.saving,
                     modifier = Modifier.heightIn(min = 48.dp),
@@ -422,6 +438,7 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
                     stringResource(
                         when {
                             toSelf -> R.string.confirm_switch
+                            toGuardian -> R.string.confirm_to_guardian_go
                             test -> R.string.confirm_turn_off_now
                             else -> R.string.confirm_start_wait
                         },
@@ -430,7 +447,7 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
             },
             dismissButton = {
                 TextButton(onClick = { pending = null }, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(stringResource(if (toSelf) R.string.confirm_dont_switch else R.string.confirm_keep_on), color = RuwanoWhite)
+                    Text(stringResource(if (toSelf || toGuardian) R.string.confirm_dont_switch else R.string.confirm_keep_on), color = RuwanoWhite)
                 }
             },
             containerColor = RuwanoSurface,

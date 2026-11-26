@@ -72,6 +72,8 @@
     <string name="confirm_turn_off_now">إيقاف</string>
     <string name="confirm_keep_on">إبقاء الحماية تعمل</string>
     <string name="confirm_switch">تحويل</string>
+    <string name="confirm_to_guardian">سيحمل المشرف رمز PIN‏ يُختار في الشاشة التالية. وأي انتظار بدأته لإيقاف شيء يُلغى، وبعد ذلك لا يستطيع تخفيف الحماية إلا المشرف.</string>
+    <string name="confirm_to_guardian_go">اختيار الرمز</string>
     <string name="confirm_dont_switch">عدم التحويل</string>
 
     <string name="keep_protection">إبقاء الحماية تعمل</string>

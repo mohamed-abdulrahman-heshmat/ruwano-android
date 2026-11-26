@@ -80,4 +80,13 @@ class SwitchToSelfLockPinTest {
         assertTrue(strings("values").contains("name=\"prompt_switch_hint\">Enter the Guardian PIN"))
         assertTrue(strings("values-ar").contains("name=\"prompt_switch_hint\">أدخل رمز PIN"))
     }
+
+    @Test fun theSwitchToAGuardianSaysTheWaitsEndAndAPinIsChosenNext() {
+        val en = strings("values")
+        assertTrue(en.contains("name=\"confirm_to_guardian\">A Guardian will hold a PIN, chosen on the next screen. Any wait you started"))
+        assertTrue(en.contains("is cancelled"))
+        val ar = strings("values-ar")
+        assertTrue(ar.contains("name=\"confirm_to_guardian\">سيحمل المشرف رمز PIN"))
+        assertTrue(ar.contains("يُلغى"))
+    }
 }
