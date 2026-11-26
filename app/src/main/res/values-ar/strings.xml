@@ -426,7 +426,6 @@
     <string name="cover_sens">حساسية الكشف</string>
     <string name="cover_sens_highest">الأعلى</string>
     <string name="cover_sens_high">عالية</string>
-    <string name="cover_sens_medium">متوسطة</string>
     <string name="cover_sens_low">منخفضة</string>
     <string name="help_q8">هل يمكن إخفاء رمز المفتاح والإشعارات؟</string>
     <string name="help_a8">رمز المفتاح علامة أندرويد نفسه لمرشّح المواقع، وعلامة مشاركة الشاشة علامة أندرويد أثناء تغطية الأشخاص. لا يستطيع أي تطبيق إخفاءهما. روانو نفسه يعرض إشعارًا صامتًا واحدًا لكل حمايته، لأن أندرويد يحتاج إليه لتبقى الحماية تعمل. يمكنك تصغيره من الزر بالأسفل، وتبقى الحماية تعمل.</string>

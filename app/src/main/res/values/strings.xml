@@ -428,7 +428,6 @@
     <string name="cover_sens">Detection sensitivity</string>
     <string name="cover_sens_highest">Highest</string>
     <string name="cover_sens_high">High</string>
-    <string name="cover_sens_medium">Medium</string>
     <string name="cover_sens_low">Low</string>
     <string name="help_q8">Can the key icon and the notices be hidden?</string>
     <string name="help_a8">The key icon is Android\'s own mark for the website filter, and the screen-sharing mark is Android\'s mark while people are covered. No app can hide them. Ruwano itself shows one silent notice for all its protection, because Android needs it to keep protection running. You can minimise it from the button below; protection keeps working.</string>
