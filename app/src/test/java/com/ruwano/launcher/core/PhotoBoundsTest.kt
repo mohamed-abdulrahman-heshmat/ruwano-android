@@ -70,10 +70,12 @@ class PhotoBoundsTest {
     }
 
     @Test fun theCoverStaysOutOfTheStatusBarAndTheNavigationBar() {
-        // A photo that fills the screen from top to bottom: the cover stops at the bars.
+        // A photo that fills the screen from top to bottom, with a face high on it and another low.
         val g = page(intArrayOf(0, 0, 360, 800))
-        val e = PhotoBounds.of(g, w, h, face(130, 30, 230, 120))
-        if (e != null) assertTrue(e.top * h >= 0.04f * h - 1 || e.top * h <= 30f)
+        val high = PhotoBounds.of(g, w, h, face(130, 100, 230, 190))!!
+        assertTrue("top ${high.top * h}", high.top * h >= 0.04f * h - 1)
+        val low = PhotoBounds.of(g, w, h, face(130, 600, 230, 690))!!
+        assertTrue("bottom ${low.bottom * h}", low.bottom * h <= 0.93f * h + 1)
     }
 
     @Test fun aTinyFaceIsNotJudged() {
