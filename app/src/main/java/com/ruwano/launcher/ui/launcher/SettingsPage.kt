@@ -73,9 +73,7 @@ fun SettingsPage(
         // First: the page that helps in a hard moment is the one to find fastest (and not on Home, where others see it).
         RuwanoCard {
             MenuRow(stringResource(R.string.settings_support), onSupport)
-        }
-        Spacer(Modifier.height(12.dp))
-        RuwanoCard {
+            CardDivider()
             MenuRow(stringResource(R.string.settings_protection), modeName, onProtection)
         }
 
@@ -387,7 +385,7 @@ private fun CoverPreview(s: com.ruwano.launcher.core.CoverSettings) {
             .padding(top = 12.dp)
             .fillMaxWidth()
             .height(120.dp)
-            .clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
+            .clip(com.ruwano.launcher.ui.RuwanoButtonShape)
             .background(back),
     ) {
         val cx = size.width / 2

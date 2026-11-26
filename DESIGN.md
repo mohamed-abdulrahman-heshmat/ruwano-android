@@ -28,9 +28,9 @@ typography:
 rounded:
   chip: "12dp"
   input: "12dp"
-  card: "22dp"
-  dialog: "28dp"
-  button: "full"
+  card: "12dp"
+  dialog: "16dp"
+  button: "12dp"
 spacing:
   screen-margin: "20dp (Home 28dp)"
   card-inset: "18dp"
@@ -87,7 +87,7 @@ Digits are always Latin 0-9 (`LatinDigits`).
 ## Layout
 
 Single column, capped at 600dp and centered on wide screens (`readingWidth()`), 20dp side margin (Home 28dp).
-Settings-like pages group related rows in **cards** (`RuwanoCard`): 22dp corners, rows padded 18dp inside, hairline
+Settings-like pages group related rows in **cards** (`RuwanoCard`): 12dp corners, the same as buttons, rows padded 18dp inside, hairline
 dividers, a chevron on tappable rows. A small tracked label (`SectionHeader`) sits above each group. Cards are
 separated by 12dp; groups by 28dp. Depth comes from surface steps, never from shadows.
 
@@ -98,16 +98,16 @@ separated by 12dp; groups by 28dp. Depth comes from surface steps, never from sh
   pad themselves inside a card and stay flush in dialogs).
 - **MenuRow** — 17sp row, optional trailing value, chevron inside cards.
 - **SwitchRow** — whole row toggles; violet track when on.
-- **PrimaryButton** — full width, 52dp, brand violet, pill. One per screen.
+- **PrimaryButton** — full width, 52dp, brand violet, 12dp corners. One per screen.
 - **TonalButton** — the secondary action: surface-high fill, white text. Replaces outlined buttons.
 - **Danger action** — coral text on a 12% coral tint.
-- **StatusChip** (Home) — pill with a status dot and words from the real health check; opens Protection.
+- **StatusChip** (Home) — 12dp chip with a status dot and words from the real health check; opens Protection.
 - **Banners** (Home) — surface cards with an amber dot, text and chevron.
 - **All apps handle** (Home) — grip + "All apps"; swiping up does the same.
 - **ModeCard** — selectable card with a radio mark; selected = violet border, violet tint, filled mark.
 - **Digit pad** — 70dp round keys on surface, always left-to-right; PIN dots are 14dp violet circles.
 - **BrandMark** — the launcher icon's two layers, on setup.
-- **Dialogs** — Material 3 on Surface with 28dp corners (from the theme's shapes).
+- **Dialogs** — Material 3 on Surface with 16dp corners (from the theme's shapes).
 
 ## Icons
 

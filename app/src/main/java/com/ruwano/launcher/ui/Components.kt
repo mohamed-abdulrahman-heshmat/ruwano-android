@@ -256,4 +256,4 @@ private const val LARGE_TEXT = 1.3f
 private const val MIN_SHRINK = 0.7f
 private const val SHRINK_STEP = 0.05f
 private val SEGMENT_HEIGHT = 44.dp
-private val SEGMENT_RADIUS = 12.dp
+private val SEGMENT_RADIUS = RuwanoRadius

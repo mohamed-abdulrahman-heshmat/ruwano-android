@@ -147,19 +147,21 @@ private val RuwanoTypography = Typography(
     labelSmall = style(11, 16, FontWeight.Medium, 0.6),
 )
 
-/** Corners: small for chips, medium for inputs, large for cards, extra large for dialogs and sheets. */
 /**
- * Every button is a rounded square, never a pill: one 12dp corner (the top of the 2/4/6/8/12 scale) from the 48dp
- * text button to the 70dp PIN key, so a button's corner always reads as the same family as the cards and the input.
+ * One corner for everything on the page: buttons, inputs, chips, cards, the segmented control and the cover preview
+ * are all [RuwanoRadius]. Only what floats above the page (dialogs, sheets) takes one step more, and tiny marks
+ * (a badge, a checkbox) one step less. No other radius is hand-picked in a screen: use [RuwanoButtonShape] or
+ * `MaterialTheme.shapes`.
  */
-val RuwanoButtonShape = RoundedCornerShape(12.dp)
+val RuwanoRadius = 12.dp
+val RuwanoButtonShape = RoundedCornerShape(RuwanoRadius)
 
 private val RuwanoShapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(22.dp),
-    extraLarge = RoundedCornerShape(28.dp),
+    small = RuwanoButtonShape,
+    medium = RuwanoButtonShape,
+    large = RuwanoButtonShape,
+    extraLarge = RoundedCornerShape(16.dp),
 )
 
 /** The Ruwano theme shared by every screen. */
