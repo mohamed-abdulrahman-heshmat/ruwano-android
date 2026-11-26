@@ -176,6 +176,8 @@ class PeopleJudgeWorker(private val context: Context) {
 
     @Volatile private var faceFailed = false
 
+    private val faceFileThere: Boolean by lazy { FaceJudgeModel.available(context) }
+
     @Volatile private var adultModel: AdultModel? = null
 
     /** Explicit areas found, with the time each was last seen. Guarded by itself. */
@@ -227,7 +229,7 @@ class PeopleJudgeWorker(private val context: Context) {
     private var adultFailed = false
 
     /** CLIP is wanted and can be loaded: faces cut out now will be judged (once it has loaded, if it is loading). */
-    val canJudge: Boolean get() = clipWanted && !(clipFailed && (faceFailed || !FaceJudgeModel.available(context)))
+    val canJudge: Boolean get() = clipWanted && !(clipFailed && (faceFailed || !faceFileThere))
 
     /**
      * Says which models the person's choices need now. CLIP is the largest thing Ruwano holds in memory
@@ -244,7 +246,7 @@ class PeopleJudgeWorker(private val context: Context) {
 
     /** The face judge is loaded while the women / men choice needs it, and let go when it does not. */
     private fun loadOrFreeFaceModel() {
-        if (clipWanted && faceModel == null && !faceFailed && FaceJudgeModel.available(context)) {
+        if (clipWanted && faceModel == null && !faceFailed && faceFileThere) {
             faceModel = try {
                 FaceJudgeModel(context)
             } catch (e: Throwable) {
@@ -374,7 +376,7 @@ class PeopleJudgeWorker(private val context: Context) {
     }
 
     /** Faces are cut out for [FaceJudgeModel] while it is wanted and has not failed to load. */
-    private fun faceWanted(): Boolean = clipWanted && !faceFailed && FaceJudgeModel.available(context)
+    private fun faceWanted(): Boolean = clipWanted && !faceFailed && faceFileThere
 
     /** Diagnostics only (see ScreenCoverService): how long the model took and how long the picture waited; numbers only. */
     private fun logJudged(w: Waiting, ms: Long, female: Float) {

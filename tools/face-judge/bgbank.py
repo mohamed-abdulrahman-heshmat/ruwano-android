@@ -1,6 +1,7 @@
 import numpy as np, glob
 from PIL import Image
-SS = "C:/Users/moham/AppData/Local/Temp/claude/51138401fd4571dc/d251c277-2354-4e87-b3b1-092d20674a81/scratchpad/"
+import os
+SS = os.environ.get("SCREENS", "screens") + "/"  # a folder of screen shots of the app, as PNG files named below
 TR = ["w0", "hb_a", "now", "home", "apps", "a", "c", "e1"]
 VA = ["hbx_1", "list", "set", "b", "d1", "k0"]
 rng = np.random.default_rng(0)

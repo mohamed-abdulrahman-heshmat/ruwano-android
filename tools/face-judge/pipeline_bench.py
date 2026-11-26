@@ -44,7 +44,7 @@ cnn = ort.InferenceSession(f"{H}/{CNN}", providers=["CPUExecutionProvider"])
 so = ort.SessionOptions(); so.intra_op_num_threads = 4
 clip = ort.InferenceSession(H + "/clip_vision_q4.onnx", so, providers=["CPUExecutionProvider"])
 vec = {}
-for line in open("D:/مشروعى/ruwano-android/app/src/main/assets/models/clip_text.txt", encoding="utf-8"):
+for line in open("../../app/src/main/assets/models/clip_text.txt", encoding="utf-8"):
     if line.startswith("#") or not line.strip(): continue
     k, *v = line.split(); vec[k] = np.array([float(x) for x in v])
 from sklearn.linear_model import LogisticRegression

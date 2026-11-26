@@ -8,7 +8,7 @@ from mediapipe.tasks import python as mpp
 from mediapipe.tasks.python import vision
 
 H = sys.argv[1]
-SS = "C:/Users/moham/AppData/Local/Temp/claude/51138401fd4571dc/d251c277-2354-4e87-b3b1-092d20674a81/scratchpad"
+SS = __import__("os").environ.get("SCREENS", "screens")  # the same folder of screen shots as bgbank.py
 W, HH = 360, 800
 random.seed(3); np.random.seed(3)
 
