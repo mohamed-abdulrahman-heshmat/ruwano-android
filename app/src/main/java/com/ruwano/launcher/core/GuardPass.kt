@@ -15,7 +15,7 @@ class GuardPass(private val nowMs: () -> Long) {
         /** Installing an app from outside Play Store (for example an update of Ruwano itself). */
         Install,
 
-        /** Android's Accessibility screen, to turn on the cover's picture-places service (see CoverBoundsService). */
+        /** Android's Accessibility screen, to turn on the cover's scroll service (see CoverScrollService). */
         Accessibility,
     }
 

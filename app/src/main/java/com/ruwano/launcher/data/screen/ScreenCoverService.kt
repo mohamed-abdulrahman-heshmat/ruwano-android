@@ -137,7 +137,7 @@ class ScreenCoverService : Service() {
      */
     private var movedUnder = false
 
-    /** When the last two frames were taken (a clock in nanoseconds), to ask [ImageBounds] how far the page moved between them. */
+    /** When the last two frames were taken (a clock in nanoseconds), to ask [ScrollFeed] how far the page moved between them. */
     private var prevAt = 0L
     private var frameAt = 0L
 
@@ -556,15 +556,15 @@ class ScreenCoverService : Service() {
         if (prevPixels.size != pixels.size) return false
         val t0 = android.os.SystemClock.elapsedRealtime()
         // The app's own bars do not move with the page: left in, they outweigh it when covers hide most of the page.
-        // The system's own word on where the pictures are comes first (exact, and needs no pixels of the page); the pixels
-        // are asked when it is not known (the service is off, or the app shows no pictures it can tell).
-        val fromBounds = ImageBounds.moved(prevAt, frameAt)?.let { (it * h / screenH).roundToInt() }?.takeIf { it != 0 }
-        val dy = fromBounds ?: ScrollShift.estimate(prevPixels, pixels, w, h, covered + StaticBands.of(prevPixels, pixels, w, h))
+        // The system's own word on how far the list scrolled comes first (exact, and needs no pixels of the page); the
+        // pixels are asked when it is not known (the service is off, or the app's list does not report).
+        val fromFeed = ScrollFeed.moved(prevAt, frameAt)?.let { (it * h / screenH).roundToInt() }?.takeIf { it != 0 }
+        val dy = fromFeed ?: ScrollShift.estimate(prevPixels, pixels, w, h, covered + StaticBands.of(prevPixels, pixels, w, h))
         lastShift = dy ?: 0
         if (diagnostics()) {
             val ms = android.os.SystemClock.elapsedRealtime() - t0
             val still = "still=%.2f".format(ScrollShift.lastStill)
-            val how = if (fromBounds != null) " bounds" else ""
+            val how = if (fromFeed != null) " feed" else ""
             Log.i(DIAG_TAG, if (dy == null) "scroll unmeasured ms=$ms $still ${ScrollShift.lastWhy}" else "scroll dy=$dy ms=$ms$how")
         }
         if (dy == null) {

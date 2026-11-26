@@ -126,18 +126,18 @@
                 android:resource="@xml/settings_guard" />
         </service>
 
-        <!-- Where the pictures of the apps chosen for the screen cover are, so the cover follows a scroll exactly. -->
+        <!-- How far a page scrolled in the apps chosen for the screen cover (a number, no content), so the cover follows it exactly. -->
         <service
-            android:name=".data.screen.CoverBoundsService"
+            android:name=".data.screen.CoverScrollService"
             android:exported="true"
-            android:label="@string/bounds_service_label"
+            android:label="@string/scroll_service_label"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>
                 <action android:name="android.accessibilityservice.AccessibilityService" />
             </intent-filter>
             <meta-data
                 android:name="android.accessibilityservice"
-                android:resource="@xml/cover_bounds" />
+                android:resource="@xml/cover_scroll" />
         </service>
 
         <service
