@@ -64,8 +64,17 @@ class CoverBoundsService : AccessibilityService() {
         val rects = ArrayList<Rect>()
         val pkg = root.packageName?.toString().orEmpty()
         var nodes = 0
+        val seen = HashMap<String, Int>()
         fun walk(n: AccessibilityNodeInfo, depth: Int) {
             nodes++
+            if (DEBUG_ALWAYS) {
+                val b = Rect()
+                n.getBoundsInScreen(b)
+                if (b.width() >= 150 && b.height() >= 150 && b.width() < 700) {
+                    val k = "${n.className}|${b.width()}x${b.height()}|sc=${n.isScrollable}"
+                    seen[k] = (seen[k] ?: 0) + 1
+                }
+            }
             if (isPicture(n)) {
                 val r = Rect()
                 n.getBoundsInScreen(r)
@@ -87,6 +96,7 @@ class CoverBoundsService : AccessibilityService() {
             root.recycle()
         }
         val ms = SystemClock.elapsedRealtime() - t0
+        if (DEBUG_ALWAYS) Log.i(TAG, "big: " + seen.entries.sortedByDescending { it.value }.take(8).joinToString { it.key + "=" + it.value })
         ImageBounds.publish(ImageBounds.Snapshot(SystemClock.elapsedRealtimeNanos(), pkg, rects))
         if (Log.isLoggable(TAG, Log.DEBUG) || DEBUG_ALWAYS) Log.i(TAG, "pkg=$pkg nodes=$nodes pictures=${rects.size} ms=$ms")
     }
