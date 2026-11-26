@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+### Cover people on screen: it follows a scroll by what Android reports, and takes in the whole picture
+Measured on the owner's phone (Infinix X650C, Android 9); not yet on other phones.
+- **A scroll is measured by Android's own report.** Once covers hid most of a page (a grid of photos, half of them
+  covered), too little of it was left to measure the scroll from the screen's pixels: 0 of 23 scrolls in Files were
+  measured, and the covers stayed behind. A new service, "Ruwano screen cover: scroll" (`CoverScrollService`), hears
+  how far a list scrolled (`AccessibilityEvent.scrollDeltaY`, Android 9 and later), in the apps chosen for the cover
+  and while it runs. The cover moves with it ([ScrollTimeline]): in the Play Store, 19 of 22 scrolls measured, from
+  none. It reads no window content, text or pictures, and asks for no more than that. Apps whose lists do not report
+  (Files' photo grid) keep the pixel measure. The service is optional: "Turn on exact scroll tracking" in the cover's
+  settings opens Android's Accessibility screen, which child mode closes, for three minutes (`GuardPass.Accessibility`).
+- **The photo, not only the face, is covered** ([PhotoBounds]): the frame of the picture is found from its long
+  straight edges and joined to the face's box, cut back where it would take in a face that gets no cover.
+- **Looks run beside the capture loop** (`LookRunner`): a look takes 0.2-2 s; the loop kept ticking at about 127 ms
+  and the answers are moved by the scrolls that came meanwhile.
+- **The app's own bars no longer outweigh the page** when the scroll is measured from pixels (`StaticBands`).
+- Tried and dropped: a safe browser inside Ruwano (too slow, one browser only), a veil over the page while it
+  scrolls, a lower bar for the pixel measure (wrong shifts stretched the covers).
+
 ### Cover people on screen: a faster, more exact face scan and judge
 Measured on the owner's phone (Infinix X650C, Helio P35) and on test screens (FairFace faces of known sex pasted at
 28-180 pixels on 360 x 800 screen shots the models never saw, 586 faces); not yet on real feeds. See

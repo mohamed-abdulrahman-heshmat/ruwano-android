@@ -172,8 +172,15 @@ internal fun CoverScrollRow(onSystemScreen: () -> Unit = {}) {
     var refresh by remember { mutableIntStateOf(0) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { refresh++ }
     val on = remember(refresh) { com.ruwano.launcher.data.screen.CoverScrollService.enabled(context) }
+    val inset = com.ruwano.launcher.ui.LocalRowInset.current
     if (on) {
-        Text(stringResource(R.string.cover_scroll_on), fontSize = 15.sp, lineHeight = 20.sp, color = RuwanoMuted, modifier = Modifier.padding(top = 12.dp))
+        Text(
+            stringResource(R.string.cover_scroll_on),
+            fontSize = 15.sp,
+            lineHeight = 20.sp,
+            color = RuwanoMuted,
+            modifier = Modifier.padding(start = inset, top = 12.dp, bottom = 4.dp),
+        )
         return
     }
     MenuRow(stringResource(R.string.cover_scroll_turn_on)) {
@@ -183,7 +190,13 @@ internal fun CoverScrollRow(onSystemScreen: () -> Unit = {}) {
             android.widget.Toast.makeText(context, R.string.screen_not_available, android.widget.Toast.LENGTH_LONG).show()
         }
     }
-    Text(stringResource(R.string.cover_scroll_hint), fontSize = 14.sp, lineHeight = 19.sp, color = RuwanoMuted)
+    Text(
+        stringResource(R.string.cover_scroll_hint),
+        fontSize = 14.sp,
+        lineHeight = 19.sp,
+        color = RuwanoMuted,
+        modifier = Modifier.padding(start = inset, end = inset, bottom = 8.dp),
+    )
 }
 
 /**
