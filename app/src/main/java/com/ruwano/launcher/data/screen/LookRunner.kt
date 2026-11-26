@@ -105,3 +105,18 @@ internal class LockWatch(private val context: Context) {
         const val CHECK_MS = 500L
     }
 }
+
+/** Whether the diagnostic lines are on: a debug build, or the log tag set to DEBUG. Read at most once a second. */
+internal class DiagSwitch(private val tag: String) {
+    private var checkedAt = 0L
+    private var isOn = false
+
+    fun on(debuggable: Boolean): Boolean {
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (now - checkedAt > 1000L) {
+            checkedAt = now
+            isOn = debuggable || Log.isLoggable(tag, Log.DEBUG)
+        }
+        return isOn
+    }
+}

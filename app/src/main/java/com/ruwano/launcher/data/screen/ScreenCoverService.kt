@@ -277,10 +277,7 @@ class ScreenCoverService : Service() {
         judge = PeopleJudgeWorker(applicationContext)
         if (Build.VERSION.SDK_INT >= 29) thermalWatch = ThermalWatch(power) { thermal = it }.also { it.start() }
         _running.value = true
-        if (diagnostics()) {
-            watchingMain = true
-            watchMainThread(DIAG_TAG)
-        }
+        if (diagnostics()) watchMainThread(DIAG_TAG)
         CoverReminder.started(this)
         com.ruwano.launcher.data.clearCoverOffNotice(this)
         loop.post(tick)
@@ -865,20 +862,9 @@ class ScreenCoverService : Service() {
     }
 
     /** Debug builds, or any build after `adb shell setprop log.tag.RuwanoCover DEBUG` (read at most once a second). */
-    private fun diagnostics(): Boolean {
-        val now = android.os.SystemClock.elapsedRealtime()
-        if (now - diagCheckedAt > DEBUG_LOG_MS) {
-            diagCheckedAt = now
-            diagOn = debuggable || Log.isLoggable(DIAG_TAG, Log.DEBUG)
-        }
-        return diagOn
-    }
+    private fun diagnostics(): Boolean = diag.on(debuggable)
 
-    private var diagCheckedAt = 0L
-    private var diagOn = false
-
-    /** The main thread's message log was set by [watchMainThread]; it is taken off when the cover stops. */
-    private var watchingMain = false
+    private val diag = DiagSwitch(DIAG_TAG)
 
     /** A copy of a captured frame and the time Android drew it (on the clock of System.nanoTime). */
     private class Grabbed(val bitmap: Bitmap, val drawnNs: Long)
@@ -948,7 +934,7 @@ class ScreenCoverService : Service() {
 
     override fun onDestroy() {
         stopped = true
-        if (watchingMain) Looper.getMainLooper().setMessageLogging(null)
+        if (diagnostics()) Looper.getMainLooper().setMessageLogging(null)
         loop.removeCallbacks(tick)
         frontLoop.removeCallbacks(frontWatch)
         frontThread.quitSafely()
