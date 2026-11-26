@@ -74,7 +74,7 @@
     <string name="confirm_switch">تحويل</string>
     <string name="confirm_dont_switch">عدم التحويل</string>
 
-    <string name="keep_protection">إلغاء الإيقاف والإبقاء على الحماية</string>
+    <string name="keep_protection">إبقاء الحماية تعمل</string>
     <string name="finish_title">إيقاف الحماية؟</string>
     <string name="finish_body">يعود روانو إلى الإعداد الأول ولا يحمي هذا الهاتف بعد الآن. تظهر التطبيقات المخفية من جديد، وتُمسح الحدود والإيقافات المؤقتة.</string>
     <string name="finish_confirm">إتمام الإيقاف</string>
