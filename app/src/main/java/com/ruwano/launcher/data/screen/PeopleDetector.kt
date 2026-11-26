@@ -14,6 +14,7 @@ import com.ruwano.launcher.core.CoverRules
 import com.ruwano.launcher.core.CoverTiles
 import com.ruwano.launcher.core.CoverWho
 import com.ruwano.launcher.core.FaceFinder
+import com.ruwano.launcher.core.PhotoBounds
 
 /**
  * Google's open on-device models (MediaPipe, Apache 2.0): BlazeFace for faces, EfficientDet-Lite0 for whole
@@ -197,7 +198,27 @@ class PeopleDetector(private val context: Context) {
         // The same face found by two bands that share a seam is one face.
         val merged = CoverRules.nonMax(out.filter { it.kind == CoverKind.Face })
         out.removeAll { it.kind == CoverKind.Face }
-        out += merged
+        out += withPhotos(frame, merged)
+    }
+
+    private var argb = IntArray(0)
+    private var luma = IntArray(0)
+
+    /**
+     * [faces] each with the photo it is in ([PhotoBounds]), found now, on a frame that shows the face: later frames
+     * show the cover. Debug builds: a file named no_photo in the cache folder leaves the photos out, to compare.
+     */
+    private fun withPhotos(frame: Bitmap, faces: List<CoverArea>): List<CoverArea> {
+        if (faces.isEmpty() || frame.isRecycled || (debuggable && java.io.File(context.cacheDir, "no_photo").exists())) return faces
+        val w = frame.width
+        val h = frame.height
+        if (argb.size != w * h) {
+            argb = IntArray(w * h)
+            luma = IntArray(w * h)
+        }
+        frame.getPixels(argb, 0, w, 0, 0, w, h)
+        PhotoBounds.lumaOf(argb, luma)
+        return faces.map { it.copy(photo = PhotoBounds.of(luma, w, h, it)) }
     }
 
     /**

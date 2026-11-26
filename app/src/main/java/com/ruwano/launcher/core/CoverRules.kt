@@ -7,6 +7,9 @@ import kotlin.math.roundToInt
 
 enum class CoverKind { Face, Person }
 
+/** A rectangle of the picture, edges as fractions (0..1) of it; may reach past the screen after a scroll. */
+data class Extent(val left: Float, val top: Float, val right: Float, val bottom: Float)
+
 /** One found area; edges are fractions (0..1) of the picture. */
 data class CoverArea(
     val left: Float,
@@ -19,6 +22,8 @@ data class CoverArea(
     val female: Float? = null,
     /** CLIP's answer: the probability (0..1) that it shows a child; null when not judged. */
     val child: Float? = null,
+    /** The photo this face is in ([PhotoBounds]), found on the frame that showed it; null when none was found. */
+    val photo: Extent? = null,
 ) {
     val width get() = right - left
     val height get() = bottom - top
@@ -109,6 +114,22 @@ object CoverRules {
     private const val FACE_INSIDE = 0.55f
     private const val FACE_SIZE_RATIO = 3f
 
+    /**
+     * What a face's cover draws: the face grown a little so hair and chin are covered too, and, when the face is
+     * in a photo whose frame was found, the whole photo: a cover that stops at the photo's edge hides the picture,
+     * not a patch of it and a bit of the page around.
+     */
+    fun cover(d: CoverArea): CoverArea {
+        val g = grow(d)
+        val p = d.photo ?: return g
+        return g.copy(
+            left = min(g.left, p.left).coerceIn(0f, 1f),
+            top = min(g.top, p.top).coerceIn(0f, 1f),
+            right = max(g.right, p.right).coerceIn(0f, 1f),
+            bottom = max(g.bottom, p.bottom).coerceIn(0f, 1f),
+        )
+    }
+
     /** Grow an area a little so hair and chin are covered too. */
     fun grow(d: CoverArea, f: Float = 0.12f): CoverArea = d.copy(
         left = (d.left - d.width * f).coerceIn(0f, 1f),
@@ -126,7 +147,8 @@ object CoverRules {
         val top = a.top - dy
         val bottom = a.bottom - dy
         if (bottom <= 0f || top >= 1f) return null
-        return a.copy(top = top.coerceAtLeast(0f), bottom = bottom.coerceAtMost(1f))
+        val photo = a.photo?.takeUnless { it.bottom - dy <= 0f || it.top - dy >= 1f }?.let { it.copy(top = it.top - dy, bottom = it.bottom - dy) }
+        return a.copy(top = top.coerceAtLeast(0f), bottom = bottom.coerceAtMost(1f), photo = photo)
     }
 
     fun cornerRadius(w: Float, h: Float): Int {
@@ -225,7 +247,7 @@ class CoverTracker(private val grid: Int = 16, private val cellDiff: Int = 24) {
         val prev = previous
         previous = cells
         recent = (recent.filter { now - it.second <= RECENT_MS } + held.map { it.area to now } + found.map { it to now })
-        val covered = recent.map { CoverRules.grow(it.first) }
+        val covered = recent.map { CoverRules.cover(it.first) }
         var hold = 0
         var leave = 0
         var ring = 0
@@ -292,7 +314,7 @@ class CoverTracker(private val grid: Int = 16, private val cellDiff: Int = 24) {
      * down next to this one is not taken for a change of the screen.
      */
     private fun ringMoved(was: IntArray, b: IntArray, area: CoverArea, covered: List<CoverArea>): Boolean {
-        val box = CoverRules.grow(area)
+        val box = CoverRules.cover(area)
         var ring = 0
         var changed = 0
         for (y in 0 until grid) for (x in 0 until grid) {
