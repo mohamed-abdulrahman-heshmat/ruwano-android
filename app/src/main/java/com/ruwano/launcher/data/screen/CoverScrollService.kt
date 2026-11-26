@@ -32,6 +32,7 @@ class CoverScrollService : AccessibilityService() {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        if (Log.isLoggable(TAG, Log.DEBUG)) Log.d(TAG, "event ${event?.eventType} ${event?.packageName} running=${ScreenCoverService.running.value}")
         // The size of a scroll is in the event from Android 9 on; before, the cover measures the pixels.
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return
         if (event == null || event.eventType != AccessibilityEvent.TYPE_VIEW_SCROLLED || !ScreenCoverService.running.value) return
