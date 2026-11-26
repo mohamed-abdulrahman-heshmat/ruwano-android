@@ -149,20 +149,13 @@ data class AppPrefs(
 
     fun cancelCloseOffs() = copy(closeSharingOffAtMs = null, closeAiOffAtMs = null)
 
-    fun closeOffDue(nowMs: Long): Boolean =
-        (closeSharingOffAtMs?.let { nowMs >= it } == true) || (closeAiOffAtMs?.let { nowMs >= it } == true)
-
-    /** Carries out the waits that are over. */
-    fun settleCloseOffs(nowMs: Long): AppPrefs {
-        val share = closeSharingOffAtMs?.let { nowMs >= it } == true
-        val ai = closeAiOffAtMs?.let { nowMs >= it } == true
-        return copy(
-            closeSharing = closeSharing && !share,
-            closeSharingOffAtMs = if (share) null else closeSharingOffAtMs,
-            closeAi = closeAi && !ai,
-            closeAiOffAtMs = if (ai) null else closeAiOffAtMs,
-        )
-    }
+    /** Ends the waits that were confirmed (the apps reopen) and drops the ones that were missed (they stay closed). */
+    fun resolveCloseOffs(applySharing: Boolean, dropSharing: Boolean, applyAi: Boolean, dropAi: Boolean): AppPrefs = copy(
+        closeSharing = closeSharing && !applySharing,
+        closeSharingOffAtMs = if (applySharing || dropSharing) null else closeSharingOffAtMs,
+        closeAi = closeAi && !applyAi,
+        closeAiOffAtMs = if (applyAi || dropAi) null else closeAiOffAtMs,
+    )
 
     fun keepEssentials(essentials: Set<String>) = copy(allowed = allowed + essentials, essentialsKept = true)
 

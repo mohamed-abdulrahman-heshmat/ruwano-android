@@ -25,10 +25,15 @@ object CloseWaits {
 
     /** Carries out a wait that is over. Called while Ruwano's screens are open, like the filter's wait. */
     fun settle(context: Context) {
-        val now = WaitClock.now(context)
-        if (!AppPrefsStore.prefs.value.closeOffDue(now)) return
+        val p = AppPrefsStore.prefs.value
+        val share = p.closeSharingOffAtMs?.let { LooseningConfirm.state(context, it) }
+        val ai = p.closeAiOffAtMs?.let { LooseningConfirm.state(context, it) }
+        if (share == null && ai == null) return
+        val confirmed = LooseningConfirm.State.Confirmed
+        val missed = LooseningConfirm.State.Missed
+        if (share != confirmed && ai != confirmed && share != missed && ai != missed) return
         // A Self-lock wait left over in Guardian mode is called off, never carried out.
         if (LooseningWaits.dropInGuardian(context)) return
-        AppPrefsStore.update { it.settleCloseOffs(now) }
+        AppPrefsStore.update { it.resolveCloseOffs(share == confirmed, share == missed, ai == confirmed, ai == missed) }
     }
 }

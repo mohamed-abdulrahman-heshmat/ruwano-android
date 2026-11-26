@@ -142,7 +142,12 @@ object StrongLayer {
         val at = watcherOffAt(c) ?: return false
         // A Self-lock wait left over in Guardian mode is called off, never carried out ([LooseningWaits]).
         if (LooseningWaits.dropInGuardian(c)) return false
-        if (WaitClock.now(c) < at) return false
+        when (LooseningConfirm.state(c, at)) {
+            LooseningConfirm.State.Waiting, LooseningConfirm.State.NeedsConfirm -> return false
+            // Not confirmed in time: the watcher stays on.
+            LooseningConfirm.State.Missed -> { cancelWatcherOff(c); return false }
+            LooseningConfirm.State.Confirmed -> Unit
+        }
         stopWatcher(c)
         return true
     }

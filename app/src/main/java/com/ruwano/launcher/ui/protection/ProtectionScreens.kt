@@ -487,9 +487,29 @@ private fun PendingChanges() {
             add(Triple(R.string.pending_limits, limitAt) { AppPrefsStore.update { it.copy(pendingLimit = emptyMap()) } })
         }
     }
-    if (lines.isEmpty()) return
+    // A wait that ended asks once more: yes carries it out, no answer (or Keep) leaves protection as it was.
+    val needsConfirm = remember(refresh, now) { com.ruwano.launcher.data.LooseningConfirm.awaiting(context) }
+    if (lines.isEmpty() && !needsConfirm) return
     Spacer(Modifier.height(8.dp))
     com.ruwano.launcher.ui.RuwanoCard(padded = true) {
+        if (needsConfirm) {
+            com.ruwano.launcher.ui.StatusNote(stringResource(R.string.confirm_ready_body), RuwanoAmber)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(
+                    onClick = {
+                        com.ruwano.launcher.data.LooseningConfirm.confirm(context)
+                        com.ruwano.launcher.data.LooseningConfirm.settleAll(context)
+                        refresh++
+                    },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) { Text(stringResource(R.string.confirm_ready_yes), color = RuwanoWhite) }
+                TextButton(
+                    onClick = { com.ruwano.launcher.data.LooseningWaits.drop(context); refresh++ },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) { Text(stringResource(R.string.confirm_keep_on), color = RuwanoAccent) }
+            }
+            if (lines.isNotEmpty()) Spacer(Modifier.height(10.dp))
+        }
         lines.forEachIndexed { i, (text, at, cancel) ->
             if (i > 0) Spacer(Modifier.height(10.dp))
             com.ruwano.launcher.ui.StatusNote(

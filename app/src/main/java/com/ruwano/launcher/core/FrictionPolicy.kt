@@ -38,8 +38,12 @@ sealed interface Friction {
  * Stricter is always instant. Looser costs nothing in the trial, a wait in Self-lock and the PIN in Guardian mode.
  */
 object FrictionPolicy {
-    /** A feature turned off, an entry taken off the list: the Delay lock wait. */
-    const val LOOSEN_WAIT_MS = 24L * 3600 * 1000
+    /**
+     * A feature turned off, an entry taken off the list: the Self-lock wait. 90 minutes outlasts an urge (they
+     * usually peak and fade within about half an hour); when it ends the person must confirm, or protection stays
+     * ([com.ruwano.launcher.data.LooseningConfirm]). Turning protection off for good has its own, longer wait.
+     */
+    const val LOOSEN_WAIT_MS = 90L * 60 * 1000
 
     /** Android's Settings opened from Ruwano stay open this long (HS-03). */
     const val SETTINGS_WINDOW_MS = 10L * 60 * 1000
