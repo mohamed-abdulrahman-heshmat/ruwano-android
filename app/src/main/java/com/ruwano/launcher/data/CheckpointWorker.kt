@@ -17,6 +17,8 @@ class CheckpointWorker(context: Context, params: WorkerParameters) : Worker(cont
         VpnController.ensureQuietly(applicationContext)
         runCatching { StrongLayer.ensure(applicationContext) }
         runCatching { TestModeReminder.check(applicationContext) }
+        // A wait that ended asks the person once more; the notice is the only reminder when Ruwano is closed.
+        runCatching { LooseningConfirm.refreshNotice(applicationContext) }
         return Result.success()
     }
 

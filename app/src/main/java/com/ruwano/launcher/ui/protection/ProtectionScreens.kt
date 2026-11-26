@@ -504,7 +504,11 @@ private fun PendingChanges() {
                     modifier = Modifier.heightIn(min = 48.dp),
                 ) { Text(stringResource(R.string.confirm_ready_yes), color = RuwanoWhite) }
                 TextButton(
-                    onClick = { com.ruwano.launcher.data.LooseningWaits.drop(context); refresh++ },
+                    onClick = {
+                        com.ruwano.launcher.data.LooseningWaits.drop(context)
+                        com.ruwano.launcher.data.LooseningConfirm.refreshNotice(context)
+                        refresh++
+                    },
                     modifier = Modifier.heightIn(min = 48.dp),
                 ) { Text(stringResource(R.string.confirm_keep_on), color = RuwanoAccent) }
             }

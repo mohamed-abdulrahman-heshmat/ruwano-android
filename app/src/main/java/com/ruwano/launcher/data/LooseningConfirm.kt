@@ -17,6 +17,7 @@ object LooseningConfirm {
 
     private const val FILE = "ruwano_loosen_confirm"
     private const val KEY = "confirmed_at"
+    private const val NOTIFIED = "notified_due"
 
     private fun prefs(c: Context) = c.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
@@ -30,6 +31,20 @@ object LooseningConfirm {
     /** The person said yes: every wait that has ended can now be carried out. */
     fun confirm(c: Context) {
         prefs(c).edit { putLong(KEY, WaitClock.now(c)) }
+        clearConfirmReadyNotice(c)
+    }
+
+    /**
+     * Posts the "your wait is over" notice once per ended wait, and removes it when nothing waits for a yes any more
+     * (confirmed, kept, or missed). Called by the periodic check, so it can be up to about 15 minutes late.
+     */
+    fun refreshNotice(c: Context) {
+        val ready = dues(c).filter { state(c, it) == State.NeedsConfirm }
+        if (ready.isEmpty()) return clearConfirmReadyNotice(c)
+        val newest = ready.max()
+        if (prefs(c).getLong(NOTIFIED, 0L) >= newest) return
+        prefs(c).edit { putLong(NOTIFIED, newest) }
+        showConfirmReadyNotice(c)
     }
 
     /** The end times of every loosening that waits. */

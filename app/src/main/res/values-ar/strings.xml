@@ -467,6 +467,8 @@
     <string name="pending_dns">فلتر المواقع يتوقف بعد %1$s</string>
     <string name="pending_watcher">مراقب التطبيقات يتوقف بعد %1$s</string>
     <string name="pending_close_sharing">تطبيقات المحتوى للبالغين تُفتح بعد %1$s</string>
+    <string name="confirm_notice_title">انتهى الانتظار</string>
+    <string name="confirm_notice_body">افتح روانو لتأكيد الإيقاف أو لإبقاء الحماية. إن لم تفعل شيئًا، تبقى الحماية كما هي.</string>
     <string name="confirm_ready_body">انتهى الانتظار. هل ما زلت تريد إيقاف هذا؟ إن لم تفعل شيئًا، تبقى الحماية كما هي.</string>
     <string name="confirm_ready_yes">نعم، أوقفه</string>
     <string name="pending_close_ai">مواقع الذكاء الاصطناعي الجنسية تُفتح بعد %1$s</string>

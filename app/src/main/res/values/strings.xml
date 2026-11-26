@@ -469,6 +469,8 @@
     <string name="pending_dns">Website filter turning off in %1$s</string>
     <string name="pending_watcher">App watcher turning off in %1$s</string>
     <string name="pending_close_sharing">Adult-content apps reopen in %1$s</string>
+    <string name="confirm_notice_title">Your wait is over</string>
+    <string name="confirm_notice_body">Open Ruwano to confirm turning it off, or to keep protection on. If you do nothing, protection stays on.</string>
     <string name="confirm_ready_body">Your wait is over. Do you still want to turn this off? If you do nothing, protection stays on.</string>
     <string name="confirm_ready_yes">Yes, turn it off</string>
     <string name="pending_close_ai">Sexual AI sites reopen in %1$s</string>
