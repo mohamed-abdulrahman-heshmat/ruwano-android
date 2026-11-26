@@ -402,7 +402,7 @@ object ScrollShift {
             }
             // Every pixel: an edge lines up at one shift only, so every other shift would miss half of them.
             for (d in -limit..limit) tryShift(d)
-            why = "best=$best score=%.2f still=%.2f".format(bestScore, still)
+            why = "best=$best score=%.2f still=%.2f edges=%d/%d".format(bestScore, still, listA.sumOf { it.size }, listB.sumOf { it.size })
             if (best == 0 || bestScore < MIN_SCORE || bestScore - still < MIN_GAIN || bestScore < still * MIN_RATIO) {
                 why = "weak $why"
                 return null
