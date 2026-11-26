@@ -23,6 +23,7 @@ import android.view.WindowManager
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import com.ruwano.launcher.core.CoverArea
+import com.ruwano.launcher.core.CoverFollow
 import com.ruwano.launcher.core.CoverGender
 import com.ruwano.launcher.core.CoverGhosts
 import com.ruwano.launcher.core.CoverKind
@@ -52,6 +53,7 @@ import kotlinx.coroutines.flow.asStateFlow
  * recorded, stored or sent. Android shows its own "sharing your screen" mark while it runs, and anyone can
  * stop it from there.
  */
+@Suppress("LargeClass") // 630 lines after the follow and sticky patch; splitting it is a separate change
 class ScreenCoverService : Service() {
     // Latin digits in every language (see LatinDigits). Only the resources: the base context stays Android's.
     private val latinDigits = com.ruwano.launcher.data.LatinDigitsContext.Cache()
@@ -570,7 +572,18 @@ class ScreenCoverService : Service() {
         if (dy == null) {
             // Most of the page moved, by how much is not known: answers wait until their faces show again closely.
             // A part that changes on a page that stays (a video, an animation) does not count.
-            if (ScrollShift.lastStill < PAGE_STAYED) pageMovedUnderCovers()
+            if (ScrollShift.lastStill < PAGE_STAYED) {
+                // Each cover looks for its own surroundings on the new frame and moves with them ([CoverFollow]):
+                // a swipe sideways, a grid, a panned photo. When every cover found its place, the page did not
+                // move "under" them: they stay up, and no cover comes down to be put up again 1-2 s later.
+                if (followCovers(w, h, covered)) {
+                    judge?.memory?.unsure()
+                    seen = emptyList()
+                    looks.invalidate()
+                    return true
+                }
+                pageMovedUnderCovers()
+            }
             return false
         }
         val share = dy.toFloat() / h
@@ -581,6 +594,26 @@ class ScreenCoverService : Service() {
         // covers back where they were before the scroll until the next look.
         seen = seen.mapNotNull { CoverRules.shift(it, share) }
         return true
+    }
+
+    /**
+     * The page moved by an unknown amount: moves each cover to where its surroundings went ([CoverFollow]). True
+     * when there is a cover to move and every one of them was found; false leaves every cover where it is.
+     */
+    private fun followCovers(w: Int, h: Int, covered: List<CoverArea>): Boolean {
+        if (!tracker.hasMovable) return false
+        val t0 = android.os.SystemClock.elapsedRealtime()
+        var budget = FOLLOW_MAX
+        val maxX = w / 4
+        val maxY = h / 6
+        val unknown = tracker.follow { a ->
+            if (budget-- <= 0) return@follow null
+            val box = CoverRules.cover(a)
+            val by = CoverFollow.track(prevPixels, pixels, w, h, box, covered, maxX, maxY) ?: return@follow null
+            by.dx.toFloat() / w to by.dy.toFloat() / h
+        }
+        if (diagnostics()) Log.i(DIAG_TAG, "follow unknown=$unknown ms=${android.os.SystemClock.elapsedRealtime() - t0}")
+        return unknown == 0
     }
 
     /**
@@ -826,7 +859,15 @@ class ScreenCoverService : Service() {
         if (!w.ready) return kept to if (w.canJudge) PeopleJudge.judgeOrder(kept, frameW) else emptyList()
         val annotated = w.memory.annotate(kept, now, lookAt)
         val toJudge = PeopleJudge.judgeOrder(annotated.filter { it.female == null }, frameW)
-        val selected = PeopleJudge.select(annotated, settings.gender, level, frameW)
+        // Whoever is covered now stays covered one step stricter than a new face would be: a verdict that
+        // wavers around its bar (0.49, 0.52, 0.48 on three crops of one face) must not make a cover come and go.
+        val normal = PeopleJudge.select(annotated, settings.gender, level, frameW)
+        val sticky = annotated.filter { a -> shown.any { it.area < WHOLE_SCREEN && CoverRules.inside(a, it) > STICKY_INSIDE } }
+        val selected = if (sticky.isEmpty()) {
+            normal
+        } else {
+            normal + PeopleJudge.select(annotated, settings.gender, stricter(level), frameW).filter { it !in normal && it in sticky }
+        }
         // A cover put up while its face was waiting for CLIP comes down once CLIP clears it: the face is
         // under the cover now, so it would not be found again to say so. Only a waiting cover (female == null)
         // comes down this way. One that went up on CLIP's word stays until the screen around it changes: a
@@ -839,6 +880,11 @@ class ScreenCoverService : Service() {
                 selected.none { CoverRules.overlap(it, cover) > SAME_PERSON }
         }
         return selected to toJudge
+    }
+
+    private fun stricter(level: JudgeLevel): JudgeLevel = when (level) {
+        JudgeLevel.Relaxed -> JudgeLevel.Balanced
+        JudgeLevel.Balanced, JudgeLevel.Strict -> JudgeLevel.Strict
     }
 
     /** Debug builds only, once a second: boxes and scores, never pictures or app names. */
@@ -1006,6 +1052,12 @@ class ScreenCoverService : Service() {
          * 0.9-1.0 on a still page, 0.05-0.25 after a swipe on the owner's phone.
          */
         private const val PAGE_STAYED = 0.5f
+
+        /** Covers [followCovers] looks for per frame at most: each search costs 10-40 ms on a phone. */
+        private const val FOLLOW_MAX = 4
+
+        /** A face this much inside a cover that is up counts as covered now ([chooseByGender]). */
+        private const val STICKY_INSIDE = 0.6f
         private const val DEBUG_LOG_MS = 1000L
         private const val IDLE_MS = 1000L
 

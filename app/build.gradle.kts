@@ -207,6 +207,9 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.core:core-ktx:1.17.0")
+    // Installs the baseline profiles that MediaPipe, Compose and the other libraries ship, also for APKs installed
+    // outside Play. Faster start and smoother scrolling without any code of our own.
+    implementation("androidx.profileinstaller:profileinstaller:1.4.1")
     implementation("androidx.work:work-runtime-ktx:2.10.5")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")

@@ -41,6 +41,9 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.HOME" />
         </intent>
+        <!-- The trusted-person card shows a WhatsApp button only when WhatsApp is installed. -->
+        <package android:name="com.whatsapp" />
+        <package android:name="com.whatsapp.w4b" />
         <!-- Which apps are browsers, to suggest them first where the screen cover works. -->
         <intent>
             <action android:name="android.intent.action.VIEW" />

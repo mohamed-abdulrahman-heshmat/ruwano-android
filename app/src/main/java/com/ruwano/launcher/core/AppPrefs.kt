@@ -43,6 +43,10 @@ data class AppPrefs(
     val closeSharing: Boolean = true,
     /** Opt-in: the sexual AI chat and image sites in [AiSites] stay closed. */
     val closeAi: Boolean = false,
+    /** Self-lock: "stop closing these apps" was asked and takes effect at this time (loosening waits). */
+    val closeSharingOffAtMs: Long? = null,
+    /** Self-lock: the same wait for the sexual AI sites. */
+    val closeAiOffAtMs: Long? = null,
     /**
      * Phone, Camera and Settings were always shown to a child; now they are on the approved list like any app. This is set once,
      * after they were added to it, so an update does not take them away from a phone that has been using them.
@@ -93,6 +97,8 @@ data class AppPrefs(
         stepAwayUntil = null,
         dnsEnabled = false,
         dnsOffAtMs = null,
+        closeSharingOffAtMs = null,
+        closeAiOffAtMs = null,
         dailyLimitMin = emptyMap(),
         pendingLimit = emptyMap(),
     )
@@ -132,9 +138,24 @@ data class AppPrefs(
 
     fun setShowIcons(on: Boolean) = copy(showIcons = on)
 
-    fun setCloseSharing(on: Boolean) = copy(closeSharing = on)
+    fun setCloseSharing(on: Boolean) = copy(closeSharing = on, closeSharingOffAtMs = null)
 
-    fun setCloseAi(on: Boolean) = copy(closeAi = on)
+    fun setCloseAi(on: Boolean) = copy(closeAi = on, closeAiOffAtMs = null)
+
+    /** Starts the wait before the apps stop being closed. A second request does not restart or shorten it. */
+    fun requestCloseSharingOff(atMs: Long) = if (closeSharing && closeSharingOffAtMs == null) copy(closeSharingOffAtMs = atMs) else this
+
+    fun requestCloseAiOff(atMs: Long) = if (closeAi && closeAiOffAtMs == null) copy(closeAiOffAtMs = atMs) else this
+
+    fun cancelCloseOffs() = copy(closeSharingOffAtMs = null, closeAiOffAtMs = null)
+
+    /** Ends the waits that were confirmed (the apps reopen) and drops the ones that were missed (they stay closed). */
+    fun resolveCloseOffs(applySharing: Boolean, dropSharing: Boolean, applyAi: Boolean, dropAi: Boolean): AppPrefs = copy(
+        closeSharing = closeSharing && !applySharing,
+        closeSharingOffAtMs = if (applySharing || dropSharing) null else closeSharingOffAtMs,
+        closeAi = closeAi && !applyAi,
+        closeAiOffAtMs = if (applyAi || dropAi) null else closeAiOffAtMs,
+    )
 
     fun keepEssentials(essentials: Set<String>) = copy(allowed = allowed + essentials, essentialsKept = true)
 
@@ -220,6 +241,8 @@ object AppPrefsCodec {
         appendLine("icons=" + p.showIcons)
         appendLine("share=" + p.closeSharing)
         appendLine("ai=" + p.closeAi)
+        appendLine("shareoff=" + (p.closeSharingOffAtMs ?: ""))
+        appendLine("aioff=" + (p.closeAiOffAtMs ?: ""))
         appendLine("ess=" + p.essentialsKept)
         appendLine("plimit=" + p.pendingLimit.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value.minutes}:${it.value.atMs}" })
         appendLine("limit=" + p.dailyLimitMin.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value}" })
@@ -257,6 +280,8 @@ object AppPrefsCodec {
             showIcons = flag("icons", false),
             closeSharing = flag("share", true),
             closeAi = flag("ai", legacyAiOn),
+            closeSharingOffAtMs = map["shareoff"]?.toLongOrNull(),
+            closeAiOffAtMs = map["aioff"]?.toLongOrNull(),
             essentialsKept = flag("ess", false),
             pendingLimit = list("plimit").mapNotNull {
                 val parts = it.split(':')

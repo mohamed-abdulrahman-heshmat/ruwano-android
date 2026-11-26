@@ -34,6 +34,8 @@ import com.ruwano.launcher.core.ForegroundPolicy
 import com.ruwano.launcher.core.ForegroundVerdict
 import com.ruwano.launcher.core.GuardPass
 import com.ruwano.launcher.core.Mode
+import com.ruwano.launcher.core.PendingScreen
+import com.ruwano.launcher.core.PendingTargets
 import com.ruwano.launcher.core.SettingsGuard
 import com.ruwano.launcher.core.TimeLimits
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -53,6 +55,9 @@ object GuardState {
 
     /** Short windows opened by the guardian from the PIN-protected Protection screen. */
     val pass = GuardPass { SystemClock.elapsedRealtime() }
+
+    /** Where the PIN holder was heading when the "not available" page stopped them (see PendingScreen). */
+    val pending = PendingTargets { SystemClock.elapsedRealtime() }
 
     internal fun setConnected(value: Boolean) {
         _connected.value = value
@@ -137,7 +142,12 @@ object StrongLayer {
         val at = watcherOffAt(c) ?: return false
         // A Self-lock wait left over in Guardian mode is called off, never carried out ([LooseningWaits]).
         if (LooseningWaits.dropInGuardian(c)) return false
-        if (WaitClock.now(c) < at) return false
+        when (LooseningConfirm.state(c, at)) {
+            LooseningConfirm.State.Waiting, LooseningConfirm.State.NeedsConfirm -> return false
+            // Not confirmed in time: the watcher stays on.
+            LooseningConfirm.State.Missed -> { cancelWatcherOff(c); return false }
+            LooseningConfirm.State.Confirmed -> Unit
+        }
         stopWatcher(c)
         return true
     }
@@ -520,21 +530,35 @@ class SettingsGuardService : AccessibilityService() {
         if (SettingsGuard.shouldBlockInstall(pkg, className, guardian, pass.active(GuardPass.Kind.Install))) {
             return block(BlockKind.Install, guardian)
         }
-        val blockSettings = SettingsGuard.shouldBlock(
+        // A binder call: only for the one screen that needs it.
+        val adminActive = SettingsGuard.isDeviceAdminAdd(className) && DeviceProtection.status(this) != UninstallGuard.Off
+        val lookupsBypass = VpnStatus.lookupsReachFilter.value == false
+        fun settingsBlocked(allowUsageAccess: Boolean, allowAccessibility: Boolean) = SettingsGuard.shouldBlock(
             packageName = pkg,
             className = className,
             guardian = guardian,
-            allowUsageAccess = pass.active(GuardPass.Kind.UsageAccess),
-            allowAccessibility = pass.active(GuardPass.Kind.Accessibility),
-            // A binder call: only for the one screen that needs it.
-            adminActive = SettingsGuard.isDeviceAdminAdd(className) && DeviceProtection.status(this) != UninstallGuard.Off,
-            lookupsBypass = VpnStatus.lookupsReachFilter.value == false,
+            allowUsageAccess = allowUsageAccess,
+            allowAccessibility = allowAccessibility,
+            adminActive = adminActive,
+            lookupsBypass = lookupsBypass,
         )
+        val usageAllowed = pass.active(GuardPass.Kind.UsageAccess)
+        val accessibilityAllowed = pass.active(GuardPass.Kind.Accessibility)
+        val blockSettings = settingsBlocked(usageAllowed, accessibilityAllowed)
         // The home-app picker closes only while Ruwano is the home app; otherwise it is needed to fix that.
         val blockHomePicker = SettingsGuard.isHomeSettings(pkg, className) && SettingsGuard.shouldBlockHomePicker(
             pkg, className, guardian, AppRepository.isDefaultHome(this),
         )
-        if (blockSettings || blockHomePicker) return block(BlockKind.Settings, guardian)
+        if (blockSettings || blockHomePicker) {
+            // The screen the PIN holder was heading to: the one whose window would let this one through.
+            val heading = when {
+                !blockSettings -> PendingScreen.None
+                !settingsBlocked(true, accessibilityAllowed) -> PendingScreen.UsageAccess
+                !settingsBlocked(usageAllowed, true) -> PendingScreen.Accessibility
+                else -> PendingScreen.None
+            }
+            return block(BlockKind.Settings, guardian, screen = heading)
+        }
 
         if (!refreshApps()) return
         val prefs = AppPrefsStore.prefs.value
@@ -554,7 +578,9 @@ class SettingsGuardService : AccessibilityService() {
             ForegroundVerdict.Paused -> block(BlockKind.Paused, guardian, app, prefs.pausedUntil(pkg, now))
             ForegroundVerdict.NotAvailable -> {
                 val gateClosed = app != null && AppVisibility.decide(app, prefs, mode, gate, now) == Decision.GateClosed
-                block(blockKindFor(app, gateClosed), guardian, app)
+                val kind = blockKindFor(app, gateClosed)
+                // An app that is simply not approved: the PIN holder's next step is the approved-apps list.
+                block(kind, guardian, app, screen = if (kind == BlockKind.App) PendingScreen.ApprovedApps else PendingScreen.None)
             }
         }
     }
@@ -601,9 +627,15 @@ class SettingsGuardService : AccessibilityService() {
      * Cover the screen with Ruwano's own page. Sending the person Home instead left no message at all, and
      * it raced with any cover that was already showing. Home is only the fallback when the page cannot open.
      */
-    private fun block(kind: BlockKind, guardian: Boolean, app: AppInfo? = null, untilMs: Long? = null) {
+    private fun block(
+        kind: BlockKind,
+        guardian: Boolean,
+        app: AppInfo? = null,
+        untilMs: Long? = null,
+        screen: PendingScreen = PendingScreen.None,
+    ) {
         try {
-            startActivity(BlockedActivity.intent(this, kind, guardian, app, untilMs))
+            startActivity(BlockedActivity.intent(this, kind, guardian, app, untilMs, screen))
         } catch (e: RuntimeException) {
             Log.w(TAG, "Could not show the not-available page; going Home", e)
             performGlobalAction(GLOBAL_ACTION_HOME)

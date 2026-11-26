@@ -19,9 +19,6 @@ enum class Change {
 
     /** Shows a hidden app again. */
     ShowHidden,
-
-    /** Removes Ruwano. */
-    Uninstall,
 }
 
 /** What a change costs before it takes effect. */
@@ -35,11 +32,15 @@ sealed interface Friction {
 
 /**
  * The one place that decides how hard a change is (X-01, MD-03). Screens ask it; none decides on its own.
- * Stricter is always instant. Looser costs nothing in Test, a wait in Delay lock and the PIN in Supervised.
+ * Stricter is always instant. Looser costs nothing in the trial, a wait in Self-lock and the PIN in Guardian mode.
  */
 object FrictionPolicy {
-    /** A feature turned off, an entry taken off the list: the Delay lock wait. */
-    const val LOOSEN_WAIT_MS = 24L * 3600 * 1000
+    /**
+     * A feature turned off, an entry taken off the list: the Self-lock wait. 90 minutes outlasts an urge (they
+     * usually peak and fade within about half an hour); when it ends the person must confirm, or protection stays
+     * ([com.ruwano.launcher.data.LooseningConfirm]). Turning protection off for good has its own, longer wait.
+     */
+    const val LOOSEN_WAIT_MS = 90L * 60 * 1000
 
     /** Android's Settings opened from Ruwano stay open this long (HS-03). */
     const val SETTINGS_WINDOW_MS = 10L * 60 * 1000
@@ -48,13 +49,14 @@ object FrictionPolicy {
         if (mode == null) return Friction.Instant // first run: nothing to protect yet
         return when (change) {
             Change.Tighten, Change.Cosmetic, Change.CancelPending -> Friction.Instant
-            Change.Loosen, Change.OpenSystemSettings, Change.ShowHidden, Change.Uninstall -> loosen(mode)
+            Change.Loosen, Change.OpenSystemSettings, Change.ShowHidden -> loosen(mode)
         }
     }
 
     private fun loosen(mode: Mode): Friction = when (mode) {
-        // No PIN yet: nothing waits (owner's choice while testing). Only a PIN held by someone else is a lock.
-        Mode.Test, Mode.SelfLock -> Friction.Instant
+        // The trial (Test) has no lock. Self-lock has no PIN: loosening waits. Guardian mode asks for the guardian's PIN.
+        Mode.Test -> Friction.Instant
+        Mode.SelfLock -> Friction.Wait(LOOSEN_WAIT_MS)
         Mode.Guardian -> Friction.Pin
     }
 

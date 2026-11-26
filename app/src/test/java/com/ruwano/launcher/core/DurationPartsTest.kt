@@ -41,6 +41,29 @@ class DurationPartsTest {
         assertEquals(listOf(Part(Minutes, 12)), DurationParts.timeLeft(12 * minute))
     }
 
+    @Test fun aWaitShowsTheLengthsTheDialogOffers() {
+        assertEquals(listOf(Part(Days, 1)), DurationParts.waitLeft(24 * hour))
+        assertEquals(listOf(Part(Days, 2)), DurationParts.waitLeft(48 * hour))
+        assertEquals(listOf(Part(Days, 7)), DurationParts.waitLeft(168 * hour))
+    }
+
+    @Test fun aWaitCountsDownInDaysAndHours() {
+        assertEquals(listOf(Part(Days, 1), Part(Hours, 23)), DurationParts.waitLeft(47 * hour + 30 * minute))
+        assertEquals(listOf(Part(Days, 6), Part(Hours, 23)), DurationParts.waitLeft(167 * hour + 1))
+    }
+
+    @Test fun aShortWaitReadsInMinutes() {
+        assertEquals(listOf(Part(Minutes, 90)), DurationParts.waitLeft(90 * minute))
+        assertEquals(listOf(Part(Minutes, 90)), DurationParts.waitLeft(90 * minute - 1))
+        assertEquals(listOf(Part(Minutes, 119)), DurationParts.waitLeft(119 * minute))
+        assertEquals(listOf(Part(Minutes, 1)), DurationParts.waitLeft(0))
+    }
+
+    @Test fun aLongerWaitBelowADayReadsInHoursAndMinutes() {
+        assertEquals(listOf(Part(Hours, 2)), DurationParts.waitLeft(2 * hour))
+        assertEquals(listOf(Part(Hours, 23), Part(Minutes, 59)), DurationParts.waitLeft(24 * hour - minute))
+    }
+
     @Test fun limitsInWholeHoursShowHours() {
         assertEquals(listOf(Part(Hours, 2)), DurationParts.limit(120))
         assertEquals(listOf(Part(Hours, 1)), DurationParts.limit(60))

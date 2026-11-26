@@ -115,17 +115,22 @@ object CoverSettingsStore {
     fun settle(context: Context) {
         init(context)
         val p = prefs(context)
-        val now = com.ruwano.launcher.data.WaitClock.now(context)
-        val due = listOf(pendingAt(context), offAt(context)).any { it != null && it <= now }
-        if (!due) return
+        val pending = pendingAt(context)?.let { com.ruwano.launcher.data.LooseningConfirm.state(context, it) }
+        val off = offAt(context)?.let { com.ruwano.launcher.data.LooseningConfirm.state(context, it) }
+        // Not confirmed in time: the cover keeps its settings and stays on.
+        if (pending == com.ruwano.launcher.data.LooseningConfirm.State.Missed) cancelPending(context)
+        if (off == com.ruwano.launcher.data.LooseningConfirm.State.Missed) cancelOff(context)
+        val applyPending = pending == com.ruwano.launcher.data.LooseningConfirm.State.Confirmed
+        val applyOff = off == com.ruwano.launcher.data.LooseningConfirm.State.Confirmed
+        if (!applyPending && !applyOff) return
         // A Self-lock wait left over in Guardian mode is called off, never carried out.
         if (com.ruwano.launcher.data.LooseningWaits.dropInGuardian(context)) return
-        pendingAt(context)?.takeIf { it <= now }?.let {
+        if (applyPending) {
             val next = CoverSettings.decode(p.getString(PENDING, null))
             cancelPending(context)
             update(context) { next }
         }
-        offAt(context)?.takeIf { it <= now }?.let {
+        if (applyOff) {
             cancelOff(context)
             ScreenCoverService.stop(context)
         }

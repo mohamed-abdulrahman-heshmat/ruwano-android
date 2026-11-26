@@ -101,17 +101,6 @@ fun HiddenAppsPage(apps: List<AppInfo>, prefs: AppPrefs, onShow: (AppInfo) -> Un
     }
 }
 
-/** Packages that can bring in new apps or contact strangers; the guardian sees a one-line warning (P8). */
-private val storePackages = setOf(
-    "com.android.vending", "com.huawei.appmarket", "com.sec.android.app.samsungapps",
-    "com.xiaomi.market", "com.heytap.market", "com.oppo.market",
-)
-private val chatPackages = setOf(
-    "com.whatsapp", "com.whatsapp.w4b", "com.google.android.apps.messaging", "com.android.mms", "com.samsung.android.messaging",
-    "org.telegram.messenger", "com.facebook.orca", "com.instagram.android", "com.snapchat.android", "com.zhiliaoapp.musically",
-    "com.discord", "com.viber.voip", "jp.naver.line.android", "com.imo.android.imoim", "org.thoughtcrime.securesms",
-)
-
 /**
  * Apps that show other people's posts, channels and searches inside themselves. The website filter cannot see
  * inside an app, and Ruwano never reads the screen (D-14), so the guardian and the self-locker are told plainly
@@ -133,10 +122,13 @@ fun ApprovedAppsPage(
     onBack: () -> Unit,
     onLimit: (AppInfo, Int?) -> Unit = { _, _ -> },
 ) {
-    val nowMs = remember(prefs) { System.currentTimeMillis() }
+    // Read on every composition, so a pause or limit that ended while the page is open is not shown as still on.
+    val nowMs = System.currentTimeMillis()
     // Saveable: the search survives a rotation.
     var query by rememberSaveable { mutableStateOf("") }
     var limitApp by remember { mutableStateOf<AppInfo?>(null) }
+    // Approve all / Clear all ask first: one tap must not change dozens of apps, Phone and Settings included.
+    var bulk by remember { mutableStateOf<Boolean?>(null) }
     val context = androidx.compose.ui.platform.LocalContext.current
     limitApp?.let { a ->
         LimitDialog(
@@ -153,6 +145,20 @@ fun ApprovedAppsPage(
     }
     val shown = remember(candidates, query) { com.ruwano.launcher.core.AppListModel.search(candidates, query) }
     val approvedCount = candidates.count { it.packageName in prefs.allowed }
+    bulk?.let { approve ->
+        val changing = shown.count { (it.packageName in prefs.allowed) != approve }
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { bulk = null },
+            title = { Text(stringResource(if (approve) R.string.approved_confirm_all else R.string.approved_confirm_none, changing), color = RuwanoWhite) },
+            text = { Text(stringResource(if (approve) R.string.approved_confirm_all_hint else R.string.approved_confirm_none_hint), color = RuwanoLightGray) },
+            confirmButton = {
+                TextButton(onClick = { onSetAll(shown, approve); bulk = null }) {
+                    Text(stringResource(if (approve) R.string.approved_confirm_approve else R.string.approved_confirm_hide), color = RuwanoAccent)
+                }
+            },
+            dismissButton = { TextButton(onClick = { bulk = null }) { Text(stringResource(R.string.cancel), color = RuwanoWhite) } },
+        )
+    }
     PageFrameWithoutScroll(stringResource(R.string.approved_title), onBack) {
         Text(stringResource(R.string.approved_hint), fontSize = 15.sp, lineHeight = 21.sp, color = RuwanoLightGray)
         Spacer(Modifier.height(12.dp))
@@ -176,10 +182,10 @@ fun ApprovedAppsPage(
                 color = RuwanoWhite,
                 modifier = Modifier.weight(1f),
             )
-            TextButton(onClick = { onSetAll(shown, true) }, modifier = Modifier.heightIn(min = 48.dp)) {
+            TextButton(onClick = { if (shown.any { it.packageName !in prefs.allowed }) bulk = true }, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.approved_all), color = RuwanoAccent)
             }
-            TextButton(onClick = { onSetAll(shown, false) }, modifier = Modifier.heightIn(min = 48.dp)) {
+            TextButton(onClick = { if (shown.any { it.packageName in prefs.allowed }) bulk = false }, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.approved_none), color = RuwanoWhite)
             }
         }
@@ -187,9 +193,7 @@ fun ApprovedAppsPage(
             items(shown, key = { it.packageName }, contentType = { "app" }) { app ->
                 val checked = app.packageName in prefs.allowed
                 val warning = when (app.packageName) {
-                    in storePackages -> R.string.approved_warn_store
                     in openContentPackages -> R.string.approved_warn_open
-                    in chatPackages -> R.string.approved_warn_chat
                     else -> null
                 }
                 Row(

@@ -137,7 +137,10 @@ private fun ScreenCoverRow(disclose: Boolean, onDisclose: (Boolean) -> Unit, lab
             com.ruwano.launcher.data.screen.ScreenCoverService.start(context, r.resultCode, data)
         }
     }
-    val needsOverlay = !android.provider.Settings.canDrawOverlays(context)
+    // Read again on every return from Android's settings screen, or a granted permission still looks missing.
+    var overlayCheck by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) { overlayCheck++ }
+    val needsOverlay = remember(overlayCheck) { !android.provider.Settings.canDrawOverlays(context) }
     // Android's own screen-sharing prompt is reached only through this notice (Play: prominent disclosure
     // and consent before capture). It is shown every time, as Android asks every time.
     if (disclose) {
@@ -269,7 +272,7 @@ private fun CoverOptions() {
             }
             OptionLabel(R.string.cover_sens, R.string.cover_sens_hint)
             Segments(
-                listOf(R.string.cover_sens_highest, R.string.cover_sens_high, R.string.cover_sens_medium, R.string.cover_sens_low),
+                listOf(R.string.cover_sens_highest, R.string.cover_sens_high, R.string.cover_sens_low),
                 s.sensitivity.ordinal,
             ) { i -> change { it.copy(sensitivity = com.ruwano.launcher.core.CoverSensitivity.entries[i]) } }
 
@@ -450,7 +453,7 @@ private fun pendingLeft(at: Long): String {
     val context = androidx.compose.ui.platform.LocalContext.current
     val left = at - com.ruwano.launcher.data.WaitClock.now(context)
     return com.ruwano.launcher.ui.durationText(
-        com.ruwano.launcher.core.DurationParts.hoursMinutes(com.ruwano.launcher.core.RemainingTime.of(left)),
+        com.ruwano.launcher.core.DurationParts.waitLeft(left),
     )
 }
 

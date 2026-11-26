@@ -12,12 +12,15 @@ class DelayChoiceTest {
 
     private val day = 24L * 3600 * 1000
 
-    @Test fun selfLockHasNoWait() {
+    @Test fun selfLockWaitsForTheChosenTime() {
         val clock = Clock0()
         val e = LockEngine(clock, store = null)
         assertEquals(SetupResult.Ok, e.completeSetup(Mode.SelfLock, null, 7 * day))
         assertEquals(RemovalResult.Started, e.startRemoval())
         clock.now = 1
+        e.checkpoint()
+        assertEquals(RemovalStatus.Counting(7 * day - 1), e.removalStatus())
+        clock.now = 7 * day
         e.checkpoint()
         assertEquals(RemovalStatus.Eligible, e.removalStatus())
     }
@@ -30,7 +33,7 @@ class DelayChoiceTest {
 
     @Test fun guardianAlwaysUsesFortyEightHours() {
         val e = LockEngine(Clock0(), store = null)
-        assertEquals(SetupResult.Ok, e.completeSetup(Mode.Guardian, "1234", 7 * day))
+        assertEquals(SetupResult.Ok, e.completeSetup(Mode.Guardian, "12341234", 7 * day))
         assertEquals(LockEngine.REMOVAL_MS, e.state.delayMs)
     }
 

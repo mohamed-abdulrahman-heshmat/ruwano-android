@@ -6,30 +6,35 @@
 
     <!-- Setup. Proposed copy; Arabic needs native review before release. -->
     <string name="setup_title">How do you want to start?</string>
-    <string name="setup_handover">Who is the protection for? You can change this later.</string>
-    <string name="setup_child">My child</string>
-    <string name="setup_child_desc">Someone else holds the PIN. The phone shows only the apps that person approves, plus Phone, Camera and Settings.</string>
-    <string name="setup_me">Me</string>
-    <string name="setup_me_desc">For yourself. No PIN and no waiting: you can turn protection down at any time.</string>
+    <string name="setup_handover">Choose a person you trust to hold a PIN, or protect yourself with waits. Or try it first and decide later.</string>
+    <string name="setup_child">With a Guardian</string>
+    <string name="setup_child_desc">A person you trust holds the PIN (8 to 16 digits). Only they can loosen protection. The phone shows only the apps they approve, plus Phone, Camera and Settings.</string>
+    <string name="setup_me">On my own</string>
+    <string name="setup_me_desc">No PIN. Loosening protection waits 90 minutes, then needs your confirmation. Turning it off completely waits 24 hours to 7 days, as you choose.</string>
     <string name="setup_next">Next</string>
     <string name="setup_back">Back</string>
     <string name="setup_finish">Finish</string>
     <string name="setup_other_home">Use another Home app instead</string>
     <string name="setup_recap_title">Ready to start</string>
-    <string name="setup_recap_child">Next you choose a PIN. Only someone who knows the PIN can change what your child sees.</string>
-    <string name="setup_recap_me">You are protecting yourself. Every app shows, and there is no PIN and no waiting: you can turn protection down at any time.</string>
+    <string name="setup_recap_child">The Guardian chooses a PIN.</string>
+    <string name="setup_recap_me">You are protecting yourself, with no PIN. Turning off a protection waits 90 minutes, then asks you to confirm within an hour. Turning protection off completely waits as long as you choose below, from 24 hours to 7 days.</string>
+    <string name="setup_delay_title">How long should turning protection off completely wait?</string>
+    <string name="setup_delay_hint">Once you start turning protection off, this time is fixed and cannot be shortened.</string>
+    <string name="setup_delay_24">24 hours</string>
+    <string name="setup_delay_48">48 hours</string>
+    <string name="setup_delay_168">7 days</string>
 
     <!-- PIN -->
-    <string name="pin_create">Choose a PIN (4 to 12 digits)</string>
+    <string name="pin_create">Choose a PIN (8 to 16 digits)</string>
     <string name="pin_confirm">Type the PIN again</string>
-    <string name="pin_too_short">Use at least 4 digits.</string>
+    <string name="pin_too_short">Use at least 8 digits.</string>
     <string name="pin_mismatch">These do not match. Try again.</string>
     <string name="pin_keep">Keep this PIN somewhere safe.</string>
     <string name="pin_delete">Delete</string>
     <string name="save_failed">Could not save. Try again.</string>
 
     <!-- Honest limits -->
-    <string name="limits_short">Only someone with the PIN can change these settings. If you forget it, choose Forgot PIN to start a 48-hour wait.</string>
+    <string name="limits_short">Only someone with the PIN can loosen these settings. If you forget it, choose Forgot PIN to start a wait.</string>
 
     <!-- Default home -->
 
@@ -44,31 +49,35 @@
     <string name="prompt_title">Enter the PIN</string>
     <string name="prompt_ok">OK</string>
     <string name="prompt_wrong">Wrong PIN.</string>
+    <string name="prompt_switch_hint">Enter the Guardian PIN to switch to On my own. Without it, nothing changes.</string>
     <string name="prompt_forgot">Forgot PIN</string>
 
     <!-- Forgot PIN -->
     <string name="forgot_title">Forgot the PIN?</string>
-    <string name="forgot_body">Protection can be turned off after a 48-hour wait. The phone must stay on during the wait. Until it ends, anyone can stop it here, under Forgot PIN, with one tap and without the PIN.</string>
+    <string name="forgot_body">Protection can be turned off after a wait. The phone must stay on during it. Until it ends, anyone can cancel it here, under Forgot PIN, without the PIN.</string>
     <string name="forgot_limits">Anyone holding the phone can start this wait. It is a way out, not a lock.</string>
-    <string name="forgot_start">Start the 48-hour wait</string>
+    <string name="forgot_start">Start the wait</string>
+    <string name="forgot_started">The wait has started. It ends around %1$s.</string>
 
     <!-- Protection screen -->
     <string name="protection_title">Protection</string>
-    <string name="protection_mode_guardian">Protecting a child</string>
-    <string name="protection_mode_self">Protecting myself</string>
-    <string name="protection_to_guardian">Protect a child instead</string>
-    <string name="protection_to_self">Switch to protecting myself</string>
+    <string name="protection_mode_guardian">With a Guardian</string>
+    <string name="protection_mode_self">On my own</string>
+    <string name="protection_to_guardian">Switch to a Guardian</string>
+    <string name="protection_to_self">Switch to on my own</string>
     <string name="protection_change_pin">Change PIN</string>
     <string name="protection_turn_off">Turn off protection</string>
     <string name="protection_cancel_off">Cancel turning off</string>
     <string name="protection_counting">Protection turns off in %1$s.</string>
     <string name="protection_eligible">The wait is over. You can finish turning off protection.</string>
-    <string name="confirm_to_self">All apps will then show, and there will be no PIN. Switch?</string>
-    <string name="confirm_turn_off">This starts a 48-hour wait. Protection stays on until it ends. Start?</string>
+    <string name="confirm_to_self">All apps will then show, and there will be no PIN. You will enter the Guardian PIN to confirm. Switch?</string>
+    <string name="confirm_turn_off">This starts a wait of %1$s. Protection stays on until it ends, and you can cancel before then. Start?</string>
     <string name="confirm_start_wait">Start the wait</string>
     <string name="confirm_turn_off_now">Turn off</string>
     <string name="confirm_keep_on">Keep protection on</string>
     <string name="confirm_switch">Switch</string>
+    <string name="confirm_to_guardian">A Guardian will hold a PIN, chosen on the next screen. Any wait you started to turn something off is cancelled, and from then on only the Guardian can loosen protection.</string>
+    <string name="confirm_to_guardian_go">Choose a PIN</string>
     <string name="confirm_dont_switch">Don\'t switch</string>
 
     <!-- Banner and finish -->
@@ -79,7 +88,7 @@
     <string name="finish_not_now">Not now</string>
 
     <!-- Uninstall protection -->
-    <string name="guard_explanation">Ruwano needs this so the app cannot be uninstalled by accident or by a child. To remove it, turn protection off in Ruwano: Finish turning off releases it.</string>
+    <string name="guard_explanation">Ruwano needs this so the app cannot be uninstalled by accident or on a whim. To remove it, turn protection off in Ruwano: Finish turning off releases it.</string>
     <string name="guard_disable_warning">Turning this off lets Ruwano be uninstalled and ends its protection.</string>
     <string name="guard_status_off">Uninstall protection is off. Ruwano can be removed from Android settings.</string>
     <string name="guard_status_admin">Protected against uninstalling.</string>
@@ -98,7 +107,7 @@
     <string name="settings_group_general">General</string>
     <string name="settings_group_help">Help</string>
     <string name="settings_protection">Protection</string>
-    <string name="settings_support">Help with an urge</string>
+    <string name="settings_support">Support</string>
     <string name="support_now">Right now</string>
     <string name="support_progress">Your progress</string>
     <string name="support_daily">Keep going</string>
@@ -151,19 +160,19 @@
     <string name="help_q2">Does Ruwano record my browsing?</string>
     <string name="help_a2">No. Ruwano keeps no history, links or photos. If the website filter is on, site names are checked by Cloudflare for Families. Nothing else leaves the phone.</string>
     <string name="help_q3">How do I change a setting?</string>
-    <string name="help_a3">Press and hold an empty spot on Home to open Settings, then open Protection. In child mode you enter the PIN first.</string>
+    <string name="help_a3">Press and hold an empty spot on Home to open Settings, then open Protection. With a Guardian, you enter the PIN first.</string>
     <string name="help_q4">I forgot the PIN.</string>
-    <string name="help_a4">Choose Forgot PIN on the PIN screen. Protection can be turned off after a 48-hour wait with the phone on. Until then, choose Forgot PIN again and tap \"Keep protection on\" to stop the wait, without the PIN. When the wait ends, Forgot PIN opens Finish turning off.</string>
+    <string name="help_a4">Choose Forgot PIN on the PIN screen. Protection can be turned off after a wait, with the phone on. Until then, choose Forgot PIN again and tap "Keep protection on" to cancel the wait, without the PIN. When the wait ends, Forgot PIN opens Finish turning off.</string>
     <string name="help_q5">How do I uninstall Ruwano?</string>
-    <string name="help_a5">Turn off protection on the Protection page. Protecting myself ends at once. Protecting a child starts a 48-hour wait. Then finish. Ruwano then releases its device-admin hold and Android lets you uninstall it.</string>
+    <string name="help_a5">Turn off protection on the Protection page. On my own, it starts a wait. With a Guardian, the Guardian does it with the PIN. Then finish. Ruwano then releases its device-admin hold and Android lets you uninstall it.</string>
     <string name="help_q6">An app will not open.</string>
     <string name="help_a6">It may be paused or not approved. If the website filter is on but stopped, apps also close until it runs again. Turn it on again on the Protection page.</string>
     <string name="approved_title">Approved apps</string>
-    <string name="approved_hint">Checked apps appear on your child’s phone. Unchecked apps are hidden, Phone, Camera and Settings too.</string>
+    <string name="approved_hint">Checked apps show on this phone. Unchecked apps are hidden, Phone, Camera and Settings too.</string>
     <string name="approved_new">New</string>
     <string name="protection_approved">Approved apps</string>
     <string name="setup_recap_title_child">One more step</string>
-    <string name="protection_approved_hint">Choose which apps your child sees.</string>
+    <string name="protection_approved_hint">Choose which apps show on this phone.</string>
 
     <!-- Strong layer -->
     <string name="watcher_channel">Protection</string>
@@ -197,7 +206,7 @@
     <string name="strong_turn_on_guard">Turn on settings guard</string>
 
     <!-- Delay picker and privacy -->
-    <string name="privacy_short">Ruwano keeps no record of the sites you visit: no history, no links, no photos. Site names go, encrypted, only to the service behind the website filter, and only if you turn it on.</string>
+    <string name="privacy_short">Ruwano keeps no record of the sites you visit: no history, no links, no photos. If you turn on the optional website filter, site names are sent, encrypted, to Cloudflare for Families to be checked.</string>
 
     <!-- Ready and tutorial -->
     <string name="ready_title">All set</string>
@@ -212,9 +221,9 @@
     <string name="tutorial_1">Tap the clock for alarms and the date for your calendar. Press and hold an empty spot to open Settings.</string>
     <string name="tutorial_2">Swipe up to see your apps. Type to search. The gear at the top opens Settings.</string>
     <string name="tutorial_3">Press and hold an app to add it to favorites, pause it, hide it, or see its info.</string>
-    <string name="tutorial_3_guardian">Press and hold an app to add it to favorites. A parent can pause it or limit its time with the PIN.</string>
+    <string name="tutorial_3_guardian">Press and hold an app to add it to favorites. The Guardian can pause it or limit its time with the PIN.</string>
     <string name="app_installed_success">%1$s was installed successfully</string>
-    <string name="app_installed_guardian">%1$s was installed. It appears after a parent approves it.</string>
+    <string name="app_installed_guardian">%1$s was installed. It appears after the Guardian approves it.</string>
     <string name="dns_filter_title">Website filter</string>
     <string name="dns_filter_subtitle">Filters adult sites in every browser and app. Site names are checked by Cloudflare for Families.</string>
     <string name="loading_apps">Loading apps…</string>
@@ -222,7 +231,6 @@
     <string name="retry">Retry</string>
     <string name="settings_privacy">Privacy policy</string>
     <string name="privacy_title">Your privacy</string>
-    <string name="privacy_dns">If you turn on the optional website filter, site names are checked by Cloudflare for Families.</string>
     <string name="protection_group_danger">Change mode or turn off</string>
     <string name="strong_guard_desc_guardian">Recommended. Keeps hidden and paused apps from opening inside other apps, stops installing apps from outside Play Store, closes the Android screens that can switch protection off, and covers other home apps.</string>
     <string name="strong_guard_desc_self">Keeps hidden and paused apps from opening from inside other apps. It never closes Android settings.</string>
@@ -242,39 +250,43 @@
     <string name="ready_item_apps_none">No apps approved yet</string>
     <string name="ready_turn_on">Turn on</string>
     <string name="ready_continue">Continue</string>
-    <string name="paused_body_guardian">Your parent paused this app. It opens again in %1$s.</string>
+    <string name="paused_body_guardian">Your Guardian paused this app. It opens again in %1$s.</string>
     <string name="paused_body_self">You paused this app. It opens again in %1$s.</string>
     <string name="paused_back">Go back</string>
+    <string name="approved_confirm_all">Approve %1$d apps?</string>
+    <string name="approved_confirm_all_hint">They will show on this phone. You can change this at any time.</string>
+    <string name="approved_confirm_none">Hide %1$d apps?</string>
+    <string name="approved_confirm_none_hint">Phone, Camera and Settings are hidden too, until you approve them again.</string>
     <string name="approved_count">%1$d of %2$d approved</string>
     <string name="approved_all">Approve all</string>
     <string name="approved_none">Clear all</string>
+    <string name="approved_confirm_approve">Approve</string>
+    <string name="approved_confirm_hide">Hide</string>
     <string name="clear_search">Clear search</string>
-    <string name="approved_warn_store">Can install new apps</string>
-    <string name="approved_warn_chat">Your child can message anyone</string>
     <string name="dns_filter_running">Running</string>
     <string name="dns_filter_unchecked">On. Not checked yet.</string>
     <string name="dns_filter_not_running">Not running yet</string>
-    <string name="paused_ask">Parent: enter PIN</string>
-    <string name="paused_ask_hint">Need this app now? Hand the phone to your parent.</string>
+    <string name="paused_ask">Guardian: enter PIN</string>
+    <string name="paused_ask_hint">Need this app now? Hand the phone to your Guardian.</string>
     <string name="approved_resume">Resume now</string>
     <string name="install_blocked_owner">Closed by Android (device owner)</string>
 
     <!-- User test 2: the "not available" page, honest guard state, guardian windows -->
     <string name="blocked_app_title">%1$s is not available</string>
-    <string name="blocked_app_body_guardian">This app is not on the approved list. Parent: approve it in Ruwano, on the Protection page, with your PIN.</string>
+    <string name="blocked_app_body_guardian">This app is not on the approved list. Guardian: approve it in Ruwano, on the Protection page, with your PIN.</string>
     <string name="blocked_gate_title">%1$s is closed for now</string>
     <string name="blocked_gate_body">Apps are closed while the website filter is not running. Go to the home screen and turn the filter on again.</string>
     <string name="blocked_closed_title">%1$s is closed</string>
     <string name="blocked_closed_body_self">Ruwano keeps this app closed because adult content is shared inside it. To change this, turn off “Apps where adult content is shared” on the Protection page.</string>
-    <string name="blocked_closed_body_guardian">Ruwano keeps this app closed because adult content is shared inside it. Parent: change this on the Protection page, with your PIN.</string>
-    <string name="blocked_gate_body_guardian">Apps are closed while the website filter is not running. Parent: turn the filter on again on the Protection page.</string>
+    <string name="blocked_closed_body_guardian">Ruwano keeps this app closed because adult content is shared inside it. Guardian: change this on the Protection page, with your PIN.</string>
+    <string name="blocked_gate_body_guardian">Apps are closed while the website filter is not running. Guardian: turn the filter on again on the Protection page.</string>
     <string name="blocked_settings_title">This page is closed</string>
-    <string name="blocked_settings_body_guardian">This Android page can turn protection off, so Ruwano keeps it closed. Parent: change protection from the Protection page in Ruwano, with your PIN.</string>
+    <string name="blocked_settings_body_guardian">This Android page can turn protection off, so Ruwano keeps it closed. Guardian: change protection from the Protection page in Ruwano, with your PIN.</string>
     <string name="blocked_settings_body_waiting">This Android page can turn protection off, so Ruwano keeps it closed during the wait too. When the wait ends, finish turning protection off in Ruwano.</string>
     <string name="blocked_install_title">Installing apps is not available here</string>
-    <string name="blocked_install_body">Apps from outside Play Store cannot be installed on this phone. Parent: open Protection in Ruwano and choose “Allow installing for 10 minutes”.</string>
+    <string name="blocked_install_body">Apps from outside Play Store cannot be installed on this phone. Guardian: open Protection in Ruwano and choose "Allow installing for 10 minutes".</string>
     <string name="blocked_home_title">Ruwano is the home screen here</string>
-    <string name="blocked_home_body">Another home app cannot be used while protection is on. Parent: set Ruwano as the home app again.</string>
+    <string name="blocked_home_body">Another home app cannot be used while protection is on. Guardian: set Ruwano as the home app again.</string>
     <string name="strong_not_working">Not working</string>
     <string name="strong_guard_stuck">Android lists Settings guard as on, but it is not running, so it covers nothing. In Accessibility settings, turn Ruwano off and then on again.</string>
     <string name="strong_open_accessibility">Open Accessibility settings</string>
@@ -293,7 +305,7 @@
     <string name="away_still_available">Phone, camera and settings still work.</string>
 
     <!-- Privacy policy, shown inside the app. Keep every sentence true to what the code does. -->
-    <string name="privacy_intro">Ruwano works on this phone only. It has no account, no ads and no analytics, and it sends nothing about you or your child to Ruwano.</string>
+    <string name="privacy_intro">Ruwano works on this phone only. It has no account, no ads and no analytics, and it sends nothing about you or the person you protect to Ruwano.</string>
     <string name="privacy_h_phone">What is saved on this phone</string>
     <string name="privacy_p_phone">• The protection mode\n• The PIN, kept only as a one-way code, never the PIN itself\n• Your choices about apps: approved, hidden, paused, favorites, daily limits\n• What you chose to close: apps where adult content is shared, sexual AI sites\n• The screen cover\'s choices\n• The day counter\n• The person you trust, if you choose one: name and number\n• Your journal, which is encrypted\n\nAll of it stays on this phone and is not included in Android backups.</string>
     <string name="privacy_h_filter">Website filter (optional)</string>
@@ -305,7 +317,7 @@
     <string name="privacy_h_permissions">Permissions</string>
     <string name="privacy_p_permissions">Device admin is used only so that Ruwano cannot be uninstalled by accident or by a child. The list of installed apps is used only to show your apps and to suggest apps for the screen cover. Notifications show that protection is running, warn before a daily limit ends, and say when the website filter or the screen cover is off.</string>
     <string name="privacy_h_child">Children</string>
-    <string name="privacy_p_child">In child mode a parent or guardian sets Ruwano up. Ruwano asks for no information about the child. While the website filter is on, the names of sites the phone looks up go to Cloudflare for Families.</string>
+    <string name="privacy_p_child">With a Guardian, the Guardian sets Ruwano up, and the phone may belong to a child. Ruwano asks for no information about the person using the phone. While the website filter is on, the names of sites the phone looks up go to Cloudflare for Families.</string>
     <string name="privacy_h_delete">Deleting your data</string>
     <string name="privacy_p_delete">Everything Ruwano saved is erased when protection is turned off and the app is uninstalled, or when its data is cleared in Android settings.</string>
     <string name="privacy_updated">Last updated: November 2026</string>
@@ -377,9 +389,9 @@
     <string name="help_a7">Some phones (Xiaomi, Oppo, Realme, Vivo, Samsung, Huawei, Infinix) stop apps in the background to save battery. Open Ruwano\'s app page below, then set Battery to \"No restrictions\" or \"Unrestricted\", and turn on Autostart if your phone has it.</string>
     <string name="help_battery_button">Open Ruwano\'s app page</string>
     <string name="limit_waiting">From tomorrow: %1$s</string>
-    <string name="menu_guardian_options">Child options (asks for the PIN)</string>
+    <string name="menu_guardian_options">Guardian options (asks for the PIN)</string>
     <string name="guardian_options_hint">PIN accepted. These options are for this app only and close when you leave Ruwano.</string>
-    <string name="menu_remove_child">Remove from the child\'s apps</string>
+    <string name="menu_remove_child">Remove from approved apps</string>
     <string name="menu_open_content">Ruwano cannot filter what is shown inside this app. You can hide it or give it a daily time limit.</string>
     <string name="approved_warn_open">Not filtered inside: its search can reach adult content</string>
     <string name="protection_notification">Ruwano protection is on</string>
@@ -428,11 +440,10 @@
     <string name="cover_sens">Detection sensitivity</string>
     <string name="cover_sens_highest">Highest</string>
     <string name="cover_sens_high">High</string>
-    <string name="cover_sens_medium">Medium</string>
     <string name="cover_sens_low">Low</string>
     <string name="help_q8">Can the key icon and the notices be hidden?</string>
     <string name="help_a8">The key icon is Android\'s own mark for the website filter, and the screen-sharing mark is Android\'s mark while people are covered. No app can hide them. Ruwano itself shows one silent notice for all its protection, because Android needs it to keep protection running. You can minimise it from the button below; protection keeps working.</string>
-    <string name="help_ask_parent">In child mode, the person who holds the PIN opens these Android settings for Ruwano.</string>
+    <string name="help_ask_parent">With a Guardian, the person who holds the PIN opens these Android settings for Ruwano.</string>
     <string name="help_notice_button">Open Ruwano\'s notification settings</string>
     <string name="cover_gender">Which people</string>
     <string name="cover_gender_all">Everyone</string>
@@ -441,23 +452,23 @@
     <string name="cover_gender_note">Women and Men are guessed on the phone and can be wrong. A child is never counted as either.</string>
     <string name="cover_options_hide">Hide cover options</string>
     <string name="cover_off_title">The screen cover is OFF</string>
-    <string name="cover_off_body">Android asks for permission every time it starts. Open Ruwano to turn it on again; in child mode a parent does this on the Protection page.</string>
+    <string name="cover_off_body">Android asks for permission every time it starts. Open Ruwano to turn it on again; with a Guardian, the Guardian does this on the Protection page.</string>
     <string name="cover_adult">Explicit pictures</string>
     <string name="cover_adult_hint">Covered in every case, whatever you chose above.</string>
     <string name="cover_sens_hint">Higher covers more, and sometimes covers by mistake.</string>
-    <string name="setup_test">Test mode</string>
-    <string name="setup_test_desc">Try every feature now, with no PIN and no waiting. Protection works, and you can turn it off at once.</string>
+    <string name="setup_test">Try it first</string>
+    <string name="setup_test_desc">Protection works, and you can turn it off right away. Switch to a real mode any time.</string>
     <string name="setup_recap_test">Protection works for real, but you can turn anything off instantly. When you are ready, choose Make it real on the Protection page.</string>
-    <string name="protection_mode_test">Test mode</string>
+    <string name="protection_mode_test">Try it first</string>
     <string name="test_mode_note">Protection can be turned off instantly.</string>
-    <string name="mode_self_explain">No PIN and no waiting. You can turn protection down at any time.</string>
+    <string name="mode_self_explain">No PIN. Loosening protection waits 90 minutes, then needs your confirmation.</string>
     <string name="test_make_real">Make it real</string>
-    <string name="test_make_real_body">Real protection needs a PIN that someone else holds. Hand the phone to that person. They choose the PIN; you should not see it.</string>
+    <string name="test_make_real_body">Real protection needs a PIN that someone else holds. Hand the phone to that person. They choose the PIN, and you should not see it.</string>
     <string name="test_make_real_pin">Hand over and set a PIN</string>
-    <string name="test_make_real_delay">No one to hold a PIN? Keep protecting yourself</string>
-    <string name="test_reminder_title">You are still in Test mode</string>
+    <string name="test_make_real_delay">No one to hold a PIN? Protect yourself with waits</string>
+    <string name="test_reminder_title">You are still trying it first</string>
     <string name="test_reminder_body">Protection can be turned off instantly. Make it real when you are ready.</string>
-    <string name="test_reminder_channel">Test mode reminders</string>
+    <string name="test_reminder_channel">Try it first reminders</string>
     <string name="confirm_turn_off_test">Protection ends at once. The website filter, the app watcher and the screen cover stop, hidden apps show again, and limits and pauses clear. Ruwano goes back to setup.</string>
     <string name="a11y_open_settings">Open Settings</string>
     <string name="a11y_open_calendar">Open calendar</string>
@@ -467,13 +478,19 @@
     <string name="state_turning_off_in">Turning off in %1$s</string>
     <string name="pending_dns">Website filter turning off in %1$s</string>
     <string name="pending_watcher">App watcher turning off in %1$s</string>
+    <string name="pending_close_sharing">Adult-content apps reopen in %1$s</string>
+    <string name="confirm_notice_title">Your wait is over</string>
+    <string name="confirm_notice_body">Open Ruwano to confirm turning it off, or to keep protection on. If you do nothing, protection stays on.</string>
+    <string name="confirm_ready_body">Your wait is over. Do you still want to turn this off? If you do nothing, protection stays on.</string>
+    <string name="confirm_ready_yes">Yes, turn it off</string>
+    <string name="pending_close_ai">Sexual AI sites reopen in %1$s</string>
     <string name="pending_cancel">Cancel and keep it on</string>
     <string name="cover_auto_added">Added %1$s to the screen cover.</string>
     <string name="away_confirm_title">Start a break for %1$s?</string>
     <string name="away_confirm_body">Only Phone, Camera and Settings will open. It cannot be ended early.</string>
     <string name="away_confirm_start">Start the break</string>
-    <string name="help_q_modes">Test mode, protecting myself or protecting a child?</string>
-    <string name="help_a_modes">Test mode: try everything; protection works, and you can turn anything off at once. Protecting myself: no PIN and no waiting; you can turn protection down at any time. Protecting a child: someone else holds the PIN, and only they can turn protection down. Make it real, on the Protection page, moves you from Test mode to one of the other two.</string>
+    <string name="help_q_modes">Try it first, on my own, or with a Guardian?</string>
+    <string name="help_a_modes">Try it first: protection works and you can turn it off right away. On my own: no PIN; loosening protection waits 90 minutes and then needs your confirmation, and turning it off completely waits 24 hours to 7 days, as you chose. With a Guardian: someone else holds the PIN, and only they can loosen protection. Make it real, on the Protection page, moves you from Try it first to one of the other two.</string>
     <string name="no_clock_app">No clock app on this phone.</string>
     <string name="no_calendar_app">No calendar app on this phone.</string>
     <string name="blocked_app_body_test">You hid this app in Ruwano. You can show it again now, in Settings, under Hidden apps.</string>
@@ -494,10 +511,10 @@
     <string name="protection_group_pictures">Pictures</string>
     <string name="cancel_turning_off">Cancel turning off</string>
     <string name="trusted_title">Someone you trust</string>
-    <string name="trusted_body">Choose one person to call or message in a hard moment. Their name and number stay on this phone.</string>
+    <string name="trusted_body">Choose one person to call in a hard moment. Their name and number stay on this phone.</string>
     <string name="trusted_choose">Choose a contact</string>
     <string name="trusted_call">Call</string>
-    <string name="trusted_message">Message</string>
+    <string name="trusted_whatsapp">WhatsApp</string>
     <string name="trusted_change">Change</string>
     <string name="trusted_remove">Remove</string>
     <string name="journal_lock">Ask for the phone lock to open</string>

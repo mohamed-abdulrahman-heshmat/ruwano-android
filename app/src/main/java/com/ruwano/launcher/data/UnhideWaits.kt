@@ -56,11 +56,25 @@ object UnhideWaits {
         _due.value = emptyMap()
     }
 
-    /** Shows the apps whose wait is over. Called while Ruwano's screens are open, like the other waits. */
+    /** The times the waiting apps would show again. */
+    fun dueTimes(c: Context): List<Long> {
+        load(c)
+        return _due.value.values.toList()
+    }
+
+    /**
+     * Shows the apps whose wait is over and was confirmed ([LooseningConfirm]); an app whose confirmation was missed
+     * stays hidden. Called while Ruwano's screens are open, like the other waits.
+     */
     fun settle(c: Context) {
         load(c)
-        val now = WaitClock.now(c)
-        val ready = _due.value.filterValues { it <= now }.keys
+        val states = _due.value.mapValues { (_, at) -> LooseningConfirm.state(c, at) }
+        val missed = states.filterValues { it == LooseningConfirm.State.Missed }.keys
+        val ready = states.filterValues { it == LooseningConfirm.State.Confirmed }.keys
+        if (missed.isNotEmpty()) {
+            prefs(c).edit { missed.forEach { remove(it) } }
+            _due.value = _due.value - missed
+        }
         if (ready.isEmpty()) return
         // A Self-lock wait left over in Guardian mode is called off, never carried out.
         if (LooseningWaits.dropInGuardian(c)) return

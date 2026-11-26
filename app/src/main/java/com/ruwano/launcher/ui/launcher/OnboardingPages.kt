@@ -41,7 +41,8 @@ import com.ruwano.launcher.ui.ruwanoAccentButtonColors
 /** Finding P6: the title follows the real state, every line says on or off, and Continue ends the page. */
 @Composable
 fun ReadyPage(items: List<ReadyItem>, extra: (@Composable () -> Unit)? = null, onDone: () -> Unit) {
-    val allOk = items.all { it.ok || it.optional }
+    // Any stopped line, an optional one too, makes it "Almost ready": "All set" must not sit above a stopped line.
+    val allOk = items.all { it.ok }
     val scroll = rememberScrollState()
     Column(Modifier.fillMaxSize().pageBody(top = false)) {
         val title = stringResource(if (allOk) R.string.ready_title else R.string.ready_title_todo)

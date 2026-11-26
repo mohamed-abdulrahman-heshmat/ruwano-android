@@ -2,8 +2,13 @@ package com.ruwano.launcher.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -12,8 +17,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -23,6 +30,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ruwano.launcher.LauncherApp
 import com.ruwano.launcher.LauncherInputs
 import com.ruwano.launcher.core.Mode
+import com.ruwano.launcher.core.PendingScreen
 import com.ruwano.launcher.core.SetupEvent
 import com.ruwano.launcher.data.DeviceProtection
 import com.ruwano.launcher.ui.launcher.ApprovedAppsRoute
@@ -93,6 +101,21 @@ fun RootRouter(homeSignal: Int, vm: ProtectionViewModel = viewModel()) {
             vm.openProtection()
         }
     }
+    // The PIN was entered to reach an Android screen (Accessibility, usage access): open it now.
+    LaunchedEffect(ui.pendingScreen) {
+        val screen = ui.pendingScreen ?: return@LaunchedEffect
+        vm.screenOpened()
+        val intents = when (screen) {
+            PendingScreen.Accessibility -> com.ruwano.launcher.data.SystemScreens.accessibility()
+            PendingScreen.UsageAccess -> com.ruwano.launcher.data.SystemScreens.usageAccess(context)
+            PendingScreen.None, PendingScreen.ApprovedApps -> emptyList()
+        }
+        if (intents.isEmpty()) return@LaunchedEffect
+        vm.expectSystemScreen()
+        if (!com.ruwano.launcher.data.SystemScreens.open(context, intents)) {
+            android.widget.Toast.makeText(context, com.ruwano.launcher.R.string.screen_not_available, android.widget.Toast.LENGTH_LONG).show()
+        }
+    }
     val recheck: () -> Unit = remember(vm) { { vm.refresh(full = true) } }
 
     val actions = ProtectionActions(
@@ -118,7 +141,16 @@ fun RootRouter(homeSignal: Int, vm: ProtectionViewModel = viewModel()) {
         // in Settings returns to Settings, not to the home page (phone test of 0.6.9).
         val launcherState = rememberSaveableStateHolder()
         when (ui.route) {
-            Route.Loading -> Box(Modifier.fillMaxSize().background(RuwanoBlack))
+            // The first frames, while the lock state loads: the mark and a progress ring, not an empty screen.
+            Route.Loading -> Column(
+                Modifier.fillMaxSize().background(RuwanoBlack),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                BrandMark(64.dp)
+                Spacer(Modifier.height(28.dp))
+                CircularProgressIndicator(modifier = Modifier.size(28.dp), color = RuwanoAccent, strokeWidth = 3.dp)
+            }
             Route.Setup, Route.SwitchGuardian, Route.ChangePin -> SetupScreen(ui = ui, onEvent = setupEvents)
             Route.PinPrompt -> PinPromptScreen(
                 ui = ui,

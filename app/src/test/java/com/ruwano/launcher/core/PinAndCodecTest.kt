@@ -27,14 +27,16 @@ class PinAndCodecTest {
         assertEquals(hasher.normalize("١٢٣٤"), hasher.normalize("1234"))
     }
 
-    @Test fun validityNeedsFourToTwelveDigits() {
-        assertTrue(hasher.isValid("1234"))
-        assertTrue(hasher.isValid("١٢٣٤"))
-        assertTrue(hasher.isValid("123456789012")) // 12 digits
-        assertFalse(hasher.isValid("1234567890123")) // 13 digits
-        assertFalse(hasher.isValid("١٢٣٤٥٦٧٨٩٠١٢٣")) // 13 Arabic-Indic digits: the limit applies after normalising
-        assertFalse(hasher.isValid("123"))
-        assertFalse(hasher.isValid("12a4"))
+    @Test fun validityNeedsEightToSixteenDigits() {
+        assertFalse(hasher.isValid("1234567")) // 7
+        assertTrue(hasher.isValid("12345678")) // 8
+        assertTrue(hasher.isValid("1234567890123456")) // 16
+        assertFalse(hasher.isValid("12345678901234567")) // 17
+        assertTrue(hasher.isValid("١٢٣٤٥٦٧٨")) // 8 Arabic-Indic digits count like Latin ones
+        assertFalse(hasher.isValid("١٢٣٤٥٦٧")) // 7
+        assertFalse(hasher.isValid("١٢٣٤٥٦٧٨٩٠١٢٣٤٥٦٧")) // 17: the limit applies after normalising
+        assertFalse(hasher.isValid("1234"))
+        assertFalse(hasher.isValid("1234567a"))
         assertFalse(hasher.isValid(""))
     }
 

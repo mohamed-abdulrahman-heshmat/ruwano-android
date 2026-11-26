@@ -55,7 +55,6 @@ import com.ruwano.launcher.R
 import com.ruwano.launcher.core.DurationParts
 import com.ruwano.launcher.core.GuardPass
 import com.ruwano.launcher.core.Mode
-import com.ruwano.launcher.core.RemainingTime
 import com.ruwano.launcher.core.RemovalStatus
 import com.ruwano.launcher.data.AppPrefsStore
 import com.ruwano.launcher.data.DeviceProtection
@@ -129,6 +128,16 @@ fun PinPromptScreen(
                     Modifier.fillMaxWidth(),
                     androidx.compose.ui.text.style.TextAlign.Center,
                 )
+                if (ui.pinAction != null) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        stringResource(R.string.prompt_switch_hint),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = RuwanoLightGray,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
                 Spacer(Modifier.height(20.dp))
                 PinDots(count = ui.pinEntry.length)
                 val message = when {
@@ -156,13 +165,16 @@ fun PinPromptScreen(
                 Spacer(Modifier.height(8.dp))
                 DigitPad(onDigit = onDigit, onDelete = onDelete, enabled = !locked)
                 // Under the pad, on its own line: beside Back and OK it was squeezed at a large font and in Arabic.
-                TextButton(
-                    shape = com.ruwano.launcher.ui.RuwanoButtonShape,
-                    onClick = onForgot,
-                    enabled = !ui.saving,
-                    modifier = Modifier.align(Alignment.CenterHorizontally).heightIn(min = 48.dp),
-                ) {
-                    Text(stringResource(R.string.prompt_forgot), color = RuwanoLightGray)
+                // Not while a switch asks for the PIN: Forgot PIN starts a wait, it is no way past this check.
+                if (ui.pinAction == null) {
+                    TextButton(
+                        shape = com.ruwano.launcher.ui.RuwanoButtonShape,
+                        onClick = onForgot,
+                        enabled = !ui.saving,
+                        modifier = Modifier.align(Alignment.CenterHorizontally).heightIn(min = 48.dp),
+                    ) {
+                        Text(stringResource(R.string.prompt_forgot), color = RuwanoLightGray)
+                    }
                 }
             }
         }
@@ -192,11 +204,24 @@ fun ForgotPinScreen(ui: ProtectionUi, onConfirm: () -> Unit, onKeep: () -> Unit,
             com.ruwano.launcher.ui.ScreenTitle(stringResource(R.string.forgot_title))
             Spacer(Modifier.height(16.dp))
             if (counting != null) {
-                val t = RemainingTime.of(counting.remainingMs)
                 com.ruwano.launcher.ui.StatusNote(
-                    stringResource(R.string.protection_counting, com.ruwano.launcher.ui.durationText(DurationParts.hoursMinutes(t))),
+                    stringResource(R.string.protection_counting, com.ruwano.launcher.ui.durationText(DurationParts.waitLeft(counting.remainingMs))),
                     RuwanoAmber,
                 )
+                // When it ends, as a date and time: the countdown alone does not say whether the wait has started.
+                val endsAt = remember(counting.remainingMs) {
+                    // One left-to-right unit inside any sentence: no-break spaces keep the date and time together, and
+                    // the isolate keeps Arabic text around it from reordering the digits (the phone test showed a
+                    // direction-neutral wrap still scrambled "2026/11/28 8:09").
+                    val text = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT)
+                        .format(java.util.Date(System.currentTimeMillis() + counting.remainingMs))
+                    // The locale's own pattern carries direction marks that scrambled the digits; drop them, then isolate the whole
+                    // text as one left-to-right unit (LRI ... PDI).
+                    val plain = text.filterNot { it in BIDI_MARKS }.replace(' ', '\u00A0')
+                    "\u2066" + plain + "\u2069"
+                }
+                Spacer(Modifier.height(8.dp))
+                Text(stringResource(R.string.forgot_started, endsAt), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
                 Spacer(Modifier.height(16.dp))
                 com.ruwano.launcher.ui.PrimaryButton(stringResource(R.string.keep_protection), onKeep, enabled = !ui.saving)
             } else {
@@ -255,7 +280,7 @@ fun FinishRemovalScreen(ui: ProtectionUi, onFinish: () -> Unit, onBack: () -> Un
     }
 }
 
-private enum class Pending { SelfLock, TurnOff }
+private enum class Pending { SelfLock, TurnOff, Guardian }
 
 class ProtectionActions(
     val onSwitchToGuardian: () -> Unit,
@@ -310,10 +335,9 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
             when (removal) {
                 RemovalStatus.NotStarted -> Unit
                 is RemovalStatus.Counting -> {
-                    val t = RemainingTime.of(removal.remainingMs)
                     Spacer(Modifier.height(8.dp))
                     com.ruwano.launcher.ui.StatusNote(
-                        stringResource(R.string.protection_counting, com.ruwano.launcher.ui.durationText(DurationParts.hoursMinutes(t))),
+                        stringResource(R.string.protection_counting, com.ruwano.launcher.ui.durationText(DurationParts.waitLeft(removal.remainingMs))),
                         RuwanoAmber,
                         Modifier.padding(vertical = 6.dp),
                     )
@@ -352,7 +376,7 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
                 if (guardian) {
                     ActionButton(stringResource(R.string.protection_to_self), enabled = !ui.saving, danger = true) { pending = Pending.SelfLock }
                 } else if (!test) {
-                    ActionButton(stringResource(R.string.protection_to_guardian), enabled = !ui.saving, onClick = actions.onSwitchToGuardian)
+                    ActionButton(stringResource(R.string.protection_to_guardian), enabled = !ui.saving) { pending = Pending.Guardian }
                 }
                 ActionButton(stringResource(R.string.protection_turn_off), enabled = !ui.saving, danger = true) { pending = Pending.TurnOff }
             }
@@ -367,21 +391,34 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
 
     pending?.let { which ->
         val toSelf = which == Pending.SelfLock
+        val toGuardian = which == Pending.Guardian
         AlertDialog(
             onDismissRequest = { pending = null },
             title = {
-                Text(stringResource(if (toSelf) R.string.protection_to_self else R.string.finish_title), color = RuwanoWhite)
-            },
-            text = {
                 Text(
                     stringResource(
                         when {
-                            toSelf -> R.string.confirm_to_self
-                            test || ui.mode == Mode.SelfLock -> R.string.confirm_turn_off_test
-                            // Child mode only: the 48-hour wait.
-                            else -> R.string.confirm_turn_off
+                            toSelf -> R.string.protection_to_self
+                            toGuardian -> R.string.protection_to_guardian
+                            else -> R.string.finish_title
                         },
                     ),
+                    color = RuwanoWhite,
+                )
+            },
+            text = {
+                Text(
+                    when {
+                        toSelf -> stringResource(R.string.confirm_to_self)
+                        // The new PIN is chosen on the next screen; waits that were running are called off.
+                        toGuardian -> stringResource(R.string.confirm_to_guardian)
+                        test -> stringResource(R.string.confirm_turn_off_test)
+                        // On my own and with a Guardian: the full stop waits for the time fixed at setup.
+                        else -> stringResource(
+                            R.string.confirm_turn_off,
+                            com.ruwano.launcher.ui.durationText(DurationParts.waitLeft(ui.delayMs)),
+                        )
+                    },
                     fontSize = 16.sp,
                     lineHeight = 22.sp,
                     color = RuwanoLightGray,
@@ -392,7 +429,11 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
                     shape = com.ruwano.launcher.ui.RuwanoButtonShape,
                     onClick = {
                         pending = null
-                        if (toSelf) actions.onSwitchToSelfLock() else actions.onTurnOff()
+                        when {
+                            toSelf -> actions.onSwitchToSelfLock()
+                            toGuardian -> actions.onSwitchToGuardian()
+                            else -> actions.onTurnOff()
+                        }
                     },
                     enabled = !ui.saving,
                     modifier = Modifier.heightIn(min = 48.dp),
@@ -401,15 +442,16 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
                     stringResource(
                         when {
                             toSelf -> R.string.confirm_switch
-                            guardian -> R.string.confirm_start_wait
-                            else -> R.string.confirm_turn_off_now
+                            toGuardian -> R.string.confirm_to_guardian_go
+                            test -> R.string.confirm_turn_off_now
+                            else -> R.string.confirm_start_wait
                         },
                     ),
                 ) }
             },
             dismissButton = {
                 TextButton(onClick = { pending = null }, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(stringResource(if (toSelf) R.string.confirm_dont_switch else R.string.confirm_keep_on), color = RuwanoWhite)
+                    Text(stringResource(if (toSelf || toGuardian) R.string.confirm_dont_switch else R.string.confirm_keep_on), color = RuwanoWhite)
                 }
             },
             containerColor = RuwanoSurface,
@@ -458,7 +500,11 @@ private fun PendingChanges() {
     val context = LocalContext.current
     val prefs by AppPrefsStore.prefs.collectAsStateWithLifecycle()
     var refresh by remember { mutableIntStateOf(0) }
-    val now by androidx.compose.runtime.produceState(com.ruwano.launcher.data.WaitClock.now(context), refresh) {
+    // The clock is read again when a wait starts or ends: a card that appears at once must not read up to 30 s too long.
+    val now by androidx.compose.runtime.produceState(
+        com.ruwano.launcher.data.WaitClock.now(context),
+        refresh, prefs.dnsOffAtMs, prefs.closeSharingOffAtMs, prefs.closeAiOffAtMs,
+    ) {
         while (true) {
             value = com.ruwano.launcher.data.WaitClock.now(context)
             delay(30_000)
@@ -466,8 +512,14 @@ private fun PendingChanges() {
     }
     val dnsAt = prefs.dnsOffAtMs
     val watcherAt = remember(refresh, now) { StrongLayer.watcherOffAt(context) }
+    val shareAt = prefs.closeSharingOffAtMs
+    val aiAt = prefs.closeAiOffAtMs
     val lines = buildList {
         if (dnsAt != null && dnsAt > now) add(Triple(R.string.pending_dns, dnsAt) { AppPrefsStore.update { it.cancelDnsOff() } })
+        if (shareAt != null && shareAt > now) {
+            add(Triple(R.string.pending_close_sharing, shareAt) { AppPrefsStore.update { it.copy(closeSharingOffAtMs = null) } })
+        }
+        if (aiAt != null && aiAt > now) add(Triple(R.string.pending_close_ai, aiAt) { AppPrefsStore.update { it.copy(closeAiOffAtMs = null) } })
         if (watcherAt != null && watcherAt > now) add(Triple(R.string.pending_watcher, watcherAt) { StrongLayer.cancelWatcherOff(context) })
         val coverAt = com.ruwano.launcher.data.screen.CoverSettingsStore.pendingAt(context)
         if (coverAt != null && coverAt > now) {
@@ -483,13 +535,37 @@ private fun PendingChanges() {
             add(Triple(R.string.pending_limits, limitAt) { AppPrefsStore.update { it.copy(pendingLimit = emptyMap()) } })
         }
     }
-    if (lines.isEmpty()) return
+    // A wait that ended asks once more: yes carries it out, no answer (or Keep) leaves protection as it was.
+    val needsConfirm = remember(refresh, now) { com.ruwano.launcher.data.LooseningConfirm.awaiting(context) }
+    if (lines.isEmpty() && !needsConfirm) return
     Spacer(Modifier.height(8.dp))
     com.ruwano.launcher.ui.RuwanoCard(padded = true) {
+        if (needsConfirm) {
+            com.ruwano.launcher.ui.StatusNote(stringResource(R.string.confirm_ready_body), RuwanoAmber)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(
+                    onClick = {
+                        com.ruwano.launcher.data.LooseningConfirm.confirm(context)
+                        com.ruwano.launcher.data.LooseningConfirm.settleAll(context)
+                        refresh++
+                    },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) { Text(stringResource(R.string.confirm_ready_yes), color = RuwanoWhite) }
+                TextButton(
+                    onClick = {
+                        com.ruwano.launcher.data.LooseningWaits.drop(context)
+                        com.ruwano.launcher.data.LooseningConfirm.refreshNotice(context)
+                        refresh++
+                    },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) { Text(stringResource(R.string.confirm_keep_on), color = RuwanoAccent) }
+            }
+            if (lines.isNotEmpty()) Spacer(Modifier.height(10.dp))
+        }
         lines.forEachIndexed { i, (text, at, cancel) ->
             if (i > 0) Spacer(Modifier.height(10.dp))
             com.ruwano.launcher.ui.StatusNote(
-                stringResource(text, com.ruwano.launcher.ui.durationText(DurationParts.hoursMinutes(com.ruwano.launcher.core.RemainingTime.of(at - now)))),
+                stringResource(text, com.ruwano.launcher.ui.durationText(DurationParts.waitLeft(at - now))),
                 RuwanoAmber,
             )
             TextButton(onClick = { cancel(); refresh++ }, modifier = Modifier.heightIn(min = 48.dp)) {
@@ -520,7 +596,7 @@ private fun MakeItReal(ui: ProtectionUi, actions: ProtectionActions) {
 @Composable
 private fun turningOffIn(leftMs: Long): String = stringResource(
     R.string.state_turning_off_in,
-    com.ruwano.launcher.ui.durationText(DurationParts.hoursMinutes(com.ruwano.launcher.core.RemainingTime.of(leftMs))),
+    com.ruwano.launcher.ui.durationText(DurationParts.waitLeft(leftMs)),
 )
 
 @Composable
@@ -738,6 +814,8 @@ private fun StrongLayerSection(
             com.ruwano.launcher.ui.StatusNote(stringResource(R.string.strong_guard_stuck), RuwanoAmber, Modifier.padding(vertical = 6.dp))
             Spacer(Modifier.height(4.dp))
             ActionButton(stringResource(R.string.strong_open_accessibility), true, primary = true) {
+                // The Settings guard closes this Android screen for everyone but the PIN holder: a short window.
+                GuardState.pass.grant(GuardPass.Kind.Accessibility, GuardPass.ACCESSIBILITY_MS)
                 open(SystemScreens.accessibility())
             }
         } else if (!guardOn) {
@@ -858,6 +936,7 @@ private fun StrongLayerSection(
             confirmButton = {
                 TextButton(onClick = {
                     showGuardDisclosure = false
+                    GuardState.pass.grant(GuardPass.Kind.Accessibility, GuardPass.ACCESSIBILITY_MS)
                     open(SystemScreens.accessibility())
                 }) {
                     Text(stringResource(R.string.strong_guard_continue), color = RuwanoWhite)
@@ -881,18 +960,32 @@ private fun StrongLayerSection(
 @Composable
 private fun ClosedChoices() {
     val prefs by AppPrefsStore.prefs.collectAsStateWithLifecycle()
+    val context = androidx.compose.ui.platform.LocalContext.current
     com.ruwano.launcher.ui.RuwanoCard(Modifier.padding(top = 12.dp), padded = true) {
         com.ruwano.launcher.ui.SwitchRow(
             label = stringResource(R.string.closed_sharing),
             checked = prefs.closeSharing,
-            onCheckedChange = { on -> AppPrefsStore.update { it.setCloseSharing(on) } },
+            // Off goes through the role's rule: Self-lock waits, Guardian mode is already behind the PIN, the trial is at once.
+            onCheckedChange = { on ->
+                if (on) {
+                    AppPrefsStore.update { it.setCloseSharing(true) }
+                } else {
+                    com.ruwano.launcher.data.CloseWaits.requestOff(context, com.ruwano.launcher.data.CloseWaits.Which.Sharing)
+                }
+            },
             hint = stringResource(R.string.closed_sharing_hint),
         )
         Spacer(Modifier.height(20.dp))
         com.ruwano.launcher.ui.SwitchRow(
             label = stringResource(R.string.closed_ai),
             checked = prefs.closeAi,
-            onCheckedChange = { on -> AppPrefsStore.update { it.setCloseAi(on) } },
+            onCheckedChange = { on ->
+                if (on) {
+                    AppPrefsStore.update { it.setCloseAi(true) }
+                } else {
+                    com.ruwano.launcher.data.CloseWaits.requestOff(context, com.ruwano.launcher.data.CloseWaits.Which.Ai)
+                }
+            },
             hint = quantityString(R.plurals.closed_ai_hint, com.ruwano.launcher.core.AiSites.domains.size.toLong()),
         )
     }
@@ -1004,3 +1097,6 @@ private fun SaveFailedNote() {
         modifier = Modifier.spokenWhenShown(),
     )
 }
+
+/** Unicode direction marks and embeddings, which a locale's date pattern may carry. */
+private val BIDI_MARKS = setOf('\u200E', '\u200F', '\u061C', '\u202A', '\u202B', '\u202C', '\u202D', '\u202E', '\u2066', '\u2067', '\u2068', '\u2069')

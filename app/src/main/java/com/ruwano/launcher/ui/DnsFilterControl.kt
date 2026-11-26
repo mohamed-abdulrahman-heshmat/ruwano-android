@@ -87,7 +87,15 @@ fun requestDnsOff(context: Context) {
 
 /** Ends a wait that is over. Called while Ruwano's screens are open. */
 fun settleDnsOff(context: Context) {
-    if (!AppPrefsStore.prefs.value.dnsOffDue(com.ruwano.launcher.data.WaitClock.now(context))) return
+    val prefs = AppPrefsStore.prefs.value
+    val at = prefs.dnsOffAtMs ?: return
+    if (!prefs.dnsEnabled) return
+    when (com.ruwano.launcher.data.LooseningConfirm.state(context, at)) {
+        com.ruwano.launcher.data.LooseningConfirm.State.Waiting, com.ruwano.launcher.data.LooseningConfirm.State.NeedsConfirm -> return
+        // Not confirmed in time: the filter stays on.
+        com.ruwano.launcher.data.LooseningConfirm.State.Missed -> return AppPrefsStore.update { it.cancelDnsOff() }
+        com.ruwano.launcher.data.LooseningConfirm.State.Confirmed -> Unit
+    }
     // A Self-lock wait left over in Guardian mode is called off, never carried out.
     if (com.ruwano.launcher.data.LooseningWaits.dropInGuardian(context)) return
     turnOffDnsFilter(context)

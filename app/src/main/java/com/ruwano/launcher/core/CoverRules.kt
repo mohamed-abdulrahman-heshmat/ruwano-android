@@ -176,6 +176,25 @@ object CoverRules {
         return a.copy(top = top.coerceAtLeast(0f), bottom = bottom.coerceAtMost(1f), photo = photo)
     }
 
+    /**
+     * [a] moved by ([dx], [dy]) shares of the picture (positive: right and down, as content moves when the page is
+     * pulled that way), as [CoverFollow] measured it; null when it left the screen. The whole screen does not move.
+     */
+    fun moveBy(a: CoverArea, dx: Float, dy: Float): CoverArea? {
+        if (a.area >= WHOLE_AREA) return a
+        val left = a.left + dx
+        val right = a.right + dx
+        val top = a.top + dy
+        val bottom = a.bottom + dy
+        if (right <= 0f || left >= 1f || bottom <= 0f || top >= 1f) return null
+        val photo = a.photo?.takeUnless { it.right + dx <= 0f || it.left + dx >= 1f || it.bottom + dy <= 0f || it.top + dy >= 1f }
+            ?.let { Extent(it.left + dx, it.top + dy, it.right + dx, it.bottom + dy) }
+        return a.copy(
+            left = left.coerceAtLeast(0f), right = right.coerceAtMost(1f),
+            top = top.coerceAtLeast(0f), bottom = bottom.coerceAtMost(1f), photo = photo,
+        )
+    }
+
     fun cornerRadius(w: Float, h: Float): Int {
         val s = min(w, h)
         return min(min(max(0.1f * s, 10f), 40f), s / 2f).roundToInt()
@@ -321,6 +340,31 @@ class CoverTracker(private val grid: Int = 16, private val cellDiff: Int = 24) {
             if (moved === h.area) h else Held(moved, h.confirmedAt, IntArray(h.ring.size) { UNKNOWN }, 0, h.leaving)
         }
     }
+
+    /**
+     * Each cover moves by what [move] says for it: how far its surroundings moved, as shares of the picture
+     * (right and down positive; see [CoverFollow]), or null when that could not be told, and it then stays. A
+     * cover that left the screen goes. Its ring is learnt again at the new place. Returns how many stayed
+     * because their move was not known; the whole-screen cover is not counted (it does not move).
+     */
+    fun follow(move: (CoverArea) -> Pair<Float, Float>?): Int {
+        var unknown = 0
+        held = held.mapNotNull { h ->
+            if (h.area.area >= WHOLE) return@mapNotNull h
+            val by = move(h.area)
+            if (by == null) {
+                unknown++
+                return@mapNotNull h
+            }
+            if (by.first == 0f && by.second == 0f) return@mapNotNull h
+            val moved = CoverRules.moveBy(h.area, by.first, by.second) ?: return@mapNotNull null
+            Held(moved, h.confirmedAt, IntArray(h.ring.size) { UNKNOWN }, 0, h.leaving)
+        }
+        return unknown
+    }
+
+    /** True when a cover that is not the whole screen is up. */
+    val hasMovable: Boolean get() = held.any { it.area.area < WHOLE }
 
     /** Takes down covers that [gone] says are no longer needed. */
     fun drop(gone: (CoverArea) -> Boolean) {

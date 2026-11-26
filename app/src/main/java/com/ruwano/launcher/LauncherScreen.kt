@@ -222,6 +222,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
         com.ruwano.launcher.ui.settleDnsOff(context)
         com.ruwano.launcher.data.screen.CoverSettingsStore.settle(context)
         com.ruwano.launcher.data.UnhideWaits.settle(context)
+        com.ruwano.launcher.data.CloseWaits.settle(context)
     }
     // First launch: everything already installed counts as seen. Afterwards drop entries for removed apps.
     LaunchedEffect(apps) {
@@ -460,7 +461,6 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                     recent = recent,
                     loading = catalogLoading,
                     loadError = catalogLoadError,
-                    onRetry = {},
                     mode = mode,
                     onOpenApp = ::open,
                     onLongPressApp = { menuApp = it },
@@ -1007,7 +1007,6 @@ internal fun AppListScreen(
     recent: List<AppInfo>,
     loading: Boolean,
     loadError: Throwable?,
-    onRetry: () -> Unit,
     mode: Mode,
     onOpenApp: (AppInfo) -> Unit,
     onLongPressApp: (AppInfo) -> Unit,
@@ -1123,7 +1122,7 @@ internal fun AppListScreen(
                                     textAlign = TextAlign.Center,
                                 )
                                 Spacer(Modifier.height(16.dp))
-                                com.ruwano.launcher.ui.PrimaryButton(stringResource(R.string.retry), { AppCatalog.refresh(context); onRetry() })
+                                com.ruwano.launcher.ui.PrimaryButton(stringResource(R.string.retry), { AppCatalog.refresh(context) })
                             }
                             // The guardian's hint is for a list with nothing approved. A search that finds
                             // nothing (phone test, 0.6.9) says only that, on the child's phone too.

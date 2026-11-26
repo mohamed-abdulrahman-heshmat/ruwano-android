@@ -102,7 +102,6 @@ class DesignShots {
             recent = listOf(AppInfo("Notes", "notes")),
             loading = false,
             loadError = null,
-            onRetry = {},
             mode = Mode.SelfLock,
             onOpenApp = {},
             onLongPressApp = {},
