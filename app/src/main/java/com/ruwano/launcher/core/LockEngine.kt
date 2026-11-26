@@ -217,7 +217,8 @@ class LockEngine(
             if (r != PinResult.Ok) return@synchronized RemovalResult.PinRejected(r)
         }
         // Only the trial comes off at once (a 1 ms wait, so the saved state still reads back). Self-lock waits for the
-        // time its owner chose; Guardian mode waits too, unless the PIN was given.
+        // time its owner chose. Guardian mode waits too: the PIN alone does not shorten it (product decision). This is
+        // the only place that sets the length of the full stop; FrictionPolicy covers the smaller loosenings.
         val total = if (mode == Mode.Test) 1L else current.delayMs
         if (commit(current.copy(removal = RemovalState(0, total)))) RemovalResult.Started else RemovalResult.StoreFailed
     }

@@ -1,7 +1,6 @@
 package com.ruwano.launcher.core
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class FrictionPolicyTest {
@@ -20,13 +19,6 @@ class FrictionPolicyTest {
             assertEquals(Friction.Wait(FrictionPolicy.LOOSEN_WAIT_MS), FrictionPolicy.of(c, Mode.SelfLock))
             assertEquals(Friction.Pin, FrictionPolicy.of(c, Mode.Guardian))
         }
-    }
-
-    @Test fun uninstallIsInstantOnlyInTheTrial() {
-        // The length of the full protection stop is not here: LockEngine.startRemoval uses the wait chosen at setup.
-        assertTrue(FrictionPolicy.of(Change.Uninstall, Mode.SelfLock) is Friction.Wait)
-        assertEquals(Friction.Instant, FrictionPolicy.of(Change.Uninstall, Mode.Test))
-        assertEquals(Friction.Pin, FrictionPolicy.of(Change.Uninstall, Mode.Guardian))
     }
 
     @Test fun firstRunIsInstant() {

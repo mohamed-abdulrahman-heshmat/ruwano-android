@@ -19,9 +19,6 @@ enum class Change {
 
     /** Shows a hidden app again. */
     ShowHidden,
-
-    /** Removes Ruwano. */
-    Uninstall,
 }
 
 /** What a change costs before it takes effect. */
@@ -52,7 +49,7 @@ object FrictionPolicy {
         if (mode == null) return Friction.Instant // first run: nothing to protect yet
         return when (change) {
             Change.Tighten, Change.Cosmetic, Change.CancelPending -> Friction.Instant
-            Change.Loosen, Change.OpenSystemSettings, Change.ShowHidden, Change.Uninstall -> loosen(mode)
+            Change.Loosen, Change.OpenSystemSettings, Change.ShowHidden -> loosen(mode)
         }
     }
 

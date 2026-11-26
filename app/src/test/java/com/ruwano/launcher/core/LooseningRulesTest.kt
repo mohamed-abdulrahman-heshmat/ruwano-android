@@ -88,7 +88,7 @@ class LooseningRulesTest {
 
     // ---- FrictionPolicy per mode ----
     @Test fun everyLooseningChangeFollowsTheModeExactly() {
-        val loosening = listOf(Change.Loosen, Change.OpenSystemSettings, Change.ShowHidden, Change.Uninstall)
+        val loosening = listOf(Change.Loosen, Change.OpenSystemSettings, Change.ShowHidden)
         for (c in loosening) {
             assertEquals("$c in Test", Friction.Instant, FrictionPolicy.of(c, Mode.Test))
             assertEquals("$c in SelfLock", Friction.Wait(90 * minute), FrictionPolicy.of(c, Mode.SelfLock))
@@ -162,5 +162,18 @@ class LooseningRulesTest {
         val g = LockEngine(Clock0(), hasher, null)
         assertEquals(SetupResult.Ok, g.completeSetup(Mode.Guardian, pin(8), 7 * day))
         assertEquals(LockEngine.REMOVAL_MS, g.state.delayMs)
+    }
+
+    @Test fun aGuardianWithTheCorrectPinStillWaitsFortyEightHours() {
+        val clock = Clock0()
+        val e = LockEngine(clock, hasher, null)
+        assertEquals(SetupResult.Ok, e.completeSetup(Mode.Guardian, pin(8)))
+        assertEquals(RemovalResult.Started, e.startRemoval(pin(8)))
+        clock.now = 48 * hour - 1
+        e.checkpoint()
+        assertEquals(RemovalStatus.Counting(1), e.removalStatus())
+        clock.now = 48 * hour
+        e.checkpoint()
+        assertEquals(RemovalStatus.Eligible, e.removalStatus())
     }
 }
