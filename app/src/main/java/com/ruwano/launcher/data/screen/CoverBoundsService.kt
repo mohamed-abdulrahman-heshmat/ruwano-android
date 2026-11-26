@@ -41,6 +41,9 @@ class CoverBoundsService : AccessibilityService() {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        if (event != null && Log.isLoggable(TAG, Log.DEBUG)) {
+            Log.d(TAG, "event type=${event.eventType} pkg=${event.packageName} scrollY=${event.scrollY} dy=${event.scrollDeltaY} max=${event.maxScrollY} from=${event.fromIndex} to=${event.toIndex} cls=${event.className}")
+        }
         if (event == null || queued || !ScreenCoverService.running.value) return
         // Only the apps chosen for the cover are read (none chosen: the cover works in every app).
         val apps = CoverSettingsStore.loaded(applicationContext).value.apps
