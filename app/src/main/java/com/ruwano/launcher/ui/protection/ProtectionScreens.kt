@@ -215,7 +215,10 @@ fun ForgotPinScreen(ui: ProtectionUi, onConfirm: () -> Unit, onKeep: () -> Unit,
                     // direction-neutral wrap still scrambled "2026/11/28 8:09").
                     val text = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT)
                         .format(java.util.Date(System.currentTimeMillis() + counting.remainingMs))
-                    androidx.core.text.BidiFormatter.getInstance().unicodeWrap(text.replace(' ', ' '), androidx.core.text.TextDirectionHeuristicsCompat.LTR)
+                    // The locale's own pattern carries direction marks that scrambled the digits; drop them, then isolate the whole
+                    // text as one left-to-right unit (LRI ... PDI).
+                    val plain = text.filterNot { it in BIDI_MARKS }.replace(' ', '\u00A0')
+                    "\u2066" + plain + "\u2069"
                 }
                 Spacer(Modifier.height(8.dp))
                 Text(stringResource(R.string.forgot_started, endsAt), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
@@ -1094,3 +1097,6 @@ private fun SaveFailedNote() {
         modifier = Modifier.spokenWhenShown(),
     )
 }
+
+/** Unicode direction marks and embeddings, which a locale's date pattern may carry. */
+private val BIDI_MARKS = setOf('\u200E', '\u200F', '\u061C', '\u202A', '\u202B', '\u202C', '\u202D', '\u202E', '\u2066', '\u2067', '\u2068', '\u2069')
