@@ -19,7 +19,7 @@ import com.ruwano.launcher.core.FaceFinder
 import com.ruwano.launcher.core.PeopleJudge
 import com.ruwano.launcher.data.screen.FaceJudgeModel
 import com.ruwano.launcher.data.screen.FaceNet
-import com.ruwano.launcher.data.screen.PeopleModels
+import com.ruwano.launcher.data.screen.PeopleJudgeWorker
 import java.io.ByteArrayOutputStream
 import kotlin.math.max
 import kotlin.math.min
@@ -77,7 +77,7 @@ class ImageFilter(private val context: Context) {
     private fun withAnswer(bitmap: Bitmap, a: CoverArea, settings: CoverSettings): CoverArea {
         val model = judge
         if (settings.gender == CoverGender.All || model == null) return a
-        val crop = PeopleModels.faceCrop(bitmap, a, FaceJudgeModel.SIZE, FaceJudgeModel.MARGIN) ?: return a
+        val crop = PeopleJudgeWorker.faceCrop(bitmap, a, FaceJudgeModel.SIZE, FaceJudgeModel.MARGIN) ?: return a
         return try {
             val answer = model.judge(crop)
             a.copy(female = answer.female, child = answer.child)
