@@ -137,14 +137,8 @@ class ScreenCoverService : Service() {
      */
     private var movedUnder = false
 
-    /**
-     * When the page last moved under the covers without the move being measured (0: it did not). For [VEIL_MS] after
-     * that each cover is a column over the whole page ([veilOf]) instead of itself, so nothing slides or trails while the page moves.
-     */
-    private var veilFrom = 0L
-
-    /** The covers that were up when the page began to move: each becomes a column over the whole page ([veilOf]). */
-    private var veilBase: List<CoverArea> = emptyList()
+    /** The covers' columns while the page moves unmeasured (see [ScrollVeil]). */
+    private val veil = ScrollVeil()
 
     /** The covers on the screen now. */
     private var shown: List<CoverArea> = emptyList()
@@ -571,10 +565,7 @@ class ScreenCoverService : Service() {
             // A part that changes on a page that stays (a video, an animation) does not count.
             if (ScrollShift.lastStill < PAGE_STAYED) {
                 pageMovedUnderCovers()
-                if (shown.isNotEmpty()) {
-                    if (veilFrom == 0L) veilBase = shown
-                    veilFrom = android.os.SystemClock.elapsedRealtime()
-                }
+                veil.moved(shown, android.os.SystemClock.elapsedRealtime())
             }
             return false
         }
@@ -708,14 +699,10 @@ class ScreenCoverService : Service() {
     private fun step(frame: Frame, settings: CoverSettings, changed: Boolean, looked: Boolean): Boolean {
         val bitmap = frame.bitmap
         val now = System.currentTimeMillis()
-        if (veilFrom != 0L) {
-            if (android.os.SystemClock.elapsedRealtime() - veilFrom < VEIL_MS) {
-                val veil = veilOf(veilBase)
-                if (changed || veil != shown) show(frame, veil, settings)
-                return true
-            }
-            veilFrom = 0L
-            veilBase = emptyList()
+        if (veil.active(android.os.SystemClock.elapsedRealtime())) {
+            val columns = veil.areas()
+            if (changed || columns != shown) show(frame, columns, settings)
+            return true
         }
         val level = PeopleJudge.levelOf(settings.sensitivity)
         val kept = CoverRules.keep(seen, settings.sensitivity.strictness)
@@ -749,16 +736,6 @@ class ScreenCoverService : Service() {
         // the worker being busy.
         return settings.adult && w != null && (w.adultAvailable && !adultChecked || w.wholeCovered(now))
     }
-
-    /**
-     * While the page moves and nobody knows by how much, a cover that stayed put would let its picture slide out from
-     * under it, and one that followed late would trail it. Each cover becomes a column over the whole page instead,
-     * its own width: the covers do not move, and any picture that passes through their columns stays hidden. A strip
-     * at the right is left open so the move still shows on the screen.
-     */
-    private fun veilOf(base: List<CoverArea>): List<CoverArea> = base.map {
-        CoverArea(it.left, VEIL_TOP, minOf(it.right, VEIL_RIGHT), VEIL_BOTTOM, 1f, CoverKind.Person)
-    }.filter { it.right > it.left }.distinct()
 
     /** Counts screen turns; see [show]. */
     private val turns = java.util.concurrent.atomic.AtomicInteger(0)
@@ -1010,13 +987,6 @@ class ScreenCoverService : Service() {
         private const val SAME_PERSON = 0.4f
         private const val WHOLE_SCREEN = 0.99f
 
-        /** How long the veil stays after the page last moved (see [veilFrom]). */
-        private const val VEIL_MS = 450L
-
-        /** The page between the status bar and the navigation bar, less a strip at the right where a move still shows. */
-        private const val VEIL_TOP = 0.04f
-        private const val VEIL_BOTTOM = 0.93f
-        private const val VEIL_RIGHT = 0.92f
 
         /** Quick looks at most in a row on a screen that keeps changing, before a full one (see look()). */
         private const val QUICK_IN_A_ROW = 4
