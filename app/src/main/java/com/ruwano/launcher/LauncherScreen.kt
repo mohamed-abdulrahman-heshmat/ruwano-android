@@ -117,6 +117,7 @@ import com.ruwano.launcher.data.AppPrefsStore
 import com.ruwano.launcher.data.Onboarding
 import com.ruwano.launcher.data.TAG
 import com.ruwano.launcher.data.UninstallGuard
+import com.ruwano.launcher.data.WaitClock
 import com.ruwano.launcher.ui.AppIcon
 import com.ruwano.launcher.ui.RuwanoAccent
 import com.ruwano.launcher.ui.RuwanoAmber
@@ -210,13 +211,14 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
     // A step-away ends at its own moment, not at the next minute tick.
     var awayEnded by remember { mutableLongStateOf(0L) }
     LaunchedEffect(prefs.stepAwayUntil) {
-        val left = (prefs.stepAwayUntil ?: return@LaunchedEffect) - System.currentTimeMillis()
+        val left = (prefs.stepAwayUntil ?: return@LaunchedEffect) - WaitClock.now(context)
         if (left > 0) {
             delay(left)
-            awayEnded = System.currentTimeMillis()
+            awayEnded = WaitClock.now(context)
         }
     }
-    val nowMs = maxOf(wallNow, awayEnded)
+    // Pauses, breaks and limit waits are measured on the guarded clock: moving the phone's date ahead ends none of them.
+    val nowMs = remember(wallNow, awayEnded) { WaitClock.now(context) }
     // Self-lock: a "turn the filter off" wait that is over ends here.
     LaunchedEffect(nowMs / 60_000, prefs.dnsOffAtMs) {
         com.ruwano.launcher.ui.settleDnsOff(context)
@@ -230,7 +232,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
         val installed = apps.map { it.packageName }.toSet()
         AppPrefsStore.update { p ->
             val seeded = if (p.seen.isEmpty()) p.markSeen(installed) else p
-            seeded.prune(installed, System.currentTimeMillis())
+            seeded.prune(installed, WaitClock.now(context))
         }
     }
     // Only a new Home press returns to the home page. Coming back from Protection, or after a rotation, the
@@ -276,8 +278,8 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
     }
 
     fun open(app: AppInfo) {
-        // The tap decides with the current time, so a pause that just ended never shows its screen.
-        val now = System.currentTimeMillis()
+        // The tap decides with the guarded time, so a pause that just ended never shows its screen.
+        val now = WaitClock.now(context)
         when (AppVisibility.decide(app, prefs, mode, input.gateHealthy, now)) {
             Decision.Open -> {
                 AppPrefsStore.update { it.markSeen(listOf(app.packageName)) }
@@ -433,8 +435,8 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                 Screen.Privacy -> PrivacyPage(onBack = { screen = Screen.Settings })
                 Screen.Support -> SupportPage(
                     prefs = prefs,
-                    nowMs = nowMs,
-                    onStepAway = { m -> AppPrefsStore.update { it.startStepAway(m, System.currentTimeMillis()) } },
+                    nowMs = wallNow,
+                    onStepAway = { m -> AppPrefsStore.update { it.startStepAway(m, WaitClock.now(context)) } },
                     onStartCounter = { AppPrefsStore.update { it.startCounter(System.currentTimeMillis()) } },
                     onResetCounter = { AppPrefsStore.update { it.restartCounter(System.currentTimeMillis()) } },
                     onBack = { screen = Screen.Settings },
@@ -495,7 +497,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                 limitWaiting = prefs.waitingLimit(app.packageName, nowMs),
                 onLimit = { m ->
                     // Self-lock: a longer limit, or none, starts tomorrow (asymmetric locking). Test mode: at once (X-01).
-                    val now = System.currentTimeMillis()
+                    val now = WaitClock.now(context)
                     val instant = com.ruwano.launcher.core.FrictionPolicy.of(com.ruwano.launcher.core.Change.Loosen, mode) ==
                         com.ruwano.launcher.core.Friction.Instant
                     AppPrefsStore.update {
@@ -511,7 +513,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                     menuApp = null
                 },
                 onPause = { d ->
-                    AppPrefsStore.update { it.pause(app.packageName, d, System.currentTimeMillis()) }
+                    AppPrefsStore.update { it.pause(app.packageName, d, WaitClock.now(context)) }
                     menuApp = null
                 },
                 onHide = {
@@ -543,12 +545,12 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                     limitMin = prefs.limitFor(app.packageName, nowMs),
                     canUninstall = remember(app.packageName) { canUninstall(context, app.packageName) },
                     onPause = { d ->
-                        AppPrefsStore.update { it.pause(app.packageName, d, System.currentTimeMillis()) }
+                        AppPrefsStore.update { it.pause(app.packageName, d, WaitClock.now(context)) }
                         input.onAppOptionsDone()
                     },
                     // The guardian's limits apply at once, as on the Approved apps page.
                     onLimit = { m ->
-                        AppPrefsStore.update { it.setDailyLimit(app.packageName, m, immediate = true, nowMs = System.currentTimeMillis()) }
+                        AppPrefsStore.update { it.setDailyLimit(app.packageName, m, immediate = true, nowMs = WaitClock.now(context)) }
                         input.onAppOptionsDone()
                     },
                     onRemoveFromChild = {

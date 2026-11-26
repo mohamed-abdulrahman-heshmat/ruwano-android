@@ -272,7 +272,7 @@ class ForegroundWatcherService : Service() {
         }
         val engine = LockEngineProvider.get(applicationContext)
         val mode = engine.mode ?: Mode.SelfLock
-        val now = System.currentTimeMillis()
+        val now = WaitClock.now(applicationContext)
         // The shared catalog is kept current by package broadcasts; rebuild the lookup only when it changes.
         var list = AppCatalog.apps.value
         // Cold start: load here (this is the worker thread) rather than let apps through while it loads.
@@ -562,7 +562,7 @@ class SettingsGuardService : AccessibilityService() {
 
         if (!refreshApps()) return
         val prefs = AppPrefsStore.prefs.value
-        val now = System.currentTimeMillis()
+        val now = WaitClock.now(this)
         val gate = com.ruwano.launcher.core.Gate.healthy(prefs.dnsEnabled, VpnStatus.running.value)
         val app = apps[pkg]
         when (judge(pkg, className, apps, homesToCover(this, pkg, otherHomes), mode, gate, now, prefs)) {

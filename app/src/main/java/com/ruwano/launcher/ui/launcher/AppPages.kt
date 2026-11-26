@@ -123,7 +123,7 @@ fun ApprovedAppsPage(
     onLimit: (AppInfo, Int?) -> Unit = { _, _ -> },
 ) {
     // Read on every composition, so a pause or limit that ended while the page is open is not shown as still on.
-    val nowMs = System.currentTimeMillis()
+    val nowMs = com.ruwano.launcher.data.WaitClock.now(LocalContext.current)
     // Saveable: the search survives a rotation.
     var query by rememberSaveable { mutableStateOf("") }
     var limitApp by remember { mutableStateOf<AppInfo?>(null) }
@@ -255,6 +255,7 @@ fun ApprovedAppsPage(
 /** Loads the installed apps and the saved choices for [ApprovedAppsPage]. */
 @Composable
 fun ApprovedAppsRoute(onBack: () -> Unit) {
+    val context = LocalContext.current
     val apps by com.ruwano.launcher.data.AppCatalog.apps.collectAsStateWithLifecycle()
     val prefs by com.ruwano.launcher.data.AppPrefsStore.prefs.collectAsStateWithLifecycle()
     // Pressing Back means the guardian has reviewed the list: "New" marks and the Home notice clear.
@@ -281,7 +282,8 @@ fun ApprovedAppsRoute(onBack: () -> Unit) {
         },
         onResume = { app -> com.ruwano.launcher.data.AppPrefsStore.update { it.endPause(app.packageName) } },
         onLimit = { app, m ->
-            com.ruwano.launcher.data.AppPrefsStore.update { it.setDailyLimit(app.packageName, m, immediate = true, nowMs = System.currentTimeMillis()) }
+            val now = com.ruwano.launcher.data.WaitClock.now(context)
+            com.ruwano.launcher.data.AppPrefsStore.update { it.setDailyLimit(app.packageName, m, immediate = true, nowMs = now) }
         },
         onBack = reviewedThenBack,
     )
