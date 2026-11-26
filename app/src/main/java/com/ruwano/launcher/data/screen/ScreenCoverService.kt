@@ -137,6 +137,12 @@ class ScreenCoverService : Service() {
      */
     private var movedUnder = false
 
+    /**
+     * When the page last moved under the covers without the move being measured (0: it did not). For [VEIL_MS] after
+     * that one still cover ([VEIL]) takes the place of all the covers, so nothing slides or trails while the page moves.
+     */
+    private var veilFrom = 0L
+
     /** The covers on the screen now. */
     private var shown: List<CoverArea> = emptyList()
 
@@ -560,7 +566,10 @@ class ScreenCoverService : Service() {
         if (dy == null) {
             // Most of the page moved, by how much is not known: answers wait until their faces show again closely.
             // A part that changes on a page that stays (a video, an animation) does not count.
-            if (ScrollShift.lastStill < PAGE_STAYED) pageMovedUnderCovers()
+            if (ScrollShift.lastStill < PAGE_STAYED) {
+                pageMovedUnderCovers()
+                if (shown.isNotEmpty()) veilFrom = android.os.SystemClock.elapsedRealtime()
+            }
             return false
         }
         val share = dy.toFloat() / h
@@ -693,6 +702,14 @@ class ScreenCoverService : Service() {
     private fun step(frame: Frame, settings: CoverSettings, changed: Boolean, looked: Boolean): Boolean {
         val bitmap = frame.bitmap
         val now = System.currentTimeMillis()
+        if (veilFrom != 0L) {
+            if (android.os.SystemClock.elapsedRealtime() - veilFrom < VEIL_MS) {
+                val veil = listOf(VEIL)
+                if (changed || veil != shown) show(frame, veil, settings)
+                return true
+            }
+            veilFrom = 0L
+        }
         val level = PeopleJudge.levelOf(settings.sensitivity)
         val kept = CoverRules.keep(seen, settings.sensitivity.strictness)
         val w = judge
@@ -975,6 +992,12 @@ class ScreenCoverService : Service() {
         private const val SAME_AREA = 0.8f
         private const val SAME_PERSON = 0.4f
         private const val WHOLE_SCREEN = 0.99f
+
+        /** How long the veil stays after the page last moved (see [veilFrom]). */
+        private const val VEIL_MS = 450L
+
+        /** The page between the status bar and the navigation bar, less a strip at the right where a move still shows. */
+        private val VEIL = CoverArea(0f, 0.04f, 0.92f, 0.93f, 1f, CoverKind.Person)
 
         /** Quick looks at most in a row on a screen that keeps changing, before a full one (see look()). */
         private const val QUICK_IN_A_ROW = 4
