@@ -19,8 +19,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -1019,12 +1017,7 @@ private fun ListRow(title: String, summary: String, onOpen: () -> Unit) {
                 Text(title, style = MaterialTheme.typography.titleMedium, color = RuwanoWhite)
                 Text(summary, style = MaterialTheme.typography.bodyMedium, color = RuwanoMuted)
             }
-            androidx.compose.material3.Icon(
-                Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = null,
-                tint = com.ruwano.launcher.ui.RuwanoOutline,
-                modifier = Modifier.padding(start = 8.dp).size(22.dp),
-            )
+            com.ruwano.launcher.ui.RowChevron()
         }
     }
 }

@@ -108,7 +108,6 @@
     <string name="settings_hidden">التطبيقات المخفية</string>
     <string name="settings_language">اللغة</string>
     <string name="settings_show_icons">إظهار أيقونات التطبيقات</string>
-    <string name="settings_show_icons_hint">بجانب اسم كل تطبيق.</string>
     <string name="settings_help">المساعدة والأسئلة الشائعة</string>
     <string name="settings_replay_tutorial">إعادة الجولة التعليمية</string>
     <string name="home_settings">الإعدادات</string>

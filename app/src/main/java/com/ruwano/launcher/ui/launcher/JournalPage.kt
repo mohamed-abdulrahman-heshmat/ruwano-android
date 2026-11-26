@@ -126,7 +126,7 @@ fun JournalPage(onBack: () -> Unit) {
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     )
                 }
-                androidx.compose.material3.HorizontalDivider(color = com.ruwano.launcher.ui.RuwanoHairline)
+                com.ruwano.launcher.ui.RuwanoDivider()
             }
         }
     }

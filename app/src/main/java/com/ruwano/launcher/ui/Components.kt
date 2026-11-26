@@ -16,6 +16,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -57,15 +59,26 @@ fun RuwanoCard(modifier: Modifier = Modifier, padded: Boolean = false, content: 
     }
 }
 
+/** The one separator of the app: a 1dp hairline. Between rows of a card use [CardDivider]; between list blocks, this. */
+@Composable
+fun RuwanoDivider(modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxWidth().height(1.dp).background(RuwanoHairline).clearAndSetSemantics {})
+}
+
 /** A hairline between two rows of a card, inset like the rows' text. */
 @Composable
 fun CardDivider() {
-    Box(
-        Modifier
-            .padding(horizontal = LocalRowInset.current)
-            .fillMaxWidth()
-            .height(1.dp)
-            .background(RuwanoHairline),
+    RuwanoDivider(Modifier.padding(horizontal = LocalRowInset.current))
+}
+
+/** The arrow at the end of a row that opens something: Material's chevron, mirrored in right-to-left, never drawn by hand. */
+@Composable
+fun RowChevron() {
+    Icon(
+        Icons.AutoMirrored.Filled.KeyboardArrowRight,
+        contentDescription = null,
+        tint = RuwanoMuted,
+        modifier = Modifier.padding(start = 8.dp).size(22.dp),
     )
 }
 

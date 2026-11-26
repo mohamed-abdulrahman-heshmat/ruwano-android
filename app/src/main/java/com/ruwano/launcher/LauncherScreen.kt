@@ -1096,7 +1096,7 @@ internal fun AppListScreen(
                     AppRow(app, onOpenApp, onLongPressApp)
                 }
                 item(key = "recent-gap") {
-                    Box(Modifier.padding(vertical = 12.dp).fillMaxWidth().height(1.dp).background(com.ruwano.launcher.ui.RuwanoHairline))
+                    com.ruwano.launcher.ui.RuwanoDivider(Modifier.padding(vertical = 12.dp))
                 }
             }
             items(shown, key = { it.packageName }, contentType = { "app" }) { app ->

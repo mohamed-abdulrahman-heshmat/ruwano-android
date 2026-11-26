@@ -109,7 +109,7 @@ fun SettingsPage(
 /** Opt-in app icons (off by default: DESIGN.md's text-only launcher). */
 @Composable
 private fun ShowIconsRow(on: Boolean, onChange: (Boolean) -> Unit) {
-    SwitchRow(stringResource(R.string.settings_show_icons), on, onChange, hint = stringResource(R.string.settings_show_icons_hint))
+    SwitchRow(stringResource(R.string.settings_show_icons), on, onChange)
 }
 
 /**
