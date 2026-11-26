@@ -1,0 +1,112 @@
+package com.ruwano.launcher.data.screen
+
+import android.accessibilityservice.AccessibilityService
+import android.accessibilityservice.AccessibilityServiceInfo
+import android.graphics.Rect
+import android.os.Handler
+import android.os.HandlerThread
+import android.os.SystemClock
+import android.util.Log
+import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityNodeInfo
+
+/**
+ * Tells the screen cover where the pictures of an app are on the screen, and so how far a page scrolled. It reads, of
+ * each view in the window of an app the cover works in, the kind of view ("ImageView") and its place on the screen.
+ * Never text, never a description, never what a picture shows: those are not asked for, so they are not read. Only the
+ * apps chosen for the cover are watched ([watch]), and only while the cover runs. The cover finds the faces and judges
+ * them on the screen's pixels as before; this gives it what pixels could not once covers hid most of the page: how far
+ * the page moved, to the pixel, from the system itself.
+ */
+class CoverBoundsService : AccessibilityService() {
+    private val thread = HandlerThread("ruwano-bounds").apply { start() }
+    private val handler = Handler(thread.looper)
+    private var queued = false
+
+    override fun onServiceConnected() {
+        serviceInfo = AccessibilityServiceInfo().apply {
+            eventTypes = AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED or AccessibilityEvent.TYPE_VIEW_SCROLLED
+            feedbackType = AccessibilityServiceInfo.FEEDBACK_GENERIC
+            // Views a screen reader skips (pictures without a description) are the ones that are wanted.
+            flags = AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS
+            notificationTimeout = 0
+        }
+        ImageBounds.connected(true)
+        watch()
+    }
+
+    /** The apps whose windows are read: the ones chosen for the cover. */
+    private fun watch() {
+        val apps = CoverSettingsStore.loaded(applicationContext).value.apps
+        serviceInfo = serviceInfo?.also { it.packageNames = if (apps.isEmpty()) null else apps.toTypedArray() }
+    }
+
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        if (event == null || !ScreenCoverService.running.value) return
+        if (queued) return
+        queued = true
+        handler.postDelayed(::read, DEBOUNCE_MS)
+    }
+
+    private fun read() {
+        queued = false
+        val root = rootInActiveWindow ?: return
+        val t0 = SystemClock.elapsedRealtime()
+        val rects = ArrayList<Rect>()
+        val pkg = root.packageName?.toString().orEmpty()
+        var nodes = 0
+        fun walk(n: AccessibilityNodeInfo, depth: Int) {
+            nodes++
+            if (isPicture(n)) {
+                val r = Rect()
+                n.getBoundsInScreen(r)
+                if (r.width() >= MIN_SIDE && r.height() >= MIN_SIDE && n.isVisibleToUser) rects += r
+            }
+            if (depth >= MAX_DEPTH) return
+            for (i in 0 until n.childCount) {
+                if (nodes >= MAX_NODES) return
+                val c = n.getChild(i) ?: continue
+                walk(c, depth + 1)
+                @Suppress("DEPRECATION") c.recycle()
+            }
+        }
+        try {
+            walk(root, 0)
+        } catch (expected: RuntimeException) {
+            return
+        } finally {
+            @Suppress("DEPRECATION") root.recycle()
+        }
+        val ms = SystemClock.elapsedRealtime() - t0
+        ImageBounds.publish(ImageBounds.Snapshot(SystemClock.elapsedRealtimeNanos(), pkg, rects))
+        if (Log.isLoggable(TAG, Log.DEBUG) || DEBUG_ALWAYS) Log.i(TAG, "pkg=$pkg nodes=$nodes pictures=${rects.size} ms=$ms")
+    }
+
+    /** A view that holds a picture: by its class name, nothing else is looked at. */
+    private fun isPicture(n: AccessibilityNodeInfo): Boolean {
+        val c = n.className?.toString() ?: return false
+        return c.endsWith("ImageView") || c == "android.widget.Image" || c.endsWith(".Image")
+    }
+
+    override fun onInterrupt() = Unit
+
+    override fun onUnbind(intent: android.content.Intent?): Boolean {
+        ImageBounds.connected(false)
+        return super.onUnbind(intent)
+    }
+
+    override fun onDestroy() {
+        ImageBounds.connected(false)
+        thread.quitSafely()
+        super.onDestroy()
+    }
+
+    private companion object {
+        const val TAG = "RuwanoBounds"
+        const val DEBUG_ALWAYS = true
+        const val DEBOUNCE_MS = 25L
+        const val MIN_SIDE = 48
+        const val MAX_NODES = 700
+        const val MAX_DEPTH = 40
+    }
+}
