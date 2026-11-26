@@ -18,6 +18,10 @@ Kotlin + Jetpack Compose, single module `:app`. minSdk 26, target/compile 36. Pr
 - `ui/`: Compose screens (`launcher`, `pin`, `protection`, `setup`). `MainActivity` hosts `RootRouter`.
 - Strings live in `values/` (English) and `values-ar/` (Arabic). Every user-facing string needs both, with full Arabic plural forms.
 
+## Known issues
+
+Read `KNOWN_ISSUES.md` before changing waits, the clock, the PIN or the privacy policy. It lists open problems that are agreed and not yet fixed (a date change ends pauses, breaks and limit waits; the privacy policy still says 24 hours; version not raised).
+
 ## Rules
 
 - Follow the vocabulary in `PRODUCT.md`: Closed, Hidden, Not available, Filtered, Paused. Never "blocked", "banned" or "forbidden" in UI copy.
