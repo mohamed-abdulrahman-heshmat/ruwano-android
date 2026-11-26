@@ -122,6 +122,25 @@ private fun ColumnScope.PickerStep(state: SetupState, onEvent: (SetupEvent) -> U
     )
 }
 
+/** On my own: how long turning protection off completely waits. Chosen once here; the wait is fixed when it starts. */
+@Composable
+private fun DelayChoice(selectedHours: Int, onEvent: (SetupEvent) -> Unit) {
+    Spacer(Modifier.height(20.dp))
+    Text(stringResource(R.string.setup_delay_title), style = MaterialTheme.typography.titleMedium, color = RuwanoWhite)
+    Spacer(Modifier.height(4.dp))
+    Text(stringResource(R.string.setup_delay_hint), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
+    Spacer(Modifier.height(12.dp))
+    for ((hours, label) in listOf(24 to R.string.setup_delay_24, 48 to R.string.setup_delay_48, 168 to R.string.setup_delay_168)) {
+        ModeCard(
+            selected = selectedHours == hours,
+            title = stringResource(label),
+            description = "",
+            onClick = { onEvent(SetupEvent.ChooseDelay(hours)) },
+        )
+        Spacer(Modifier.height(8.dp))
+    }
+}
+
 /** Screen titles: one size everywhere, tight line height so a wrapped title still reads as one block (P11). */
 @Composable
 private fun Title(text: String) {
@@ -193,6 +212,7 @@ private fun ColumnScope.RecapStep(state: SetupState, onEvent: (SetupEvent) -> Un
             style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp, lineHeight = 26.sp),
             color = RuwanoLightGray,
         )
+        if (state.mode == Mode.SelfLock) DelayChoice(state.delayHours, onEvent)
         Spacer(Modifier.height(20.dp))
         // Privacy as its own titled block instead of a gray footnote (P10). Flat, per DESIGN.md: no card.
         RuwanoCard(padded = true) {

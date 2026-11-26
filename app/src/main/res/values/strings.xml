@@ -18,6 +18,11 @@
     <string name="setup_recap_title">Ready to start</string>
     <string name="setup_recap_child">Next, your Guardian chooses a PIN. Only someone who knows it can loosen protection.</string>
     <string name="setup_recap_me">You are protecting yourself. There is no PIN. Loosening protection takes a short wait and a second confirmation. Turning it off completely takes a longer wait.</string>
+    <string name="setup_delay_title">How long should turning protection off completely wait?</string>
+    <string name="setup_delay_hint">Once you start turning protection off, this time is fixed and cannot be shortened.</string>
+    <string name="setup_delay_24">24 hours</string>
+    <string name="setup_delay_48">48 hours</string>
+    <string name="setup_delay_168">7 days</string>
 
     <!-- PIN -->
     <string name="pin_create">Choose a PIN (8 to 16 digits)</string>

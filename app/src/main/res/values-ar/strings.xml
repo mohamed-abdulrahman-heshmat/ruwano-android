@@ -18,6 +18,11 @@
     <string name="setup_recap_title">جاهز للبدء</string>
     <string name="setup_recap_child">الخطوة التالية: يختار المشرف رمز PIN‏. لا يستطيع تخفيف الحماية إلا من يعرف الرمز.</string>
     <string name="setup_recap_me">أنت تحمي نفسك. لا يوجد رمز PIN‏. تخفيف الحماية يحتاج انتظارًا قصيرًا ثم تأكيدًا ثانيًا، وإيقافها تمامًا يحتاج انتظارًا أطول.</string>
+    <string name="setup_delay_title">كم تريد أن يدوم الانتظار قبل إيقاف الحماية تمامًا؟</string>
+    <string name="setup_delay_hint">بعد أن تبدأ إيقاف الحماية، تثبت هذه المدة ولا يمكن تقصيرها.</string>
+    <string name="setup_delay_24">24 ساعة</string>
+    <string name="setup_delay_48">48 ساعة</string>
+    <string name="setup_delay_168">7 أيام</string>
 
     <!-- PIN -->
     <string name="pin_create">اختر رمز PIN (من 8 إلى 16 رقمًا)</string>
