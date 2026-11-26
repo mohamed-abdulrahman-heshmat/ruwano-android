@@ -453,7 +453,7 @@
     <string name="cover_adult_hint">تُغطّى في كل الأحوال، أيًّا كان اختيارك في الأعلى.</string>
     <string name="cover_sens_hint">الأعلى يغطي أكثر، وقد يغطي أحيانًا بالخطأ.</string>
     <string name="setup_test">جرّبه أولًا</string>
-    <string name="setup_test_desc">الحماية تشتغل، وتقدر توقفها فورًا. تحوّل لوضع حقيقي في أي وقت.</string>
+    <string name="setup_test_desc">الحماية تعمل، ويمكنك إيقافها فورًا. يمكنك التحوّل إلى وضع حقيقي في أي وقت.</string>
     <string name="setup_recap_test">الحماية تعمل فعلًا، لكن يمكنك إيقاف أي شيء فورًا. وعندما تكون مستعدًا، اختر «اجعلها حقيقية» في صفحة الحماية.</string>
     <string name="protection_mode_test">جرّبه أولًا</string>
     <string name="test_mode_note">يمكن إيقاف الحماية فورًا.</string>
