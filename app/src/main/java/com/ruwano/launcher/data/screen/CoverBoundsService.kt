@@ -48,6 +48,7 @@ class CoverBoundsService : AccessibilityService() {
         handler.postDelayed(::read, DEBOUNCE_MS)
     }
 
+    @Suppress("DEPRECATION")
     private fun read() {
         queued = false
         val root = rootInActiveWindow ?: return
@@ -67,7 +68,7 @@ class CoverBoundsService : AccessibilityService() {
                 if (nodes >= MAX_NODES) return
                 val c = n.getChild(i) ?: continue
                 walk(c, depth + 1)
-                @Suppress("DEPRECATION") c.recycle()
+                c.recycle()
             }
         }
         try {
@@ -75,7 +76,7 @@ class CoverBoundsService : AccessibilityService() {
         } catch (expected: RuntimeException) {
             return
         } finally {
-            @Suppress("DEPRECATION") root.recycle()
+            root.recycle()
         }
         val ms = SystemClock.elapsedRealtime() - t0
         ImageBounds.publish(ImageBounds.Snapshot(SystemClock.elapsedRealtimeNanos(), pkg, rects))
