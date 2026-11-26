@@ -153,7 +153,7 @@ fun ApprovedAppsPage(
             text = { Text(stringResource(if (approve) R.string.approved_confirm_all_hint else R.string.approved_confirm_none_hint), color = RuwanoLightGray) },
             confirmButton = {
                 TextButton(onClick = { onSetAll(shown, approve); bulk = null }) {
-                    Text(stringResource(if (approve) R.string.approved_all else R.string.approved_none), color = RuwanoAccent)
+                    Text(stringResource(if (approve) R.string.approved_confirm_approve else R.string.approved_confirm_hide), color = RuwanoAccent)
                 }
             },
             dismissButton = { TextButton(onClick = { bulk = null }) { Text(stringResource(R.string.cancel), color = RuwanoWhite) } },

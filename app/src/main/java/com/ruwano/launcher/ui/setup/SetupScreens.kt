@@ -229,8 +229,6 @@ private fun ColumnScope.RecapStep(state: SetupState, saving: Boolean, onEvent: (
             Text(stringResource(R.string.privacy_title), style = MaterialTheme.typography.titleLarge, color = RuwanoWhite)
             Spacer(Modifier.height(6.dp))
             Text(stringResource(R.string.privacy_short), fontSize = 15.sp, lineHeight = 21.sp, color = RuwanoLightGray)
-            Spacer(Modifier.height(6.dp))
-            Text(stringResource(R.string.privacy_dns), fontSize = 15.sp, lineHeight = 21.sp, color = RuwanoLightGray)
         }
     }
     Buttons(

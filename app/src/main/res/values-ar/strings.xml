@@ -6,18 +6,18 @@
 
     <!-- Setup. Draft Arabic: needs native review (Egyptian or Modern Standard) before release. -->
     <string name="setup_title">كيف تريد أن تبدأ؟</string>
-    <string name="setup_handover">كيف تريد أن تكون الحماية؟ يمكنك التغيير لاحقًا.</string>
+    <string name="setup_handover">اختر شخصًا تثق به يحمل رمز PIN‏، أو احمِ نفسك بالانتظار، أو جرّب أولًا وقرّر لاحقًا.</string>
     <string name="setup_child">مع مشرف</string>
     <string name="setup_child_desc">شخص تثق به يحمل رمز PIN‏ (من 8 إلى 16 رقمًا). هو وحده يستطيع تخفيف الحماية. ولا يعرض الهاتف إلا التطبيقات التي يوافق عليها، مع الهاتف والكاميرا والإعدادات.</string>
     <string name="setup_me">بمفردي</string>
-    <string name="setup_me_desc">بلا رمز PIN‏. تخفيف الحماية يحتاج انتظارًا قصيرًا ثم تأكيدًا ثانيًا، وإيقافها تمامًا يحتاج انتظارًا أطول.</string>
+    <string name="setup_me_desc">بلا رمز PIN‏. تخفيف الحماية ينتظر 90 دقيقة ثم يحتاج تأكيدك، وإيقافها تمامًا ينتظر من 24 ساعة إلى 7 أيام حسب اختيارك.</string>
     <string name="setup_next">التالي</string>
     <string name="setup_back">رجوع</string>
     <string name="setup_finish">إنهاء</string>
     <string name="setup_other_home">استخدم شاشة رئيسية أخرى بدلًا من ذلك</string>
     <string name="setup_recap_title">جاهز للبدء</string>
-    <string name="setup_recap_child">الخطوة التالية: يختار المشرف رمز PIN‏. لا يستطيع تخفيف الحماية إلا من يعرف الرمز.</string>
-    <string name="setup_recap_me">أنت تحمي نفسك. لا يوجد رمز PIN‏. تخفيف الحماية يحتاج انتظارًا قصيرًا ثم تأكيدًا ثانيًا، وإيقافها تمامًا يحتاج انتظارًا أطول.</string>
+    <string name="setup_recap_child">المشرف يختار رمز PIN‏.</string>
+    <string name="setup_recap_me">أنت تحمي نفسك، بلا رمز PIN‏. إيقاف أي حماية ينتظر 90 دقيقة، ثم يطلب منك التأكيد خلال ساعة. أما إيقاف الحماية تمامًا فينتظر المدة التي تختارها أدناه، من 24 ساعة إلى 7 أيام.</string>
     <string name="setup_delay_title">كم تريد أن يدوم الانتظار قبل إيقاف الحماية تمامًا؟</string>
     <string name="setup_delay_hint">بعد أن تبدأ إيقاف الحماية، تثبت هذه المدة ولا يمكن تقصيرها.</string>
     <string name="setup_delay_24">24 ساعة</string>
@@ -197,7 +197,7 @@
     <string name="strong_turn_on_guard">تشغيل حارس الإعدادات</string>
 
     <!-- Delay picker and privacy -->
-    <string name="privacy_short">لا يحتفظ روانو بأي سجل للمواقع التي تزورها: لا سجل، ولا روابط، ولا صور. وتُرسَل أسماء المواقع، مشفّرة، إلى خدمة فلتر المواقع، وفقط إن شغّلته.</string>
+    <string name="privacy_short">لا يحتفظ روانو بأي سجل للمواقع التي تزورها: لا سجل، ولا روابط، ولا صور. وإذا شغّلت فلتر المواقع الاختياري، تُرسَل أسماء المواقع، مشفّرة، إلى Cloudflare for Families‏ لفحصها.</string>
 
     <!-- Ready and tutorial -->
     <string name="ready_title">كل شيء جاهز</string>
@@ -222,7 +222,6 @@
     <string name="retry">أعد المحاولة</string>
     <string name="settings_privacy">سياسة الخصوصية</string>
     <string name="privacy_title">خصوصيتك</string>
-    <string name="privacy_dns">إذا شغّلت فلتر المواقع الاختياري، تُفحص أسماء المواقع عبر Cloudflare for Families‏.</string>
     <string name="protection_group_danger">تغيير الوضع أو الإيقاف</string>
     <string name="strong_guard_desc_guardian">موصى به. يمنع فتح التطبيقات المخفية أو الموقوفة مؤقتًا من داخل تطبيقات أخرى، ويمنع تثبيت تطبيقات من خارج متجر Play‏، ويغلق شاشات إعدادات أندرويد التي تستطيع إيقاف الحماية، ويغطي أي شاشة رئيسية أخرى.</string>
     <string name="strong_guard_desc_self">يمنع التطبيقات المخفية أو الموقوفة مؤقتًا من الفتح من داخل تطبيقات أخرى. ولا يغلق إعدادات أندرويد أبدًا.</string>
@@ -233,7 +232,7 @@
     <string name="install_status_title">التطبيقات من خارج متجر Play</string>
     <string name="install_blocked">مغلقة بواسطة حارس الإعدادات</string>
     <string name="install_not_blocked">غير مغلقة. حارس الإعدادات لا يعمل.</string>
-    <string name="ready_title_todo">أوشكنا على الانتهاء</string>
+    <string name="ready_title_todo">جاهز تقريبًا</string>
     <string name="ready_item_home_off">روانو ليس الشاشة الرئيسية بعد</string>
     <string name="ready_item_dns_off">فلتر المواقع متوقف (اختياري)</string>
     <string name="ready_item_uninstall_off">حماية الحذف متوقفة</string>
@@ -252,6 +251,8 @@
     <string name="approved_count">%1$d من %2$d معتمدة</string>
     <string name="approved_all">اعتماد الكل</string>
     <string name="approved_none">إلغاء التحديد</string>
+    <string name="approved_confirm_approve">موافقة</string>
+    <string name="approved_confirm_hide">إخفاء</string>
     <string name="clear_search">مسح البحث</string>
     <string name="dns_filter_running">يعمل</string>
     <string name="dns_filter_unchecked">مفعّل. لم يُفحص بعد.</string>
@@ -455,7 +456,7 @@
     <string name="setup_recap_test">الحماية تعمل فعلًا، لكن يمكنك إيقاف أي شيء فورًا. وعندما تكون مستعدًا، اختر «اجعلها حقيقية» في صفحة الحماية.</string>
     <string name="protection_mode_test">جرّبه أولًا</string>
     <string name="test_mode_note">يمكن إيقاف الحماية فورًا.</string>
-    <string name="mode_self_explain">بلا رمز PIN‏. تخفيف الحماية يحتاج انتظارًا قصيرًا ثم تأكيدًا ثانيًا.</string>
+    <string name="mode_self_explain">بلا رمز PIN‏. تخفيف الحماية ينتظر 90 دقيقة ثم يحتاج تأكيدك.</string>
     <string name="test_make_real">اجعلها حقيقية</string>
     <string name="test_make_real_body">الحماية الحقيقية تحتاج رمز PIN‏ يحمله شخص آخر. أعطِ الهاتف لهذا الشخص. هو يختار الرمز، ولا يجب أن تراه أنت.</string>
     <string name="test_make_real_pin">أعطِ الهاتف واضبط رمز PIN</string>

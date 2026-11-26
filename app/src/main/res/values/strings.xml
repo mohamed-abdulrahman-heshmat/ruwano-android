@@ -6,18 +6,18 @@
 
     <!-- Setup. Proposed copy; Arabic needs native review before release. -->
     <string name="setup_title">How do you want to start?</string>
-    <string name="setup_handover">How do you want to be protected? You can change this later.</string>
+    <string name="setup_handover">Choose a person you trust to hold a PIN, or protect yourself with waits. Or try it first and decide later.</string>
     <string name="setup_child">With a Guardian</string>
     <string name="setup_child_desc">A person you trust holds the PIN (8 to 16 digits). Only they can loosen protection. The phone shows only the apps they approve, plus Phone, Camera and Settings.</string>
     <string name="setup_me">On my own</string>
-    <string name="setup_me_desc">No PIN. Loosening protection takes a short wait and a second confirmation. Turning it off completely takes a longer wait.</string>
+    <string name="setup_me_desc">No PIN. Loosening protection waits 90 minutes, then needs your confirmation. Turning it off completely waits 24 hours to 7 days, as you choose.</string>
     <string name="setup_next">Next</string>
     <string name="setup_back">Back</string>
     <string name="setup_finish">Finish</string>
     <string name="setup_other_home">Use another Home app instead</string>
     <string name="setup_recap_title">Ready to start</string>
-    <string name="setup_recap_child">Next, your Guardian chooses a PIN. Only someone who knows it can loosen protection.</string>
-    <string name="setup_recap_me">You are protecting yourself. There is no PIN. Loosening protection takes a short wait and a second confirmation. Turning it off completely takes a longer wait.</string>
+    <string name="setup_recap_child">The Guardian chooses a PIN.</string>
+    <string name="setup_recap_me">You're protecting yourself, with no PIN. Turning off a protection waits 90 minutes, then asks you to confirm within an hour. Turning protection off completely waits as long as you choose below, from 24 hours to 7 days.</string>
     <string name="setup_delay_title">How long should turning protection off completely wait?</string>
     <string name="setup_delay_hint">Once you start turning protection off, this time is fixed and cannot be shortened.</string>
     <string name="setup_delay_24">24 hours</string>
@@ -203,7 +203,7 @@
     <string name="strong_turn_on_guard">Turn on settings guard</string>
 
     <!-- Delay picker and privacy -->
-    <string name="privacy_short">Ruwano keeps no record of the sites you visit: no history, no links, no photos. Site names go, encrypted, only to the service behind the website filter, and only if you turn it on.</string>
+    <string name="privacy_short">Ruwano keeps no record of the sites you visit: no history, no links, no photos. If you turn on the optional website filter, site names are sent, encrypted, to Cloudflare for Families to be checked.</string>
 
     <!-- Ready and tutorial -->
     <string name="ready_title">All set</string>
@@ -228,7 +228,6 @@
     <string name="retry">Retry</string>
     <string name="settings_privacy">Privacy policy</string>
     <string name="privacy_title">Your privacy</string>
-    <string name="privacy_dns">If you turn on the optional website filter, site names are checked by Cloudflare for Families.</string>
     <string name="protection_group_danger">Change mode or turn off</string>
     <string name="strong_guard_desc_guardian">Recommended. Keeps hidden and paused apps from opening inside other apps, stops installing apps from outside Play Store, closes the Android screens that can switch protection off, and covers other home apps.</string>
     <string name="strong_guard_desc_self">Keeps hidden and paused apps from opening from inside other apps. It never closes Android settings.</string>
@@ -258,6 +257,8 @@
     <string name="approved_count">%1$d of %2$d approved</string>
     <string name="approved_all">Approve all</string>
     <string name="approved_none">Clear all</string>
+    <string name="approved_confirm_approve">Approve</string>
+    <string name="approved_confirm_hide">Hide</string>
     <string name="clear_search">Clear search</string>
     <string name="dns_filter_running">Running</string>
     <string name="dns_filter_unchecked">On. Not checked yet.</string>
@@ -457,7 +458,7 @@
     <string name="setup_recap_test">Protection works for real, but you can turn anything off instantly. When you are ready, choose Make it real on the Protection page.</string>
     <string name="protection_mode_test">Try it first</string>
     <string name="test_mode_note">Protection can be turned off instantly.</string>
-    <string name="mode_self_explain">No PIN. Loosening protection takes a short wait and a second confirmation.</string>
+    <string name="mode_self_explain">No PIN. Loosening protection waits 90 minutes, then needs your confirmation.</string>
     <string name="test_make_real">Make it real</string>
     <string name="test_make_real_body">Real protection needs a PIN that someone else holds. Hand the phone to that person. They choose the PIN, and you should not see it.</string>
     <string name="test_make_real_pin">Hand over and set a PIN</string>
