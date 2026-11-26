@@ -245,12 +245,14 @@
     <string name="paused_body_guardian">Your Guardian paused this app. It opens again in %1$s.</string>
     <string name="paused_body_self">You paused this app. It opens again in %1$s.</string>
     <string name="paused_back">Go back</string>
+    <string name="approved_confirm_all">Approve %1$d apps?</string>
+    <string name="approved_confirm_all_hint">They will show on this phone. You can change this at any time.</string>
+    <string name="approved_confirm_none">Hide %1$d apps?</string>
+    <string name="approved_confirm_none_hint">Phone, Camera and Settings are hidden too, until you approve them again.</string>
     <string name="approved_count">%1$d of %2$d approved</string>
     <string name="approved_all">Approve all</string>
     <string name="approved_none">Clear all</string>
     <string name="clear_search">Clear search</string>
-    <string name="approved_warn_store">Can install new apps</string>
-    <string name="approved_warn_chat">Your child can message anyone</string>
     <string name="dns_filter_running">Running</string>
     <string name="dns_filter_unchecked">On. Not checked yet.</string>
     <string name="dns_filter_not_running">Not running yet</string>

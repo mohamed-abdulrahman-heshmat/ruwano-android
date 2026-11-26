@@ -239,12 +239,14 @@
     <string name="paused_body_guardian">أوقف المشرف هذا التطبيق مؤقتًا. يعود بعد %1$s.</string>
     <string name="paused_body_self">أوقفت هذا التطبيق مؤقتًا. يعود بعد %1$s.</string>
     <string name="paused_back">رجوع</string>
+    <string name="approved_confirm_all">الموافقة على %1$d تطبيقًا؟</string>
+    <string name="approved_confirm_all_hint">ستظهر على هذا الهاتف. يمكنك التغيير في أي وقت.</string>
+    <string name="approved_confirm_none">إخفاء %1$d تطبيقًا؟</string>
+    <string name="approved_confirm_none_hint">يُخفى الهاتف والكاميرا والإعدادات أيضًا، حتى توافق عليها من جديد.</string>
     <string name="approved_count">%1$d من %2$d معتمدة</string>
     <string name="approved_all">اعتماد الكل</string>
     <string name="approved_none">إلغاء التحديد</string>
     <string name="clear_search">مسح البحث</string>
-    <string name="approved_warn_store">يمكنه تثبيت تطبيقات جديدة</string>
-    <string name="approved_warn_chat">يستطيع طفلك مراسلة أي شخص</string>
     <string name="dns_filter_running">يعمل</string>
     <string name="dns_filter_unchecked">مفعّل. لم يُفحص بعد.</string>
     <string name="dns_filter_not_running">لا يعمل بعد</string>
