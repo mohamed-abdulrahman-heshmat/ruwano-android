@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+### Cover people on screen: a faster, more exact face scan and judge
+Measured on the owner's phone (Infinix X650C, Helio P35) and on test screens (FairFace faces of known sex pasted at
+28-180 pixels on 360 x 800 screen shots the models never saw, 586 faces); not yet on real feeds. See
+`tools/face-judge`.
+- **The faces are found by YuNet** (OpenCV Zoo, MIT, 0.2 MB) in two looks at 1.5 times, in place of 15-20 BlazeFace
+  looks at squares of the screen. Found: 95.5 of 100 faces from 28 to 180 pixels (the old scan: 95.1 with its
+  scores cut at 0.5; 98.4 at the 0.2 it ran with, which also made 12.7 false faces a screen), with 0.01 false faces
+  a screen. A full look is about 400 ms of detector time (two runs of 200 ms, measured outside the app) instead of
+  0.8-1.5 s. A quick look at a moving screen is one look at the whole screen: 78 of 100 faces, where the old quick
+  look found 65 before it dropped its doubtful faces.
+- **The face is judged by a small network, not CLIP.** MobileNetV3-Large (17 MB), trained on FairFace to say woman
+  or man and child or adult, on faces cut as the app cuts them and shown small, soft and on real screens. 66 ms a
+  face on the phone where CLIP took 357 ms. On FairFace faces it is right 93.1 of 100 times, 91.8 at 32 pixels (CLIP
+  with its layers: 86.3 at 32 pixels, 82.3 at 24); it is least sure of Black faces (87) and of children under three.
+  People without a face still go to CLIP, loaded as before.
+- **Women covered at equal mistakes** (test screens, the cover for women): at 6 men in 100 covered by mistake,
+  70 of 100 women were covered before and 83 are now; at 10 men in 100, 80 before and 85 now.
+- Not measured: real feeds, other phones, veiled faces. An 8-bit version of an earlier judge, at half the time,
+  lost 4.6 points and is not used.
+- A debug build brings the old scan back with a file named `engine_old` in the app's cache folder, to compare.
+
 ### Colors from the new logo
 - **The one accent is Brand Orchid (`#DAA8ED`), from the new logo's purple**, in place of Steady Jade
   (`#78CDAA`). The logo is a white mark on a magenta to purple to indigo gradient; the accent takes its purple at
