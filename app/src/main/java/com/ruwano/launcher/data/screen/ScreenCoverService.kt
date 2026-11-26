@@ -106,6 +106,26 @@ class ScreenCoverService : Service() {
     /** Quick looks in a row while the screen keeps changing (see [look]). */
     private var quickInARow = 0
 
+    /**
+     * The looks for people run on a thread of their own ([lookAsync]), so the capture loop goes on following the
+     * page while a look takes 0.3-2 s on a slow phone: the covers kept still for that long before, and a scroll
+     * left them behind (owner's phone, Files, 2026-11-26).
+     */
+    private val detectThread = HandlerThread("ruwano-detect").apply { start() }
+    private val detectLoop = Handler(detectThread.looper)
+
+    /** A look is running on [detectLoop]. Read and written on the capture loop only. */
+    private var lookRunning = false
+
+    /** Changed whenever what a running look finds would no longer fit the screen: a new screen, a lost scroll. */
+    private var lookEpoch = 0
+
+    /** How far the page has scrolled since the cover started, in shares of the screen's height (positive: up). */
+    private var scrolled = 0f
+
+    /** The screen changed while a look ran: the next decision treats it as a change. */
+    private var changedMeanwhile = false
+
     /** Height of Android's status bar in screen pixels, left out of the change test ([FrameCells.of]). */
     private val statusBarPx by lazy {
         val id = resources.getIdentifier("status_bar_height", "dimen", "android")
@@ -307,6 +327,7 @@ class ScreenCoverService : Service() {
             lately.clear()
             ghosts.reset()
             movedUnder = false
+            lookEpoch++
         }
     }
 
@@ -347,11 +368,20 @@ class ScreenCoverService : Service() {
         val answers = w?.answers ?: 0
         val waiting = owed || answers != appliedAnswers || w?.isBusy == true
         val turns = detector?.turns(frame.bitmap.width, frame.bitmap.height) ?: 1
-        val decision = decide(changed || relook, waiting, turns, settled)
+        // While a look runs the tick only follows the page; what changed meanwhile is told to the next decision.
+        val running = lookRunning
+        val news = changed || relook
+        val decision = if (running) CoverPass.Reuse else decide(news || changedMeanwhile, waiting, turns, settled)
+        val fresher = news || changedMeanwhile
+        if (running) {
+            changedMeanwhile = fresher
+        } else if (decision != CoverPass.Rest) {
+            changedMeanwhile = false
+        }
         logPass(decision, fresh != null, changed, waiting)
         val looked = when (decision) {
             CoverPass.Rest -> return
-            CoverPass.Detect -> look(frame, settings, changed, changed || relook)
+            CoverPass.Detect -> look(frame, settings, changed, fresher)
             CoverPass.Reuse -> false
         }
         if (changed || relook) adultChecked = false
@@ -379,6 +409,7 @@ class ScreenCoverService : Service() {
      * still gets a full look after [QUICK_IN_A_ROW] quick ones.
      */
     private fun look(frame: Frame, settings: CoverSettings, changed: Boolean, fresh: Boolean): Boolean {
+        if (asyncLooks()) return lookAsync(frame, settings, changed, fresh)
         val bitmap = frame.bitmap
         val t0 = android.os.SystemClock.elapsedRealtime()
         val quick = fresh && quickInARow < QUICK_IN_A_ROW
@@ -420,6 +451,65 @@ class ScreenCoverService : Service() {
         return true
     }
 
+    /** Debug builds: a file named sync_look in the cache folder brings back the look that holds the capture loop. */
+    private fun asyncLooks(): Boolean = !(debuggable && java.io.File(cacheDir, "sync_look").exists())
+
+    /**
+     * [look] on [detectLoop]: the frame is held for the look, the capture loop goes on ticking, and what the look
+     * finds is moved by the scroll that happened meanwhile ([scrolled]) before it joins [seen]. A look whose screen
+     * changed for good meanwhile ([lookEpoch]) is let go. The faces of a full look are taken in as soon as they are
+     * found, as before, so their covers go up before the person model has run.
+     */
+    private fun lookAsync(frame: Frame, settings: CoverSettings, changed: Boolean, fresh: Boolean): Boolean {
+        val det = detector ?: return false
+        val t0 = android.os.SystemClock.elapsedRealtime()
+        val quick = fresh && quickInARow < QUICK_IN_A_ROW
+        quickInARow = if (quick) quickInARow + 1 else 0
+        val share = if (movedUnder) MOVED_UNDER_SHARE else HIDDEN_SHARE
+        val inFrame = shown
+        val epoch = lookEpoch
+        val from = scrolled
+        val who = looksFor(settings)
+        lookRunning = true
+        frame.retain()
+        detectLoop.post {
+            var raw: List<CoverArea> = emptyList()
+            try {
+                raw = det.find(frame.bitmap, who, quick, null) { faces ->
+                    loop.post { if (epoch == lookEpoch && !stopped) takeIn(faces, inFrame, share, from, replace = false, early = true) }
+                }
+            } catch (e: RuntimeException) {
+                Log.w(TAG, "Look failed", e)
+            } finally {
+                frame.release()
+            }
+            loop.post {
+                lookRunning = false
+                if (stopped) return@post
+                lastDetectMs = android.os.SystemClock.elapsedRealtime() - t0
+                if (epoch != lookEpoch) {
+                    lastFound = "dropped"
+                    return@post
+                }
+                takeIn(raw, inFrame, share, from, replace = changed, early = false)
+                movedUnder = false
+            }
+        }
+        return false
+    }
+
+    /** Puts what a look found on the screen as it was ([from]) into [seen], moved to where the page is now. */
+    private fun takeIn(areas: List<CoverArea>, inFrame: List<CoverArea>, share: Float, from: Float, replace: Boolean, early: Boolean) {
+        val notUnder = areas.filterNot { CoverRules.hidden(it, inFrame, share) }
+        val found = notUnder.filterNot { ghosts.hides(it) }
+        val delta = scrolled - from
+        val here = if (delta == 0f) found else found.mapNotNull { CoverRules.shift(it, delta) }
+        seen = if (replace) here else (seen + here).distinct().takeLast(MAX_SEEN)
+        if (!early) lastFound = "found=${areas.size}-under${areas.size - notUnder.size}-ghost${notUnder.size - found.size}"
+        val frame = held ?: return
+        owed = step(frame, CoverSettingsStore.settings.value, false, !early)
+    }
+
     /**
      * What the detectors look for. Women or men are judged from faces and people, and explicit pictures
      * from people, so both are needed then. With "everyone" and explicit pictures off, only what the person
@@ -450,7 +540,10 @@ class ScreenCoverService : Service() {
             // A long scroll changes most of the screen too, but its covers moved with their faces: they are not
             // the covers of another screen. Before, they came down two looks later while their faces, under them
             // and so not found again, stayed (emulator, 0.6.8).
-            if (whole && !measured) tracker.newScreen()
+            if (whole && !measured) {
+                lookEpoch++
+                tracker.newScreen()
+            }
             return true
         }
         // The cells saw no change, but covers may hide most of the screen: look at the real pixels between them.
@@ -481,6 +574,7 @@ class ScreenCoverService : Service() {
             return false
         }
         val share = dy.toFloat() / h
+        scrolled += share
         tracker.shift(share)
         judge?.memory?.shift(share)
         // What was found moves too: a tick that does not look gives it to the tracker again, which before put the
@@ -497,6 +591,7 @@ class ScreenCoverService : Service() {
     private fun pageMovedUnderCovers() {
         judge?.memory?.unsure()
         seen = emptyList()
+        lookEpoch++
         if (shown.isNotEmpty()) movedUnder = true
     }
 
@@ -516,6 +611,7 @@ class ScreenCoverService : Service() {
             // The page moved under covers that fill the screen: they belong to what was there before.
             logOpen("moved-under-covers", open)
             blindSince = 0L
+            lookEpoch++
             tracker.newScreen()
             judge?.memory?.reset()
             seen = emptyList()
@@ -533,6 +629,7 @@ class ScreenCoverService : Service() {
         if (now - blindSince < BLIND_HOLD_MS) return false
         logOpen("blind-recheck", open)
         blindSince = 0L
+        lookEpoch++
         tracker.newScreen()
         seen = emptyList()
         return true
@@ -553,6 +650,7 @@ class ScreenCoverService : Service() {
             revealed = false
             owed = false
             movedUnder = false
+            lookEpoch++
             tracker.reset()
             pacing.reset()
             main.post {
@@ -987,9 +1085,12 @@ class ScreenCoverService : Service() {
             pending?.bitmap?.recycle()
             pending = null
             bitmaps.clear()
-            detector?.close()
             judge?.close()
             worker.quitSafely()
+        }
+        detectLoop.post {
+            detector?.close()
+            detectThread.quitSafely()
         }
         tracker.reset()
         if (_running.value) CoverReminder.stopped(this, byAndroid = endedByAndroid)
