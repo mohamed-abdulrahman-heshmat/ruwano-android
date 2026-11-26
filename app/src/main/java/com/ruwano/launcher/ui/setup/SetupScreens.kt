@@ -101,6 +101,15 @@ private fun ColumnScope.PickerStep(state: SetupState, onEvent: (SetupEvent) -> U
             description = stringResource(R.string.setup_me_desc),
             onClick = { onEvent(SetupEvent.Choose(Mode.SelfLock)) },
         )
+        // Not a real mode, so a lighter card: no fill, a thin border, smaller type. No PIN, and it stops at once.
+        Spacer(Modifier.height(16.dp))
+        ModeCard(
+            selected = state.mode == Mode.Test,
+            title = stringResource(R.string.setup_test),
+            description = stringResource(R.string.setup_test_desc),
+            onClick = { onEvent(SetupEvent.Choose(Mode.Test)) },
+            light = true,
+        )
         val context = androidx.compose.ui.platform.LocalContext.current
         TextButton(
             onClick = {
@@ -152,33 +161,34 @@ private fun Title(text: String) {
  * filled mark, so the choice is clear without color alone (P11).
  */
 @Composable
-private fun ModeCard(selected: Boolean, title: String, description: String, onClick: () -> Unit) {
+private fun ModeCard(selected: Boolean, title: String, description: String, onClick: () -> Unit, light: Boolean = false) {
+    val titleStyle = if (light) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge
     // A choice you tap is a control, so it shares the buttons' 12dp corner, not the 22dp of a resting card.
     val shape = com.ruwano.launcher.ui.RuwanoButtonShape
     Row(
         Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(if (selected) RuwanoBrand.copy(alpha = 0.16f) else RuwanoSurface)
+            .background(if (selected) RuwanoBrand.copy(alpha = 0.16f) else if (light) RuwanoBlack else RuwanoSurface)
             .border(if (selected) 2.dp else 1.dp, if (selected) RuwanoAccent else RuwanoHairline, shape)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .heightIn(min = 60.dp)
-            .padding(horizontal = 18.dp, vertical = 16.dp),
+            .padding(horizontal = 18.dp, vertical = if (light) 12.dp else 16.dp),
         // Top, not centre: with a multi-line description the mark sits on the title's line, where the eye starts
         // (Material's rule for list items of three lines or more).
         verticalAlignment = Alignment.Top,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleLarge, color = RuwanoWhite)
+            Text(title, style = titleStyle, color = if (light) RuwanoLightGray else RuwanoWhite)
             if (description.isNotEmpty()) {
                 Spacer(Modifier.height(4.dp))
-                Text(description, style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
+                Text(description, style = MaterialTheme.typography.bodyMedium, color = if (light) RuwanoMuted else RuwanoLightGray)
             }
         }
         Spacer(Modifier.width(14.dp))
         // Drawn only: the card already tells TalkBack it is selected.
         val markTop = with(androidx.compose.ui.platform.LocalDensity.current) {
-            ((MaterialTheme.typography.titleLarge.lineHeight.toDp() - 24.dp) / 2).coerceAtLeast(0.dp)
+            ((titleStyle.lineHeight.toDp() - 24.dp) / 2).coerceAtLeast(0.dp)
         }
         Box(
             Modifier
