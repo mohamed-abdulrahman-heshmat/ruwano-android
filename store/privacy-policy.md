@@ -60,8 +60,9 @@ all answers are deleted when you turn off the website filter.
 Android lets you disconnect or forget Ruwano's VPN, stop screen sharing, and take back any permission in its
 own settings at any time, and Ruwano does not prevent that. When the website filter or the screen cover
 stops this way, Ruwano shows a notice that it is off. Inside Ruwano, in Self-lock mode, turning the website
-filter or the app watcher off and removing an entry from your list take 24 hours; this is a delay you chose,
-not a lock on your phone.
+filter or the app watcher off and removing an entry from your list wait 90 minutes and then ask you to confirm,
+and turning protection off completely waits as long as you chose (24 hours to 7 days); this is a delay you
+chose, not a lock on your phone.
 
 ## What Ruwano does not do
 
