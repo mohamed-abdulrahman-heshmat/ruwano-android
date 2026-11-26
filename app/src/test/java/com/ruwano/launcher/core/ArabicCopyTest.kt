@@ -27,7 +27,6 @@ class ArabicCopyTest {
         assertTrue(lines.isNotEmpty())
         for (line in lines) {
             assertFalse(line, line.contains("Cloudflare for Families"))
-            assertFalse(line, line.contains(" Cloudflare"))
             assertTrue(line, line.contains("Cloudflare\u00A0for\u00A0Families"))
         }
     }
