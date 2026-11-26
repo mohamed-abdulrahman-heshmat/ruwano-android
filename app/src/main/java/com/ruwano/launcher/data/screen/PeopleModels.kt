@@ -242,7 +242,8 @@ class PeopleJudgeWorker(private val context: Context) {
         handler.post { loadOrFree() }
     }
 
-    private fun loadOrFree() {
+    /** The face judge is loaded while the women / men choice needs it, and let go when it does not. */
+    private fun loadOrFreeFaceModel() {
         if (clipWanted && faceModel == null && !faceFailed && FaceJudgeModel.available(context)) {
             faceModel = try {
                 FaceJudgeModel(context)
@@ -256,6 +257,10 @@ class PeopleJudgeWorker(private val context: Context) {
             faceModel?.close()
             faceModel = null
         }
+    }
+
+    private fun loadOrFree() {
+        loadOrFreeFaceModel()
         if (clipWanted && clip == null && !clipFailed) {
             clip = try {
                 ClipModel(context)
@@ -497,7 +502,9 @@ class PeopleJudgeWorker(private val context: Context) {
             val ib = min(fh, top + side)
             if (ir - il < 2f || ib - it < 2f) return null
             val k = size / side
-            val from = Rect(il.roundToInt(), it.roundToInt(), ir.roundToInt().coerceAtLeast(il.roundToInt() + 1), ib.roundToInt().coerceAtLeast(it.roundToInt() + 1))
+            val x0 = il.roundToInt()
+            val y0 = it.roundToInt()
+            val from = Rect(x0, y0, ir.roundToInt().coerceAtLeast(x0 + 1), ib.roundToInt().coerceAtLeast(y0 + 1))
             val to = android.graphics.RectF((il - left) * k, (it - top) * k, (ir - left) * k, (ib - top) * k)
             return try {
                 val out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
