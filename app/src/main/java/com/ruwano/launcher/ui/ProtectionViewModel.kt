@@ -71,6 +71,9 @@ sealed interface Route {
 
 enum class PinError { Wrong, Locked }
 
+/** A change that asks for the Guardian PIN again at the moment it is made (not the PIN that opened Protection). */
+enum class PinAction { SwitchToSelfLock }
+
 /** How long Protection stays open while the guardian is on an Android screen Ruwano opened. */
 private const val SYSTEM_SCREEN_MS = 2 * 60_000L
 
@@ -82,6 +85,8 @@ data class ProtectionUi(
     val saveFailed: Boolean = false,
     val pinEntry: String = "",
     val pinError: PinError? = null,
+    /** The prompt confirms this change instead of opening Protection. */
+    val pinAction: PinAction? = null,
     val lockSeconds: Long = 0,
     val removal: RemovalStatus = RemovalStatus.NotStarted,
     /** How long turning protection off waits (Self-lock: chosen at setup), for the confirmation's wording. */
@@ -289,6 +294,7 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
                 setup = SetupFlow.initial(),
                 pinEntry = "",
                 pinError = null,
+                pinAction = null,
                 route = if (e.mode == null) Route.Setup else route,
                 mode = e.mode,
                 removal = removalOf(e),
@@ -313,7 +319,7 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
             } else {
                 when (e.mode) {
                     Mode.Guardian -> cur.copy(
-                        route = Route.PinPrompt, pinEntry = "", pinError = null,
+                        route = Route.PinPrompt, pinEntry = "", pinError = null, pinAction = null,
                         lockSeconds = e.lockSecondsLeft(), saveFailed = false, pinForApp = null, unlockedApp = null,
                     )
                     Mode.SelfLock, Mode.Test -> cur.copy(route = Route.Protection, saveFailed = false, removal = removalOf(e))
@@ -335,7 +341,7 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
                 cur
             } else {
                 cur.copy(
-                    route = Route.PinPrompt, pinEntry = "", pinError = null, lockSeconds = e.lockSecondsLeft(),
+                    route = Route.PinPrompt, pinEntry = "", pinError = null, pinAction = null, lockSeconds = e.lockSecondsLeft(),
                     saveFailed = false, pinForApp = packageName, unlockedApp = null,
                 )
             }
@@ -369,6 +375,7 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
         if (cur.route != Route.PinPrompt || cur.saving || cur.pinEntry.isEmpty() || cur.lockSeconds > 0) return
         val pin = cur.pinEntry
         _ui.update { it.copy(saving = true) }
+        if (cur.pinAction == PinAction.SwitchToSelfLock) return submitSwitchToSelfLock(e, pin)
         viewModelScope.launch(Dispatchers.Default) {
             val result = e.verifyPin(pin)
             val fromPage = result == PinResult.Ok && _ui.value.route == Route.PinPrompt && _ui.value.pinForApp == null
@@ -406,6 +413,27 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     /**
+     * The Guardian PIN is asked again to switch to On my own. Nothing changes without it: a wrong PIN counts like
+     * every other wrong PIN, keeps the person on the prompt and, after enough tries, starts the same wait.
+     */
+    private fun submitSwitchToSelfLock(e: LockEngine, pin: String) {
+        viewModelScope.launch(Dispatchers.Default) {
+            when (val r = e.switchMode(Mode.SelfLock, pin = pin)) {
+                SwitchResult.Ok, SwitchResult.Same -> done(e, Route.Launcher)
+                is SwitchResult.PinRejected -> _ui.update { s ->
+                    when (val p = r.result) {
+                        is PinResult.Locked -> s.copy(saving = false, pinEntry = "", pinError = PinError.Locked, lockSeconds = p.secondsLeft)
+                        else -> s.copy(saving = false, pinEntry = "", pinError = PinError.Wrong, lockSeconds = e.lockSecondsLeft())
+                    }
+                }
+                // A wait to turn protection off is running: the mode stays as it is.
+                SwitchResult.RemovalPending -> done(e, Route.Protection)
+                else -> failed()
+            }
+        }
+    }
+
+    /**
      * Forgot PIN, from the PIN prompt. Home shows no removal line any more, so this is also the way back to a wait
      * already running: an Eligible removal goes straight to finishing (no PIN: the wait was the gate), and a
      * running one shows its countdown with "Keep protection on" (no PIN: it only keeps protection on).
@@ -413,7 +441,8 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
     fun forgotPin() {
         val e = engine ?: return
         _ui.update {
-            if (it.route != Route.PinPrompt || it.saving) {
+            // Not while a switch asks for the PIN: Forgot PIN is a way to start a wait, never a way past this check.
+            if (it.route != Route.PinPrompt || it.saving || it.pinAction != null) {
                 it
             } else {
                 val removal = removalOf(e)
@@ -474,11 +503,29 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
-    fun switchToSelfLock() = onProtection { e ->
-        when (e.switchMode(Mode.SelfLock, pin = sessionPin)) {
-            SwitchResult.Ok, SwitchResult.Same -> done(e, Route.Launcher)
-            is SwitchResult.PinRejected -> done(e, Route.Launcher)
-            else -> failed()
+    /**
+     * To On my own. From a Guardian this is looser, so the PIN is asked again here and nothing happens without it
+     * (the PIN that opened Protection is not enough). From the trial it is stricter and needs no PIN.
+     */
+    fun switchToSelfLock() {
+        val e = engine ?: return
+        val cur = _ui.value
+        if (cur.route != Route.Protection || cur.saving) return
+        if (e.mode == Mode.Guardian) {
+            sessionPin = null
+            _ui.update {
+                it.copy(
+                    route = Route.PinPrompt, pinEntry = "", pinError = null, pinAction = PinAction.SwitchToSelfLock,
+                    lockSeconds = e.lockSecondsLeft(), saveFailed = false, pinForApp = null, unlockedApp = null,
+                )
+            }
+            return
+        }
+        onProtection { eng ->
+            when (eng.switchMode(Mode.SelfLock)) {
+                SwitchResult.Ok, SwitchResult.Same -> done(eng, Route.Launcher)
+                else -> failed()
+            }
         }
     }
 
@@ -598,7 +645,7 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
                 Route.Loading, Route.Launcher -> c
                 Route.Setup -> if (c.saving) c else c.copy(setup = SetupFlow.initial(), saveFailed = false)
                 else -> c.copy(
-                    route = Route.Launcher, setup = SetupFlow.initial(), pinEntry = "", pinError = null,
+                    route = Route.Launcher, setup = SetupFlow.initial(), pinEntry = "", pinError = null, pinAction = null,
                     saveFailed = false, saving = c.saving,
                 )
             }
@@ -612,9 +659,11 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
             Route.Loading, Route.Launcher -> Unit
             Route.Setup -> setupEvent(SetupEvent.Back)
             Route.PinPrompt, Route.FinishRemoval -> {
-                _ui.update { it.copy(route = Route.Launcher, pinEntry = "", pinError = null, saveFailed = false, pinForApp = null) }
+                // A switch that asked for the PIN goes back to Protection, still open; every other prompt to the launcher.
+                val back = if (cur.pinAction != null) Route.Protection else Route.Launcher
+                _ui.update { it.copy(route = back, pinEntry = "", pinError = null, pinAction = null, saveFailed = false, pinForApp = null) }
             }
-            Route.ForgotPin -> _ui.update { it.copy(route = Route.PinPrompt, saveFailed = false) }
+            Route.ForgotPin -> _ui.update { it.copy(route = Route.PinPrompt, pinAction = null, saveFailed = false) }
             Route.ApprovedApps -> _ui.update { it.copy(route = Route.Protection) }
             Route.Protection -> {
                 sessionPin = null

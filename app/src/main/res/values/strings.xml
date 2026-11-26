@@ -49,6 +49,7 @@
     <string name="prompt_title">Enter the PIN</string>
     <string name="prompt_ok">OK</string>
     <string name="prompt_wrong">Wrong PIN.</string>
+    <string name="prompt_switch_hint">Enter the Guardian PIN to switch to On my own. Without it, nothing changes.</string>
     <string name="prompt_forgot">Forgot PIN</string>
 
     <!-- Forgot PIN -->
@@ -69,7 +70,7 @@
     <string name="protection_cancel_off">Cancel turning off</string>
     <string name="protection_counting">Protection turns off in %1$s.</string>
     <string name="protection_eligible">The wait is over. You can finish turning off protection.</string>
-    <string name="confirm_to_self">All apps will then show, and there will be no PIN. Switch?</string>
+    <string name="confirm_to_self">All apps will then show, and there will be no PIN. You will enter the Guardian PIN to confirm. Switch?</string>
     <string name="confirm_turn_off">This starts a wait of %1$s. Protection stays on until it ends, and you can cancel before then. Start?</string>
     <string name="confirm_start_wait">Start the wait</string>
     <string name="confirm_turn_off_now">Turn off</string>

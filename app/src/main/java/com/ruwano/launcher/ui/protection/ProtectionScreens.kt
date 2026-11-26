@@ -128,6 +128,16 @@ fun PinPromptScreen(
                     Modifier.fillMaxWidth(),
                     androidx.compose.ui.text.style.TextAlign.Center,
                 )
+                if (ui.pinAction != null) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        stringResource(R.string.prompt_switch_hint),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = RuwanoLightGray,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
                 Spacer(Modifier.height(20.dp))
                 PinDots(count = ui.pinEntry.length)
                 val message = when {
@@ -155,13 +165,16 @@ fun PinPromptScreen(
                 Spacer(Modifier.height(8.dp))
                 DigitPad(onDigit = onDigit, onDelete = onDelete, enabled = !locked)
                 // Under the pad, on its own line: beside Back and OK it was squeezed at a large font and in Arabic.
-                TextButton(
-                    shape = com.ruwano.launcher.ui.RuwanoButtonShape,
-                    onClick = onForgot,
-                    enabled = !ui.saving,
-                    modifier = Modifier.align(Alignment.CenterHorizontally).heightIn(min = 48.dp),
-                ) {
-                    Text(stringResource(R.string.prompt_forgot), color = RuwanoLightGray)
+                // Not while a switch asks for the PIN: Forgot PIN starts a wait, it is no way past this check.
+                if (ui.pinAction == null) {
+                    TextButton(
+                        shape = com.ruwano.launcher.ui.RuwanoButtonShape,
+                        onClick = onForgot,
+                        enabled = !ui.saving,
+                        modifier = Modifier.align(Alignment.CenterHorizontally).heightIn(min = 48.dp),
+                    ) {
+                        Text(stringResource(R.string.prompt_forgot), color = RuwanoLightGray)
+                    }
                 }
             }
         }
