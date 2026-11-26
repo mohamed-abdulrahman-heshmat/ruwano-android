@@ -374,14 +374,15 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
             },
             text = {
                 Text(
-                    stringResource(
-                        when {
-                            toSelf -> R.string.confirm_to_self
-                            test || ui.mode == Mode.SelfLock -> R.string.confirm_turn_off_test
-                            // Child mode only: the 48-hour wait.
-                            else -> R.string.confirm_turn_off
-                        },
-                    ),
+                    when {
+                        toSelf -> stringResource(R.string.confirm_to_self)
+                        test -> stringResource(R.string.confirm_turn_off_test)
+                        // On my own and with a Guardian: the full stop waits for the time fixed at setup.
+                        else -> stringResource(
+                            R.string.confirm_turn_off,
+                            com.ruwano.launcher.ui.durationText(com.ruwano.launcher.core.DurationParts.timeLeft(ui.delayMs)),
+                        )
+                    },
                     fontSize = 16.sp,
                     lineHeight = 22.sp,
                     color = RuwanoLightGray,
@@ -401,8 +402,8 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
                     stringResource(
                         when {
                             toSelf -> R.string.confirm_switch
-                            guardian -> R.string.confirm_start_wait
-                            else -> R.string.confirm_turn_off_now
+                            test -> R.string.confirm_turn_off_now
+                            else -> R.string.confirm_start_wait
                         },
                     ),
                 ) }

@@ -64,7 +64,7 @@
     <string name="protection_counting">Protection turns off in %1$s.</string>
     <string name="protection_eligible">The wait is over. You can finish turning off protection.</string>
     <string name="confirm_to_self">All apps will then show, and there will be no PIN. Switch?</string>
-    <string name="confirm_turn_off">This starts a wait. Protection stays on until it ends. Start?</string>
+    <string name="confirm_turn_off">This starts a wait of %1$s. Protection stays on until it ends, and you can cancel before then. Start?</string>
     <string name="confirm_start_wait">Start the wait</string>
     <string name="confirm_turn_off_now">Turn off</string>
     <string name="confirm_keep_on">Keep protection on</string>
