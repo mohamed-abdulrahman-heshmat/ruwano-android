@@ -496,10 +496,10 @@
     <string name="protection_group_pictures">الصور</string>
     <string name="cancel_turning_off">إلغاء الإيقاف</string>
     <string name="trusted_title">شخص تثق به</string>
-    <string name="trusted_body">اختر شخصًا واحدًا تتصل به أو تراسله في لحظة صعبة. يبقى اسمه ورقمه على هذا الهاتف.</string>
+    <string name="trusted_body">اختر شخصًا واحدًا تتصل به في لحظة صعبة. يبقى اسمه ورقمه على هذا الهاتف.</string>
     <string name="trusted_choose">اختر جهة اتصال</string>
     <string name="trusted_call">اتصال</string>
-    <string name="trusted_message">رسالة</string>
+    <string name="trusted_whatsapp">واتساب</string>
     <string name="trusted_change">تغيير</string>
     <string name="trusted_remove">إزالة</string>
     <string name="journal_lock">اطلب قفل الهاتف لفتحها</string>

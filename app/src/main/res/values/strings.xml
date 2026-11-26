@@ -494,10 +494,10 @@
     <string name="protection_group_pictures">Pictures</string>
     <string name="cancel_turning_off">Cancel turning off</string>
     <string name="trusted_title">Someone you trust</string>
-    <string name="trusted_body">Choose one person to call or message in a hard moment. Their name and number stay on this phone.</string>
+    <string name="trusted_body">Choose one person to call in a hard moment. Their name and number stay on this phone.</string>
     <string name="trusted_choose">Choose a contact</string>
     <string name="trusted_call">Call</string>
-    <string name="trusted_message">Message</string>
+    <string name="trusted_whatsapp">WhatsApp</string>
     <string name="trusted_change">Change</string>
     <string name="trusted_remove">Remove</string>
     <string name="journal_lock">Ask for the phone lock to open</string>

@@ -74,9 +74,39 @@ private fun read(context: Context, uri: Uri): Trusted? = runCatching {
     }
 }.getOrNull()
 
+private val WHATSAPP_PACKAGES = listOf("com.whatsapp", "com.whatsapp.w4b")
+
+/** The installed WhatsApp (or WhatsApp Business) package, or null. Needs the <queries> entries in the manifest. */
+private fun whatsAppPackage(context: Context): String? = WHATSAPP_PACKAGES.firstOrNull { pkg ->
+    runCatching { context.packageManager.getPackageInfo(pkg, 0) }.isSuccess
+}
+
 /**
- * SU-03: "Contact someone you trust", as a button, not only advice. Call opens the dialer with the number filled
- * in, Message opens the messages app; the person still presses Call or Send there, and Ruwano sends nothing.
+ * WhatsApp needs the number with its country code and no symbols. A number saved with "+" or "00" already has
+ * it; a local one (for example 01...) gets the country of the SIM, else of the phone's region. Null when the
+ * number cannot be made international: the button is then hidden instead of opening a wrong chat.
+ */
+private fun whatsAppDigits(context: Context, number: String): String? {
+    val trimmed = number.trim()
+    val international = when {
+        trimmed.startsWith("+") -> trimmed
+        trimmed.startsWith("00") -> "+" + trimmed.drop(2)
+        else -> {
+            val tm = context.getSystemService(android.telephony.TelephonyManager::class.java)
+            val iso = tm?.simCountryIso?.takeIf { it.isNotBlank() }?.uppercase()
+                ?: java.util.Locale.getDefault().country.takeIf { it.isNotBlank() }
+                ?: return null
+            android.telephony.PhoneNumberUtils.formatNumberToE164(trimmed, iso) ?: return null
+        }
+    }
+    val digits = international.filter { it.isDigit() }
+    return digits.takeIf { it.length in 8..15 }
+}
+
+/**
+ * SU-03: "Someone you trust", as a button, not only advice. Call opens the dialer with the number filled in; the
+ * person still presses Call there, and Ruwano calls no one. WhatsApp shows only when it is installed and the number
+ * can be made international. There is no SMS button: the dialer is the one main action.
  */
 @Composable
 internal fun TrustedContactCard() {
@@ -93,6 +123,7 @@ internal fun TrustedContactCard() {
     RuwanoCard(padded = true) {
         CardTitle(stringResource(R.string.trusted_title))
         val t = who
+        val whatsApp = remember(t) { t?.let { whatsAppPackage(context)?.let { pkg -> whatsAppDigits(context, it.number)?.let { d -> pkg to d } } } }
         if (t == null) {
             Text(stringResource(R.string.trusted_body), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
             Spacer(Modifier.height(12.dp))
@@ -106,12 +137,15 @@ internal fun TrustedContactCard() {
                     { open(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", t.number, null))) },
                     Modifier.weight(1f),
                 )
-                TonalButton(
-                    stringResource(R.string.trusted_message),
-                    { open(Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", t.number, null))) },
-                    Modifier.weight(1f),
-                    compact = true,
-                )
+                if (whatsApp != null) {
+                    val (pkg, digits) = whatsApp
+                    TonalButton(
+                        stringResource(R.string.trusted_whatsapp),
+                        { open(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$digits")).setPackage(pkg)) },
+                        Modifier.weight(1f),
+                        compact = true,
+                    )
+                }
             }
             Row {
                 TextButton(onClick = { runCatching { pick.launch(Unit) } }, modifier = Modifier.heightIn(min = 48.dp)) {
