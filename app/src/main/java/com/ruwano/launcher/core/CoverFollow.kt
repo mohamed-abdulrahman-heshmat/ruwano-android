@@ -35,6 +35,7 @@ object CoverFollow {
      * frames; [covers] (everything drawn) and [area] itself are left out of both. [maxX] and [maxY] are the
      * furthest it can have moved, in pixels. Null when it cannot be told for sure.
      */
+    @Suppress("LongMethod", "CyclomaticComplexMethod", "ReturnCount") // one search in two passes; kept in one place as written
     fun track(prev: IntArray, cur: IntArray, w: Int, h: Int, area: CoverArea, covers: List<CoverArea>, maxX: Int, maxY: Int): Move? {
         if (w < 16 * K || h < 16 * K || prev.size != w * h || cur.size != w * h) return null
         val lw = w / K
@@ -188,6 +189,7 @@ object CoverFollow {
      * with fewer than 60 % left the move cannot be judged ([Float.MAX_VALUE]). [raw]: [cur] holds ARGB pixels
      * and not brightness.
      */
+    @Suppress("LongParameterList") // hot loop: plain arrays, no wrapper objects
     private fun sad(
         sx: IntArray, sy: IntArray, sv: IntArray, n: Int, cur: IntArray, cw: Int, ch: Int,
         covers: List<IntArray>, dx: Int, dy: Int, raw: Boolean = false,

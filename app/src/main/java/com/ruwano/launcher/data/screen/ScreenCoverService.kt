@@ -53,6 +53,7 @@ import kotlinx.coroutines.flow.asStateFlow
  * recorded, stored or sent. Android shows its own "sharing your screen" mark while it runs, and anyone can
  * stop it from there.
  */
+@Suppress("LargeClass") // 630 lines after the follow and sticky patch; splitting it is a separate change
 class ScreenCoverService : Service() {
     // Latin digits in every language (see LatinDigits). Only the resources: the base context stays Android's.
     private val latinDigits = com.ruwano.launcher.data.LatinDigitsContext.Cache()
