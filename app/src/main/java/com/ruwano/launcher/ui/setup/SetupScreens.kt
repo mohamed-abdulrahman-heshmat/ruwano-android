@@ -71,7 +71,7 @@ fun SetupScreen(ui: ProtectionUi, onEvent: (SetupEvent) -> Unit) {
     ) {
         when (ui.setup.step) {
             SetupStep.Picker -> PickerStep(ui.setup, onEvent)
-            SetupStep.Recap -> RecapStep(ui.setup, onEvent)
+            SetupStep.Recap -> RecapStep(ui.setup, ui.saving, onEvent)
             SetupStep.CreatePin, SetupStep.ConfirmPin -> PinStep(ui, onEvent)
         }
     }
@@ -205,7 +205,7 @@ private fun ModeCard(selected: Boolean, title: String, description: String, onCl
 }
 
 @Composable
-private fun ColumnScope.RecapStep(state: SetupState, onEvent: (SetupEvent) -> Unit) {
+private fun ColumnScope.RecapStep(state: SetupState, saving: Boolean, onEvent: (SetupEvent) -> Unit) {
     val child = state.mode == Mode.Guardian
     val test = state.mode == Mode.Test
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
@@ -236,7 +236,8 @@ private fun ColumnScope.RecapStep(state: SetupState, onEvent: (SetupEvent) -> Un
     Buttons(
         backEnabled = true,
         nextLabel = stringResource(if (child) R.string.setup_next else R.string.setup_finish),
-        nextEnabled = true,
+        nextEnabled = !saving,
+        saving = saving,
         onBack = { onEvent(SetupEvent.Back) },
         onNext = { onEvent(SetupEvent.Next) },
     )
@@ -276,6 +277,7 @@ private fun ColumnScope.PinStep(ui: ProtectionUi, onEvent: (SetupEvent) -> Unit)
         backEnabled = !ui.saving,
         nextLabel = stringResource(if (confirming) R.string.setup_finish else R.string.setup_next),
         nextEnabled = entry.isNotEmpty() && !ui.saving,
+        saving = ui.saving,
         onBack = { onEvent(SetupEvent.Back) },
         onNext = { onEvent(SetupEvent.Next) },
     )
@@ -288,7 +290,16 @@ private fun Buttons(
     nextEnabled: Boolean,
     onBack: () -> Unit,
     onNext: () -> Unit,
+    saving: Boolean = false,
 ) {
+    // Saving the PIN or the mode takes a moment: a thin bar says the tap was heard, instead of a silent wait.
+    if (saving) {
+        androidx.compose.material3.LinearProgressIndicator(
+            modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+            color = RuwanoAccent,
+            trackColor = RuwanoSurface,
+        )
+    }
     Row(
         Modifier.fillMaxWidth().padding(top = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),

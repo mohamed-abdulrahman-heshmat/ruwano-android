@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    The window before the first Compose frame on Android 11 and older (12+ draws its own splash from the launcher icon):
+    the app's ink and the mark in the middle, so a cold start is not an empty screen. The Loading screen in RootRouter
+    keeps the mark in the same place and adds the progress ring.
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/ruwano_window" />
+    <item
+        android:width="96dp"
+        android:height="96dp"
+        android:drawable="@drawable/ic_launcher_foreground"
+        android:gravity="center" />
+</layer-list>
