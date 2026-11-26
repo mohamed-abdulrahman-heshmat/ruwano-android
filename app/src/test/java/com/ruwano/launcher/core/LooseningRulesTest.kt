@@ -118,7 +118,7 @@ class LooseningRulesTest {
     }
 
     @Test fun aConfirmedWaitTurnsItOffAndAMissedOneKeepsProtection() {
-        val waiting = AppPrefs().requestCloseSharingOff(1_000).requestCloseAiOff(2_000).copy(closeAi = true)
+        val waiting = AppPrefs().copy(closeAi = true).requestCloseSharingOff(1_000).requestCloseAiOff(2_000)
         val confirmed = waiting.resolveCloseOffs(applySharing = true, dropSharing = false, applyAi = false, dropAi = false)
         assertFalse(confirmed.closeSharing)
         assertNull(confirmed.closeSharingOffAtMs)
@@ -132,13 +132,14 @@ class LooseningRulesTest {
     }
 
     @Test fun turningItOnAgainCallsTheWaitOff() {
-        val p = AppPrefs().requestCloseAiOff(5_000).copy(closeAi = true).setCloseAi(true)
-        assertNull(p.closeAiOffAtMs)
+        val p = AppPrefs().copy(closeAi = true).requestCloseAiOff(5_000)
+        assertEquals(5_000L, p.closeAiOffAtMs)
+        assertNull(p.setCloseAi(true).closeAiOffAtMs)
         assertNull(AppPrefs().requestCloseSharingOff(5_000).cancelCloseOffs().closeSharingOffAtMs)
     }
 
     @Test fun pendingWaitsSurviveSaveAndLoad() {
-        val p = AppPrefs().requestCloseSharingOff(123_456).requestCloseAiOff(654_321).copy(closeAi = true)
+        val p = AppPrefs().copy(closeAi = true).requestCloseSharingOff(123_456).requestCloseAiOff(654_321)
         val back = AppPrefsCodec.decode(AppPrefsCodec.encode(p))
         assertEquals(123_456L, back.closeSharingOffAtMs)
         assertEquals(654_321L, back.closeAiOffAtMs)
