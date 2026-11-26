@@ -453,7 +453,7 @@ private fun pendingLeft(at: Long): String {
     val context = androidx.compose.ui.platform.LocalContext.current
     val left = at - com.ruwano.launcher.data.WaitClock.now(context)
     return com.ruwano.launcher.ui.durationText(
-        com.ruwano.launcher.core.DurationParts.hoursMinutes(com.ruwano.launcher.core.RemainingTime.of(left)),
+        com.ruwano.launcher.core.DurationParts.waitLeft(left),
     )
 }
 

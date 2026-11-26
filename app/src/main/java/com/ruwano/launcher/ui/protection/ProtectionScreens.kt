@@ -55,7 +55,6 @@ import com.ruwano.launcher.R
 import com.ruwano.launcher.core.DurationParts
 import com.ruwano.launcher.core.GuardPass
 import com.ruwano.launcher.core.Mode
-import com.ruwano.launcher.core.RemainingTime
 import com.ruwano.launcher.core.RemovalStatus
 import com.ruwano.launcher.data.AppPrefsStore
 import com.ruwano.launcher.data.DeviceProtection
@@ -192,9 +191,8 @@ fun ForgotPinScreen(ui: ProtectionUi, onConfirm: () -> Unit, onKeep: () -> Unit,
             com.ruwano.launcher.ui.ScreenTitle(stringResource(R.string.forgot_title))
             Spacer(Modifier.height(16.dp))
             if (counting != null) {
-                val t = RemainingTime.of(counting.remainingMs)
                 com.ruwano.launcher.ui.StatusNote(
-                    stringResource(R.string.protection_counting, com.ruwano.launcher.ui.durationText(DurationParts.hoursMinutes(t))),
+                    stringResource(R.string.protection_counting, com.ruwano.launcher.ui.durationText(DurationParts.waitLeft(counting.remainingMs))),
                     RuwanoAmber,
                 )
                 Spacer(Modifier.height(16.dp))
@@ -310,10 +308,9 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
             when (removal) {
                 RemovalStatus.NotStarted -> Unit
                 is RemovalStatus.Counting -> {
-                    val t = RemainingTime.of(removal.remainingMs)
                     Spacer(Modifier.height(8.dp))
                     com.ruwano.launcher.ui.StatusNote(
-                        stringResource(R.string.protection_counting, com.ruwano.launcher.ui.durationText(DurationParts.hoursMinutes(t))),
+                        stringResource(R.string.protection_counting, com.ruwano.launcher.ui.durationText(DurationParts.waitLeft(removal.remainingMs))),
                         RuwanoAmber,
                         Modifier.padding(vertical = 6.dp),
                     )
@@ -380,7 +377,7 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
                         // On my own and with a Guardian: the full stop waits for the time fixed at setup.
                         else -> stringResource(
                             R.string.confirm_turn_off,
-                            com.ruwano.launcher.ui.durationText(com.ruwano.launcher.core.DurationParts.timeLeft(ui.delayMs)),
+                            com.ruwano.launcher.ui.durationText(DurationParts.waitLeft(ui.delayMs)),
                         )
                     },
                     fontSize = 16.sp,
@@ -459,7 +456,11 @@ private fun PendingChanges() {
     val context = LocalContext.current
     val prefs by AppPrefsStore.prefs.collectAsStateWithLifecycle()
     var refresh by remember { mutableIntStateOf(0) }
-    val now by androidx.compose.runtime.produceState(com.ruwano.launcher.data.WaitClock.now(context), refresh) {
+    // The clock is read again when a wait starts or ends: a card that appears at once must not read up to 30 s too long.
+    val now by androidx.compose.runtime.produceState(
+        com.ruwano.launcher.data.WaitClock.now(context),
+        refresh, prefs.dnsOffAtMs, prefs.closeSharingOffAtMs, prefs.closeAiOffAtMs,
+    ) {
         while (true) {
             value = com.ruwano.launcher.data.WaitClock.now(context)
             delay(30_000)
@@ -520,7 +521,7 @@ private fun PendingChanges() {
         lines.forEachIndexed { i, (text, at, cancel) ->
             if (i > 0) Spacer(Modifier.height(10.dp))
             com.ruwano.launcher.ui.StatusNote(
-                stringResource(text, com.ruwano.launcher.ui.durationText(DurationParts.hoursMinutes(com.ruwano.launcher.core.RemainingTime.of(at - now)))),
+                stringResource(text, com.ruwano.launcher.ui.durationText(DurationParts.waitLeft(at - now))),
                 RuwanoAmber,
             )
             TextButton(onClick = { cancel(); refresh++ }, modifier = Modifier.heightIn(min = 48.dp)) {
@@ -551,7 +552,7 @@ private fun MakeItReal(ui: ProtectionUi, actions: ProtectionActions) {
 @Composable
 private fun turningOffIn(leftMs: Long): String = stringResource(
     R.string.state_turning_off_in,
-    com.ruwano.launcher.ui.durationText(DurationParts.hoursMinutes(com.ruwano.launcher.core.RemainingTime.of(leftMs))),
+    com.ruwano.launcher.ui.durationText(DurationParts.waitLeft(leftMs)),
 )
 
 @Composable
