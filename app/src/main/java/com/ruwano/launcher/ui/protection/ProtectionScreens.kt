@@ -210,11 +210,12 @@ fun ForgotPinScreen(ui: ProtectionUi, onConfirm: () -> Unit, onKeep: () -> Unit,
                 )
                 // When it ends, as a date and time: the countdown alone does not say whether the wait has started.
                 val endsAt = remember(counting.remainingMs) {
-                    // One unit in either direction: no-break spaces keep the date and time together, and the isolate
-                    // stops Arabic text around it from reordering "7:14 م" away from its date.
+                    // One left-to-right unit inside any sentence: no-break spaces keep the date and time together, and
+                    // the isolate keeps Arabic text around it from reordering the digits (the phone test showed a
+                    // direction-neutral wrap still scrambled "2026/11/28 8:09").
                     val text = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT)
                         .format(java.util.Date(System.currentTimeMillis() + counting.remainingMs))
-                    androidx.core.text.BidiFormatter.getInstance().unicodeWrap(text.replace(' ', ' '))
+                    androidx.core.text.BidiFormatter.getInstance().unicodeWrap(text.replace(' ', ' '), androidx.core.text.TextDirectionHeuristicsCompat.LTR)
                 }
                 Spacer(Modifier.height(8.dp))
                 Text(stringResource(R.string.forgot_started, endsAt), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
