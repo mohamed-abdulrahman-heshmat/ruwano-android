@@ -17,7 +17,7 @@
     <string name="setup_other_home">Use another Home app instead</string>
     <string name="setup_recap_title">Ready to start</string>
     <string name="setup_recap_child">The Guardian chooses a PIN.</string>
-    <string name="setup_recap_me">You're protecting yourself, with no PIN. Turning off a protection waits 90 minutes, then asks you to confirm within an hour. Turning protection off completely waits as long as you choose below, from 24 hours to 7 days.</string>
+    <string name="setup_recap_me">You are protecting yourself, with no PIN. Turning off a protection waits 90 minutes, then asks you to confirm within an hour. Turning protection off completely waits as long as you choose below, from 24 hours to 7 days.</string>
     <string name="setup_delay_title">How long should turning protection off completely wait?</string>
     <string name="setup_delay_hint">Once you start turning protection off, this time is fixed and cannot be shortened.</string>
     <string name="setup_delay_24">24 hours</string>
