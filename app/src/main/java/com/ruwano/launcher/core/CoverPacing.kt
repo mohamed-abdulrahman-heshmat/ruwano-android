@@ -372,7 +372,7 @@ object ScrollShift {
         private const val STEP = 2
         private const val EDGE = 10f
         private const val MATCH = 8f
-        private const val MIN_BLOCKS = 16
+        private const val MIN_BLOCKS = 60
         private const val MIN_SCORE = 0.18f
         private const val MIN_GAIN = 0.1f
 
