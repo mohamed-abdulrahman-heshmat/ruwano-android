@@ -170,6 +170,9 @@
     <string name="overlay_paused">This app is paused for now.</string>
     <string name="overlay_unavailable">This app is not available right now.</string>
     <string name="overlay_home">Go to home screen</string>
+    <string name="cover_bounds_turn_on">Turn on exact scroll tracking</string>
+    <string name="cover_bounds_hint">Optional. The cover then follows a scroll to the pixel. It reads only where the pictures are, in the apps you chose.</string>
+    <string name="cover_bounds_on">Exact scroll tracking is on.</string>
     <string name="bounds_service_label">Ruwano screen cover: picture places</string>
     <string name="bounds_service_description">Lets the screen cover follow a scroll exactly. In the apps you chose for the cover, while it is on, it reads only where the pictures are on the screen (their kind and place). It never reads text, descriptions or what a picture shows, and nothing leaves this phone.</string>
     <string name="guard_service_description">Covers an app that is not available in Ruwano with a notice. Only in child mode, set up by a parent, it also covers the Android screens that can turn the protection off. It also shows a reminder when an app chosen for the screen cover opens while the cover is off, and on Android 12 and later it draws the screen cover\'s blocks, so they hide the faces fully. It reads app and screen names only, never what is on the screen.</string>

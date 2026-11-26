@@ -208,6 +208,7 @@ internal fun CoverSection(onSystemScreen: () -> Unit = {}) {
     ScreenCoverRow(disclose, { disclose = it }, label) { if (s.apps.isEmpty()) picking = PICK_TO_START else disclose = true }
     // C-10: the reminder sits with the switch it is about. Turning it off covers less, so it waits like the rest (C-02).
     CoverRemindRow(s) { f -> com.ruwano.launcher.data.screen.CoverSettingsStore.request(context, f) }
+    CoverBoundsRow(onSystemScreen)
     val running by com.ruwano.launcher.data.screen.ScreenCoverService.running.collectAsStateWithLifecycle()
     CoverAppsBlock(s, running, onChoose = { picking = PICK_TO_CHANGE }, onSystemScreen = onSystemScreen)
     CoverOptions()

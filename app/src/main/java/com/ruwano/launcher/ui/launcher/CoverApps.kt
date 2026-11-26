@@ -162,6 +162,31 @@ internal fun CoverAppsBlock(s: CoverSettings, running: Boolean, onChoose: () -> 
 }
 
 /**
+ * Turns on the cover's picture-places service ([com.ruwano.launcher.data.screen.CoverBoundsService]), which lets the
+ * cover follow a scroll exactly. Android's Accessibility screen is closed in child mode; the guardian, behind the PIN
+ * here, gets a short window to use it, like the usage-access screen.
+ */
+@Composable
+internal fun CoverBoundsRow(onSystemScreen: () -> Unit = {}) {
+    val context = LocalContext.current
+    var refresh by remember { mutableIntStateOf(0) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { refresh++ }
+    val on = remember(refresh) { com.ruwano.launcher.data.screen.CoverBoundsService.enabled(context) }
+    if (on) {
+        Text(stringResource(R.string.cover_bounds_on), fontSize = 15.sp, lineHeight = 20.sp, color = RuwanoMuted, modifier = Modifier.padding(top = 12.dp))
+        return
+    }
+    MenuRow(stringResource(R.string.cover_bounds_turn_on)) {
+        GuardState.pass.grant(GuardPass.Kind.Accessibility, GuardPass.ACCESSIBILITY_MS)
+        onSystemScreen()
+        if (!SystemScreens.open(context, SystemScreens.accessibility())) {
+            android.widget.Toast.makeText(context, R.string.screen_not_available, android.widget.Toast.LENGTH_LONG).show()
+        }
+    }
+    Text(stringResource(R.string.cover_bounds_hint), fontSize = 14.sp, lineHeight = 19.sp, color = RuwanoMuted)
+}
+
+/**
  * "Remind me when the cover is off", in the cover options. The reminder needs the Settings guard or the App
  * watcher, which see apps open while the cover is off, and on Android 13 and later the notification permission.
  */

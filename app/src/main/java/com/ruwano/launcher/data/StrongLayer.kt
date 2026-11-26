@@ -525,6 +525,7 @@ class SettingsGuardService : AccessibilityService() {
             className = className,
             guardian = guardian,
             allowUsageAccess = pass.active(GuardPass.Kind.UsageAccess),
+            allowAccessibility = pass.active(GuardPass.Kind.Accessibility),
             // A binder call: only for the one screen that needs it.
             adminActive = SettingsGuard.isDeviceAdminAdd(className) && DeviceProtection.status(this) != UninstallGuard.Off,
             lookupsBypass = VpnStatus.lookupsReachFilter.value == false,

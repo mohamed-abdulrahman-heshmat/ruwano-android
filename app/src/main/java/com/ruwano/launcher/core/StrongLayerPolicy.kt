@@ -90,6 +90,7 @@ object SettingsGuard {
         className: String?,
         guardian: Boolean,
         allowUsageAccess: Boolean = false,
+        allowAccessibility: Boolean = false,
         adminActive: Boolean = false,
         lookupsBypass: Boolean = false,
     ): Boolean {
@@ -102,12 +103,13 @@ object SettingsGuard {
         }
         // Samsung's One UI keeps the Accessibility screens in their own package; the guard switch is there.
         if (packageName.equals("com.samsung.accessibility", ignoreCase = true)) {
-            return className.contains("Accessibility", ignoreCase = true)
+            return className.contains("Accessibility", ignoreCase = true) && !allowAccessibility
         }
         if (!packageName.contains("settings", ignoreCase = true)) return false
         if (usageScreens.any { className.contains(it, ignoreCase = true) }) return !allowUsageAccess
         if (isDeviceAdminAdd(className)) return adminActive
         if (lookupsBypass && className.contains("PrivateDns", ignoreCase = true)) return false
+        if (allowAccessibility && className.contains("AccessibilitySettings", ignoreCase = true)) return false
         return guardedScreens.any { className.contains(it, ignoreCase = true) }
     }
 

@@ -101,8 +101,15 @@ class CoverBoundsService : AccessibilityService() {
         super.onDestroy()
     }
 
-    private companion object {
-        const val TAG = "RuwanoBounds"
+    companion object {
+        /** Whether the person turned this service on in Android's Accessibility screen. */
+        fun enabled(context: android.content.Context): Boolean {
+            val me = android.content.ComponentName(context, CoverBoundsService::class.java).flattenToString()
+            val list = android.provider.Settings.Secure.getString(context.contentResolver, android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
+            return list?.split(':')?.any { it.equals(me, ignoreCase = true) } == true
+        }
+
+        private const val TAG = "RuwanoBounds"
         const val DEBUG_ALWAYS = true
         const val DEBOUNCE_MS = 25L
         const val MIN_SIDE = 48

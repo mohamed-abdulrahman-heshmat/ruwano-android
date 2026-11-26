@@ -16,6 +16,15 @@ class StrongLayerPolicyTest {
     private fun check(pkg: String?, prefs: AppPrefs, mode: Mode, gate: Boolean = true, now: Long = 0) =
         ForegroundPolicy.check(pkg, own, apps, prefs, mode, gate, now)
 
+    @Test fun theAccessibilityScreenOpensDuringTheGuardiansWindowOnly() {
+        val screen = "com.android.settings.accessibility.AccessibilitySettings"
+        assertTrue(SettingsGuard.shouldBlock("com.android.settings", screen, true))
+        org.junit.Assert.assertFalse(SettingsGuard.shouldBlock("com.android.settings", screen, true, allowAccessibility = true))
+        // The window opens that one screen only.
+        assertTrue(SettingsGuard.shouldBlock("com.android.settings", "com.android.settings.vpn2.VpnSettings", true, allowAccessibility = true))
+        assertTrue(SettingsGuard.shouldBlock("com.android.settings", "com.android.settings.DeviceAdminSettings", true, allowAccessibility = true))
+    }
+
     @Test fun ignoresOwnSystemAndUnknownPackages() {
         assertEquals(ForegroundVerdict.Ignore, check(own, AppPrefs(), Mode.Guardian))
         assertEquals(ForegroundVerdict.Ignore, check("com.android.systemui", AppPrefs(), Mode.Guardian))
