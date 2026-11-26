@@ -464,9 +464,9 @@ class SettingsGuardService : AccessibilityService() {
 
     override fun onServiceConnected() {
         serviceInfo = AccessibilityServiceInfo().apply {
-            eventTypes = AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
+            eventTypes = AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED or AccessibilityEvent.TYPE_VIEW_SCROLLED
             feedbackType = AccessibilityServiceInfo.FEEDBACK_GENERIC
-            notificationTimeout = 100
+            notificationTimeout = 0
             flags = 0
         }
         GuardState.setConnected(true)
@@ -492,6 +492,11 @@ class SettingsGuardService : AccessibilityService() {
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         event ?: return
+        if (event.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED) {
+            // Only how far the page moved (a number, no content): the screen cover moves its covers by it.
+            Log.i("RuwanoScroll", "pkg=${event.packageName} dy=${event.scrollDeltaY} y=${event.scrollY} from=${event.fromIndex}")
+            return
+        }
         if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val pkg = event.packageName?.toString() ?: return
         if (pkg == packageName) return
