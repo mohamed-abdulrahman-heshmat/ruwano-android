@@ -42,7 +42,11 @@ class CoverBoundsService : AccessibilityService() {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        if (event == null || !ScreenCoverService.running.value) return
+        if (event == null) return
+        if (!ScreenCoverService.running.value) {
+            if (DEBUG_ALWAYS) Log.i(TAG, "event ${event.eventType} ${event.packageName}: cover not running")
+            return
+        }
         if (queued) return
         queued = true
         handler.postDelayed(::read, DEBOUNCE_MS)
@@ -51,7 +55,11 @@ class CoverBoundsService : AccessibilityService() {
     @Suppress("DEPRECATION")
     private fun read() {
         queued = false
-        val root = rootInActiveWindow ?: return
+        val root = rootInActiveWindow
+        if (root == null) {
+            if (DEBUG_ALWAYS) Log.i(TAG, "no active window root")
+            return
+        }
         val t0 = SystemClock.elapsedRealtime()
         val rects = ArrayList<Rect>()
         val pkg = root.packageName?.toString().orEmpty()
