@@ -368,16 +368,7 @@ class ScreenCoverService : Service() {
         val answers = w?.answers ?: 0
         val waiting = owed || answers != appliedAnswers || w?.isBusy == true
         val turns = detector?.turns(frame.bitmap.width, frame.bitmap.height) ?: 1
-        // While a look runs the tick only follows the page; what changed meanwhile is told to the next decision.
-        val running = lookRunning
-        val news = changed || relook
-        val decision = if (running) CoverPass.Reuse else decide(news || changedMeanwhile, waiting, turns, settled)
-        val fresher = news || changedMeanwhile
-        if (running) {
-            changedMeanwhile = fresher
-        } else if (decision != CoverPass.Rest) {
-            changedMeanwhile = false
-        }
+        val (decision, fresher) = decideTick(changed || relook, waiting, turns, settled)
         logPass(decision, fresh != null, changed, waiting)
         val looked = when (decision) {
             CoverPass.Rest -> return
@@ -387,6 +378,22 @@ class ScreenCoverService : Service() {
         if (changed || relook) adultChecked = false
         appliedAnswers = answers
         owed = step(frame, settings, changed, looked)
+    }
+
+    /**
+     * [decide], except that while a look runs the tick only follows the page; what changed meanwhile is told to the
+     * decision after it. Also tells whether the screen counts as changed for a look this tick starts.
+     */
+    private fun decideTick(news: Boolean, waiting: Boolean, turns: Int, settled: Boolean): Pair<CoverPass, Boolean> {
+        val running = lookRunning
+        val decision = if (running) CoverPass.Reuse else decide(news || changedMeanwhile, waiting, turns, settled)
+        val fresher = news || changedMeanwhile
+        if (running) {
+            changedMeanwhile = fresher
+        } else if (decision != CoverPass.Rest) {
+            changedMeanwhile = false
+        }
+        return decision to fresher
     }
 
     /**
@@ -803,73 +810,6 @@ class ScreenCoverService : Service() {
         if (pixels.size != n) pixels = IntArray(n)
         frame.getPixels(pixels, 0, frame.width, 0, 0, frame.width, frame.height)
         return FrameCells.of(pixels, frame.width, frame.height, skipTop = (statusBarPx * frame.height / screenH.coerceAtLeast(1)))
-    }
-
-    /** Follows how hot the phone is (Android 10 and later); kept apart so older phones never load it. */
-    @androidx.annotation.RequiresApi(29)
-    private class ThermalWatch(private val power: android.os.PowerManager, private val onChange: (Int) -> Unit) {
-        private val listener = android.os.PowerManager.OnThermalStatusChangedListener { onChange(it) }
-
-        fun start() {
-            onChange(power.currentThermalStatus)
-            power.addThermalStatusListener(listener)
-        }
-
-        fun stop() = power.removeThermalStatusListener(listener)
-    }
-
-    /** A captured frame, given back to the system when the capture loop and the cover windows are both done with it. */
-    private class Frame(val bitmap: Bitmap, private val done: (Bitmap) -> Unit) {
-        private var users = 1
-
-        @Synchronized fun retain() {
-            users++
-        }
-
-        @Synchronized fun release() {
-            if (--users == 0) done(bitmap)
-        }
-    }
-
-    /**
-     * Bitmaps of the capture's size, given back when nobody uses them any more and filled again with the next
-     * frame. A new 2.6 MB bitmap for every frame, several a second while the page moves, kept Android collecting
-     * garbage every few seconds ("GC freed 6MB" in the owner's phone's log). Used by the capture loop and the
-     * main thread; nothing keeps a frame after a call (the models and covers copy what they need at once).
-     */
-    private class Bitmaps {
-        private val free = ArrayDeque<Bitmap>()
-
-        /** A free bitmap of this size, if one is kept. Bitmaps of the other size (padded or not) stay. */
-        @Synchronized fun take(w: Int, h: Int): Bitmap? {
-            free.removeAll { it.isRecycled }
-            val i = free.indexOfLast { it.width == w && it.height == h }
-            return if (i < 0) null else free.removeAt(i)
-        }
-
-        /** Kept for the next frame; when full, the oldest goes, so a size from before a rotation does not stay. */
-        @Synchronized fun give(b: Bitmap) {
-            if (b.isRecycled) return
-            if (!b.isMutable) {
-                b.recycle()
-                return
-            }
-            if (free.size >= KEEP) free.removeFirst().recycle()
-            free.addLast(b)
-        }
-
-        @Synchronized fun clear() {
-            free.forEach { it.recycle() }
-            free.clear()
-        }
-
-        private companion object {
-            /**
-             * The held frame, one a full look took meanwhile, one the covers still copy from, one spare, and on
-             * phones that pad rows the padded copy the next frame is read into.
-             */
-            const val KEEP = 5
-        }
     }
 
     private val bitmaps = Bitmaps()
