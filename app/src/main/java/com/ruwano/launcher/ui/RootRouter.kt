@@ -23,6 +23,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ruwano.launcher.LauncherApp
 import com.ruwano.launcher.LauncherInputs
 import com.ruwano.launcher.core.Mode
+import com.ruwano.launcher.core.PendingScreen
 import com.ruwano.launcher.core.SetupEvent
 import com.ruwano.launcher.data.DeviceProtection
 import com.ruwano.launcher.ui.launcher.ApprovedAppsRoute
@@ -91,6 +92,21 @@ fun RootRouter(homeSignal: Int, vm: ProtectionViewModel = viewModel()) {
         if (protectionAsked) {
             com.ruwano.launcher.data.ProtectionRequest.asked.value = false
             vm.openProtection()
+        }
+    }
+    // The PIN was entered to reach an Android screen (Accessibility, usage access): open it now.
+    LaunchedEffect(ui.pendingScreen) {
+        val screen = ui.pendingScreen ?: return@LaunchedEffect
+        vm.screenOpened()
+        val intents = when (screen) {
+            PendingScreen.Accessibility -> com.ruwano.launcher.data.SystemScreens.accessibility()
+            PendingScreen.UsageAccess -> com.ruwano.launcher.data.SystemScreens.usageAccess(context)
+            PendingScreen.None, PendingScreen.ApprovedApps -> emptyList()
+        }
+        if (intents.isEmpty()) return@LaunchedEffect
+        vm.expectSystemScreen()
+        if (!com.ruwano.launcher.data.SystemScreens.open(context, intents)) {
+            android.widget.Toast.makeText(context, com.ruwano.launcher.R.string.screen_not_available, android.widget.Toast.LENGTH_LONG).show()
         }
     }
     val recheck: () -> Unit = remember(vm) { { vm.refresh(full = true) } }

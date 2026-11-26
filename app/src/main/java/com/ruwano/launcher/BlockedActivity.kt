@@ -22,7 +22,9 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.ruwano.launcher.core.AppInfo
+import com.ruwano.launcher.core.PendingScreen
 import com.ruwano.launcher.core.RemovalStatus
+import com.ruwano.launcher.data.GuardState
 import com.ruwano.launcher.data.LockEngineProvider
 import com.ruwano.launcher.ui.RuwanoAccent
 import com.ruwano.launcher.ui.RuwanoMuted
@@ -64,7 +66,14 @@ enum class BlockKind {
  * from it is shown except the app's own label.
  */
 class BlockedActivity : ComponentActivity() {
-    private data class Request(val kind: BlockKind, val guardian: Boolean, val pkg: String?, val label: String?, val untilMs: Long)
+    private data class Request(
+        val kind: BlockKind,
+        val guardian: Boolean,
+        val pkg: String?,
+        val label: String?,
+        val untilMs: Long,
+        val screen: PendingScreen = PendingScreen.None,
+    )
 
     private var request by mutableStateOf(Request(BlockKind.App, guardian = true, pkg = null, label = null, untilMs = 0))
 
@@ -104,6 +113,7 @@ class BlockedActivity : ComponentActivity() {
             pkg = intent?.getStringExtra(EXTRA_PACKAGE),
             label = intent?.getStringExtra(EXTRA_LABEL),
             untilMs = intent?.getLongExtra(EXTRA_UNTIL, 0L) ?: 0L,
+            screen = PendingScreen.entries.getOrNull(intent?.getIntExtra(EXTRA_SCREEN, 0) ?: 0) ?: PendingScreen.None,
         )
     }
 
@@ -198,6 +208,8 @@ class BlockedActivity : ComponentActivity() {
 
     /** Ruwano's own page, asking for the PIN: the way a parent resumes an app, approves it or changes protection. */
     private fun askForPin() {
+        // After a correct PIN the launcher opens what the person was heading to (see ProtectionViewModel.pinSubmit).
+        GuardState.pending.set(request.screen)
         startActivity(MainActivity.protectionIntent(this))
         finish()
     }
@@ -208,8 +220,16 @@ class BlockedActivity : ComponentActivity() {
         private const val EXTRA_PACKAGE = "package"
         private const val EXTRA_LABEL = "label"
         private const val EXTRA_UNTIL = "until"
+        private const val EXTRA_SCREEN = "screen"
 
-        fun intent(context: Context, kind: BlockKind, guardian: Boolean, app: AppInfo? = null, untilMs: Long? = null): Intent =
+        fun intent(
+            context: Context,
+            kind: BlockKind,
+            guardian: Boolean,
+            app: AppInfo? = null,
+            untilMs: Long? = null,
+            screen: PendingScreen = PendingScreen.None,
+        ): Intent =
             Intent(context, BlockedActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_NO_ANIMATION)
                 .putExtra(EXTRA_KIND, kind.ordinal)
@@ -217,5 +237,6 @@ class BlockedActivity : ComponentActivity() {
                 .putExtra(EXTRA_PACKAGE, app?.packageName)
                 .putExtra(EXTRA_LABEL, app?.label)
                 .putExtra(EXTRA_UNTIL, untilMs ?: 0L)
+                .putExtra(EXTRA_SCREEN, screen.ordinal)
     }
 }

@@ -11,6 +11,7 @@ import com.ruwano.launcher.core.ConfirmResult
 import com.ruwano.launcher.core.HealthInputs
 import com.ruwano.launcher.core.LockEngine
 import com.ruwano.launcher.core.Mode
+import com.ruwano.launcher.core.PendingScreen
 import com.ruwano.launcher.core.PinHasher
 import com.ruwano.launcher.core.PinResult
 import com.ruwano.launcher.core.ProtectionHealth
@@ -28,6 +29,7 @@ import com.ruwano.launcher.core.SetupStep
 import com.ruwano.launcher.core.SwitchResult
 import com.ruwano.launcher.core.VpnState
 import com.ruwano.launcher.data.DeviceProtection
+import com.ruwano.launcher.data.GuardState
 import com.ruwano.launcher.data.LockEngineProvider
 import com.ruwano.launcher.data.Onboarding
 import com.ruwano.launcher.data.TAG
@@ -97,6 +99,8 @@ data class ProtectionUi(
     val pinForApp: String? = null,
     /** Guardian: the PIN was entered for this app; its full options show on the launcher until closed. */
     val unlockedApp: String? = null,
+    /** Guardian: an Android screen to open now, because the PIN was entered to reach it (see PendingScreen). */
+    val pendingScreen: PendingScreen? = null,
 )
 
 /**
@@ -367,7 +371,11 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
         _ui.update { it.copy(saving = true) }
         viewModelScope.launch(Dispatchers.Default) {
             val result = e.verifyPin(pin)
-            if (result == PinResult.Ok && _ui.value.route == Route.PinPrompt && _ui.value.pinForApp == null) sessionPin = pin
+            val fromPage = result == PinResult.Ok && _ui.value.route == Route.PinPrompt && _ui.value.pinForApp == null
+            if (fromPage) sessionPin = pin
+            // Where the person was heading when the "not available" page sent them here; used once.
+            val heading = if (fromPage) GuardState.pending.take() else PendingScreen.None
+            heading.passKind?.let { GuardState.pass.grant(it, heading.passMs) }
             _ui.update { s ->
                 if (s.route != Route.PinPrompt) {
                     s.copy(saving = false)
@@ -381,8 +389,10 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
                             )
                         } else {
                             s.copy(
-                                saving = false, pinEntry = "", pinError = null, route = Route.Protection,
+                                saving = false, pinEntry = "", pinError = null,
+                                route = if (heading == PendingScreen.ApprovedApps && s.mode == Mode.Guardian) Route.ApprovedApps else Route.Protection,
                                 removal = removalOf(e), lockSeconds = 0,
+                                pendingScreen = heading.takeIf { it.passKind != null },
                             )
                         }
                         PinResult.Wrong -> s.copy(saving = false, pinEntry = "", pinError = PinError.Wrong, lockSeconds = e.lockSecondsLeft())
@@ -553,6 +563,11 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
      */
     fun expectSystemScreen() {
         systemScreenUntil = android.os.SystemClock.elapsedRealtime() + SYSTEM_SCREEN_MS
+    }
+
+    /** The RootRouter has opened [ProtectionUi.pendingScreen]. */
+    fun screenOpened() {
+        _ui.update { if (it.pendingScreen != null) it.copy(pendingScreen = null) else it }
     }
 
     /** The app is no longer visible. */
