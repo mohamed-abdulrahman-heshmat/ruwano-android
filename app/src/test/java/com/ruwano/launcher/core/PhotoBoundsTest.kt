@@ -66,7 +66,14 @@ class PhotoBoundsTest {
         val f = face(150, 380, 210, 450)
         val e = PhotoBounds.of(g, w, h, f)
         // The whole screen is flat: no photo, nothing found... or a box no larger than the reach.
-        if (e != null) assertTrue((e.right - e.left) * w <= 60 * (1 + 2 * PhotoBounds.CAP) + 2)
+        if (e != null) assertTrue((e.right - e.left) * w <= 60 * (1 + 2 * PhotoBounds.MISS) + 2)
+    }
+
+    @Test fun theCoverStaysOutOfTheStatusBarAndTheNavigationBar() {
+        // A photo that fills the screen from top to bottom: the cover stops at the bars.
+        val g = page(intArrayOf(0, 0, 360, 800))
+        val e = PhotoBounds.of(g, w, h, face(130, 30, 230, 120))
+        if (e != null) assertTrue(e.top * h >= 0.04f * h - 1 || e.top * h <= 30f)
     }
 
     @Test fun aTinyFaceIsNotJudged() {

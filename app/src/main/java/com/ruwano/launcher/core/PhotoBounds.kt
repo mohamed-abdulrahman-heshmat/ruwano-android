@@ -20,6 +20,18 @@ object PhotoBounds {
     /** How far past the face the search goes, in widths (heights) of the face. */
     const val CAP = 7f
 
+    /**
+     * How far a side goes where no edge was found within reach, in widths (heights) of the face. A side with no edge
+     * must not run on to the reach: it would take in the next photo, or the app's own bars. Tested the same way: the
+     * frame found then overlaps the real one by 0.75 on average (0.85 with the full reach), and takes in 37 photos
+     * in 424 that are larger than the real one by a third, where the full reach did it for 61.
+     */
+    const val MISS = 2f
+
+    /** The status bar and the navigation bar, as shares of the screen's height: a photo's cover stops short of them. */
+    private const val TOP_BAR = 0.04f
+    private const val BOTTOM_BAR = 0.07f
+
     /** The shortest straight edge that is a photo's border, in pixels of a 360 wide screen. */
     private const val RUN_AT_360 = 70f
 
@@ -57,11 +69,15 @@ object PhotoBounds {
         val right = (fx1 + 1..min(w - 2, fx1 + 1 + reachX)).firstOrNull { verticalRun(luma, w, it, y0, y1) >= run }
         val top = (fy0 - 2 downTo max(0, fy0 - 2 - reachY)).firstOrNull { horizontalRun(luma, w, it, x0, x1) >= run }
         val bottom = (fy1 + 1..min(h - 2, fy1 + 1 + reachY)).firstOrNull { horizontalRun(luma, w, it, x0, x1) >= run }
-        // No edge within reach: the picture runs off the screen or its edge is faint; stop at the reach.
-        val l = if (left != null) left + 1 else max(0, fx0 - reachX)
-        val r = if (right != null) right + 1 else min(w, fx1 + reachX)
-        val t = if (top != null) top + 1 else max(0, fy0 - reachY)
-        val b = if (bottom != null) bottom + 1 else min(h, fy1 + reachY)
+        // No edge within reach: the picture runs off the screen or its edge is faint; the side goes a little way out.
+        val missX = (MISS * fw).toInt()
+        val missY = (MISS * fh).toInt()
+        val l = if (left != null) left + 1 else max(0, fx0 - missX)
+        val r = if (right != null) right + 1 else min(w, fx1 + missX)
+        val barTop = (TOP_BAR * h).toInt()
+        val barBottom = h - (BOTTOM_BAR * h).toInt()
+        val t = max(if (top != null) top + 1 else max(0, fy0 - missY), min(barTop, fy0))
+        val b = min(if (bottom != null) bottom + 1 else min(h, fy1 + missY), max(barBottom, fy1))
         if (r - l >= w * MAX_SHARE && b - t >= h * MAX_SHARE) return null
         if (r <= l || b <= t || cx !in l..r || cy !in t..b) return null
         return Extent(l.toFloat() / w, t.toFloat() / h, r.toFloat() / w, b.toFloat() / h)
