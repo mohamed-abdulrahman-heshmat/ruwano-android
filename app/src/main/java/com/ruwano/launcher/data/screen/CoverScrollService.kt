@@ -39,7 +39,8 @@ class CoverScrollService : AccessibilityService() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return
         if (event == null || event.eventType != AccessibilityEvent.TYPE_VIEW_SCROLLED || !ScreenCoverService.running.value) return
         val dy = event.scrollDeltaY
-        if (dy == 0) return
+        // 0 is no move; -1 with no position either is how Android says the report has no number (a list that just began).
+        if (dy == 0 || (dy == NOT_SET && event.scrollY == NOT_SET)) return
         val pkg = event.packageName?.toString() ?: return
         // Only the apps chosen for the cover are heard (none chosen: the cover works in every app).
         val apps = CoverSettingsStore.loaded(applicationContext).value.apps
@@ -72,6 +73,7 @@ class CoverScrollService : AccessibilityService() {
         }
 
         private const val TAG = "RuwanoScroll"
+        private const val NOT_SET = -1
         private const val NANOS_PER_MS = 1_000_000L
     }
 }
