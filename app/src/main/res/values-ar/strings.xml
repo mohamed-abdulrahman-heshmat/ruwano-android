@@ -313,10 +313,6 @@
     <string name="tile_label">روانو</string>
     <string name="tile_on">مرشّح المواقع يعمل</string>
     <string name="tile_off">مرشّح المواقع متوقف</string>
-    <string name="safe_browser_open">افتح المتصفح الآمن</string>
-    <string name="safe_browser_hint">ابحث أو اكتب عنوانًا</string>
-    <string name="safe_browser_back">رجوع</string>
-    <string name="safe_browser_reload">تحديث</string>
     <string name="cover_title">تغطية الأشخاص على الشاشة</string>
     <string name="cover_disclosure_title">قبل تشغيل تغطية الشاشة</string>
     <string name="cover_disclosure_body">سيطلب أندرويد مشاركة شاشتك مع روانو. ما دامت التغطية تعمل، يرى روانو كل ما يظهر على الشاشة في كل التطبيقات، ومنه الرسائل والإشعارات. يستخدم ذلك على هذا الهاتف فقط ليجد الوجوه والأشخاص والصور الفاضحة ويضع غطاءً فوقها. ويقدّر على الهاتف أيضًا هل الوجه لامرأة أو رجل أو طفل، فقط ليختار ما يغطيه. تُفحص الشاشة في الذاكرة، ولا يُحفظ أو يُسجَّل أو يُرسَل شيء. للإيقاف، أطفئ هذا المفتاح أو أوقف المشاركة من أندرويد.</string>
