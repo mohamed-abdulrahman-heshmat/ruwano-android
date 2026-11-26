@@ -1,0 +1,10 @@
+face_judge.onnx: a MobileNetV3-Large network (Howard et al. 2019; the timm implementation and ImageNet weights by
+Ross Wightman and the pytorch-image-models authors, Apache License 2.0), fine-tuned by the Ruwano authors to tell a
+woman's face from a man's and a child's from an adult's.
+
+Trained on FairFace (Karkkainen and Joo, 2021, "FairFace: Face Attribute Dataset for Balanced Race, Gender, and Age
+for Bias Measurement and Mitigation", WACV 2021), licensed CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+The dataset's pictures are not part of the app; only the trained numbers are. The training recipe is in
+tools/face-judge.
+
+Licensed under the Apache License, Version 2.0; you may obtain a copy at https://www.apache.org/licenses/LICENSE-2.0
