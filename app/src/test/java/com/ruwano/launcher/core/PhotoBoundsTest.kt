@@ -110,4 +110,3 @@ class PhotoBoundsTest {
         assertTrue(c.bottom < 450f / h && c.bottom > 220f / h)
     }
 }
-
