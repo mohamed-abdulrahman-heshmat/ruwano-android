@@ -56,6 +56,7 @@
     <string name="forgot_body">Protection can be turned off after a wait. The phone must stay on during it. Until it ends, anyone can cancel it here, under Forgot PIN, without the PIN.</string>
     <string name="forgot_limits">Anyone holding the phone can start this wait. It is a way out, not a lock.</string>
     <string name="forgot_start">Start the wait</string>
+    <string name="forgot_started">The wait has started. It ends around %1$s.</string>
 
     <!-- Protection screen -->
     <string name="protection_title">Protection</string>

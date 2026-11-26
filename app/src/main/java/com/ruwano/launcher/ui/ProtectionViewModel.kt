@@ -430,7 +430,8 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
         _ui.update { it.copy(saving = true, saveFailed = false) }
         viewModelScope.launch(Dispatchers.Default) {
             when (e.startRemoval(forgotPin = true)) {
-                RemovalResult.Started, RemovalResult.AlreadyRunning -> done(e, Route.Launcher)
+                // Stay on this page: it now shows the running wait, when it ends, and the way to keep protection on.
+                RemovalResult.Started, RemovalResult.AlreadyRunning -> done(e, Route.ForgotPin)
                 RemovalResult.NeedsSetup -> done(e, Route.Setup)
                 else -> failed()
             }

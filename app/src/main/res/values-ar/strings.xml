@@ -53,6 +53,7 @@
     <string name="forgot_body">يمكن إيقاف الحماية بعد انتظار. ويجب أن يبقى الهاتف يعمل خلاله. وحتى ينتهي، يستطيع أي أحد إلغاءه من هنا، من «نسيت الرمز»، دون الرمز.</string>
     <string name="forgot_limits">أي شخص يحمل الهاتف يستطيع بدء هذا الانتظار. هذه طريقة خروج وليست قفلًا.</string>
     <string name="forgot_start">ابدأ الانتظار</string>
+    <string name="forgot_started">بدأ الانتظار. ينتهي نحو %1$s.</string>
 
     <string name="protection_title">الحماية</string>
     <string name="protection_mode_guardian">مع مشرف</string>

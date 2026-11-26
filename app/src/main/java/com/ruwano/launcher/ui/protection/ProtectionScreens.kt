@@ -195,6 +195,13 @@ fun ForgotPinScreen(ui: ProtectionUi, onConfirm: () -> Unit, onKeep: () -> Unit,
                     stringResource(R.string.protection_counting, com.ruwano.launcher.ui.durationText(DurationParts.waitLeft(counting.remainingMs))),
                     RuwanoAmber,
                 )
+                // When it ends, as a date and time: the countdown alone does not say whether the wait has started.
+                val endsAt = remember(counting.remainingMs) {
+                    java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT)
+                        .format(java.util.Date(System.currentTimeMillis() + counting.remainingMs))
+                }
+                Spacer(Modifier.height(8.dp))
+                Text(stringResource(R.string.forgot_started, endsAt), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
                 Spacer(Modifier.height(16.dp))
                 com.ruwano.launcher.ui.PrimaryButton(stringResource(R.string.keep_protection), onKeep, enabled = !ui.saving)
             } else {
