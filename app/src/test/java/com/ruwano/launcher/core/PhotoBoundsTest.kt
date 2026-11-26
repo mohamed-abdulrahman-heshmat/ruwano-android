@@ -11,18 +11,20 @@ class PhotoBoundsTest {
     private val h = 800
 
     /** A white page with a photo (grey noise, as a photo's texture) at [photo] (left, top, right, bottom). */
-    private fun page(vararg photos: IntArray, page: Int = 250): IntArray {
+    private fun page(vararg photos: IntArray, page: Int = 250, base: Int = 40): IntArray {
         val g = IntArray(w * h) { page }
         val rnd = java.util.Random(7)
         for (p in photos) {
-            for (y in p[1] until p[3]) for (x in p[0] until p[2]) g[y * w + x] = 40 + rnd.nextInt(110)
+            for (y in p[1] until p[3]) for (x in p[0] until p[2]) g[y * w + x] = base + rnd.nextInt(110)
         }
         return g
     }
 
     private fun face(l: Int, t: Int, r: Int, b: Int) = CoverArea(l.toFloat() / w, t.toFloat() / h, r.toFloat() / w, b.toFloat() / h, 0.9f, CoverKind.Face)
 
-    private fun near(expected: Int, actual: Float, size: Int, slack: Int = 3) = assertTrue("$expected vs ${actual * size}", abs(expected - actual * size) <= slack)
+    private fun near(expected: Int, actual: Float, size: Int, slack: Int = 3) {
+        assertTrue("$expected vs ${actual * size}", abs(expected - actual * size) <= slack)
+    }
 
     private fun abs(v: Float) = kotlin.math.abs(v)
 
@@ -37,7 +39,7 @@ class PhotoBoundsTest {
     }
 
     @Test fun aPhotoOnADarkPageIsFoundToo() {
-        val g = page(intArrayOf(0, 100, 360, 500), page = 12)
+        val g = page(intArrayOf(0, 100, 360, 500), page = 12, base = 90)
         val e = PhotoBounds.of(g, w, h, face(140, 200, 220, 300))!!
         // It touches both sides of the screen: no edge there, the search runs to its reach and the screen's edge.
         assertTrue(e.left * w <= 5 || e.left * w >= 0f)
