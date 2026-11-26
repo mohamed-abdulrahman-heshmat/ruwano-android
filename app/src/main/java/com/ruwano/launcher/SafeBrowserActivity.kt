@@ -97,6 +97,7 @@ class SafeBrowserActivity : ComponentActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     private fun makeWeb(context: Context, client: SafeWebClient): WebView = WebView(context).apply {
         layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        client.agent = settings.userAgentString
         webViewClient = client
         webChromeClient = WebChromeClient()
         settings.javaScriptEnabled = true
