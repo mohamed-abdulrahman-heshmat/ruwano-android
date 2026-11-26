@@ -119,52 +119,52 @@ fun PinPromptScreen(
         // The title, dots and pad sit together in the middle of the space above the buttons: at the top, a tall
         // phone left a third of the screen empty under the pad. Still scrolls with a large font.
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f)) {
-        val fullHeight = maxHeight
-        Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = fullHeight),
-            verticalArrangement = Arrangement.Center,
-        ) {
-            com.ruwano.launcher.ui.ScreenTitle(
-                stringResource(R.string.prompt_title),
-                Modifier.fillMaxWidth(),
-                androidx.compose.ui.text.style.TextAlign.Center,
-            )
-            Spacer(Modifier.height(20.dp))
-            PinDots(count = ui.pinEntry.length)
-            val message = when {
-                ui.lockSeconds > 0 -> quantityString(R.plurals.prompt_locked, ui.lockSeconds)
-                ui.pinError == PinError.Wrong -> stringResource(R.string.prompt_wrong)
-                else -> ""
-            }
-            // TalkBack reads the line when it appears. A lockout counts down every second: it is read once, with
-            // the wait it started with, and not again at every second.
-            val locked = ui.lockSeconds > 0
-            val spoken = remember(locked, ui.pinError) { message }
-            Text(
-                message,
-                style = MaterialTheme.typography.bodyMedium,
-                color = RuwanoCoral,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 24.dp)
-                    .clearAndSetSemantics {
-                        contentDescription = spoken
-                        liveRegion = LiveRegionMode.Polite
-                    },
-            )
-            Spacer(Modifier.height(8.dp))
-            DigitPad(onDigit = onDigit, onDelete = onDelete)
-            // Under the pad, on its own line: beside Back and OK it was squeezed at a large font and in Arabic.
-            TextButton(
-                shape = com.ruwano.launcher.ui.RuwanoButtonShape,
-                onClick = onForgot,
-                enabled = !ui.saving,
-                modifier = Modifier.align(Alignment.CenterHorizontally).heightIn(min = 48.dp),
+            val fullHeight = maxHeight
+            Column(
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = fullHeight),
+                verticalArrangement = Arrangement.Center,
             ) {
-                Text(stringResource(R.string.prompt_forgot), color = RuwanoLightGray)
+                com.ruwano.launcher.ui.ScreenTitle(
+                    stringResource(R.string.prompt_title),
+                    Modifier.fillMaxWidth(),
+                    androidx.compose.ui.text.style.TextAlign.Center,
+                )
+                Spacer(Modifier.height(20.dp))
+                PinDots(count = ui.pinEntry.length)
+                val message = when {
+                    ui.lockSeconds > 0 -> quantityString(R.plurals.prompt_locked, ui.lockSeconds)
+                    ui.pinError == PinError.Wrong -> stringResource(R.string.prompt_wrong)
+                    else -> ""
+                }
+                // TalkBack reads the line when it appears. A lockout counts down every second: it is read once, with
+                // the wait it started with, and not again at every second.
+                val locked = ui.lockSeconds > 0
+                val spoken = remember(locked, ui.pinError) { message }
+                Text(
+                    message,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = RuwanoCoral,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 24.dp)
+                        .clearAndSetSemantics {
+                            contentDescription = spoken
+                            liveRegion = LiveRegionMode.Polite
+                        },
+                )
+                Spacer(Modifier.height(8.dp))
+                DigitPad(onDigit = onDigit, onDelete = onDelete, enabled = !locked)
+                // Under the pad, on its own line: beside Back and OK it was squeezed at a large font and in Arabic.
+                TextButton(
+                    shape = com.ruwano.launcher.ui.RuwanoButtonShape,
+                    onClick = onForgot,
+                    enabled = !ui.saving,
+                    modifier = Modifier.align(Alignment.CenterHorizontally).heightIn(min = 48.dp),
+                ) {
+                    Text(stringResource(R.string.prompt_forgot), color = RuwanoLightGray)
+                }
             }
-        }
         }
         Row(
             Modifier.fillMaxWidth().padding(top = 8.dp),
@@ -217,6 +217,7 @@ fun ForgotPinScreen(ui: ProtectionUi, onConfirm: () -> Unit, onKeep: () -> Unit,
                     onClick = onConfirm,
                     enabled = !ui.saving,
                     colors = ruwanoAccentButtonColors(),
+                    modifier = Modifier.heightIn(min = 48.dp),
                 ) { Text(stringResource(R.string.forgot_start)) }
             }
         }
@@ -248,6 +249,7 @@ fun FinishRemovalScreen(ui: ProtectionUi, onFinish: () -> Unit, onBack: () -> Un
                 onClick = onFinish,
                 enabled = !ui.saving,
                 colors = ButtonDefaults.buttonColors(containerColor = RuwanoCoral, contentColor = RuwanoBlack),
+                modifier = Modifier.heightIn(min = 48.dp),
             ) { Text(stringResource(R.string.finish_confirm)) }
         }
     }

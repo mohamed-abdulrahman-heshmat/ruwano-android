@@ -27,6 +27,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
@@ -52,21 +53,21 @@ import com.ruwano.launcher.ui.quantityString
  * screen. Keys are labelled in the user's numerals but always send ASCII digits.
  */
 @Composable
-fun DigitPad(onDigit: (Char) -> Unit, onDelete: () -> Unit, modifier: Modifier = Modifier) {
+fun DigitPad(onDigit: (Char) -> Unit, onDelete: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         // Phone-sized in landscape and on a tablet too: a pad stretched across the screen put 1 and 3 a hand apart.
         Column(modifier.fillMaxWidth().wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = PAD_MAX_WIDTH)) {
             for (row in listOf(listOf(1, 2, 3), listOf(4, 5, 6), listOf(7, 8, 9))) {
                 Row(Modifier.fillMaxWidth()) {
                     for (n in row) {
-                        Key(label(n), description = label(n)) { onDigit('0' + n) }
+                        Key(label(n), description = label(n), enabled = enabled) { onDigit('0' + n) }
                     }
                 }
             }
             Row(Modifier.fillMaxWidth()) {
                 Box(Modifier.weight(1f).height(KEY_HEIGHT))
-                Key(label(0), description = label(0)) { onDigit('0') }
-                Key(null, description = stringResource(R.string.pin_delete)) { onDelete() }
+                Key(label(0), description = label(0), enabled = enabled) { onDigit('0') }
+                Key(null, description = stringResource(R.string.pin_delete), enabled = enabled) { onDelete() }
             }
         }
     }
@@ -74,18 +75,19 @@ fun DigitPad(onDigit: (Char) -> Unit, onDelete: () -> Unit, modifier: Modifier =
 
 /** A rounded-square key: a digit, or with [text] null the delete key's drawn icon. */
 @Composable
-private fun RowScope.Key(text: String?, description: String, onClick: () -> Unit) {
+private fun RowScope.Key(text: String?, description: String, enabled: Boolean, onClick: () -> Unit) {
     val haptic = LocalHapticFeedback.current
     // Grows with a large font instead of cutting the digit.
     Box(Modifier.weight(1f).heightIn(min = KEY_HEIGHT), contentAlignment = Alignment.Center) {
         Box(
             Modifier
+                .alpha(if (enabled) 1f else DISABLED_ALPHA)
                 .size(KEY_SIZE)
                 .clip(com.ruwano.launcher.ui.RuwanoButtonShape)
                 .background(RuwanoSurface)
                 .semantics { contentDescription = description }
                 // A button for TalkBack, and a light tick under the finger (a keypad that gives no touch feedback feels dead).
-                .clickable(role = Role.Button) {
+                .clickable(enabled = enabled, role = Role.Button) {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     onClick()
                 },
@@ -101,6 +103,9 @@ private fun RowScope.Key(text: String?, description: String, onClick: () -> Unit
 }
 
 private val KEY_HEIGHT = 80.dp
+
+/** The pad while a lockout runs: still there, plainly not for pressing. */
+private const val DISABLED_ALPHA = 0.38f
 
 private val KEY_SIZE = 70.dp
 
