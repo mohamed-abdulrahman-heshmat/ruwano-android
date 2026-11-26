@@ -26,9 +26,6 @@ class SafeWebClient(
 ) : WebViewClient() {
     private class Answer(val bytes: ByteArray, val mime: String)
 
-    /** The browser's user agent, set on the main thread: the page's threads may not ask the WebView for it. */
-    @Volatile var agent: String = ""
-
     private val cache = object : LruCache<String, Answer>(CACHE_BYTES) {
         override fun sizeOf(key: String, value: Answer) = value.bytes.size
     }
@@ -38,7 +35,7 @@ class SafeWebClient(
         val url = request.url.toString()
         if (!url.startsWith("http")) return null
         val key = url + "|" + settings().hashCode()
-        val answer = cache.get(key) ?: fetch(url, request.requestHeaders, agent)?.also { cache.put(key, it) }
+        val answer = cache.get(key) ?: fetch(url, request.requestHeaders, view.settings.userAgentString)?.also { cache.put(key, it) }
             ?: return empty(404)
         return WebResourceResponse(answer.mime, null, 200, "OK", CORS, ByteArrayInputStream(answer.bytes))
     }
