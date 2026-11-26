@@ -10,9 +10,10 @@ import kotlin.math.sqrt
 /**
  * The geometry and the arithmetic around the face detector (YuNet: 75 thousand numbers, MIT licence, from OpenCV
  * Zoo), so it is unit-tested apart from the model. The detector takes a picture of up to 640 x 640 (any size in
- * multiples of 32: it costs as much as its pixels). A whole tall screen squeezed into it shrinks every face to 0.8 of its size on the half-size capture; a face of 20 pixels, the
- * smallest the judge looks at, would then be 16 and often missed. The screen is therefore looked at in bands that
- * each fill the detector's picture at a larger scale ([bands]), or at once in one smaller look ([whole]).
+ * multiples of 32: it costs as much as its pixels). A whole tall screen squeezed into it shrinks every face to 0.8
+ * of its size on the half-size capture; a face of 20 pixels, the smallest the judge looks at, would then be 16 and
+ * often missed. The screen is therefore looked at in bands that each fill the detector's picture at a larger scale
+ * ([bands]), or at once in one smaller look ([whole]).
  */
 object FaceFinder {
     const val INPUT = 640
