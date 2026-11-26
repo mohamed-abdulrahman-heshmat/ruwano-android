@@ -564,7 +564,8 @@ class ScreenCoverService : Service() {
         if (diagnostics()) {
             val ms = android.os.SystemClock.elapsedRealtime() - t0
             val still = "still=%.2f".format(ScrollShift.lastStill)
-            Log.i(DIAG_TAG, if (dy == null) "scroll unmeasured ms=$ms $still ${ScrollShift.lastWhy}" else "scroll dy=$dy ms=$ms${if (fromBounds != null) " bounds" else ""}")
+            val how = if (fromBounds != null) " bounds" else ""
+            Log.i(DIAG_TAG, if (dy == null) "scroll unmeasured ms=$ms $still ${ScrollShift.lastWhy}" else "scroll dy=$dy ms=$ms$how")
         }
         if (dy == null) {
             // Most of the page moved, by how much is not known: answers wait until their faces show again closely.
