@@ -17,12 +17,19 @@ class WeakerModeNeedsPinTest {
     private fun guardian() = LockEngine(Clock0(), hasher, null).also { it.completeSetup(Mode.Guardian, pin) }
 
     @Test fun everyWeakerModeIsRefusedWithoutThePin() {
-        for (weaker in listOf(Mode.SelfLock, Mode.Test)) {
-            val e = guardian()
-            assertEquals("$weaker", SwitchResult.PinRejected(PinResult.Wrong), e.switchMode(weaker))
-            assertEquals("$weaker", Mode.Guardian, e.mode)
-            assertNotNull(e.state.pinHash)
-        }
+        val e = guardian()
+        assertEquals(SwitchResult.PinRejected(PinResult.Wrong), e.switchMode(Mode.SelfLock))
+        assertEquals(Mode.Guardian, e.mode)
+        assertNotNull(e.state.pinHash)
+    }
+
+    @Test fun theTrialCannotBeEnteredFromARealModeEvenWithThePin() {
+        val e = guardian()
+        assertEquals(SwitchResult.NotAllowed, e.switchMode(Mode.Test, pin = pin))
+        assertEquals(Mode.Guardian, e.mode)
+        val own = LockEngine(Clock0(), hasher, null).also { it.completeSetup(Mode.SelfLock) }
+        assertEquals(SwitchResult.NotAllowed, own.switchMode(Mode.Test))
+        assertEquals(Mode.SelfLock, own.mode)
     }
 
     @Test fun changingThePinNeedsTheOldOne() {

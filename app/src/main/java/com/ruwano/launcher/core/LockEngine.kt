@@ -170,17 +170,23 @@ class LockEngine(
     /**
      * Switch mode in one save. To Guardian: [newPin] is the new Guardian PIN ([pin] is unused).
      * To SelfLock: [pin] is the current Guardian PIN ([newPin] is unused) and the PIN hash is cleared.
-     * Refused while a removal is pending.
+     * Refused while a removal is pending, and always refused back to Test. The wait for the full stop only ever gets
+     * longer across switches: To Guardian keeps the longer of the chosen wait and 48 hours; To SelfLock keeps the wait as it is.
      */
     fun switchMode(to: Mode, pin: String? = null, newPin: String? = null): SwitchResult = synchronized(lock) {
         tick()
         val from = current.mode ?: return@synchronized SwitchResult.NeedsSetup
         if (from == to) return@synchronized SwitchResult.Same
+        // The trial is only a first-run choice. Going back to it from a real mode would open an instant way to
+        // turn protection off (its stop takes 1 ms), whatever wait or PIN the real mode had.
+        if (to == Mode.Test) return@synchronized SwitchResult.NotAllowed
         if (current.removal != null) return@synchronized SwitchResult.RemovalPending
         val next = when (to) {
             Mode.Guardian -> {
                 if (newPin == null || !hasher.isValid(newPin)) return@synchronized SwitchResult.InvalidNewPin
-                current.copy(mode = to, pinHash = hasher.hash(newPin), fails = 0, lockRemainingMs = 0, delayMs = REMOVAL_MS)
+                // A switch never shortens the wait for turning protection off: the longer of the one chosen and 48 hours stays.
+                val delay = maxOf(current.delayMs, REMOVAL_MS)
+                current.copy(mode = to, pinHash = hasher.hash(newPin), fails = 0, lockRemainingMs = 0, delayMs = delay)
             }
             Mode.SelfLock, Mode.Test -> {
                 // Leaving child mode needs the PIN. Between the modes without a PIN there is nothing to ask.

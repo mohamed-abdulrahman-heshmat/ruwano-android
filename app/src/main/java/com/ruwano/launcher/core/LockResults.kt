@@ -19,6 +19,9 @@ sealed interface SwitchResult {
     data object Same : SwitchResult
     data object NeedsSetup : SwitchResult
     data object RemovalPending : SwitchResult
+
+    /** A move the rules never allow (back to the trial from a real mode). */
+    data object NotAllowed : SwitchResult
     data object InvalidNewPin : SwitchResult
     data class PinRejected(val result: PinResult) : SwitchResult
     data object StoreFailed : SwitchResult
