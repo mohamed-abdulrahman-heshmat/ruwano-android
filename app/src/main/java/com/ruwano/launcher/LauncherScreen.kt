@@ -433,10 +433,10 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                 Screen.Privacy -> PrivacyPage(onBack = { screen = Screen.Settings })
                 Screen.Support -> SupportPage(
                     prefs = prefs,
-                    nowMs = nowMs,
+                    nowMs = wallNow,
                     onStepAway = { m -> AppPrefsStore.update { it.startStepAway(m, WaitClock.now(context)) } },
-                    onStartCounter = { AppPrefsStore.update { it.startCounter(WaitClock.now(context)) } },
-                    onResetCounter = { AppPrefsStore.update { it.restartCounter(WaitClock.now(context)) } },
+                    onStartCounter = { AppPrefsStore.update { it.startCounter(System.currentTimeMillis()) } },
+                    onResetCounter = { AppPrefsStore.update { it.restartCounter(System.currentTimeMillis()) } },
                     onBack = { screen = Screen.Settings },
                     onJournal = {
                         com.ruwano.launcher.ui.launcher.JournalLock.opened = true

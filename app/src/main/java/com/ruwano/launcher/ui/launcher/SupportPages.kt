@@ -235,8 +235,10 @@ private fun Gap() = Spacer(Modifier.height(12.dp))
 @Composable
 fun StepAwayPage(untilMs: Long, nowMs: Long, onPhone: () -> Unit, onCamera: () -> Unit, onSettings: () -> Unit) {
     val context = LocalContext.current
-    // A no-break space keeps "4:12 AM" together on one line.
-    val time = DateFormat.getTimeFormat(context).format(Date(untilMs)).replace(' ', NO_BREAK_SPACE)
+    // A no-break space keeps "4:12 AM" together on one line. untilMs is on the guarded clock: the end time shown is the
+    // phone's own clock plus what is left, so it agrees with the countdown.
+    val endsAt = System.currentTimeMillis() + (untilMs - nowMs)
+    val time = DateFormat.getTimeFormat(context).format(Date(endsAt)).replace(' ', NO_BREAK_SPACE)
     Column(
         Modifier.fillMaxSize().background(RuwanoBlack).padding(horizontal = 24.dp, vertical = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
