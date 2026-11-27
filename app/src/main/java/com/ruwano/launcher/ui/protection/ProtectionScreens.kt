@@ -369,6 +369,8 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
                 },
             )
 
+            JournalLockSection()
+
             if (removalFree) {
                 SectionTitle(stringResource(R.string.protection_group_danger))
                 if (guardian) {
@@ -596,6 +598,26 @@ private fun turningOffIn(leftMs: Long): String = stringResource(
     R.string.state_turning_off_in,
     com.ruwano.launcher.ui.durationText(DurationParts.waitLeft(leftMs)),
 )
+
+/** The journal's own lock lives with the other protections, so the person decides there who can open it. */
+@Composable
+private fun JournalLockSection() {
+    val context = LocalContext.current
+    if (!com.ruwano.launcher.ui.launcher.JournalLock.available(context)) return
+    var locked by remember { mutableStateOf(com.ruwano.launcher.ui.launcher.JournalLock.on(context)) }
+    SectionTitle(stringResource(R.string.protection_group_journal))
+    com.ruwano.launcher.ui.RuwanoCard {
+        com.ruwano.launcher.ui.SwitchRow(
+            label = stringResource(R.string.journal_lock),
+            checked = locked,
+            onCheckedChange = { on ->
+                com.ruwano.launcher.ui.launcher.JournalLock.set(context, on)
+                locked = on
+            },
+            hint = stringResource(if (locked) R.string.journal_lock_hint_on else R.string.journal_lock_hint_off),
+        )
+    }
+}
 
 @Composable
 private fun SectionTitle(text: String) {

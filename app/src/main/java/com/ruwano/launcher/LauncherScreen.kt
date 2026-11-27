@@ -440,13 +440,24 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                     onStartCounter = { AppPrefsStore.update { it.startCounter(System.currentTimeMillis()) } },
                     onResetCounter = { AppPrefsStore.update { it.restartCounter(System.currentTimeMillis()) } },
                     onBack = { screen = Screen.Settings },
-                    onJournal = { screen = Screen.Journal },
+                    onJournal = {
+                        com.ruwano.launcher.ui.launcher.JournalLock.opened = true
+                        screen = Screen.Journal
+                    },
                     onReminder = { on ->
                         AppPrefsStore.update { it.setDailyReminder(on) }
                         com.ruwano.launcher.data.DailyReminderWorker.set(context, on)
                     },
                 )
-                Screen.Journal -> com.ruwano.launcher.ui.launcher.JournalPage(onBack = { screen = Screen.Support })
+                // A restored screen (the app was recreated) never skips the lock: it must have been opened through it.
+                Screen.Journal -> if (com.ruwano.launcher.ui.launcher.JournalLock.mayShow(context)) {
+                    com.ruwano.launcher.ui.launcher.JournalPage(onBack = {
+                        com.ruwano.launcher.ui.launcher.JournalLock.opened = false
+                        screen = Screen.Support
+                    })
+                } else {
+                    LaunchedEffect(Unit) { screen = Screen.Support }
+                }
                 Screen.Help -> HelpPage(onBack = { screen = Screen.Settings }, guardian = mode == Mode.Guardian)
                 Screen.Hidden -> HiddenAppsPage(
                     apps = apps,
