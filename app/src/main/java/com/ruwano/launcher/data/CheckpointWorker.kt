@@ -16,6 +16,9 @@ class CheckpointWorker(context: Context, params: WorkerParameters) : Worker(cont
         // Also the periodic health check: a filter or watcher that should run and does not is started again.
         VpnController.ensureQuietly(applicationContext)
         runCatching { StrongLayer.ensure(applicationContext) }
+        runCatching { TestModeReminder.check(applicationContext) }
+        // A wait that ended asks the person once more; the notice is the only reminder when Ruwano is closed.
+        runCatching { LooseningConfirm.refreshNotice(applicationContext) }
         return Result.success()
     }
 

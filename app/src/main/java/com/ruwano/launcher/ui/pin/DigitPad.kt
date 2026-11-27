@@ -4,6 +4,8 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.view.WindowManager
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,24 +15,36 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ruwano.launcher.R
+import com.ruwano.launcher.ui.BackspaceOutlined
 import com.ruwano.launcher.ui.RuwanoAccent
+import com.ruwano.launcher.ui.RuwanoMuted
+import com.ruwano.launcher.ui.RuwanoSurface
 import com.ruwano.launcher.ui.RuwanoWhite
 import com.ruwano.launcher.ui.quantityString
 
@@ -39,42 +53,61 @@ import com.ruwano.launcher.ui.quantityString
  * screen. Keys are labelled in the user's numerals but always send ASCII digits.
  */
 @Composable
-fun DigitPad(onDigit: (Char) -> Unit, onDelete: () -> Unit, modifier: Modifier = Modifier) {
+fun DigitPad(onDigit: (Char) -> Unit, onDelete: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         // Phone-sized in landscape and on a tablet too: a pad stretched across the screen put 1 and 3 a hand apart.
         Column(modifier.fillMaxWidth().wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = PAD_MAX_WIDTH)) {
             for (row in listOf(listOf(1, 2, 3), listOf(4, 5, 6), listOf(7, 8, 9))) {
                 Row(Modifier.fillMaxWidth()) {
                     for (n in row) {
-                        Key(label(n), description = label(n)) { onDigit('0' + n) }
+                        Key(label(n), description = label(n), enabled = enabled) { onDigit('0' + n) }
                     }
                 }
             }
             Row(Modifier.fillMaxWidth()) {
                 Box(Modifier.weight(1f).height(KEY_HEIGHT))
-                Key(label(0), description = label(0)) { onDigit('0') }
-                Key("⌫", description = stringResource(R.string.pin_delete)) { onDelete() }
+                Key(label(0), description = label(0), enabled = enabled) { onDigit('0') }
+                Key(null, description = stringResource(R.string.pin_delete), enabled = enabled) { onDelete() }
             }
         }
     }
 }
 
+/** A rounded-square key: a digit, or with [text] null the delete key's drawn icon. */
 @Composable
-private fun RowScope.Key(text: String, description: String, onClick: () -> Unit) {
-    Box(
-        Modifier
-            .weight(1f)
-            // Grows with a large font instead of cutting the digit.
-            .heightIn(min = KEY_HEIGHT)
-            .semantics { contentDescription = description }
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(text, fontSize = 28.sp, color = RuwanoWhite)
+private fun RowScope.Key(text: String?, description: String, enabled: Boolean, onClick: () -> Unit) {
+    val haptic = LocalHapticFeedback.current
+    // Grows with a large font instead of cutting the digit.
+    Box(Modifier.weight(1f).heightIn(min = KEY_HEIGHT), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier
+                .alpha(if (enabled) 1f else DISABLED_ALPHA)
+                .size(KEY_SIZE)
+                .clip(com.ruwano.launcher.ui.RuwanoButtonShape)
+                .background(RuwanoSurface)
+                .semantics { contentDescription = description }
+                // A button for TalkBack, and a light tick under the finger (a keypad that gives no touch feedback feels dead).
+                .clickable(enabled = enabled, role = Role.Button) {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onClick()
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            if (text == null) {
+                Icon(BackspaceOutlined, contentDescription = null, tint = RuwanoWhite, modifier = Modifier.size(28.dp))
+            } else {
+                Text(text, style = MaterialTheme.typography.displaySmall.copy(fontSize = 30.sp, lineHeight = 36.sp), color = RuwanoWhite)
+            }
+        }
     }
 }
 
-private val KEY_HEIGHT = 64.dp
+private val KEY_HEIGHT = 80.dp
+
+/** The pad while a lockout runs: still there, plainly not for pressing. */
+private const val DISABLED_ALPHA = 0.38f
+
+private val KEY_SIZE = 70.dp
 
 private val PAD_MAX_WIDTH = 400.dp
 
@@ -85,16 +118,24 @@ private fun label(n: Int): String = n.toString()
 @Composable
 fun PinDots(count: Int, modifier: Modifier = Modifier) {
     val description = quantityString(R.plurals.pin_dots_desc, count.toLong())
+    // A PIN can be up to 16 digits: from the tenth the dots get smaller and closer, so they stay on a narrow screen.
+    val dot = if (count <= 9) 14.dp else 11.dp
+    val gap = if (count <= 9) 14.dp else 6.dp
     Row(
         modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
             .semantics { contentDescription = description },
-        horizontalArrangement = Arrangement.Center,
+        horizontalArrangement = Arrangement.spacedBy(gap, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // The PIN's length is not fixed, so only the digits typed are drawn; with none, one empty ring.
+        if (count == 0) {
+            // RuwanoMuted, not the outline gray: an empty ring must read at 3:1 against the black page.
+            Box(Modifier.size(14.dp).border(1.5.dp, RuwanoMuted, CircleShape))
+        }
         repeat(count) {
-            Text("●", fontSize = 22.sp, color = RuwanoAccent)
+            Box(Modifier.size(dot).clip(CircleShape).background(RuwanoAccent))
         }
     }
 }

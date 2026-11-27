@@ -1,10 +1,14 @@
 package com.ruwano.launcher.data
 
 import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.graphics.drawable.BitmapDrawable
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.Drawable
+import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -66,46 +70,86 @@ object AppIconCache {
         for (pkg in packageNames) {
             if (memoryCache.containsKey(pkg)) continue
             try {
-                val drawable = pm.getApplicationIcon(pkg)
-                val bitmap = drawableToBitmap(drawable)
+                val bitmap = runCatching { drawableToBitmap(pm.getApplicationIcon(pkg)) }
+                    // Some apps' own icon cannot be drawn into a bitmap; their launcher activity's icon usually can.
+                    .recoverCatching { drawableToBitmap(launcherIcon(pm, pkg) ?: throw it) }
+                    .getOrThrow()
                 memoryCache[pkg] = bitmap.asImageBitmap()
                 // The first screenful shows early instead of after every icon of the phone was loaded.
                 if (++added % SHOW_EVERY == 0) bump()
-            } catch (expected: Exception) {
-                // No icon for this app (removed meanwhile, or a broken icon): the row shows the name alone.
+            } catch (e: Exception) {
+                // I-02: no icon (removed meanwhile, or a broken drawable). The row shows the app's first letter in
+                // the same circle. Logged on the phone only, with the kind of failure and no package name.
+                Log.w("AppIconCache", "Icon could not be drawn: ${e.javaClass.simpleName}")
             }
         }
         if (added % SHOW_EVERY != 0) bump()
     }
 
     /** One app changed (installed, updated, removed): only its icon is loaded again. */
-    fun forget(packageName: String) {
+    fun forget(context: Context, packageName: String) {
         if (memoryCache.remove(packageName) != null) bump()
+        // Loaded again at once: the list of apps may not change (an update keeps the same entry), and then nothing
+        // else would load it, so the row kept the first letter for good (phone test: Files, CloudVeil Messenger).
+        if (AppPrefsStore.showIcons.value) {
+            val app = context.applicationContext
+            scope.launch { preload(app, listOf(packageName)) }
+        }
+    }
+
+    private fun launcherIcon(pm: android.content.pm.PackageManager, pkg: String): Drawable? {
+        val main = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(pkg)
+        return pm.queryIntentActivities(main, 0).firstOrNull()?.loadIcon(pm)
     }
 
     private const val SHOW_EVERY = 12
     private const val MAX_PX = 96
 
     /**
-     * Icons are drawn at 30-56 dp; [MAX_PX] covers that on a 3x screen's list rows. Larger icons (adaptive icons
-     * report up to 192 px) only cost memory and time to put on screen.
+     * I-01: one shape for every icon, Ruwano's own soft square rather than whatever mask the phone maker chose.
+     * It echoes the search field and the cards (owner's choice: a soft square over a circle).
+     * - An adaptive icon: both layers drawn at their full 108-unit size, so the visible 72 units fill the square.
+     * - A legacy icon (any shape of its own): shrunk to [LEGACY_SCALE] of the square and set on a neutral plate,
+     *   never stretched or cut.
+     * Always [MAX_PX] square: icons are drawn at 32-56 dp, which that covers on a 3x screen.
      */
     private fun drawableToBitmap(drawable: Drawable): Bitmap {
-        if (drawable is BitmapDrawable && drawable.bitmap != null) {
-            val bmp = drawable.bitmap
-            if (bmp.width in 1..MAX_PX && bmp.height in 1..MAX_PX) {
-                return bmp
-            }
-            return Bitmap.createScaledBitmap(bmp, MAX_PX, MAX_PX, true)
-        }
-        val width = if (drawable.intrinsicWidth in 1..MAX_PX) drawable.intrinsicWidth else MAX_PX
-        val height = if (drawable.intrinsicHeight in 1..MAX_PX) drawable.intrinsicHeight else MAX_PX
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val size = MAX_PX
+        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
-        drawable.setBounds(0, 0, canvas.width, canvas.height)
-        drawable.draw(canvas)
+        val corner = size * CORNER_SHARE
+        val shape = Path().apply { addRoundRect(0f, 0f, size.toFloat(), size.toFloat(), corner, corner, Path.Direction.CW) }
+        canvas.clipPath(shape)
+        if (drawable is AdaptiveIconDrawable) {
+            // The layers are 108 units with the icon in the middle 72: draw them half again as large, centred.
+            val extra = size / 4
+            drawable.background?.let { it.setBounds(-extra, -extra, size + extra, size + extra); it.draw(canvas) }
+            drawable.foreground?.let { it.setBounds(-extra, -extra, size + extra, size + extra); it.draw(canvas) }
+        } else {
+            canvas.drawPaint(Paint(Paint.ANTI_ALIAS_FLAG).apply { color = PLATE })
+            val inner = (size * LEGACY_SCALE).toInt()
+            val w = drawable.intrinsicWidth.takeIf { it > 0 } ?: inner
+            val h = drawable.intrinsicHeight.takeIf { it > 0 } ?: inner
+            // Keeps the icon's own proportions inside the inner square.
+            val scale = inner.toFloat() / maxOf(w, h)
+            val dw = (w * scale).toInt()
+            val dh = (h * scale).toInt()
+            val left = (size - dw) / 2
+            val top = (size - dh) / 2
+            drawable.setBounds(left, top, left + dw, top + dh)
+            drawable.draw(canvas)
+        }
         return bitmap
     }
+
+    /** Corner radius as a share of the icon's side: 8dp on a 32dp row icon, as in AppIcon's ICON_SHAPE. */
+    private const val CORNER_SHARE = 0.25f
+
+    /** The share of the square a legacy icon takes: about the 66 of 108 units that adaptive icons keep safe. */
+    private const val LEGACY_SCALE = 0.64f
+
+    /** The plate behind legacy icons: a soft neutral that suits icons drawn for light backgrounds. */
+    private const val PLATE = 0xFFF1F0F5.toInt()
 
     fun clear() {
         memoryCache.clear()

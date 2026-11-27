@@ -16,13 +16,9 @@
         <item quantity="one">%1$d day</item>
         <item quantity="other">%1$d days</item>
     </plurals>
-    <plurals name="pack_ai_hint">
+    <plurals name="closed_ai_hint">
         <item quantity="one">Closes AI companion and role-play chat sites and picture makers widely used for explicit images, such as Character.AI, JanitorAI, Replika and Civitai (%1$d name). General assistants like ChatGPT stay open.</item>
         <item quantity="other">Closes AI companion and role-play chat sites and picture makers widely used for explicit images, such as Character.AI, JanitorAI, Replika and Civitai (%1$d names). General assistants like ChatGPT stay open.</item>
-    </plurals>
-    <plurals name="pack_social_hint">
-        <item quantity="one">Closes the feeds where explicit content appears without being searched for: Facebook, Instagram, TikTok, Snapchat, X, Reddit, Pinterest and similar (%1$d name). Their apps cannot connect either.</item>
-        <item quantity="other">Closes the feeds where explicit content appears without being searched for: Facebook, Instagram, TikTok, Snapchat, X, Reddit, Pinterest and similar (%1$d names). Their apps cannot connect either.</item>
     </plurals>
     <!-- A length of time: each unit has its own plural, and two units are joined by duration_pair. -->
     <plurals name="duration_days">

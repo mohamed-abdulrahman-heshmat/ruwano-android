@@ -321,7 +321,10 @@ object ScrollShift {
 
     /** The row method takes every [ROW_STEP]th row. */
     const val ROW_STEP = 2
-    private const val MIN_OPEN = 0.5f
+    private const val MIN_OPEN = 0.9f
+
+    /** Pixels around a cover that are left out too: its overlay is a little larger than the area it covers. */
+    private const val GROW = 6
 
     /**
      * The shift in pixels (positive: the page moved up, as when scrolling down), or null when it cannot be
@@ -402,7 +405,7 @@ object ScrollShift {
             }
             // Every pixel: an edge lines up at one shift only, so every other shift would miss half of them.
             for (d in -limit..limit) tryShift(d)
-            why = "best=$best score=%.2f still=%.2f".format(bestScore, still)
+            why = "best=$best score=%.2f still=%.2f edges=%d/%d".format(bestScore, still, listA.sumOf { it.size }, listB.sumOf { it.size })
             if (best == 0 || bestScore < MIN_SCORE || bestScore - still < MIN_GAIN || bestScore < still * MIN_RATIO) {
                 why = "weak $why"
                 return null
@@ -573,7 +576,12 @@ object ScrollShift {
         val out = FloatArray(rows * BLOCKS) { -1f }
         val blockW = w / BLOCKS
         val rects = covers.map {
-            intArrayOf((it.left * w).toInt(), (it.top * h).toInt(), kotlin.math.ceil(it.right * w).toInt(), kotlin.math.ceil(it.bottom * h).toInt())
+            intArrayOf(
+                (it.left * w).toInt() - GROW,
+                (it.top * h).toInt() - GROW,
+                kotlin.math.ceil(it.right * w).toInt() + GROW,
+                kotlin.math.ceil(it.bottom * h).toInt() + GROW,
+            )
         }
         for (r in 0 until rows) {
             val y = r * rowStep

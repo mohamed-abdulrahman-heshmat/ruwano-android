@@ -17,7 +17,7 @@ class PinHasher(
 ) {
     companion object {
         const val DEFAULT_ITERATIONS = 120_000
-        const val MAX_PIN_LENGTH = 12
+        const val MAX_PIN_LENGTH = 16
         private const val SALT_BYTES = 16
         private const val KEY_BITS = 256
         private const val ALGORITHM = "PBKDF2WithHmacSHA256"

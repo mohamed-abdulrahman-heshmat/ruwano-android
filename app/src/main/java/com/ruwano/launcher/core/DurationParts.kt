@@ -25,6 +25,23 @@ object DurationParts {
         }
     }
 
+    /**
+     * How long a wait runs or has left, as one format for the dialog and the countdown: whole days (and hours) from a
+     * day on ("7 days", "2 days", "1 day 5 hours"), minutes below two hours ("90 minutes"), else hours and minutes.
+     */
+    fun waitLeft(ms: Long): List<Part> {
+        val t = RemainingTime.of(ms)
+        val totalMinutes = t.hours * MINUTES_PER_HOUR + t.minutes
+        return when {
+            t.hours >= HOURS_PER_DAY -> withoutZero(
+                Part(Kind.Days, (t.hours / HOURS_PER_DAY).toInt()),
+                Part(Kind.Hours, (t.hours % HOURS_PER_DAY).toInt()),
+            )
+            totalMinutes < TWO_HOURS_IN_MINUTES -> listOf(Part(Kind.Minutes, totalMinutes.coerceAtLeast(1).toInt()))
+            else -> hoursMinutes(t)
+        }
+    }
+
     /** A daily limit: whole hours as hours ("2 h"), anything else in minutes ("90 min"). */
     fun limit(minutes: Int): List<Part> =
         if (minutes >= MINUTES_PER_HOUR && minutes % MINUTES_PER_HOUR == 0) {
@@ -41,4 +58,5 @@ object DurationParts {
 
     private const val HOURS_PER_DAY = 24
     private const val MINUTES_PER_HOUR = 60
+    private const val TWO_HOURS_IN_MINUTES = 120
 }

@@ -30,16 +30,24 @@ class RuwanoApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        com.ruwano.launcher.data.AppLanguage.init(this)
         com.ruwano.launcher.data.LatinDigitsContext.applyToDefault()
         noticeLocales = baseContext.resources.configuration.locales
         registerActivityLifecycleCallbacks(com.ruwano.launcher.data.screen.OwnScreens)
         AppPrefsStore.init(this)
-        com.ruwano.launcher.data.CustomBlocksStore.init(this)
         AppCatalog.init(this)
         com.ruwano.launcher.data.AppIconCache.start(this)
-        CheckpointWorker.schedule(this)
+        // The guarded clock reads its saved mark from disk on first use: warm it here, not on the main thread's first event.
+        Thread({ runCatching { com.ruwano.launcher.data.WaitClock.now(this) } }, "ruwano-clock").start()
         // The process was started again (by the person, a restart of the phone, or the periodic check).
         com.ruwano.launcher.data.ProtectionStarter.ensureAsync(this)
-        com.ruwano.launcher.data.screen.CoverReminder.check(this)
+        // Off the main thread: WorkManager opens its database on first use, and the first frame of Home waited
+        // for it on a slow phone (cold start of the Nocturne build on Android 9, 35 frames skipped).
+        Thread({
+            runCatching { CheckpointWorker.schedule(this) }
+                .onFailure { android.util.Log.w("RuwanoApp", "Could not schedule the periodic check", it) }
+            runCatching { com.ruwano.launcher.data.screen.CoverReminder.check(this) }
+                .onFailure { android.util.Log.w("RuwanoApp", "Could not check the cover reminder", it) }
+        }, "ruwano-start").start()
     }
 }

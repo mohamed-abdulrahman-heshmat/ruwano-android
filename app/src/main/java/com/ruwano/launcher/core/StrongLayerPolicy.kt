@@ -90,6 +90,7 @@ object SettingsGuard {
         className: String?,
         guardian: Boolean,
         allowUsageAccess: Boolean = false,
+        allowAccessibility: Boolean = false,
         adminActive: Boolean = false,
         lookupsBypass: Boolean = false,
     ): Boolean {
@@ -100,10 +101,15 @@ object SettingsGuard {
         if (packageName.contains("vpndialogs", ignoreCase = true)) {
             return simpleName(className).contains("ManageDialog", ignoreCase = true)
         }
+        // Samsung's One UI keeps the Accessibility screens in their own package; the guard switch is there.
+        if (packageName.equals("com.samsung.accessibility", ignoreCase = true)) {
+            return className.contains("Accessibility", ignoreCase = true) && !allowAccessibility
+        }
         if (!packageName.contains("settings", ignoreCase = true)) return false
         if (usageScreens.any { className.contains(it, ignoreCase = true) }) return !allowUsageAccess
         if (isDeviceAdminAdd(className)) return adminActive
         if (lookupsBypass && className.contains("PrivateDns", ignoreCase = true)) return false
+        if (allowAccessibility && className.contains("AccessibilitySettings", ignoreCase = true)) return false
         return guardedScreens.any { className.contains(it, ignoreCase = true) }
     }
 
@@ -122,6 +128,7 @@ object SettingsGuard {
      */
     fun isHomeSettings(packageName: String?, className: String?): Boolean {
         if (packageName == null || className == null) return false
+        // Not Samsung's Accessibility screens: those are not the home picker, and shouldBlock covers them already.
         if (!packageName.contains("settings", ignoreCase = true)) return false
         return className.contains("HomeSettings", ignoreCase = true)
     }
@@ -179,4 +186,26 @@ object SettingsGuard {
     }
 
     private fun simpleName(className: String): String = className.substringAfterLast('.')
+}
+
+/**
+ * Phone, Camera and Settings are ordinary apps for hiding, pausing, limits and the approved list, with two exceptions
+ * that keep the person from being locked out of their own phone.
+ *
+ * A call in progress: its screen belongs to the dialer, and covering it would make an incoming call impossible to answer.
+ * Ruwano's own steps: permission screens, the home-app picker and the like are opened by Ruwano itself, and a Settings
+ * app that is hidden, paused or used up would otherwise cover the very screen that fixes protection.
+ */
+object SystemPass {
+    /** Packages of Android's Settings app and its permission screens, by name like the rest of the guard. */
+    fun isSettingsPackage(pkg: String?): Boolean =
+        pkg != null && (pkg.contains("settings", ignoreCase = true) || pkg.contains("permissioncontroller", ignoreCase = true))
+
+    /**
+     * @param essential the app is Phone, Camera or Settings ([AppInfo.essential]).
+     * @param callActive the phone is ringing or in a call.
+     * @param settingsOpened Ruwano opened a screen of Android's settings in the last minutes.
+     */
+    fun covers(pkg: String?, essential: Boolean, callActive: Boolean, settingsOpened: Boolean): Boolean =
+        essential && (callActive || (settingsOpened && isSettingsPackage(pkg)))
 }

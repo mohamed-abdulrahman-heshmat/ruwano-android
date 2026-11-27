@@ -1,75 +1,11 @@
 package com.ruwano.launcher.core
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class SiteListTest {
-    private val list = SiteList.parse(sequenceOf("# comment", "Example-Adult.com", "", "bad.org"))
-
-    /** A closed site is saved as a code: the saved list must not show the sites a child looked up. */
-    @Test fun closedSitesAreSavedAsCodesNotNames() {
-        val key = SiteList.storedKey("example-adult.com")
-        assertEquals(64, key.length)
-        assertTrue(SiteList.isStoredKey(key))
-        assertFalse(key.contains("example"))
-        assertEquals(key, SiteList.storedKey("example-adult.com"))
-        assertFalse(key == SiteList.storedKey("example-adult.org"))
-        // A name saved by an earlier version is not mistaken for a code.
-        assertFalse(SiteList.isStoredKey("example-adult.com"))
-        // SHA-256 of "abc", so the code stays the same across versions.
-        assertEquals("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", SiteList.storedKey("abc"))
-    }
-
-    @Test fun listedCoversSubdomains() {
-        assertTrue(SiteList.listed("www.example-adult.com.", list))
-        assertTrue(SiteList.listed("cdn.x.bad.org", list))
-        assertFalse(SiteList.listed("notbad.org", list))
-        assertFalse(SiteList.listed("org", list))
-    }
-
-    @Test fun commonServicesAndLocalNamesAreNotAsked() {
-        assertFalse(SiteList.worthAsking("www.google.com"))
-        assertFalse(SiteList.worthAsking("r3---sn.googlevideo.com"))
-        assertFalse(SiteList.worthAsking("1.2.3.4"))
-        assertFalse(SiteList.worthAsking("printer.local"))
-        assertFalse(SiteList.worthAsking("4.3.2.1.in-addr.arpa"))
-        assertFalse(SiteList.worthAsking("localhost"))
-        assertTrue(SiteList.worthAsking("some-new-site.net"))
-    }
-
-    @Test fun checkNameIsTheRegistrablePart() {
-        assertEquals("site.com", SiteList.checkName("a.b.site.com"))
-        assertEquals("site.com", SiteList.checkName("www.site.com"))
-        assertEquals("site.co.uk", SiteList.checkName("img.site.co.uk"))
-        assertEquals("site.com", SiteList.checkName("site.com"))
-    }
-
-    @Test fun verdictRoundTripAndFreshness() {
-        val v = SiteList.Verdict(true, 1000)
-        assertEquals(v, SiteList.Verdict.decode(v.encode()))
-        assertNull(SiteList.Verdict.decode("x:1"))
-        assertNull(SiteList.Verdict.decode("1:abc"))
-        assertTrue(v.fresh(1000 + SiteList.CACHE_MS - 1))
-        assertFalse(v.fresh(1000 + SiteList.CACHE_MS))
-        assertFalse(v.fresh(999)) // clock moved back: ask again
-    }
-
-    @Test fun answerParsing() {
-        assertEquals(true, SiteList.parseAnswer("bad.com", true, mapOf("www.bad.com" to true)))
-        assertEquals(false, SiteList.parseAnswer("ok.com", true, mapOf("ok.com" to false)))
-        assertEquals(false, SiteList.parseAnswer("ok.com", true, mapOf("other.com" to true)))
-        assertNull(SiteList.parseAnswer("x.com", false, mapOf("x.com" to true)))
-        assertNull(SiteList.parseAnswer("x.com", true, null))
-    }
-}
-
 class TimeLimitsTest {
-    private val app = AppInfo(label = "Game", packageName = "com.game")
-    private val phone = AppInfo(label = "Phone", packageName = "com.phone", essential = true)
-    private val apps = mapOf(app.packageName to app, phone.packageName to phone)
 
     @Test fun onlyOfferedLengthsAreSaved() {
         val p = AppPrefs().setDailyLimit("com.game", 30).setDailyLimit("com.other", 7)
@@ -98,12 +34,12 @@ class TimeLimitsTest {
         assertEquals(TimeLimits.State.Used, TimeLimits.state(15, 16 * 60_000L))
     }
 
-    @Test fun essentialsAndRuwanoNeverLimited() {
+    @Test fun everyAppCanBeLimitedButRuwanoItself() {
         val p = AppPrefs(dailyLimitMin = mapOf("com.game" to 15, "com.phone" to 15, "own" to 15))
-        assertEquals(15, TimeLimits.applies("com.game", "own", apps, p, 0))
-        assertNull(TimeLimits.applies("com.phone", "own", apps, p, 0))
-        assertNull(TimeLimits.applies("own", "own", apps, p, 0))
-        assertNull(TimeLimits.applies(null, "own", apps, p, 0))
+        assertEquals(15, TimeLimits.applies("com.game", "own", p, 0))
+        assertEquals(15, TimeLimits.applies("com.phone", "own", p, 0))
+        assertNull(TimeLimits.applies("own", "own", p, 0))
+        assertNull(TimeLimits.applies(null, "own", p, 0))
     }
 }
 

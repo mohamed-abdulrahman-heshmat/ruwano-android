@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -32,7 +33,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ruwano.launcher.R
 import com.ruwano.launcher.core.AppInfo
@@ -42,15 +42,20 @@ import com.ruwano.launcher.ui.RuwanoAccent
 import com.ruwano.launcher.ui.RuwanoAmber
 import com.ruwano.launcher.ui.RuwanoBlack
 import com.ruwano.launcher.ui.RuwanoLightGray
-import com.ruwano.launcher.ui.RuwanoMuted
 import com.ruwano.launcher.ui.RuwanoWhite
 import com.ruwano.launcher.ui.ruwanoCheckboxColors
 
 @Composable
 fun HiddenAppsPage(apps: List<AppInfo>, prefs: AppPrefs, onShow: (AppInfo) -> Unit, onBack: () -> Unit) {
-    val hidden = apps.filter { it.packageName in prefs.hidden }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val hidden = remember(apps, prefs.hidden) { apps.filter { it.packageName in prefs.hidden } }
+    // G-02: "Show" waits in Delay lock (X-01); the row says when, with Cancel.
+    val due by com.ruwano.launcher.data.UnhideWaits.due.collectAsStateWithLifecycle()
     PageFrame(stringResource(R.string.hidden_title), onBack) {
-        if (hidden.isEmpty()) Text(stringResource(R.string.hidden_empty), color = RuwanoMuted)
+        if (hidden.isEmpty()) {
+            // G-02: an empty page says what the page is for and how an app gets here.
+            Text(stringResource(R.string.hidden_empty), style = MaterialTheme.typography.bodyLarge, color = RuwanoLightGray)
+        }
         hidden.forEach { app ->
             Row(
                 Modifier.fillMaxWidth(),
@@ -62,28 +67,49 @@ fun HiddenAppsPage(apps: List<AppInfo>, prefs: AppPrefs, onShow: (AppInfo) -> Un
                     modifier = Modifier.weight(1f).padding(vertical = 12.dp),
                 ) {
                     AppIcon(app.packageName)
-                    Text(app.label, fontSize = 19.sp, color = RuwanoWhite)
+                    // The name always shows; the wait sits under it (the name was squeezed out, phone test).
+                    androidx.compose.foundation.layout.Column {
+                        Text(
+                            app.label,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = RuwanoWhite,
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        )
+                        val at = due[app.packageName]
+                        if (at != null) {
+                            val left = at - com.ruwano.launcher.data.WaitClock.now(context)
+                            Text(
+                                stringResource(R.string.hidden_showing_in, timeLeftText(left)),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = RuwanoAmber,
+                            )
+                        }
+                    }
                 }
-                // TalkBack names the app: "Show" repeats on every row.
-                val showLabel = stringResource(R.string.a11y_action_for, stringResource(R.string.hidden_show), app.label)
-                TextButton(onClick = { onShow(app) }, modifier = Modifier.semantics { contentDescription = showLabel }) {
-                    Text(stringResource(R.string.hidden_show), color = RuwanoAccent)
+                if (due[app.packageName] != null) {
+                    TextButton(
+                        shape = com.ruwano.launcher.ui.RuwanoButtonShape,
+                        onClick = { com.ruwano.launcher.data.UnhideWaits.cancel(context, app.packageName) },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) {
+                        Text(stringResource(R.string.cancel), color = RuwanoAccent)
+                    }
+                } else {
+                    // TalkBack names the app: "Show" repeats on every row.
+                    val showLabel = stringResource(R.string.a11y_action_for, stringResource(R.string.hidden_show), app.label)
+                    TextButton(
+                        shape = com.ruwano.launcher.ui.RuwanoButtonShape,
+                        onClick = { onShow(app) },
+                        modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = showLabel },
+                    ) {
+                        Text(stringResource(R.string.hidden_show), color = RuwanoAccent)
+                    }
                 }
             }
         }
     }
 }
-
-/** Packages that can bring in new apps or contact strangers; the guardian sees a one-line warning (P8). */
-private val storePackages = setOf(
-    "com.android.vending", "com.huawei.appmarket", "com.sec.android.app.samsungapps",
-    "com.xiaomi.market", "com.heytap.market", "com.oppo.market",
-)
-private val chatPackages = setOf(
-    "com.whatsapp", "com.whatsapp.w4b", "com.google.android.apps.messaging", "com.android.mms", "com.samsung.android.messaging",
-    "org.telegram.messenger", "com.facebook.orca", "com.instagram.android", "com.snapchat.android", "com.zhiliaoapp.musically",
-    "com.discord", "com.viber.voip", "jp.naver.line.android", "com.imo.android.imoim", "org.thoughtcrime.securesms",
-)
 
 /**
  * Apps that show other people's posts, channels and searches inside themselves. The website filter cannot see
@@ -106,10 +132,13 @@ fun ApprovedAppsPage(
     onBack: () -> Unit,
     onLimit: (AppInfo, Int?) -> Unit = { _, _ -> },
 ) {
-    val nowMs = remember(prefs) { System.currentTimeMillis() }
+    // Read on every composition, so a pause or limit that ended while the page is open is not shown as still on.
+    val nowMs = com.ruwano.launcher.data.WaitClock.now(LocalContext.current)
     // Saveable: the search survives a rotation.
     var query by rememberSaveable { mutableStateOf("") }
     var limitApp by remember { mutableStateOf<AppInfo?>(null) }
+    // Approve all / Clear all ask first: one tap must not change dozens of apps, Phone and Settings included.
+    var bulk by remember { mutableStateOf<Boolean?>(null) }
     val context = androidx.compose.ui.platform.LocalContext.current
     limitApp?.let { a ->
         LimitDialog(
@@ -118,23 +147,38 @@ fun ApprovedAppsPage(
             onDismiss = { limitApp = null },
         )
     }
-    val candidates = remember(apps) {
-        com.ruwano.launcher.core.AppListModel.sorted(apps.filter { !it.essential })
+    // An app of SharingApps stays closed even when approved, so it is not offered here.
+    val candidates = remember(apps, prefs.closeSharing) {
+        com.ruwano.launcher.core.AppListModel.sorted(
+            apps.filter { !(prefs.closeSharing && it.packageName in com.ruwano.launcher.core.SharingApps.packages) },
+        )
     }
     val shown = remember(candidates, query) { com.ruwano.launcher.core.AppListModel.search(candidates, query) }
     val approvedCount = candidates.count { it.packageName in prefs.allowed }
+    bulk?.let { approve ->
+        val changing = shown.count { (it.packageName in prefs.allowed) != approve }
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { bulk = null },
+            title = { Text(stringResource(if (approve) R.string.approved_confirm_all else R.string.approved_confirm_none, changing), color = RuwanoWhite) },
+            text = { Text(stringResource(if (approve) R.string.approved_confirm_all_hint else R.string.approved_confirm_none_hint), color = RuwanoLightGray) },
+            confirmButton = {
+                TextButton(onClick = { onSetAll(shown, approve); bulk = null }) {
+                    Text(stringResource(if (approve) R.string.approved_confirm_approve else R.string.approved_confirm_hide), color = RuwanoAccent)
+                }
+            },
+            dismissButton = { TextButton(onClick = { bulk = null }) { Text(stringResource(R.string.cancel), color = RuwanoWhite) } },
+        )
+    }
     PageFrameWithoutScroll(stringResource(R.string.approved_title), onBack) {
-        Text(stringResource(R.string.approved_hint), fontSize = 15.sp, lineHeight = 21.sp, color = RuwanoLightGray)
+        Text(stringResource(R.string.approved_hint), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
         Spacer(Modifier.height(12.dp))
         androidx.compose.material3.TextField(
             value = query,
             onValueChange = { query = it },
             placeholder = { Text(stringResource(R.string.search_apps)) },
             singleLine = true,
-            colors = androidx.compose.material3.TextFieldDefaults.colors(
-                focusedContainerColor = com.ruwano.launcher.ui.RuwanoSurface,
-                unfocusedContainerColor = com.ruwano.launcher.ui.RuwanoSurface,
-            ),
+            shape = androidx.compose.material3.MaterialTheme.shapes.small,
+            colors = com.ruwano.launcher.ui.ruwanoFieldColors(),
             modifier = Modifier.fillMaxWidth(),
         )
         Row(
@@ -144,24 +188,22 @@ fun ApprovedAppsPage(
         ) {
             Text(
                 stringResource(R.string.approved_count, approvedCount, candidates.size),
-                fontSize = 15.sp,
+                style = MaterialTheme.typography.bodyMedium,
                 color = RuwanoWhite,
                 modifier = Modifier.weight(1f),
             )
-            TextButton(onClick = { onSetAll(shown, true) }, modifier = Modifier.heightIn(min = 48.dp)) {
+            TextButton(onClick = { if (shown.any { it.packageName !in prefs.allowed }) bulk = true }, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.approved_all), color = RuwanoAccent)
             }
-            TextButton(onClick = { onSetAll(shown, false) }, modifier = Modifier.heightIn(min = 48.dp)) {
+            TextButton(onClick = { if (shown.any { it.packageName in prefs.allowed }) bulk = false }, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.approved_none), color = RuwanoWhite)
             }
         }
         LazyColumn(Modifier.fillMaxSize()) {
-            items(shown, key = { it.packageName }) { app ->
+            items(shown, key = { it.packageName }, contentType = { "app" }) { app ->
                 val checked = app.packageName in prefs.allowed
                 val warning = when (app.packageName) {
-                    in storePackages -> R.string.approved_warn_store
                     in openContentPackages -> R.string.approved_warn_open
-                    in chatPackages -> R.string.approved_warn_chat
                     else -> null
                 }
                 Row(
@@ -184,12 +226,12 @@ fun ApprovedAppsPage(
                     Spacer(Modifier.width(12.dp))
                     AppIcon(app.packageName)
                     Column(Modifier.weight(1f)) {
-                        Text(app.label, fontSize = 18.sp, color = RuwanoWhite)
+                        Text(app.label, style = MaterialTheme.typography.titleMedium, color = RuwanoWhite)
                         if (app.packageName !in prefs.seen) {
-                            Text(stringResource(R.string.approved_new), fontSize = 13.sp, color = RuwanoAccent)
+                            Text(stringResource(R.string.approved_new), style = MaterialTheme.typography.bodySmall, color = RuwanoAccent)
                         }
                         if (warning != null) {
-                            Text(stringResource(warning), fontSize = 13.sp, color = RuwanoAmber)
+                            Text(stringResource(warning), style = MaterialTheme.typography.bodySmall, color = RuwanoAmber)
                         }
                     }
                     if (checked) {
@@ -223,6 +265,7 @@ fun ApprovedAppsPage(
 /** Loads the installed apps and the saved choices for [ApprovedAppsPage]. */
 @Composable
 fun ApprovedAppsRoute(onBack: () -> Unit) {
+    val context = LocalContext.current
     val apps by com.ruwano.launcher.data.AppCatalog.apps.collectAsStateWithLifecycle()
     val prefs by com.ruwano.launcher.data.AppPrefsStore.prefs.collectAsStateWithLifecycle()
     // Pressing Back means the guardian has reviewed the list: "New" marks and the Home notice clear.
@@ -249,7 +292,8 @@ fun ApprovedAppsRoute(onBack: () -> Unit) {
         },
         onResume = { app -> com.ruwano.launcher.data.AppPrefsStore.update { it.endPause(app.packageName) } },
         onLimit = { app, m ->
-            com.ruwano.launcher.data.AppPrefsStore.update { it.setDailyLimit(app.packageName, m, immediate = true, nowMs = System.currentTimeMillis()) }
+            val now = com.ruwano.launcher.data.WaitClock.now(context)
+            com.ruwano.launcher.data.AppPrefsStore.update { it.setDailyLimit(app.packageName, m, immediate = true, nowMs = now) }
         },
         onBack = reviewedThenBack,
     )

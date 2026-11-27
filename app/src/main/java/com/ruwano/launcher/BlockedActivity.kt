@@ -6,19 +6,10 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -27,20 +18,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.ruwano.launcher.core.AppInfo
+import com.ruwano.launcher.core.PendingScreen
 import com.ruwano.launcher.core.RemovalStatus
+import com.ruwano.launcher.data.GuardState
 import com.ruwano.launcher.data.LockEngineProvider
-import com.ruwano.launcher.ui.CoverAppIcon
+import com.ruwano.launcher.data.WaitClock
 import com.ruwano.launcher.ui.RuwanoAccent
-import com.ruwano.launcher.ui.RuwanoBlack
-import com.ruwano.launcher.ui.RuwanoLightGray
+import com.ruwano.launcher.ui.RuwanoMuted
 import com.ruwano.launcher.ui.RuwanoTheme
-import com.ruwano.launcher.ui.RuwanoWhite
 import com.ruwano.launcher.ui.blackSystemBars
 import com.ruwano.launcher.ui.launcher.timeLeftText
-import com.ruwano.launcher.ui.ruwanoAccentButtonColors
 
 /** Why the page is shown. The page says what happened and what the person can do next. */
 enum class BlockKind {
@@ -63,8 +54,8 @@ enum class BlockKind {
     /** The app's daily time limit is used up; it opens again tomorrow. */
     TimeUp,
 
-    /** An app opened a link in its own browser tab, and the person chose to close those. */
-    InAppBrowser,
+    /** An app where adult content is shared (Telegram, Discord, ...), closed by the "Also close" switch. */
+    Closed,
 }
 
 /**
@@ -76,7 +67,14 @@ enum class BlockKind {
  * from it is shown except the app's own label.
  */
 class BlockedActivity : ComponentActivity() {
-    private data class Request(val kind: BlockKind, val guardian: Boolean, val pkg: String?, val label: String?, val untilMs: Long)
+    private data class Request(
+        val kind: BlockKind,
+        val guardian: Boolean,
+        val pkg: String?,
+        val label: String?,
+        val untilMs: Long,
+        val screen: PendingScreen = PendingScreen.None,
+    )
 
     private var request by mutableStateOf(Request(BlockKind.App, guardian = true, pkg = null, label = null, untilMs = 0))
 
@@ -96,6 +94,12 @@ class BlockedActivity : ComponentActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        // One surface (BL-01): the app watcher's black curtain comes down once this page is up.
+        com.ruwano.launcher.data.ForegroundWatcherService.pageShown()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
@@ -110,12 +114,14 @@ class BlockedActivity : ComponentActivity() {
             pkg = intent?.getStringExtra(EXTRA_PACKAGE),
             label = intent?.getStringExtra(EXTRA_LABEL),
             untilMs = intent?.getLongExtra(EXTRA_UNTIL, 0L) ?: 0L,
+            screen = PendingScreen.entries.getOrNull(intent?.getIntExtra(EXTRA_SCREEN, 0) ?: 0) ?: PendingScreen.None,
         )
     }
 
     /** Always Ruwano's own home page, so the closed app or screen is not what comes back. */
     private fun leave() {
         startActivity(MainActivity.homeIntent(this))
+        // BL-03: excludeFromRecents keeps the page out of Recents; Home is Ruwano, so the closed app does not come back.
         finish()
     }
 
@@ -134,23 +140,27 @@ class BlockedActivity : ComponentActivity() {
             BlockKind.OtherHome -> stringResource(R.string.blocked_home_title)
             BlockKind.TimeUp ->
                 if (label != null) stringResource(R.string.limit_title, label) else stringResource(R.string.limit_title_plain)
-            BlockKind.InAppBrowser -> stringResource(R.string.blocked_tab_title)
+            BlockKind.Closed ->
+                if (label != null) stringResource(R.string.blocked_closed_title, label) else stringResource(R.string.overlay_unavailable)
         }
         // Urge lines and breathing are for the person in Self-lock mode, at an app or link they closed. A child at the
         // end of a game's daily time, or at an app the filter's state closed, is not having an urge (council review).
+        // BL-07: the daily limit is a rule the person set for time, not an urge, so no calm lines or breathing there.
         val calm = !r.guardian && r.kind != BlockKind.Settings && r.kind != BlockKind.Install && r.kind != BlockKind.Gate &&
-            r.kind != BlockKind.OtherHome
+            r.kind != BlockKind.OtherHome && r.kind != BlockKind.TimeUp
         val body = when (r.kind) {
-            BlockKind.App -> stringResource(if (r.guardian) R.string.blocked_app_body_guardian else R.string.blocked_app_body_self)
+            // BL-05: how to show the app again: at once from Settings without a PIN, the guardian's approval in child mode.
+            BlockKind.App -> stringResource(if (r.guardian) R.string.blocked_app_body_guardian else R.string.blocked_app_body_test)
             BlockKind.Paused -> {
-                val left = r.untilMs - System.currentTimeMillis()
+                val left = r.untilMs - WaitClock.now(this)
                 if (left > 0) {
                     stringResource(if (r.guardian) R.string.paused_body_guardian else R.string.paused_body_self, timeLeftText(left))
                 } else {
                     stringResource(R.string.overlay_paused)
                 }
             }
-            BlockKind.Gate -> stringResource(R.string.blocked_gate_body)
+            BlockKind.Gate -> stringResource(if (r.guardian) R.string.blocked_gate_body_guardian else R.string.blocked_gate_body)
+            BlockKind.Closed -> stringResource(if (r.guardian) R.string.blocked_closed_body_guardian else R.string.blocked_closed_body_self)
             // Android's settings screens are covered in Guardian mode only.
             BlockKind.Settings -> {
                 // During the removal wait the guard stays on, but the person may not have the PIN ("Forgot PIN").
@@ -160,45 +170,49 @@ class BlockedActivity : ComponentActivity() {
             BlockKind.Install -> stringResource(R.string.blocked_install_body)
             BlockKind.OtherHome -> stringResource(R.string.blocked_home_body)
             BlockKind.TimeUp -> stringResource(R.string.limit_body)
-            BlockKind.InAppBrowser -> stringResource(R.string.blocked_tab_body)
         }
-        Column(
-            Modifier
-                .fillMaxSize()
-                .background(RuwanoBlack)
-                .safeDrawingPadding()
-                .padding(horizontal = 24.dp, vertical = 24.dp),
-        ) {
-            Column(
-                Modifier.weight(1f).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.Center,
-            ) {
-                r.pkg?.let { CoverAppIcon(it) }
-                Text(title, fontSize = 26.sp, lineHeight = 32.sp, color = RuwanoWhite)
-                Spacer(Modifier.height(12.dp))
-                Text(body, fontSize = 18.sp, lineHeight = 26.sp, color = RuwanoLightGray)
+        // A parent holding the phone can go straight to the PIN from here, as from the paused cover in the launcher.
+        val askParent = r.guardian
+        val ask = r.kind == BlockKind.App || r.kind == BlockKind.Paused || r.kind == BlockKind.TimeUp || r.kind == BlockKind.Closed
+        com.ruwano.launcher.ui.UnavailablePage(
+            packageName = r.pkg,
+            title = title,
+            body = body,
+            primaryLabel = stringResource(R.string.overlay_home),
+            onPrimary = onLeave,
+            // TalkBack says the title when the page comes up over the closed app.
+            modifier = Modifier.semantics { paneTitle = title },
+            inScroll = {
                 if (calm) {
                     // A new calm line on each visit (spec: rotating supportive message).
                     val line = remember(r) { com.ruwano.launcher.ui.calmLinesFor(r.guardian).random() }
-                    Spacer(Modifier.height(24.dp))
-                    Text(stringResource(line), fontSize = 17.sp, lineHeight = 24.sp, color = RuwanoAccent)
+                    Spacer(Modifier.height(28.dp))
+                    com.ruwano.launcher.ui.RuwanoCard(padded = true) {
+                        Text(stringResource(line), style = MaterialTheme.typography.titleMedium, color = RuwanoAccent)
+                    }
                 }
-            }
-            if (calm) {
-                var breathing by remember { mutableStateOf(false) }
-                if (breathing) com.ruwano.launcher.ui.BreathingDialog(onDismiss = { breathing = false })
-                androidx.compose.material3.OutlinedButton(
-                    onClick = { breathing = true },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                ) { Text(stringResource(R.string.breathe_open), color = RuwanoWhite) }
-                Spacer(Modifier.height(8.dp))
-            }
-            Button(
-                onClick = onLeave,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                colors = ruwanoAccentButtonColors(),
-            ) { Text(stringResource(R.string.overlay_home)) }
-        }
+            },
+            pinned = {
+                if (calm) {
+                    var breathing by remember { mutableStateOf(false) }
+                    if (breathing) com.ruwano.launcher.ui.BreathingDialog(onDismiss = { breathing = false })
+                    com.ruwano.launcher.ui.TonalButton(stringResource(R.string.breathe_open), { breathing = true })
+                    Spacer(Modifier.height(10.dp))
+                }
+                if (askParent) {
+                    if (ask) Text(stringResource(R.string.paused_ask_hint), style = MaterialTheme.typography.bodyMedium, color = RuwanoMuted)
+                    com.ruwano.launcher.ui.TonalButton(stringResource(R.string.paused_ask), ::askForPin, Modifier.padding(vertical = 8.dp))
+                }
+            },
+        )
+    }
+
+    /** Ruwano's own page, asking for the PIN: the way a parent resumes an app, approves it or changes protection. */
+    private fun askForPin() {
+        // After a correct PIN the launcher opens what the person was heading to (see ProtectionViewModel.pinSubmit).
+        GuardState.pending.set(request.screen)
+        startActivity(MainActivity.protectionIntent(this))
+        finish()
     }
 
     companion object {
@@ -207,8 +221,16 @@ class BlockedActivity : ComponentActivity() {
         private const val EXTRA_PACKAGE = "package"
         private const val EXTRA_LABEL = "label"
         private const val EXTRA_UNTIL = "until"
+        private const val EXTRA_SCREEN = "screen"
 
-        fun intent(context: Context, kind: BlockKind, guardian: Boolean, app: AppInfo? = null, untilMs: Long? = null): Intent =
+        fun intent(
+            context: Context,
+            kind: BlockKind,
+            guardian: Boolean,
+            app: AppInfo? = null,
+            untilMs: Long? = null,
+            screen: PendingScreen = PendingScreen.None,
+        ): Intent =
             Intent(context, BlockedActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_NO_ANIMATION)
                 .putExtra(EXTRA_KIND, kind.ordinal)
@@ -216,5 +238,6 @@ class BlockedActivity : ComponentActivity() {
                 .putExtra(EXTRA_PACKAGE, app?.packageName)
                 .putExtra(EXTRA_LABEL, app?.label)
                 .putExtra(EXTRA_UNTIL, untilMs ?: 0L)
+                .putExtra(EXTRA_SCREEN, screen.ordinal)
     }
 }

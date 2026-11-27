@@ -1,49 +1,51 @@
 package com.ruwano.launcher.ui.launcher
 
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ruwano.launcher.R
 import com.ruwano.launcher.core.Mode
+import com.ruwano.launcher.ui.CardDivider
 import com.ruwano.launcher.ui.RuwanoAccent
 import com.ruwano.launcher.ui.RuwanoAmber
 import com.ruwano.launcher.ui.RuwanoBlack
+import com.ruwano.launcher.ui.RuwanoBrand
+import com.ruwano.launcher.ui.RuwanoCard
+import com.ruwano.launcher.ui.RuwanoDarkGray
 import com.ruwano.launcher.ui.RuwanoLightGray
+import com.ruwano.launcher.ui.RuwanoMagenta
 import com.ruwano.launcher.ui.RuwanoMuted
+import com.ruwano.launcher.ui.RuwanoSurfaceHigh
 import com.ruwano.launcher.ui.RuwanoWhite
 import com.ruwano.launcher.ui.SwitchRow
 
 @Composable
 fun SettingsPage(
     mode: Mode,
-    dnsEnabled: Boolean,
-    dnsRunning: Boolean,
-    /** `false` when the last lookup could not reach the filtering service (usually no internet). */
-    dnsReachable: Boolean?,
-    /** The filter runs, but the last check found the phone's lookups going around it. */
-    lookupsBypass: Boolean,
     showIcons: Boolean,
     onShowIcons: (Boolean) -> Unit,
-    onTurnOnDns: () -> Unit,
     onSupport: () -> Unit,
     onHidden: () -> Unit,
     onHelp: () -> Unit,
@@ -54,71 +56,55 @@ fun SettingsPage(
     onBack: () -> Unit,
 ) {
     PageFrame(stringResource(R.string.settings_title), onBack) {
-        SectionLabel(stringResource(R.string.settings_group_protection), first = true)
-        MenuRow(stringResource(R.string.settings_protection), onProtection)
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 8.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-                Text(stringResource(R.string.dns_filter_title), fontSize = 20.sp, color = RuwanoWhite)
-                Text(stringResource(R.string.dns_filter_subtitle), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoMuted)
-                if (dnsEnabled) {
-                    // One line, one truth: "Running" is not shown beside a service that cannot be reached (P6).
-                    val unreachable = dnsRunning && dnsReachable == false
-                    val bypassed = dnsRunning && lookupsBypass
-                    Text(
-                        stringResource(
-                            when {
-                                bypassed -> R.string.dns_filter_private_dns
-                                unreachable -> R.string.dns_filter_unreachable
-                                dnsRunning -> R.string.dns_filter_running
-                                else -> R.string.dns_filter_not_running
-                            },
-                        ),
-                        fontSize = 14.sp,
-                        lineHeight = 20.sp,
-                        color = if (dnsRunning && !unreachable && !bypassed) RuwanoAccent else RuwanoAmber,
-                    )
-                    // One place switches the filter off: the Protection page (user test 3, item 5).
-                    Text(stringResource(R.string.dns_filter_off_where), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoMuted)
-                }
-            }
-            if (!dnsEnabled) {
-                TextButton(onClick = onTurnOnDns, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.dns_turn_on_short), color = RuwanoAccent)
-                }
-            }
-        }
-
-        if (mode == Mode.Guardian) {
-            // Child mode: the cover's switch and choices are the guardian's, behind the PIN.
-            CoverGuardianRow(onProtection)
-        } else {
-            CoverSection()
+        // One row: everything that protects the phone (filter, list, cover, guard) lives on Protection, with its
+        // state, so Settings does not repeat half of it (owner's review). The row names the mode in use.
+        val modeName = stringResource(
+            when (mode) {
+                Mode.Guardian -> R.string.protection_mode_guardian
+                Mode.Test -> R.string.protection_mode_test
+                else -> R.string.protection_mode_self
+            },
+        )
+        // First: the page that helps in a hard moment is the one to find fastest (and not on Home, where others see it).
+        RuwanoCard {
+            MenuRow(stringResource(R.string.settings_support), onSupport)
+            CardDivider()
+            MenuRow(stringResource(R.string.settings_protection), modeName, onProtection)
         }
 
         SectionLabel(stringResource(R.string.settings_group_general))
-        ShowIconsRow(showIcons, onShowIcons)
-        if (mode == Mode.SelfLock) MenuRow(stringResource(R.string.settings_hidden), onHidden)
-        MenuRow(stringResource(R.string.settings_language), onLanguage)
-        MenuRow(stringResource(R.string.settings_privacy), onPrivacy)
+        RuwanoCard {
+            ShowIconsRow(showIcons, onShowIcons)
+            CardDivider()
+            if (mode != Mode.Guardian) {
+                MenuRow(stringResource(R.string.settings_hidden), onHidden)
+                CardDivider()
+            }
+            // The current language, like Protection names its mode: a row that opens a choice shows the choice.
+            val language = when (com.ruwano.launcher.data.AppLanguage.current(androidx.compose.ui.platform.LocalContext.current)) {
+                null -> stringResource(R.string.language_system)
+                "ar" -> "العربية"
+                else -> "English"
+            }
+            MenuRow(stringResource(R.string.settings_language), language, onLanguage)
+            CardDivider()
+            MenuRow(stringResource(R.string.settings_privacy), onPrivacy)
+        }
 
         SectionLabel(stringResource(R.string.settings_group_help))
-        MenuRow(stringResource(R.string.settings_support), onSupport)
-        MenuRow(stringResource(R.string.settings_help), onHelp)
-        MenuRow(stringResource(R.string.settings_replay_tutorial), onReplayTutorial)
+        RuwanoCard {
+            MenuRow(stringResource(R.string.settings_help), onHelp)
+            CardDivider()
+            MenuRow(stringResource(R.string.settings_replay_tutorial), onReplayTutorial)
+        }
+        Spacer(Modifier.height(24.dp))
     }
 }
 
 /** Opt-in app icons (off by default: DESIGN.md's text-only launcher). */
 @Composable
 private fun ShowIconsRow(on: Boolean, onChange: (Boolean) -> Unit) {
-    SwitchRow(stringResource(R.string.settings_show_icons), on, onChange, hint = stringResource(R.string.settings_show_icons_hint))
+    SwitchRow(stringResource(R.string.settings_show_icons), on, onChange)
 }
 
 /**
@@ -128,18 +114,26 @@ private fun ShowIconsRow(on: Boolean, onChange: (Boolean) -> Unit) {
  * screen-sharing question.
  */
 @Composable
-private fun ScreenCoverRow(disclose: Boolean, onDisclose: (Boolean) -> Unit, onTurnOn: () -> Unit) {
+private fun ScreenCoverRow(disclose: Boolean, onDisclose: (Boolean) -> Unit, label: String, onTurnOn: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val running by com.ruwano.launcher.data.screen.ScreenCoverService.running.collectAsStateWithLifecycle()
+    // C-02: in Delay lock "off" waits; the cover keeps running until then, and Cancel keeps it on.
+    var offAt by remember { mutableStateOf(com.ruwano.launcher.data.screen.CoverSettingsStore.offAt(context)) }
     val consent = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult(),
     ) { r ->
         val data = r.data
         if (r.resultCode == android.app.Activity.RESULT_OK && data != null) {
+            // Turning it on calls off an "off" wait left from an earlier run (the service does the same).
+            com.ruwano.launcher.data.screen.CoverSettingsStore.cancelOff(context)
+            offAt = null
             com.ruwano.launcher.data.screen.ScreenCoverService.start(context, r.resultCode, data)
         }
     }
-    val needsOverlay = !android.provider.Settings.canDrawOverlays(context)
+    // Read again on every return from Android's settings screen, or a granted permission still looks missing.
+    var overlayCheck by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) { overlayCheck++ }
+    val needsOverlay = remember(overlayCheck) { !android.provider.Settings.canDrawOverlays(context) }
     // Android's own screen-sharing prompt is reached only through this notice (Play: prominent disclosure
     // and consent before capture). It is shown every time, as Android asks every time.
     if (disclose) {
@@ -163,11 +157,11 @@ private fun ScreenCoverRow(disclose: Boolean, onDisclose: (Boolean) -> Unit, onT
         )
     }
     SwitchRow(
-        label = stringResource(R.string.cover_title),
+        label = label,
         checked = running,
         onCheckedChange = { on ->
             when {
-                !on -> com.ruwano.launcher.data.screen.ScreenCoverService.stop(context)
+                !on -> offAt = com.ruwano.launcher.data.screen.CoverSettingsStore.requestOff(context)
                 needsOverlay -> runCatching {
                     context.startActivity(
                         android.content.Intent(
@@ -182,7 +176,14 @@ private fun ScreenCoverRow(disclose: Boolean, onDisclose: (Boolean) -> Unit, onT
         hint = stringResource(R.string.cover_subtitle),
     ) {
         if (needsOverlay) {
-            Text(stringResource(R.string.cover_needs_overlay), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoAmber)
+            Text(stringResource(R.string.cover_needs_overlay), style = MaterialTheme.typography.bodyMedium, color = RuwanoAmber)
+        }
+        val at = offAt
+        if (running && at != null) {
+            PendingNote(stringResource(R.string.pending_cover_off, pendingLeft(at))) {
+                com.ruwano.launcher.data.screen.CoverSettingsStore.cancelOff(context)
+                offAt = null
+            }
         }
     }
 }
@@ -199,7 +200,11 @@ internal fun CoverSection(onSystemScreen: () -> Unit = {}) {
     var disclose by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     // The person chooses the apps before the cover first works (owner, 2026-11-17): a cover in every app was the
     // default before, and most people want it where they meet pictures, not in their bank or calendar.
-    ScreenCoverRow(disclose, { disclose = it }) { if (s.apps.isEmpty()) picking = PICK_TO_START else disclose = true }
+    val label = stringResource(R.string.cover_title)
+    ScreenCoverRow(disclose, { disclose = it }, label) { if (s.apps.isEmpty()) picking = PICK_TO_START else disclose = true }
+    // C-10: the reminder sits with the switch it is about. Turning it off covers less, so it waits like the rest (C-02).
+    CoverRemindRow(s) { f -> com.ruwano.launcher.data.screen.CoverSettingsStore.request(context, f) }
+    CoverScrollRow(onSystemScreen)
     val running by com.ruwano.launcher.data.screen.ScreenCoverService.running.collectAsStateWithLifecycle()
     CoverAppsBlock(s, running, onChoose = { picking = PICK_TO_CHANGE }, onSystemScreen = onSystemScreen)
     CoverOptions()
@@ -216,33 +221,11 @@ private const val PICK_NONE = 0
 private const val PICK_TO_CHANGE = 1
 private const val PICK_TO_START = 2
 
-/** Child mode, in Settings: whether the cover runs, and where the guardian changes it. */
-@Composable
-private fun CoverGuardianRow(onProtection: () -> Unit) {
-    val running by com.ruwano.launcher.data.screen.ScreenCoverService.running.collectAsStateWithLifecycle()
-    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-        Text(stringResource(R.string.cover_title), fontSize = 20.sp, color = RuwanoWhite)
-        Text(
-            stringResource(if (running) R.string.cover_state_on else R.string.cover_state_off),
-            fontSize = 14.sp, lineHeight = 20.sp, color = if (running) RuwanoAccent else RuwanoMuted,
-        )
-        Text(stringResource(R.string.cover_guardian_hint), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoMuted)
-        // No inner padding: the link lines up with the text above it.
-        TextButton(
-            onClick = onProtection,
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
-            modifier = Modifier.heightIn(min = 48.dp),
-        ) {
-            Text(stringResource(R.string.cover_open_protection), color = RuwanoAccent)
-        }
-    }
-}
-
 /**
- * The cover's other choices, most important first: the reminder, whose pictures, explicit pictures, faces or
- * whole people, how strict, then how the cover looks. A change shows on the running cover at once.
+ * The cover's other choices (C-03), in three groups: what to catch (whose pictures, faces or whole people, how
+ * easily), what is always covered (explicit pictures), and how the cover looks. A change shows on the running
+ * cover at once; one that covers less waits in Delay lock (C-02).
  */
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun CoverOptions() {
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -250,82 +233,212 @@ private fun CoverOptions() {
     MenuRow(stringResource(if (open) R.string.cover_options_hide else R.string.cover_options)) { open = !open }
     if (!open) return
     val s by remember(context) { com.ruwano.launcher.data.screen.CoverSettingsStore.loaded(context) }.collectAsStateWithLifecycle()
-    fun change(f: (com.ruwano.launcher.core.CoverSettings) -> com.ruwano.launcher.core.CoverSettings) =
-        com.ruwano.launcher.data.screen.CoverSettingsStore.update(context, f)
-
-    @Composable
-    fun Group(title: String, hint: String? = null) {
-        Text(title, fontSize = 17.sp, color = RuwanoWhite, modifier = Modifier.padding(top = 20.dp))
-        if (hint != null) Text(hint, fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoMuted)
+    // C-02: a choice that covers less waits in Delay lock (X-01); the rest apply at once.
+    var pendingAt by remember { mutableStateOf(com.ruwano.launcher.data.screen.CoverSettingsStore.pendingAt(context)) }
+    fun change(f: (com.ruwano.launcher.core.CoverSettings) -> com.ruwano.launcher.core.CoverSettings) {
+        pendingAt = com.ruwano.launcher.data.screen.CoverSettingsStore.request(context, f)
     }
 
-    @Composable
-    fun Chips(labels: List<Int>, selected: Int, onPick: (Int) -> Unit) {
-        androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 4.dp)) {
-            labels.forEachIndexed { i, label ->
-                androidx.compose.material3.FilterChip(
-                    selected = i == selected,
-                    onClick = { onPick(i) },
-                    label = { Text(stringResource(label), fontSize = 15.sp) },
-                    modifier = Modifier.padding(end = 8.dp).heightIn(min = 40.dp),
-                    colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = RuwanoAccent, selectedLabelColor = RuwanoBlack, labelColor = RuwanoWhite,
-                    ),
-                )
+    // Inside a card whose rows pad themselves, the choices take the card's inset as a block, and their own rows
+    // sit flush within it.
+    val inset = com.ruwano.launcher.ui.LocalRowInset.current
+    androidx.compose.runtime.CompositionLocalProvider(com.ruwano.launcher.ui.LocalRowInset provides 0.dp) {
+        Column(Modifier.fillMaxWidth().padding(start = inset + 4.dp, end = inset, bottom = 8.dp)) {
+            pendingAt?.let { at ->
+                PendingNote(stringResource(R.string.pending_cover_options, pendingLeft(at)), R.string.pending_cancel_options) {
+                    com.ruwano.launcher.data.screen.CoverSettingsStore.cancelPending(context)
+                    pendingAt = null
+                }
+            }
+
+            OptionsGroup(R.string.cover_group_catch)
+            OptionLabel(R.string.cover_gender, R.string.cover_gender_note)
+            Segments(listOf(R.string.cover_gender_all, R.string.cover_gender_women, R.string.cover_gender_men), s.gender.ordinal) { i ->
+                change { it.copy(gender = com.ruwano.launcher.core.CoverGender.entries[i]) }
+            }
+            OptionLabel(R.string.cover_who)
+            // C-04: three long answers read better as radio rows than as squeezed segments.
+            listOf(R.string.cover_who_both, R.string.cover_who_faces, R.string.cover_who_people).forEachIndexed { i, label ->
+                RadioLine(stringResource(label), s.who.ordinal == i) {
+                    change { it.copy(who = com.ruwano.launcher.core.CoverWho.entries[i]) }
+                }
+            }
+            OptionLabel(R.string.cover_sens, R.string.cover_sens_hint)
+            Segments(
+                listOf(R.string.cover_sens_highest, R.string.cover_sens_high, R.string.cover_sens_low),
+                s.sensitivity.ordinal,
+            ) { i -> change { it.copy(sensitivity = com.ruwano.launcher.core.CoverSensitivity.entries[i]) } }
+
+            OptionsGroup(R.string.cover_group_always)
+            SwitchRow(
+                label = stringResource(R.string.cover_adult),
+                checked = s.adult,
+                onCheckedChange = { on -> change { it.copy(adult = on) } },
+                modifier = Modifier.padding(top = 8.dp),
+                hint = stringResource(R.string.cover_adult_hint),
+            )
+
+            OptionsGroup(R.string.cover_group_looks)
+            CoverPreview(s)
+            OptionLabel(R.string.cover_style)
+            Segments(
+                listOf(R.string.cover_style_pixelate, R.string.cover_style_blur, R.string.cover_style_black, R.string.cover_style_gray),
+                s.style.ordinal,
+            ) { i -> change { it.copy(style = com.ruwano.launcher.core.CoverStyle.entries[i]) } }
+            val pictured = s.style == com.ruwano.launcher.core.CoverStyle.Pixelate || s.style == com.ruwano.launcher.core.CoverStyle.Blur
+            if (pictured) {
+                CoverStrength(s.strength) { v -> change { it.copy(strength = v) } }
+                OptionLabel(R.string.cover_colors)
+                Segments(listOf(R.string.cover_colors_keep, R.string.cover_colors_none), if (s.gray) 1 else 0) { i ->
+                    change { it.copy(gray = i == 1) }
+                }
             }
         }
     }
+}
 
-    Column(Modifier.fillMaxWidth().padding(start = 4.dp, bottom = 8.dp)) {
-        CoverRemindRow(s) { f -> change(f) }
+/** A group title inside the cover options (C-03): what to catch, always cover, how it looks. */
+@Composable
+private fun OptionsGroup(title: Int) {
+    Text(
+        stringResource(title),
+        style = MaterialTheme.typography.labelLarge,
+        color = RuwanoAccent,
+        modifier = Modifier.padding(top = 24.dp).semantics { heading() },
+    )
+}
 
-        Group(stringResource(R.string.cover_gender), stringResource(R.string.cover_gender_note))
-        Chips(listOf(R.string.cover_gender_all, R.string.cover_gender_women, R.string.cover_gender_men), s.gender.ordinal) { i ->
-            change { it.copy(gender = com.ruwano.launcher.core.CoverGender.entries[i]) }
+@Composable
+private fun OptionLabel(title: Int, hint: Int? = null) {
+    Text(stringResource(title), style = MaterialTheme.typography.titleSmall, color = RuwanoWhite, modifier = Modifier.padding(top = 16.dp))
+    if (hint != null) Text(stringResource(hint), style = MaterialTheme.typography.bodyMedium, color = RuwanoMuted)
+}
+
+@Composable
+private fun Segments(labels: List<Int>, selected: Int, onPick: (Int) -> Unit) =
+    com.ruwano.launcher.ui.SegmentedChoice(labels.map { stringResource(it) }, selected, onPick)
+
+/** One answer of a short list (C-04): the whole row is the touch target, and TalkBack reads it as a radio button. */
+@Composable
+private fun RadioLine(text: String, on: Boolean, onPick: () -> Unit) {
+    com.ruwano.launcher.ui.ChoiceRow(text, on, onPick)
+}
+
+/** C-05, C-08: "Cover strength", with the ends of the scale named so the number means something. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun CoverStrength(value: Int, onChange: (Int) -> Unit) {
+    val label = stringResource(R.string.cover_strength, value)
+    Text(label, style = MaterialTheme.typography.titleSmall, color = RuwanoWhite, modifier = Modifier.padding(top = 16.dp))
+    val colors = androidx.compose.material3.SliderDefaults.colors(
+        thumbColor = RuwanoAccent, activeTrackColor = RuwanoBrand, inactiveTrackColor = RuwanoSurfaceHigh,
+        activeTickColor = androidx.compose.ui.graphics.Color.Transparent,
+        inactiveTickColor = androidx.compose.ui.graphics.Color.Transparent,
+    )
+    androidx.compose.material3.Slider(
+        value = value.toFloat(),
+        onValueChange = { v -> onChange(kotlin.math.round(v).toInt().coerceIn(1, 10)) },
+        modifier = Modifier.semantics { contentDescription = label },
+        valueRange = 1f..10f,
+        steps = 8,
+        colors = colors,
+        // Nine dots and an end mark looked like a broken track (phone test); the number above says the step.
+        track = { state ->
+            androidx.compose.material3.SliderDefaults.Track(sliderState = state, colors = colors, drawStopIndicator = null)
+        },
+    )
+    Row(Modifier.fillMaxWidth()) {
+        Text(stringResource(R.string.cover_strength_light), style = MaterialTheme.typography.bodySmall, color = RuwanoMuted, modifier = Modifier.weight(1f))
+        Text(stringResource(R.string.cover_strength_strong), style = MaterialTheme.typography.bodySmall, color = RuwanoMuted)
+    }
+}
+
+/**
+ * C-08: how the cover looks, on a plain drawn figure (never a photo of a person). It follows the style, the
+ * strength and the colors choice. Decorative: the choices below it say the same in words.
+ */
+@Composable
+private fun CoverPreview(s: com.ruwano.launcher.core.CoverSettings) {
+    val figure = if (s.gray) RuwanoLightGray else RuwanoMagenta
+    val back = RuwanoSurfaceHigh
+    androidx.compose.foundation.Canvas(
+        Modifier
+            .padding(top = 12.dp)
+            .fillMaxWidth()
+            .height(120.dp)
+            .clip(com.ruwano.launcher.ui.RuwanoButtonShape)
+            .background(back),
+    ) {
+        val cx = size.width / 2
+        val headR = size.height * 0.17f
+        val headY = size.height * 0.34f
+        val bodyTop = headY + headR * 1.15f
+        val bodyW = headR * 3.6f
+        val left = cx - bodyW / 2 - 8.dp.toPx()
+        val boxW = bodyW + 16.dp.toPx()
+        val top = headY - headR - 8.dp.toPx()
+        fun inside(x: Float, y: Float): Boolean {
+            val dx = x - cx
+            val dy = y - headY
+            return dx * dx + dy * dy <= headR * headR || (y >= bodyTop && kotlin.math.abs(dx) <= bodyW / 2)
         }
-
-        SwitchRow(
-            label = stringResource(R.string.cover_adult),
-            checked = s.adult,
-            onCheckedChange = { on -> change { it.copy(adult = on) } },
-            modifier = Modifier.padding(top = 12.dp),
-            hint = stringResource(R.string.cover_adult_hint),
-        )
-
-        Group(stringResource(R.string.cover_who))
-        Chips(listOf(R.string.cover_who_both, R.string.cover_who_faces, R.string.cover_who_people), s.who.ordinal) { i ->
-            change { it.copy(who = com.ruwano.launcher.core.CoverWho.entries[i]) }
+        fun figureAt(alpha: Float, dx: Float, dy: Float) {
+            drawCircle(figure, headR, androidx.compose.ui.geometry.Offset(cx + dx, headY + dy), alpha)
+            drawRoundRect(
+                figure,
+                androidx.compose.ui.geometry.Offset(cx - bodyW / 2 + dx, bodyTop + dy),
+                androidx.compose.ui.geometry.Size(bodyW, size.height - bodyTop + headR),
+                androidx.compose.ui.geometry.CornerRadius(headR, headR),
+                alpha = alpha,
+            )
         }
-
-        Group(stringResource(R.string.cover_sens), stringResource(R.string.cover_sens_hint))
-        Chips(
-            listOf(R.string.cover_sens_highest, R.string.cover_sens_high, R.string.cover_sens_medium, R.string.cover_sens_low),
-            s.sensitivity.ordinal,
-        ) { i -> change { it.copy(sensitivity = com.ruwano.launcher.core.CoverSensitivity.entries[i]) } }
-
-        Group(stringResource(R.string.cover_style))
-        Chips(
-            listOf(R.string.cover_style_pixelate, R.string.cover_style_blur, R.string.cover_style_black, R.string.cover_style_gray),
-            s.style.ordinal,
-        ) { i -> change { it.copy(style = com.ruwano.launcher.core.CoverStyle.entries[i]) } }
-        val pictured = s.style == com.ruwano.launcher.core.CoverStyle.Pixelate || s.style == com.ruwano.launcher.core.CoverStyle.Blur
-        if (pictured) {
-            val strengthLabel = stringResource(R.string.cover_strength, s.strength)
-            Text(
-                strengthLabel,
-                fontSize = 15.sp, color = RuwanoLightGray, modifier = Modifier.padding(top = 12.dp),
-            )
-            androidx.compose.material3.Slider(
-                value = s.strength.toFloat(),
-                onValueChange = { v -> change { it.copy(strength = kotlin.math.round(v).toInt().coerceIn(1, 10)) } },
-                modifier = Modifier.semantics { contentDescription = strengthLabel },
-                valueRange = 1f..10f,
-                steps = 8,
-                colors = androidx.compose.material3.SliderDefaults.colors(thumbColor = RuwanoAccent, activeTrackColor = RuwanoAccent),
-            )
-            Chips(listOf(R.string.cover_colors_keep, R.string.cover_colors_none), if (s.gray) 1 else 0) { i ->
-                change { it.copy(gray = i == 1) }
+        when (s.style) {
+            com.ruwano.launcher.core.CoverStyle.Pixelate -> {
+                val cell = (3 + s.strength * 2.2f).dp.toPx()
+                var y = top
+                while (y < size.height) {
+                    var x = left
+                    while (x < left + boxW) {
+                        val c = if (inside(x + cell / 2, y + cell / 2)) figure else back
+                        drawRect(c, androidx.compose.ui.geometry.Offset(x, y), androidx.compose.ui.geometry.Size(cell - 1f, cell - 1f))
+                        x += cell
+                    }
+                    y += cell
+                }
             }
+            // Spread copies at low alpha: a soft figure on every Android version, no RenderEffect needed.
+            com.ruwano.launcher.core.CoverStyle.Blur -> {
+                val spread = s.strength * 1.6f * density
+                for (i in -BLUR_STEPS..BLUR_STEPS) {
+                    for (j in -BLUR_STEPS..BLUR_STEPS) figureAt(BLUR_ALPHA, spread * i / BLUR_STEPS, spread * j / BLUR_STEPS)
+                }
+            }
+            com.ruwano.launcher.core.CoverStyle.Black -> drawRect(
+                RuwanoBlack, androidx.compose.ui.geometry.Offset(left, top), androidx.compose.ui.geometry.Size(boxW, size.height - top),
+            )
+            com.ruwano.launcher.core.CoverStyle.Gray -> drawRect(
+                RuwanoDarkGray, androidx.compose.ui.geometry.Offset(left, top), androidx.compose.ui.geometry.Size(boxW, size.height - top),
+            )
         }
     }
+}
+
+private const val BLUR_STEPS = 5
+private const val BLUR_ALPHA = 0.05f
+
+/** Time left on a wait, as "11 h 5 min" (X-02). */
+@Composable
+private fun pendingLeft(at: Long): String {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val left = at - com.ruwano.launcher.data.WaitClock.now(context)
+    return com.ruwano.launcher.ui.durationText(
+        com.ruwano.launcher.core.DurationParts.waitLeft(left),
+    )
+}
+
+/** One waiting change and its Cancel, the same look as the list on the Protection page (X-02). */
+@Composable
+private fun PendingNote(text: String, cancelLabel: Int = R.string.pending_cancel, onCancel: () -> Unit) {
+    com.ruwano.launcher.ui.StatusNote(text, RuwanoAmber)
+    com.ruwano.launcher.ui.TextAction(stringResource(cancelLabel), onClick = onCancel)
 }

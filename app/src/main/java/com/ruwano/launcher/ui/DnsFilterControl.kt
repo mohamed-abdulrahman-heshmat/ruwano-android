@@ -70,22 +70,32 @@ fun turnOffDnsFilter(context: Context) {
     AppPrefsStore.update { it.setDnsEnabled(false) }
     com.ruwano.launcher.data.DeviceProtection.lockVpn(context, on = false)
     VpnController.stop(context)
-    // The online check's answers go with the filter, as the privacy texts say.
-    com.ruwano.launcher.data.SiteCheck.clear(context)
 }
 
-/** Self-lock mode: the filter keeps working for a day after "turn off", so a hard moment cannot end it. */
-const val DNS_OFF_DELAY_MS = 24L * 3600 * 1000
-
-/** The wait runs on the guarded clock ([com.ruwano.launcher.data.WaitClock]): changing the phone's date does not end it. */
+/**
+ * Delay lock: the filter keeps working for a day after "turn off", so a hard moment cannot end it. Test mode:
+ * it goes off at once ([com.ruwano.launcher.core.FrictionPolicy]). The wait runs on the guarded clock
+ * ([com.ruwano.launcher.data.WaitClock]): changing the phone's date does not end it.
+ */
 fun requestDnsOff(context: Context) {
+    val mode = com.ruwano.launcher.data.LockEngineProvider.get(context).mode
+    val wait = com.ruwano.launcher.core.FrictionPolicy.waitMs(com.ruwano.launcher.core.Change.Loosen, mode)
+    if (wait == 0L) return turnOffDnsFilter(context)
     val now = com.ruwano.launcher.data.WaitClock.now(context)
-    AppPrefsStore.update { it.requestDnsOff(now + DNS_OFF_DELAY_MS) }
+    AppPrefsStore.update { it.requestDnsOff(now + wait) }
 }
 
 /** Ends a wait that is over. Called while Ruwano's screens are open. */
 fun settleDnsOff(context: Context) {
-    if (!AppPrefsStore.prefs.value.dnsOffDue(com.ruwano.launcher.data.WaitClock.now(context))) return
+    val prefs = AppPrefsStore.prefs.value
+    val at = prefs.dnsOffAtMs ?: return
+    if (!prefs.dnsEnabled) return
+    when (com.ruwano.launcher.data.LooseningConfirm.state(context, at)) {
+        com.ruwano.launcher.data.LooseningConfirm.State.Waiting, com.ruwano.launcher.data.LooseningConfirm.State.NeedsConfirm -> return
+        // Not confirmed in time: the filter stays on.
+        com.ruwano.launcher.data.LooseningConfirm.State.Missed -> return AppPrefsStore.update { it.cancelDnsOff() }
+        com.ruwano.launcher.data.LooseningConfirm.State.Confirmed -> Unit
+    }
     // A Self-lock wait left over in Guardian mode is called off, never carried out.
     if (com.ruwano.launcher.data.LooseningWaits.dropInGuardian(context)) return
     turnOffDnsFilter(context)

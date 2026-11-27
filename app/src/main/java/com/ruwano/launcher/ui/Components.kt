@@ -1,0 +1,312 @@
+package com.ruwano.launcher.ui
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.ruwano.launcher.R
+
+/**
+ * Inside a [RuwanoCard], rows pad their own sides by this much (so their touch ripple reaches the card's edges)
+ * and show a chevron. Zero everywhere else, for example in dialogs.
+ */
+internal val LocalRowInset = compositionLocalOf { 0.dp }
+
+/** Settings and support content sits in these: one lifted, rounded surface per group of related rows. */
+@Composable
+fun RuwanoCard(modifier: Modifier = Modifier, padded: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.large)
+            .background(RuwanoSurface)
+            .padding(vertical = if (padded) 18.dp else 4.dp, horizontal = if (padded) 18.dp else 0.dp),
+    ) {
+        CompositionLocalProvider(LocalRowInset provides if (padded) 0.dp else CARD_INSET) { content() }
+    }
+}
+
+/** The one separator of the app: a 1dp hairline. Between rows of a card use [CardDivider]; between list blocks, this. */
+@Composable
+fun RuwanoDivider(modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxWidth().height(1.dp).background(RuwanoHairline).clearAndSetSemantics {})
+}
+
+/** A hairline between two rows of a card, inset like the rows' text. */
+@Composable
+fun CardDivider() {
+    RuwanoDivider(Modifier.padding(horizontal = LocalRowInset.current))
+}
+
+/**
+ * A quiet action on a line of its own: text only, its first letter on the content edge (Material's default 12dp inner
+ * padding left it indented from the cards and the text above it), 48dp tall for the touch.
+ */
+@Composable
+fun TextAction(text: String, color: Color = RuwanoAccent, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    androidx.compose.material3.TextButton(
+        onClick = onClick,
+        contentPadding = PaddingValues(0.dp),
+        modifier = modifier.heightIn(min = 48.dp),
+    ) { Text(text, style = MaterialTheme.typography.labelLarge, color = color) }
+}
+
+/**
+ * One answer of a short list: a radio mark and the words, the whole row is the touch target and TalkBack reads it as a
+ * radio button. Language, daily limits and the cover's choices all use it, so every "pick one" looks the same.
+ */
+@Composable
+fun ChoiceRow(text: String, selected: Boolean, onPick: () -> Unit) {
+    androidx.compose.foundation.layout.Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onPick),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        androidx.compose.material3.RadioButton(
+            selected = selected,
+            onClick = null,
+            colors = androidx.compose.material3.RadioButtonDefaults.colors(selectedColor = RuwanoAccent, unselectedColor = RuwanoOutline),
+        )
+        androidx.compose.foundation.layout.Spacer(Modifier.size(12.dp))
+        Text(text, style = MaterialTheme.typography.bodyLarge, color = RuwanoWhite)
+    }
+}
+
+/** The arrow at the end of a row that opens something: Material's chevron, mirrored in right-to-left, never drawn by hand. */
+@Composable
+fun RowChevron() {
+    Icon(
+        Icons.AutoMirrored.Filled.KeyboardArrowRight,
+        contentDescription = null,
+        tint = RuwanoMuted,
+        modifier = Modifier.padding(start = 8.dp).size(22.dp),
+    )
+}
+
+/**
+ * A small label above a group of rows or a card, on the page's own edge: the same edge as the cards and as plain
+ * text under it (a 4dp step left it on neither). Read by TalkBack as a heading.
+ */
+@Composable
+fun SectionHeader(text: String, modifier: Modifier = Modifier, first: Boolean = false) {
+    Text(
+        text,
+        style = MaterialTheme.typography.labelMedium,
+        color = RuwanoMuted,
+        modifier = modifier
+            .padding(top = if (first) 4.dp else 28.dp, bottom = 10.dp)
+            .semantics { heading() },
+    )
+}
+
+/** A status dot drawn beside words that already say the state (never the only signal). */
+@Composable
+fun StatusDot(color: Color, size: Dp = 8.dp) {
+    Box(Modifier.size(size).clip(CircleShape).background(color).clearAndSetSemantics {})
+}
+
+/**
+ * A state that takes a sentence: a dot on the first line, then the words in the state's colour. The dot sits on
+ * the first line, not in the middle of the block: centred on four lines it pointed at nothing (phone test of the
+ * Nocturne build).
+ */
+@Composable
+fun StatusNote(text: String, color: Color, modifier: Modifier = Modifier) {
+    val style = MaterialTheme.typography.bodyMedium
+    val line = with(androidx.compose.ui.platform.LocalDensity.current) { style.lineHeight.toDp() }
+    androidx.compose.foundation.layout.Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+        Box(Modifier.height(line), contentAlignment = Alignment.Center) { StatusDot(color) }
+        androidx.compose.foundation.layout.Spacer(Modifier.size(10.dp))
+        Text(text, style = style, color = color)
+    }
+}
+
+/**
+ * A round mark before a status line: a check when a real check passed, an exclamation when something needs a look,
+ * a dash when the state is not known. Drawn icons on a tint of [color]. Visual only: the line's words say the state.
+ */
+@Composable
+fun StatusMark(ok: Boolean?, color: Color, size: Dp = 28.dp) {
+    Box(
+        Modifier.size(size).clip(CircleShape).background(color.copy(alpha = 0.16f)).clearAndSetSemantics {},
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            when (ok) {
+                true -> MarkCheck
+                false -> MarkAttention
+                null -> MarkUnknown
+            },
+            contentDescription = null,
+            tint = color,
+            modifier = Modifier.size(size * 0.6f),
+        )
+    }
+}
+
+/** The one main action of a screen: full width, brand violet. */
+@Composable
+fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, compact: Boolean = false) {
+    Button(
+        shape = com.ruwano.launcher.ui.RuwanoButtonShape,
+        onClick = onClick,
+        enabled = enabled,
+        colors = ruwanoAccentButtonColors(),
+        contentPadding = if (compact) PaddingValues(horizontal = 8.dp) else ButtonDefaults.ContentPadding,
+        modifier = modifier.fillMaxWidth().heightIn(min = BUTTON_HEIGHT),
+    ) {
+        // Centered when large text wraps it to two lines (phone test at 200%).
+        Text(
+            text,
+            // Side by side with a TonalButton it uses the same size, so neither breaks onto two lines alone.
+            style = if (compact) {
+                MaterialTheme.typography.labelLarge
+            } else {
+                MaterialTheme.typography.labelLarge.copy(fontSize = MaterialTheme.typography.titleMedium.fontSize)
+            },
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        )
+    }
+}
+
+/** A secondary action: a quiet filled surface instead of an outline. [compact] for several side by side. */
+@Composable
+fun TonalButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, compact: Boolean = false) {
+    Button(
+        shape = com.ruwano.launcher.ui.RuwanoButtonShape,
+        onClick = onClick,
+        enabled = enabled,
+        contentPadding = if (compact) PaddingValues(horizontal = 8.dp) else ButtonDefaults.ContentPadding,
+        colors = ruwanoTonalButtonColors(),
+        modifier = modifier.fillMaxWidth().heightIn(min = BUTTON_HEIGHT),
+    ) {
+        // Wraps, centered, instead of being cut off at large text sizes (phone test at 200%).
+        Text(text, style = MaterialTheme.typography.labelLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+    }
+}
+
+/** The secondary button's colors: a raised surface, white text. A screen has one violet button; the rest use these. */
+@Composable
+internal fun ruwanoTonalButtonColors() = ButtonDefaults.buttonColors(
+    containerColor = RuwanoSurfaceHigh,
+    contentColor = RuwanoWhite,
+    disabledContainerColor = RuwanoSurface,
+    disabledContentColor = RuwanoDarkGray,
+)
+
+/** Every text field: a raised surface, no underline; its 12dp corner comes from the field's shape. */
+@Composable
+fun ruwanoFieldColors() = androidx.compose.material3.TextFieldDefaults.colors(
+    focusedContainerColor = RuwanoSurfaceHigh,
+    unfocusedContainerColor = RuwanoSurface,
+    errorContainerColor = RuwanoSurface,
+    focusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
+    unfocusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
+    errorIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
+    cursorColor = RuwanoAccent,
+)
+
+/** The app's own mark (the launcher icon's two layers), for the first screens of setup. Decorative. */
+@Composable
+fun BrandMark(size: Dp = 64.dp) {
+    Box(Modifier.size(size).clip(RoundedCornerShape(25)).clearAndSetSemantics {}) {
+        Image(painterResource(R.drawable.ic_launcher_background), contentDescription = null, modifier = Modifier.matchParentSize())
+        Image(painterResource(R.drawable.ic_launcher_foreground), contentDescription = null, modifier = Modifier.matchParentSize())
+    }
+}
+
+internal val CARD_INSET = 18.dp
+internal val BUTTON_HEIGHT = 52.dp
+
+/**
+ * X-04, C-04: one choice out of two to four, as equal segments in one row. Each segment is a radio button for
+ * TalkBack. Longer lists use radio rows instead.
+ */
+@Composable
+fun SegmentedChoice(labels: List<String>, selected: Int, onPick: (Int) -> Unit, modifier: Modifier = Modifier) {
+    // Large text (Android's font size at 130% or more): four segments in one row broke words in the middle
+    // ("Hig-hest"; phone test at 200%). They go two by two then; two or three still fit on one line.
+    val large = androidx.compose.ui.platform.LocalDensity.current.fontScale >= LARGE_TEXT
+    val perRow = if (labels.size >= 4 && large) 2 else labels.size
+    Column(
+        modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp)
+            .clip(RoundedCornerShape(SEGMENT_RADIUS))
+            .background(RuwanoSurfaceHigh)
+            .padding(4.dp),
+    ) {
+        labels.indices.chunked(perRow).forEach { row ->
+            androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth()) {
+                row.forEach { i ->
+                    val on = i == selected
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .heightIn(min = SEGMENT_HEIGHT)
+                            .clip(RoundedCornerShape(SEGMENT_RADIUS - 4.dp))
+                            .background(if (on) RuwanoBrand else Color.Transparent)
+                            .selectable(selected = on, role = Role.RadioButton, onClick = { onPick(i) })
+                            .padding(horizontal = 4.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        // One line, never a word broken in the middle ("Mornin-g", phone test): a label too wide for
+                        // its segment shrinks a step at a time until it fits.
+                        val base = if (perRow >= 3) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge
+                        var shrink by androidx.compose.runtime.remember(labels[i]) { androidx.compose.runtime.mutableFloatStateOf(1f) }
+                        Text(
+                            labels[i],
+                            style = base.copy(fontSize = base.fontSize * shrink, letterSpacing = androidx.compose.ui.unit.TextUnit.Unspecified),
+                            color = if (on) RuwanoWhite else RuwanoLightGray,
+                            maxLines = 1,
+                            softWrap = false,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            onTextLayout = { r -> if (r.didOverflowWidth && shrink > MIN_SHRINK) shrink -= SHRINK_STEP },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+private const val LARGE_TEXT = 1.3f
+private const val MIN_SHRINK = 0.7f
+private const val SHRINK_STEP = 0.05f
+private val SEGMENT_HEIGHT = 44.dp
+private val SEGMENT_RADIUS = RuwanoRadius

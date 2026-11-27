@@ -36,6 +36,22 @@ data class AppPrefs(
     val dailyReminder: Boolean = false,
     /** Opt-in: app icons beside app names wherever they appear (see `AppIcon`). Off by default (DESIGN.md). */
     val showIcons: Boolean = false,
+    /**
+     * On by default, for everyone: the apps in [SharingApps] and their sites stay closed. The person turns it off on
+     * "Your list" (in child mode that page needs the PIN, so a child cannot).
+     */
+    val closeSharing: Boolean = true,
+    /** Opt-in: the sexual AI chat and image sites in [AiSites] stay closed. */
+    val closeAi: Boolean = false,
+    /** Self-lock: "stop closing these apps" was asked and takes effect at this time (loosening waits). */
+    val closeSharingOffAtMs: Long? = null,
+    /** Self-lock: the same wait for the sexual AI sites. */
+    val closeAiOffAtMs: Long? = null,
+    /**
+     * Phone, Camera and Settings were always shown to a child; now they are on the approved list like any app. This is set once,
+     * after they were added to it, so an update does not take them away from a phone that has been using them.
+     */
+    val essentialsKept: Boolean = false,
 ) {
     companion object {
         const val MAX_FAVORITES = 8
@@ -69,6 +85,23 @@ data class AppPrefs(
         list.add(above, pkg)
         return copy(favorites = list)
     }
+
+    /**
+     * Protection was ended: what it did to apps and the filter is undone, so nothing stays hidden, paused or limited
+     * by a lock that no longer exists. What the person made for themselves (favorites, counter, reminder, icons) stays.
+     */
+    fun clearRestrictions(): AppPrefs = copy(
+        hidden = emptySet(),
+        allowed = emptySet(),
+        pausedUntil = emptyMap(),
+        stepAwayUntil = null,
+        dnsEnabled = false,
+        dnsOffAtMs = null,
+        closeSharingOffAtMs = null,
+        closeAiOffAtMs = null,
+        dailyLimitMin = emptyMap(),
+        pendingLimit = emptyMap(),
+    )
 
     fun hide(pkg: String) = copy(hidden = hidden + pkg, favorites = favorites - pkg)
     fun unhide(pkg: String) = copy(hidden = hidden - pkg)
@@ -104,6 +137,27 @@ data class AppPrefs(
     fun setDailyReminder(on: Boolean) = copy(dailyReminder = on)
 
     fun setShowIcons(on: Boolean) = copy(showIcons = on)
+
+    fun setCloseSharing(on: Boolean) = copy(closeSharing = on, closeSharingOffAtMs = null)
+
+    fun setCloseAi(on: Boolean) = copy(closeAi = on, closeAiOffAtMs = null)
+
+    /** Starts the wait before the apps stop being closed. A second request does not restart or shorten it. */
+    fun requestCloseSharingOff(atMs: Long) = if (closeSharing && closeSharingOffAtMs == null) copy(closeSharingOffAtMs = atMs) else this
+
+    fun requestCloseAiOff(atMs: Long) = if (closeAi && closeAiOffAtMs == null) copy(closeAiOffAtMs = atMs) else this
+
+    fun cancelCloseOffs() = copy(closeSharingOffAtMs = null, closeAiOffAtMs = null)
+
+    /** Ends the waits that were confirmed (the apps reopen) and drops the ones that were missed (they stay closed). */
+    fun resolveCloseOffs(applySharing: Boolean, dropSharing: Boolean, applyAi: Boolean, dropAi: Boolean): AppPrefs = copy(
+        closeSharing = closeSharing && !applySharing,
+        closeSharingOffAtMs = if (applySharing || dropSharing) null else closeSharingOffAtMs,
+        closeAi = closeAi && !applyAi,
+        closeAiOffAtMs = if (applyAi || dropAi) null else closeAiOffAtMs,
+    )
+
+    fun keepEssentials(essentials: Set<String>) = copy(allowed = allowed + essentials, essentialsKept = true)
 
     /** Whole days since the counter started; null when it is not running. */
     fun counterDays(nowMs: Long): Long? = counterStart?.let { ((nowMs - it).coerceAtLeast(0)) / 86_400_000L }
@@ -185,21 +239,28 @@ object AppPrefsCodec {
         appendLine("best=" + p.bestDays)
         appendLine("remind=" + p.dailyReminder)
         appendLine("icons=" + p.showIcons)
+        appendLine("share=" + p.closeSharing)
+        appendLine("ai=" + p.closeAi)
+        appendLine("shareoff=" + (p.closeSharingOffAtMs ?: ""))
+        appendLine("aioff=" + (p.closeAiOffAtMs ?: ""))
+        appendLine("ess=" + p.essentialsKept)
         appendLine("plimit=" + p.pendingLimit.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value.minutes}:${it.value.atMs}" })
         appendLine("limit=" + p.dailyLimitMin.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value}" })
     }
 
     /**
      * [legacyDnsOn] answers for a value saved before the `dns` key existed: such an install keeps the filter
-     * it was already running, instead of losing it to the new opt-in default.
+     * it was already running, instead of losing it to the new opt-in default. [legacyAiOn] does the same for the
+     * sexual AI sites, which used to be a switch on the custom list.
      */
-    fun decode(text: String?, legacyDnsOn: Boolean = false): AppPrefs {
+    fun decode(text: String?, legacyDnsOn: Boolean = false, legacyAiOn: Boolean = false): AppPrefs {
         if (text.isNullOrBlank()) return AppPrefs()
         val map = text.lines().mapNotNull { line ->
             val i = line.indexOf('=')
             if (i < 0) null else line.substring(0, i) to line.substring(i + 1)
         }.toMap()
         fun list(k: String) = map[k].orEmpty().split(',').filter { it.isNotBlank() }
+        fun flag(k: String, default: Boolean) = map[k]?.toBooleanStrictOrNull() ?: default
         return AppPrefs(
             favorites = list("fav").distinct(),
             hidden = list("hidden").toSet(),
@@ -212,11 +273,16 @@ object AppPrefsCodec {
             }.toMap(),
             stepAwayUntil = map["away"]?.toLongOrNull(),
             counterStart = map["counter"]?.toLongOrNull(),
-            dnsEnabled = map["dns"]?.toBooleanStrictOrNull() ?: legacyDnsOn,
+            dnsEnabled = flag("dns", legacyDnsOn),
             dnsOffAtMs = map["dnsoff"]?.toLongOrNull(),
             bestDays = map["best"]?.toLongOrNull()?.coerceAtLeast(0) ?: 0,
-            dailyReminder = map["remind"]?.toBooleanStrictOrNull() ?: false,
-            showIcons = map["icons"]?.toBooleanStrictOrNull() ?: false,
+            dailyReminder = flag("remind", false),
+            showIcons = flag("icons", false),
+            closeSharing = flag("share", true),
+            closeAi = flag("ai", legacyAiOn),
+            closeSharingOffAtMs = map["shareoff"]?.toLongOrNull(),
+            closeAiOffAtMs = map["aioff"]?.toLongOrNull(),
+            essentialsKept = flag("ess", false),
             pendingLimit = list("plimit").mapNotNull {
                 val parts = it.split(':')
                 val m = parts.getOrNull(parts.size - 2)?.toIntOrNull()
@@ -244,6 +310,7 @@ object AppVisibility {
         essential = app.essential,
         allowed = app.packageName in prefs.allowed,
         hidden = app.packageName in prefs.hidden,
+        closed = prefs.closeSharing && app.packageName in SharingApps.packages,
         pausedUntilMs = prefs.pausedUntil[app.packageName],
     )
 

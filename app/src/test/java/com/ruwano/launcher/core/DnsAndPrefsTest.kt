@@ -217,15 +217,17 @@ class DnsAndPrefsTest {
 
     // ---- Visibility ----
 
-    @Test fun guardianSeesEssentialsAndApprovedOnly() {
+    @Test fun guardianSeesApprovedOnlyPhoneAndCameraIncluded() {
         val apps = listOf(app("phone", essential = true), app("game"), app("school"))
         val prefs = AppPrefs().setAllowed("school", true)
         val listed = AppVisibility.listed(apps, prefs, Mode.Guardian, gateHealthy = true, nowMs = 0)
-        assertEquals(listOf("phone", "school"), listed.map { it.packageName })
+        assertEquals(listOf("school"), listed.map { it.packageName })
+        val withPhone = prefs.setAllowed("phone", true)
+        assertEquals(listOf("phone", "school"), AppVisibility.listed(apps, withPhone, Mode.Guardian, true, 0).map { it.packageName })
     }
 
-    @Test fun guardianGateClosesApprovedAppsButNotEssentials() {
-        val prefs = AppPrefs().setAllowed("school", true)
+    @Test fun guardianGateClosesApprovedAppsButNotPhoneCameraOrSettings() {
+        val prefs = AppPrefs().setAllowed("school", true).setAllowed("phone", true)
         assertEquals(Decision.GateClosed, AppVisibility.decide(app("school"), prefs, Mode.Guardian, false, 0))
         assertEquals(Decision.Open, AppVisibility.decide(app("phone", true), prefs, Mode.Guardian, false, 0))
     }
@@ -250,9 +252,22 @@ class DnsAndPrefsTest {
         assertEquals(listOf("a", "b"), AppVisibility.listed(apps, approved.unhide("b"), Mode.SelfLock, true, 0).map { it.packageName })
     }
 
-    @Test fun essentialsCannotBeHiddenOrPaused() {
-        val prefs = AppPrefs().hide("phone").pause("phone", 10_000, 0)
-        assertEquals(Decision.Open, AppVisibility.decide(app("phone", true), prefs, Mode.SelfLock, true, 5))
+    @Test fun phoneCameraAndSettingsCanBeHiddenAndPaused() {
+        val phone = app("phone", true)
+        assertEquals(Decision.Hidden, AppVisibility.decide(phone, AppPrefs().hide("phone"), Mode.SelfLock, true, 5))
+        assertEquals(Decision.ShowPause, AppVisibility.decide(phone, AppPrefs().pause("phone", 10_000, 0), Mode.SelfLock, true, 5))
+    }
+
+    @Test fun updateKeepsPhoneCameraAndSettingsOnAChildsApprovedList() {
+        val before = AppPrefs().setAllowed("school", true)
+        assertFalse(before.essentialsKept)
+        val kept = before.keepEssentials(setOf("phone", "camera", "settings"))
+        assertEquals(setOf("school", "phone", "camera", "settings"), kept.allowed)
+        assertTrue(kept.essentialsKept)
+        // Saved and read back: the flag stays, so a child's own later removal of Phone is not undone.
+        val again = AppPrefsCodec.decode(AppPrefsCodec.encode(kept))
+        assertTrue(again.essentialsKept)
+        assertFalse(AppPrefsCodec.decode("fav=\\n").essentialsKept)
     }
 
     @Test fun recentlyInstalledIsEmptyUntilSeeded() {

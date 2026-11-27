@@ -7,9 +7,16 @@ class PolicyAndHealthTest {
     private val app = AppRule("com.example.app", allowed = true)
     private val now = 1_000L
 
-    @Test fun essentialsAlwaysOpen() {
-        val e = AppRule("dialer", essential = true, hidden = true, pausedUntilMs = now + 10)
-        assertEquals(Decision.Open, AccessPolicy.decide(Mode.Guardian, e, gateHealthy = false, nowMs = now))
+    @Test fun phoneCameraAndSettingsFollowTheRulesButSkipTheGate() {
+        val hidden = AppRule("dialer", essential = true, hidden = true)
+        assertEquals(Decision.Hidden, AccessPolicy.decide(Mode.SelfLock, hidden, gateHealthy = true, nowMs = now))
+        val paused = AppRule("dialer", essential = true, allowed = true, pausedUntilMs = now + 10)
+        assertEquals(Decision.ShowPause, AccessPolicy.decide(Mode.Guardian, paused, gateHealthy = true, nowMs = now))
+        val notApproved = AppRule("dialer", essential = true, allowed = false)
+        assertEquals(Decision.Hidden, AccessPolicy.decide(Mode.Guardian, notApproved, gateHealthy = true, nowMs = now))
+        // A filter that is down does not close the phone.
+        val approved = AppRule("dialer", essential = true, allowed = true)
+        assertEquals(Decision.Open, AccessPolicy.decide(Mode.Guardian, approved, gateHealthy = false, nowMs = now))
     }
 
     @Test fun guardianHidesNonAllowlisted() {

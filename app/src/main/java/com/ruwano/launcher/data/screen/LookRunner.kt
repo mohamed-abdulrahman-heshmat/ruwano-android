@@ -1,0 +1,122 @@
+package com.ruwano.launcher.data.screen
+
+import android.content.Context
+import android.os.Handler
+import android.os.HandlerThread
+import android.os.Looper
+import android.util.Log
+import com.ruwano.launcher.core.CoverArea
+import com.ruwano.launcher.core.CoverWho
+
+/**
+ * Runs the looks for people on a thread of its own, so the capture loop ([loop]) goes on following the page while
+ * a look runs. Everything here is read and written on the capture loop, except the look itself. [epoch] changes
+ * when what a running look would find no longer fits the screen; [scrolled] is how far the page has gone since the
+ * cover started, in shares of the screen's height (positive: up), so a look's findings can be moved to where the
+ * page is when it is done.
+ */
+internal class LookRunner(private val loop: Handler, private val detector: () -> PeopleDetector?) {
+    private val thread = HandlerThread("ruwano-detect").apply { start() }
+    private val handler = Handler(thread.looper)
+
+    var running = false
+        private set
+    var epoch = 0
+        private set
+    var scrolled = 0f
+
+    fun invalidate() {
+        epoch++
+    }
+
+    /** Looks at [frame] (held until the look is done); [early] gets the faces as soon as they are found, [done] all. */
+    fun start(frame: Frame, who: CoverWho, quick: Boolean, early: (List<CoverArea>) -> Unit, done: (List<CoverArea>) -> Unit) {
+        val det = detector() ?: return
+        running = true
+        frame.retain()
+        handler.post {
+            var found: List<CoverArea> = emptyList()
+            try {
+                found = det.find(frame.bitmap, who, quick, null) { faces -> loop.post { early(faces) } }
+            } catch (e: RuntimeException) {
+                Log.w("Ruwano", "Look failed", e)
+            } finally {
+                frame.release()
+            }
+            loop.post {
+                running = false
+                done(found)
+            }
+        }
+    }
+
+    /** Runs [last] on the look's thread after a look that is running, then ends the thread. */
+    fun close(last: () -> Unit) {
+        handler.post {
+            last()
+            thread.quitSafely()
+        }
+    }
+}
+
+/**
+ * Diagnostics only: logs every task on the main thread that takes 30 ms or more (the task's class name and its
+ * time), and once every 5 seconds how busy the main thread was. Never content.
+ */
+internal fun watchMainThread(tag: String) {
+    var startedNs = 0L
+    var what = ""
+    var busyNs = 0L
+    var windowStart = System.nanoTime()
+    Looper.getMainLooper().setMessageLogging { line ->
+        val now = System.nanoTime()
+        if (line.startsWith(">>>>>")) {
+            startedNs = now
+            what = line.substringAfter("} ", line).take(160)
+        } else if (line.startsWith("<<<<<") && startedNs != 0L) {
+            val took = now - startedNs
+            busyNs += took
+            if (took >= 30_000_000L) Log.i(tag, "main slow ms=${took / 1_000_000} $what")
+            if (now - windowStart >= 5_000_000_000L) {
+                Log.i(tag, "main busy=${busyNs * 100 / (now - windowStart)}%")
+                busyNs = 0L
+                windowStart = now
+            }
+        }
+    }
+}
+
+/** Android's lock screen is showing. Asked at most twice a second (it is a call into Android). */
+internal class LockWatch(private val context: Context) {
+    private var checkedAt = 0L
+    private var shown = false
+
+    fun locked(): Boolean {
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (now - checkedAt >= CHECK_MS) {
+            checkedAt = now
+            shown = runCatching { context.getSystemService(android.app.KeyguardManager::class.java)?.isKeyguardLocked == true }
+                .getOrDefault(false)
+        }
+        return shown
+    }
+
+    private companion object {
+        const val CHECK_MS = 500L
+    }
+}
+
+/** Whether the diagnostic lines are on: a debug build, or the log tag set to DEBUG. Read at most once a second. */
+internal class DiagSwitch(private val tag: String) {
+    private var checkedAt = 0L
+    private var isOn = false
+
+    fun on(debuggable: Boolean): Boolean {
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (now - checkedAt > 1000L) {
+            checkedAt = now
+            isOn = debuggable || Log.isLoggable(tag, Log.DEBUG)
+        }
+        return isOn
+    }
+}

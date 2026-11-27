@@ -72,13 +72,13 @@ class SetupFlowTest {
             SetupEvent.Choose(Mode.Guardian),
             SetupEvent.Next, // recap
             SetupEvent.Next, // create pin
-            *digits("1234"),
+            *digits("12341234"),
             SetupEvent.Next, // confirm pin
-            *digits("1234"),
+            *digits("12341234"),
             SetupEvent.Next,
         )
         assertEquals(SetupStep.ConfirmPin, s.step)
-        assertEquals(SetupEffect.Commit(Mode.Guardian, "1234"), effect)
+        assertEquals(SetupEffect.Commit(Mode.Guardian, "12341234"), effect)
     }
 
     @Test fun noCommitBeforeTheSecondEntry() {
@@ -87,7 +87,7 @@ class SetupFlowTest {
             SetupEvent.Choose(Mode.Guardian),
             SetupEvent.Next,
             SetupEvent.Next,
-            *digits("1234"),
+            *digits("12341234"),
             SetupEvent.Next,
         )
         assertNull(effect)
@@ -113,9 +113,9 @@ class SetupFlowTest {
             SetupEvent.Choose(Mode.Guardian),
             SetupEvent.Next,
             SetupEvent.Next,
-            *digits("1234"),
+            *digits("12341234"),
             SetupEvent.Next,
-            *digits("1235"),
+            *digits("12351235"),
             SetupEvent.Next,
         )
         assertEquals(SetupStep.CreatePin, s.step)
@@ -138,15 +138,15 @@ class SetupFlowTest {
         assertNull(s.error)
     }
 
-    @Test fun pinStopsAtTwelveDigits() {
+    @Test fun pinStopsAtSixteenDigits() {
         val (s, _) = run(
             SetupFlow.initial(),
             SetupEvent.Choose(Mode.Guardian),
             SetupEvent.Next,
             SetupEvent.Next,
-            *digits("12345678901234"),
+            *digits("123456789012345678"),
         )
-        assertEquals("123456789012", s.first)
+        assertEquals("1234567890123456", s.first)
     }
 
     @Test fun nonDigitKeysAreIgnored() {
@@ -184,8 +184,8 @@ class SetupFlowTest {
 
     @Test fun matchingIsDoneOnNormalisedDigits() {
         // A state whose entries differ only in script (for example from a future hardware keyboard path).
-        val state = SetupState(step = SetupStep.ConfirmPin, mode = Mode.Guardian, first = "1234", second = "١٢٣٤")
-        assertEquals(SetupEffect.Commit(Mode.Guardian, "1234"), step(state, SetupEvent.Next).second)
+        val state = SetupState(step = SetupStep.ConfirmPin, mode = Mode.Guardian, first = "12341234", second = "١٢٣٤١٢٣٤")
+        assertEquals(SetupEffect.Commit(Mode.Guardian, "12341234"), step(state, SetupEvent.Next).second)
     }
 
     // ---- back and clear ----
@@ -195,7 +195,7 @@ class SetupFlowTest {
             SetupEvent.Choose(Mode.Guardian),
             SetupEvent.Next,
             SetupEvent.Next,
-            *digits("1234"),
+            *digits("12341234"),
             SetupEvent.Next,
             *digits("12"),
         ).first
@@ -219,7 +219,7 @@ class SetupFlowTest {
             SetupEvent.Choose(Mode.Guardian),
             SetupEvent.Next,
             SetupEvent.Next,
-            *digits("1234"),
+            *digits("12341234"),
             SetupEvent.Clear,
         )
         assertEquals(SetupFlow.initial(), s)
@@ -235,12 +235,12 @@ class SetupFlowTest {
     @Test fun switchFlowCommitsAsGuardian() {
         val (_, effect) = run(
             SetupFlow.initial(SetupStep.CreatePin, Mode.Guardian),
-            *digits("4321"),
+            *digits("43214321"),
             SetupEvent.Next,
-            *digits("4321"),
+            *digits("43214321"),
             SetupEvent.Next,
         )
-        assertEquals(SetupEffect.Commit(Mode.Guardian, "4321"), effect)
+        assertEquals(SetupEffect.Commit(Mode.Guardian, "43214321"), effect)
     }
 
     @Test fun clearInASwitchFlowKeepsTheTargetModeAndStep() {

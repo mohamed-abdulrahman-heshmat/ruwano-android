@@ -1,13 +1,19 @@
 package com.ruwano.launcher.ui
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
@@ -21,14 +27,32 @@ import com.ruwano.launcher.data.rememberAppIcon
  * An app's own icon, drawn only while "Show app icons" is on (Settings, off by default; DESIGN.md). Used wherever
  * an app is named: Home, the app list, Hidden apps, Approved apps, the cover's app picker, app menus and covers.
  * Decorative: the name beside it says what the app is, so TalkBack skips the picture. Nothing is drawn while the
- * setting is off or until [com.ruwano.launcher.data.AppIconCache] has the icon.
+ * setting is off. In a row, an icon not loaded yet holds its place as an empty tile; a cover shows none until it loads.
  */
 
 /** Before an app's name in a row or a dialog title: 32dp, then a 12dp gap. */
 @Composable
 fun AppIcon(packageName: String) {
-    val icon = shownIcon(packageName) ?: return
-    IconImage(icon, ROW_ICON)
+    val on by AppPrefsStore.showIcons.collectAsStateWithLifecycle()
+    if (!on) return
+    // An app whose icon is still loading, or cannot be drawn, keeps an empty tile in the icon's place: its name
+    // started at the icon's edge and broke the list's column (phone test: CloudVeil Messenger).
+    val icon = rememberAppIcon(packageName)
+    if (icon != null) {
+        IconImage(icon, ROW_ICON)
+    } else {
+        // I-02: the app's first letter in the same soft square, never an empty or dark tile.
+        val catalog by com.ruwano.launcher.data.AppCatalog.apps.collectAsStateWithLifecycle()
+        val letter = remember(packageName, catalog) {
+            catalog.firstOrNull { it.packageName == packageName }?.label?.trim()?.firstOrNull()?.uppercase() ?: ""
+        }
+        Box(
+            Modifier.size(ROW_ICON).clip(ICON_SHAPE).background(RuwanoSurfaceHigh),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(letter, style = MaterialTheme.typography.labelLarge, color = RuwanoLightGray)
+        }
+    }
     Spacer(Modifier.width(12.dp))
 }
 
@@ -51,9 +75,12 @@ private fun IconImage(icon: ImageBitmap, size: Dp) {
     Image(
         bitmap = icon,
         contentDescription = null,
-        modifier = Modifier.size(size).clip(RoundedCornerShape(size / 4)),
+        modifier = Modifier.size(size).clip(ICON_SHAPE),
     )
 }
+
+/** A soft square: a quarter of the side, so 8dp at 32dp and 14dp at 56dp. */
+private val ICON_SHAPE = RoundedCornerShape(25)
 
 private val ROW_ICON = 32.dp
 private val COVER_ICON = 56.dp

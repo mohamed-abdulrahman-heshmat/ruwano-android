@@ -16,6 +16,15 @@ class StrongLayerPolicyTest {
     private fun check(pkg: String?, prefs: AppPrefs, mode: Mode, gate: Boolean = true, now: Long = 0) =
         ForegroundPolicy.check(pkg, own, apps, prefs, mode, gate, now)
 
+    @Test fun theAccessibilityScreenOpensDuringTheGuardiansWindowOnly() {
+        val screen = "com.android.settings.accessibility.AccessibilitySettings"
+        assertTrue(SettingsGuard.shouldBlock("com.android.settings", screen, true))
+        org.junit.Assert.assertFalse(SettingsGuard.shouldBlock("com.android.settings", screen, true, allowAccessibility = true))
+        // The window opens that one screen only.
+        assertTrue(SettingsGuard.shouldBlock("com.android.settings", "com.android.settings.vpn2.VpnSettings", true, allowAccessibility = true))
+        assertTrue(SettingsGuard.shouldBlock("com.android.settings", "com.android.settings.DeviceAdminSettings", true, allowAccessibility = true))
+    }
+
     @Test fun ignoresOwnSystemAndUnknownPackages() {
         assertEquals(ForegroundVerdict.Ignore, check(own, AppPrefs(), Mode.Guardian))
         assertEquals(ForegroundVerdict.Ignore, check("com.android.systemui", AppPrefs(), Mode.Guardian))
@@ -36,9 +45,21 @@ class StrongLayerPolicyTest {
         assertEquals(ForegroundVerdict.NotAvailable, check("school", approved, Mode.Guardian, gate = false))
     }
 
-    @Test fun essentialsAreNeverCovered() {
-        assertEquals(ForegroundVerdict.Ignore, check("phone", AppPrefs(), Mode.Guardian, gate = false))
-        assertEquals(ForegroundVerdict.Ignore, check("phone", AppPrefs().pause("phone", 1_000, 0), Mode.SelfLock, now = 5))
+    @Test fun phoneCameraAndSettingsAreCoveredLikeAnyApp() {
+        assertEquals(ForegroundVerdict.NotAvailable, check("phone", AppPrefs(), Mode.Guardian))
+        assertEquals(ForegroundVerdict.Ignore, check("phone", AppPrefs().setAllowed("phone", true), Mode.Guardian, gate = false))
+        assertEquals(ForegroundVerdict.Paused, check("phone", AppPrefs().pause("phone", 1_000, 0), Mode.SelfLock, now = 5))
+        assertEquals(ForegroundVerdict.NotAvailable, check("phone", AppPrefs().hide("phone"), Mode.SelfLock))
+    }
+
+    @Test fun aCallAndRuwanosOwnSettingsStepsAreNeverCovered() {
+        assertTrue(SystemPass.covers("phone", essential = true, callActive = true, settingsOpened = false))
+        assertFalse(SystemPass.covers("phone", essential = true, callActive = false, settingsOpened = true))
+        assertTrue(SystemPass.covers("com.android.settings", essential = true, callActive = false, settingsOpened = true))
+        assertTrue(SystemPass.covers("com.google.android.permissioncontroller", essential = true, callActive = false, settingsOpened = true))
+        // Not for an app that is not one of the three, and not with no call and no step.
+        assertFalse(SystemPass.covers("game", essential = false, callActive = true, settingsOpened = true))
+        assertFalse(SystemPass.covers("com.android.settings", essential = true, callActive = false, settingsOpened = false))
     }
 
     @Test fun pausedAppsAreCoveredInBothModes() {
@@ -205,7 +226,8 @@ class UserTest2GuardTest {
 
     @Test fun recentsScreenAndEssentialsAreNeverTreatedAsAnotherHome() {
         assertEquals(ForegroundVerdict.Ignore, check("systemhome", Mode.Guardian, cls = "com.android.quickstep.RecentsActivity"))
-        assertEquals(ForegroundVerdict.Ignore, check("settings", Mode.Guardian))
+        // Settings is not "another home app" (it registers a fallback home screen); it is judged as an app, so approved it is open.
+        assertEquals(ForegroundVerdict.Ignore, check("settings", Mode.Guardian, AppPrefs().setAllowed("settings", true)))
     }
 
     @Test fun selfLockAndApprovedLaunchersKeepTheOldRules() {

@@ -156,6 +156,8 @@ class PeopleJudgeWorker(private val context: Context) {
         val crop: Bitmap,
         val look: FloatArray?,
         val since: Long,
+        /** Cut out for [FaceJudgeModel] (a face, with its own margin and size); else for CLIP. */
+        val forFace: Boolean = false,
         val cutAt: Long = SystemClock.elapsedRealtime(),
     )
 
@@ -168,6 +170,13 @@ class PeopleJudgeWorker(private val context: Context) {
     private val debuggable = context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0
 
     @Volatile private var clip: ClipModel? = null
+
+    /** Judges faces (70 ms on the owner's phone); CLIP judges the people it cannot see a face of (360 ms). */
+    @Volatile private var faceModel: FaceJudgeModel? = null
+
+    @Volatile private var faceFailed = false
+
+    private val faceFileThere: Boolean by lazy { FaceJudgeModel.available(context) }
 
     @Volatile private var adultModel: AdultModel? = null
 
@@ -220,7 +229,7 @@ class PeopleJudgeWorker(private val context: Context) {
     private var adultFailed = false
 
     /** CLIP is wanted and can be loaded: faces cut out now will be judged (once it has loaded, if it is loading). */
-    val canJudge: Boolean get() = clipWanted && !clipFailed
+    val canJudge: Boolean get() = clipWanted && !(clipFailed && (faceFailed || !faceFileThere))
 
     /**
      * Says which models the person's choices need now. CLIP is the largest thing Ruwano holds in memory
@@ -235,7 +244,25 @@ class PeopleJudgeWorker(private val context: Context) {
         handler.post { loadOrFree() }
     }
 
+    /** The face judge is loaded while the women / men choice needs it, and let go when it does not. */
+    private fun loadOrFreeFaceModel() {
+        if (clipWanted && faceModel == null && !faceFailed && faceFileThere) {
+            faceModel = try {
+                FaceJudgeModel(context)
+            } catch (e: Throwable) {
+                Log.e(TAG, "Face judge failed to load", e)
+                faceFailed = true
+                null
+            }
+            if (faceModel != null) handler.post(judgeNext)
+        } else if (!clipWanted) {
+            faceModel?.close()
+            faceModel = null
+        }
+    }
+
     private fun loadOrFree() {
+        loadOrFreeFaceModel()
         if (clipWanted && clip == null && !clipFailed) {
             clip = try {
                 ClipModel(context)
@@ -245,7 +272,7 @@ class PeopleJudgeWorker(private val context: Context) {
                 null
             }
             // What was cut out while CLIP loaded is judged now, or let go when it cannot load.
-            if (clip != null) handler.post(judgeNext) else clearWaiting()
+            if (clip != null) handler.post(judgeNext) else if (faceModel == null) clearWaiting()
         } else if (!clipWanted) {
             clip?.close()
             clip = null
@@ -267,7 +294,7 @@ class PeopleJudgeWorker(private val context: Context) {
     }
 
     /** False while CLIP loads, and for good when it cannot be loaded on this phone: the caller then covers everyone. */
-    val ready: Boolean get() = clip != null
+    val ready: Boolean get() = clip != null || faceModel != null
 
     /**
      * Cuts [areas] out of [frame] now, while it shows them, and queues them for CLIP in this order, each with its
@@ -284,10 +311,17 @@ class PeopleJudgeWorker(private val context: Context) {
             val known = synchronized(waiting) { waiting.any { isNow(it, a) } } || judging?.let { isNow(it, a) } == true
             if (known) continue
             // Cut on the capture thread, while the frame is still alive. Too small or no memory: not judged.
-            val crop = crop(frame, PeopleJudge.region(a), ClipInput.SIZE, cover = true) ?: continue
+            val forFace = a.kind == com.ruwano.launcher.core.CoverKind.Face && faceWanted()
+            val crop = (
+                if (forFace) {
+                    faceCrop(frame, a, FaceJudgeModel.SIZE, FaceJudgeModel.MARGIN)
+                } else {
+                    crop(frame, PeopleJudge.region(a), ClipInput.SIZE, cover = true)
+                }
+                ) ?: continue
             val since = memory.mark()
             val dropped = synchronized(waiting) {
-                waiting.addLast(Waiting(a, crop, looks.getOrNull(k), since))
+                waiting.addLast(Waiting(a, crop, looks.getOrNull(k), since, forFace))
                 if (waiting.size > MAX_WAITING) waiting.removeFirst() else null
             }
             dropped?.crop?.recycle()
@@ -303,18 +337,13 @@ class PeopleJudgeWorker(private val context: Context) {
     /** Judges the oldest waiting picture, then comes back for the next, so explicit checks can run in between. */
     private val judgeNext: Runnable = object : Runnable {
         override fun run() {
-            val c = clip ?: return
+            if (clip == null && faceModel == null) return
             val next = synchronized(waiting) { waiting.removeFirstOrNull()?.also { judging = it } } ?: return
             try {
                 // A face that scrolled away or whose place changed meanwhile would have its answer thrown away.
-                if (memory.place(next.area, next.since) != null) {
-                    val t0 = SystemClock.elapsedRealtime()
-                    val emb = c.embed(next.crop)
-                    val body = next.area.kind == com.ruwano.launcher.core.CoverKind.Person
-                    val female = c.text.femaleFrom(emb, body)
-                    memory.store(next.area, female, c.text.childFrom(emb), System.currentTimeMillis(), next.since, next.look)
-                    logJudged(next, SystemClock.elapsedRealtime() - t0, female)
-                }
+                // A picture whose model is not there (it is loading, or could not load) is let go; the area stays
+                // covered until a later frame cuts it out again.
+                if (memory.place(next.area, next.since) != null) judge(next)
             } catch (e: Throwable) {
                 Log.w(TAG, "Judging failed", e)
             } finally {
@@ -327,12 +356,35 @@ class PeopleJudgeWorker(private val context: Context) {
         }
     }
 
-    /** Diagnostics only (see ScreenCoverService): how long CLIP took and how long the picture waited; numbers only. */
+    /** The face model judges a face cut out for it; CLIP judges the rest (people, and faces cut out for CLIP). */
+    private fun judge(w: Waiting) {
+        val t0 = SystemClock.elapsedRealtime()
+        val face = faceModel
+        if (w.forFace) {
+            val m = face ?: return
+            val answer = m.judge(w.crop)
+            memory.store(w.area, answer.female, answer.child, System.currentTimeMillis(), w.since, w.look)
+            logJudged(w, SystemClock.elapsedRealtime() - t0, answer.female)
+            return
+        }
+        val c = clip ?: return
+        val emb = c.embed(w.crop)
+        val body = w.area.kind == com.ruwano.launcher.core.CoverKind.Person
+        val female = c.text.femaleFrom(emb, body)
+        memory.store(w.area, female, c.text.childFrom(emb), System.currentTimeMillis(), w.since, w.look)
+        logJudged(w, SystemClock.elapsedRealtime() - t0, female)
+    }
+
+    /** Faces are cut out for [FaceJudgeModel] while it is wanted and has not failed to load. */
+    private fun faceWanted(): Boolean = clipWanted && !faceFailed && faceFileThere
+
+    /** Diagnostics only (see ScreenCoverService): how long the model took and how long the picture waited; numbers only. */
     private fun logJudged(w: Waiting, ms: Long, female: Float) {
         if (!debuggable && !Log.isLoggable("RuwanoCover", Log.DEBUG)) return
         val waited = SystemClock.elapsedRealtime() - w.cutAt
         val left = synchronized(waiting) { waiting.size }
-        Log.i("RuwanoCover", "judged kind=${w.area.kind} clipMs=$ms sinceCutMs=$waited female=%.2f left=$left".format(female))
+        val model = if (w.forFace) "face" else "clip"
+        Log.i("RuwanoCover", "judged kind=${w.area.kind} model=$model ms=$ms sinceCutMs=$waited female=%.2f left=$left".format(female))
     }
 
     private fun isNow(w: Waiting, a: CoverArea): Boolean = memory.place(w.area, w.since)?.let { sameArea(it, a) } == true
@@ -382,8 +434,10 @@ class PeopleJudgeWorker(private val context: Context) {
         handler.post {
             clearWaiting()
             clip?.close()
+            faceModel?.close()
             adultModel?.close()
             clip = null
+            faceModel = null
             adultModel = null
             thread.quitSafely()
         }
@@ -427,6 +481,41 @@ class PeopleJudgeWorker(private val context: Context) {
                 out
             } catch (expected: RuntimeException) {
                 // Out of memory for one small picture, or a frame recycled meanwhile: this area waits for the next frame.
+                null
+            }
+        }
+
+        /**
+         * A [size] x [size] picture of the face [a] (fractions of [frame]) for [FaceJudgeModel]: a square around the
+         * face box, as wide as its longer side widened by [margin] of itself each side. Where the square reaches past
+         * the frame the picture is black, as the model was shown faces at a screen's edge.
+         */
+        fun faceCrop(frame: Bitmap, a: CoverArea, size: Int, margin: Float): Bitmap? {
+            if (frame.isRecycled) return null
+            val fw = frame.width.toFloat()
+            val fh = frame.height.toFloat()
+            val side = max(a.width * fw, a.height * fh) * (1 + 2 * margin)
+            if (side < 4f) return null
+            val left = (a.left + a.right) / 2 * fw - side / 2
+            val top = (a.top + a.bottom) / 2 * fh - side / 2
+            val il = max(0f, left)
+            val it = max(0f, top)
+            val ir = min(fw, left + side)
+            val ib = min(fh, top + side)
+            if (ir - il < 2f || ib - it < 2f) return null
+            val k = size / side
+            val x0 = il.roundToInt()
+            val y0 = it.roundToInt()
+            val from = Rect(x0, y0, ir.roundToInt().coerceAtLeast(x0 + 1), ib.roundToInt().coerceAtLeast(y0 + 1))
+            val to = android.graphics.RectF((il - left) * k, (it - top) * k, (ir - left) * k, (ib - top) * k)
+            return try {
+                val out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+                Canvas(out).apply {
+                    drawColor(android.graphics.Color.BLACK)
+                    drawBitmap(frame, from, to, paint)
+                }
+                out
+            } catch (expected: RuntimeException) {
                 null
             }
         }

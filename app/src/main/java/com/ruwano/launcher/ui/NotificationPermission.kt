@@ -21,7 +21,32 @@ fun rememberNotificationAsk(): () -> Unit {
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {
-            runCatching { launcher.launch(Manifest.permission.POST_NOTIFICATIONS) }
+            val prefs = context.getSharedPreferences(ASK_PREFS, android.content.Context.MODE_PRIVATE)
+            val activity = context.findActivity()
+            val askedBefore = prefs.getBoolean(KEY_ASKED, false)
+            val canAsk = activity == null || !askedBefore ||
+                androidx.core.app.ActivityCompat.shouldShowRequestPermissionRationale(activity, Manifest.permission.POST_NOTIFICATIONS)
+            if (canAsk) {
+                prefs.edit().putBoolean(KEY_ASKED, true).apply()
+                runCatching { launcher.launch(Manifest.permission.POST_NOTIFICATIONS) }
+            } else {
+                runCatching {
+                    context.startActivity(
+                        android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                            .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
+                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                    )
+                }
+            }
         }
     }
+}
+
+private const val ASK_PREFS = "ruwano_asks"
+private const val KEY_ASKED = "notifications_asked"
+
+private tailrec fun android.content.Context.findActivity(): android.app.Activity? = when (this) {
+    is android.app.Activity -> this
+    is android.content.ContextWrapper -> baseContext.findActivity()
+    else -> null
 }

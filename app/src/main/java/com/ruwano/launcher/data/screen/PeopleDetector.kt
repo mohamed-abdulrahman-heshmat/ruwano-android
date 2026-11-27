@@ -13,6 +13,8 @@ import com.ruwano.launcher.core.CoverKind
 import com.ruwano.launcher.core.CoverRules
 import com.ruwano.launcher.core.CoverTiles
 import com.ruwano.launcher.core.CoverWho
+import com.ruwano.launcher.core.FaceFinder
+import com.ruwano.launcher.core.PhotoBounds
 
 /**
  * Google's open on-device models (MediaPipe, Apache 2.0): BlazeFace for faces, EfficientDet-Lite0 for whole
@@ -26,6 +28,21 @@ class PeopleDetector(private val context: Context) {
     // filled the log while the cover found nothing (council review of 0.6.12).
     private var facesFailed = false
     private var peopleFailed = false
+
+    // The face detector of the day (YuNet, [FaceNet]); BlazeFace above stays as the way back when it cannot load.
+    private var net: FaceNet? = null
+    private var netFailed = false
+
+    private fun net(): FaceNet? {
+        if (net != null || netFailed || !FaceNet.available(context)) return net
+        return runCatching { FaceNet(context) }.onFailure {
+            Log.e(TAG, "Face detector failed to load", it)
+            netFailed = true
+        }.getOrNull().also { net = it }
+    }
+
+    /** Debug builds only: a file named engine_old in the cache folder brings back the old face scan, to compare the two. */
+    private fun useNet(): Boolean = net() != null && !(debuggable && java.io.File(context.cacheDir, "engine_old").exists())
 
     private fun faces(): FaceDetector? {
         if (faces != null || facesFailed) return faces
@@ -117,14 +134,19 @@ class PeopleDetector(private val context: Context) {
         personRuns = 0
         val out = ArrayList<CoverArea>()
         val large = CoverTiles.large(w, h)
+        val viaNet = who != CoverWho.People && useNet()
         if (quick) {
             // The first look at a screen that just changed: only what can be found fast and for sure. On a slow
             // phone a full look took 1-2 s (owner's phone, 2026-11-16), and the new screen stayed open that long.
             if (who != CoverWho.People) {
-                detect(bitmap, null, CoverKind.Face, out)
-                large.forEach { detect(bitmap, it, CoverKind.Face, out) }
-                // Doubtful faces wait for the full look, which looks at them a second time.
-                out.removeAll { it.kind == CoverKind.Face && it.score < CoverRules.SURE }
+                if (viaNet) {
+                    netLook(bitmap, listOf(FaceFinder.whole(w, h)), out)
+                } else {
+                    detect(bitmap, null, CoverKind.Face, out)
+                    large.forEach { detect(bitmap, it, CoverKind.Face, out) }
+                    // Doubtful faces wait for the full look, which looks at them a second time.
+                    out.removeAll { it.kind == CoverKind.Face && it.score < CoverRules.SURE }
+                }
             }
             // The person model takes 0.35-0.7 s a run on a slow phone (the face model 0.05 s): it waits for the
             // full look unless only people are looked for.
@@ -133,10 +155,14 @@ class PeopleDetector(private val context: Context) {
             val n = frameNo++
             val small = CoverTiles.small(w, h)
             if (who != CoverWho.People) {
-                detect(bitmap, null, CoverKind.Face, out)
-                large.forEach { detect(bitmap, it, CoverKind.Face, out) }
-                small.filterIndexed { i, _ -> i % SMALL_TURNS == n % SMALL_TURNS }.forEach { detect(bitmap, it, CoverKind.Face, out) }
-                secondLook(bitmap, out)
+                if (viaNet) {
+                    netLook(bitmap, FaceFinder.bands(w, h), out)
+                } else {
+                    detect(bitmap, null, CoverKind.Face, out)
+                    large.forEach { detect(bitmap, it, CoverKind.Face, out) }
+                    small.filterIndexed { i, _ -> i % SMALL_TURNS == n % SMALL_TURNS }.forEach { detect(bitmap, it, CoverKind.Face, out) }
+                    secondLook(bitmap, out)
+                }
                 if (who != CoverWho.Faces && !stopped) onFaces?.invoke(out.toList())
             }
             if (who != CoverWho.Faces) {
@@ -148,6 +174,51 @@ class PeopleDetector(private val context: Context) {
         lastStats = "quick=$quick face=${faceRuns}x${faceNs / 1_000_000}ms person=${personRuns}x${personNs / 1_000_000}ms" +
             if (stopped) " stopped" else ""
         return out
+    }
+
+    /**
+     * Looks for faces with [FaceNet] in each of [regions] of [frame] and adds what it finds. Its faces are sure
+     * ones: the detector's score floor is above [CoverRules.SURE]'s doubt, and a false face is rare, so they need no
+     * second look.
+     */
+    private fun netLook(frame: Bitmap, regions: List<FaceFinder.Region>, out: MutableList<CoverArea>) {
+        val detector = net ?: return
+        for (region in regions) {
+            if (stopped) return
+            if (stopIf?.invoke() == true) {
+                stopped = true
+                return
+            }
+            val t0 = System.nanoTime()
+            val found = runCatching { detector.find(frame, region) }.getOrNull().orEmpty()
+            faceNs += System.nanoTime() - t0
+            faceRuns++
+            for (f in found) out += f.copy(score = maxOf(f.score, CoverRules.SURE))
+        }
+        // The same face found by two bands that share a seam is one face.
+        val merged = CoverRules.nonMax(out.filter { it.kind == CoverKind.Face })
+        out.removeAll { it.kind == CoverKind.Face }
+        out += withPhotos(frame, merged)
+    }
+
+    private var argb = IntArray(0)
+    private var luma = IntArray(0)
+
+    /**
+     * [faces] each with the photo it is in ([PhotoBounds]), found now, on a frame that shows the face: later frames
+     * show the cover. Debug builds: a file named no_photo in the cache folder leaves the photos out, to compare.
+     */
+    private fun withPhotos(frame: Bitmap, faces: List<CoverArea>): List<CoverArea> {
+        if (faces.isEmpty() || frame.isRecycled || (debuggable && java.io.File(context.cacheDir, "no_photo").exists())) return faces
+        val w = frame.width
+        val h = frame.height
+        if (argb.size != w * h) {
+            argb = IntArray(w * h)
+            luma = IntArray(w * h)
+        }
+        frame.getPixels(argb, 0, w, 0, 0, w, h)
+        PhotoBounds.lumaOf(argb, luma)
+        return faces.map { it.copy(photo = PhotoBounds.of(luma, w, h, it)) }
     }
 
     /**
@@ -216,6 +287,7 @@ class PeopleDetector(private val context: Context) {
     fun close() {
         faces?.close(); faces = null
         people?.close(); people = null
+        net?.close(); net = null
     }
 
     private companion object {

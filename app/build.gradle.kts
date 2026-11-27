@@ -115,12 +115,23 @@ android {
     packaging {
         jniLibs.useLegacyPackaging = true
     }
+    testOptions {
+        // Robolectric renders the design screenshots (DesignShots) with the app's own resources and fonts.
+        unitTests.isIncludeAndroidResources = true
+    }
     lint {
         // Phones only: the people models ship ARM code, so there is no x86_64 build for ChromeOS.
         disable += "ChromeOsAbiSupport"
         checkReleaseBuilds = true
         abortOnError = true
     }
+}
+
+// Design screenshots: `./gradlew :app:testDebugUnitTest --tests '*DesignShots*' -Pruwano.shots=true` renders the main
+// screens into app/build/design-shots (the Design screenshots workflow publishes them). Skipped in every other run.
+tasks.withType<Test>().configureEach {
+    systemProperty("ruwano.shots", providers.gradleProperty("ruwano.shots").orElse("false").get())
+    systemProperty("ruwano.shotsDir", layout.buildDirectory.dir("design-shots").get().asFile.absolutePath)
 }
 
 // Static checks. `./gradlew detekt ktlintCheck` must stay green; rules are in config/detekt.yml and .editorconfig.
@@ -196,6 +207,9 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.core:core-ktx:1.17.0")
+    // Installs the baseline profiles that MediaPipe, Compose and the other libraries ship, also for APKs installed
+    // outside Play. Faster start and smoother scrolling without any code of our own.
+    implementation("androidx.profileinstaller:profileinstaller:1.4.1")
     implementation("androidx.work:work-runtime-ktx:2.10.5")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
@@ -219,6 +233,10 @@ dependencies {
     }
 
     testImplementation("junit:junit:4.13.2")
+    // Design screenshots only (DesignShots): Compose rendered by Robolectric's native graphics, no device needed.
+    testImplementation(composeBom)
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    testImplementation("org.robolectric:robolectric:4.14.1")
 
     // The BOM must be applied to the device-test classpath too; without it these two had no version and
     // the device tests never built. The test manifest belongs to the debug app, where the test activity runs.

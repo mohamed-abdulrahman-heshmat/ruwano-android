@@ -7,6 +7,9 @@ import kotlin.math.roundToInt
 
 enum class CoverKind { Face, Person }
 
+/** A rectangle of the picture, edges as fractions (0..1) of it; may reach past the screen after a scroll. */
+data class Extent(val left: Float, val top: Float, val right: Float, val bottom: Float)
+
 /** One found area; edges are fractions (0..1) of the picture. */
 data class CoverArea(
     val left: Float,
@@ -19,6 +22,8 @@ data class CoverArea(
     val female: Float? = null,
     /** CLIP's answer: the probability (0..1) that it shows a child; null when not judged. */
     val child: Float? = null,
+    /** The photo this face is in ([PhotoBounds]), found on the frame that showed it; null when none was found. */
+    val photo: Extent? = null,
 ) {
     val width get() = right - left
     val height get() = bottom - top
@@ -109,6 +114,47 @@ object CoverRules {
     private const val FACE_INSIDE = 0.55f
     private const val FACE_SIZE_RATIO = 3f
 
+    /**
+     * What a face's cover draws: the face grown a little so hair and chin are covered too, and, when the face is
+     * in a photo whose frame was found, the whole photo: a cover that stops at the photo's edge hides the picture,
+     * not a patch of it and a bit of the page around.
+     */
+    fun cover(d: CoverArea, uncovered: List<CoverArea> = emptyList()): CoverArea {
+        val g = grow(d)
+        val p = d.photo?.let { apart(it, d, uncovered) } ?: return g
+        return g.copy(
+            left = min(g.left, p.left).coerceIn(0f, 1f),
+            top = min(g.top, p.top).coerceIn(0f, 1f),
+            right = max(g.right, p.right).coerceIn(0f, 1f),
+            bottom = max(g.bottom, p.bottom).coerceIn(0f, 1f),
+        )
+    }
+
+    /**
+     * [photo], cut back where it reaches a face that gets no cover (a man's, when women are covered): photos side
+     * by side with hardly a gap between them are found as one, and the cover of one must not take the other's.
+     * The cut is midway between the two faces, across the direction in which they lie further apart.
+     */
+    fun apart(photo: Extent, own: CoverArea, uncovered: List<CoverArea>): Extent {
+        var p = photo
+        val ox = (own.left + own.right) / 2
+        val oy = (own.top + own.bottom) / 2
+        for (o in uncovered) {
+            val cx = (o.left + o.right) / 2
+            val cy = (o.top + o.bottom) / 2
+            if (cx < p.left || cx > p.right || cy < p.top || cy > p.bottom) continue
+            val dx = abs(cx - ox) / max(own.width, o.width).coerceAtLeast(1e-6f)
+            val dy = abs(cy - oy) / max(own.height, o.height).coerceAtLeast(1e-6f)
+            p = when {
+                dx >= dy && cx > ox -> p.copy(right = min(p.right, max(own.right, (own.right + o.left) / 2)))
+                dx >= dy -> p.copy(left = max(p.left, min(own.left, (own.left + o.right) / 2)))
+                cy > oy -> p.copy(bottom = min(p.bottom, max(own.bottom, (own.bottom + o.top) / 2)))
+                else -> p.copy(top = max(p.top, min(own.top, (own.top + o.bottom) / 2)))
+            }
+        }
+        return p
+    }
+
     /** Grow an area a little so hair and chin are covered too. */
     fun grow(d: CoverArea, f: Float = 0.12f): CoverArea = d.copy(
         left = (d.left - d.width * f).coerceIn(0f, 1f),
@@ -126,7 +172,27 @@ object CoverRules {
         val top = a.top - dy
         val bottom = a.bottom - dy
         if (bottom <= 0f || top >= 1f) return null
-        return a.copy(top = top.coerceAtLeast(0f), bottom = bottom.coerceAtMost(1f))
+        val photo = a.photo?.takeUnless { it.bottom - dy <= 0f || it.top - dy >= 1f }?.let { it.copy(top = it.top - dy, bottom = it.bottom - dy) }
+        return a.copy(top = top.coerceAtLeast(0f), bottom = bottom.coerceAtMost(1f), photo = photo)
+    }
+
+    /**
+     * [a] moved by ([dx], [dy]) shares of the picture (positive: right and down, as content moves when the page is
+     * pulled that way), as [CoverFollow] measured it; null when it left the screen. The whole screen does not move.
+     */
+    fun moveBy(a: CoverArea, dx: Float, dy: Float): CoverArea? {
+        if (a.area >= WHOLE_AREA) return a
+        val left = a.left + dx
+        val right = a.right + dx
+        val top = a.top + dy
+        val bottom = a.bottom + dy
+        if (right <= 0f || left >= 1f || bottom <= 0f || top >= 1f) return null
+        val photo = a.photo?.takeUnless { it.right + dx <= 0f || it.left + dx >= 1f || it.bottom + dy <= 0f || it.top + dy >= 1f }
+            ?.let { Extent(it.left + dx, it.top + dy, it.right + dx, it.bottom + dy) }
+        return a.copy(
+            left = left.coerceAtLeast(0f), right = right.coerceAtMost(1f),
+            top = top.coerceAtLeast(0f), bottom = bottom.coerceAtMost(1f), photo = photo,
+        )
     }
 
     fun cornerRadius(w: Float, h: Float): Int {
@@ -225,7 +291,7 @@ class CoverTracker(private val grid: Int = 16, private val cellDiff: Int = 24) {
         val prev = previous
         previous = cells
         recent = (recent.filter { now - it.second <= RECENT_MS } + held.map { it.area to now } + found.map { it to now })
-        val covered = recent.map { CoverRules.grow(it.first) }
+        val covered = recent.map { CoverRules.cover(it.first) }
         var hold = 0
         var leave = 0
         var ring = 0
@@ -275,6 +341,31 @@ class CoverTracker(private val grid: Int = 16, private val cellDiff: Int = 24) {
         }
     }
 
+    /**
+     * Each cover moves by what [move] says for it: how far its surroundings moved, as shares of the picture
+     * (right and down positive; see [CoverFollow]), or null when that could not be told, and it then stays. A
+     * cover that left the screen goes. Its ring is learnt again at the new place. Returns how many stayed
+     * because their move was not known; the whole-screen cover is not counted (it does not move).
+     */
+    fun follow(move: (CoverArea) -> Pair<Float, Float>?): Int {
+        var unknown = 0
+        held = held.mapNotNull { h ->
+            if (h.area.area >= WHOLE) return@mapNotNull h
+            val by = move(h.area)
+            if (by == null) {
+                unknown++
+                return@mapNotNull h
+            }
+            if (by.first == 0f && by.second == 0f) return@mapNotNull h
+            val moved = CoverRules.moveBy(h.area, by.first, by.second) ?: return@mapNotNull null
+            Held(moved, h.confirmedAt, IntArray(h.ring.size) { UNKNOWN }, 0, h.leaving)
+        }
+        return unknown
+    }
+
+    /** True when a cover that is not the whole screen is up. */
+    val hasMovable: Boolean get() = held.any { it.area.area < WHOLE }
+
     /** Takes down covers that [gone] says are no longer needed. */
     fun drop(gone: (CoverArea) -> Boolean) {
         held = held.filterNot { gone(it.area) }
@@ -292,7 +383,7 @@ class CoverTracker(private val grid: Int = 16, private val cellDiff: Int = 24) {
      * down next to this one is not taken for a change of the screen.
      */
     private fun ringMoved(was: IntArray, b: IntArray, area: CoverArea, covered: List<CoverArea>): Boolean {
-        val box = CoverRules.grow(area)
+        val box = CoverRules.cover(area)
         var ring = 0
         var changed = 0
         for (y in 0 until grid) for (x in 0 until grid) {

@@ -240,16 +240,16 @@ internal object DohHttp {
     }
 
     private fun chunks(input: InputStream): ByteArray {
-        var out = ByteArray(0)
+        val out = java.io.ByteArrayOutputStream()
         while (true) {
             val size = line(input).substringBefore(';').trim().toIntOrNull(16) ?: bad("bad chunk")
             if (size == 0) {
                 // Trailers, if any, end with an empty line.
                 while (line(input).isNotEmpty()) Unit
-                return out
+                return out.toByteArray()
             }
-            if (size < 0 || out.size + size > MAX_BODY) bad("answer too long")
-            out += exactly(input, size)
+            if (size < 0 || out.size() + size > MAX_BODY) bad("answer too long")
+            out.write(exactly(input, size))
             if (line(input).isNotEmpty()) bad("bad chunk end")
         }
     }

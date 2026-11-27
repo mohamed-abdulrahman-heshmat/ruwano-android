@@ -132,7 +132,7 @@ object PeopleJudge {
 
     fun levelOf(s: CoverSensitivity): JudgeLevel = when (s) {
         CoverSensitivity.Highest -> JudgeLevel.Strict
-        CoverSensitivity.High, CoverSensitivity.Medium -> JudgeLevel.Balanced
+        CoverSensitivity.High -> JudgeLevel.Balanced
         CoverSensitivity.Low -> JudgeLevel.Relaxed
     }
 

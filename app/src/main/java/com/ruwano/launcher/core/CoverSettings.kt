@@ -12,7 +12,7 @@ enum class CoverWho { Both, Faces, People }
 enum class CoverGender { All, Women, Men }
 
 /** How easily an area counts as a person. The number is the strictness of [CoverRules.keep]: lower covers more. */
-enum class CoverSensitivity(val strictness: Int) { Highest(30), High(40), Medium(45), Low(50) }
+enum class CoverSensitivity(val strictness: Int) { Highest(30), High(40), Low(50) }
 
 /** The person's choices for "Cover people on screen". Pure, so it is unit-tested. */
 data class CoverSettings(
@@ -40,6 +40,21 @@ data class CoverSettings(
      */
     fun block(w: Int, h: Int): Int = max(2, (max(w, h) * (0.02f + 0.02f * strength.coerceIn(1, 10))).roundToInt())
 
+    /**
+     * C-02: true when [next] covers less than this. A lower sensitivity or strength, fewer kinds of area or people,
+     * explicit pictures or the reminder off, or an app taken off the chosen list. Style and colors are looks only
+     * (matrix 3.3). No chosen apps means every app, so emptying the list covers more, and the first choice of apps
+     * (from none) is setup, not a loosening.
+     */
+    fun loosenedBy(next: CoverSettings): Boolean =
+        (apps.isNotEmpty() && next.apps.isNotEmpty() && !next.apps.containsAll(apps)) ||
+            next.sensitivity.strictness > sensitivity.strictness ||
+            next.strength < strength ||
+            !kinds(next.who).containsAll(kinds(who)) ||
+            !genders(next.gender).containsAll(genders(gender)) ||
+            (adult && !next.adult) ||
+            (remind && !next.remind)
+
     fun encode(): String =
         listOf(style.name, strength, sensitivity.name, who.name, gray, gender.name, adult, CHOSEN, apps.sorted().joinToString(APPS), remind)
             .joinToString(",")
@@ -66,6 +81,7 @@ data class CoverSettings(
             return CoverSettings(
                 style = CoverStyle.entries.firstOrNull { it.name == p.getOrNull(0) } ?: d.style,
                 strength = p.getOrNull(1)?.toIntOrNull()?.takeIf { it in 1..10 } ?: d.strength,
+                // "Medium" (45) was merged into High (40) with no other difference in judging: saved choices move up to High.
                 sensitivity = CoverSensitivity.entries.firstOrNull { it.name == p.getOrNull(2) } ?: d.sensitivity,
                 who = CoverWho.entries.firstOrNull { it.name == p.getOrNull(3) } ?: d.who,
                 gray = p.getOrNull(4)?.toBooleanStrictOrNull() ?: d.gray,
@@ -77,3 +93,7 @@ data class CoverSettings(
         }
     }
 }
+
+private fun kinds(who: CoverWho): Set<CoverWho> = if (who == CoverWho.Both) setOf(CoverWho.Faces, CoverWho.People) else setOf(who)
+
+private fun genders(g: CoverGender): Set<CoverGender> = if (g == CoverGender.All) setOf(CoverGender.Women, CoverGender.Men) else setOf(g)

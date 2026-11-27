@@ -27,6 +27,22 @@ object CoverSuggestions {
         }
     }
 
+    /**
+     * A-01: a newly installed app of the suggested kinds joins the cover by itself, once the person uses the cover
+     * (has chosen at least one app). Otherwise a new browser was a way around it. Not on the main thread.
+     */
+    fun addIfSuggested(context: Context, pkg: String, label: String): Boolean {
+        val store = CoverSettingsStore
+        val now = store.loaded(context).value
+        if (now.apps.isEmpty() || pkg in now.apps) return false
+        val app = AppInfo(packageName = pkg, label = label)
+        if (pkg !in of(context, listOf(app))) return false
+        // Through request, not update: a looser choice that waits is a copy of the choices, and it replaced them when
+        // its wait ended, which took this app off again. Adding an app is stricter, so it still applies at once.
+        store.request(context) { it.copy(apps = it.apps + pkg) }
+        return true
+    }
+
     /** Any web page: apps that open every link are browsers; an app that opens only its own site is not. */
     private const val ANY_PAGE = "https://example.com/"
 
@@ -42,5 +58,8 @@ object CoverSuggestions {
         "com.facebook.katana", "com.facebook.lite", "com.google.android.youtube", "com.snapchat.android",
         "com.twitter.android", "com.reddit.frontpage", "com.pinterest", "com.tumblr", "org.telegram.messenger",
         "com.whatsapp", "com.google.android.apps.photos", "video.like", "com.kwai.video", "sg.bigo.live",
+        // UX plan A-02 (package names to confirm on test phones).
+        "com.android.vending", "org.telegram.messenger.web", "org.thunderdog.challegram", "com.discord",
+        "com.instagram.barcelona",
     )
 }

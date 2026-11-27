@@ -22,7 +22,9 @@ Kotlin + Jetpack Compose, single module `:app`. minSdk 26, target/compile 36. Pr
 
 - Follow the vocabulary in `PRODUCT.md`: Closed, Hidden, Not available, Filtered, Paused. Never "blocked", "banned" or "forbidden" in UI copy.
 - Never show protection as "Active" without a real check.
-- Phone, emergency, camera and basic settings are never hidden, paused or gated.
+- Phone, Camera and Settings are apps like any other: they can be hidden, paused, limited and left off the approved list (owner, 2026-11-25).
+  What stays: emergency calling (the system emergency dialer is not a launcher app), a call in progress, and the Android settings screens
+  Ruwano itself opens are never covered (`SystemPass`); the gate does not close them.
 - No analytics, no ads SDKs, no browsing history, no images leaving the device.
 - Work on a branch and open a PR. Do not push to `main`.
 

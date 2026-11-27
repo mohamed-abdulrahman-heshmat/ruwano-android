@@ -78,10 +78,8 @@ object JournalStore {
         try {
             val tmp = File(f.parentFile, "$FILE.tmp")
             tmp.writeBytes(encrypt(JournalCodec.encode(next)))
-            if (!tmp.renameTo(f)) {
-                f.delete()
-                tmp.renameTo(f)
-            }
+            // One atomic step: the old journal is never removed before the new one is in place.
+            java.nio.file.Files.move(tmp.toPath(), f.toPath(), java.nio.file.StandardCopyOption.ATOMIC_MOVE)
             _journal.value = next
         } catch (e: Exception) {
             Log.e(TAG, "Journal could not be saved", e)

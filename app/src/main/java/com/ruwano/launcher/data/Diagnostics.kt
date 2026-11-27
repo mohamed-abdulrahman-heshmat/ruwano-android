@@ -21,6 +21,15 @@ internal object NoticeIds {
     const val FILTER_OFF = 46
     const val COVER_OFF = 47
     const val COVER_REMIND = 48
+
+    /** "Still in Test mode" ([TestModeReminder]). It used 46 before, the same id as [FILTER_OFF]. */
+    const val TEST_MODE = 49
+
+    /** Uninstall protection (device admin) was switched off ([showGuardOffNotice]). */
+    const val GUARD_OFF = 50
+
+    /** A wait ended and waits for the person's yes ([LooseningConfirm]). */
+    const val CONFIRM_READY = 51
 }
 
 private const val PROTECTION_CHANNEL = "ruwano_protection"
@@ -160,6 +169,70 @@ internal object FilterOffAlert {
     }
 
     private const val REPEAT_MS = 30 * 60_000L
+}
+
+/** A Self-lock wait ended: the person confirms in Ruwano, or protection stays as it was. Tap opens the Protection page. */
+internal fun showConfirmReadyNotice(context: Context) {
+    try {
+        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        nm.createNotificationChannel(
+            NotificationChannel(ALERT_CHANNEL, context.getString(com.ruwano.launcher.R.string.alert_channel), NotificationManager.IMPORTANCE_HIGH),
+        )
+        val open = android.app.PendingIntent.getActivity(
+            context, NoticeIds.CONFIRM_READY, com.ruwano.launcher.MainActivity.protectionIntent(context),
+            android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val body = context.getString(com.ruwano.launcher.R.string.confirm_notice_body)
+        nm.notify(
+            NoticeIds.CONFIRM_READY,
+            Notification.Builder(context, ALERT_CHANNEL)
+                .setContentTitle(context.getString(com.ruwano.launcher.R.string.confirm_notice_title))
+                .setContentText(body)
+                .setStyle(Notification.BigTextStyle().bigText(body))
+                .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
+                .setContentIntent(open)
+                .setAutoCancel(true)
+                .setOnlyAlertOnce(true)
+                .build(),
+        )
+    } catch (e: RuntimeException) {
+        Log.w(TAG, "Could not show the wait-ended notice", e)
+    }
+}
+
+internal fun clearConfirmReadyNotice(context: Context) {
+    runCatching { (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(NoticeIds.CONFIRM_READY) }
+}
+
+/** Uninstall protection was switched off in Android settings; a tap opens Ruwano, where Protection turns it on. */
+internal fun showGuardOffNotice(context: Context) {
+    try {
+        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        nm.createNotificationChannel(
+            NotificationChannel(ALERT_CHANNEL, context.getString(com.ruwano.launcher.R.string.alert_channel), NotificationManager.IMPORTANCE_HIGH),
+        )
+        val open = android.app.PendingIntent.getActivity(
+            context, NoticeIds.GUARD_OFF, com.ruwano.launcher.MainActivity.homeIntent(context),
+            android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        nm.notify(
+            NoticeIds.GUARD_OFF,
+            Notification.Builder(context, ALERT_CHANNEL)
+                .setContentTitle(context.getString(com.ruwano.launcher.R.string.guard_off_title))
+                .setContentText(context.getString(com.ruwano.launcher.R.string.guard_off_body))
+                .setStyle(Notification.BigTextStyle().bigText(context.getString(com.ruwano.launcher.R.string.guard_off_body)))
+                .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
+                .setContentIntent(open)
+                .setAutoCancel(true)
+                .build(),
+        )
+    } catch (e: RuntimeException) {
+        Log.w(TAG, "Could not show the uninstall-protection notice", e)
+    }
+}
+
+internal fun clearGuardOffNotice(context: Context) {
+    runCatching { (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(NoticeIds.GUARD_OFF) }
 }
 
 /** The screen cover ended without the person switching it off; see [com.ruwano.launcher.data.screen.CoverReminder]. */

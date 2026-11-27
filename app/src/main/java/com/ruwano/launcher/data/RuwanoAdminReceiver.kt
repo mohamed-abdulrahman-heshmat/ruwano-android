@@ -9,4 +9,13 @@ import com.ruwano.launcher.R
 class RuwanoAdminReceiver : DeviceAdminReceiver() {
     override fun onDisableRequested(context: Context, intent: Intent): CharSequence =
         context.getString(R.string.guard_disable_warning)
+
+    /** Uninstall protection was switched off: say so at once, since Home shows no notices (owner's choice). */
+    override fun onDisabled(context: Context, intent: Intent) {
+        showGuardOffNotice(context)
+    }
+
+    override fun onEnabled(context: Context, intent: Intent) {
+        clearGuardOffNotice(context)
+    }
 }

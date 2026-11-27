@@ -19,10 +19,9 @@ object TimeLimits {
         }
     }
 
-    /** Essentials (Phone, Messages...) never get a limit, and neither does Ruwano. */
-    fun applies(pkg: String?, ownPackage: String, apps: Map<String, AppInfo>, prefs: AppPrefs, nowMs: Long): Int? {
+    /** Every app can get a limit, Phone, Camera and Settings too; Ruwano itself never does. */
+    fun applies(pkg: String?, ownPackage: String, prefs: AppPrefs, nowMs: Long): Int? {
         if (pkg == null || pkg == ownPackage) return null
-        if (apps[pkg]?.essential == true) return null
         return prefs.limitFor(pkg, nowMs)
     }
 

@@ -21,20 +21,69 @@ class MainActivity : ComponentActivity() {
     override fun attachBaseContext(newBase: Context) =
         super.attachBaseContext(com.ruwano.launcher.data.LatinDigitsContext.wrap(newBase))
 
+    // Every screen of Android's settings that Ruwano opens passes the Settings app's own rules for a few minutes.
+    override fun startActivity(intent: Intent?, options: Bundle?) {
+        notePassFor(intent)
+        super.startActivity(intent, options)
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun startActivityForResult(intent: Intent, requestCode: Int, options: Bundle?) {
+        notePassFor(intent)
+        @Suppress("DEPRECATION")
+        super.startActivityForResult(intent, requestCode, options)
+    }
+
+    private fun notePassFor(intent: Intent?) {
+        val action = intent?.action ?: return
+        if (action.startsWith("android.settings.") || action == android.app.admin.DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN) {
+            com.ruwano.launcher.data.SystemScreenPass.grant()
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Kept across a rotation: the launcher compares it with the last Home press it handled.
         homeSignal = savedInstanceState?.getInt(KEY_HOME_SIGNAL) ?: 0
         blackSystemBars()
-        if (savedInstanceState == null) fixFilterIfAsked(intent)
+        if (savedInstanceState == null) {
+            fixFilterIfAsked(intent)
+            supportIfAsked(intent)
+            protectionIfAsked(intent)
+        }
         setContent { RootRouter(homeSignal) }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        // Keeps getIntent() current, so a later read never sees an older intent.
+        setIntent(intent)
         if (intent.hasCategory(Intent.CATEGORY_HOME)) homeSignal++
         fixFilterIfAsked(intent)
+        supportIfAsked(intent)
+        protectionIfAsked(intent)
     }
+
+    /** Opened from the "not available" page by a parent: open Protection, which asks for the PIN first in child mode. */
+    private fun protectionIfAsked(intent: Intent?) {
+        if (!asked(intent, EXTRA_PROTECTION)) return
+        intent?.removeExtra(EXTRA_PROTECTION)
+        com.ruwano.launcher.data.ProtectionRequest.asked.value = true
+    }
+
+    /** Opened from the Quick Settings tile (SU-02): show the Support page. */
+    private fun supportIfAsked(intent: Intent?) {
+        if (!asked(intent, EXTRA_SUPPORT)) return
+        intent?.removeExtra(EXTRA_SUPPORT)
+        com.ruwano.launcher.data.SupportRequest.asked.value = true
+    }
+
+    /**
+     * Reads one of Ruwano's own flags. Both only open a page or turn protection on, so any sender may set them;
+     * extras another app sent that cannot be read count as "not asked" instead of closing the home screen.
+     */
+    private fun asked(intent: Intent?, key: String): Boolean =
+        runCatching { intent?.getBooleanExtra(key, false) == true }.getOrDefault(false)
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
@@ -43,8 +92,8 @@ class MainActivity : ComponentActivity() {
 
     /** Opened from the "filter is OFF" notice. Turning the filter on adds protection, so it needs no PIN. */
     private fun fixFilterIfAsked(intent: Intent?) {
-        if (intent?.getBooleanExtra(EXTRA_FIX_FILTER, false) != true) return
-        intent.removeExtra(EXTRA_FIX_FILTER)
+        if (!asked(intent, EXTRA_FIX_FILTER)) return
+        intent?.removeExtra(EXTRA_FIX_FILTER)
         com.ruwano.launcher.data.FilterFix.ask()
     }
 
@@ -62,7 +111,16 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         private const val EXTRA_FIX_FILTER = "com.ruwano.launcher.FIX_FILTER"
+        private const val EXTRA_SUPPORT = "com.ruwano.launcher.SUPPORT"
+        private const val EXTRA_PROTECTION = "com.ruwano.launcher.PROTECTION"
         private const val KEY_HOME_SIGNAL = "home_signal"
+
+        /** Ruwano, then Protection (its PIN prompt in child mode). Not a Home intent: nothing resets the page it opens. */
+        fun protectionIntent(context: Context): Intent =
+            Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra(EXTRA_PROTECTION, true)
+
+        /** [homeIntent], then the Support page (Quick Settings tile). */
+        fun supportIntent(context: Context): Intent = homeIntent(context).putExtra(EXTRA_SUPPORT, true)
 
         /** [homeIntent], and the launcher starts turning the website filter on (its notice first, then Android's consent). */
         fun fixFilterIntent(context: Context): Intent = homeIntent(context).putExtra(EXTRA_FIX_FILTER, true)

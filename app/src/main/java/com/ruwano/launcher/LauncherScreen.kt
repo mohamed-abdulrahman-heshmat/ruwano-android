@@ -21,7 +21,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -30,30 +29,33 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -70,7 +72,9 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -81,16 +85,16 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
@@ -104,23 +108,24 @@ import com.ruwano.launcher.core.AppListModel
 import com.ruwano.launcher.core.AppPrefs
 import com.ruwano.launcher.core.AppVisibility
 import com.ruwano.launcher.core.Decision
-import com.ruwano.launcher.core.DurationParts
 import com.ruwano.launcher.core.Mode
 import com.ruwano.launcher.core.ProtectionStatus
-import com.ruwano.launcher.core.Reason
-import com.ruwano.launcher.core.RemainingTime
 import com.ruwano.launcher.core.RemovalStatus
 import com.ruwano.launcher.data.AppCatalog
 import com.ruwano.launcher.data.AppPrefsStore
 import com.ruwano.launcher.data.Onboarding
 import com.ruwano.launcher.data.TAG
 import com.ruwano.launcher.data.UninstallGuard
+import com.ruwano.launcher.data.WaitClock
 import com.ruwano.launcher.ui.AppIcon
 import com.ruwano.launcher.ui.RuwanoAccent
 import com.ruwano.launcher.ui.RuwanoAmber
 import com.ruwano.launcher.ui.RuwanoBlack
+import com.ruwano.launcher.ui.RuwanoBrand
 import com.ruwano.launcher.ui.RuwanoCoral
 import com.ruwano.launcher.ui.RuwanoLightGray
+import com.ruwano.launcher.ui.RuwanoMuted
+import com.ruwano.launcher.ui.RuwanoSurface
 import com.ruwano.launcher.ui.RuwanoWhite
 import com.ruwano.launcher.ui.launcher.AppMenuDialog
 import com.ruwano.launcher.ui.launcher.GateClosedDialog
@@ -135,7 +140,6 @@ import com.ruwano.launcher.ui.launcher.StepAwayPage
 import com.ruwano.launcher.ui.launcher.SupportPage
 import com.ruwano.launcher.ui.launcher.TutorialDialog
 import com.ruwano.launcher.ui.readingWidth
-import com.ruwano.launcher.ui.ruwanoAccentButtonColors
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -163,12 +167,7 @@ data class LauncherInputs(
     val guard: UninstallGuard,
     /** Settings guard on and really running; `null` until checked. Without it the Guardian lock is partial (P2, P3). */
     val guardOn: Boolean? = null,
-    /** Android lists the Settings guard as switched on, but it is not running: it needs to be switched off and on. */
-    val guardStuck: Boolean = false,
     val onOpenProtection: () -> Unit,
-    val onOpenFinish: () -> Unit,
-    /** Stops a removal wait from Home (no PIN: it keeps protection on). */
-    val onKeepProtection: () -> Unit = {},
     val onEnableGuard: () -> Unit,
     /** The person may have changed the default Home app: re-run the system checks now. */
     val onDefaultsChanged: () -> Unit,
@@ -193,6 +192,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
     var isHome by remember { mutableStateOf(true) }
     var screenEnteredFrom by rememberSaveable { mutableStateOf<Screen?>(null) }
     var menuApp by remember { mutableStateOf<AppInfo?>(null) }
+    var languageOpen by remember { mutableStateOf(false) }
     var pausedApp by remember { mutableStateOf<AppInfo?>(null) }
     var gateNotice by remember { mutableStateOf(false) }
     // Saveable: a rotation in the middle of the first-run tips started them again at the first one.
@@ -210,22 +210,28 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
     // A step-away ends at its own moment, not at the next minute tick.
     var awayEnded by remember { mutableLongStateOf(0L) }
     LaunchedEffect(prefs.stepAwayUntil) {
-        val left = (prefs.stepAwayUntil ?: return@LaunchedEffect) - System.currentTimeMillis()
+        val left = (prefs.stepAwayUntil ?: return@LaunchedEffect) - WaitClock.now(context)
         if (left > 0) {
             delay(left)
-            awayEnded = System.currentTimeMillis()
+            awayEnded = WaitClock.now(context)
         }
     }
-    val nowMs = maxOf(wallNow, awayEnded)
+    // Pauses, breaks and limit waits are measured on the guarded clock: moving the phone's date ahead ends none of them.
+    val nowMs = remember(wallNow, awayEnded) { WaitClock.now(context) }
     // Self-lock: a "turn the filter off" wait that is over ends here.
-    LaunchedEffect(nowMs / 60_000, prefs.dnsOffAtMs) { com.ruwano.launcher.ui.settleDnsOff(context) }
+    LaunchedEffect(nowMs / 60_000, prefs.dnsOffAtMs) {
+        com.ruwano.launcher.ui.settleDnsOff(context)
+        com.ruwano.launcher.data.screen.CoverSettingsStore.settle(context)
+        com.ruwano.launcher.data.UnhideWaits.settle(context)
+        com.ruwano.launcher.data.CloseWaits.settle(context)
+    }
     // First launch: everything already installed counts as seen. Afterwards drop entries for removed apps.
     LaunchedEffect(apps) {
         if (apps.isEmpty()) return@LaunchedEffect
         val installed = apps.map { it.packageName }.toSet()
         AppPrefsStore.update { p ->
             val seeded = if (p.seen.isEmpty()) p.markSeen(installed) else p
-            seeded.prune(installed, System.currentTimeMillis())
+            seeded.prune(installed, WaitClock.now(context))
         }
     }
     // Only a new Home press returns to the home page. Coming back from Protection, or after a rotation, the
@@ -237,6 +243,13 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
         screen = Screen.Home
         menuApp = null
         pausedApp = null
+    }
+    // SU-02: the Quick Settings tile asks for the Support page. After the Home handling above, so it wins.
+    val supportAsked by com.ruwano.launcher.data.SupportRequest.asked.collectAsStateWithLifecycle()
+    LaunchedEffect(supportAsked, homeSignal) {
+        if (!supportAsked) return@LaunchedEffect
+        com.ruwano.launcher.data.SupportRequest.asked.value = false
+        screen = Screen.Support
     }
     // Re-check on every Home press and every screen change: the person may have just changed the default.
     LaunchedEffect(homeSignal, screen, defaultsCheck) {
@@ -264,11 +277,23 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
     }
 
     fun open(app: AppInfo) {
-        // The tap decides with the current time, so a pause that just ended never shows its screen.
-        when (AppVisibility.decide(app, prefs, mode, input.gateHealthy, System.currentTimeMillis())) {
+        // The tap decides with the guarded time, so a pause that just ended never shows its screen.
+        val now = WaitClock.now(context)
+        when (AppVisibility.decide(app, prefs, mode, input.gateHealthy, now)) {
             Decision.Open -> {
                 AppPrefsStore.update { it.markSeen(listOf(app.packageName)) }
-                AppRepository.launch(context, app)
+                // A daily limit that is used up closes the app from Home too, not only when the watcher or the
+                // guard runs. The counts are the last ones read (main thread); without Usage access they are 0.
+                val limit = com.ruwano.launcher.core.TimeLimits.applies(app.packageName, context.packageName, prefs, now)
+                val used = limit != null && com.ruwano.launcher.core.TimeLimits.state(
+                    limit,
+                    com.ruwano.launcher.data.UsageToday.usedMsCached(context, app.packageName),
+                ) == com.ruwano.launcher.core.TimeLimits.State.Used
+                if (used) {
+                    startSafely(context, BlockedActivity.intent(context, BlockKind.TimeUp, mode == Mode.Guardian, app))
+                } else {
+                    AppRepository.launch(context, app)
+                }
             }
             Decision.ShowPause -> pausedApp = app
             Decision.GateClosed -> gateNotice = true
@@ -285,7 +310,6 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
     // The disclosure, then Android's consent. The tunnel starts, and the filter is saved as on, only if Android
     // really granted the VPN (P5). A refusal leaves the saved choice as it was (see rememberDnsEnabler).
     val dnsRunning by com.ruwano.launcher.data.VpnStatus.running.collectAsStateWithLifecycle()
-    val dnsReachable by com.ruwano.launcher.data.VpnStatus.resolverReachable.collectAsStateWithLifecycle()
     val fixVpn = com.ruwano.launcher.ui.rememberDnsEnabler()
     // The "filter is OFF" notice was tapped: go straight to turning it on (the notice, then Android's consent).
     val fixAsked by com.ruwano.launcher.data.FilterFix.asked.collectAsStateWithLifecycle()
@@ -319,6 +343,9 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                 nowMs = nowMs,
                 onPhone = { openDialer(context) },
                 onCamera = { openCamera(context) },
+                onSettings = {
+                    com.ruwano.launcher.data.SystemScreens.open(context, listOf(android.content.Intent(android.provider.Settings.ACTION_SETTINGS)))
+                },
             )
         } else {
             when (screen) {
@@ -333,8 +360,8 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                             input.guard != UninstallGuard.Off, input.onEnableGuard,
                         ),
                         if (mode == Mode.Guardian) {
-                            val total = apps.count { !it.essential }
-                            val approved = apps.count { !it.essential && it.packageName in prefs.allowed }
+                            val total = apps.size
+                            val approved = apps.count { it.packageName in prefs.allowed }
                             ReadyItem(
                                 stringResource(R.string.approved_count, approved, total),
                                 stringResource(R.string.ready_item_apps_none),
@@ -361,8 +388,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                         {
                             Text(
                                 stringResource(R.string.lock_partial),
-                                fontSize = 15.sp,
-                                lineHeight = 21.sp,
+                                style = MaterialTheme.typography.bodyMedium,
                                 color = RuwanoAmber,
                                 modifier = Modifier.padding(top = 12.dp),
                             )
@@ -377,43 +403,23 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                 )
                 Screen.Home -> HomeScreen(
                     nowMs = wallNow,
-                    showHomeNotice = !isHome,
-                    removal = input.removal,
-                    health = input.health,
                     favorites = favorites,
                     onOpenApp = ::open,
                     onLongPressApp = { menuApp = it },
                     onOpenList = { enterScreen(Screen.List) },
-                    onOpenProtection = input.onOpenProtection,
-                    onOpenFinish = input.onOpenFinish,
-                    onKeepProtection = input.onKeepProtection,
-                    guard = input.guard,
-                    newAppsWaiting = mode == Mode.Guardian && prefs.seen.isNotEmpty() &&
-                        apps.any { !it.essential && it.packageName !in prefs.seen && it.packageName !in prefs.allowed },
-                    onEnableGuard = input.onEnableGuard,
-                    guardStuck = input.guardStuck,
-                    onFixVpn = fixVpn,
-                    onRequestHome = requestHome,
+                    onOpenSettings = { enterScreen(Screen.Settings) },
                 )
                 // Drawn below: the list is kept composed so that it opens without being built again.
                 Screen.List -> Unit
                 Screen.Settings -> settingsState.SaveableStateProvider(SETTINGS_STATE_KEY) {
                     SettingsPage(
                         mode = mode,
-                        dnsEnabled = prefs.dnsEnabled,
-                        dnsRunning = dnsRunning,
-                        dnsReachable = dnsReachable,
-                        lookupsBypass = (input.health as? ProtectionStatus.NeedsAttention)?.reasons.orEmpty()
-                            .contains(Reason.LookupsBypassFilter),
                         showIcons = prefs.showIcons,
                         onShowIcons = { on -> AppPrefsStore.update { it.setShowIcons(on) } },
-                        // Turning the filter on adds protection: free in both modes. Turning it off is on the
-                        // Protection page only (PIN in Guardian mode, a day's wait in Self-lock mode).
-                        onTurnOnDns = fixVpn,
                         onSupport = { enterScreen(Screen.Support) },
                         onHidden = { enterScreen(Screen.Hidden) },
                         onHelp = { enterScreen(Screen.Help) },
-                        onLanguage = { openLanguage(context) },
+                        onLanguage = { languageOpen = true },
                         // Shown inside the app: the web page was empty, and a child phone may have no browser (P3).
                         onPrivacy = { enterScreen(Screen.Privacy) },
                         onProtection = input.onOpenProtection,
@@ -427,23 +433,34 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                 Screen.Privacy -> PrivacyPage(onBack = { screen = Screen.Settings })
                 Screen.Support -> SupportPage(
                     prefs = prefs,
-                    nowMs = nowMs,
-                    onStepAway = { m -> AppPrefsStore.update { it.startStepAway(m, System.currentTimeMillis()) } },
+                    nowMs = wallNow,
+                    onStepAway = { m -> AppPrefsStore.update { it.startStepAway(m, WaitClock.now(context)) } },
                     onStartCounter = { AppPrefsStore.update { it.startCounter(System.currentTimeMillis()) } },
                     onResetCounter = { AppPrefsStore.update { it.restartCounter(System.currentTimeMillis()) } },
                     onBack = { screen = Screen.Settings },
-                    onJournal = { screen = Screen.Journal },
+                    onJournal = {
+                        com.ruwano.launcher.ui.launcher.JournalLock.opened = true
+                        screen = Screen.Journal
+                    },
                     onReminder = { on ->
                         AppPrefsStore.update { it.setDailyReminder(on) }
                         com.ruwano.launcher.data.DailyReminderWorker.set(context, on)
                     },
                 )
-                Screen.Journal -> com.ruwano.launcher.ui.launcher.JournalPage(onBack = { screen = Screen.Support })
+                // A restored screen (the app was recreated) never skips the lock: it must have been opened through it.
+                Screen.Journal -> if (com.ruwano.launcher.ui.launcher.JournalLock.mayShow(context)) {
+                    com.ruwano.launcher.ui.launcher.JournalPage(onBack = {
+                        com.ruwano.launcher.ui.launcher.JournalLock.opened = false
+                        screen = Screen.Support
+                    })
+                } else {
+                    LaunchedEffect(Unit) { screen = Screen.Support }
+                }
                 Screen.Help -> HelpPage(onBack = { screen = Screen.Settings }, guardian = mode == Mode.Guardian)
                 Screen.Hidden -> HiddenAppsPage(
                     apps = apps,
                     prefs = prefs,
-                    onShow = { app -> AppPrefsStore.update { it.unhide(app.packageName) } },
+                    onShow = { app -> com.ruwano.launcher.data.UnhideWaits.request(context, app.packageName) },
                     onBack = { screen = Screen.Settings },
                 )
             }
@@ -455,7 +472,6 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                     recent = recent,
                     loading = catalogLoading,
                     loadError = catalogLoadError,
-                    onRetry = {},
                     mode = mode,
                     onOpenApp = ::open,
                     onLongPressApp = { menuApp = it },
@@ -466,6 +482,8 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                 )
             }
         }
+
+        if (languageOpen) LanguageDialog(onDismiss = { languageOpen = false })
 
         menuApp?.let { app ->
             val homeOrder = favorites.map { it.packageName }
@@ -487,11 +505,13 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                 limitMin = prefs.limitFor(app.packageName, nowMs),
                 limitWaiting = prefs.waitingLimit(app.packageName, nowMs),
                 onLimit = { m ->
-                    // Self-lock: a longer limit, or none, starts tomorrow (asymmetric locking).
-                    val now = System.currentTimeMillis()
+                    // Self-lock: a longer limit, or none, starts tomorrow (asymmetric locking). Test mode: at once (X-01).
+                    val now = WaitClock.now(context)
+                    val instant = com.ruwano.launcher.core.FrictionPolicy.of(com.ruwano.launcher.core.Change.Loosen, mode) ==
+                        com.ruwano.launcher.core.Friction.Instant
                     AppPrefsStore.update {
                         it.setDailyLimit(
-                            app.packageName, m, immediate = false, nowMs = now,
+                            app.packageName, m, immediate = instant, nowMs = now,
                             effectiveAtMs = com.ruwano.launcher.data.UsageToday.nextMidnight(now),
                         )
                     }
@@ -502,7 +522,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                     menuApp = null
                 },
                 onPause = { d ->
-                    AppPrefsStore.update { it.pause(app.packageName, d, System.currentTimeMillis()) }
+                    AppPrefsStore.update { it.pause(app.packageName, d, WaitClock.now(context)) }
                     menuApp = null
                 },
                 onHide = {
@@ -534,12 +554,12 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                     limitMin = prefs.limitFor(app.packageName, nowMs),
                     canUninstall = remember(app.packageName) { canUninstall(context, app.packageName) },
                     onPause = { d ->
-                        AppPrefsStore.update { it.pause(app.packageName, d, System.currentTimeMillis()) }
+                        AppPrefsStore.update { it.pause(app.packageName, d, WaitClock.now(context)) }
                         input.onAppOptionsDone()
                     },
                     // The guardian's limits apply at once, as on the Approved apps page.
                     onLimit = { m ->
-                        AppPrefsStore.update { it.setDailyLimit(app.packageName, m, immediate = true, nowMs = System.currentTimeMillis()) }
+                        AppPrefsStore.update { it.setDailyLimit(app.packageName, m, immediate = true, nowMs = WaitClock.now(context)) }
                         input.onAppOptionsDone()
                     },
                     onRemoveFromChild = {
@@ -595,12 +615,14 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
     }
 }
 
-private fun startSafely(context: Context, intent: Intent) {
+private fun startSafely(context: Context, intent: Intent, missing: Int? = null) {
     try {
         context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     } catch (e: Exception) {
         // Not the error itself: its message can name the app (package:...).
         Log.w(TAG, "No activity for ${intent.action}: ${e.javaClass.simpleName}")
+        // A tap that does nothing looks broken (phone test: no clock app answered SHOW_ALARMS). Say why.
+        if (missing != null) android.widget.Toast.makeText(context, missing, android.widget.Toast.LENGTH_SHORT).show()
     }
 }
 
@@ -616,37 +638,62 @@ private fun openDialer(context: Context) = startSafely(context, Intent(Intent.AC
 
 private fun openCamera(context: Context) = startSafely(context, Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA))
 
-private fun openAlarms(context: Context) = startSafely(context, Intent(AlarmClock.ACTION_SHOW_ALARMS))
+private fun openAlarms(context: Context) = startSafely(context, Intent(AlarmClock.ACTION_SHOW_ALARMS), R.string.no_clock_app)
 
-private fun openLanguage(context: Context) {
-    val newApi = android.os.Build.VERSION.SDK_INT >= 33
-    val intent = Intent(if (newApi) Settings.ACTION_APP_LOCALE_SETTINGS else Settings.ACTION_LOCALE_SETTINGS)
-    if (newApi) intent.data = Uri.fromParts("package", context.packageName, null)
-    startSafely(context, intent)
+private fun openCalendar(context: Context) =
+    startSafely(
+        context,
+        Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALENDAR),
+        R.string.no_calendar_app,
+    )
+
+/**
+ * G-01: the language is chosen here, not on Android's page for the whole phone. Each language is named in its own
+ * script. It applies at once; changing how Ruwano reads needs no PIN.
+ */
+@Composable
+private fun LanguageDialog(onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val current = remember { com.ruwano.launcher.data.AppLanguage.current(context) }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.language_title), color = RuwanoWhite) },
+        text = {
+            Column {
+                com.ruwano.launcher.data.AppLanguage.CHOICES.forEach { tag ->
+                    val label = when (tag) {
+                        null -> stringResource(R.string.language_system)
+                        "ar" -> "العربية"
+                        else -> "English"
+                    }
+                    com.ruwano.launcher.ui.ChoiceRow(label, tag == current) {
+                        onDismiss()
+                        if (tag != current && com.ruwano.launcher.data.AppLanguage.set(context, tag)) {
+                            (context as? android.app.Activity)?.recreate()
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            androidx.compose.material3.TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel), color = RuwanoWhite) }
+        },
+        containerColor = com.ruwano.launcher.ui.RuwanoSurface,
+    )
 }
 
 /** Index of the last tutorial card (three cards: the ring and the side letters are gone). */
 private const val TUTORIAL_LAST_STEP = 2
 
 @Composable
-private fun HomeScreen(
+internal fun HomeScreen(
     nowMs: Long,
-    showHomeNotice: Boolean,
-    removal: RemovalStatus,
-    health: ProtectionStatus,
     favorites: List<AppInfo>,
     onOpenApp: (AppInfo) -> Unit,
     onLongPressApp: (AppInfo) -> Unit,
     onOpenList: () -> Unit,
-    onOpenProtection: () -> Unit,
-    onOpenFinish: () -> Unit,
-    onKeepProtection: () -> Unit,
-    guard: UninstallGuard,
-    newAppsWaiting: Boolean,
-    onEnableGuard: () -> Unit,
-    guardStuck: Boolean,
-    onFixVpn: () -> Unit,
-    onRequestHome: () -> Unit,
+    onOpenSettings: () -> Unit,
 ) {
     val context = LocalContext.current
     val locale = Locale.getDefault()
@@ -669,10 +716,29 @@ private fun HomeScreen(
     // Kept for the page's life (a new one mid-swipe would start counting again); it calls the newest onOpenList.
     val openList by rememberUpdatedState(onOpenList)
     val upToList = remember(openAtEnd, openAtOnce) { SwipeUpToList(openAtEnd, openAtOnce) { openList() } }
+    // The page sits inside the system bars, but its glow starts behind the status bar: drawn from the page's top
+    // only, it ended in a hard line under the bar (phone test of the Nocturne build).
+    val barTop = WindowInsets.statusBars.getTop(density).toFloat()
+    val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
 
     Column(
         Modifier
             .fillMaxSize()
+            // A faint violet glow from the top corner on the clock's far side: depth without a picture behind the text.
+            .drawBehind {
+                val top = -barTop
+                drawRect(
+                    Brush.radialGradient(
+                        listOf(RuwanoBrand.copy(alpha = 0.18f), Color.Transparent),
+                        center = Offset(if (rtl) size.width * 0.1f else size.width * 0.9f, top),
+                        radius = size.width * 1.1f,
+                    ),
+                    topLeft = Offset(0f, top),
+                    size = androidx.compose.ui.geometry.Size(size.width, size.height - top),
+                )
+            }
+            // H-04: a long press on any empty spot opens Settings. The clock, date and apps take their own presses.
+            .pointerInput(Unit) { detectTapGestures(onLongPress = { onOpenSettings() }) }
             .pointerInput(openAtEnd, openAtOnce) {
                 detectVerticalDragGestures(
                     onDragStart = { dragAccumulated = 0f },
@@ -689,59 +755,73 @@ private fun HomeScreen(
                     }
                 }
             }
-            .padding(horizontal = 24.dp),
+            .padding(horizontal = 28.dp),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
         // Main content: clock, date, favorites with app icons. Nothing sits beside the clock: the status
         // ring that used to be there was pushed off the edge by the date and covered its last digits
         // (user test 2, P5). What needs attention is said in words at the bottom of the page instead.
         Column(Modifier.weight(1f).nestedScroll(upToList).verticalScroll(rememberScrollState())) {
-            val protectionLabel = stringResource(R.string.open_protection)
+            val settingsLabel = stringResource(R.string.a11y_open_settings)
             val alarmsLabel = stringResource(R.string.a11y_open_alarms)
+            val calendarLabel = stringResource(R.string.a11y_open_calendar)
             // TalkBack takes one-finger swipes for itself, so swiping up cannot open the app list. The same
             // action sits on the clock and on every favorite, in TalkBack's actions menu.
             val allAppsLabel = stringResource(R.string.a11y_all_apps)
-            val allAppsAction = remember(allAppsLabel) {
-                listOf(CustomAccessibilityAction(allAppsLabel) { openList(); true })
+            val allAppsAction = remember(allAppsLabel, settingsLabel) {
+                listOf(
+                    CustomAccessibilityAction(allAppsLabel) { openList(); true },
+                    CustomAccessibilityAction(settingsLabel) { onOpenSettings(); true },
+                )
             }
             val openLabel = stringResource(R.string.a11y_open_app)
             val optionsLabel = stringResource(R.string.a11y_app_options)
+            // Home stays clean (owner's choice): no status line or notice here. Protection and the system
+            // notifications say what needs a look.
+            Spacer(Modifier.height(20.dp))
+            // H-03: the clock opens the clock app, the date opens the calendar. Neither opens settings.
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .padding(top = 46.dp)
-                    .semantics {
-                        // The tap opens alarms: TalkBack offered only the long press.
-                        onClick(label = alarmsLabel) { openAlarms(context); true }
-                        onLongClick(label = protectionLabel) { onOpenProtection(); true }
-                        customActions = allAppsAction
-                    }
-                    .pointerInput(Unit) {
-                        detectTapGestures(onTap = { openAlarms(context) }, onLongPress = { onOpenProtection() })
-                    },
+                    .padding(top = 18.dp),
             ) {
                 var clockScale by remember { mutableFloatStateOf(1f) }
                 Text(
                     clockText(time, clockScale),
+                    style = MaterialTheme.typography.displayLarge,
                     color = RuwanoWhite,
                     maxLines = 1,
                     softWrap = false,
+                    modifier = Modifier
+                        .semantics {
+                            onClick(label = alarmsLabel) { openAlarms(context); true }
+                            customActions = allAppsAction
+                        }
+                        .pointerInput(Unit) { detectTapGestures(onTap = { openAlarms(context) }, onLongPress = { onOpenSettings() }) },
                     onTextLayout = { result ->
                         if (result.didOverflowWidth && clockScale > MIN_CLOCK_SCALE) {
                             clockScale = (clockScale - 0.1f).coerceAtLeast(MIN_CLOCK_SCALE)
                         }
                     },
                 )
-                Text(date, fontSize = 20.sp, lineHeight = 26.sp, color = com.ruwano.launcher.ui.RuwanoMuted)
+                Text(
+                    date,
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Normal),
+                    color = RuwanoLightGray,
+                    modifier = Modifier
+                        .padding(start = 4.dp)
+                        .semantics { onClick(label = calendarLabel) { openCalendar(context); true } }
+                        .pointerInput(Unit) { detectTapGestures(onTap = { openCalendar(context) }, onLongPress = { onOpenSettings() }) },
+                )
             }
-            Spacer(Modifier.height(32.dp))
+            Spacer(Modifier.height(40.dp))
             favorites.forEach { app ->
-                // Name first; its icon only when "Show app icons" is on (DESIGN.md). Tappable row: 26sp, same as the app list.
+                // Name first; its icon only when "Show app icons" is on. Same size as the app list.
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 48.dp)
+                        .heightIn(min = 52.dp)
                         .combinedClickable(
                             onClickLabel = openLabel,
                             onLongClickLabel = optionsLabel,
@@ -749,95 +829,46 @@ private fun HomeScreen(
                             onLongClick = { onLongPressApp(app) },
                         )
                         .semantics { customActions = allAppsAction }
-                        .padding(vertical = 10.dp),
+                        .padding(vertical = 9.dp),
                 ) {
                     AppIcon(app.packageName)
-                    Text(
-                        app.label,
-                        fontSize = 26.sp,
-                        color = RuwanoWhite,
-                    )
+                    Text(app.label, style = HomeAppStyle, color = RuwanoWhite)
                 }
             }
         }
 
-        // Pinned bottom: banners
-        Column(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
-            // The website filter was switched on but is not running (stopped, replaced, or its permission taken away).
-            val dnsDown = (health as? ProtectionStatus.NeedsAttention)?.reasons.orEmpty().any {
-                it == Reason.VpnStopped || it == Reason.VpnRevoked || it == Reason.VpnNotConsented
-            }
-            Banner(
-                removal, showHomeNotice, guard, newAppsWaiting, dnsDown, guardStuck,
-                onOpenProtection, onOpenFinish, onEnableGuard, onRequestHome, onFixVpn,
-            )
-            if (removal is RemovalStatus.Counting) {
-                // Right under the countdown: taking it back needs nothing, so a weak moment is easy to undo.
-                Button(
-                    onClick = onKeepProtection,
-                    colors = ruwanoAccentButtonColors(),
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                ) {
-                    Text(stringResource(R.string.keep_protection), fontSize = 16.sp)
-                }
-            }
-        }
+        // No handle (owner's choice): swiping up opens every app; TalkBack has the action on the clock.
     }
 }
 
-@Composable
-private fun Banner(
-    removal: RemovalStatus,
-    showHomeNotice: Boolean,
-    guard: UninstallGuard,
-    newAppsWaiting: Boolean,
-    dnsDown: Boolean,
-    guardStuck: Boolean,
-    onOpenProtection: () -> Unit,
-    onOpenFinish: () -> Unit,
-    onEnableGuard: () -> Unit,
-    onRequestHome: () -> Unit,
-    onFixVpn: () -> Unit,
-) {
-    val banners = buildList {
-        if (newAppsWaiting) add(stringResource(R.string.banner_new_apps) to onOpenProtection)
-        if (showHomeNotice) add(stringResource(R.string.home_notice) to onRequestHome)
-        if (dnsDown) add(stringResource(R.string.banner_dns_down) to onFixVpn)
-        if (guardStuck) add(stringResource(R.string.banner_guard_stuck) to onOpenProtection)
-        if (guard == UninstallGuard.Off) add(stringResource(R.string.banner_guard_off) to onEnableGuard)
-        when (removal) {
-            RemovalStatus.NotStarted -> Unit
-            is RemovalStatus.Counting -> {
-                val t = RemainingTime.of(removal.remainingMs)
-                add(stringResource(R.string.banner_counting, com.ruwano.launcher.ui.durationText(DurationParts.hoursMinutes(t))) to onOpenProtection)
-            }
-            RemovalStatus.Eligible -> add(stringResource(R.string.banner_eligible) to onOpenFinish)
-        }
-    }
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        banners.forEachIndexed { index, (text, onClick) ->
-            Text(
-                text,
-                color = RuwanoAmber,
-                fontSize = if (index == 0) 16.sp else 15.sp,
-                // A button for TalkBack, not a line of text that happens to react.
-                modifier = Modifier.clickable(role = Role.Button, onClick = onClick).heightIn(min = 48.dp).padding(12.dp),
-            )
-        }
-    }
-}
+/** A favorite on Home: large, light and slightly tight, the launcher's signature line. */
+private val HomeAppStyle = TextStyle(
+    fontFamily = com.ruwano.launcher.ui.RuwanoFont,
+    fontWeight = FontWeight.Light,
+    fontSize = 27.sp,
+    lineHeight = 34.sp,
+    letterSpacing = (-0.3).sp,
+)
 
+/** The hours and minutes, in Latin or Arabic-Indic digits. */
+private val CLOCK_DIGITS = Regex("[0-9\\u0660-\\u0669]+[:.][0-9\\u0660-\\u0669]+")
+
+/**
+ * The digits large, AM/PM small. Some languages put AM/PM before the time ("\uC624\uC804 10:30"), so the digits are
+ * found, not taken as everything before the last space.
+ */
 private fun clockText(time: String, scale: Float = 1f): AnnotatedString = buildAnnotatedString {
-    val split = time.indexOfLast { it == ' ' || it == '\u00A0' || it == '\u202F' }
-    if (split > 0) {
-        withStyle(SpanStyle(fontSize = 72.sp * scale)) { append(time.substring(0, split)) }
-        withStyle(SpanStyle(fontSize = 24.sp * scale)) {
-            append(" ")
-            append(time.substring(split + 1))
-        }
-    } else {
-        withStyle(SpanStyle(fontSize = 72.sp * scale)) { append(time) }
+    val digits = CLOCK_DIGITS.find(time)
+    if (digits == null) {
+        withStyle(SpanStyle(fontSize = 88.sp * scale)) { append(time) }
+        return@buildAnnotatedString
     }
+    val small = SpanStyle(fontSize = 22.sp * scale, fontWeight = FontWeight.Normal, letterSpacing = 0.sp)
+    val before = time.substring(0, digits.range.first).trim()
+    val after = time.substring(digits.range.last + 1).trim()
+    if (before.isNotEmpty()) withStyle(small) { append("$before ") }
+    withStyle(SpanStyle(fontSize = 88.sp * scale)) { append(digits.value) }
+    if (after.isNotEmpty()) withStyle(small) { append(" $after") }
 }
 
 private const val MIN_CLOCK_SCALE = 0.6f
@@ -948,7 +979,7 @@ private fun rememberWallClock(): State<Long> {
 }
 
 @Composable
-private fun rememberHomeRoleRequest(onResult: () -> Unit): () -> Unit {
+internal fun rememberHomeRoleRequest(onResult: () -> Unit): () -> Unit {
     val context = LocalContext.current
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode != Activity.RESULT_OK && !AppRepository.isDefaultHome(context)) openHomeSettings(context)
@@ -972,12 +1003,11 @@ private fun rememberHomeRoleRequest(onResult: () -> Unit): () -> Unit {
 }
 
 @Composable
-private fun AppListScreen(
+internal fun AppListScreen(
     apps: List<AppInfo>,
     recent: List<AppInfo>,
     loading: Boolean,
     loadError: Throwable?,
-    onRetry: () -> Unit,
     mode: Mode,
     onOpenApp: (AppInfo) -> Unit,
     onLongPressApp: (AppInfo) -> Unit,
@@ -1005,39 +1035,44 @@ private fun AppListScreen(
         }
     }
 
-    // One column on the page margins (user test 2, P7): the search field and the Settings button share the
+    // One column on the page margins (user test 2, P7): the search bar and a bare Settings icon share the
     // top row, and the list uses the full width and height below them. The side strip of letters is gone:
     // testers did not know what it was for, and search does the same job.
-    Column(Modifier.fillMaxSize().shownWhen(visible).readingWidth().padding(horizontal = 24.dp)) {
+    Column(Modifier.fillMaxSize().shownWhen(visible).readingWidth().padding(horizontal = 20.dp)) {
         Row(
-            Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp),
+            Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             TextField(
                 value = query,
                 onValueChange = { query = it },
-                placeholder = { Text(stringResource(R.string.search_apps)) },
+                placeholder = { Text(stringResource(R.string.search_apps), color = RuwanoMuted) },
+                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null, tint = RuwanoMuted) },
+                // Only while there is something to clear: an icon inside the bar belongs to the search.
+                trailingIcon = if (query.isEmpty()) {
+                    null
+                } else {
+                    {
+                        IconButton(onClick = { query = "" }) {
+                            Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.clear_search), tint = RuwanoLightGray)
+                        }
+                    }
+                },
+                textStyle = MaterialTheme.typography.bodyLarge,
                 singleLine = true,
                 // The keyboard's action key opens the first app found, so a search ends in one tap.
                 keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Go),
                 keyboardActions = KeyboardActions(onGo = { if (query.isNotBlank()) shown.firstOrNull()?.let(onOpenApp) }),
-                shape = RoundedCornerShape(12.dp),
-                colors = TextFieldDefaults.colors(
-                    focusedContainerColor = com.ruwano.launcher.ui.RuwanoSurface,
-                    unfocusedContainerColor = com.ruwano.launcher.ui.RuwanoSurface,
-                    focusedIndicatorColor = Color.Transparent,
-                    unfocusedIndicatorColor = Color.Transparent,
-                ),
+                // 12dp on a 56dp field (the theme's small shape): a soft square, not a pill (owner's choice).
+                shape = MaterialTheme.shapes.small,
+                colors = com.ruwano.launcher.ui.ruwanoFieldColors(),
                 modifier = Modifier.weight(1f),
             )
-            Spacer(Modifier.width(4.dp))
-            IconButton(onClick = onSettings, modifier = Modifier.size(48.dp)) {
-                Icon(
-                    Icons.Outlined.Settings,
-                    contentDescription = stringResource(R.string.home_settings),
-                    tint = RuwanoWhite,
-                    modifier = Modifier.size(24.dp),
-                )
+            // A bare icon, not a second filled shape: the search bar leads, Settings stays quiet beside it.
+            // Not inside the bar, where an icon reads as part of the search (owner's review).
+            // Nudged by its inner padding so the gear's edge, not its touch area, sits on the page margin.
+            IconButton(onClick = onSettings, modifier = Modifier.padding(start = 4.dp).offset(x = 12.dp).size(48.dp)) {
+                Icon(Icons.Outlined.Settings, contentDescription = stringResource(R.string.home_settings), tint = RuwanoLightGray)
             }
         }
 
@@ -1051,17 +1086,19 @@ private fun AppListScreen(
                 item(key = "recent-title") {
                     Text(
                         stringResource(R.string.recent_title),
-                        fontSize = 14.sp,
+                        style = MaterialTheme.typography.labelMedium,
                         color = RuwanoAccent,
-                        modifier = Modifier.padding(vertical = 6.dp),
+                        modifier = Modifier.padding(top = 4.dp, bottom = 4.dp),
                     )
                 }
-                items(recent, key = { "recent-" + it.packageName }) { app ->
+                items(recent, key = { "recent-" + it.packageName }, contentType = { "app" }) { app ->
                     AppRow(app, onOpenApp, onLongPressApp)
                 }
-                item(key = "recent-gap") { Spacer(Modifier.height(8.dp)) }
+                item(key = "recent-gap") {
+                    com.ruwano.launcher.ui.RuwanoDivider(Modifier.padding(vertical = 12.dp))
+                }
             }
-            items(shown, key = { it.packageName }) { app ->
+            items(shown, key = { it.packageName }, contentType = { "app" }) { app ->
                 AppRow(app, onOpenApp, onLongPressApp)
             }
             if (shown.isEmpty()) {
@@ -1074,63 +1111,39 @@ private fun AppListScreen(
                     ) {
                         when {
                             loading -> {
-                                CircularProgressIndicator(modifier = Modifier.height(24.dp))
+                                CircularProgressIndicator(modifier = Modifier.size(24.dp), color = RuwanoAccent, strokeWidth = 2.dp)
                                 Spacer(Modifier.height(12.dp))
-                                Text(
-                                    stringResource(R.string.loading_apps),
-                                    color = RuwanoLightGray,
-                                    fontSize = 16.sp,
-                                )
+                                Text(stringResource(R.string.loading_apps), style = MaterialTheme.typography.bodyLarge, color = RuwanoLightGray)
                             }
                             loadError != null -> {
-                                // Visual only: the message below says it in words (DESIGN.md: marks hidden from TalkBack).
-                                Text(
-                                    "\u26A0",
-                                    color = RuwanoCoral,
-                                    fontSize = 24.sp,
-                                    modifier = Modifier.size(24.dp).clearAndSetSemantics {},
-                                )
-                                Spacer(Modifier.height(12.dp))
                                 Text(
                                     stringResource(R.string.apps_load_failed),
+                                    style = MaterialTheme.typography.bodyLarge,
                                     color = RuwanoCoral,
-                                    fontSize = 16.sp,
+                                    textAlign = TextAlign.Center,
                                 )
-                                Spacer(Modifier.height(12.dp))
-                                Button(
-                                    onClick = { AppCatalog.refresh(context); onRetry() },
-                                    colors = ruwanoAccentButtonColors(),
-                                ) {
-                                    Text(stringResource(R.string.retry))
-                                }
+                                Spacer(Modifier.height(16.dp))
+                                com.ruwano.launcher.ui.PrimaryButton(stringResource(R.string.retry), { AppCatalog.refresh(context) })
                             }
                             // The guardian's hint is for a list with nothing approved. A search that finds
                             // nothing (phone test, 0.6.9) says only that, on the child's phone too.
                             mode == Mode.Guardian && query.isBlank() -> {
-                                Text(
-                                    stringResource(R.string.no_apps_found),
-                                    color = com.ruwano.launcher.ui.RuwanoMuted,
-                                    fontSize = 16.sp,
-                                )
-                                Spacer(Modifier.height(16.dp))
+                                Text(stringResource(R.string.no_apps_found), style = MaterialTheme.typography.bodyLarge, color = RuwanoLightGray)
+                                Spacer(Modifier.height(8.dp))
                                 Text(
                                     stringResource(R.string.approved_hint),
-                                    fontSize = 14.sp,
-                                    color = RuwanoLightGray,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = com.ruwano.launcher.ui.RuwanoMuted,
+                                    textAlign = TextAlign.Center,
                                     modifier = Modifier.padding(horizontal = 16.dp),
                                 )
-                                Spacer(Modifier.height(12.dp))
-                                Button(
-                                    onClick = onOpenProtection,
-                                    colors = ruwanoAccentButtonColors(),
-                                ) {
-                                    Text(stringResource(R.string.protection_approved))
-                                }
+                                Spacer(Modifier.height(20.dp))
+                                com.ruwano.launcher.ui.PrimaryButton(stringResource(R.string.protection_approved), onOpenProtection)
                             }
                             else -> Text(
                                 stringResource(R.string.no_apps_found),
-                                color = com.ruwano.launcher.ui.RuwanoMuted,
-                                fontSize = 16.sp,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = RuwanoLightGray,
                             )
                         }
                     }
@@ -1153,16 +1166,22 @@ private fun AppRow(app: AppInfo, onOpen: (AppInfo) -> Unit, onLongPress: (AppInf
                 onClick = { onOpen(app) },
                 onLongClick = { onLongPress(app) },
             )
-            .padding(vertical = 8.dp),
+            // No side inset: names (or icons) start on the search field's edge, one column down the page.
+            .padding(vertical = 10.dp),
     ) {
         AppIcon(app.packageName)
-        Text(
-            app.label,
-            fontSize = 26.sp,
-            color = RuwanoWhite,
-        )
+        Text(app.label, style = ListAppStyle, color = RuwanoWhite)
     }
 }
+
+/** A row of the app list: a little smaller than Home, so more apps fit on a screen. */
+private val ListAppStyle = TextStyle(
+    fontFamily = com.ruwano.launcher.ui.RuwanoFont,
+    fontWeight = FontWeight.Normal,
+    fontSize = 21.sp,
+    lineHeight = 28.sp,
+    letterSpacing = (-0.1).sp,
+)
 
 /** How long after Home appears the app list is built in the background (Home is drawn first). */
 private const val LIST_PREBUILD_MS = 600L

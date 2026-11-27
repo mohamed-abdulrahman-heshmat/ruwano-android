@@ -1,9 +1,9 @@
 package com.ruwano.launcher.ui.launcher
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,11 +18,10 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -63,7 +62,6 @@ import com.ruwano.launcher.ui.RuwanoAmber
 import com.ruwano.launcher.ui.RuwanoBlack
 import com.ruwano.launcher.ui.RuwanoLightGray
 import com.ruwano.launcher.ui.RuwanoMuted
-import com.ruwano.launcher.ui.RuwanoSurface
 import com.ruwano.launcher.ui.RuwanoWhite
 import com.ruwano.launcher.ui.SwitchRow
 import com.ruwano.launcher.ui.pageBody
@@ -91,37 +89,43 @@ internal fun CoverAppsBlock(s: CoverSettings, running: Boolean, onChoose: () -> 
     val labels = remember(apps, s.apps) {
         apps.filter { it.packageName in s.apps }.map { it.label }.sortedWith(String.CASE_INSENSITIVE_ORDER)
     }
-    Column(Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
-        Text(stringResource(R.string.cover_apps_title), fontSize = 17.sp, color = RuwanoWhite, modifier = Modifier.padding(top = 4.dp))
-        Text(stringResource(R.string.cover_apps_block_hint), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoMuted)
+    val inset = com.ruwano.launcher.ui.LocalRowInset.current
+    Column(Modifier.fillMaxWidth().padding(start = inset, end = inset, bottom = 4.dp)) {
         val named = labels.take(NAMED).joinToString(stringResource(R.string.cover_apps_separator))
-        if (s.apps.isEmpty() || labels.isNotEmpty()) {
-            Text(
-                when {
-                    // Off, turning it on asks for the apps first; on with none (all removed), it covers every app.
-                    s.apps.isEmpty() && !running -> stringResource(R.string.cover_apps_none_yet)
-                    s.apps.isEmpty() -> stringResource(R.string.cover_apps_none)
-                    labels.size > NAMED -> androidx.compose.ui.res.pluralStringResource(
-                        R.plurals.cover_apps_more, labels.size - NAMED, named, labels.size - NAMED,
-                    )
-                    else -> named
-                },
-                fontSize = 15.sp, lineHeight = 21.sp,
-                color = if (s.apps.isEmpty() && running) RuwanoAmber else if (s.apps.isEmpty()) RuwanoMuted else RuwanoWhite,
-                modifier = Modifier.padding(top = 8.dp),
+        // C-11: one row, "Apps to cover · 1 app (Phone) ›", that opens the list.
+        val summary = when {
+            // Off, turning it on asks for the apps first; on with none (all removed), it covers every app.
+            s.apps.isEmpty() && !running -> stringResource(R.string.cover_apps_none_yet)
+            s.apps.isEmpty() -> stringResource(R.string.cover_apps_none)
+            labels.size > NAMED -> androidx.compose.ui.res.pluralStringResource(
+                R.plurals.cover_apps_more, labels.size - NAMED, named, labels.size - NAMED,
             )
+            else -> androidx.compose.ui.res.pluralStringResource(R.plurals.cover_apps_summary, labels.size, labels.size, named)
         }
-        OutlinedButton(onClick = onChoose, modifier = Modifier.padding(top = 8.dp).heightIn(min = 48.dp)) {
-            Text(stringResource(R.string.cover_apps_choose), color = RuwanoWhite)
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 56.dp)
+                .clickable(role = Role.Button, onClick = onChoose)
+                .padding(vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.cover_apps_title), style = MaterialTheme.typography.titleMedium, color = RuwanoWhite)
+                Text(
+                    summary,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (s.apps.isEmpty() && running) RuwanoAmber else RuwanoMuted,
+                )
+            }
+            com.ruwano.launcher.ui.RowChevron()
         }
         if (s.apps.isNotEmpty() && !usage) {
             Text(
                 stringResource(R.string.cover_front_unknown),
-                fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoAmber, modifier = Modifier.padding(top = 8.dp),
+                style = MaterialTheme.typography.bodyMedium, color = RuwanoAmber, modifier = Modifier.padding(top = 8.dp),
             )
-            TextButton(onClick = { disclose = true }, contentPadding = PaddingValues(0.dp), modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.cover_front_allow), color = RuwanoAccent)
-            }
+            com.ruwano.launcher.ui.TextAction(stringResource(R.string.cover_front_allow)) { disclose = true }
         }
     }
     if (disclose) {
@@ -143,6 +147,43 @@ internal fun CoverAppsBlock(s: CoverSettings, running: Boolean, onChoose: () -> 
             onDismiss = { disclose = false },
         )
     }
+}
+
+/**
+ * Turns on the cover's scroll service ([com.ruwano.launcher.data.screen.CoverScrollService]), which lets the
+ * cover follow a scroll exactly. Android's Accessibility screen is closed in child mode; the guardian, behind the PIN
+ * here, gets a short window to use it, like the usage-access screen.
+ */
+@Composable
+internal fun CoverScrollRow(onSystemScreen: () -> Unit = {}) {
+    val context = LocalContext.current
+    var refresh by remember { mutableIntStateOf(0) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { refresh++ }
+    val on = remember(refresh) { com.ruwano.launcher.data.screen.CoverScrollService.enabled(context) }
+    val inset = com.ruwano.launcher.ui.LocalRowInset.current
+    if (on) {
+        Text(
+            stringResource(R.string.cover_scroll_on),
+            style = MaterialTheme.typography.bodyMedium,
+            color = RuwanoMuted,
+            modifier = Modifier.padding(start = inset, top = 12.dp, bottom = 4.dp),
+        )
+        return
+    }
+    MenuRow(stringResource(R.string.cover_scroll_turn_on)) {
+        GuardState.pass.grant(GuardPass.Kind.Accessibility, GuardPass.ACCESSIBILITY_MS)
+        onSystemScreen()
+        if (!SystemScreens.open(context, SystemScreens.accessibility())) {
+            android.widget.Toast.makeText(context, R.string.screen_not_available, android.widget.Toast.LENGTH_LONG).show()
+        }
+    }
+    Text(
+        stringResource(R.string.cover_scroll_hint),
+        fontSize = 14.sp,
+        lineHeight = 19.sp,
+        color = RuwanoMuted,
+        modifier = Modifier.padding(start = inset, end = inset, bottom = 8.dp),
+    )
 }
 
 /**
@@ -168,7 +209,7 @@ internal fun CoverRemindRow(s: CoverSettings, change: ((CoverSettings) -> CoverS
         hint = stringResource(R.string.cover_remind_hint),
     ) {
         if (s.remind && !guard && !watcher) {
-            Text(stringResource(R.string.cover_remind_needs), fontSize = 14.sp, lineHeight = 20.sp, color = RuwanoAmber)
+            Text(stringResource(R.string.cover_remind_needs), style = MaterialTheme.typography.bodyMedium, color = RuwanoAmber)
         }
     }
 }
@@ -201,21 +242,33 @@ internal fun CoverAppsDialog(starting: Boolean, onClose: (Boolean) -> Unit) {
         if (done && !starting && s.remind) askNotifications()
         onClose(done)
     }
-    fun toggle(pkg: String, on: Boolean) = CoverSettingsStore.update(context) { it.copy(apps = if (on) it.apps + pkg else it.apps - pkg) }
+    // C-02: taking an app off the list covers less, so it waits in Delay lock like the other cover choices.
+    val waitNote = stringResource(R.string.cover_apps_remove_waits)
+    val keepOne = stringResource(R.string.cover_apps_keep_one)
+    fun toggle(pkg: String, on: Boolean) {
+        // An empty list means every app, so taking off the last app would cover more, not less, against what
+        // the person meant. The last app stays; turning the cover off is the way to stop it (phone test).
+        val upcoming = CoverSettingsStore.upcoming(context).apps
+        if (!on && upcoming == setOf(pkg)) {
+            android.widget.Toast.makeText(context, keepOne, android.widget.Toast.LENGTH_LONG).show()
+            return
+        }
+        val at = CoverSettingsStore.request(context) { it.copy(apps = if (on) it.apps + pkg else it.apps - pkg) }
+        if (at != null && !on) android.widget.Toast.makeText(context, waitNote, android.widget.Toast.LENGTH_LONG).show()
+    }
 
-    Dialog(onDismissRequest = { close(!starting) }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    Dialog(onDismissRequest = { close(!starting) }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Column(
-            Modifier.fillMaxSize().background(RuwanoBlack).safeDrawingPadding().pageBody(),
+            Modifier.fillMaxSize().background(RuwanoBlack).safeDrawingPadding().pageBody(top = false),
         ) {
             PageHeader(stringResource(if (starting) R.string.cover_apps_start_title else R.string.cover_apps_title)) { close(!starting) }
-            Text(stringResource(R.string.cover_apps_hint), fontSize = 15.sp, lineHeight = 21.sp, color = RuwanoLightGray)
-            Spacer(Modifier.size(12.dp))
             TextField(
                 value = query,
                 onValueChange = { query = it },
                 placeholder = { Text(stringResource(R.string.search_apps)) },
                 singleLine = true,
-                colors = TextFieldDefaults.colors(focusedContainerColor = RuwanoSurface, unfocusedContainerColor = RuwanoSurface),
+                shape = MaterialTheme.shapes.small,
+                colors = com.ruwano.launcher.ui.ruwanoFieldColors(),
                 modifier = Modifier.fillMaxWidth(),
             )
             Row(
@@ -225,7 +278,7 @@ internal fun CoverAppsDialog(starting: Boolean, onClose: (Boolean) -> Unit) {
             ) {
                 Text(
                     if (canFinish) stringResource(R.string.cover_apps_count, count) else stringResource(R.string.cover_apps_need_one),
-                    fontSize = 15.sp, color = if (canFinish) RuwanoWhite else RuwanoAmber, modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodyMedium, color = if (canFinish) RuwanoWhite else RuwanoAmber, modifier = Modifier.weight(1f),
                 )
                 TextButton(onClick = { close(true) }, enabled = canFinish, modifier = Modifier.heightIn(min = 48.dp)) {
                     Text(
@@ -236,6 +289,17 @@ internal fun CoverAppsDialog(starting: Boolean, onClose: (Boolean) -> Unit) {
             }
             val ready = suggested ?: return@Column
             LazyColumn(Modifier.weight(1f)) {
+                // The explanation scrolls with the list: fixed above it, at large text it left room for two rows
+                // (phone test at 200%).
+                if (query.isBlank()) {
+                    item {
+                        Text(
+                            stringResource(R.string.cover_apps_hint),
+                            style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray,
+                            modifier = Modifier.padding(vertical = 8.dp),
+                        )
+                    }
+                }
                 if (query.isNotBlank()) {
                     rows(AppListModel.search(apps, query), s.apps, ::toggle)
                 } else {
@@ -251,7 +315,8 @@ internal fun CoverAppsDialog(starting: Boolean, onClose: (Boolean) -> Unit) {
                             GroupLabel(stringResource(R.string.cover_apps_suggested)) {
                                 if (ideas.any { it.packageName !in s.apps }) {
                                     TextButton(
-                                        onClick = { CoverSettingsStore.update(context) { it.copy(apps = it.apps + ideas.map { a -> a.packageName }) } },
+                                        // request: a waiting looser choice gets these apps too, so its end does not drop them.
+                                        onClick = { CoverSettingsStore.request(context) { it.copy(apps = it.apps + ideas.map { a -> a.packageName }) } },
                                         modifier = Modifier.heightIn(min = 48.dp),
                                     ) { Text(stringResource(R.string.cover_apps_add_suggested), color = RuwanoAccent) }
                                 }
@@ -272,7 +337,7 @@ internal fun CoverAppsDialog(starting: Boolean, onClose: (Boolean) -> Unit) {
 private fun LazyListScope.group(key: String, content: @Composable () -> Unit) = item(key = "group:$key") { content() }
 
 private fun LazyListScope.rows(apps: List<AppInfo>, chosen: Set<String>, toggle: (String, Boolean) -> Unit) =
-    items(apps, key = { it.packageName }) { app -> AppRow(app, app.packageName in chosen) { toggle(app.packageName, it) } }
+    items(apps, key = { it.packageName }, contentType = { "app" }) { app -> AppRow(app, app.packageName in chosen) { toggle(app.packageName, it) } }
 
 @Composable
 private fun GroupLabel(text: String, action: @Composable () -> Unit = {}) {
@@ -281,7 +346,7 @@ private fun GroupLabel(text: String, action: @Composable () -> Unit = {}) {
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text, fontSize = 14.sp, color = RuwanoMuted, modifier = Modifier.weight(1f).semantics { heading() })
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = RuwanoMuted, modifier = Modifier.weight(1f).semantics { heading() })
         action()
     }
 }
@@ -303,6 +368,6 @@ private fun AppRow(app: AppInfo, checked: Boolean, onToggle: (Boolean) -> Unit) 
         )
         Spacer(Modifier.width(12.dp))
         AppIcon(app.packageName)
-        Text(app.label, fontSize = 18.sp, color = RuwanoWhite, modifier = Modifier.weight(1f))
+        Text(app.label, style = MaterialTheme.typography.titleMedium, color = RuwanoWhite, modifier = Modifier.weight(1f))
     }
 }

@@ -20,17 +20,13 @@ import android.os.Process
 import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
-import android.view.Gravity
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
-import android.widget.Button
 import android.widget.LinearLayout
-import android.widget.TextView
 import com.ruwano.launcher.AppRepository
 import com.ruwano.launcher.BlockKind
 import com.ruwano.launcher.BlockedActivity
 import com.ruwano.launcher.MainActivity
-import com.ruwano.launcher.R
 import com.ruwano.launcher.core.AppInfo
 import com.ruwano.launcher.core.AppVisibility
 import com.ruwano.launcher.core.Decision
@@ -38,6 +34,8 @@ import com.ruwano.launcher.core.ForegroundPolicy
 import com.ruwano.launcher.core.ForegroundVerdict
 import com.ruwano.launcher.core.GuardPass
 import com.ruwano.launcher.core.Mode
+import com.ruwano.launcher.core.PendingScreen
+import com.ruwano.launcher.core.PendingTargets
 import com.ruwano.launcher.core.SettingsGuard
 import com.ruwano.launcher.core.TimeLimits
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -58,6 +56,9 @@ object GuardState {
     /** Short windows opened by the guardian from the PIN-protected Protection screen. */
     val pass = GuardPass { SystemClock.elapsedRealtime() }
 
+    /** Where the PIN holder was heading when the "not available" page stopped them (see PendingScreen). */
+    val pending = PendingTargets { SystemClock.elapsedRealtime() }
+
     internal fun setConnected(value: Boolean) {
         _connected.value = value
     }
@@ -76,7 +77,6 @@ object StrongLayer {
     private const val FILE = "ruwano_strong"
     private const val KEY_WATCHER = "watcher"
     private const val KEY_WATCHER_OFF_AT = "watcher_off_at"
-    private const val WATCHER_OFF_DELAY_MS = 24L * 3600 * 1000
 
     private fun prefs(c: Context) = c.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
@@ -127,7 +127,10 @@ object StrongLayer {
     /** Starts the wait. A second request does not restart or shorten it. */
     fun requestWatcherOff(c: Context) {
         if (!watcherWanted(c) || watcherOffAt(c) != null) return
-        prefs(c).edit().putLong(KEY_WATCHER_OFF_AT, WaitClock.now(c) + WATCHER_OFF_DELAY_MS).apply()
+        val mode = LockEngineProvider.get(c).mode
+        val wait = com.ruwano.launcher.core.FrictionPolicy.waitMs(com.ruwano.launcher.core.Change.Loosen, mode)
+        if (wait == 0L) return stopWatcher(c) // Test mode: at once
+        prefs(c).edit().putLong(KEY_WATCHER_OFF_AT, WaitClock.now(c) + wait).apply()
     }
 
     fun cancelWatcherOff(c: Context) {
@@ -139,7 +142,12 @@ object StrongLayer {
         val at = watcherOffAt(c) ?: return false
         // A Self-lock wait left over in Guardian mode is called off, never carried out ([LooseningWaits]).
         if (LooseningWaits.dropInGuardian(c)) return false
-        if (WaitClock.now(c) < at) return false
+        when (LooseningConfirm.state(c, at)) {
+            LooseningConfirm.State.Waiting, LooseningConfirm.State.NeedsConfirm -> return false
+            // Not confirmed in time: the watcher stays on.
+            LooseningConfirm.State.Missed -> { cancelWatcherOff(c); return false }
+            LooseningConfirm.State.Confirmed -> Unit
+        }
         stopWatcher(c)
         return true
     }
@@ -182,9 +190,15 @@ class ForegroundWatcherService : Service() {
     private var apps: Map<String, AppInfo> = emptyMap()
     private var otherHomes: Set<String> = emptySet()
 
+    /** The watcher's own app list, used only while [AppCatalog] has none. Worker thread only. */
+    private var coldList: List<AppInfo> = emptyList()
+    private var coldAt = 0L
+
     /** The app in front, remembered between polls (Android reports only changes). */
     @Volatile private var front: String? = null
     private var overlayKind: ForegroundVerdict? = null
+    private var lastPageKey: String? = null
+    private var lastPageAt = 0L
 
     private val tick = object : Runnable {
         override fun run() {
@@ -194,8 +208,26 @@ class ForegroundWatcherService : Service() {
                 // One bad poll must not stop the watcher; the next poll runs in a second.
                 Log.w(TAG, "App watcher poll failed", e)
             }
-            background.postDelayed(this, POLL_MS)
+            // Screen off: no app is in front, so a slower check is enough. It never stops, so a missed
+            // screen-on broadcast cannot leave the watcher asleep.
+            if (!destroyed) background.postDelayed(this, if (power?.isInteractive == false) POLL_OFF_MS else POLL_MS)
         }
+    }
+
+    private val screenOn = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (destroyed) return
+            background.removeCallbacks(tick)
+            background.post(tick)
+        }
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        val filter = android.content.IntentFilter(Intent.ACTION_SCREEN_ON).apply { addAction(Intent.ACTION_USER_PRESENT) }
+        val notExported = androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED
+        runCatching { androidx.core.content.ContextCompat.registerReceiver(this, screenOn, filter, notExported) }
+            .onFailure { Log.w(TAG, "Screen-on receiver failed", it) }
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -207,6 +239,7 @@ class ForegroundWatcherService : Service() {
             return START_NOT_STICKY
         }
         alive = true
+        current = this
         background.removeCallbacks(tick)
         background.post(tick)
         return START_STICKY
@@ -239,13 +272,11 @@ class ForegroundWatcherService : Service() {
         }
         val engine = LockEngineProvider.get(applicationContext)
         val mode = engine.mode ?: Mode.SelfLock
-        val now = System.currentTimeMillis()
+        val now = WaitClock.now(applicationContext)
         // The shared catalog is kept current by package broadcasts; rebuild the lookup only when it changes.
         var list = AppCatalog.apps.value
-        if (list.isEmpty()) {
-            // Cold start: load here (this is the worker thread) rather than let apps through while it loads.
-            list = AppRepository.loadApps(this)
-        }
+        // Cold start: load here (this is the worker thread) rather than let apps through while it loads.
+        if (list.isEmpty()) list = coldApps()
         if (list !== appsSource) {
             appsSource = list
             apps = list.associateBy { it.packageName }
@@ -259,14 +290,11 @@ class ForegroundWatcherService : Service() {
         if (fg != null) front = fg.first
         // A chosen app opened while the screen cover is off gets a reminder (only then are the events read twice).
         if (com.ruwano.launcher.data.screen.CoverReminder.wanted(this)) com.ruwano.launcher.data.screen.FrontApp.poll(this)
-        var verdict = ForegroundPolicy.check(
-            fg?.first, packageName, apps, AppPrefsStore.prefs.value, mode, gate, now,
-            homesToCover(this, fg?.first, otherHomes), fg?.second,
-        )
+        var verdict = judge(fg?.first, fg?.second, apps, homesToCover(this, fg?.first, otherHomes), mode, gate, now)
         if (verdict == ForegroundVerdict.Ignore) {
             // Daily limits are checked against the app that is in front, even when nothing changed recently.
             val pkg = front
-            val limit = TimeLimits.applies(pkg, packageName, apps, AppPrefsStore.prefs.value, now)
+            val limit = limitOf(pkg, apps, AppPrefsStore.prefs.value, now)
             if (pkg != null && limit != null) {
                 when (val st = TimeLimits.state(limit, UsageToday.usedMs(this, pkg))) {
                     TimeLimits.State.Used -> verdict = ForegroundVerdict.TimeUp
@@ -275,14 +303,29 @@ class ForegroundWatcherService : Service() {
                 }
             }
         }
+        val page = pageFor(verdict, fg?.first ?: front, mode, gate, now)
         main.post {
             if (destroyed) return@post
             if (verdict == ForegroundVerdict.Ignore) {
                 if (fg != null || overlayKind == ForegroundVerdict.TimeUp) hideOverlay()
             } else {
-                showOverlay(verdict)
+                showOverlay(verdict, page.app, mode == Mode.Guardian, page.untilMs, page.gateClosed)
             }
         }
+    }
+
+    /**
+     * The watcher's own app list while [AppCatalog] has none, read at most once a minute. Read on every poll, it
+     * read every app's name and the home apps each second while the shared list stayed empty. The minute still
+     * brings in an app installed meanwhile.
+     */
+    private fun coldApps(): List<AppInfo> {
+        val now = SystemClock.elapsedRealtime()
+        if (coldList.isEmpty() || now - coldAt >= COLD_RELOAD_MS) {
+            coldList = AppRepository.loadApps(this)
+            coldAt = now
+        }
+        return coldList
     }
 
     /** The package and screen class that came to the front last, or null when nothing changed recently. */
@@ -299,53 +342,52 @@ class ForegroundWatcherService : Service() {
         return last
     }
 
-    private fun showOverlay(verdict: ForegroundVerdict) {
-        if (overlay != null) return
-        val wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
-        val box = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setBackgroundColor(Color.BLACK)
-            setPadding(48, 48, 48, 48)
-        }
-        box.addView(TextView(this).apply {
-            setTextColor(Color.WHITE)
-            textSize = 22f
-            gravity = Gravity.CENTER
-            setText(
-                when (verdict) {
-                    ForegroundVerdict.Paused -> R.string.overlay_paused
-                    ForegroundVerdict.OtherHome -> R.string.blocked_home_title
-                    ForegroundVerdict.TimeUp -> R.string.limit_title_plain
-                    else -> R.string.overlay_unavailable
-                },
+    /**
+     * One surface for a closed app (BL-01): this window is a plain black curtain with no text or button. It only
+     * hides the closed app until Ruwano's own "not available" page ([BlockedActivity]) comes up, and that page
+     * takes it down in onResume. Two pages with different words for one event read as something broken.
+     */
+    private fun showOverlay(verdict: ForegroundVerdict, app: AppInfo?, guardian: Boolean, untilMs: Long?, gateClosed: Boolean) {
+        if (overlay == null) {
+            val wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
+            val curtain = LinearLayout(this).apply { setBackgroundColor(Color.BLACK) }
+            val lp = WindowManager.LayoutParams(
+                WindowManager.LayoutParams.MATCH_PARENT,
+                WindowManager.LayoutParams.MATCH_PARENT,
+                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED or
+                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+                PixelFormat.OPAQUE,
             )
-        })
-        box.addView(Button(this).apply {
-            setText(R.string.overlay_home)
-            setOnClickListener {
-                hideOverlay()
-                // Ruwano itself, not "the home app": another launcher may have been made the default.
-                startActivity(MainActivity.homeIntent(this@ForegroundWatcherService))
+            try {
+                wm.addView(curtain, lp)
+                overlay = curtain
+                com.ruwano.launcher.data.screen.OwnScreens.watcherOverlay = true
+                overlayKind = verdict
+            } catch (e: RuntimeException) {
+                // Usually the overlay permission was withdrawn; the next poll then reports the watcher as off.
+                Log.w(TAG, "Could not show the cover screen", e)
             }
-        })
-        val lp = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.MATCH_PARENT,
-            WindowManager.LayoutParams.MATCH_PARENT,
-            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            // Drawn by the GPU like an activity's window (a service's window is drawn by the main thread otherwise).
-            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
-            PixelFormat.OPAQUE,
-        )
+        }
+        // Debounce (BL-02): the same app reported again within a few seconds does not open the page again.
+        val key = (app?.packageName ?: verdict.name)
+        val tick = SystemClock.elapsedRealtime()
+        if (key == lastPageKey && tick - lastPageAt < PAGE_DEBOUNCE_MS) return
+        lastPageKey = key
+        lastPageAt = tick
+        val kind = when (verdict) {
+            ForegroundVerdict.Paused -> BlockKind.Paused
+            ForegroundVerdict.OtherHome -> BlockKind.OtherHome
+            ForegroundVerdict.TimeUp -> BlockKind.TimeUp
+            else -> blockKindFor(app, gateClosed)
+        }
         try {
-            wm.addView(box, lp)
-            ClosedStats.appClosed(this, front)
-            overlay = box
-            com.ruwano.launcher.data.screen.OwnScreens.watcherOverlay = true
-            overlayKind = verdict
+            // Ruwano holds "display over other apps", which lets it open its page from the background.
+            startActivity(BlockedActivity.intent(this, kind, guardian, app, untilMs))
         } catch (e: RuntimeException) {
-            // Usually the overlay permission was withdrawn; the next poll then reports the watcher as off.
-            Log.w(TAG, "Could not show the cover screen", e)
+            Log.w(TAG, "Could not open the not-available page; going Home", e)
+            hideOverlay()
+            startActivity(MainActivity.homeIntent(this))
         }
     }
 
@@ -361,9 +403,22 @@ class ForegroundWatcherService : Service() {
         overlayKind = null
     }
 
+    private class Page(val app: AppInfo?, val untilMs: Long?, val gateClosed: Boolean)
+
+    private fun pageFor(verdict: ForegroundVerdict, pkg: String?, mode: Mode, gate: Boolean, now: Long): Page {
+        val app = pkg?.let { apps[it] }
+        val prefs = AppPrefsStore.prefs.value
+        val until = if (verdict == ForegroundVerdict.Paused && pkg != null) prefs.pausedUntil(pkg, now) else null
+        val gateClosed = verdict == ForegroundVerdict.NotAvailable && app != null &&
+            AppVisibility.decide(app, prefs, mode, gate, now) == Decision.GateClosed
+        return Page(app, until, gateClosed)
+    }
+
     override fun onDestroy() {
         destroyed = true
         alive = false
+        current = null
+        runCatching { unregisterReceiver(screenOn) }
         background.removeCallbacks(tick)
         worker.quitSafely()
         hideOverlay()
@@ -372,6 +427,7 @@ class ForegroundWatcherService : Service() {
 
     companion object {
         private const val POLL_MS = 1000L
+        private const val POLL_OFF_MS = 5000L
 
         /**
          * Usage access and "display over other apps" are asked of Android this often, not on every poll: two
@@ -379,9 +435,23 @@ class ForegroundWatcherService : Service() {
          */
         private const val PERMS_CHECK_MS = 5_000L
 
+        /** The same closed app reported again within this time does not open the page again (BL-02). */
+        private const val PAGE_DEBOUNCE_MS = 3_000L
+
+        /** How often the watcher's own app list is read again while the shared one is still empty. */
+        private const val COLD_RELOAD_MS = 60_000L
+
         /** True while the service runs; it is one of the services that keep the shared notice up. */
         @Volatile var alive = false
             private set
+
+        @Volatile private var current: ForegroundWatcherService? = null
+
+        /** Ruwano's "not available" page is up: the black curtain under it comes down (BL-01). */
+        fun pageShown() {
+            val s = current ?: return
+            s.main.post { s.hideOverlay() }
+        }
     }
 }
 
@@ -423,8 +493,12 @@ class SettingsGuardService : AccessibilityService() {
     override fun onDestroy() {
         GuardState.setConnected(false)
         com.ruwano.launcher.data.screen.CoverHost.guardDown(this)
+        reminders.shutdownNow()
         super.onDestroy()
     }
+
+    /** Cover reminders run here, off the main thread that handles window events. */
+    private val reminders = java.util.concurrent.Executors.newSingleThreadExecutor { Thread(it, "ruwano-guard-bg") }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         event ?: return
@@ -432,7 +506,11 @@ class SettingsGuardService : AccessibilityService() {
         val pkg = event.packageName?.toString() ?: return
         if (pkg == packageName) return
         // An app chosen for the screen cover opened while the cover is off: a reminder (see CoverReminder).
-        runCatching { com.ruwano.launcher.data.screen.CoverReminder.opened(this, pkg) }.onFailure { Log.w(TAG, "Cover reminder failed", it) }
+        val appContext = applicationContext
+        reminders.execute {
+            runCatching { com.ruwano.launcher.data.screen.CoverReminder.opened(appContext, pkg) }
+                .onFailure { Log.w(TAG, "Cover reminder failed", it) }
+        }
         try {
             handle(pkg, event.className?.toString())
         } catch (e: RuntimeException) {
@@ -452,38 +530,45 @@ class SettingsGuardService : AccessibilityService() {
         if (SettingsGuard.shouldBlockInstall(pkg, className, guardian, pass.active(GuardPass.Kind.Install))) {
             return block(BlockKind.Install, guardian)
         }
-        val blockSettings = SettingsGuard.shouldBlock(
+        // A binder call: only for the one screen that needs it.
+        val adminActive = SettingsGuard.isDeviceAdminAdd(className) && DeviceProtection.status(this) != UninstallGuard.Off
+        val lookupsBypass = VpnStatus.lookupsReachFilter.value == false
+        fun settingsBlocked(allowUsageAccess: Boolean, allowAccessibility: Boolean) = SettingsGuard.shouldBlock(
             packageName = pkg,
             className = className,
             guardian = guardian,
-            allowUsageAccess = pass.active(GuardPass.Kind.UsageAccess),
-            // A binder call: only for the one screen that needs it.
-            adminActive = SettingsGuard.isDeviceAdminAdd(className) && DeviceProtection.status(this) != UninstallGuard.Off,
-            lookupsBypass = VpnStatus.lookupsReachFilter.value == false,
+            allowUsageAccess = allowUsageAccess,
+            allowAccessibility = allowAccessibility,
+            adminActive = adminActive,
+            lookupsBypass = lookupsBypass,
         )
+        val usageAllowed = pass.active(GuardPass.Kind.UsageAccess)
+        val accessibilityAllowed = pass.active(GuardPass.Kind.Accessibility)
+        val blockSettings = settingsBlocked(usageAllowed, accessibilityAllowed)
         // The home-app picker closes only while Ruwano is the home app; otherwise it is needed to fix that.
         val blockHomePicker = SettingsGuard.isHomeSettings(pkg, className) && SettingsGuard.shouldBlockHomePicker(
             pkg, className, guardian, AppRepository.isDefaultHome(this),
         )
-        if (blockSettings || blockHomePicker) return block(BlockKind.Settings, guardian)
-        if (SettingsGuard.isInAppBrowserTab(className) && CustomBlocksStore.tabsClosed(this)) {
-            return block(BlockKind.InAppBrowser, guardian)
+        if (blockSettings || blockHomePicker) {
+            // The screen the PIN holder was heading to: the one whose window would let this one through.
+            val heading = when {
+                !blockSettings -> PendingScreen.None
+                !settingsBlocked(true, accessibilityAllowed) -> PendingScreen.UsageAccess
+                !settingsBlocked(usageAllowed, true) -> PendingScreen.Accessibility
+                else -> PendingScreen.None
+            }
+            return block(BlockKind.Settings, guardian, screen = heading)
         }
 
-        val currentApps = AppCatalog.apps.value
-        if (currentApps !== appsSource) {
-            appsSource = currentApps
-            apps = currentApps.associateBy { it.packageName }
-            otherHomes = AppRepository.otherHomePackages(this)
-        }
+        if (!refreshApps()) return
         val prefs = AppPrefsStore.prefs.value
-        val now = System.currentTimeMillis()
+        val now = WaitClock.now(this)
         val gate = com.ruwano.launcher.core.Gate.healthy(prefs.dnsEnabled, VpnStatus.running.value)
         val app = apps[pkg]
-        when (ForegroundPolicy.check(pkg, packageName, apps, prefs, mode, gate, now, homesToCover(this, pkg, otherHomes), className)) {
+        when (judge(pkg, className, apps, homesToCover(this, pkg, otherHomes), mode, gate, now, prefs)) {
             ForegroundVerdict.Ignore -> {
                 // This runs on the main thread: use the last counts and refresh them in the background.
-                val limit = TimeLimits.applies(pkg, packageName, apps, prefs, now)
+                val limit = limitOf(pkg, apps, prefs, now)
                 if (limit != null && TimeLimits.state(limit, UsageToday.usedMsCached(this, pkg)) == TimeLimits.State.Used) {
                     block(BlockKind.TimeUp, guardian, app)
                 }
@@ -493,7 +578,47 @@ class SettingsGuardService : AccessibilityService() {
             ForegroundVerdict.Paused -> block(BlockKind.Paused, guardian, app, prefs.pausedUntil(pkg, now))
             ForegroundVerdict.NotAvailable -> {
                 val gateClosed = app != null && AppVisibility.decide(app, prefs, mode, gate, now) == Decision.GateClosed
-                block(if (gateClosed) BlockKind.Gate else BlockKind.App, guardian, app)
+                val kind = blockKindFor(app, gateClosed)
+                // An app that is simply not approved: the PIN holder's next step is the approved-apps list.
+                block(kind, guardian, app, screen = if (kind == BlockKind.App) PendingScreen.ApprovedApps else PendingScreen.None)
+            }
+        }
+    }
+
+    /**
+     * Brings [apps] up to date. The shared list is empty until its first load ends (or for good, if every load
+     * failed). Without it no app could be told apart and every one opened, so the guard then loads its own copy
+     * off the main thread and returns false: this window is let through, the next ones are checked.
+     */
+    private fun refreshApps(): Boolean {
+        val currentApps = AppCatalog.apps.value.ifEmpty { coldApps }
+        if (currentApps.isEmpty()) {
+            loadColdApps()
+            return false
+        }
+        if (currentApps !== appsSource) {
+            appsSource = currentApps
+            apps = currentApps.associateBy { it.packageName }
+            otherHomes = AppRepository.otherHomePackages(this)
+        }
+        return true
+    }
+
+    /** The guard's own app list, used only while [AppCatalog] has none. */
+    @Volatile private var coldApps: List<AppInfo> = emptyList()
+    private val coldLoading = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    private fun loadColdApps() {
+        if (!coldLoading.compareAndSet(false, true)) return
+        val appContext = applicationContext
+        AppCatalog.refresh(appContext)
+        reminders.execute {
+            try {
+                coldApps = AppRepository.loadApps(appContext)
+            } catch (e: RuntimeException) {
+                Log.w(TAG, "Settings guard could not load the app list", e)
+            } finally {
+                coldLoading.set(false)
             }
         }
     }
@@ -502,10 +627,15 @@ class SettingsGuardService : AccessibilityService() {
      * Cover the screen with Ruwano's own page. Sending the person Home instead left no message at all, and
      * it raced with any cover that was already showing. Home is only the fallback when the page cannot open.
      */
-    private fun block(kind: BlockKind, guardian: Boolean, app: AppInfo? = null, untilMs: Long? = null) {
-        if (kind != BlockKind.Settings && kind != BlockKind.Install) ClosedStats.appClosed(this, app?.packageName ?: kind.name)
+    private fun block(
+        kind: BlockKind,
+        guardian: Boolean,
+        app: AppInfo? = null,
+        untilMs: Long? = null,
+        screen: PendingScreen = PendingScreen.None,
+    ) {
         try {
-            startActivity(BlockedActivity.intent(this, kind, guardian, app, untilMs))
+            startActivity(BlockedActivity.intent(this, kind, guardian, app, untilMs, screen))
         } catch (e: RuntimeException) {
             Log.w(TAG, "Could not show the not-available page; going Home", e)
             performGlobalAction(GLOBAL_ACTION_HOME)
@@ -514,3 +644,46 @@ class SettingsGuardService : AccessibilityService() {
 
     override fun onInterrupt() = Unit
 }
+
+/**
+ * The page for an app that is not available. An app of [com.ruwano.launcher.core.SharingApps] stays closed because of the
+ * "Also close" switch, not because it is unapproved or hidden, so the page says that, not "ask the person with the PIN".
+ */
+private fun blockKindFor(app: com.ruwano.launcher.core.AppInfo?, gateClosed: Boolean): BlockKind = when {
+    gateClosed -> BlockKind.Gate
+    app != null && AppVisibility.rule(app, AppPrefsStore.prefs.value).closed -> BlockKind.Closed
+    else -> BlockKind.App
+}
+
+/**
+ * Phone, Camera and Settings are covered like any app, except during a call and for the Android settings screens Ruwano
+ * itself just opened (see [SystemPass]). Both are read at the moment the foreground app is judged.
+ */
+private fun Context.systemPassed(pkg: String?, apps: Map<String, AppInfo>): Boolean {
+    val essential = pkg != null && apps[pkg]?.essential == true
+    if (!essential) return false
+    val mode = getSystemService(android.media.AudioManager::class.java)?.mode
+    val call = mode == android.media.AudioManager.MODE_IN_CALL || mode == android.media.AudioManager.MODE_RINGTONE
+    return com.ruwano.launcher.core.SystemPass.covers(pkg, essential, call, SystemScreenPass.active())
+}
+
+/** What the foreground policy says about [pkg]: nothing during a call or for a step Ruwano opened, else the app's rules. */
+private fun Context.judge(
+    pkg: String?,
+    className: String?,
+    apps: Map<String, AppInfo>,
+    otherHomes: Set<String>,
+    mode: Mode,
+    gate: Boolean,
+    now: Long,
+    prefs: com.ruwano.launcher.core.AppPrefs = AppPrefsStore.prefs.value,
+): ForegroundVerdict =
+    if (systemPassed(pkg, apps)) {
+        ForegroundVerdict.Ignore
+    } else {
+        ForegroundPolicy.check(pkg, packageName, apps, prefs, mode, gate, now, otherHomes, className)
+    }
+
+/** The daily limit that applies to [pkg] now: none during a call or for a step Ruwano opened. */
+private fun Context.limitOf(pkg: String?, apps: Map<String, AppInfo>, prefs: com.ruwano.launcher.core.AppPrefs, now: Long): Int? =
+    if (systemPassed(pkg, apps)) null else TimeLimits.applies(pkg, packageName, prefs, now)

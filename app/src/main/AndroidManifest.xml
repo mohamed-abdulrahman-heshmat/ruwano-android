@@ -4,12 +4,16 @@
 
     <!-- The DNS filter forwards name lookups to the disclosed resolver; the boot receiver restarts it. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Read-only: tells "no connection" apart from "lookups go around the filter" in the filter check. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <!-- Strong layer (opt-in, disclosed): foreground-app watcher with a calm cover screen, and the settings guard. -->
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <!-- SU-07: the optional phone-lock check before the journal opens. -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Android ignores an uninstall request from an app without this (user test 3, item 1). -->
@@ -37,6 +41,9 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.HOME" />
         </intent>
+        <!-- The trusted-person card shows a WhatsApp button only when WhatsApp is installed. -->
+        <package android:name="com.whatsapp" />
+        <package android:name="com.whatsapp.w4b" />
         <!-- Which apps are browsers, to suggest them first where the screen cover works. -->
         <intent>
             <action android:name="android.intent.action.VIEW" />
@@ -122,6 +129,20 @@
                 android:resource="@xml/settings_guard" />
         </service>
 
+        <!-- How far a page scrolled in the apps chosen for the screen cover (a number, no content), so the cover follows it exactly. -->
+        <service
+            android:name=".data.screen.CoverScrollService"
+            android:exported="true"
+            android:label="@string/scroll_service_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/cover_scroll" />
+        </service>
+
         <service
             android:name=".data.screen.ScreenCoverService"
             android:exported="false"
@@ -177,5 +198,16 @@
                 <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
             </intent-filter>
         </receiver>
+        <!-- SU-02: "Urge support" in Quick Settings, reachable from any screen. -->
+        <service
+            android:name=".data.SupportTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_support"
+            android:label="@string/settings_support"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
     </application>
 </manifest>

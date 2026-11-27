@@ -5,6 +5,7 @@ import android.net.VpnService
 import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.util.Log
+import com.ruwano.launcher.core.AiSites
 import com.ruwano.launcher.core.DnsAddress
 import com.ruwano.launcher.core.DnsDecision
 import com.ruwano.launcher.core.DnsPacket
@@ -15,6 +16,7 @@ import com.ruwano.launcher.core.DohConnection
 import com.ruwano.launcher.core.DohDialer
 import com.ruwano.launcher.core.IpUdp
 import com.ruwano.launcher.core.Mode
+import com.ruwano.launcher.core.SharingApps
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.IOException
@@ -22,7 +24,6 @@ import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.Socket
 import java.util.concurrent.ExecutorService
-import java.util.concurrent.Executors
 import javax.net.ssl.HttpsURLConnection
 import javax.net.ssl.SSLSocket
 import javax.net.ssl.SSLSocketFactory
@@ -40,6 +41,7 @@ class RuwanoVpnService : VpnService() {
     private var tun: ParcelFileDescriptor? = null
     private var reader: Thread? = null
     private var pool: ExecutorService? = null
+    private val writeLock = Any()
     private var out: FileOutputStream? = null
 
     @Volatile private var running = false
@@ -93,7 +95,15 @@ class RuwanoVpnService : VpnService() {
         // Lookups wait on the network, not the processor. A page asks for dozens of names at once; with four
         // threads the last ones waited for the first. Not more threads than the connections the resolver
         // client keeps open (8): with 16, every burst opened encrypted connections that were closed again.
-        pool = Executors.newFixedThreadPool(LOOKUP_THREADS)
+        // A bounded queue: a flood of lookups drops the oldest ones (apps ask again) instead of filling memory.
+        pool = java.util.concurrent.ThreadPoolExecutor(
+            LOOKUP_THREADS,
+            LOOKUP_THREADS,
+            0L,
+            java.util.concurrent.TimeUnit.MILLISECONDS,
+            java.util.concurrent.ArrayBlockingQueue(LOOKUP_QUEUE),
+            java.util.concurrent.ThreadPoolExecutor.DiscardOldestPolicy(),
+        )
         running = true
         VpnStatus.started()
         FilterOffAlert.clear(this)
@@ -106,7 +116,20 @@ class RuwanoVpnService : VpnService() {
     private fun readLoop(input: FileInputStream) {
         val buf = ByteArray(32767)
         try {
+            // Waits at most POLL_MS for a packet, so the loop sees `running` go false and ends: a read blocked
+            // in the kernel was not always woken by closing the tunnel, which left one thread per restart.
+            val waitFor = android.system.StructPollfd().apply {
+                fd = input.fd
+                events = android.system.OsConstants.POLLIN.toShort()
+            }
             while (running) {
+                val ready = try {
+                    android.system.Os.poll(arrayOf(waitFor), POLL_MS)
+                } catch (e: android.system.ErrnoException) {
+                    if (e.errno == android.system.OsConstants.EINTR) continue
+                    throw IOException(e)
+                }
+                if (ready <= 0 || !running) continue
                 val n = input.read(buf)
                 if (n < 0) break
                 if (n == 0) continue
@@ -137,8 +160,11 @@ class RuwanoVpnService : VpnService() {
             Log.w(TAG, "Lookup failed: ${e.javaClass.simpleName}")
             DnsPacket.refuse(query, q, DnsPacket.RCODE_SERVFAIL)
         }
-        val reply = IpUdp.reply(udp, response)
-        synchronized(this) {
+        // An IPv4 packet holds at most 65,535 bytes; a longer answer (the resolver may send up to 64 KB) would
+        // wrap the length fields. Such an answer is refused instead.
+        val fits = if (response.size <= MAX_UDP_PAYLOAD) response else DnsPacket.refuse(query, q, DnsPacket.RCODE_SERVFAIL)
+        val reply = IpUdp.reply(udp, fits)
+        synchronized(writeLock) {
             try {
                 out?.write(reply)
             } catch (e: IOException) {
@@ -149,21 +175,13 @@ class RuwanoVpnService : VpnService() {
 
     private fun respond(query: ByteArray, q: DnsQuestion, mode: Mode): ByteArray = when (val d = DnsRules.decide(q.name, mode)) {
         DnsDecision.Closed -> {
-            if (!DnsRules.isPlumbing(q.name)) ClosedStats.siteClosed(applicationContext, q.name)
             DnsPacket.refuse(query, q, DnsPacket.RCODE_NXDOMAIN)
         }
         DnsDecision.Allow ->
-            if (CustomBlocksStore.closes(applicationContext, q.name) || SiteCheck.blocked(applicationContext, q.name)) {
-                ClosedStats.siteClosed(applicationContext, q.name)
+            if (closedByChoice(q.name)) {
                 DnsPacket.refuse(query, q, DnsPacket.RCODE_NXDOMAIN)
             } else {
-                if (CustomBlocksStore.onlineCheck(applicationContext)) SiteCheck.checkLater(applicationContext, q.name)
-                val answer = forward(query)
-                // The filtering resolver answers 0.0.0.0 for a site it closes.
-                if (answer != null && q.type == DnsPacket.TYPE_A && closedByResolver(answer)) {
-                    ClosedStats.siteClosed(applicationContext, q.name)
-                }
-                answer ?: DnsPacket.refuse(query, q, DnsPacket.RCODE_SERVFAIL)
+                forward(query) ?: DnsPacket.refuse(query, q, DnsPacket.RCODE_SERVFAIL)
             }
         is DnsDecision.Rewrite -> rewrite(query, q, d.target)
         DnsDecision.Canary -> DnsPacket.answer(
@@ -177,9 +195,11 @@ class RuwanoVpnService : VpnService() {
         )
     }
 
-    private fun closedByResolver(answer: ByteArray): Boolean {
-        val a = DnsPacket.addresses(answer).filter { it.type == DnsPacket.TYPE_A }
-        return a.isNotEmpty() && a.all { addr -> addr.data.all { it.toInt() == 0 } }
+    /** The sites of [SharingApps] (on by default) and of [AiSites] (opt-in), while the person keeps them closed. */
+    private fun closedByChoice(name: String): Boolean {
+        AppPrefsStore.init(applicationContext)
+        val p = AppPrefsStore.prefs.value
+        return (p.closeSharing && SharingApps.closes(name)) || (p.closeAi && AiSites.closes(name))
     }
 
     private fun rewrite(query: ByteArray, q: DnsQuestion, target: String): ByteArray {
@@ -291,12 +311,15 @@ class RuwanoVpnService : VpnService() {
 
     private fun shutdown() {
         running = false
-        try {
-            out?.close()
-        } catch (e: IOException) {
-            Log.w(TAG, "Closing the output stream failed", e)
+        // Under the write lock: no reply is written while the stream closes.
+        synchronized(writeLock) {
+            try {
+                out?.close()
+            } catch (e: IOException) {
+                Log.w(TAG, "Closing the output stream failed", e)
+            }
+            out = null
         }
-        out = null
         try {
             tun?.close()
         } catch (e: IOException) {
@@ -311,9 +334,14 @@ class RuwanoVpnService : VpnService() {
     }
 
     private companion object {
+        const val POLL_MS = 500
         const val CLIENT_IP = "10.111.222.1"
         const val DNS_IP = "10.111.222.2"
         const val HTTPS_PORT = 443
         const val LOOKUP_THREADS = 8
+        const val LOOKUP_QUEUE = 64
+
+        /** 65,535 bytes of IPv4 packet less its 20-byte IP and 8-byte UDP headers. */
+        const val MAX_UDP_PAYLOAD = 65_535 - 28
     }
 }

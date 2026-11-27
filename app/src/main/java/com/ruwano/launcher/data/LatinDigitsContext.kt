@@ -28,15 +28,20 @@ object LatinDigitsContext {
      * language change Android sets them again from the app's [Cache] resources, which already have Latin digits.
      */
     fun applyToDefault() {
-        runCatching { LocaleList.setDefault(latin(LocaleList.getDefault())) }
+        // The phone's own languages, not the process default: that default already carries an earlier choice, so
+        // going back to "System default" kept the clock and date in it (phone test).
+        runCatching { LocaleList.setDefault(latin(android.content.res.Resources.getSystem().configuration.locales)) }
     }
 
-    private fun latin(list: LocaleList): LocaleList =
-        LocaleList.forLanguageTags((0 until list.size()).joinToString(",") { LatinDigits.of(list[it]).toLanguageTag() })
+    private fun latin(phone: LocaleList): LocaleList {
+        // The language chosen in Ruwano on Android 12 and older ([AppLanguage]); 13 and later apply it themselves.
+        val list = AppLanguage.override?.let { LocaleList.forLanguageTags(it) } ?: phone
+        return LocaleList.forLanguageTags((0 until list.size()).joinToString(",") { LatinDigits.of(list[it]).toLanguageTag() })
+    }
 
     /** Latin-digit resources for a service, made again when the phone's configuration changes (language, font size). */
     class Cache {
-        private class Made(val forConfig: Configuration, val resources: Resources)
+        private class Made(val forConfig: Configuration, val language: String?, val resources: Resources)
 
         @Volatile private var made: Made? = null
 
@@ -49,9 +54,10 @@ object LatinDigitsContext {
         fun of(base: Context?, own: Resources): Resources {
             base ?: return own
             val current = own.configuration
-            made?.let { if (it.forConfig == current) return it.resources }
+            val language = AppLanguage.override
+            made?.let { if (it.forConfig == current && it.language == language) return it.resources }
             val snapshot = Configuration(current)
-            return base.createConfigurationContext(configuration(snapshot)).resources.also { made = Made(snapshot, it) }
+            return base.createConfigurationContext(configuration(snapshot)).resources.also { made = Made(snapshot, language, it) }
         }
     }
 }

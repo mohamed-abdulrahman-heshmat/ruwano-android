@@ -2,6 +2,7 @@ package com.ruwano.launcher.ui.launcher
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -24,7 +25,6 @@ fun PrivacyPage(onBack: () -> Unit) {
     val sections = listOf(
         R.string.privacy_h_phone to R.string.privacy_p_phone,
         R.string.privacy_h_filter to R.string.privacy_p_filter,
-        R.string.privacy_h_check to R.string.privacy_p_check,
         R.string.privacy_h_cover to R.string.privacy_p_cover,
         R.string.privacy_h_guard to R.string.privacy_p_guard,
         R.string.privacy_h_permissions to R.string.privacy_p_permissions,
@@ -41,11 +41,11 @@ fun PrivacyPage(onBack: () -> Unit) {
                 color = RuwanoWhite,
                 modifier = Modifier.padding(top = 24.dp, bottom = 6.dp),
             )
-            Text(stringResource(body), fontSize = 16.sp, lineHeight = 23.sp, color = RuwanoLightGray)
+            Text(stringResource(body), style = MaterialTheme.typography.bodyLarge, color = RuwanoLightGray)
         }
         Text(
             stringResource(R.string.privacy_updated),
-            fontSize = 14.sp,
+            style = MaterialTheme.typography.bodyMedium,
             color = RuwanoMuted,
             modifier = Modifier.padding(top = 24.dp, bottom = 16.dp),
         )
@@ -63,16 +63,26 @@ fun HelpPage(onBack: () -> Unit, guardian: Boolean = false) {
         R.string.help_q6 to R.string.help_a6,
         R.string.help_q7 to R.string.help_a7,
         R.string.help_q8 to R.string.help_a8,
+        R.string.help_q_modes to R.string.help_a_modes,
     )
     val context = LocalContext.current
     PageFrame(stringResource(R.string.settings_help), onBack) {
+        // One card per question, like the pages of Protection and Help with an urge: the question is the heading,
+        // the answer is quieter, and the next question starts a new block instead of running on.
         items.forEach { (q, a) ->
-            Text(stringResource(q), fontSize = 18.sp, color = RuwanoWhite)
-            Text(stringResource(a), fontSize = 15.sp, color = RuwanoLightGray, modifier = Modifier.padding(bottom = 16.dp))
+            com.ruwano.launcher.ui.RuwanoCard(Modifier.padding(bottom = 12.dp), padded = true) {
+                Text(
+                    stringResource(q),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = RuwanoWhite,
+                    modifier = Modifier.padding(bottom = 6.dp),
+                )
+                Text(stringResource(a), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
+            }
         }
         // In child mode the child's own menu has no app page (it can stop Ruwano): a parent opens these instead.
         if (guardian) {
-            Text(stringResource(R.string.help_ask_parent), fontSize = 15.sp, color = RuwanoLightGray)
+            Text(stringResource(R.string.help_ask_parent), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
             return@PageFrame
         }
         // Phone makers stop background apps to save battery; this opens Android's own page for Ruwano.
