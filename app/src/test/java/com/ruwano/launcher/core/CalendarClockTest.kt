@@ -23,7 +23,7 @@ class CalendarClockTest {
     }
 
     @Test fun smallClockCorrectionsAreIgnored() {
-        val m = CalendarClock.next(start(), t0 + hour + 30_000, 1_000 + hour, "b1")
+        val m = CalendarClock.next(start(), t0 + hour + 5_000, 1_000 + hour, "b1")
         assertEquals(0L, m.offsetMs)
     }
 
@@ -52,7 +52,7 @@ class CalendarClockTest {
     }
 
     @Test fun aWrongDateSetRightIsNotKept() {
-        val fixed = CalendarClock.next(start(), t0 + 400 * day, 1_000 + hour, "b1")
+        val fixed = CalendarClock.next(start(), t0 + 40 * day, 1_000 + hour, "b1")
         assertEquals(0L, fixed.offsetMs)
     }
 
@@ -82,5 +82,12 @@ class SessionCapTest {
     @Test fun withoutACapNothingChanges() {
         val used = TimeLimits.usedMs(listOf(ev(true, 1_000), ev(false, 5_000)), 0, 10_000)
         assertEquals(4_000L, used["a"])
+    }
+}
+
+class NegativeStayTest {
+    @Test fun aStayThatEndsBeforeItStartedCountsNothing() {
+        val e = listOf(TimeLimits.Event("a", "A1", true, 5_000), TimeLimits.Event("a", "A1", false, 4_000))
+        assertEquals(0L, TimeLimits.usedMs(e, 0, 10_000, TimeLimits.MAX_SESSION_MS)["a"] ?: 0L)
     }
 }

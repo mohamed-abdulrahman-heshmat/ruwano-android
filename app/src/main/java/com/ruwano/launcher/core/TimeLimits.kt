@@ -53,7 +53,7 @@ object TimeLimits {
                 // A screen that leaves without having come to the front today was open since before midnight.
                 if (e.pkg !in seen && screens.isEmpty()) since[e.pkg] = startMs
                 screens -= key
-                if (screens.isEmpty()) since.remove(e.pkg)?.let { total[e.pkg] = (total[e.pkg] ?: 0) + minOf(e.atMs - it, maxSessionMs) }
+                if (screens.isEmpty()) since.remove(e.pkg)?.let { total[e.pkg] = (total[e.pkg] ?: 0) + minOf(e.atMs - it, maxSessionMs).coerceAtLeast(0) }
             }
             seen += e.pkg
         }

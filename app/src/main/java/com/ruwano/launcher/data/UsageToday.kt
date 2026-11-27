@@ -83,7 +83,8 @@ object UsageToday {
 
     private fun load(context: Context, now: Long): Entry {
         val day = today(context)
-        val start = startOfToday(day)
+        // The earlier of the two midnights: after a date moved back, new events carry the earlier date.
+        val start = minOf(startOfToday(day), startOfToday(now))
         // Events logged after a date was moved carry the moved time: look as far as either date reaches.
         val end = maxOf(now, day)
         val map = try {
