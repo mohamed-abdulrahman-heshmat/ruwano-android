@@ -126,9 +126,7 @@ internal fun CoverAppsBlock(s: CoverSettings, running: Boolean, onChoose: () -> 
                 stringResource(R.string.cover_front_unknown),
                 fontSize = 15.sp, lineHeight = 20.sp, color = RuwanoAmber, modifier = Modifier.padding(top = 8.dp),
             )
-            TextButton(onClick = { disclose = true }, contentPadding = PaddingValues(0.dp), modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.cover_front_allow), color = RuwanoAccent)
-            }
+            com.ruwano.launcher.ui.TextAction(stringResource(R.string.cover_front_allow)) { disclose = true }
         }
     }
     if (disclose) {

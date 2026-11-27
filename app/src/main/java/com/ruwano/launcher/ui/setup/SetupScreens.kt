@@ -111,16 +111,13 @@ private fun ColumnScope.PickerStep(state: SetupState, onEvent: (SetupEvent) -> U
             light = true,
         )
         val context = androidx.compose.ui.platform.LocalContext.current
-        TextButton(
-            onClick = {
-                runCatching {
-                    context.startActivity(
-                        android.content.Intent(android.provider.Settings.ACTION_HOME_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
-                    )
-                }
-            },
-            modifier = Modifier.padding(top = 8.dp).heightIn(min = 48.dp),
-        ) { Text(stringResource(R.string.setup_other_home), color = RuwanoMuted) }
+        com.ruwano.launcher.ui.TextAction(stringResource(R.string.setup_other_home), RuwanoMuted, Modifier.padding(top = 8.dp)) {
+            runCatching {
+                context.startActivity(
+                    android.content.Intent(android.provider.Settings.ACTION_HOME_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                )
+            }
+        }
     }
     Buttons(
         backEnabled = false,

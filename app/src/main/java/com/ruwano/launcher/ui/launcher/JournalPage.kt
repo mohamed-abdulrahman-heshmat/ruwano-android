@@ -189,18 +189,12 @@ private fun JournalEditor(
         ) { Text(stringResource(R.string.journal_save)) }
         if (existing != null) {
             if (!confirmDelete) {
-                TextButton(onClick = { confirmDelete = true }, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.journal_delete), color = RuwanoCoral)
-                }
+                com.ruwano.launcher.ui.TextAction(stringResource(R.string.journal_delete), RuwanoCoral) { confirmDelete = true }
             } else {
                 Text(stringResource(R.string.journal_delete_confirm), fontSize = 15.sp, color = RuwanoLightGray)
-                Row {
-                    TextButton(onClick = { confirmDelete = false }, modifier = Modifier.heightIn(min = 48.dp)) {
-                        Text(stringResource(R.string.journal_keep), color = RuwanoWhite)
-                    }
-                    TextButton(onClick = { onDelete(existing.id); onDone() }, modifier = Modifier.heightIn(min = 48.dp)) {
-                        Text(stringResource(R.string.journal_delete), color = RuwanoCoral)
-                    }
+                Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(24.dp)) {
+                    com.ruwano.launcher.ui.TextAction(stringResource(R.string.journal_keep), RuwanoWhite) { confirmDelete = false }
+                    com.ruwano.launcher.ui.TextAction(stringResource(R.string.journal_delete), RuwanoCoral) { onDelete(existing.id); onDone() }
                 }
             }
         }

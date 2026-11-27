@@ -72,6 +72,19 @@ fun CardDivider() {
 }
 
 /**
+ * A quiet action on a line of its own: text only, its first letter on the content edge (Material's default 12dp inner
+ * padding left it indented from the cards and the text above it), 48dp tall for the touch.
+ */
+@Composable
+fun TextAction(text: String, color: Color = RuwanoAccent, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    androidx.compose.material3.TextButton(
+        onClick = onClick,
+        contentPadding = PaddingValues(0.dp),
+        modifier = modifier.heightIn(min = 48.dp),
+    ) { Text(text, style = MaterialTheme.typography.labelLarge, color = color) }
+}
+
+/**
  * One answer of a short list: a radio mark and the words, the whole row is the touch target and TalkBack reads it as a
  * radio button. Language, daily limits and the cover's choices all use it, so every "pick one" looks the same.
  */

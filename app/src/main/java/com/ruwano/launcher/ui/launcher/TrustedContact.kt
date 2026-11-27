@@ -147,13 +147,9 @@ internal fun TrustedContactCard() {
                     )
                 }
             }
-            Row {
-                TextButton(onClick = { runCatching { pick.launch(Unit) } }, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.trusted_change), color = RuwanoAccent)
-                }
-                TextButton(onClick = { save(context, null); who = null }, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.trusted_remove), color = RuwanoMuted)
-                }
+            Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                com.ruwano.launcher.ui.TextAction(stringResource(R.string.trusted_change)) { runCatching { pick.launch(Unit) } }
+                com.ruwano.launcher.ui.TextAction(stringResource(R.string.trusted_remove), RuwanoMuted) { save(context, null); who = null }
             }
         }
     }

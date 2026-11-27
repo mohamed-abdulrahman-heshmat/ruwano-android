@@ -442,7 +442,5 @@ private fun pendingLeft(at: Long): String {
 @Composable
 private fun PendingNote(text: String, cancelLabel: Int = R.string.pending_cancel, onCancel: () -> Unit) {
     com.ruwano.launcher.ui.StatusNote(text, RuwanoAmber)
-    androidx.compose.material3.TextButton(onClick = onCancel, modifier = Modifier.heightIn(min = 48.dp)) {
-        Text(stringResource(cancelLabel), color = RuwanoAccent)
-    }
+    com.ruwano.launcher.ui.TextAction(stringResource(cancelLabel), onClick = onCancel)
 }

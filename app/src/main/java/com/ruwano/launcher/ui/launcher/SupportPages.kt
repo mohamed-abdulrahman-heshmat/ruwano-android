@@ -184,7 +184,7 @@ fun SupportPage(
             ) {
                 if (prefs.dailyReminder && !notifyAllowed) {
                     com.ruwano.launcher.ui.StatusNote(stringResource(R.string.remind_blocked), com.ruwano.launcher.ui.RuwanoAmber)
-                    androidx.compose.material3.TextButton(onClick = {
+                    com.ruwano.launcher.ui.TextAction(stringResource(R.string.remind_allow)) {
                         runCatching {
                             context.startActivity(
                                 android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
@@ -192,7 +192,7 @@ fun SupportPage(
                                     .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
                             )
                         }
-                    }) { Text(stringResource(R.string.remind_allow), color = com.ruwano.launcher.ui.RuwanoAccent) }
+                    }
                 }
                 if (prefs.dailyReminder && notifyAllowed) {
                     var hour by remember { mutableStateOf(com.ruwano.launcher.data.DailyReminderWorker.hour(context)) }
