@@ -113,6 +113,7 @@ import com.ruwano.launcher.core.ProtectionStatus
 import com.ruwano.launcher.core.RemovalStatus
 import com.ruwano.launcher.data.AppCatalog
 import com.ruwano.launcher.data.AppPrefsStore
+import com.ruwano.launcher.data.CalendarTime
 import com.ruwano.launcher.data.Onboarding
 import com.ruwano.launcher.data.TAG
 import com.ruwano.launcher.data.UninstallGuard
@@ -218,6 +219,8 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
     }
     // Pauses, breaks and limit waits are measured on the guarded clock: moving the phone's date ahead ends none of them.
     val nowMs = remember(wallNow, awayEnded) { WaitClock.now(context) }
+    // The counter of days counts on the phone's date without jumps made in settings (see CalendarTime).
+    val calendarNow = remember(wallNow) { CalendarTime.now(context) }
     // Self-lock: a "turn the filter off" wait that is over ends here.
     LaunchedEffect(nowMs / 60_000, prefs.dnsOffAtMs) {
         com.ruwano.launcher.ui.settleDnsOff(context)
@@ -433,10 +436,10 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                 Screen.Privacy -> PrivacyPage(onBack = { screen = Screen.Settings })
                 Screen.Support -> SupportPage(
                     prefs = prefs,
-                    nowMs = wallNow,
+                    nowMs = calendarNow,
                     onStepAway = { m -> AppPrefsStore.update { it.startStepAway(m, WaitClock.now(context)) } },
-                    onStartCounter = { AppPrefsStore.update { it.startCounter(System.currentTimeMillis()) } },
-                    onResetCounter = { AppPrefsStore.update { it.restartCounter(System.currentTimeMillis()) } },
+                    onStartCounter = { AppPrefsStore.update { it.startCounter(CalendarTime.now(context)) } },
+                    onResetCounter = { AppPrefsStore.update { it.restartCounter(CalendarTime.now(context)) } },
                     onBack = { screen = Screen.Settings },
                     onJournal = {
                         com.ruwano.launcher.ui.launcher.JournalLock.opened = true
