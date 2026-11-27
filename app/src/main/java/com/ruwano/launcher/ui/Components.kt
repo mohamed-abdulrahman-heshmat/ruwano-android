@@ -212,18 +212,22 @@ fun TonalButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
         onClick = onClick,
         enabled = enabled,
         contentPadding = if (compact) PaddingValues(horizontal = 8.dp) else ButtonDefaults.ContentPadding,
-        colors = ButtonDefaults.buttonColors(
-            containerColor = RuwanoSurfaceHigh,
-            contentColor = RuwanoWhite,
-            disabledContainerColor = RuwanoSurface,
-            disabledContentColor = RuwanoDarkGray,
-        ),
+        colors = ruwanoTonalButtonColors(),
         modifier = modifier.fillMaxWidth().heightIn(min = BUTTON_HEIGHT),
     ) {
         // Wraps, centered, instead of being cut off at large text sizes (phone test at 200%).
         Text(text, style = MaterialTheme.typography.labelLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
 }
+
+/** The secondary button's colors: a raised surface, white text. A screen has one violet button; the rest use these. */
+@Composable
+internal fun ruwanoTonalButtonColors() = ButtonDefaults.buttonColors(
+    containerColor = RuwanoSurfaceHigh,
+    contentColor = RuwanoWhite,
+    disabledContainerColor = RuwanoSurface,
+    disabledContentColor = RuwanoDarkGray,
+)
 
 /** Every text field: a raised surface, no underline; its 12dp corner comes from the field's shape. */
 @Composable
