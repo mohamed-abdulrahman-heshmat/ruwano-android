@@ -33,7 +33,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ruwano.launcher.R
 import com.ruwano.launcher.core.AppInfo
@@ -70,11 +69,21 @@ fun HiddenAppsPage(apps: List<AppInfo>, prefs: AppPrefs, onShow: (AppInfo) -> Un
                     AppIcon(app.packageName)
                     // The name always shows; the wait sits under it (the name was squeezed out, phone test).
                     androidx.compose.foundation.layout.Column {
-                        Text(app.label, style = MaterialTheme.typography.titleMedium, color = RuwanoWhite, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        Text(
+                            app.label,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = RuwanoWhite,
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        )
                         val at = due[app.packageName]
                         if (at != null) {
                             val left = at - com.ruwano.launcher.data.WaitClock.now(context)
-                            Text(stringResource(R.string.hidden_showing_in, timeLeftText(left)), style = MaterialTheme.typography.bodyMedium, color = RuwanoAmber)
+                            Text(
+                                stringResource(R.string.hidden_showing_in, timeLeftText(left)),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = RuwanoAmber,
+                            )
                         }
                     }
                 }
