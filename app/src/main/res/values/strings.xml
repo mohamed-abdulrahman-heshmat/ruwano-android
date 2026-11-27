@@ -66,7 +66,8 @@
     <string name="protection_to_guardian">Switch to a Guardian</string>
     <string name="protection_to_self">Switch to on my own</string>
     <string name="protection_change_pin">Change PIN</string>
-    <string name="protection_turn_off">Turn off protection</string>
+    <string name="protection_turn_off">Turn off protection now</string>
+    <string name="protection_turn_off_after">Turn off protection after %1$s</string>
     <string name="protection_cancel_off">Cancel turning off</string>
     <string name="protection_counting">Protection turns off in %1$s.</string>
     <string name="protection_eligible">The wait is over. You can finish turning off protection.</string>
@@ -114,7 +115,6 @@
     <string name="settings_hidden">Hidden apps</string>
     <string name="settings_language">Language</string>
     <string name="settings_show_icons">Show app icons</string>
-    <string name="settings_show_icons_hint">Beside every app name.</string>
     <string name="settings_help">Help &amp; FAQ</string>
     <string name="settings_replay_tutorial">Replay tutorial</string>
     <string name="home_settings">Settings</string>
@@ -199,6 +199,7 @@
     <string name="strong_guard">Settings guard</string>
     <string name="strong_on">On</string>
     <string name="strong_off">Off</string>
+    <string name="strong_starting">Starting…</string>
     <string name="strong_need_usage">Step 1: Allow usage access</string>
     <string name="strong_need_overlay">Step 2: Allow display over other apps</string>
     <string name="strong_turn_on_watcher">Turn on app watcher</string>
@@ -365,7 +366,7 @@
     <string name="counter_best">Best: %1$s</string>
     <string name="counter_restarted">A new start. What you learned stays with you.</string>
     <string name="journal_title">Journal</string>
-    <string name="journal_note">Private. Encrypted and kept only on this phone. Removing Ruwano deletes it, and it does not move to a new phone.</string>
+    <string name="journal_note">Private and encrypted, kept on this phone only. Removing Ruwano deletes it.</string>
     <string name="journal_open">Open journal</string>
     <string name="journal_new">New entry</string>
     <string name="journal_edit">Edit entry</string>
@@ -383,7 +384,7 @@
     <string name="mood_stressed">Stressed</string>
     <string name="mood_strong">Strong</string>
     <string name="remind_title">Daily line</string>
-    <string name="remind_subtitle">One calm line as a quiet notification, once a day.</string>
+    <string name="remind_subtitle">A calm line each day, as a quiet notification.</string>
     <string name="remind_channel">Daily line</string>
     <string name="help_q7">Protection stops by itself after a while.</string>
     <string name="help_a7">Some phones (Xiaomi, Oppo, Realme, Vivo, Samsung, Huawei, Infinix) stop apps in the background to save battery. Open Ruwano\'s app page below, then set Battery to \"No restrictions\" or \"Unrestricted\", and turn on Autostart if your phone has it.</string>
@@ -517,8 +518,10 @@
     <string name="trusted_whatsapp">WhatsApp</string>
     <string name="trusted_change">Change</string>
     <string name="trusted_remove">Remove</string>
-    <string name="journal_lock">Ask for the phone lock to open</string>
-    <string name="journal_lock_hint">Fingerprint, face or the phone\'s own PIN. Android checks it; Ruwano never sees it.</string>
+    <string name="journal_lock">Lock the journal</string>
+    <string name="journal_lock_hint_on">Opening it asks for your fingerprint, face or the phone\'s PIN. Android checks it; Ruwano never sees it.</string>
+    <string name="journal_lock_hint_off">Anyone holding the phone can open it.</string>
+    <string name="protection_group_journal">Journal</string>
     <string name="journal_lock_title">Open your journal</string>
     <string name="hidden_showing_in">Shows in %1$s</string>
     <string name="battery_note">Battery saving may stop protection on this phone. Set Ruwano\'s battery to \"No restrictions\".</string>

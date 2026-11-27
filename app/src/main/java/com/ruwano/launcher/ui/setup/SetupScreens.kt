@@ -22,7 +22,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -111,16 +110,13 @@ private fun ColumnScope.PickerStep(state: SetupState, onEvent: (SetupEvent) -> U
             light = true,
         )
         val context = androidx.compose.ui.platform.LocalContext.current
-        TextButton(
-            onClick = {
-                runCatching {
-                    context.startActivity(
-                        android.content.Intent(android.provider.Settings.ACTION_HOME_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
-                    )
-                }
-            },
-            modifier = Modifier.padding(top = 8.dp).heightIn(min = 48.dp),
-        ) { Text(stringResource(R.string.setup_other_home), color = RuwanoMuted) }
+        com.ruwano.launcher.ui.TextAction(stringResource(R.string.setup_other_home), RuwanoMuted, Modifier.padding(top = 8.dp)) {
+            runCatching {
+                context.startActivity(
+                    android.content.Intent(android.provider.Settings.ACTION_HOME_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                )
+            }
+        }
     }
     Buttons(
         backEnabled = false,
@@ -228,7 +224,7 @@ private fun ColumnScope.RecapStep(state: SetupState, saving: Boolean, onEvent: (
         RuwanoCard(padded = true) {
             Text(stringResource(R.string.privacy_title), style = MaterialTheme.typography.titleLarge, color = RuwanoWhite)
             Spacer(Modifier.height(6.dp))
-            Text(stringResource(R.string.privacy_short), fontSize = 15.sp, lineHeight = 21.sp, color = RuwanoLightGray)
+            Text(stringResource(R.string.privacy_short), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
         }
     }
     Buttons(

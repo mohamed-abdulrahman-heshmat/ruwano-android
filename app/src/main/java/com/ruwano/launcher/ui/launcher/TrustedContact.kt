@@ -11,10 +11,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,7 +25,6 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import com.ruwano.launcher.R
 import com.ruwano.launcher.ui.PrimaryButton
-import com.ruwano.launcher.ui.RuwanoAccent
 import com.ruwano.launcher.ui.RuwanoCard
 import com.ruwano.launcher.ui.RuwanoLightGray
 import com.ruwano.launcher.ui.RuwanoMuted
@@ -147,13 +144,9 @@ internal fun TrustedContactCard() {
                     )
                 }
             }
-            Row {
-                TextButton(onClick = { runCatching { pick.launch(Unit) } }, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.trusted_change), color = RuwanoAccent)
-                }
-                TextButton(onClick = { save(context, null); who = null }, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.trusted_remove), color = RuwanoMuted)
-                }
+            Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                com.ruwano.launcher.ui.TextAction(stringResource(R.string.trusted_change)) { runCatching { pick.launch(Unit) } }
+                com.ruwano.launcher.ui.TextAction(stringResource(R.string.trusted_remove), RuwanoMuted) { save(context, null); who = null }
             }
         }
     }

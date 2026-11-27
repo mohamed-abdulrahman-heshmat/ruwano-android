@@ -169,19 +169,6 @@ fun SupportPage(
             Text(stringResource(R.string.journal_note), style = MaterialTheme.typography.bodySmall, color = RuwanoMuted)
             Spacer(Modifier.height(12.dp))
             TonalButton(stringResource(R.string.journal_open), rememberJournalOpener(onJournal))
-            // SU-07: an optional phone-lock check before the journal opens, only on a phone that has a screen lock.
-            if (JournalLock.available(context)) {
-                var locked by remember { mutableStateOf(JournalLock.on(context)) }
-                SwitchRow(
-                    label = stringResource(R.string.journal_lock),
-                    checked = locked,
-                    onCheckedChange = { on ->
-                        JournalLock.set(context, on)
-                        locked = on
-                    },
-                    hint = stringResource(R.string.journal_lock_hint),
-                )
-            }
         }
         Gap()
         RuwanoCard {
@@ -197,7 +184,7 @@ fun SupportPage(
             ) {
                 if (prefs.dailyReminder && !notifyAllowed) {
                     com.ruwano.launcher.ui.StatusNote(stringResource(R.string.remind_blocked), com.ruwano.launcher.ui.RuwanoAmber)
-                    androidx.compose.material3.TextButton(onClick = {
+                    com.ruwano.launcher.ui.TextAction(stringResource(R.string.remind_allow)) {
                         runCatching {
                             context.startActivity(
                                 android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
@@ -205,7 +192,7 @@ fun SupportPage(
                                     .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
                             )
                         }
-                    }) { Text(stringResource(R.string.remind_allow), color = com.ruwano.launcher.ui.RuwanoAccent) }
+                    }
                 }
                 if (prefs.dailyReminder && notifyAllowed) {
                     var hour by remember { mutableStateOf(com.ruwano.launcher.data.DailyReminderWorker.hour(context)) }
@@ -248,8 +235,10 @@ private fun Gap() = Spacer(Modifier.height(12.dp))
 @Composable
 fun StepAwayPage(untilMs: Long, nowMs: Long, onPhone: () -> Unit, onCamera: () -> Unit, onSettings: () -> Unit) {
     val context = LocalContext.current
-    // A no-break space keeps "4:12 AM" together on one line.
-    val time = DateFormat.getTimeFormat(context).format(Date(untilMs)).replace(' ', NO_BREAK_SPACE)
+    // A no-break space keeps "4:12 AM" together on one line. untilMs is on the guarded clock: the end time shown is the
+    // phone's own clock plus what is left, so it agrees with the countdown.
+    val endsAt = System.currentTimeMillis() + (untilMs - nowMs)
+    val time = DateFormat.getTimeFormat(context).format(Date(endsAt)).replace(' ', NO_BREAK_SPACE)
     Column(
         Modifier.fillMaxSize().background(RuwanoBlack).padding(horizontal = 24.dp, vertical = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -277,8 +266,7 @@ fun StepAwayPage(untilMs: Long, nowMs: Long, onPhone: () -> Unit, onCamera: () -
             Spacer(Modifier.height(4.dp))
             Text(
                 stringResource(R.string.away_until, time),
-                fontSize = 16.sp,
-                lineHeight = 22.sp,
+                style = MaterialTheme.typography.bodyLarge,
                 color = RuwanoMuted,
                 textAlign = TextAlign.Center,
             )
@@ -297,8 +285,7 @@ fun StepAwayPage(untilMs: Long, nowMs: Long, onPhone: () -> Unit, onCamera: () -
         }
         Text(
             stringResource(R.string.away_still_available),
-            fontSize = 15.sp,
-            lineHeight = 20.sp,
+            style = MaterialTheme.typography.bodyMedium,
             color = RuwanoMuted,
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 16.dp, bottom = 12.dp),
@@ -335,7 +322,7 @@ private fun AwayShortcut(icon: ImageVector, label: String, onClick: () -> Unit) 
             Icon(icon, contentDescription = null, tint = RuwanoWhite, modifier = Modifier.size(26.dp))
         }
         Spacer(Modifier.height(6.dp))
-        Text(label, fontSize = 15.sp, color = RuwanoWhite)
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = RuwanoWhite)
     }
 }
 

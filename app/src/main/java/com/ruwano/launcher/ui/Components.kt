@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -57,15 +59,62 @@ fun RuwanoCard(modifier: Modifier = Modifier, padded: Boolean = false, content: 
     }
 }
 
+/** The one separator of the app: a 1dp hairline. Between rows of a card use [CardDivider]; between list blocks, this. */
+@Composable
+fun RuwanoDivider(modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxWidth().height(1.dp).background(RuwanoHairline).clearAndSetSemantics {})
+}
+
 /** A hairline between two rows of a card, inset like the rows' text. */
 @Composable
 fun CardDivider() {
-    Box(
+    RuwanoDivider(Modifier.padding(horizontal = LocalRowInset.current))
+}
+
+/**
+ * A quiet action on a line of its own: text only, its first letter on the content edge (Material's default 12dp inner
+ * padding left it indented from the cards and the text above it), 48dp tall for the touch.
+ */
+@Composable
+fun TextAction(text: String, color: Color = RuwanoAccent, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    androidx.compose.material3.TextButton(
+        onClick = onClick,
+        contentPadding = PaddingValues(0.dp),
+        modifier = modifier.heightIn(min = 48.dp),
+    ) { Text(text, style = MaterialTheme.typography.labelLarge, color = color) }
+}
+
+/**
+ * One answer of a short list: a radio mark and the words, the whole row is the touch target and TalkBack reads it as a
+ * radio button. Language, daily limits and the cover's choices all use it, so every "pick one" looks the same.
+ */
+@Composable
+fun ChoiceRow(text: String, selected: Boolean, onPick: () -> Unit) {
+    androidx.compose.foundation.layout.Row(
         Modifier
-            .padding(horizontal = LocalRowInset.current)
             .fillMaxWidth()
-            .height(1.dp)
-            .background(RuwanoHairline),
+            .heightIn(min = 52.dp)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onPick),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        androidx.compose.material3.RadioButton(
+            selected = selected,
+            onClick = null,
+            colors = androidx.compose.material3.RadioButtonDefaults.colors(selectedColor = RuwanoAccent, unselectedColor = RuwanoOutline),
+        )
+        androidx.compose.foundation.layout.Spacer(Modifier.size(12.dp))
+        Text(text, style = MaterialTheme.typography.bodyLarge, color = RuwanoWhite)
+    }
+}
+
+/** The arrow at the end of a row that opens something: Material's chevron, mirrored in right-to-left, never drawn by hand. */
+@Composable
+fun RowChevron() {
+    Icon(
+        Icons.AutoMirrored.Filled.KeyboardArrowRight,
+        contentDescription = null,
+        tint = RuwanoMuted,
+        modifier = Modifier.padding(start = 8.dp).size(22.dp),
     )
 }
 
@@ -163,18 +212,22 @@ fun TonalButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
         onClick = onClick,
         enabled = enabled,
         contentPadding = if (compact) PaddingValues(horizontal = 8.dp) else ButtonDefaults.ContentPadding,
-        colors = ButtonDefaults.buttonColors(
-            containerColor = RuwanoSurfaceHigh,
-            contentColor = RuwanoWhite,
-            disabledContainerColor = RuwanoSurface,
-            disabledContentColor = RuwanoDarkGray,
-        ),
+        colors = ruwanoTonalButtonColors(),
         modifier = modifier.fillMaxWidth().heightIn(min = BUTTON_HEIGHT),
     ) {
         // Wraps, centered, instead of being cut off at large text sizes (phone test at 200%).
         Text(text, style = MaterialTheme.typography.labelLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
 }
+
+/** The secondary button's colors: a raised surface, white text. A screen has one violet button; the rest use these. */
+@Composable
+internal fun ruwanoTonalButtonColors() = ButtonDefaults.buttonColors(
+    containerColor = RuwanoSurfaceHigh,
+    contentColor = RuwanoWhite,
+    disabledContainerColor = RuwanoSurface,
+    disabledContentColor = RuwanoDarkGray,
+)
 
 /** Every text field: a raised surface, no underline; its 12dp corner comes from the field's shape. */
 @Composable
@@ -256,4 +309,4 @@ private const val LARGE_TEXT = 1.3f
 private const val MIN_SHRINK = 0.7f
 private const val SHRINK_STEP = 0.05f
 private val SEGMENT_HEIGHT = 44.dp
-private val SEGMENT_RADIUS = 12.dp
+private val SEGMENT_RADIUS = RuwanoRadius

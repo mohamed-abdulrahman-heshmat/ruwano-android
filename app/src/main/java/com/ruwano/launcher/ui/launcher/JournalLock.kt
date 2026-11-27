@@ -27,6 +27,12 @@ internal object JournalLock {
     fun on(context: Context): Boolean =
         available(context) && context.getSharedPreferences(FILE, Context.MODE_PRIVATE).getBoolean(KEY, false)
 
+    /** The journal was opened through [rememberJournalOpener] in this process. Not saved: a restart asks again. */
+    @Volatile var opened = false
+
+    /** The journal may be on screen: the lock is off, or it was opened through the lock. */
+    fun mayShow(context: Context): Boolean = opened || !on(context)
+
     fun set(context: Context, on: Boolean) = context.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit { putBoolean(KEY, on) }
 }
 

@@ -89,7 +89,8 @@ private fun ReadyRow(item: ReadyItem) {
             Button(
                 shape = com.ruwano.launcher.ui.RuwanoButtonShape,
                 onClick = item.fix,
-                colors = ruwanoAccentButtonColors(),
+                // "Continue" is the screen's one violet button: an optional line's fix is secondary.
+                colors = if (item.optional) com.ruwano.launcher.ui.ruwanoTonalButtonColors() else ruwanoAccentButtonColors(),
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp),
                 modifier = Modifier.heightIn(min = 40.dp).semantics { contentDescription = fixLabel },
             ) {

@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -32,7 +33,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ruwano.launcher.R
 import com.ruwano.launcher.core.AppInfo
@@ -48,13 +48,13 @@ import com.ruwano.launcher.ui.ruwanoCheckboxColors
 @Composable
 fun HiddenAppsPage(apps: List<AppInfo>, prefs: AppPrefs, onShow: (AppInfo) -> Unit, onBack: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    val hidden = apps.filter { it.packageName in prefs.hidden }
+    val hidden = remember(apps, prefs.hidden) { apps.filter { it.packageName in prefs.hidden } }
     // G-02: "Show" waits in Delay lock (X-01); the row says when, with Cancel.
     val due by com.ruwano.launcher.data.UnhideWaits.due.collectAsStateWithLifecycle()
     PageFrame(stringResource(R.string.hidden_title), onBack) {
         if (hidden.isEmpty()) {
             // G-02: an empty page says what the page is for and how an app gets here.
-            Text(stringResource(R.string.hidden_empty), style = androidx.compose.material3.MaterialTheme.typography.bodyLarge, color = RuwanoLightGray)
+            Text(stringResource(R.string.hidden_empty), style = MaterialTheme.typography.bodyLarge, color = RuwanoLightGray)
         }
         hidden.forEach { app ->
             Row(
@@ -69,11 +69,21 @@ fun HiddenAppsPage(apps: List<AppInfo>, prefs: AppPrefs, onShow: (AppInfo) -> Un
                     AppIcon(app.packageName)
                     // The name always shows; the wait sits under it (the name was squeezed out, phone test).
                     androidx.compose.foundation.layout.Column {
-                        Text(app.label, fontSize = 19.sp, color = RuwanoWhite, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        Text(
+                            app.label,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = RuwanoWhite,
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        )
                         val at = due[app.packageName]
                         if (at != null) {
                             val left = at - com.ruwano.launcher.data.WaitClock.now(context)
-                            Text(stringResource(R.string.hidden_showing_in, timeLeftText(left)), fontSize = 15.sp, color = RuwanoAmber)
+                            Text(
+                                stringResource(R.string.hidden_showing_in, timeLeftText(left)),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = RuwanoAmber,
+                            )
                         }
                     }
                 }
@@ -123,7 +133,7 @@ fun ApprovedAppsPage(
     onLimit: (AppInfo, Int?) -> Unit = { _, _ -> },
 ) {
     // Read on every composition, so a pause or limit that ended while the page is open is not shown as still on.
-    val nowMs = System.currentTimeMillis()
+    val nowMs = com.ruwano.launcher.data.WaitClock.now(LocalContext.current)
     // Saveable: the search survives a rotation.
     var query by rememberSaveable { mutableStateOf("") }
     var limitApp by remember { mutableStateOf<AppInfo?>(null) }
@@ -160,7 +170,7 @@ fun ApprovedAppsPage(
         )
     }
     PageFrameWithoutScroll(stringResource(R.string.approved_title), onBack) {
-        Text(stringResource(R.string.approved_hint), fontSize = 15.sp, lineHeight = 21.sp, color = RuwanoLightGray)
+        Text(stringResource(R.string.approved_hint), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
         Spacer(Modifier.height(12.dp))
         androidx.compose.material3.TextField(
             value = query,
@@ -178,7 +188,7 @@ fun ApprovedAppsPage(
         ) {
             Text(
                 stringResource(R.string.approved_count, approvedCount, candidates.size),
-                fontSize = 15.sp,
+                style = MaterialTheme.typography.bodyMedium,
                 color = RuwanoWhite,
                 modifier = Modifier.weight(1f),
             )
@@ -216,12 +226,12 @@ fun ApprovedAppsPage(
                     Spacer(Modifier.width(12.dp))
                     AppIcon(app.packageName)
                     Column(Modifier.weight(1f)) {
-                        Text(app.label, fontSize = 18.sp, color = RuwanoWhite)
+                        Text(app.label, style = MaterialTheme.typography.titleMedium, color = RuwanoWhite)
                         if (app.packageName !in prefs.seen) {
-                            Text(stringResource(R.string.approved_new), fontSize = 13.sp, color = RuwanoAccent)
+                            Text(stringResource(R.string.approved_new), style = MaterialTheme.typography.bodySmall, color = RuwanoAccent)
                         }
                         if (warning != null) {
-                            Text(stringResource(warning), fontSize = 13.sp, color = RuwanoAmber)
+                            Text(stringResource(warning), style = MaterialTheme.typography.bodySmall, color = RuwanoAmber)
                         }
                     }
                     if (checked) {
@@ -255,6 +265,7 @@ fun ApprovedAppsPage(
 /** Loads the installed apps and the saved choices for [ApprovedAppsPage]. */
 @Composable
 fun ApprovedAppsRoute(onBack: () -> Unit) {
+    val context = LocalContext.current
     val apps by com.ruwano.launcher.data.AppCatalog.apps.collectAsStateWithLifecycle()
     val prefs by com.ruwano.launcher.data.AppPrefsStore.prefs.collectAsStateWithLifecycle()
     // Pressing Back means the guardian has reviewed the list: "New" marks and the Home notice clear.
@@ -281,7 +292,8 @@ fun ApprovedAppsRoute(onBack: () -> Unit) {
         },
         onResume = { app -> com.ruwano.launcher.data.AppPrefsStore.update { it.endPause(app.packageName) } },
         onLimit = { app, m ->
-            com.ruwano.launcher.data.AppPrefsStore.update { it.setDailyLimit(app.packageName, m, immediate = true, nowMs = System.currentTimeMillis()) }
+            val now = com.ruwano.launcher.data.WaitClock.now(context)
+            com.ruwano.launcher.data.AppPrefsStore.update { it.setDailyLimit(app.packageName, m, immediate = true, nowMs = now) }
         },
         onBack = reviewedThenBack,
     )

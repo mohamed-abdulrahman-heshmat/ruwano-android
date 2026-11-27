@@ -7,12 +7,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,7 +18,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ruwano.launcher.ui.LocalRowInset
 import com.ruwano.launcher.ui.RuwanoMuted
-import com.ruwano.launcher.ui.RuwanoOutline
 import com.ruwano.launcher.ui.RuwanoWhite
 import com.ruwano.launcher.ui.SectionHeader
 import com.ruwano.launcher.ui.TonalButton
@@ -81,12 +76,7 @@ fun MenuRow(text: String, trailing: String?, onClick: () -> Unit) {
             Text(trailing, style = MaterialTheme.typography.bodyMedium, color = RuwanoMuted, modifier = Modifier.padding(start = 12.dp))
         }
         if (inset > 0.dp) {
-            Icon(
-                Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = null,
-                tint = RuwanoOutline,
-                modifier = Modifier.padding(start = 8.dp).size(22.dp),
-            )
+            com.ruwano.launcher.ui.RowChevron()
         }
     }
 }

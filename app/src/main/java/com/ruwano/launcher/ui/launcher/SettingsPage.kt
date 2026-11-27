@@ -6,11 +6,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -18,7 +16,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
@@ -27,7 +24,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ruwano.launcher.R
 import com.ruwano.launcher.core.Mode
@@ -41,7 +37,6 @@ import com.ruwano.launcher.ui.RuwanoDarkGray
 import com.ruwano.launcher.ui.RuwanoLightGray
 import com.ruwano.launcher.ui.RuwanoMagenta
 import com.ruwano.launcher.ui.RuwanoMuted
-import com.ruwano.launcher.ui.RuwanoOutline
 import com.ruwano.launcher.ui.RuwanoSurfaceHigh
 import com.ruwano.launcher.ui.RuwanoWhite
 import com.ruwano.launcher.ui.SwitchRow
@@ -73,9 +68,7 @@ fun SettingsPage(
         // First: the page that helps in a hard moment is the one to find fastest (and not on Home, where others see it).
         RuwanoCard {
             MenuRow(stringResource(R.string.settings_support), onSupport)
-        }
-        Spacer(Modifier.height(12.dp))
-        RuwanoCard {
+            CardDivider()
             MenuRow(stringResource(R.string.settings_protection), modeName, onProtection)
         }
 
@@ -111,7 +104,7 @@ fun SettingsPage(
 /** Opt-in app icons (off by default: DESIGN.md's text-only launcher). */
 @Composable
 private fun ShowIconsRow(on: Boolean, onChange: (Boolean) -> Unit) {
-    SwitchRow(stringResource(R.string.settings_show_icons), on, onChange, hint = stringResource(R.string.settings_show_icons_hint))
+    SwitchRow(stringResource(R.string.settings_show_icons), on, onChange)
 }
 
 /**
@@ -183,7 +176,7 @@ private fun ScreenCoverRow(disclose: Boolean, onDisclose: (Boolean) -> Unit, lab
         hint = stringResource(R.string.cover_subtitle),
     ) {
         if (needsOverlay) {
-            Text(stringResource(R.string.cover_needs_overlay), fontSize = 15.sp, lineHeight = 20.sp, color = RuwanoAmber)
+            Text(stringResource(R.string.cover_needs_overlay), style = MaterialTheme.typography.bodyMedium, color = RuwanoAmber)
         }
         val at = offAt
         if (running && at != null) {
@@ -318,7 +311,7 @@ private fun OptionsGroup(title: Int) {
 @Composable
 private fun OptionLabel(title: Int, hint: Int? = null) {
     Text(stringResource(title), style = MaterialTheme.typography.titleSmall, color = RuwanoWhite, modifier = Modifier.padding(top = 16.dp))
-    if (hint != null) Text(stringResource(hint), fontSize = 15.sp, lineHeight = 20.sp, color = RuwanoMuted)
+    if (hint != null) Text(stringResource(hint), style = MaterialTheme.typography.bodyMedium, color = RuwanoMuted)
 }
 
 @Composable
@@ -328,21 +321,7 @@ private fun Segments(labels: List<Int>, selected: Int, onPick: (Int) -> Unit) =
 /** One answer of a short list (C-04): the whole row is the touch target, and TalkBack reads it as a radio button. */
 @Composable
 private fun RadioLine(text: String, on: Boolean, onPick: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .selectable(selected = on, role = androidx.compose.ui.semantics.Role.RadioButton, onClick = onPick),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        androidx.compose.material3.RadioButton(
-            selected = on,
-            onClick = null,
-            colors = androidx.compose.material3.RadioButtonDefaults.colors(selectedColor = RuwanoAccent, unselectedColor = RuwanoOutline),
-        )
-        Spacer(Modifier.width(12.dp))
-        Text(text, fontSize = 16.sp, color = RuwanoWhite)
-    }
+    com.ruwano.launcher.ui.ChoiceRow(text, on, onPick)
 }
 
 /** C-05, C-08: "Cover strength", with the ends of the scale named so the number means something. */
@@ -369,8 +348,8 @@ private fun CoverStrength(value: Int, onChange: (Int) -> Unit) {
         },
     )
     Row(Modifier.fillMaxWidth()) {
-        Text(stringResource(R.string.cover_strength_light), fontSize = 13.sp, color = RuwanoMuted, modifier = Modifier.weight(1f))
-        Text(stringResource(R.string.cover_strength_strong), fontSize = 13.sp, color = RuwanoMuted)
+        Text(stringResource(R.string.cover_strength_light), style = MaterialTheme.typography.bodySmall, color = RuwanoMuted, modifier = Modifier.weight(1f))
+        Text(stringResource(R.string.cover_strength_strong), style = MaterialTheme.typography.bodySmall, color = RuwanoMuted)
     }
 }
 
@@ -387,7 +366,7 @@ private fun CoverPreview(s: com.ruwano.launcher.core.CoverSettings) {
             .padding(top = 12.dp)
             .fillMaxWidth()
             .height(120.dp)
-            .clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
+            .clip(com.ruwano.launcher.ui.RuwanoButtonShape)
             .background(back),
     ) {
         val cx = size.width / 2
@@ -461,7 +440,5 @@ private fun pendingLeft(at: Long): String {
 @Composable
 private fun PendingNote(text: String, cancelLabel: Int = R.string.pending_cancel, onCancel: () -> Unit) {
     com.ruwano.launcher.ui.StatusNote(text, RuwanoAmber)
-    androidx.compose.material3.TextButton(onClick = onCancel, modifier = Modifier.heightIn(min = 48.dp)) {
-        Text(stringResource(cancelLabel), color = RuwanoAccent)
-    }
+    com.ruwano.launcher.ui.TextAction(stringResource(cancelLabel), onClick = onCancel)
 }

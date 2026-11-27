@@ -26,7 +26,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.ruwano.launcher.R
 import com.ruwano.launcher.core.Breathing
 import kotlinx.coroutines.delay
@@ -96,7 +95,7 @@ fun BreathingDialog(onDismiss: () -> Unit) {
                     textAlign = TextAlign.Center,
                 )
                 Spacer(Modifier.height(12.dp))
-                Text(stringResource(R.string.breathe_hint), fontSize = 15.sp, color = RuwanoMuted, textAlign = TextAlign.Center)
+                Text(stringResource(R.string.breathe_hint), style = MaterialTheme.typography.bodyMedium, color = RuwanoMuted, textAlign = TextAlign.Center)
             }
         },
     )

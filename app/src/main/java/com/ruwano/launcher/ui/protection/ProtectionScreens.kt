@@ -11,16 +11,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -47,7 +43,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -74,6 +69,7 @@ import com.ruwano.launcher.ui.RuwanoGood
 import com.ruwano.launcher.ui.RuwanoLightGray
 import com.ruwano.launcher.ui.RuwanoMuted
 import com.ruwano.launcher.ui.RuwanoSurface
+import com.ruwano.launcher.ui.RuwanoSurfaceHigh
 import com.ruwano.launcher.ui.RuwanoWhite
 import com.ruwano.launcher.ui.pageBody
 import com.ruwano.launcher.ui.pin.DigitPad
@@ -371,6 +367,8 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
                 },
             )
 
+            JournalLockSection()
+
             if (removalFree) {
                 SectionTitle(stringResource(R.string.protection_group_danger))
                 if (guardian) {
@@ -378,7 +376,13 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
                 } else if (!test) {
                     ActionButton(stringResource(R.string.protection_to_guardian), enabled = !ui.saving) { pending = Pending.Guardian }
                 }
-                ActionButton(stringResource(R.string.protection_turn_off), enabled = !ui.saving, danger = true) { pending = Pending.TurnOff }
+                // The button says what it does in this mode: at once in the trial, otherwise after the wait set at setup.
+                val turnOffLabel = if (test) {
+                    stringResource(R.string.protection_turn_off)
+                } else {
+                    stringResource(R.string.protection_turn_off_after, com.ruwano.launcher.ui.durationText(DurationParts.waitLeft(ui.delayMs)))
+                }
+                ActionButton(turnOffLabel, enabled = !ui.saving, danger = true) { pending = Pending.TurnOff }
             }
 
             if (ui.saveFailed) {
@@ -419,8 +423,7 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
                             com.ruwano.launcher.ui.durationText(DurationParts.waitLeft(ui.delayMs)),
                         )
                     },
-                    fontSize = 16.sp,
-                    lineHeight = 22.sp,
+                    style = MaterialTheme.typography.bodyLarge,
                     color = RuwanoLightGray,
                 )
             },
@@ -582,7 +585,7 @@ private fun PendingChanges() {
 @Composable
 private fun MakeItReal(ui: ProtectionUi, actions: ProtectionActions) {
     SectionTitle(stringResource(R.string.test_make_real))
-    Text(stringResource(R.string.test_make_real_body), fontSize = 15.sp, lineHeight = 21.sp, color = RuwanoLightGray)
+    Text(stringResource(R.string.test_make_real_body), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
     Spacer(Modifier.height(8.dp))
     ActionButton(stringResource(R.string.test_make_real_pin), enabled = !ui.saving, primary = true, onClick = actions.onSwitchToGuardian)
     ActionButton(
@@ -598,6 +601,26 @@ private fun turningOffIn(leftMs: Long): String = stringResource(
     R.string.state_turning_off_in,
     com.ruwano.launcher.ui.durationText(DurationParts.waitLeft(leftMs)),
 )
+
+/** The journal's own lock lives with the other protections, so the person decides there who can open it. */
+@Composable
+private fun JournalLockSection() {
+    val context = LocalContext.current
+    if (!com.ruwano.launcher.ui.launcher.JournalLock.available(context)) return
+    var locked by remember { mutableStateOf(com.ruwano.launcher.ui.launcher.JournalLock.on(context)) }
+    SectionTitle(stringResource(R.string.protection_group_journal))
+    com.ruwano.launcher.ui.RuwanoCard {
+        com.ruwano.launcher.ui.SwitchRow(
+            label = stringResource(R.string.journal_lock),
+            checked = locked,
+            onCheckedChange = { on ->
+                com.ruwano.launcher.ui.launcher.JournalLock.set(context, on)
+                locked = on
+            },
+            hint = stringResource(if (locked) R.string.journal_lock_hint_on else R.string.journal_lock_hint_off),
+        )
+    }
+}
 
 @Composable
 private fun SectionTitle(text: String) {
@@ -637,13 +660,20 @@ private fun ActionButton(
     val modifier = Modifier.padding(vertical = 5.dp)
     when {
         primary -> com.ruwano.launcher.ui.PrimaryButton(text, onClick, modifier, enabled)
-        danger && quiet -> TextButton(
+        // Turning one feature off: a secondary button like the others in the card, tinted coral (DESIGN.md: coral text
+        // on a 12% coral tint). Never bare text in one mode and a button in another.
+        danger && quiet -> Button(
             shape = com.ruwano.launcher.ui.RuwanoButtonShape,
             onClick = onClick,
             enabled = enabled,
-            // The text, not the button's inner padding, lines up with the card's other lines.
-            modifier = modifier.offset(x = (-12).dp).heightIn(min = 48.dp),
-        ) { Text(text, style = MaterialTheme.typography.labelLarge, color = if (enabled) RuwanoCoral else RuwanoDarkGray) }
+            modifier = modifier.fillMaxWidth().heightIn(min = 52.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = RuwanoCoral.copy(alpha = 0.12f),
+                contentColor = RuwanoCoral,
+                disabledContainerColor = RuwanoSurfaceHigh,
+                disabledContentColor = RuwanoDarkGray,
+            ),
+        ) { Text(text, style = MaterialTheme.typography.labelLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
         danger -> androidx.compose.material3.OutlinedButton(
             shape = com.ruwano.launcher.ui.RuwanoButtonShape,
             onClick = onClick,
@@ -679,7 +709,7 @@ private fun FeatureCard(title: String, state: String, ok: Boolean?, description:
                     maxLines = 1,
                     modifier = Modifier
                         .padding(start = 8.dp)
-                        .clip(CircleShape)
+                        .clip(MaterialTheme.shapes.extraSmall)
                         .background(color.copy(alpha = 0.14f))
                         .padding(horizontal = 10.dp, vertical = 4.dp),
                 )
@@ -724,6 +754,20 @@ private fun StrongLayerSection(
     val usage = remember(refresh) { StrongLayer.hasUsageAccess(context) }
     val overlay = remember(refresh) { StrongLayer.hasOverlay(context) }
     val watcherOn = remember(refresh) { StrongLayer.watcherRunning(context) }
+    // The service answers a moment after "Turn on". Read it again until it does, so the card never keeps saying
+    // "Not running yet" for a watcher that is already running. Gives up after ten seconds: then it is a real fault.
+    var watcherAlive by remember { mutableStateOf(com.ruwano.launcher.data.ForegroundWatcherService.alive) }
+    // false while it is still being asked: the card says "Starting…" in a neutral tone instead of flashing a fault.
+    var watcherSettled by remember(refresh) { mutableStateOf(com.ruwano.launcher.data.ForegroundWatcherService.alive || !watcherOn) }
+    LaunchedEffect(refresh, watcherOn) {
+        var asked = 0
+        // Never stops while the page is open: a watcher the system kills later must stop reading "On" (no "Active" without a check).
+        while (true) {
+            watcherAlive = com.ruwano.launcher.data.ForegroundWatcherService.alive
+            if (watcherAlive || !watcherOn || ++asked >= WATCHER_POLLS) watcherSettled = true
+            delay(if (watcherSettled) WATCHER_WATCH_MS else WATCHER_POLL_MS)
+        }
+    }
     val guardEnabled = remember(refresh, guardWorking) { StrongLayer.guardEnabled(context) }
     val guardOn = guardEnabled && guardWorking
     val guardStuck = guardEnabled && !guardWorking
@@ -871,10 +915,11 @@ private fun StrongLayerSection(
         state = when {
             !watcherOn -> off
             watcherOffAt != null -> turningOffIn(watcherOffAt - now)
-            com.ruwano.launcher.data.ForegroundWatcherService.alive -> on
+            watcherAlive -> on
+            !watcherSettled -> stringResource(R.string.strong_starting)
             else -> stringResource(R.string.dns_filter_not_running)
         },
-        ok = if (watcherOn) com.ruwano.launcher.data.ForegroundWatcherService.alive && watcherOffAt == null else null,
+        ok = if (watcherOn && (watcherSettled || watcherAlive)) watcherAlive && watcherOffAt == null else null,
         description = stringResource(if (watcherSupported) R.string.strong_disclosure else R.string.strong_not_available),
     ) {
         if (watcherSupported) {
@@ -884,9 +929,16 @@ private fun StrongLayerSection(
             }
             if (usage && overlay) {
                 if (watcherOn) {
+                    // Wanted but not answering: the next step is to start it again, not only to turn it off.
+                    if (watcherSettled && !watcherAlive && watcherOffAt == null) {
+                        ActionButton(stringResource(R.string.strong_turn_on_watcher), true, primary = true) { StrongLayer.startWatcher(context); refresh++ }
+                    }
                     when {
                         // The guardian is behind the PIN on this page: off at once.
-                        guardian -> ActionButton(stringResource(R.string.strong_turn_off_watcher), true) { StrongLayer.stopWatcher(context); refresh++ }
+                        guardian -> ActionButton(stringResource(R.string.strong_turn_off_watcher), true, danger = true, quiet = true) {
+                            StrongLayer.stopWatcher(context)
+                            refresh++
+                        }
                         watcherOffAt == null -> ActionButton(stringResource(R.string.strong_turn_off_watcher), true, danger = true, quiet = true) {
                             StrongLayer.requestWatcherOff(context)
                             refresh++
@@ -993,6 +1045,9 @@ private fun ClosedChoices() {
 
 /** A numbered permission step: a button until granted, then a ✓ line (P7: confirmation after each grant). */
 private const val SHORT_STATE = 22
+private const val WATCHER_POLLS = 20
+private const val WATCHER_POLL_MS = 500L
+private const val WATCHER_WATCH_MS = 3_000L
 
 @Composable
 private fun StepButton(text: String, done: Boolean, onClick: () -> Unit) {
@@ -1019,12 +1074,7 @@ private fun ListRow(title: String, summary: String, onOpen: () -> Unit) {
                 Text(title, style = MaterialTheme.typography.titleMedium, color = RuwanoWhite)
                 Text(summary, style = MaterialTheme.typography.bodyMedium, color = RuwanoMuted)
             }
-            androidx.compose.material3.Icon(
-                Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = null,
-                tint = com.ruwano.launcher.ui.RuwanoOutline,
-                modifier = Modifier.padding(start = 8.dp).size(22.dp),
-            )
+            com.ruwano.launcher.ui.RowChevron()
         }
     }
 }

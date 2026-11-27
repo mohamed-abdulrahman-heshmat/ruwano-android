@@ -14,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 
@@ -31,33 +32,46 @@ fun SwitchRow(
     hint: String? = null,
     extra: @Composable ColumnScope.() -> Unit = {},
 ) {
-    Row(
-        modifier
-            .fillMaxWidth()
-            .heightIn(min = 56.dp)
-            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
-            .padding(horizontal = LocalRowInset.current, vertical = 12.dp),
-        // A row with a hint has two lines or more: the switch sits on the label's line, like a radio mark does.
-        // A one-line row keeps it centred.
-        verticalAlignment = if (hint != null) Alignment.Top else Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f).padding(end = 16.dp)) {
-            Text(label, style = MaterialTheme.typography.titleMedium, color = RuwanoWhite)
-            if (hint != null) {
-                Text(hint, style = MaterialTheme.typography.bodySmall, color = RuwanoMuted, modifier = Modifier.padding(top = 2.dp))
+    Column(modifier.fillMaxWidth()) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 56.dp)
+                .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
+                .padding(horizontal = LocalRowInset.current, vertical = 12.dp),
+            // A row with a hint has two lines or more: the switch sits on the label's line, like a radio mark does.
+            // A one-line row keeps it centred.
+            verticalAlignment = if (hint != null) Alignment.Top else Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f).padding(end = 16.dp)) {
+                Text(label, style = MaterialTheme.typography.titleMedium, color = RuwanoWhite)
+                if (hint != null) {
+                    Text(hint, style = MaterialTheme.typography.bodySmall, color = RuwanoMuted, modifier = Modifier.padding(top = 2.dp))
+                }
             }
-            extra()
+            // Null: the row takes the touch (see above).
+            val up = with(androidx.compose.ui.platform.LocalDensity.current) {
+                ((MaterialTheme.typography.titleMedium.lineHeight.toDp() - SWITCH_HEIGHT) / 2).coerceAtMost(0.dp)
+            }
+            Switch(
+                checked = checked,
+                onCheckedChange = null,
+                colors = ruwanoSwitchColors(),
+                modifier = if (hint != null) Modifier.offset(y = up) else Modifier,
+            )
         }
-        // Null: the row takes the touch (see above).
-        val up = with(androidx.compose.ui.platform.LocalDensity.current) {
-            ((MaterialTheme.typography.titleMedium.lineHeight.toDp() - SWITCH_HEIGHT) / 2).coerceAtMost(0.dp)
-        }
-        Switch(
-            checked = checked,
-            onCheckedChange = null,
-            colors = ruwanoSwitchColors(),
-            modifier = if (hint != null) Modifier.offset(y = up) else Modifier,
-        )
+        // Status lines and choices sit under the row, across its full width: they are not part of the toggle's touch.
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = LocalRowInset.current)
+                .layout { measurable, constraints ->
+                    // Room below only when something is drawn: an empty slot adds no height.
+                    val placeable = measurable.measure(constraints)
+                    val below = if (placeable.height > 0) 12.dp.roundToPx() else 0
+                    layout(placeable.width, placeable.height + below) { placeable.place(0, 0) }
+                },
+        ) { extra() }
     }
 }
 

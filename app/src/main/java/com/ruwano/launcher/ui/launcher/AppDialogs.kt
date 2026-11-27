@@ -24,7 +24,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.ruwano.launcher.R
 import com.ruwano.launcher.core.AppInfo
 import com.ruwano.launcher.core.AppPrefs
@@ -129,13 +128,12 @@ fun LimitDialog(appLabel: String, current: Int?, onPick: (Int?) -> Unit, onDismi
         title = { Text(stringResource(R.string.limit_pick_title, appLabel)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text(stringResource(R.string.limit_pick_hint), fontSize = 15.sp, color = RuwanoLightGray)
+                Text(stringResource(R.string.limit_pick_hint), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
                 Spacer(Modifier.height(8.dp))
                 AppPrefs.LIMIT_MINUTES.forEach { m ->
-                    val text = minutesText(context, m) + if (m == current) "  ✓" else ""
-                    MenuRow(text) { askNotify(); onPick(m) }
+                    com.ruwano.launcher.ui.ChoiceRow(minutesText(context, m), m == current) { askNotify(); onPick(m) }
                 }
-                MenuRow(stringResource(R.string.limit_none) + if (current == null) "  ✓" else "") { onPick(null) }
+                com.ruwano.launcher.ui.ChoiceRow(stringResource(R.string.limit_none), current == null) { onPick(null) }
             }
         },
     )
@@ -190,7 +188,7 @@ fun AppMenuDialog(
                 if (pausing) {
                     // Self-lock has no way to end a pause early: said before a slip onto "30 days" closes the app
                     // for a month (council review of 0.6.12).
-                    Text(stringResource(R.string.pause_no_early_end), fontSize = 15.sp, lineHeight = 21.sp, color = RuwanoAmber)
+                    com.ruwano.launcher.ui.StatusNote(stringResource(R.string.pause_no_early_end), RuwanoAmber, Modifier.padding(bottom = 4.dp))
                     val hour = 3_600_000L
                     MenuRow(stringResource(R.string.pause_1h)) { onPause(hour) }
                     MenuRow(stringResource(R.string.pause_1d)) { onPause(24 * hour) }
@@ -203,8 +201,7 @@ fun AppMenuDialog(
                         // Said, instead of a row that does nothing when tapped.
                         Text(
                             stringResource(R.string.menu_favorites_full, AppPrefs.MAX_FAVORITES),
-                            fontSize = 15.sp,
-                            lineHeight = 21.sp,
+                            style = MaterialTheme.typography.bodyMedium,
                             color = RuwanoMuted,
                             modifier = Modifier.padding(vertical = 10.dp),
                         )
@@ -221,13 +218,13 @@ fun AppMenuDialog(
                             },
                         ) { limiting = true }
                         if (limitWaiting != null) {
-                            Text(
+                            com.ruwano.launcher.ui.StatusNote(
                                 stringResource(
                                     R.string.limit_waiting,
                                     if (limitWaiting.minutes > 0) minutesText(context, limitWaiting.minutes) else stringResource(R.string.limit_none),
                                 ),
-                                fontSize = 15.sp,
-                                color = RuwanoAmber,
+                                RuwanoAmber,
+                                Modifier.padding(vertical = 6.dp),
                             )
                         }
                     }
@@ -235,7 +232,7 @@ fun AppMenuDialog(
                         MenuRow(stringResource(R.string.menu_guardian_options), onGuardianOptions)
                     } else {
                         if (app.packageName in openContentPackages) {
-                            Text(stringResource(R.string.menu_open_content), fontSize = 15.sp, lineHeight = 20.sp, color = RuwanoAmber)
+                            com.ruwano.launcher.ui.StatusNote(stringResource(R.string.menu_open_content), RuwanoAmber, Modifier.padding(vertical = 6.dp))
                         }
                         if (canUninstall) MenuRow(stringResource(R.string.menu_uninstall), onUninstall)
                         MenuRow(stringResource(R.string.menu_info), onInfo)
@@ -280,7 +277,7 @@ fun GuardianAppOptionsDialog(
         },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text(stringResource(R.string.guardian_options_hint), fontSize = 15.sp, lineHeight = 20.sp, color = RuwanoLightGray)
+                Text(stringResource(R.string.guardian_options_hint), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
                 Spacer(Modifier.height(4.dp))
                 if (pausing) {
                     val hour = 3_600_000L

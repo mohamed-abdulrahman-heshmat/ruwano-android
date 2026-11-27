@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,10 +17,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -66,7 +62,6 @@ import com.ruwano.launcher.ui.RuwanoAmber
 import com.ruwano.launcher.ui.RuwanoBlack
 import com.ruwano.launcher.ui.RuwanoLightGray
 import com.ruwano.launcher.ui.RuwanoMuted
-import com.ruwano.launcher.ui.RuwanoOutline
 import com.ruwano.launcher.ui.RuwanoWhite
 import com.ruwano.launcher.ui.SwitchRow
 import com.ruwano.launcher.ui.pageBody
@@ -116,28 +111,21 @@ internal fun CoverAppsBlock(s: CoverSettings, running: Boolean, onChoose: () -> 
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.cover_apps_title), fontSize = 17.sp, color = RuwanoWhite)
+                Text(stringResource(R.string.cover_apps_title), style = MaterialTheme.typography.titleMedium, color = RuwanoWhite)
                 Text(
                     summary,
-                    fontSize = 15.sp, lineHeight = 20.sp,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = if (s.apps.isEmpty() && running) RuwanoAmber else RuwanoMuted,
                 )
             }
-            Icon(
-                Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = null,
-                tint = RuwanoOutline,
-                modifier = Modifier.padding(start = 8.dp).size(22.dp),
-            )
+            com.ruwano.launcher.ui.RowChevron()
         }
         if (s.apps.isNotEmpty() && !usage) {
             Text(
                 stringResource(R.string.cover_front_unknown),
-                fontSize = 15.sp, lineHeight = 20.sp, color = RuwanoAmber, modifier = Modifier.padding(top = 8.dp),
+                style = MaterialTheme.typography.bodyMedium, color = RuwanoAmber, modifier = Modifier.padding(top = 8.dp),
             )
-            TextButton(onClick = { disclose = true }, contentPadding = PaddingValues(0.dp), modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.cover_front_allow), color = RuwanoAccent)
-            }
+            com.ruwano.launcher.ui.TextAction(stringResource(R.string.cover_front_allow)) { disclose = true }
         }
     }
     if (disclose) {
@@ -176,8 +164,7 @@ internal fun CoverScrollRow(onSystemScreen: () -> Unit = {}) {
     if (on) {
         Text(
             stringResource(R.string.cover_scroll_on),
-            fontSize = 15.sp,
-            lineHeight = 20.sp,
+            style = MaterialTheme.typography.bodyMedium,
             color = RuwanoMuted,
             modifier = Modifier.padding(start = inset, top = 12.dp, bottom = 4.dp),
         )
@@ -222,7 +209,7 @@ internal fun CoverRemindRow(s: CoverSettings, change: ((CoverSettings) -> CoverS
         hint = stringResource(R.string.cover_remind_hint),
     ) {
         if (s.remind && !guard && !watcher) {
-            Text(stringResource(R.string.cover_remind_needs), fontSize = 15.sp, lineHeight = 20.sp, color = RuwanoAmber)
+            Text(stringResource(R.string.cover_remind_needs), style = MaterialTheme.typography.bodyMedium, color = RuwanoAmber)
         }
     }
 }
@@ -291,7 +278,7 @@ internal fun CoverAppsDialog(starting: Boolean, onClose: (Boolean) -> Unit) {
             ) {
                 Text(
                     if (canFinish) stringResource(R.string.cover_apps_count, count) else stringResource(R.string.cover_apps_need_one),
-                    fontSize = 15.sp, color = if (canFinish) RuwanoWhite else RuwanoAmber, modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodyMedium, color = if (canFinish) RuwanoWhite else RuwanoAmber, modifier = Modifier.weight(1f),
                 )
                 TextButton(onClick = { close(true) }, enabled = canFinish, modifier = Modifier.heightIn(min = 48.dp)) {
                     Text(
@@ -308,7 +295,7 @@ internal fun CoverAppsDialog(starting: Boolean, onClose: (Boolean) -> Unit) {
                     item {
                         Text(
                             stringResource(R.string.cover_apps_hint),
-                            fontSize = 15.sp, lineHeight = 21.sp, color = RuwanoLightGray,
+                            style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray,
                             modifier = Modifier.padding(vertical = 8.dp),
                         )
                     }
@@ -359,7 +346,7 @@ private fun GroupLabel(text: String, action: @Composable () -> Unit = {}) {
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text, fontSize = 15.sp, color = RuwanoMuted, modifier = Modifier.weight(1f).semantics { heading() })
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = RuwanoMuted, modifier = Modifier.weight(1f).semantics { heading() })
         action()
     }
 }
@@ -381,6 +368,6 @@ private fun AppRow(app: AppInfo, checked: Boolean, onToggle: (Boolean) -> Unit) 
         )
         Spacer(Modifier.width(12.dp))
         AppIcon(app.packageName)
-        Text(app.label, fontSize = 18.sp, color = RuwanoWhite, modifier = Modifier.weight(1f))
+        Text(app.label, style = MaterialTheme.typography.titleMedium, color = RuwanoWhite, modifier = Modifier.weight(1f))
     }
 }
