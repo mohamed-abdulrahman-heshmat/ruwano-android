@@ -14,6 +14,7 @@ import java.util.Calendar
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.math.abs
 
 /**
  * Time each app spent in front today, worked out from Android's screen events since midnight (Usage Access).
@@ -48,18 +49,25 @@ object UsageToday {
 
     private fun dayOf(nowMs: Long) = Calendar.getInstance().apply { timeInMillis = nowMs }.get(Calendar.DAY_OF_YEAR)
 
-    private fun fresh(nowMs: Long): Entry? = cache?.takeIf { it.day == dayOf(nowMs) && nowMs - it.atMs < CACHE_MS }
+    /**
+     * The date the limits count in: the phone's, without a jump made in Android's settings (see [CalendarTime]).
+     * Moving the date a day ahead does not start a new day, so it does not hand an app its time back.
+     */
+    private fun today(context: Context): Long = CalendarTime.now(context)
+
+    private fun fresh(context: Context, nowMs: Long): Entry? =
+        cache?.takeIf { it.day == dayOf(today(context)) && abs(nowMs - it.atMs) < CACHE_MS }
 
     /** Milliseconds [pkg] was in front since midnight; 0 without Usage Access. Reads Android: not for the main thread. */
     fun usedMs(context: Context, pkg: String): Long {
         val now = System.currentTimeMillis()
-        return (fresh(now) ?: load(context, now)).usedMs[pkg] ?: 0L
+        return (fresh(context, now) ?: load(context, now)).usedMs[pkg] ?: 0L
     }
 
     /** For the main thread: the last counts of today at once, refreshed in the background when they are old. */
     fun usedMsCached(context: Context, pkg: String): Long {
         val now = System.currentTimeMillis()
-        fresh(now)?.let { return it.usedMs[pkg] ?: 0L }
+        fresh(context, now)?.let { return it.usedMs[pkg] ?: 0L }
         if (refreshing.compareAndSet(false, true)) {
             val app = context.applicationContext
             worker.execute {
@@ -70,14 +78,17 @@ object UsageToday {
                 }
             }
         }
-        return cache?.takeIf { it.day == dayOf(now) }?.usedMs?.get(pkg) ?: 0L
+        return cache?.takeIf { it.day == dayOf(today(context)) }?.usedMs?.get(pkg) ?: 0L
     }
 
     private fun load(context: Context, now: Long): Entry {
-        val start = startOfToday(now)
+        val day = today(context)
+        val start = startOfToday(day)
+        // Events logged after a date was moved carry the moved time: look as far as either date reaches.
+        val end = maxOf(now, day)
         val map = try {
             val usm = context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
-            val events = usm.queryEvents(start, now)
+            val events = usm.queryEvents(start, end)
             val list = ArrayList<TimeLimits.Event>()
             val e = UsageEvents.Event()
             while (events.hasNextEvent()) {
@@ -88,12 +99,12 @@ object UsageToday {
                     UsageEvents.Event.ACTIVITY_PAUSED, STOPPED -> list += TimeLimits.Event(e.packageName, e.className, false, e.timeStamp)
                 }
             }
-            TimeLimits.usedMs(list, start, now)
+            TimeLimits.usedMs(list, start, end, TimeLimits.MAX_SESSION_MS)
         } catch (ex: RuntimeException) {
             Log.w(TAG, "Usage counts unavailable", ex)
             emptyMap()
         }
-        return Entry(now, dayOf(now), map).also { cache = it }
+        return Entry(now, dayOf(day), map).also { cache = it }
     }
 
     /** UsageEvents.Event.ACTIVITY_STOPPED; the constant itself needs API 29. */
@@ -101,7 +112,7 @@ object UsageToday {
 
     /** One notice per app per day, a few minutes before its limit ends. */
     fun warnOnce(context: Context, pkg: String, label: String, leftMs: Long) {
-        val day = dayOf(System.currentTimeMillis())
+        val day = dayOf(today(context))
         if (warned.put(pkg, day) == day) return
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         nm.createNotificationChannel(

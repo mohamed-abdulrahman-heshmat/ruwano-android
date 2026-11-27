@@ -2,6 +2,9 @@ package com.ruwano.launcher.core
 
 /** Daily time limits: pure rules, so they are unit-tested. Usage is "time in front today", from Android. */
 object TimeLimits {
+    /** The longest single stay that counts: no app is in front for a whole day, so a longer one is a date that moved. */
+    const val MAX_SESSION_MS = 6L * 60 * 60 * 1000
+
     sealed interface State {
         data object NoLimit : State
         data class Ok(val leftMs: Long) : State
@@ -31,9 +34,10 @@ object TimeLimits {
     /**
      * Time each app spent in front between [startMs] and [nowMs], from the day's screen events in time
      * order. An app that was already open at [startMs] counts from [startMs]; one still open counts to
-     * [nowMs]. Moving between two screens of one app does not stop its time.
+     * [nowMs]. Moving between two screens of one app does not stop its time. A stay longer than [maxSessionMs] counts
+     * as that long: a screen left open while the phone's date was moved would otherwise count the whole jump.
      */
-    fun usedMs(events: List<Event>, startMs: Long, nowMs: Long): Map<String, Long> {
+    fun usedMs(events: List<Event>, startMs: Long, nowMs: Long, maxSessionMs: Long = Long.MAX_VALUE): Map<String, Long> {
         val total = HashMap<String, Long>()
         val open = HashMap<String, HashSet<String>>()
         val since = HashMap<String, Long>()
@@ -49,11 +53,11 @@ object TimeLimits {
                 // A screen that leaves without having come to the front today was open since before midnight.
                 if (e.pkg !in seen && screens.isEmpty()) since[e.pkg] = startMs
                 screens -= key
-                if (screens.isEmpty()) since.remove(e.pkg)?.let { total[e.pkg] = (total[e.pkg] ?: 0) + (e.atMs - it) }
+                if (screens.isEmpty()) since.remove(e.pkg)?.let { total[e.pkg] = (total[e.pkg] ?: 0) + minOf(e.atMs - it, maxSessionMs) }
             }
             seen += e.pkg
         }
-        for ((pkg, s) in since) total[pkg] = (total[pkg] ?: 0) + (nowMs - s).coerceAtLeast(0)
+        for ((pkg, s) in since) total[pkg] = (total[pkg] ?: 0) + minOf((nowMs - s).coerceAtLeast(0), maxSessionMs)
         return total
     }
 }
