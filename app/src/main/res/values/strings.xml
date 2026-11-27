@@ -66,7 +66,8 @@
     <string name="protection_to_guardian">Switch to a Guardian</string>
     <string name="protection_to_self">Switch to on my own</string>
     <string name="protection_change_pin">Change PIN</string>
-    <string name="protection_turn_off">Turn off protection</string>
+    <string name="protection_turn_off">Turn off protection now</string>
+    <string name="protection_turn_off_after">Turn off protection after %1$s</string>
     <string name="protection_cancel_off">Cancel turning off</string>
     <string name="protection_counting">Protection turns off in %1$s.</string>
     <string name="protection_eligible">The wait is over. You can finish turning off protection.</string>

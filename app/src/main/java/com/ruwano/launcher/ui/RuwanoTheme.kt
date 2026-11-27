@@ -10,6 +10,8 @@ import androidx.compose.material3.CheckboxColors
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
+import androidx.compose.material3.SwitchColors
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
@@ -76,7 +78,7 @@ internal val RuwanoLightGray = Color(0xFFCFCDDB)
 /** Disabled glyphs and text only. */
 internal val RuwanoDarkGray = Color(0xFF4C4A5A)
 
-/** A switch that is off: thumb and track. Used only by [RuwanoSwitch]. */
+/** A switch that is off: thumb and track. Used only by [ruwanoSwitchColors]. */
 internal val RuwanoSwitchOffThumb = Color(0xFF8C8A9C)
 internal val RuwanoSwitchOffTrack = Color(0xFF26242F)
 
@@ -88,6 +90,17 @@ internal val RuwanoFont = FontFamily(
     Font(R.font.readex_pro_medium, FontWeight.Medium),
     Font(R.font.readex_pro_semibold, FontWeight.SemiBold),
     Font(R.font.readex_pro_bold, FontWeight.Bold),
+)
+
+/** Every Switch in the app: violet track when on, quiet grays when off. */
+@Composable
+internal fun ruwanoSwitchColors(): SwitchColors = SwitchDefaults.colors(
+    checkedThumbColor = RuwanoWhite,
+    checkedTrackColor = RuwanoBrand,
+    checkedBorderColor = RuwanoBrand,
+    uncheckedThumbColor = RuwanoSwitchOffThumb,
+    uncheckedTrackColor = RuwanoSwitchOffTrack,
+    uncheckedBorderColor = RuwanoOutline,
 )
 
 /** Every Checkbox in the app. */

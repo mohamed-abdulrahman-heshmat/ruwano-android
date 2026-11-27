@@ -51,7 +51,7 @@ class ProtectionScreenTest {
     fun turnOffProtectionAsksInADialogThenStartsTheWait() {
         var started = 0
         show(onTurnOff = { started++ })
-        composeRule.onNodeWithText(string(R.string.protection_turn_off)).performScrollTo().performClick()
+        composeRule.onNodeWithText("Turn off protection after", substring = true).performScrollTo().performClick()
         composeRule.onNodeWithText(string(R.string.confirm_turn_off)).assertIsDisplayed()
         assertEquals(0, started)
         composeRule.onNodeWithText(string(R.string.confirm_start_wait)).performClick()

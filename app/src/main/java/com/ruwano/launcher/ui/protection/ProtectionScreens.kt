@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -72,6 +71,7 @@ import com.ruwano.launcher.ui.RuwanoGood
 import com.ruwano.launcher.ui.RuwanoLightGray
 import com.ruwano.launcher.ui.RuwanoMuted
 import com.ruwano.launcher.ui.RuwanoSurface
+import com.ruwano.launcher.ui.RuwanoSurfaceHigh
 import com.ruwano.launcher.ui.RuwanoWhite
 import com.ruwano.launcher.ui.pageBody
 import com.ruwano.launcher.ui.pin.DigitPad
@@ -378,7 +378,13 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
                 } else if (!test) {
                     ActionButton(stringResource(R.string.protection_to_guardian), enabled = !ui.saving) { pending = Pending.Guardian }
                 }
-                ActionButton(stringResource(R.string.protection_turn_off), enabled = !ui.saving, danger = true) { pending = Pending.TurnOff }
+                // The button says what it does in this mode: at once in the trial, otherwise after the wait set at setup.
+                val turnOffLabel = if (test) {
+                    stringResource(R.string.protection_turn_off)
+                } else {
+                    stringResource(R.string.protection_turn_off_after, com.ruwano.launcher.ui.durationText(DurationParts.waitLeft(ui.delayMs)))
+                }
+                ActionButton(turnOffLabel, enabled = !ui.saving, danger = true) { pending = Pending.TurnOff }
             }
 
             if (ui.saveFailed) {
@@ -657,13 +663,20 @@ private fun ActionButton(
     val modifier = Modifier.padding(vertical = 5.dp)
     when {
         primary -> com.ruwano.launcher.ui.PrimaryButton(text, onClick, modifier, enabled)
-        danger && quiet -> TextButton(
+        // Turning one feature off: a secondary button like the others in the card, tinted coral (DESIGN.md: coral text
+        // on a 12% coral tint). Never bare text in one mode and a button in another.
+        danger && quiet -> Button(
             shape = com.ruwano.launcher.ui.RuwanoButtonShape,
             onClick = onClick,
             enabled = enabled,
-            // The text, not the button's inner padding, lines up with the card's other lines.
-            modifier = modifier.offset(x = (-12).dp).heightIn(min = 48.dp),
-        ) { Text(text, style = MaterialTheme.typography.labelLarge, color = if (enabled) RuwanoCoral else RuwanoDarkGray) }
+            modifier = modifier.fillMaxWidth().heightIn(min = 52.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = RuwanoCoral.copy(alpha = 0.12f),
+                contentColor = RuwanoCoral,
+                disabledContainerColor = RuwanoSurfaceHigh,
+                disabledContentColor = RuwanoDarkGray,
+            ),
+        ) { Text(text, style = MaterialTheme.typography.labelLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
         danger -> androidx.compose.material3.OutlinedButton(
             shape = com.ruwano.launcher.ui.RuwanoButtonShape,
             onClick = onClick,
@@ -921,7 +934,10 @@ private fun StrongLayerSection(
                     }
                     when {
                         // The guardian is behind the PIN on this page: off at once.
-                        guardian -> ActionButton(stringResource(R.string.strong_turn_off_watcher), true) { StrongLayer.stopWatcher(context); refresh++ }
+                        guardian -> ActionButton(stringResource(R.string.strong_turn_off_watcher), true, danger = true, quiet = true) {
+                            StrongLayer.stopWatcher(context)
+                            refresh++
+                        }
                         watcherOffAt == null -> ActionButton(stringResource(R.string.strong_turn_off_watcher), true, danger = true, quiet = true) {
                             StrongLayer.requestWatcherOff(context)
                             refresh++

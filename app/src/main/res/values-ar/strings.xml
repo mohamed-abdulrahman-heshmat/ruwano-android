@@ -62,7 +62,8 @@
     <string name="protection_to_guardian">التحويل إلى مشرف</string>
     <string name="protection_to_self">التحويل إلى «بمفردي»</string>
     <string name="protection_change_pin">تغيير الرمز</string>
-    <string name="protection_turn_off">إيقاف الحماية</string>
+    <string name="protection_turn_off">إيقاف الحماية الآن</string>
+    <string name="protection_turn_off_after">إيقاف الحماية بعد %1$s</string>
     <string name="protection_cancel_off">إلغاء الإيقاف</string>
     <string name="protection_counting">تتوقف الحماية بعد %1$s.</string>
     <string name="protection_eligible">انتهى الانتظار. يمكنك إتمام إيقاف الحماية.</string>

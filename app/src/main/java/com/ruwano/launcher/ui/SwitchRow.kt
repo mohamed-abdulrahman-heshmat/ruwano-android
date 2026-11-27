@@ -1,9 +1,5 @@
 package com.ruwano.launcher.ui
 
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -11,18 +7,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 
 /**
@@ -60,7 +52,12 @@ fun SwitchRow(
             val up = with(androidx.compose.ui.platform.LocalDensity.current) {
                 ((MaterialTheme.typography.titleMedium.lineHeight.toDp() - SWITCH_HEIGHT) / 2).coerceAtMost(0.dp)
             }
-            RuwanoSwitch(checked, if (hint != null) Modifier.offset(y = up) else Modifier)
+            Switch(
+                checked = checked,
+                onCheckedChange = null,
+                colors = ruwanoSwitchColors(),
+                modifier = if (hint != null) Modifier.offset(y = up) else Modifier,
+            )
         }
         // Status lines and choices sit under the row, across its full width: they are not part of the toggle's touch.
         Column(Modifier.fillMaxWidth().padding(horizontal = LocalRowInset.current)) { extra() }
@@ -68,32 +65,3 @@ fun SwitchRow(
 }
 
 private val SWITCH_HEIGHT = 32.dp
-private val SWITCH_WIDTH = 52.dp
-private val SWITCH_INSET = 4.dp
-
-/**
- * The app's one on/off control, drawn in the app's own shape: a rounded square track and thumb (the 8dp step of the
- * corner scale), never Material's pill. The row around it takes the touch, so this has no input of its own.
- */
-@Composable
-fun RuwanoSwitch(checked: Boolean, modifier: Modifier = Modifier) {
-    val thumb by animateDpAsState(if (checked) 24.dp else 16.dp, label = "thumb")
-    val start by animateDpAsState(if (checked) SWITCH_WIDTH - 24.dp - SWITCH_INSET else SWITCH_INSET + 4.dp, label = "start")
-    Box(
-        modifier
-            .size(SWITCH_WIDTH, SWITCH_HEIGHT)
-            .clip(RoundedCornerShape(8.dp))
-            .background(if (checked) RuwanoBrand else RuwanoSwitchOffTrack)
-            .border(2.dp, if (checked) RuwanoBrand else RuwanoOutline, RoundedCornerShape(8.dp))
-            .clearAndSetSemantics {},
-        contentAlignment = Alignment.CenterStart,
-    ) {
-        Box(
-            Modifier
-                .padding(start = start - 2.dp)
-                .size(thumb)
-                .clip(RoundedCornerShape(5.dp))
-                .background(if (checked) RuwanoWhite else RuwanoSwitchOffThumb),
-        )
-    }
-}
