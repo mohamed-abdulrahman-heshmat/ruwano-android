@@ -1,16 +1,15 @@
 package com.ruwano.launcher.core
 
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Android's date and time screen: closed in Guardian mode, open in Self-lock (the guarded clock covers it). */
+/** Android's date and time screen stays open in both modes: waits, pauses and limits run on the guarded clock, and a guardian must be able to fix the time zone. */
 class DateScreenGuardTest {
     private val pkg = "com.android.settings"
 
-    @Test fun guardianClosesIt() {
+    @Test fun guardianLeavesItOpen() {
         for (c in listOf("com.android.settings.Settings\$DateTimeSettingsActivity", "com.android.settings.datetime.DateTimeSettings")) {
-            assertTrue(c, SettingsGuard.shouldBlock(pkg, c, guardian = true))
+            assertFalse(c, SettingsGuard.shouldBlock(pkg, c, guardian = true))
         }
     }
 

@@ -48,7 +48,7 @@ import com.ruwano.launcher.ui.ruwanoCheckboxColors
 @Composable
 fun HiddenAppsPage(apps: List<AppInfo>, prefs: AppPrefs, onShow: (AppInfo) -> Unit, onBack: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    val hidden = apps.filter { it.packageName in prefs.hidden }
+    val hidden = remember(apps, prefs.hidden) { apps.filter { it.packageName in prefs.hidden } }
     // G-02: "Show" waits in Delay lock (X-01); the row says when, with Cancel.
     val due by com.ruwano.launcher.data.UnhideWaits.due.collectAsStateWithLifecycle()
     PageFrame(stringResource(R.string.hidden_title), onBack) {

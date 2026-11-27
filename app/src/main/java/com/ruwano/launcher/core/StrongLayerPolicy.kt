@@ -69,8 +69,6 @@ object SettingsGuard {
         "VpnSettings",
         "PrivateDnsSettings",
         "DevelopmentSettings",
-        // The date and time screen: waits run on a guarded clock, but a Guardian phone has no reason to open it.
-        "DateTimeSettings",
     )
 
     /**
