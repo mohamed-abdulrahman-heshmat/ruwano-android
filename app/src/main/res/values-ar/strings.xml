@@ -358,7 +358,7 @@
     <string name="counter_best">الأفضل: %1$s</string>
     <string name="counter_restarted">بداية جديدة. ما تعلّمته يبقى معك.</string>
     <string name="journal_title">اليوميات</string>
-    <string name="journal_note">خاصة. مشفّرة ومحفوظة على هذا الهاتف فقط. حذف روانو يحذفها، ولا تنتقل إلى هاتف جديد.</string>
+    <string name="journal_note">خاصة ومشفّرة، على هذا الهاتف فقط. حذف روانو يحذفها.</string>
     <string name="journal_open">فتح اليوميات</string>
     <string name="journal_new">تدوينة جديدة</string>
     <string name="journal_edit">تعديل التدوينة</string>

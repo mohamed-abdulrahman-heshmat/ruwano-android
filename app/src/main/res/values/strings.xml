@@ -364,7 +364,7 @@
     <string name="counter_best">Best: %1$s</string>
     <string name="counter_restarted">A new start. What you learned stays with you.</string>
     <string name="journal_title">Journal</string>
-    <string name="journal_note">Private. Encrypted and kept only on this phone. Removing Ruwano deletes it, and it does not move to a new phone.</string>
+    <string name="journal_note">Private and encrypted, kept on this phone only. Removing Ruwano deletes it.</string>
     <string name="journal_open">Open journal</string>
     <string name="journal_new">New entry</string>
     <string name="journal_edit">Edit entry</string>
