@@ -668,21 +668,11 @@ private fun LanguageDialog(onDismiss: () -> Unit) {
                         "ar" -> "العربية"
                         else -> "English"
                     }
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 52.dp)
-                            .selectable(selected = tag == current, role = androidx.compose.ui.semantics.Role.RadioButton) {
-                                onDismiss()
-                                if (tag != current && com.ruwano.launcher.data.AppLanguage.set(context, tag)) {
-                                    (context as? android.app.Activity)?.recreate()
-                                }
-                            },
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        androidx.compose.material3.RadioButton(selected = tag == current, onClick = null)
-                        Spacer(Modifier.width(12.dp))
-                        Text(label, style = MaterialTheme.typography.bodyLarge, color = RuwanoWhite)
+                    com.ruwano.launcher.ui.ChoiceRow(label, tag == current) {
+                        onDismiss()
+                        if (tag != current && com.ruwano.launcher.data.AppLanguage.set(context, tag)) {
+                            (context as? android.app.Activity)?.recreate()
+                        }
                     }
                 }
             }

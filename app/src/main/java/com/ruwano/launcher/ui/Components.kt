@@ -71,6 +71,29 @@ fun CardDivider() {
     RuwanoDivider(Modifier.padding(horizontal = LocalRowInset.current))
 }
 
+/**
+ * One answer of a short list: a radio mark and the words, the whole row is the touch target and TalkBack reads it as a
+ * radio button. Language, daily limits and the cover's choices all use it, so every "pick one" looks the same.
+ */
+@Composable
+fun ChoiceRow(text: String, selected: Boolean, onPick: () -> Unit) {
+    androidx.compose.foundation.layout.Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onPick),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        androidx.compose.material3.RadioButton(
+            selected = selected,
+            onClick = null,
+            colors = androidx.compose.material3.RadioButtonDefaults.colors(selectedColor = RuwanoAccent, unselectedColor = RuwanoOutline),
+        )
+        androidx.compose.foundation.layout.Spacer(Modifier.size(12.dp))
+        Text(text, style = MaterialTheme.typography.bodyLarge, color = RuwanoWhite)
+    }
+}
+
 /** The arrow at the end of a row that opens something: Material's chevron, mirrored in right-to-left, never drawn by hand. */
 @Composable
 fun RowChevron() {

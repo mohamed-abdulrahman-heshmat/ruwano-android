@@ -132,10 +132,9 @@ fun LimitDialog(appLabel: String, current: Int?, onPick: (Int?) -> Unit, onDismi
                 Text(stringResource(R.string.limit_pick_hint), fontSize = 15.sp, color = RuwanoLightGray)
                 Spacer(Modifier.height(8.dp))
                 AppPrefs.LIMIT_MINUTES.forEach { m ->
-                    val text = minutesText(context, m) + if (m == current) "  ✓" else ""
-                    MenuRow(text) { askNotify(); onPick(m) }
+                    com.ruwano.launcher.ui.ChoiceRow(minutesText(context, m), m == current) { askNotify(); onPick(m) }
                 }
-                MenuRow(stringResource(R.string.limit_none) + if (current == null) "  ✓" else "") { onPick(null) }
+                com.ruwano.launcher.ui.ChoiceRow(stringResource(R.string.limit_none), current == null) { onPick(null) }
             }
         },
     )

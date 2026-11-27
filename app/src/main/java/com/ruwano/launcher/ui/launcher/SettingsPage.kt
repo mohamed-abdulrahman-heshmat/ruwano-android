@@ -326,21 +326,7 @@ private fun Segments(labels: List<Int>, selected: Int, onPick: (Int) -> Unit) =
 /** One answer of a short list (C-04): the whole row is the touch target, and TalkBack reads it as a radio button. */
 @Composable
 private fun RadioLine(text: String, on: Boolean, onPick: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .selectable(selected = on, role = androidx.compose.ui.semantics.Role.RadioButton, onClick = onPick),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        androidx.compose.material3.RadioButton(
-            selected = on,
-            onClick = null,
-            colors = androidx.compose.material3.RadioButtonDefaults.colors(selectedColor = RuwanoAccent, unselectedColor = RuwanoOutline),
-        )
-        Spacer(Modifier.width(12.dp))
-        Text(text, fontSize = 16.sp, color = RuwanoWhite)
-    }
+    com.ruwano.launcher.ui.ChoiceRow(text, on, onPick)
 }
 
 /** C-05, C-08: "Cover strength", with the ends of the scale named so the number means something. */
