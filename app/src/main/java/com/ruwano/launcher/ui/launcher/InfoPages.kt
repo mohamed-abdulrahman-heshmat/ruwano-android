@@ -2,6 +2,7 @@ package com.ruwano.launcher.ui.launcher
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -40,11 +41,11 @@ fun PrivacyPage(onBack: () -> Unit) {
                 color = RuwanoWhite,
                 modifier = Modifier.padding(top = 24.dp, bottom = 6.dp),
             )
-            Text(stringResource(body), style = androidx.compose.material3.MaterialTheme.typography.bodyLarge, color = RuwanoLightGray)
+            Text(stringResource(body), style = MaterialTheme.typography.bodyLarge, color = RuwanoLightGray)
         }
         Text(
             stringResource(R.string.privacy_updated),
-            style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.bodyMedium,
             color = RuwanoMuted,
             modifier = Modifier.padding(top = 24.dp, bottom = 16.dp),
         )
@@ -72,16 +73,16 @@ fun HelpPage(onBack: () -> Unit, guardian: Boolean = false) {
             com.ruwano.launcher.ui.RuwanoCard(Modifier.padding(bottom = 12.dp), padded = true) {
                 Text(
                     stringResource(q),
-                    style = androidx.compose.material3.MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleMedium,
                     color = RuwanoWhite,
                     modifier = Modifier.padding(bottom = 6.dp),
                 )
-                Text(stringResource(a), style = androidx.compose.material3.MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
+                Text(stringResource(a), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
             }
         }
         // In child mode the child's own menu has no app page (it can stop Ruwano): a parent opens these instead.
         if (guardian) {
-            Text(stringResource(R.string.help_ask_parent), style = androidx.compose.material3.MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
+            Text(stringResource(R.string.help_ask_parent), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
             return@PageFrame
         }
         // Phone makers stop background apps to save battery; this opens Android's own page for Ruwano.

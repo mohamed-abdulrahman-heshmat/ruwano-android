@@ -424,7 +424,7 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
                             com.ruwano.launcher.ui.durationText(DurationParts.waitLeft(ui.delayMs)),
                         )
                     },
-                    style = androidx.compose.material3.MaterialTheme.typography.bodyLarge,
+                    style = MaterialTheme.typography.bodyLarge,
                     color = RuwanoLightGray,
                 )
             },
@@ -586,7 +586,7 @@ private fun PendingChanges() {
 @Composable
 private fun MakeItReal(ui: ProtectionUi, actions: ProtectionActions) {
     SectionTitle(stringResource(R.string.test_make_real))
-    Text(stringResource(R.string.test_make_real_body), style = androidx.compose.material3.MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
+    Text(stringResource(R.string.test_make_real_body), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
     Spacer(Modifier.height(8.dp))
     ActionButton(stringResource(R.string.test_make_real_pin), enabled = !ui.saving, primary = true, onClick = actions.onSwitchToGuardian)
     ActionButton(

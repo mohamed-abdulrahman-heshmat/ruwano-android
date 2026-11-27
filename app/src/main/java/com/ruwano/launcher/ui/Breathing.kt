@@ -96,7 +96,7 @@ fun BreathingDialog(onDismiss: () -> Unit) {
                     textAlign = TextAlign.Center,
                 )
                 Spacer(Modifier.height(12.dp))
-                Text(stringResource(R.string.breathe_hint), style = androidx.compose.material3.MaterialTheme.typography.bodyMedium, color = RuwanoMuted, textAlign = TextAlign.Center)
+                Text(stringResource(R.string.breathe_hint), style = MaterialTheme.typography.bodyMedium, color = RuwanoMuted, textAlign = TextAlign.Center)
             }
         },
     )

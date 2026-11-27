@@ -129,7 +129,7 @@ fun LimitDialog(appLabel: String, current: Int?, onPick: (Int?) -> Unit, onDismi
         title = { Text(stringResource(R.string.limit_pick_title, appLabel)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text(stringResource(R.string.limit_pick_hint), style = androidx.compose.material3.MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
+                Text(stringResource(R.string.limit_pick_hint), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
                 Spacer(Modifier.height(8.dp))
                 AppPrefs.LIMIT_MINUTES.forEach { m ->
                     com.ruwano.launcher.ui.ChoiceRow(minutesText(context, m), m == current) { askNotify(); onPick(m) }
@@ -202,7 +202,7 @@ fun AppMenuDialog(
                         // Said, instead of a row that does nothing when tapped.
                         Text(
                             stringResource(R.string.menu_favorites_full, AppPrefs.MAX_FAVORITES),
-                            style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
+                            style = MaterialTheme.typography.bodyMedium,
                             color = RuwanoMuted,
                             modifier = Modifier.padding(vertical = 10.dp),
                         )
@@ -278,7 +278,7 @@ fun GuardianAppOptionsDialog(
         },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text(stringResource(R.string.guardian_options_hint), style = androidx.compose.material3.MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
+                Text(stringResource(R.string.guardian_options_hint), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
                 Spacer(Modifier.height(4.dp))
                 if (pausing) {
                     val hour = 3_600_000L

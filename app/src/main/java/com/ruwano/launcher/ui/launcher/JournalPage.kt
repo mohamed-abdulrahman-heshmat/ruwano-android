@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
@@ -99,7 +100,7 @@ fun JournalPage(onBack: () -> Unit) {
                 item {
                     Text(
                         stringResource(R.string.journal_empty),
-                        style = androidx.compose.material3.MaterialTheme.typography.bodyLarge,
+                        style = MaterialTheme.typography.bodyLarge,
                         color = RuwanoLightGray,
                         modifier = Modifier.padding(top = 16.dp),
                     )
@@ -112,12 +113,12 @@ fun JournalPage(onBack: () -> Unit) {
                     val date = dateFormat.format(Date(e.atMs))
                     Text(
                         date + (e.mood?.let { "  ·  " + moodText(it) } ?: ""),
-                        style = androidx.compose.material3.MaterialTheme.typography.labelLarge,
+                        style = MaterialTheme.typography.labelLarge,
                         color = RuwanoAccent,
                     )
                     Text(
                         e.text,
-                        style = androidx.compose.material3.MaterialTheme.typography.bodyLarge,
+                        style = MaterialTheme.typography.bodyLarge,
                         color = RuwanoWhite,
                         maxLines = 3,
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
@@ -151,7 +152,7 @@ private fun JournalEditor(
     }
     BackHandler(onBack = leave)
     PageFrame(stringResource(if (existing == null) R.string.journal_new else R.string.journal_edit), leave) {
-        Text(stringResource(R.string.journal_mood), style = androidx.compose.material3.MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
+        Text(stringResource(R.string.journal_mood), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
         FlowRow {
             Mood.entries.forEach { m ->
                 FilterChip(
@@ -186,7 +187,7 @@ private fun JournalEditor(
             if (!confirmDelete) {
                 com.ruwano.launcher.ui.TextAction(stringResource(R.string.journal_delete), RuwanoCoral) { confirmDelete = true }
             } else {
-                Text(stringResource(R.string.journal_delete_confirm), style = androidx.compose.material3.MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
+                Text(stringResource(R.string.journal_delete_confirm), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
                 Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(24.dp)) {
                     com.ruwano.launcher.ui.TextAction(stringResource(R.string.journal_keep), RuwanoWhite) { confirmDelete = false }
                     com.ruwano.launcher.ui.TextAction(stringResource(R.string.journal_delete), RuwanoCoral) { onDelete(existing.id); onDone() }

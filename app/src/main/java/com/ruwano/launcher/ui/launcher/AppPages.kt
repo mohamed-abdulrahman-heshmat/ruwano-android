@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -54,7 +55,7 @@ fun HiddenAppsPage(apps: List<AppInfo>, prefs: AppPrefs, onShow: (AppInfo) -> Un
     PageFrame(stringResource(R.string.hidden_title), onBack) {
         if (hidden.isEmpty()) {
             // G-02: an empty page says what the page is for and how an app gets here.
-            Text(stringResource(R.string.hidden_empty), style = androidx.compose.material3.MaterialTheme.typography.bodyLarge, color = RuwanoLightGray)
+            Text(stringResource(R.string.hidden_empty), style = MaterialTheme.typography.bodyLarge, color = RuwanoLightGray)
         }
         hidden.forEach { app ->
             Row(
@@ -69,11 +70,11 @@ fun HiddenAppsPage(apps: List<AppInfo>, prefs: AppPrefs, onShow: (AppInfo) -> Un
                     AppIcon(app.packageName)
                     // The name always shows; the wait sits under it (the name was squeezed out, phone test).
                     androidx.compose.foundation.layout.Column {
-                        Text(app.label, style = androidx.compose.material3.MaterialTheme.typography.titleMedium, color = RuwanoWhite, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        Text(app.label, style = MaterialTheme.typography.titleMedium, color = RuwanoWhite, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         val at = due[app.packageName]
                         if (at != null) {
                             val left = at - com.ruwano.launcher.data.WaitClock.now(context)
-                            Text(stringResource(R.string.hidden_showing_in, timeLeftText(left)), style = androidx.compose.material3.MaterialTheme.typography.bodyMedium, color = RuwanoAmber)
+                            Text(stringResource(R.string.hidden_showing_in, timeLeftText(left)), style = MaterialTheme.typography.bodyMedium, color = RuwanoAmber)
                         }
                     }
                 }
@@ -160,7 +161,7 @@ fun ApprovedAppsPage(
         )
     }
     PageFrameWithoutScroll(stringResource(R.string.approved_title), onBack) {
-        Text(stringResource(R.string.approved_hint), style = androidx.compose.material3.MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
+        Text(stringResource(R.string.approved_hint), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
         Spacer(Modifier.height(12.dp))
         androidx.compose.material3.TextField(
             value = query,
@@ -178,7 +179,7 @@ fun ApprovedAppsPage(
         ) {
             Text(
                 stringResource(R.string.approved_count, approvedCount, candidates.size),
-                style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodyMedium,
                 color = RuwanoWhite,
                 modifier = Modifier.weight(1f),
             )
@@ -216,12 +217,12 @@ fun ApprovedAppsPage(
                     Spacer(Modifier.width(12.dp))
                     AppIcon(app.packageName)
                     Column(Modifier.weight(1f)) {
-                        Text(app.label, style = androidx.compose.material3.MaterialTheme.typography.titleMedium, color = RuwanoWhite)
+                        Text(app.label, style = MaterialTheme.typography.titleMedium, color = RuwanoWhite)
                         if (app.packageName !in prefs.seen) {
-                            Text(stringResource(R.string.approved_new), style = androidx.compose.material3.MaterialTheme.typography.bodySmall, color = RuwanoAccent)
+                            Text(stringResource(R.string.approved_new), style = MaterialTheme.typography.bodySmall, color = RuwanoAccent)
                         }
                         if (warning != null) {
-                            Text(stringResource(warning), style = androidx.compose.material3.MaterialTheme.typography.bodySmall, color = RuwanoAmber)
+                            Text(stringResource(warning), style = MaterialTheme.typography.bodySmall, color = RuwanoAmber)
                         }
                     }
                     if (checked) {

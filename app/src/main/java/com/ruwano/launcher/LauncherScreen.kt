@@ -388,7 +388,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                         {
                             Text(
                                 stringResource(R.string.lock_partial),
-                                style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
+                                style = MaterialTheme.typography.bodyMedium,
                                 color = RuwanoAmber,
                                 modifier = Modifier.padding(top = 12.dp),
                             )

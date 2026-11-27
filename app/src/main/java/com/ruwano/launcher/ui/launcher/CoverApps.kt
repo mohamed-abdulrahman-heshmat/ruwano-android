@@ -111,10 +111,10 @@ internal fun CoverAppsBlock(s: CoverSettings, running: Boolean, onChoose: () -> 
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.cover_apps_title), style = androidx.compose.material3.MaterialTheme.typography.titleMedium, color = RuwanoWhite)
+                Text(stringResource(R.string.cover_apps_title), style = MaterialTheme.typography.titleMedium, color = RuwanoWhite)
                 Text(
                     summary,
-                    style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = if (s.apps.isEmpty() && running) RuwanoAmber else RuwanoMuted,
                 )
             }
@@ -123,7 +123,7 @@ internal fun CoverAppsBlock(s: CoverSettings, running: Boolean, onChoose: () -> 
         if (s.apps.isNotEmpty() && !usage) {
             Text(
                 stringResource(R.string.cover_front_unknown),
-                style = androidx.compose.material3.MaterialTheme.typography.bodyMedium, color = RuwanoAmber, modifier = Modifier.padding(top = 8.dp),
+                style = MaterialTheme.typography.bodyMedium, color = RuwanoAmber, modifier = Modifier.padding(top = 8.dp),
             )
             com.ruwano.launcher.ui.TextAction(stringResource(R.string.cover_front_allow)) { disclose = true }
         }
@@ -164,7 +164,7 @@ internal fun CoverScrollRow(onSystemScreen: () -> Unit = {}) {
     if (on) {
         Text(
             stringResource(R.string.cover_scroll_on),
-            style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.bodyMedium,
             color = RuwanoMuted,
             modifier = Modifier.padding(start = inset, top = 12.dp, bottom = 4.dp),
         )
@@ -209,7 +209,7 @@ internal fun CoverRemindRow(s: CoverSettings, change: ((CoverSettings) -> CoverS
         hint = stringResource(R.string.cover_remind_hint),
     ) {
         if (s.remind && !guard && !watcher) {
-            Text(stringResource(R.string.cover_remind_needs), style = androidx.compose.material3.MaterialTheme.typography.bodyMedium, color = RuwanoAmber)
+            Text(stringResource(R.string.cover_remind_needs), style = MaterialTheme.typography.bodyMedium, color = RuwanoAmber)
         }
     }
 }
@@ -278,7 +278,7 @@ internal fun CoverAppsDialog(starting: Boolean, onClose: (Boolean) -> Unit) {
             ) {
                 Text(
                     if (canFinish) stringResource(R.string.cover_apps_count, count) else stringResource(R.string.cover_apps_need_one),
-                    style = androidx.compose.material3.MaterialTheme.typography.bodyMedium, color = if (canFinish) RuwanoWhite else RuwanoAmber, modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodyMedium, color = if (canFinish) RuwanoWhite else RuwanoAmber, modifier = Modifier.weight(1f),
                 )
                 TextButton(onClick = { close(true) }, enabled = canFinish, modifier = Modifier.heightIn(min = 48.dp)) {
                     Text(
@@ -295,7 +295,7 @@ internal fun CoverAppsDialog(starting: Boolean, onClose: (Boolean) -> Unit) {
                     item {
                         Text(
                             stringResource(R.string.cover_apps_hint),
-                            style = androidx.compose.material3.MaterialTheme.typography.bodyMedium, color = RuwanoLightGray,
+                            style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray,
                             modifier = Modifier.padding(vertical = 8.dp),
                         )
                     }
@@ -346,7 +346,7 @@ private fun GroupLabel(text: String, action: @Composable () -> Unit = {}) {
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text, style = androidx.compose.material3.MaterialTheme.typography.bodyMedium, color = RuwanoMuted, modifier = Modifier.weight(1f).semantics { heading() })
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = RuwanoMuted, modifier = Modifier.weight(1f).semantics { heading() })
         action()
     }
 }
@@ -368,6 +368,6 @@ private fun AppRow(app: AppInfo, checked: Boolean, onToggle: (Boolean) -> Unit) 
         )
         Spacer(Modifier.width(12.dp))
         AppIcon(app.packageName)
-        Text(app.label, style = androidx.compose.material3.MaterialTheme.typography.titleMedium, color = RuwanoWhite, modifier = Modifier.weight(1f))
+        Text(app.label, style = MaterialTheme.typography.titleMedium, color = RuwanoWhite, modifier = Modifier.weight(1f))
     }
 }
