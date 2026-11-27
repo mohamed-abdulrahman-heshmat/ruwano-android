@@ -199,6 +199,7 @@
     <string name="strong_guard">Settings guard</string>
     <string name="strong_on">On</string>
     <string name="strong_off">Off</string>
+    <string name="strong_starting">Starting…</string>
     <string name="strong_need_usage">Step 1: Allow usage access</string>
     <string name="strong_need_overlay">Step 2: Allow display over other apps</string>
     <string name="strong_turn_on_watcher">Turn on app watcher</string>

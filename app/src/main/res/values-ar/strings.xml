@@ -192,6 +192,7 @@
     <string name="strong_watcher">مراقب التطبيقات</string>
     <string name="strong_guard">حارس الإعدادات</string>
     <string name="strong_on">يعمل</string>
+    <string name="strong_starting">جارٍ البدء…</string>
     <string name="strong_off">متوقف</string>
     <string name="strong_need_usage">الخطوة 1: السماح بالوصول إلى بيانات الاستخدام</string>
     <string name="strong_need_overlay">الخطوة 2: السماح بالظهور فوق التطبيقات</string>

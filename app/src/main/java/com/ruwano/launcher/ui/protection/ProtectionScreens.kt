@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -712,7 +711,7 @@ private fun FeatureCard(title: String, state: String, ok: Boolean?, description:
                     maxLines = 1,
                     modifier = Modifier
                         .padding(start = 8.dp)
-                        .clip(CircleShape)
+                        .clip(MaterialTheme.shapes.extraSmall)
                         .background(color.copy(alpha = 0.14f))
                         .padding(horizontal = 10.dp, vertical = 4.dp),
                 )
@@ -760,13 +759,19 @@ private fun StrongLayerSection(
     // The service answers a moment after "Turn on". Read it again until it does, so the card never keeps saying
     // "Not running yet" for a watcher that is already running. Gives up after ten seconds: then it is a real fault.
     var watcherAlive by remember { mutableStateOf(com.ruwano.launcher.data.ForegroundWatcherService.alive) }
+    // false while it is still being asked: the card says "Starting…" in a neutral tone instead of flashing a fault.
+    var watcherSettled by remember(refresh) { mutableStateOf(com.ruwano.launcher.data.ForegroundWatcherService.alive || !watcherOn) }
     LaunchedEffect(refresh, watcherOn) {
         repeat(WATCHER_POLLS) {
             watcherAlive = com.ruwano.launcher.data.ForegroundWatcherService.alive
-            if (watcherAlive || !watcherOn) return@LaunchedEffect
+            if (watcherAlive || !watcherOn) {
+                watcherSettled = true
+                return@LaunchedEffect
+            }
             delay(WATCHER_POLL_MS)
         }
         watcherAlive = com.ruwano.launcher.data.ForegroundWatcherService.alive
+        watcherSettled = true
     }
     val guardEnabled = remember(refresh, guardWorking) { StrongLayer.guardEnabled(context) }
     val guardOn = guardEnabled && guardWorking
@@ -916,9 +921,10 @@ private fun StrongLayerSection(
             !watcherOn -> off
             watcherOffAt != null -> turningOffIn(watcherOffAt - now)
             watcherAlive -> on
+            !watcherSettled -> stringResource(R.string.strong_starting)
             else -> stringResource(R.string.dns_filter_not_running)
         },
-        ok = if (watcherOn) watcherAlive && watcherOffAt == null else null,
+        ok = if (watcherOn && (watcherSettled || watcherAlive)) watcherAlive && watcherOffAt == null else null,
         description = stringResource(if (watcherSupported) R.string.strong_disclosure else R.string.strong_not_available),
     ) {
         if (watcherSupported) {
@@ -929,7 +935,7 @@ private fun StrongLayerSection(
             if (usage && overlay) {
                 if (watcherOn) {
                     // Wanted but not answering: the next step is to start it again, not only to turn it off.
-                    if (!watcherAlive && watcherOffAt == null) {
+                    if (watcherSettled && !watcherAlive && watcherOffAt == null) {
                         ActionButton(stringResource(R.string.strong_turn_on_watcher), true, primary = true) { StrongLayer.startWatcher(context); refresh++ }
                     }
                     when {
