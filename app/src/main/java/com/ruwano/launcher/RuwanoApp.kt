@@ -38,7 +38,13 @@ class RuwanoApp : Application() {
         AppCatalog.init(this)
         com.ruwano.launcher.data.AppIconCache.start(this)
         // The guarded clock reads its saved mark from disk on first use: warm it here, not on the main thread's first event.
-        Thread({ runCatching { com.ruwano.launcher.data.WaitClock.now(this) } }, "ruwano-clock").start()
+        Thread(
+            {
+                runCatching { com.ruwano.launcher.data.WaitClock.now(this) }
+                runCatching { com.ruwano.launcher.data.CalendarTime.now(this) }
+            },
+            "ruwano-clock",
+        ).start()
         // The process was started again (by the person, a restart of the phone, or the periodic check).
         com.ruwano.launcher.data.ProtectionStarter.ensureAsync(this)
         // Off the main thread: WorkManager opens its database on first use, and the first frame of Home waited
