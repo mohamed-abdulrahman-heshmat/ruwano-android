@@ -744,6 +744,17 @@ private fun StrongLayerSection(
     val usage = remember(refresh) { StrongLayer.hasUsageAccess(context) }
     val overlay = remember(refresh) { StrongLayer.hasOverlay(context) }
     val watcherOn = remember(refresh) { StrongLayer.watcherRunning(context) }
+    // The service answers a moment after "Turn on". Read it again until it does, so the card never keeps saying
+    // "Not running yet" for a watcher that is already running. Gives up after ten seconds: then it is a real fault.
+    var watcherAlive by remember { mutableStateOf(com.ruwano.launcher.data.ForegroundWatcherService.alive) }
+    LaunchedEffect(refresh, watcherOn) {
+        repeat(WATCHER_POLLS) {
+            watcherAlive = com.ruwano.launcher.data.ForegroundWatcherService.alive
+            if (watcherAlive || !watcherOn) return@LaunchedEffect
+            delay(WATCHER_POLL_MS)
+        }
+        watcherAlive = com.ruwano.launcher.data.ForegroundWatcherService.alive
+    }
     val guardEnabled = remember(refresh, guardWorking) { StrongLayer.guardEnabled(context) }
     val guardOn = guardEnabled && guardWorking
     val guardStuck = guardEnabled && !guardWorking
@@ -891,10 +902,10 @@ private fun StrongLayerSection(
         state = when {
             !watcherOn -> off
             watcherOffAt != null -> turningOffIn(watcherOffAt - now)
-            com.ruwano.launcher.data.ForegroundWatcherService.alive -> on
+            watcherAlive -> on
             else -> stringResource(R.string.dns_filter_not_running)
         },
-        ok = if (watcherOn) com.ruwano.launcher.data.ForegroundWatcherService.alive && watcherOffAt == null else null,
+        ok = if (watcherOn) watcherAlive && watcherOffAt == null else null,
         description = stringResource(if (watcherSupported) R.string.strong_disclosure else R.string.strong_not_available),
     ) {
         if (watcherSupported) {
@@ -904,6 +915,10 @@ private fun StrongLayerSection(
             }
             if (usage && overlay) {
                 if (watcherOn) {
+                    // Wanted but not answering: the next step is to start it again, not only to turn it off.
+                    if (!watcherAlive && watcherOffAt == null) {
+                        ActionButton(stringResource(R.string.strong_turn_on_watcher), true, primary = true) { StrongLayer.startWatcher(context); refresh++ }
+                    }
                     when {
                         // The guardian is behind the PIN on this page: off at once.
                         guardian -> ActionButton(stringResource(R.string.strong_turn_off_watcher), true) { StrongLayer.stopWatcher(context); refresh++ }
@@ -1013,6 +1028,8 @@ private fun ClosedChoices() {
 
 /** A numbered permission step: a button until granted, then a ✓ line (P7: confirmation after each grant). */
 private const val SHORT_STATE = 22
+private const val WATCHER_POLLS = 20
+private const val WATCHER_POLL_MS = 500L
 
 @Composable
 private fun StepButton(text: String, done: Boolean, onClick: () -> Unit) {
