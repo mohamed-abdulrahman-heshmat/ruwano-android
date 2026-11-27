@@ -14,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 
@@ -60,7 +61,17 @@ fun SwitchRow(
             )
         }
         // Status lines and choices sit under the row, across its full width: they are not part of the toggle's touch.
-        Column(Modifier.fillMaxWidth().padding(horizontal = LocalRowInset.current)) { extra() }
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = LocalRowInset.current)
+                .layout { measurable, constraints ->
+                    // Room below only when something is drawn: an empty slot adds no height.
+                    val placeable = measurable.measure(constraints)
+                    val below = if (placeable.height > 0) 12.dp.roundToPx() else 0
+                    layout(placeable.width, placeable.height + below) { placeable.place(0, 0) }
+                },
+        ) { extra() }
     }
 }
 

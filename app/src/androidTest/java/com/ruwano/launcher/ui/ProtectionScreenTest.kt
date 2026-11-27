@@ -20,7 +20,7 @@ class ProtectionScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    private fun string(id: Int): String = InstrumentationRegistry.getInstrumentation().targetContext.getString(id)
+    private fun string(id: Int, vararg args: Any): String = InstrumentationRegistry.getInstrumentation().targetContext.getString(id, *args)
 
     private fun show(onTurnOff: () -> Unit = {}) {
         val ui = ProtectionUi(mode = Mode.Guardian, removal = RemovalStatus.NotStarted, guard = UninstallGuard.Off)
@@ -51,8 +51,8 @@ class ProtectionScreenTest {
     fun turnOffProtectionAsksInADialogThenStartsTheWait() {
         var started = 0
         show(onTurnOff = { started++ })
-        composeRule.onNodeWithText("Turn off protection after", substring = true).performScrollTo().performClick()
-        composeRule.onNodeWithText(string(R.string.confirm_turn_off)).assertIsDisplayed()
+        composeRule.onNodeWithText(string(R.string.protection_turn_off_after, "").trim(), substring = true).performScrollTo().performClick()
+        composeRule.onNodeWithText(string(R.string.confirm_start_wait)).assertIsDisplayed()
         assertEquals(0, started)
         composeRule.onNodeWithText(string(R.string.confirm_start_wait)).performClick()
         assertEquals(1, started)

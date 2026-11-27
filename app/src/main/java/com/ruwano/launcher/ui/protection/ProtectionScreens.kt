@@ -760,16 +760,13 @@ private fun StrongLayerSection(
     // false while it is still being asked: the card says "Starting…" in a neutral tone instead of flashing a fault.
     var watcherSettled by remember(refresh) { mutableStateOf(com.ruwano.launcher.data.ForegroundWatcherService.alive || !watcherOn) }
     LaunchedEffect(refresh, watcherOn) {
-        repeat(WATCHER_POLLS) {
+        var asked = 0
+        // Never stops while the page is open: a watcher the system kills later must stop reading "On" (no "Active" without a check).
+        while (true) {
             watcherAlive = com.ruwano.launcher.data.ForegroundWatcherService.alive
-            if (watcherAlive || !watcherOn) {
-                watcherSettled = true
-                return@LaunchedEffect
-            }
-            delay(WATCHER_POLL_MS)
+            if (watcherAlive || !watcherOn || ++asked >= WATCHER_POLLS) watcherSettled = true
+            delay(if (watcherSettled) WATCHER_WATCH_MS else WATCHER_POLL_MS)
         }
-        watcherAlive = com.ruwano.launcher.data.ForegroundWatcherService.alive
-        watcherSettled = true
     }
     val guardEnabled = remember(refresh, guardWorking) { StrongLayer.guardEnabled(context) }
     val guardOn = guardEnabled && guardWorking
@@ -1050,6 +1047,7 @@ private fun ClosedChoices() {
 private const val SHORT_STATE = 22
 private const val WATCHER_POLLS = 20
 private const val WATCHER_POLL_MS = 500L
+private const val WATCHER_WATCH_MS = 3_000L
 
 @Composable
 private fun StepButton(text: String, done: Boolean, onClick: () -> Unit) {

@@ -26,6 +26,7 @@ import com.ruwano.launcher.core.PendingScreen
 import com.ruwano.launcher.core.RemovalStatus
 import com.ruwano.launcher.data.GuardState
 import com.ruwano.launcher.data.LockEngineProvider
+import com.ruwano.launcher.data.WaitClock
 import com.ruwano.launcher.ui.RuwanoAccent
 import com.ruwano.launcher.ui.RuwanoMuted
 import com.ruwano.launcher.ui.RuwanoTheme
@@ -151,7 +152,7 @@ class BlockedActivity : ComponentActivity() {
             // BL-05: how to show the app again: at once from Settings without a PIN, the guardian's approval in child mode.
             BlockKind.App -> stringResource(if (r.guardian) R.string.blocked_app_body_guardian else R.string.blocked_app_body_test)
             BlockKind.Paused -> {
-                val left = r.untilMs - System.currentTimeMillis()
+                val left = r.untilMs - WaitClock.now(this)
                 if (left > 0) {
                     stringResource(if (r.guardian) R.string.paused_body_guardian else R.string.paused_body_self, timeLeftText(left))
                 } else {
