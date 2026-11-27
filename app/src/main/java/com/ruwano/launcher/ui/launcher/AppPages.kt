@@ -69,11 +69,11 @@ fun HiddenAppsPage(apps: List<AppInfo>, prefs: AppPrefs, onShow: (AppInfo) -> Un
                     AppIcon(app.packageName)
                     // The name always shows; the wait sits under it (the name was squeezed out, phone test).
                     androidx.compose.foundation.layout.Column {
-                        Text(app.label, fontSize = 19.sp, color = RuwanoWhite, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        Text(app.label, style = androidx.compose.material3.MaterialTheme.typography.titleMedium, color = RuwanoWhite, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         val at = due[app.packageName]
                         if (at != null) {
                             val left = at - com.ruwano.launcher.data.WaitClock.now(context)
-                            Text(stringResource(R.string.hidden_showing_in, timeLeftText(left)), fontSize = 15.sp, color = RuwanoAmber)
+                            Text(stringResource(R.string.hidden_showing_in, timeLeftText(left)), style = androidx.compose.material3.MaterialTheme.typography.bodyMedium, color = RuwanoAmber)
                         }
                     }
                 }
@@ -160,7 +160,7 @@ fun ApprovedAppsPage(
         )
     }
     PageFrameWithoutScroll(stringResource(R.string.approved_title), onBack) {
-        Text(stringResource(R.string.approved_hint), fontSize = 15.sp, lineHeight = 21.sp, color = RuwanoLightGray)
+        Text(stringResource(R.string.approved_hint), style = androidx.compose.material3.MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
         Spacer(Modifier.height(12.dp))
         androidx.compose.material3.TextField(
             value = query,
@@ -178,7 +178,7 @@ fun ApprovedAppsPage(
         ) {
             Text(
                 stringResource(R.string.approved_count, approvedCount, candidates.size),
-                fontSize = 15.sp,
+                style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
                 color = RuwanoWhite,
                 modifier = Modifier.weight(1f),
             )
@@ -216,12 +216,12 @@ fun ApprovedAppsPage(
                     Spacer(Modifier.width(12.dp))
                     AppIcon(app.packageName)
                     Column(Modifier.weight(1f)) {
-                        Text(app.label, fontSize = 18.sp, color = RuwanoWhite)
+                        Text(app.label, style = androidx.compose.material3.MaterialTheme.typography.titleMedium, color = RuwanoWhite)
                         if (app.packageName !in prefs.seen) {
-                            Text(stringResource(R.string.approved_new), fontSize = 13.sp, color = RuwanoAccent)
+                            Text(stringResource(R.string.approved_new), style = androidx.compose.material3.MaterialTheme.typography.bodySmall, color = RuwanoAccent)
                         }
                         if (warning != null) {
-                            Text(stringResource(warning), fontSize = 13.sp, color = RuwanoAmber)
+                            Text(stringResource(warning), style = androidx.compose.material3.MaterialTheme.typography.bodySmall, color = RuwanoAmber)
                         }
                     }
                     if (checked) {

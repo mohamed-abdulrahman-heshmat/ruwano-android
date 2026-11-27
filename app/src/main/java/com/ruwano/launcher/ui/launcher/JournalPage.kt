@@ -88,23 +88,18 @@ fun JournalPage(onBack: () -> Unit) {
         LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
             if (!readable) {
                 item {
-                    Text(stringResource(R.string.journal_unreadable), fontSize = 15.sp, lineHeight = 21.sp, color = RuwanoAmber)
+                    com.ruwano.launcher.ui.StatusNote(stringResource(R.string.journal_unreadable), RuwanoAmber)
                 }
                 return@LazyColumn
             }
             item {
-                Button(
-                    shape = com.ruwano.launcher.ui.RuwanoButtonShape,
-                    onClick = { editing = 0L },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                    colors = ruwanoAccentButtonColors(),
-                ) { Text(stringResource(R.string.journal_new)) }
+                com.ruwano.launcher.ui.PrimaryButton(stringResource(R.string.journal_new), { editing = 0L }, Modifier.padding(bottom = 4.dp))
             }
             if (journal.entries.isEmpty()) {
                 item {
                     Text(
                         stringResource(R.string.journal_empty),
-                        fontSize = 16.sp,
+                        style = androidx.compose.material3.MaterialTheme.typography.bodyLarge,
                         color = RuwanoLightGray,
                         modifier = Modifier.padding(top = 16.dp),
                     )
@@ -115,11 +110,14 @@ fun JournalPage(onBack: () -> Unit) {
                     Modifier.fillMaxWidth().clickable { editing = e.id }.padding(vertical = 12.dp),
                 ) {
                     val date = dateFormat.format(Date(e.atMs))
-                    Text(date + (e.mood?.let { "  ·  " + moodText(it) } ?: ""), fontSize = 15.sp, color = RuwanoAccent)
+                    Text(
+                        date + (e.mood?.let { "  ·  " + moodText(it) } ?: ""),
+                        style = androidx.compose.material3.MaterialTheme.typography.labelLarge,
+                        color = RuwanoAccent,
+                    )
                     Text(
                         e.text,
-                        fontSize = 17.sp,
-                        lineHeight = 24.sp,
+                        style = androidx.compose.material3.MaterialTheme.typography.bodyLarge,
                         color = RuwanoWhite,
                         maxLines = 3,
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
@@ -153,7 +151,7 @@ private fun JournalEditor(
     }
     BackHandler(onBack = leave)
     PageFrame(stringResource(if (existing == null) R.string.journal_new else R.string.journal_edit), leave) {
-        Text(stringResource(R.string.journal_mood), fontSize = 15.sp, color = RuwanoLightGray)
+        Text(stringResource(R.string.journal_mood), style = androidx.compose.material3.MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
         FlowRow {
             Mood.entries.forEach { m ->
                 FilterChip(
@@ -176,21 +174,19 @@ private fun JournalEditor(
             modifier = Modifier.fillMaxWidth().heightIn(min = 180.dp),
         )
         Spacer(Modifier.height(12.dp))
-        Button(
-            shape = com.ruwano.launcher.ui.RuwanoButtonShape,
-            onClick = {
+        com.ruwano.launcher.ui.PrimaryButton(
+            stringResource(R.string.journal_save),
+            {
                 onSave(JournalEntry(existing?.id ?: nextId, existing?.atMs ?: System.currentTimeMillis(), mood, text))
                 onDone()
             },
             enabled = text.isNotBlank(),
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-            colors = ruwanoAccentButtonColors(),
-        ) { Text(stringResource(R.string.journal_save)) }
+        )
         if (existing != null) {
             if (!confirmDelete) {
                 com.ruwano.launcher.ui.TextAction(stringResource(R.string.journal_delete), RuwanoCoral) { confirmDelete = true }
             } else {
-                Text(stringResource(R.string.journal_delete_confirm), fontSize = 15.sp, color = RuwanoLightGray)
+                Text(stringResource(R.string.journal_delete_confirm), style = androidx.compose.material3.MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
                 Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(24.dp)) {
                     com.ruwano.launcher.ui.TextAction(stringResource(R.string.journal_keep), RuwanoWhite) { confirmDelete = false }
                     com.ruwano.launcher.ui.TextAction(stringResource(R.string.journal_delete), RuwanoCoral) { onDelete(existing.id); onDone() }

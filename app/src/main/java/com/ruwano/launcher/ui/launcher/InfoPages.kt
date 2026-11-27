@@ -40,11 +40,11 @@ fun PrivacyPage(onBack: () -> Unit) {
                 color = RuwanoWhite,
                 modifier = Modifier.padding(top = 24.dp, bottom = 6.dp),
             )
-            Text(stringResource(body), fontSize = 16.sp, lineHeight = 23.sp, color = RuwanoLightGray)
+            Text(stringResource(body), style = androidx.compose.material3.MaterialTheme.typography.bodyLarge, color = RuwanoLightGray)
         }
         Text(
             stringResource(R.string.privacy_updated),
-            fontSize = 15.sp,
+            style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
             color = RuwanoMuted,
             modifier = Modifier.padding(top = 24.dp, bottom = 16.dp),
         )
@@ -81,7 +81,7 @@ fun HelpPage(onBack: () -> Unit, guardian: Boolean = false) {
         }
         // In child mode the child's own menu has no app page (it can stop Ruwano): a parent opens these instead.
         if (guardian) {
-            Text(stringResource(R.string.help_ask_parent), fontSize = 15.sp, color = RuwanoLightGray)
+            Text(stringResource(R.string.help_ask_parent), style = androidx.compose.material3.MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
             return@PageFrame
         }
         // Phone makers stop background apps to save battery; this opens Android's own page for Ruwano.

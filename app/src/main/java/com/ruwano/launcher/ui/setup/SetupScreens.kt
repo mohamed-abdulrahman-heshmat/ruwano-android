@@ -224,7 +224,7 @@ private fun ColumnScope.RecapStep(state: SetupState, saving: Boolean, onEvent: (
         RuwanoCard(padded = true) {
             Text(stringResource(R.string.privacy_title), style = MaterialTheme.typography.titleLarge, color = RuwanoWhite)
             Spacer(Modifier.height(6.dp))
-            Text(stringResource(R.string.privacy_short), fontSize = 15.sp, lineHeight = 21.sp, color = RuwanoLightGray)
+            Text(stringResource(R.string.privacy_short), style = androidx.compose.material3.MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
         }
     }
     Buttons(

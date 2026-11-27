@@ -264,8 +264,7 @@ fun StepAwayPage(untilMs: Long, nowMs: Long, onPhone: () -> Unit, onCamera: () -
             Spacer(Modifier.height(4.dp))
             Text(
                 stringResource(R.string.away_until, time),
-                fontSize = 16.sp,
-                lineHeight = 22.sp,
+                style = androidx.compose.material3.MaterialTheme.typography.bodyLarge,
                 color = RuwanoMuted,
                 textAlign = TextAlign.Center,
             )
@@ -284,8 +283,7 @@ fun StepAwayPage(untilMs: Long, nowMs: Long, onPhone: () -> Unit, onCamera: () -
         }
         Text(
             stringResource(R.string.away_still_available),
-            fontSize = 15.sp,
-            lineHeight = 20.sp,
+            style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
             color = RuwanoMuted,
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 16.dp, bottom = 12.dp),
@@ -322,7 +320,7 @@ private fun AwayShortcut(icon: ImageVector, label: String, onClick: () -> Unit) 
             Icon(icon, contentDescription = null, tint = RuwanoWhite, modifier = Modifier.size(26.dp))
         }
         Spacer(Modifier.height(6.dp))
-        Text(label, fontSize = 15.sp, color = RuwanoWhite)
+        Text(label, style = androidx.compose.material3.MaterialTheme.typography.bodyMedium, color = RuwanoWhite)
     }
 }
 
