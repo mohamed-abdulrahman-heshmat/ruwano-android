@@ -248,9 +248,23 @@
     <string name="paused_body_guardian">أوقف المشرف هذا التطبيق مؤقتًا. يعود بعد %1$s.</string>
     <string name="paused_body_self">أوقفت هذا التطبيق مؤقتًا. يعود بعد %1$s.</string>
     <string name="paused_back">رجوع</string>
-    <string name="approved_confirm_all">الموافقة على %1$d تطبيقًا؟</string>
+    <plurals name="approved_confirm_all">
+        <item quantity="zero">الموافقة على %1$d تطبيق؟</item>
+        <item quantity="one">الموافقة على تطبيق واحد؟</item>
+        <item quantity="two">الموافقة على تطبيقين؟</item>
+        <item quantity="few">الموافقة على %1$d تطبيقات؟</item>
+        <item quantity="many">الموافقة على %1$d تطبيقًا؟</item>
+        <item quantity="other">الموافقة على %1$d تطبيق؟</item>
+    </plurals>
     <string name="approved_confirm_all_hint">ستظهر على هذا الهاتف. يمكنك التغيير في أي وقت.</string>
-    <string name="approved_confirm_none">إخفاء %1$d تطبيقًا؟</string>
+    <plurals name="approved_confirm_none">
+        <item quantity="zero">إخفاء %1$d تطبيق؟</item>
+        <item quantity="one">إخفاء تطبيق واحد؟</item>
+        <item quantity="two">إخفاء تطبيقين؟</item>
+        <item quantity="few">إخفاء %1$d تطبيقات؟</item>
+        <item quantity="many">إخفاء %1$d تطبيقًا؟</item>
+        <item quantity="other">إخفاء %1$d تطبيق؟</item>
+    </plurals>
     <string name="approved_confirm_none_hint">يُخفى الهاتف والكاميرا والإعدادات أيضًا، حتى توافق عليها من جديد.</string>
     <string name="approved_count">%1$d من %2$d معتمدة</string>
     <string name="approved_all">اعتماد الكل</string>
@@ -475,6 +489,7 @@
     <string name="language_system">لغة الهاتف</string>
     <string name="cancel">إلغاء</string>
     <string name="state_turning_off_in">يتوقف بعد %1$s</string>
+    <string name="state_awaiting_confirm">في انتظار تأكيدك</string>
     <string name="pending_dns">فلتر المواقع يتوقف بعد %1$s</string>
     <string name="pending_watcher">مراقب التطبيقات يتوقف بعد %1$s</string>
     <string name="pending_close_sharing">تطبيقات المحتوى للبالغين تُفتح بعد %1$s</string>

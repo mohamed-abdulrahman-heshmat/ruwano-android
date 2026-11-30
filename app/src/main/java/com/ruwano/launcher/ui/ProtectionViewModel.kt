@@ -512,7 +512,8 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
         val cur = _ui.value
         if (cur.route != Route.Protection || cur.saving) return
         if (e.mode == Mode.Guardian) {
-            sessionPin = null
+            // The PIN typed on the prompt is what the switch checks. The session PIN stays: Back from the prompt
+            // returns to Protection, whose actions (Turn off, Change PIN) need it and failed in silence without it.
             _ui.update {
                 it.copy(
                     route = Route.PinPrompt, pinEntry = "", pinError = null, pinAction = PinAction.SwitchToSelfLock,

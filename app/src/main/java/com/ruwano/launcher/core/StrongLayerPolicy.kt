@@ -205,7 +205,9 @@ object SystemPass {
      * @param essential the app is Phone, Camera or Settings ([AppInfo.essential]).
      * @param callActive the phone is ringing or in a call.
      * @param settingsOpened Ruwano opened a screen of Android's settings in the last minutes.
+     * @param callApp [pkg] is the phone app or the call screen. A call lets only that through: before, any call (even
+     * to voicemail) also opened Settings and Camera that the guardian had left closed.
      */
-    fun covers(pkg: String?, essential: Boolean, callActive: Boolean, settingsOpened: Boolean): Boolean =
-        essential && (callActive || (settingsOpened && isSettingsPackage(pkg)))
+    fun covers(pkg: String?, essential: Boolean, callActive: Boolean, settingsOpened: Boolean, callApp: Boolean = true): Boolean =
+        essential && ((callActive && callApp) || (settingsOpened && isSettingsPackage(pkg)))
 }

@@ -215,11 +215,7 @@ class ScreenCoverService : Service() {
                 // ones kept for later too; the cover goes on with the next frame instead of taking down the process
                 // that also runs the home screen, the website filter and the settings guard.
                 Log.w(TAG, "Screen cover frame skipped: out of memory", e)
-                held?.release()
-                held = null
-                pending?.bitmap?.recycle()
-                pending = null
-                bitmaps.clear()
+                dropFrames()
             }
             val spent = System.currentTimeMillis() - started
             loop.postDelayed(this, max(10L, CoverPacing.intervalMs(thermal) - spent))
@@ -467,6 +463,30 @@ class ScreenCoverService : Service() {
      * look whose screen changed for good meanwhile ([LookRunner.epoch]) is let go. The faces of a full look are
      * taken in as soon as they are found, as before, so their covers go up before the person model has run.
      */
+    /** Lets go of every frame kept for later: the way out of an out-of-memory error. Loop thread only. */
+    private fun dropFrames() {
+        held?.release()
+        held = null
+        pending?.bitmap?.recycle()
+        pending = null
+        bitmaps.clear()
+    }
+
+    /**
+     * A look's answer, taken in on the loop thread with the same guard as [tick]: it allocates too, and an error
+     * here took down the process that also runs the home screen, the website filter and the settings guard.
+     */
+    private inline fun guarded(block: () -> Unit) {
+        try {
+            block()
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "Screen cover look failed", e)
+        } catch (e: OutOfMemoryError) {
+            Log.w(TAG, "Screen cover look skipped: out of memory", e)
+            dropFrames()
+        }
+    }
+
     private fun lookAsync(frame: Frame, settings: CoverSettings, changed: Boolean, fresh: Boolean): Boolean {
         val t0 = android.os.SystemClock.elapsedRealtime()
         val quick = fresh && quickInARow < QUICK_IN_A_ROW
@@ -477,9 +497,11 @@ class ScreenCoverService : Service() {
         val from = looks.scrolled
         looks.start(
             frame, looksFor(settings), quick,
-            early = { faces -> if (epoch == looks.epoch && !stopped) takeIn(faces, inFrame, share, from, replace = false, early = true) },
+            early = { faces ->
+                guarded { if (epoch == looks.epoch && !stopped) takeIn(faces, inFrame, share, from, replace = false, early = true) }
+            },
             done = { raw ->
-                if (!stopped) {
+                if (!stopped) guarded {
                     lastDetectMs = android.os.SystemClock.elapsedRealtime() - t0
                     if (epoch != looks.epoch) {
                         lastFound = "dropped"
@@ -1012,10 +1034,11 @@ class ScreenCoverService : Service() {
             pending = null
             bitmaps.clear()
             judge?.close()
+            // On the loop thread, which may be inside the tracker right now: it is not safe across threads.
+            tracker.reset()
             worker.quitSafely()
         }
         looks.close { detector?.close() }
-        tracker.reset()
         if (_running.value) CoverReminder.stopped(this, byAndroid = endedByAndroid)
         _running.value = false
         super.onDestroy()

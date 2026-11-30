@@ -65,7 +65,7 @@ class CoverWindows(private val app: Context) {
         val context = host ?: return
         while (views.size > covers.size) runCatching { wm.removeView(views.removeAt(views.size - 1)) }
         var refused = false
-        covers.forEachIndexed { i, d ->
+        for ((i, d) in covers.withIndex()) {
             val x = (d.left * screenW).roundToInt()
             val y = (d.top * screenH).roundToInt()
             val w = (d.width * screenW).roundToInt().coerceAtLeast(8)
@@ -75,6 +75,9 @@ class CoverWindows(private val app: Context) {
             val view = old ?: CoverView(context).also { v ->
                 runCatching { wm.addView(v, lp) }.onSuccess { views += v }.onFailure { refused = true }
             }
+            // A window Android refused is not in [views]: going on would put every later cover at the wrong index,
+            // and move all of them again on the next frame. The rest are added on the next frame.
+            if (refused) break
             view.set(RectF(x.toFloat(), y.toFloat(), (x + w).toFloat(), (y + h).toFloat()), frame, scale, settings)
             // Moving a window asks Android to lay it out again, which took up to 0.17 s a frame for a few covers on
             // the owner's phone. A cover that stays where it is only draws its new picture.

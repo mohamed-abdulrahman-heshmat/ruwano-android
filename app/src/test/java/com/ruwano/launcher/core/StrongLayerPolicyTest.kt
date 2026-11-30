@@ -54,6 +54,8 @@ class StrongLayerPolicyTest {
 
     @Test fun aCallAndRuwanosOwnSettingsStepsAreNeverCovered() {
         assertTrue(SystemPass.covers("phone", essential = true, callActive = true, settingsOpened = false))
+        // A call lets the phone app through, not Settings or Camera.
+        assertFalse(SystemPass.covers("camera", essential = true, callActive = true, settingsOpened = false, callApp = false))
         assertFalse(SystemPass.covers("phone", essential = true, callActive = false, settingsOpened = true))
         assertTrue(SystemPass.covers("com.android.settings", essential = true, callActive = false, settingsOpened = true))
         assertTrue(SystemPass.covers("com.google.android.permissioncontroller", essential = true, callActive = false, settingsOpened = true))

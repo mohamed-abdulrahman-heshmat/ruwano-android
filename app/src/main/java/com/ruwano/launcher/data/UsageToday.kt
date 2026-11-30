@@ -88,14 +88,15 @@ object UsageToday {
         val ranges = CalendarClock.todayRanges(day, startOfToday(day), now)
         val start = ranges.minOf { it.first }
         val end = ranges.maxOf { it.last }
+        // A few hours before the day starts too, to find an app that was already in front at midnight.
         val map = try {
             val usm = context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
-            val events = usm.queryEvents(start, end)
+            val events = usm.queryEvents(start - TimeLimits.MAX_SESSION_MS, end)
             val list = ArrayList<TimeLimits.Event>()
             val e = UsageEvents.Event()
             while (events.hasNextEvent()) {
                 events.getNextEvent(e)
-                if (ranges.none { e.timeStamp in it }) continue
+                if (e.timeStamp >= start && ranges.none { e.timeStamp in it }) continue
                 when (e.eventType) {
                     UsageEvents.Event.ACTIVITY_RESUMED -> list += TimeLimits.Event(e.packageName, e.className, true, e.timeStamp)
                     // ACTIVITY_STOPPED (API 29+) also closes a screen that never reported a pause.

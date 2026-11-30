@@ -114,7 +114,13 @@ private fun ShowIconsRow(on: Boolean, onChange: (Boolean) -> Unit) {
  * screen-sharing question.
  */
 @Composable
-private fun ScreenCoverRow(disclose: Boolean, onDisclose: (Boolean) -> Unit, label: String, onTurnOn: () -> Unit) {
+private fun ScreenCoverRow(
+    disclose: Boolean,
+    onDisclose: (Boolean) -> Unit,
+    label: String,
+    onSystemScreen: () -> Unit,
+    onTurnOn: () -> Unit,
+) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val running by com.ruwano.launcher.data.screen.ScreenCoverService.running.collectAsStateWithLifecycle()
     // C-02: in Delay lock "off" waits; the cover keeps running until then, and Cancel keeps it on.
@@ -163,6 +169,8 @@ private fun ScreenCoverRow(disclose: Boolean, onDisclose: (Boolean) -> Unit, lab
             when {
                 !on -> offAt = com.ruwano.launcher.data.screen.CoverSettingsStore.requestOff(context)
                 needsOverlay -> runCatching {
+                    // An Android screen opened from Protection: coming back stays there (P2), no new PIN.
+                    onSystemScreen()
                     context.startActivity(
                         android.content.Intent(
                             android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
@@ -201,7 +209,7 @@ internal fun CoverSection(onSystemScreen: () -> Unit = {}) {
     // The person chooses the apps before the cover first works (owner, 2026-11-17): a cover in every app was the
     // default before, and most people want it where they meet pictures, not in their bank or calendar.
     val label = stringResource(R.string.cover_title)
-    ScreenCoverRow(disclose, { disclose = it }, label) { if (s.apps.isEmpty()) picking = PICK_TO_START else disclose = true }
+    ScreenCoverRow(disclose, { disclose = it }, label, onSystemScreen) { if (s.apps.isEmpty()) picking = PICK_TO_START else disclose = true }
     // C-10: the reminder sits with the switch it is about. Turning it off covers less, so it waits like the rest (C-02).
     CoverRemindRow(s) { f -> com.ruwano.launcher.data.screen.CoverSettingsStore.request(context, f) }
     CoverScrollRow(onSystemScreen)

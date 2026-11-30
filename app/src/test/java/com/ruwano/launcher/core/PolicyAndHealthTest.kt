@@ -72,7 +72,7 @@ class PolicyAndHealthTest {
         vpn: VpnState = VpnState.Running,
         resolver: Boolean? = true,
         pin: Boolean = true,
-    ) = HealthInputs(mode, home, vpn, resolver, pin)
+    ) = HealthInputs(mode, home, vpn, resolver, pin, lookupsReachFilter = true)
 
     @Test fun activeOnlyWhenEverythingVerified() {
         assertEquals(ProtectionStatus.Active, ProtectionHealth.evaluate(inputs()))

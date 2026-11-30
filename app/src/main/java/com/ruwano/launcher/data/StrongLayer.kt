@@ -664,7 +664,15 @@ private fun Context.systemPassed(pkg: String?, apps: Map<String, AppInfo>): Bool
     if (!essential) return false
     val mode = getSystemService(android.media.AudioManager::class.java)?.mode
     val call = mode == android.media.AudioManager.MODE_IN_CALL || mode == android.media.AudioManager.MODE_RINGTONE
-    return com.ruwano.launcher.core.SystemPass.covers(pkg, essential, call, SystemScreenPass.active())
+    return com.ruwano.launcher.core.SystemPass.covers(pkg, essential, call, SystemScreenPass.active(), call && isCallApp(pkg))
+}
+
+/** The phone app (the default dialer) or Android's call screen, which some phones keep in a package of its own. */
+private fun Context.isCallApp(pkg: String?): Boolean {
+    if (pkg == null) return false
+    if (pkg.contains("incallui", ignoreCase = true) || pkg.contains("telecom", ignoreCase = true)) return true
+    val dialer = runCatching { getSystemService(android.telecom.TelecomManager::class.java)?.defaultDialerPackage }.getOrNull()
+    return pkg == dialer || pkg.contains("dialer", ignoreCase = true)
 }
 
 /** What the foreground policy says about [pkg]: nothing during a call or for a step Ruwano opened, else the app's rules. */

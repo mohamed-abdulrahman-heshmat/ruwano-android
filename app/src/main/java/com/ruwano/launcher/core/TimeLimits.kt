@@ -51,6 +51,20 @@ object TimeLimits {
         val open = HashMap<String, HashSet<String>>()
         val since = HashMap<String, Long>()
         val seen = HashSet<String>()
+        // Events before [startMs] only tell which app was already in front then: it counts from [startMs]. Without
+        // them an app opened before midnight and still in front had no event today and counted nothing at all.
+        val before = HashMap<String, HashSet<String>>()
+        for (e in events) {
+            if (e.atMs >= startMs) break
+            val screens = before.getOrPut(e.pkg) { HashSet() }
+            if (e.resumed) screens += e.screen ?: "" else screens -= e.screen ?: ""
+        }
+        for ((pkg, screens) in before) {
+            if (screens.isEmpty()) continue
+            open[pkg] = HashSet(screens)
+            since[pkg] = startMs
+            seen += pkg
+        }
         for (e in events) {
             if (e.atMs < startMs || e.atMs > nowMs) continue
             val screens = open.getOrPut(e.pkg) { HashSet() }

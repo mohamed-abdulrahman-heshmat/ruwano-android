@@ -254,9 +254,15 @@
     <string name="paused_body_guardian">Your Guardian paused this app. It opens again in %1$s.</string>
     <string name="paused_body_self">You paused this app. It opens again in %1$s.</string>
     <string name="paused_back">Go back</string>
-    <string name="approved_confirm_all">Approve %1$d apps?</string>
+    <plurals name="approved_confirm_all">
+        <item quantity="one">Approve %1$d app?</item>
+        <item quantity="other">Approve %1$d apps?</item>
+    </plurals>
     <string name="approved_confirm_all_hint">They will show on this phone. You can change this at any time.</string>
-    <string name="approved_confirm_none">Hide %1$d apps?</string>
+    <plurals name="approved_confirm_none">
+        <item quantity="one">Hide %1$d app?</item>
+        <item quantity="other">Hide %1$d apps?</item>
+    </plurals>
     <string name="approved_confirm_none_hint">Phone, Camera and Settings are hidden too, until you approve them again.</string>
     <string name="approved_count">%1$d of %2$d approved</string>
     <string name="approved_all">Approve all</string>
@@ -477,6 +483,7 @@
     <string name="language_system">System default</string>
     <string name="cancel">Cancel</string>
     <string name="state_turning_off_in">Turning off in %1$s</string>
+    <string name="state_awaiting_confirm">Waiting for your confirmation</string>
     <string name="pending_dns">Website filter turning off in %1$s</string>
     <string name="pending_watcher">App watcher turning off in %1$s</string>
     <string name="pending_close_sharing">Adult-content apps reopen in %1$s</string>
