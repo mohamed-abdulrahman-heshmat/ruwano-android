@@ -14,7 +14,8 @@ import android.view.accessibility.AccessibilityEvent
  * Tells the screen cover how far a page scrolled. A list tells Android how far it moved (a number of pixels), and
  * Android passes that on to accessibility services; this reads that one number, and the name of the app it came from.
  * It does not read the screen: it never asks for the content of any window, no text, no description, no picture. It is
- * declared with the window capability only because Android sends list scrolls to services that have it. Only the apps chosen for the cover are heard, and only while the cover runs.
+ * declared with the window capability only because Android sends list scrolls to services that have it. Only the apps
+ * chosen for the cover are heard, and only while the cover runs.
  *
  * The cover finds the faces and judges them on the screen's pixels as before; this gives it what pixels could not once
  * covers hid most of the page: how far the page moved, to the pixel, from the system itself ([ScrollFeed]).

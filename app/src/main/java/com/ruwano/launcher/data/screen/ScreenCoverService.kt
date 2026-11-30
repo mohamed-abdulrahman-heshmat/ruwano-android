@@ -501,13 +501,15 @@ class ScreenCoverService : Service() {
                 guarded { if (epoch == looks.epoch && !stopped) takeIn(faces, inFrame, share, from, replace = false, early = true) }
             },
             done = { raw ->
-                if (!stopped) guarded {
-                    lastDetectMs = android.os.SystemClock.elapsedRealtime() - t0
-                    if (epoch != looks.epoch) {
-                        lastFound = "dropped"
-                    } else {
-                        takeIn(raw, inFrame, share, from, replace = changed, early = false)
-                        movedUnder = false
+                if (!stopped) {
+                    guarded {
+                        lastDetectMs = android.os.SystemClock.elapsedRealtime() - t0
+                        if (epoch != looks.epoch) {
+                            lastFound = "dropped"
+                        } else {
+                            takeIn(raw, inFrame, share, from, replace = changed, early = false)
+                            movedUnder = false
+                        }
                     }
                 }
             },

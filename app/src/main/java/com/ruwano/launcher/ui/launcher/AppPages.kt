@@ -166,7 +166,10 @@ fun ApprovedAppsPage(
         val changing = shown.count { (it.packageName in prefs.allowed) != approve }
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { bulk = null },
-            title = { Text(com.ruwano.launcher.ui.quantityString(if (approve) R.plurals.approved_confirm_all else R.plurals.approved_confirm_none, changing.toLong()), color = RuwanoWhite) },
+            title = {
+                val question = if (approve) R.plurals.approved_confirm_all else R.plurals.approved_confirm_none
+                Text(com.ruwano.launcher.ui.quantityString(question, changing.toLong()), color = RuwanoWhite)
+            },
             text = { Text(stringResource(if (approve) R.string.approved_confirm_all_hint else R.string.approved_confirm_none_hint), color = RuwanoLightGray) },
             confirmButton = {
                 TextButton(onClick = { onSetAll(shown, approve); bulk = null }) {

@@ -57,10 +57,11 @@ object ProtectionHealth {
             if (i.mode == Mode.Guardian && i.guardOn == false) add(Reason.LockPartial)
         }
         if (reasons.isNotEmpty()) return ProtectionStatus.NeedsAttention(reasons)
-        // The bypass check has to have run too: "Active" needs a real check (no network, or not allowed: Checking).
-        val dnsUnknown = i.dnsWanted &&
-            (i.resolverReachable == null || i.vpn == VpnState.Unknown || (i.vpn == VpnState.Running && i.lookupsReachFilter == null))
-        val unknown = i.isDefaultHome == null || dnsUnknown || (i.mode == Mode.Guardian && i.guardOn == null)
+        val unknown = i.isDefaultHome == null || dnsUnknown(i) || (i.mode == Mode.Guardian && i.guardOn == null)
         return if (unknown) ProtectionStatus.Checking else ProtectionStatus.Active
     }
+
+    /** The filter is wanted and not checked yet. The bypass check has to have run too: "Active" needs a real check. */
+    private fun dnsUnknown(i: HealthInputs): Boolean = i.dnsWanted &&
+        (i.resolverReachable == null || i.vpn == VpnState.Unknown || (i.vpn == VpnState.Running && i.lookupsReachFilter == null))
 }

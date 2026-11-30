@@ -32,6 +32,20 @@ object TimeLimits {
     data class Event(val pkg: String, val screen: String?, val resumed: Boolean, val atMs: Long)
 
     /**
+     * The screens of each app still in front at [startMs], from the events before it. Without them an app opened
+     * before midnight and still in front had no event today and counted nothing at all.
+     */
+    private fun openAt(events: List<Event>, startMs: Long): Map<String, HashSet<String>> {
+        val before = HashMap<String, HashSet<String>>()
+        for (e in events) {
+            if (e.atMs >= startMs) break
+            val screens = before.getOrPut(e.pkg) { HashSet() }
+            if (e.resumed) screens += e.screen ?: "" else screens -= e.screen ?: ""
+        }
+        return before.filterValues { it.isNotEmpty() }
+    }
+
+    /**
      * Time each app spent in front between [startMs] and [nowMs], from the day's screen events in time
      * order. An app that was already open at [startMs] counts from [startMs]; one still open counts to
      * [nowMs]. Moving between two screens of one app does not stop its time. A stay longer than [maxSessionMs] counts
@@ -51,17 +65,8 @@ object TimeLimits {
         val open = HashMap<String, HashSet<String>>()
         val since = HashMap<String, Long>()
         val seen = HashSet<String>()
-        // Events before [startMs] only tell which app was already in front then: it counts from [startMs]. Without
-        // them an app opened before midnight and still in front had no event today and counted nothing at all.
-        val before = HashMap<String, HashSet<String>>()
-        for (e in events) {
-            if (e.atMs >= startMs) break
-            val screens = before.getOrPut(e.pkg) { HashSet() }
-            if (e.resumed) screens += e.screen ?: "" else screens -= e.screen ?: ""
-        }
-        for ((pkg, screens) in before) {
-            if (screens.isEmpty()) continue
-            open[pkg] = HashSet(screens)
+        for ((pkg, screens) in openAt(events, startMs)) {
+            open[pkg] = screens
             since[pkg] = startMs
             seen += pkg
         }
