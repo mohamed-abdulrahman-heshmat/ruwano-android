@@ -23,6 +23,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -75,6 +76,15 @@ fun SupportPage(
     var notifyCheck by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) { notifyCheck++ }
     val notifyAllowed = remember(notifyCheck) { androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled() }
+    // Today's line once the daily line is turned on, as soon as Android allows notifications: on Android 13 and
+    // later that is after the permission dialog, which a line sent at once would miss.
+    var firstLine by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(firstLine, notifyAllowed, prefs.dailyReminder) {
+        if (firstLine && notifyAllowed && prefs.dailyReminder) {
+            firstLine = false
+            com.ruwano.launcher.data.DailyReminderWorker.showNow(context)
+        }
+    }
     if (breathing) com.ruwano.launcher.ui.BreathingDialog(onDismiss = { breathing = false })
     // SU-04: a break cannot be ended early, so it is confirmed first, with its length and what still opens.
     var awayAsk by remember { mutableStateOf<Int?>(null) }
@@ -178,6 +188,7 @@ fun SupportPage(
                 checked = prefs.dailyReminder && notifyAllowed,
                 onCheckedChange = { on ->
                     if (on) askNotify()
+                    firstLine = on
                     onReminder(on)
                 },
                 hint = stringResource(R.string.remind_subtitle),

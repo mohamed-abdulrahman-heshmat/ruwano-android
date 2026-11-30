@@ -8,6 +8,7 @@ import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.util.Log
 import com.ruwano.launcher.R
+import com.ruwano.launcher.core.CalendarClock
 import com.ruwano.launcher.core.TimeLimits
 import com.ruwano.launcher.ui.launcher.minutesText
 import java.util.Calendar
@@ -83,10 +84,10 @@ object UsageToday {
 
     private fun load(context: Context, now: Long): Entry {
         val day = today(context)
-        // The earlier of the two midnights: after a date moved back, new events carry the earlier date.
-        val start = minOf(startOfToday(day), startOfToday(now))
-        // Events logged after a date was moved carry the moved time: look as far as either date reaches.
-        val end = maxOf(now, day)
+        // Today's events sit in one range of phone dates, or two after the date was moved (see todayRanges).
+        val ranges = CalendarClock.todayRanges(day, startOfToday(day), now)
+        val start = ranges.minOf { it.first }
+        val end = ranges.maxOf { it.last }
         val map = try {
             val usm = context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
             val events = usm.queryEvents(start, end)
@@ -94,13 +95,14 @@ object UsageToday {
             val e = UsageEvents.Event()
             while (events.hasNextEvent()) {
                 events.getNextEvent(e)
+                if (ranges.none { e.timeStamp in it }) continue
                 when (e.eventType) {
                     UsageEvents.Event.ACTIVITY_RESUMED -> list += TimeLimits.Event(e.packageName, e.className, true, e.timeStamp)
                     // ACTIVITY_STOPPED (API 29+) also closes a screen that never reported a pause.
                     UsageEvents.Event.ACTIVITY_PAUSED, STOPPED -> list += TimeLimits.Event(e.packageName, e.className, false, e.timeStamp)
                 }
             }
-            TimeLimits.usedMs(list, start, end, TimeLimits.MAX_SESSION_MS)
+            TimeLimits.usedMs(list, start, end, TimeLimits.MAX_SESSION_MS, openUntilMs = now)
         } catch (ex: RuntimeException) {
             Log.w(TAG, "Usage counts unavailable", ex)
             emptyMap()

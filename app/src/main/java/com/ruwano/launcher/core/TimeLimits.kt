@@ -36,8 +36,17 @@ object TimeLimits {
      * order. An app that was already open at [startMs] counts from [startMs]; one still open counts to
      * [nowMs]. Moving between two screens of one app does not stop its time. A stay longer than [maxSessionMs] counts
      * as that long: a screen left open while the phone's date was moved would otherwise count the whole jump.
+     *
+     * @param openUntilMs where a stay still open now ends: the phone's date now. After the date was moved back, the
+     * events of today run past it ([nowMs] is then the calendar's later date), but a stay open now ends now.
      */
-    fun usedMs(events: List<Event>, startMs: Long, nowMs: Long, maxSessionMs: Long = Long.MAX_VALUE): Map<String, Long> {
+    fun usedMs(
+        events: List<Event>,
+        startMs: Long,
+        nowMs: Long,
+        maxSessionMs: Long = Long.MAX_VALUE,
+        openUntilMs: Long = nowMs,
+    ): Map<String, Long> {
         val total = HashMap<String, Long>()
         val open = HashMap<String, HashSet<String>>()
         val since = HashMap<String, Long>()
@@ -57,7 +66,7 @@ object TimeLimits {
             }
             seen += e.pkg
         }
-        for ((pkg, s) in since) total[pkg] = (total[pkg] ?: 0) + minOf((nowMs - s).coerceAtLeast(0), maxSessionMs)
+        for ((pkg, s) in since) total[pkg] = (total[pkg] ?: 0) + minOf((openUntilMs - s).coerceAtLeast(0), maxSessionMs)
         return total
     }
 }

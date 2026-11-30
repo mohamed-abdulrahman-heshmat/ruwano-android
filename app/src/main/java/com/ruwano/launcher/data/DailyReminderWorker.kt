@@ -28,7 +28,8 @@ class DailyReminderWorker(context: Context, params: WorkerParameters) : Worker(c
         val nm = c.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CHANNEL, c.getString(R.string.remind_channel), NotificationManager.IMPORTANCE_LOW))
         val lines = calmLinesFor(LockEngineProvider.get(c).mode == com.ruwano.launcher.core.Mode.Guardian)
-        val line = c.getString(lines[Math.floorMod(CalmLines.forDay(System.currentTimeMillis() / 86_400_000L), lines.size)])
+        // The local day, so the line shown when it is turned on and the one at the chosen hour are the same line.
+        val line = c.getString(lines[Math.floorMod(CalmLines.forDay(java.time.LocalDate.now().toEpochDay()), lines.size)])
         val open = PendingIntent.getActivity(c, ID, MainActivity.homeIntent(c), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val n = Notification.Builder(c, CHANNEL)
             .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
@@ -76,8 +77,9 @@ class DailyReminderWorker(context: Context, params: WorkerParameters) : Worker(c
         }
 
         /**
-         * Today's line at once, when the person turns the daily line on. Without it nothing happened until the next
-         * morning, and the switch read as one that does nothing (owner, 2026-11-30).
+         * Today's line at once, when the person turns the daily line on and Android allows it. Without it nothing
+         * happened until the next morning, and the switch read as one that does nothing (owner, 2026-11-30). The
+         * next one then comes at the chosen hour tomorrow, so a day never gets two.
          */
         fun showNow(context: Context) {
             WorkManager.getInstance(context).enqueueUniqueWork(
@@ -85,9 +87,10 @@ class DailyReminderWorker(context: Context, params: WorkerParameters) : Worker(c
                 ExistingWorkPolicy.REPLACE,
                 OneTimeWorkRequestBuilder<DailyReminderWorker>().build(),
             )
+            set(context, true, skipToday = true)
         }
 
-        fun set(context: Context, on: Boolean) {
+        fun set(context: Context, on: Boolean, skipToday: Boolean = false) {
             val wm = WorkManager.getInstance(context)
             if (on) {
                 // The first one comes at the chosen hour, then every 24 hours. Android may shift it a little to save
@@ -98,7 +101,7 @@ class DailyReminderWorker(context: Context, params: WorkerParameters) : Worker(c
                     set(java.util.Calendar.MINUTE, 0)
                     set(java.util.Calendar.SECOND, 0)
                     set(java.util.Calendar.MILLISECOND, 0)
-                    if (!after(now)) add(java.util.Calendar.DAY_OF_YEAR, 1)
+                    if (skipToday || !after(now)) add(java.util.Calendar.DAY_OF_YEAR, 1)
                 }
                 val request = PeriodicWorkRequestBuilder<DailyReminderWorker>(24, TimeUnit.HOURS)
                     .setInitialDelay(next.timeInMillis - now.timeInMillis, TimeUnit.MILLISECONDS)

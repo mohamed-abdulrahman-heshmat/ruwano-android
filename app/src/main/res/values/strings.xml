@@ -384,7 +384,7 @@
     <string name="mood_stressed">Stressed</string>
     <string name="mood_strong">Strong</string>
     <string name="remind_title">Daily line</string>
-    <string name="remind_subtitle">Once a day, at the time you pick, a short calm line comes as a quiet notification. Today\'s comes now. It does not change protection.</string>
+    <string name="remind_subtitle">Once a day, at the time you pick, a short calm line comes as a quiet notification. When you turn it on, today\'s comes at once. It does not change protection.</string>
     <string name="remind_channel">Daily line</string>
     <string name="help_q7">Protection stops by itself after a while.</string>
     <string name="help_a7">Some phones (Xiaomi, Oppo, Realme, Vivo, Samsung, Huawei, Infinix) stop apps in the background to save battery. Open Ruwano\'s app page below, then set Battery to \"No restrictions\" or \"Unrestricted\", and turn on Autostart if your phone has it.</string>

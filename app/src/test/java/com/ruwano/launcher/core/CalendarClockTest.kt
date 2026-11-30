@@ -1,7 +1,9 @@
 package com.ruwano.launcher.core
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** The date the daily limits count in: a date moved in Android's settings is measured and taken out. */
@@ -58,17 +60,48 @@ class CalendarClockTest {
         assertEquals(t0 + hour, CalendarClock.now(m))
     }
 
-    @Test fun theNetworkSettingTheTimeEndsTheOffset() {
+    @Test fun settingTheDateRightAgainTakesTheOffsetBack() {
         val jumped = CalendarClock.next(start(), t0 + day + hour, 1_000 + hour, "b1")
-        // "Automatic date and time" turned back on: the network sets today again, and the calendar follows it.
-        val fixed = CalendarClock.next(jumped, t0 + 2 * hour, 1_000 + 2 * hour, "b1") { true }
+        // By hand or by "Automatic date and time": the jump back cancels the jump ahead.
+        val fixed = CalendarClock.next(jumped, t0 + 2 * hour, 1_000 + 2 * hour, "b1")
         assertEquals(0L, fixed.offsetMs)
         assertEquals(t0 + 2 * hour, CalendarClock.now(fixed))
     }
 
-    @Test fun aManualJumpIsTakenOutWhenTheNetworkIsOff() {
-        val m = CalendarClock.next(start(), t0 + day + hour, 1_000 + hour, "b1") { false }
-        assertEquals(day, m.offsetMs)
+    @Test fun aClockLostAcrossARestartIsSetRightByTheNextJump() {
+        // A flat battery: the phone comes back on an old date of this year, then the person sets today by hand.
+        val lost = CalendarClock.next(start(), t0 - 200 * day, 500, "b2")
+        assertTrue(lost.untrusted)
+        val fixed = CalendarClock.next(lost, t0 + 2 * day, 500 + hour, "b2")
+        assertEquals(0L, fixed.offsetMs)
+        assertFalse(fixed.untrusted)
+        assertEquals(t0 + 2 * day, CalendarClock.now(fixed))
+    }
+
+    @Test fun aRestartAfterTimePassesIsNotALostClock() {
+        assertFalse(CalendarClock.next(start(), t0 + 8 * hour, 500, "b2").untrusted)
+    }
+
+    @Test fun aDateMovedBackByHandThenARestartKeepsTheOffset() {
+        // The time-set broadcast measured it before the restart, so the restart sees no date going back.
+        val back = CalendarClock.next(start(), t0 - day + hour, 1_000 + hour, "b1")
+        val rebooted = CalendarClock.next(back, t0 - day + 2 * hour, 500, "b2")
+        assertFalse(rebooted.untrusted)
+        assertEquals(t0 + 2 * hour, CalendarClock.now(rebooted))
+    }
+
+    @Test fun todayIsOneRangeWithoutAJump() {
+        assertEquals(listOf(t0 - 5 * hour..t0), CalendarClock.todayRanges(t0, t0 - 5 * hour, t0))
+    }
+
+    @Test fun afterAJumpTodayIsTwoRangesAndTheDaysBetweenAreLeftOut() {
+        // Calendar 10:00, phone moved 9 days ahead: the morning on the calendar's date, the same 10 hours before now
+        // on the phone's date. The days between hold earlier days' events and are not today.
+        val midnight = t0 - 10 * hour
+        val wall = t0 + 9 * day
+        val r = CalendarClock.todayRanges(t0, midnight, wall)
+        assertEquals(listOf(midnight..t0, wall - 10 * hour..wall), r)
+        assertFalse(r.any { t0 + 3 * day in it })
     }
 
     @Test fun aPhoneWithAnUnsetDateIsSetRight() {
@@ -95,6 +128,10 @@ class CalendarClockTest {
     @Test fun marksRoundTrip() {
         val m = CalendarMark(t0, 5, "bc7", day)
         assertEquals(m, CalendarClock.decode(CalendarClock.encode(m)))
+        val lost = m.copy(untrusted = true)
+        assertEquals(lost, CalendarClock.decode(CalendarClock.encode(lost)))
+        // The 0.6.13 form, without the flag.
+        assertEquals(m, CalendarClock.decode("$t0|5|$day|bc7"))
         assertNull(CalendarClock.decode("nonsense"))
         assertNull(CalendarClock.decode(null))
     }
@@ -113,6 +150,12 @@ class SessionCapTest {
     @Test fun anOpenStayIsCapped() {
         val used = TimeLimits.usedMs(listOf(ev(true, 1_000)), 0, 100 * 3_600_000L, TimeLimits.MAX_SESSION_MS)
         assertEquals(TimeLimits.MAX_SESSION_MS, used["a"])
+    }
+
+    @Test fun aStayOpenNowEndsAtThePhonesDate() {
+        // Date moved back: today's events run to the calendar's later date, but the open stay ends now.
+        val used = TimeLimits.usedMs(listOf(ev(true, 1_000)), 0, 100_000, TimeLimits.MAX_SESSION_MS, openUntilMs = 4_000)
+        assertEquals(3_000L, used["a"])
     }
 
     @Test fun withoutACapNothingChanges() {
