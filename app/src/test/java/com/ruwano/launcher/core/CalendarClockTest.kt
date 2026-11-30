@@ -51,9 +51,45 @@ class CalendarClockTest {
         assertEquals(t0 + 8 * hour, CalendarClock.now(rebooted))
     }
 
-    @Test fun aWrongDateSetRightIsNotKept() {
-        val fixed = CalendarClock.next(start(), t0 + 40 * day, 1_000 + hour, "b1")
+    @Test fun aJumpOfMonthsIsTakenOutToo() {
+        // No size limit: before, a jump of more than 30 days was dropped and started a fresh day.
+        val m = CalendarClock.next(start(), t0 + 40 * day + hour, 1_000 + hour, "b1")
+        assertEquals(40 * day, m.offsetMs)
+        assertEquals(t0 + hour, CalendarClock.now(m))
+    }
+
+    @Test fun theNetworkSettingTheTimeEndsTheOffset() {
+        val jumped = CalendarClock.next(start(), t0 + day + hour, 1_000 + hour, "b1")
+        // "Automatic date and time" turned back on: the network sets today again, and the calendar follows it.
+        val fixed = CalendarClock.next(jumped, t0 + 2 * hour, 1_000 + 2 * hour, "b1") { true }
         assertEquals(0L, fixed.offsetMs)
+        assertEquals(t0 + 2 * hour, CalendarClock.now(fixed))
+    }
+
+    @Test fun aManualJumpIsTakenOutWhenTheNetworkIsOff() {
+        val m = CalendarClock.next(start(), t0 + day + hour, 1_000 + hour, "b1") { false }
+        assertEquals(day, m.offsetMs)
+    }
+
+    @Test fun aPhoneWithAnUnsetDateIsSetRight() {
+        val unset = CalendarClock.next(null, 0L, 1_000, "b1")
+        val fixed = CalendarClock.next(unset, t0, 1_000 + hour, "b1")
+        assertEquals(0L, fixed.offsetMs)
+        assertEquals(t0, CalendarClock.now(fixed))
+    }
+
+    @Test fun aDateSetToAnOldYearAndBackIsStillTakenOut() {
+        // Set back to 2020 (measured), then to tomorrow: the calendar never left today, so it is not "unset".
+        val back = CalendarClock.next(start(), 1_577_836_800_000L, 1_000 + hour, "b1")
+        assertEquals(t0 + hour, CalendarClock.now(back))
+        val ahead = CalendarClock.next(back, t0 + day + 2 * hour, 1_000 + 2 * hour, "b1")
+        assertEquals(t0 + 2 * hour, CalendarClock.now(ahead))
+    }
+
+    @Test fun noJumpIsMeasuredAcrossARestart() {
+        assertEquals(0L, CalendarClock.jump(start(), t0 + day, 500, "b2"))
+        assertEquals(day, CalendarClock.jump(start(), t0 + day + hour, 1_000 + hour, "b1"))
+        assertEquals(0L, CalendarClock.jump(null, t0, 1_000, "b1"))
     }
 
     @Test fun marksRoundTrip() {

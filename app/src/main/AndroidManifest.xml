@@ -186,6 +186,14 @@
             </intent-filter>
         </receiver>
 
+        <!-- The date was changed: measured at once, so a restart right after it does not hide it from daily limits.
+             Sent by Android only; not exported. -->
+        <receiver android:name=".data.TimeSetReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.TIME_SET" />
+            </intent-filter>
+        </receiver>
+
         <!-- Device admin: Android disables Uninstall for this app while it is active. -->
         <receiver
             android:name=".data.RuwanoAdminReceiver"

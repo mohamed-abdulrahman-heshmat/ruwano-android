@@ -448,6 +448,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                     onReminder = { on ->
                         AppPrefsStore.update { it.setDailyReminder(on) }
                         com.ruwano.launcher.data.DailyReminderWorker.set(context, on)
+                        if (on) com.ruwano.launcher.data.DailyReminderWorker.showNow(context)
                     },
                 )
                 // A restored screen (the app was recreated) never skips the lock: it must have been opened through it.

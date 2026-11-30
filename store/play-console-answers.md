@@ -61,6 +61,9 @@ Use `store/network-requests.md` as the source.
   one-way code (SHA-256), never its name, and all answers are deleted when the website filter is turned off.
 - Not collected: location, contacts, photos, messages, identifiers, device information, app list, screen
   content (processed on the phone only, in memory), diagnostics, crash logs.
+- Contacts, for the record: "Someone you trust" uses Android's contact picker (`ACTION_PICK`, no
+  `READ_CONTACTS` permission). Ruwano receives only the one name and number the person picks and keeps them on
+  the phone. Nothing leaves the phone, so Play does not count it as collected; the privacy policy says it.
 
 ## 2. Accessibility API declaration
 
@@ -129,8 +132,9 @@ Use `store/network-requests.md` as the source.
 - The user can always end it: "Disconnect" and "Forget VPN" in Android settings work and Ruwano does not try
   to prevent them. After that the tunnel is closed, Ruwano's notice says "The website filter is OFF", the home
   screen says the filter is not running, and one tap on the notice starts turning it on again (Ruwano's
-  disclosure, then Android's prompt). The 24-hour wait applies only to turning the filter off inside Ruwano
-  in Self-lock mode. No text in the app or the listing may say that protection cannot be turned off.
+  disclosure, then Android's prompt). In Self-lock mode, turning the filter off inside Ruwano waits 90 minutes
+  and then asks the person to confirm; that delay applies only to Ruwano's own switch. No text in the app or
+  the listing may say that protection cannot be turned off.
 
 ## 4. Foreground services
 

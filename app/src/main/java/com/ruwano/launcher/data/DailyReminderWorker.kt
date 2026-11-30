@@ -7,6 +7,8 @@ import android.app.PendingIntent
 import android.content.Context
 import android.util.Log
 import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.Worker
@@ -54,6 +56,7 @@ class DailyReminderWorker(context: Context, params: WorkerParameters) : Worker(c
 
     companion object {
         private const val NAME = "daily-reminder"
+        private const val NAME_NOW = "daily-reminder-now"
         private const val CHANNEL = "ruwano_reminder"
         private const val ID = 45
 
@@ -70,6 +73,18 @@ class DailyReminderWorker(context: Context, params: WorkerParameters) : Worker(c
         fun setHour(context: Context, hour: Int, on: Boolean) {
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt(KEY_HOUR, hour).apply()
             if (on) set(context, true)
+        }
+
+        /**
+         * Today's line at once, when the person turns the daily line on. Without it nothing happened until the next
+         * morning, and the switch read as one that does nothing (owner, 2026-11-30).
+         */
+        fun showNow(context: Context) {
+            WorkManager.getInstance(context).enqueueUniqueWork(
+                NAME_NOW,
+                ExistingWorkPolicy.REPLACE,
+                OneTimeWorkRequestBuilder<DailyReminderWorker>().build(),
+            )
         }
 
         fun set(context: Context, on: Boolean) {
