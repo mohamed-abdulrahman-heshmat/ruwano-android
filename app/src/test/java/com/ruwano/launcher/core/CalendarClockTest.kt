@@ -164,6 +164,26 @@ class SessionCapTest {
     }
 }
 
+/** An app opened before midnight and still in front counts from midnight (it counted nothing before). */
+class OpenAtMidnightTest {
+    private fun ev(pkg: String, resumed: Boolean, at: Long) = TimeLimits.Event(pkg, "S", resumed, at)
+
+    @Test fun anAppStillOpenSinceBeforeMidnightCountsFromMidnight() {
+        val used = TimeLimits.usedMs(listOf(ev("a", true, 500)), startMs = 1_000, nowMs = 5_000)
+        assertEquals(4_000L, used["a"])
+    }
+
+    @Test fun anAppClosedBeforeMidnightCountsNothing() {
+        val used = TimeLimits.usedMs(listOf(ev("a", true, 300), ev("a", false, 600)), startMs = 1_000, nowMs = 5_000)
+        assertNull(used["a"])
+    }
+
+    @Test fun anAppOpenAtMidnightThatLeavesCountsUntilItLeaves() {
+        val used = TimeLimits.usedMs(listOf(ev("a", true, 500), ev("a", false, 3_000)), startMs = 1_000, nowMs = 5_000)
+        assertEquals(2_000L, used["a"])
+    }
+}
+
 class NegativeStayTest {
     @Test fun aStayThatEndsBeforeItStartedCountsNothing() {
         val e = listOf(TimeLimits.Event("a", "A1", true, 5_000), TimeLimits.Event("a", "A1", false, 4_000))

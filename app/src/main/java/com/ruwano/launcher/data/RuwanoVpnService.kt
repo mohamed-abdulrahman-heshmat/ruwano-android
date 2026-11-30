@@ -48,6 +48,29 @@ class RuwanoVpnService : VpnService() {
 
     @Volatile private var revoked = false
 
+    override fun onCreate() {
+        super.onCreate()
+        live = this
+    }
+
+    /**
+     * Turned off in Ruwano. Android keeps a VPN service bound while its tunnel is open, so stopService alone never
+     * ended it: the filter went on filtering after it was turned off. Closing the tunnel ends the binding.
+     */
+    private fun stopFilter() {
+        shutdown()
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        stopSelf()
+    }
+
+    /** The tunnel ended without being turned off (Android closed it): say so, so nothing reads "running". */
+    private fun endedByItself() {
+        Log.w(TAG, "DNS filter tunnel ended by itself")
+        shutdown()
+        if (AppPrefsStore.prefs.value.dnsEnabled) FilterOffAlert.show(this)
+        stopSelf()
+    }
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         // Started with startForegroundService: Android requires startForeground promptly, and a foreground
         // service is what keeps the filter alive once the launcher is in the background.
@@ -145,6 +168,8 @@ class RuwanoVpnService : VpnService() {
             // Expected when the tunnel is closed; anything else means the filter stopped on its own.
             if (running) Log.w(TAG, "DNS filter read failed", e)
         }
+        // Still meant to run, yet the loop ended: the tunnel is gone. The guard and the watcher start it again.
+        if (running) android.os.Handler(android.os.Looper.getMainLooper()).post { if (running) endedByItself() }
     }
 
     private fun handle(packet: ByteArray, length: Int) {
@@ -305,6 +330,7 @@ class RuwanoVpnService : VpnService() {
     }
 
     override fun onDestroy() {
+        if (live === this) live = null
         shutdown()
         super.onDestroy()
     }
@@ -333,15 +359,23 @@ class RuwanoVpnService : VpnService() {
         refreshProtectionNotice(this)
     }
 
-    private companion object {
-        const val POLL_MS = 500
-        const val CLIENT_IP = "10.111.222.1"
-        const val DNS_IP = "10.111.222.2"
-        const val HTTPS_PORT = 443
-        const val LOOKUP_THREADS = 8
-        const val LOOKUP_QUEUE = 64
+    internal companion object {
+        /** The running service, in this process, for [stopRunning]. */
+        @Volatile private var live: RuwanoVpnService? = null
+
+        /** Ends the filter's tunnel and the service. */
+        fun stopRunning() {
+            live?.stopFilter()
+        }
+
+        private const val POLL_MS = 500
+        private const val CLIENT_IP = "10.111.222.1"
+        private const val DNS_IP = "10.111.222.2"
+        private const val HTTPS_PORT = 443
+        private const val LOOKUP_THREADS = 8
+        private const val LOOKUP_QUEUE = 64
 
         /** 65,535 bytes of IPv4 packet less its 20-byte IP and 8-byte UDP headers. */
-        const val MAX_UDP_PAYLOAD = 65_535 - 28
+        private const val MAX_UDP_PAYLOAD = 65_535 - 28
     }
 }

@@ -74,6 +74,11 @@ class PolicyAndHealthTest {
         pin: Boolean = true,
     ) = HealthInputs(mode, home, vpn, resolver, pin, lookupsReachFilter = true)
 
+    @Test fun aRunningFilterWhoseBypassCheckDidNotRunIsChecking() {
+        val i = inputs().copy(lookupsReachFilter = null)
+        assertEquals(ProtectionStatus.Checking, ProtectionHealth.evaluate(i))
+    }
+
     @Test fun activeOnlyWhenEverythingVerified() {
         assertEquals(ProtectionStatus.Active, ProtectionHealth.evaluate(inputs()))
     }
