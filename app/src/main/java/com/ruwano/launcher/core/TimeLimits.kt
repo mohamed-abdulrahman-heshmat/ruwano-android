@@ -75,37 +75,59 @@ object TimeLimits {
         maxSessionMs: Long = Long.MAX_VALUE,
         openUntilMs: Long = nowMs,
     ): Map<String, Long> {
+        val t = Tally(startMs, maxSessionMs)
+        // An app opened before midnight and still in front counts from midnight (it counted nothing before), until
+        // it leaves or another app comes to the front. A restart in between means it was never really in front.
+        t.carried = frontAt(events, startMs)?.also { t.since[it] = startMs }
+        for (e in events) {
+            if (e.atMs < startMs || e.atMs > nowMs) continue
+            t.endCarried(e)
+            if (e.pkg != RESTART) t.take(e)
+        }
+        for ((pkg, s) in t.since) t.add(pkg, s, openUntilMs)
+        return t.total
+    }
+
+    /** The running counts of [usedMs]. */
+    private class Tally(val startMs: Long, val maxSessionMs: Long) {
         val total = HashMap<String, Long>()
         val open = HashMap<String, HashSet<String>>()
         val since = HashMap<String, Long>()
         val seen = HashSet<String>()
-        // An app opened before midnight and still in front counts from midnight (it counted nothing before), until
-        // it leaves or another app comes to the front. A restart in between means it was never really in front.
-        var carried = frontAt(events, startMs)?.also { since[it] = startMs }
-        for (e in events) {
-            if (e.atMs < startMs || e.atMs > nowMs) continue
-            val c = carried
-            if (c != null && since[c] == startMs && (e.pkg == RESTART || (e.resumed && e.pkg != c))) {
-                since.remove(c)
-                if (e.pkg != RESTART) total[c] = (total[c] ?: 0) + minOf(e.atMs - startMs, maxSessionMs).coerceAtLeast(0)
-                carried = null
-            }
-            if (e.pkg == RESTART) continue
+        var carried: String? = null
+
+        fun add(pkg: String, from: Long, to: Long) {
+            total[pkg] = (total[pkg] ?: 0) + minOf((to - from).coerceAtLeast(0), maxSessionMs)
+        }
+
+        private fun carriedFromStart(pkg: String?) = pkg != null && since[pkg] == startMs
+
+        /** The carried app ends when another app comes to the front; a restart means it never was. */
+        fun endCarried(e: Event) {
+            val c = carried ?: return
+            if (!carriedFromStart(c)) return
+            val restart = e.pkg == RESTART
+            if (!restart && !(e.resumed && e.pkg != c)) return
+            since.remove(c)
+            if (!restart) add(c, startMs, e.atMs)
+            carried = null
+        }
+
+        fun take(e: Event) {
             val screens = open.getOrPut(e.pkg) { HashSet() }
             val key = e.screen ?: ""
             if (e.resumed) {
                 // The carried app moving to another of its screens keeps its time from midnight.
-                if (screens.isEmpty() && !(e.pkg == carried && since[e.pkg] == startMs)) since[e.pkg] = e.atMs
+                val keep = e.pkg == carried && carriedFromStart(e.pkg)
+                if (screens.isEmpty() && !keep) since[e.pkg] = e.atMs
                 screens += key
             } else {
                 // A screen that leaves without having come to the front today was open since before midnight.
                 if (e.pkg !in seen && screens.isEmpty()) since[e.pkg] = startMs
                 screens -= key
-                if (screens.isEmpty()) since.remove(e.pkg)?.let { total[e.pkg] = (total[e.pkg] ?: 0) + minOf(e.atMs - it, maxSessionMs).coerceAtLeast(0) }
+                if (screens.isEmpty()) since.remove(e.pkg)?.let { add(e.pkg, it, e.atMs) }
             }
             seen += e.pkg
         }
-        for ((pkg, s) in since) total[pkg] = (total[pkg] ?: 0) + minOf((openUntilMs - s).coerceAtLeast(0), maxSessionMs)
-        return total
     }
 }
