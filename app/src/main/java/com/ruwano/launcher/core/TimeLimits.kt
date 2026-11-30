@@ -32,17 +32,27 @@ object TimeLimits {
     data class Event(val pkg: String, val screen: String?, val resumed: Boolean, val atMs: Long)
 
     /**
-     * The screens of each app still in front at [startMs], from the events before it. Without them an app opened
-     * before midnight and still in front had no event today and counted nothing at all.
+     * The app still in front since before [startMs] and through [nowMs]: the last one that came to the front before
+     * it, never left, and nothing at all happened since (any event, of any app, means something else came to the
+     * front). Without this an app opened before midnight and still in front counted nothing. An app that left after
+     * midnight is counted from midnight by [usedMs] already. A screen left "open" by a crash or a flat battery is
+     * not counted: the restart brings Home to the front, which is an event.
      */
-    private fun openAt(events: List<Event>, startMs: Long): Map<String, HashSet<String>> {
-        val before = HashMap<String, HashSet<String>>()
+    private fun frontSince(events: List<Event>, startMs: Long, nowMs: Long): String? {
+        if (events.any { it.atMs in startMs..nowMs }) return null
+        val open = HashMap<String, HashSet<String>>()
+        var last: String? = null
         for (e in events) {
             if (e.atMs >= startMs) break
-            val screens = before.getOrPut(e.pkg) { HashSet() }
-            if (e.resumed) screens += e.screen ?: "" else screens -= e.screen ?: ""
+            val screens = open.getOrPut(e.pkg) { HashSet() }
+            if (e.resumed) {
+                screens += e.screen ?: ""
+                last = e.pkg
+            } else {
+                screens -= e.screen ?: ""
+            }
         }
-        return before.filterValues { it.isNotEmpty() }
+        return last?.takeIf { open[it]?.isNotEmpty() == true }
     }
 
     /**
@@ -65,11 +75,7 @@ object TimeLimits {
         val open = HashMap<String, HashSet<String>>()
         val since = HashMap<String, Long>()
         val seen = HashSet<String>()
-        for ((pkg, screens) in openAt(events, startMs)) {
-            open[pkg] = screens
-            since[pkg] = startMs
-            seen += pkg
-        }
+        frontSince(events, startMs, nowMs)?.let { since[it] = startMs }
         for (e in events) {
             if (e.atMs < startMs || e.atMs > nowMs) continue
             val screens = open.getOrPut(e.pkg) { HashSet() }

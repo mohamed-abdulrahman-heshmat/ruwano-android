@@ -21,19 +21,26 @@ object CalendarTime {
 
     @Volatile private var bootId: String? = null
 
-    fun now(context: Context): Long {
+    fun now(context: Context): Long = CalendarClock.now(current(context))
+
+    /**
+     * The mark for this moment. One caller at a time, from reading the clocks to saving: a mark saved by another
+     * thread between this one's clock reads and its load looked like a restart with the date gone back (a lost clock).
+     */
+    @Synchronized
+    fun current(context: Context): CalendarMark {
         val app = context.applicationContext
         val boot = bootId ?: AndroidClock(app).bootId().also { bootId = it }
+        val last = load(app)
         val elapsed = SystemClock.elapsedRealtime()
         val wall = System.currentTimeMillis()
-        val last = load(app)
         val jumped = CalendarClock.jump(last, wall, elapsed, boot) != 0L
         val next = CalendarClock.next(last, wall, elapsed, boot)
         // After a jump the mark is saved even when the offset stayed: else the same jump is measured again later.
         if (last == null || jumped || last.boot != boot || elapsed - last.elapsedMs >= SAVE_EVERY_MS || elapsed < last.elapsedMs) {
             save(app, next)
         }
-        return CalendarClock.now(next)
+        return next
     }
 
     private fun load(app: Context): CalendarMark? {

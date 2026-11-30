@@ -457,12 +457,6 @@ class ScreenCoverService : Service() {
     /** Debug builds: a file named sync_look in the cache folder brings back the look that holds the capture loop. */
     private fun asyncLooks(): Boolean = !(debuggable && java.io.File(cacheDir, "sync_look").exists())
 
-    /**
-     * [look] on the runner's thread: the frame is held for the look, the capture loop goes on ticking, and what the
-     * look finds is moved by the scroll that happened meanwhile ([LookRunner.scrolled]) before it joins [seen]. A
-     * look whose screen changed for good meanwhile ([LookRunner.epoch]) is let go. The faces of a full look are
-     * taken in as soon as they are found, as before, so their covers go up before the person model has run.
-     */
     /** Lets go of every frame kept for later: the way out of an out-of-memory error. Loop thread only. */
     private fun dropFrames() {
         held?.release()
@@ -487,6 +481,12 @@ class ScreenCoverService : Service() {
         }
     }
 
+    /**
+     * [look] on the runner's thread: the frame is held for the look, the capture loop goes on ticking, and what the
+     * look finds is moved by the scroll that happened meanwhile ([LookRunner.scrolled]) before it joins [seen]. A
+     * look whose screen changed for good meanwhile ([LookRunner.epoch]) is let go. The faces of a full look are
+     * taken in as soon as they are found, as before, so their covers go up before the person model has run.
+     */
     private fun lookAsync(frame: Frame, settings: CoverSettings, changed: Boolean, fresh: Boolean): Boolean {
         val t0 = android.os.SystemClock.elapsedRealtime()
         val quick = fresh && quickInARow < QUICK_IN_A_ROW

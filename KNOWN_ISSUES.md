@@ -22,7 +22,9 @@ This is the account's billing, not the code. Run ktlint, detekt, lint and the un
 - If the phone's boot count is unavailable, a date change looks like a restart and `CalendarTime` cannot measure it.
 - `CalendarTime` measures a date change when Android announces it (`TimeSetReceiver`), whatever its size. After a lost
   clock (the date went back across a restart, a flat battery) the next jump is taken as the date being set right, so
-  one jump ahead made right then is not taken out.
+  one jump ahead made right then is not taken out. Android sends no broadcast to a force-stopped app, so a date
+  changed after "Force stop" on Ruwano and followed by a restart is not measured either (in Guardian mode, the
+  device admin disables Force stop).
 - In Guardian mode the Settings guard does not cover "Display over other apps". Taking that access away stops the app
   watcher; the Settings guard still covers closed apps. Covering it needs a change to the guardian disclosure text
   and the Play declaration, so it waits for the owner.

@@ -83,9 +83,10 @@ object UsageToday {
     }
 
     private fun load(context: Context, now: Long): Entry {
-        val day = today(context)
-        // Today's events sit in one range of phone dates, or two after the date was moved (see todayRanges).
-        val ranges = CalendarClock.todayRanges(day, startOfToday(day), now)
+        val mark = CalendarTime.current(context)
+        val day = CalendarClock.now(mark)
+        // Today's events sit in one range of phone dates, or one per offset after the date was moved (see todayRanges).
+        val ranges = CalendarClock.todayRanges(mark, startOfToday(day)).ifEmpty { listOf(startOfToday(day)..day) }
         val start = ranges.minOf { it.first }
         val end = ranges.maxOf { it.last }
         // A few hours before the day starts too, to find an app that was already in front at midnight.
@@ -103,7 +104,7 @@ object UsageToday {
                     UsageEvents.Event.ACTIVITY_PAUSED, STOPPED -> list += TimeLimits.Event(e.packageName, e.className, false, e.timeStamp)
                 }
             }
-            TimeLimits.usedMs(list, start, end, TimeLimits.MAX_SESSION_MS, openUntilMs = now)
+            TimeLimits.usedMs(list, start, end, TimeLimits.MAX_SESSION_MS, openUntilMs = mark.wallMs)
         } catch (ex: RuntimeException) {
             Log.w(TAG, "Usage counts unavailable", ex)
             emptyMap()

@@ -208,6 +208,6 @@ object SystemPass {
      * @param callApp [pkg] is the phone app or the call screen. A call lets only that through: before, any call (even
      * to voicemail) also opened Settings and Camera that the guardian had left closed.
      */
-    fun covers(pkg: String?, essential: Boolean, callActive: Boolean, settingsOpened: Boolean, callApp: Boolean = true): Boolean =
+    fun covers(pkg: String?, essential: Boolean, callActive: Boolean, settingsOpened: Boolean, callApp: Boolean): Boolean =
         essential && ((callActive && callApp) || (settingsOpened && isSettingsPackage(pkg)))
 }

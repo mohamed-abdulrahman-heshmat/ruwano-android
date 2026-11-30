@@ -91,17 +91,47 @@ class CalendarClockTest {
     }
 
     @Test fun todayIsOneRangeWithoutAJump() {
-        assertEquals(listOf(t0 - 5 * hour..t0), CalendarClock.todayRanges(t0, t0 - 5 * hour, t0))
+        val m = CalendarClock.next(start(), t0 + hour, 1_000 + hour, "b1")
+        assertEquals(listOf(t0 - 5 * hour..t0 + hour), CalendarClock.todayRanges(m, t0 - 5 * hour))
     }
 
     @Test fun afterAJumpTodayIsTwoRangesAndTheDaysBetweenAreLeftOut() {
-        // Calendar 10:00, phone moved 9 days ahead: the morning on the calendar's date, the same 10 hours before now
-        // on the phone's date. The days between hold earlier days' events and are not today.
-        val midnight = t0 - 10 * hour
-        val wall = t0 + 9 * day
-        val r = CalendarClock.todayRanges(t0, midnight, wall)
-        assertEquals(listOf(midnight..t0, wall - 10 * hour..wall), r)
+        // Midnight was 5 hours before t0. At t0 + 1h the phone is moved 9 days ahead, now it is t0 + 2h.
+        val midnight = t0 - 5 * hour
+        val jumped = CalendarClock.next(start(), t0 + 9 * day + hour, 1_000 + hour, "b1")
+        val m = CalendarClock.next(jumped, t0 + 9 * day + 2 * hour, 1_000 + 2 * hour, "b1")
+        val r = CalendarClock.todayRanges(m, midnight)
+        // Before the jump on the calendar's date; after it on the moved date, from the jump on.
+        assertEquals(listOf(midnight..t0 + hour, t0 + 9 * day + hour..t0 + 9 * day + 2 * hour), r)
         assertFalse(r.any { t0 + 3 * day in it })
+    }
+
+    @Test fun aDateMovedBackDoesNotCountYesterday() {
+        // At t0 the date goes back a day: the phone's dates of yesterday before t0 - 1 day are yesterday's own.
+        val midnight = t0 - 5 * hour
+        val back = CalendarClock.next(start(), t0 - day + hour, 1_000 + hour, "b1")
+        val r = CalendarClock.todayRanges(back, midnight)
+        assertEquals(listOf(midnight..t0 + hour, t0 - day + hour..t0 - day + hour), r)
+        assertFalse(r.any { t0 - day - hour in it })
+    }
+
+    @Test fun usageBetweenAJumpAheadAndBackStaysToday() {
+        // Ahead a day at t0 + 1h, back at t0 + 3h: the two hours in between carry tomorrow's date and still count.
+        val midnight = t0 - 5 * hour
+        val ahead = CalendarClock.next(start(), t0 + day + hour, 1_000 + hour, "b1")
+        val back = CalendarClock.next(ahead, t0 + 3 * hour, 1_000 + 3 * hour, "b1")
+        val r = CalendarClock.todayRanges(back, midnight)
+        assertTrue(r.any { t0 + day + 2 * hour in it })
+        assertTrue(r.any { t0 + 4 * hour in it } || CalendarClock.now(back) < t0 + 4 * hour)
+        assertTrue(r.any { t0 - hour in it })
+    }
+
+    @Test fun anOffsetFromAnEarlierDayHoldsAllOfToday() {
+        val jumped = CalendarClock.next(start(), t0 + day + hour, 1_000 + hour, "b1")
+        // Two days later, same run of the phone: today's events all carry the moved date.
+        val m = CalendarClock.next(jumped, t0 + 3 * day + hour, 1_000 + 2 * day + hour, "b1")
+        val midnight = t0 + 2 * day - 5 * hour
+        assertEquals(listOf(midnight + day..t0 + 3 * day + hour), CalendarClock.todayRanges(m, midnight))
     }
 
     @Test fun aPhoneWithAnUnsetDateIsSetRight() {
@@ -128,7 +158,7 @@ class CalendarClockTest {
     @Test fun marksRoundTrip() {
         val m = CalendarMark(t0, 5, "bc7", day)
         assertEquals(m, CalendarClock.decode(CalendarClock.encode(m)))
-        val lost = m.copy(untrusted = true)
+        val lost = m.copy(untrusted = true, sinceMs = t0, earlier = listOf(CalendarSegment(1, 2, 3), CalendarSegment(4, 5, -6)))
         assertEquals(lost, CalendarClock.decode(CalendarClock.encode(lost)))
         // The 0.6.13 form, without the flag.
         assertEquals(m, CalendarClock.decode("$t0|5|$day|bc7"))
@@ -176,6 +206,12 @@ class OpenAtMidnightTest {
     @Test fun anAppClosedBeforeMidnightCountsNothing() {
         val used = TimeLimits.usedMs(listOf(ev("a", true, 300), ev("a", false, 600)), startMs = 1_000, nowMs = 5_000)
         assertNull(used["a"])
+    }
+
+    @Test fun aScreenLeftOpenByACrashIsNotCountedOnceAnythingHappened() {
+        // Resumed at 500, never paused (the phone died); after midnight Home came up: the app was not in front.
+        val e = listOf(ev("a", true, 500), ev("home", true, 2_000))
+        assertNull(TimeLimits.usedMs(e, startMs = 1_000, nowMs = 5_000)["a"])
     }
 
     @Test fun anAppOpenAtMidnightThatLeavesCountsUntilItLeaves() {

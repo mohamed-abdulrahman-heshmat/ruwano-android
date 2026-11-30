@@ -2,6 +2,9 @@ package com.ruwano.launcher.core
 
 import kotlin.math.abs
 
+/** A stretch of calendar time ([fromMs] to [toMs]) during which the phone's date was [offsetMs] away from it. */
+data class CalendarSegment(val fromMs: Long, val toMs: Long, val offsetMs: Long)
+
 /**
  * The phone's date at one moment, with the jumps the person made in Android's settings measured and taken out.
  * [offsetMs] is how far the phone's date was moved: the date now is [wallMs] minus it, so a day set ahead does
@@ -9,6 +12,9 @@ import kotlin.math.abs
  *
  * @param untrusted the phone's date went back across a restart, which only a lost clock does (a flat battery):
  * the next jump is the date being set right, so it ends the offset instead of adding to it.
+ * @param sinceMs the calendar time [offsetMs] began (the last jump); 0 when there was none.
+ * @param earlier the stretches before that, of the last two days, so today's screen events are found whatever date
+ * they carry ([CalendarClock.todayRanges]).
  */
 data class CalendarMark(
     val wallMs: Long,
@@ -16,6 +22,8 @@ data class CalendarMark(
     val boot: String,
     val offsetMs: Long,
     val untrusted: Boolean = false,
+    val sinceMs: Long = 0L,
+    val earlier: List<CalendarSegment> = emptyList(),
 )
 
 /**
@@ -41,19 +49,27 @@ object CalendarClock {
     /** 2026-01-01 00:00 UTC: earlier than any build of this app, so a calendar before it was never set. */
     const val UNSET_BEFORE_MS = 1_767_225_600_000L
 
+    /** Stretches kept: two days of them, at most this many (each jump makes one). */
+    private const val KEEP_MS = 2L * 24 * 60 * 60 * 1000
+    private const val KEEP_SEGMENTS = 8
+
     fun next(previous: CalendarMark?, wallMs: Long, elapsedMs: Long, boot: String): CalendarMark {
         if (previous == null) return CalendarMark(wallMs, elapsedMs, boot, 0L)
         val restarted = boot != previous.boot || elapsedMs < previous.elapsedMs
         if (restarted) {
             val lost = wallMs < previous.wallMs - TOLERANCE_MS
-            return CalendarMark(wallMs, elapsedMs, boot, if (lost) 0L else previous.offsetMs, previous.untrusted || lost)
+            if (lost) return CalendarMark(wallMs, elapsedMs, boot, 0L, untrusted = true)
+            return previous.copy(wallMs = wallMs, elapsedMs = elapsedMs, boot = boot)
         }
         val drift = jump(previous, wallMs, elapsedMs, boot)
-        return when {
-            drift == 0L -> previous.copy(wallMs = wallMs, elapsedMs = elapsedMs)
-            previous.untrusted || now(previous) < UNSET_BEFORE_MS -> CalendarMark(wallMs, elapsedMs, boot, 0L)
-            else -> CalendarMark(wallMs, elapsedMs, boot, previous.offsetMs + drift)
-        }
+        if (drift == 0L) return previous.copy(wallMs = wallMs, elapsedMs = elapsedMs)
+        val setRight = previous.untrusted || now(previous) < UNSET_BEFORE_MS
+        val offset = if (setRight) 0L else previous.offsetMs + drift
+        val at = wallMs - offset
+        if (setRight) return CalendarMark(wallMs, elapsedMs, boot, 0L, sinceMs = at)
+        val ended = CalendarSegment(previous.sinceMs, at, previous.offsetMs)
+        val kept = (previous.earlier + ended).filter { it.toMs > at - KEEP_MS }.takeLast(KEEP_SEGMENTS)
+        return CalendarMark(wallMs, elapsedMs, boot, offset, sinceMs = at, earlier = kept)
     }
 
     /**
@@ -70,26 +86,44 @@ object CalendarClock {
 
     /**
      * The phone-date ranges that hold today's screen events. Android stamps each event with the phone's date at that
-     * moment, so after a jump today's events sit in two places: those from before it on the calendar's own date
-     * ([calendarMidnightMs] to [calendarNowMs]), those after it on the phone's date, as long ago as the calendar day
-     * has run. With no jump both are the same range. Anything between them is another day and is not counted.
+     * moment, so each stretch of today with its own offset sits in its own range: its calendar times moved by its
+     * offset. With no jump that is midnight to now. Anything outside them is another day and is not counted.
      */
-    fun todayRanges(calendarNowMs: Long, calendarMidnightMs: Long, wallNowMs: Long): List<LongRange> {
-        val calendarDay = calendarMidnightMs..calendarNowMs
-        val phoneDay = (wallNowMs - (calendarNowMs - calendarMidnightMs))..wallNowMs
-        return if (calendarDay == phoneDay) listOf(calendarDay) else listOf(calendarDay, phoneDay)
+    fun todayRanges(mark: CalendarMark, calendarMidnightMs: Long): List<LongRange> {
+        val calendarNow = now(mark)
+        val stretches = mark.earlier + CalendarSegment(mark.sinceMs, calendarNow, mark.offsetMs)
+        return stretches.mapNotNull { s ->
+            val from = maxOf(calendarMidnightMs, s.fromMs)
+            val to = minOf(calendarNow, s.toMs)
+            if (from > to) null else (from + s.offsetMs)..(to + s.offsetMs)
+        }
     }
 
-    fun encode(m: CalendarMark): String = "${m.wallMs}|${m.elapsedMs}|${m.offsetMs}|${if (m.untrusted) 1 else 0}|${m.boot}"
+    fun encode(m: CalendarMark): String {
+        val earlier = m.earlier.joinToString(";") { "${it.fromMs}:${it.toMs}:${it.offsetMs}" }
+        return "${m.wallMs}|${m.elapsedMs}|${m.offsetMs}|${if (m.untrusted) 1 else 0}|${m.sinceMs}|$earlier|${m.boot}"
+    }
 
     fun decode(text: String?): CalendarMark? {
-        val p = text?.split('|', limit = 5) ?: return null
+        val p = text?.split('|', limit = 7) ?: return null
         val wall = p.getOrNull(0)?.toLongOrNull() ?: return null
         val elapsed = p.getOrNull(1)?.toLongOrNull() ?: return null
         val offset = p.getOrNull(2)?.toLongOrNull() ?: return null
-        // The first form (0.6.13) had no flag: wall|elapsed|offset|boot.
+        // The first form (0.6.13): wall|elapsed|offset|boot. Its offset is older than today, so it holds all of today.
         if (p.size == 4) return CalendarMark(wall, elapsed, p[3], offset)
-        val flag = p.getOrNull(3)?.takeIf { it == "0" || it == "1" } ?: return null
-        return CalendarMark(wall, elapsed, p.getOrNull(4) ?: return null, offset, flag == "1")
+        if (p.size != 7) return null
+        val flag = p[3].takeIf { it == "0" || it == "1" } ?: return null
+        val since = p[4].toLongOrNull() ?: return null
+        val earlier = if (p[5].isEmpty()) {
+            emptyList()
+        } else {
+            p[5].split(';').map { s ->
+                val f = s.split(':')
+                val from = f.getOrNull(0)?.toLongOrNull() ?: return null
+                val to = f.getOrNull(1)?.toLongOrNull() ?: return null
+                CalendarSegment(from, to, f.getOrNull(2)?.toLongOrNull() ?: return null)
+            }
+        }
+        return CalendarMark(wall, elapsed, p[6], offset, flag == "1", since, earlier)
     }
 }
