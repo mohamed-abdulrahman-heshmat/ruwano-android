@@ -31,19 +31,23 @@ object TimeLimits {
     /** One screen of an app coming to the front ([resumed]) or leaving it, as Android reports it. */
     data class Event(val pkg: String, val screen: String?, val resumed: Boolean, val atMs: Long)
 
+    /** [Event.pkg] of an event that says the phone started or shut down: every screen was closed then. */
+    const val RESTART = ""
+
     /**
-     * The app still in front since before [startMs] and through [nowMs]: the last one that came to the front before
-     * it, never left, and nothing at all happened since (any event, of any app, means something else came to the
-     * front). Without this an app opened before midnight and still in front counted nothing. An app that left after
-     * midnight is counted from midnight by [usedMs] already. A screen left "open" by a crash or a flat battery is
-     * not counted: the restart brings Home to the front, which is an event.
+     * The app in front at [startMs]: the last one that came to the front before it and did not leave, with no
+     * restart of the phone since (a crash or a flat battery leaves a screen that never reported leaving).
      */
-    private fun frontSince(events: List<Event>, startMs: Long, nowMs: Long): String? {
-        if (events.any { it.atMs in startMs..nowMs }) return null
+    private fun frontAt(events: List<Event>, startMs: Long): String? {
         val open = HashMap<String, HashSet<String>>()
         var last: String? = null
         for (e in events) {
             if (e.atMs >= startMs) break
+            if (e.pkg == RESTART) {
+                open.clear()
+                last = null
+                continue
+            }
             val screens = open.getOrPut(e.pkg) { HashSet() }
             if (e.resumed) {
                 screens += e.screen ?: ""
@@ -75,13 +79,23 @@ object TimeLimits {
         val open = HashMap<String, HashSet<String>>()
         val since = HashMap<String, Long>()
         val seen = HashSet<String>()
-        frontSince(events, startMs, nowMs)?.let { since[it] = startMs }
+        // An app opened before midnight and still in front counts from midnight (it counted nothing before), until
+        // it leaves or another app comes to the front. A restart in between means it was never really in front.
+        var carried = frontAt(events, startMs)?.also { since[it] = startMs }
         for (e in events) {
             if (e.atMs < startMs || e.atMs > nowMs) continue
+            val c = carried
+            if (c != null && since[c] == startMs && (e.pkg == RESTART || (e.resumed && e.pkg != c))) {
+                since.remove(c)
+                if (e.pkg != RESTART) total[c] = (total[c] ?: 0) + minOf(e.atMs - startMs, maxSessionMs).coerceAtLeast(0)
+                carried = null
+            }
+            if (e.pkg == RESTART) continue
             val screens = open.getOrPut(e.pkg) { HashSet() }
             val key = e.screen ?: ""
             if (e.resumed) {
-                if (screens.isEmpty()) since[e.pkg] = e.atMs
+                // The carried app moving to another of its screens keeps its time from midnight.
+                if (screens.isEmpty() && !(e.pkg == carried && since[e.pkg] == startMs)) since[e.pkg] = e.atMs
                 screens += key
             } else {
                 // A screen that leaves without having come to the front today was open since before midnight.

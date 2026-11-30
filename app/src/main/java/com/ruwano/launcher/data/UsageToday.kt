@@ -102,6 +102,7 @@ object UsageToday {
                     UsageEvents.Event.ACTIVITY_RESUMED -> list += TimeLimits.Event(e.packageName, e.className, true, e.timeStamp)
                     // ACTIVITY_STOPPED (API 29+) also closes a screen that never reported a pause.
                     UsageEvents.Event.ACTIVITY_PAUSED, STOPPED -> list += TimeLimits.Event(e.packageName, e.className, false, e.timeStamp)
+                    SHUTDOWN, STARTUP -> list += TimeLimits.Event(TimeLimits.RESTART, null, false, e.timeStamp)
                 }
             }
             TimeLimits.usedMs(list, start, end, TimeLimits.MAX_SESSION_MS, openUntilMs = mark.wallMs)
@@ -111,6 +112,10 @@ object UsageToday {
         }
         return Entry(now, dayOf(day), map).also { cache = it }
     }
+
+    /** UsageEvents.Event.DEVICE_SHUTDOWN and DEVICE_STARTUP (reported from Android 9 on). */
+    private const val SHUTDOWN = 26
+    private const val STARTUP = 27
 
     /** UsageEvents.Event.ACTIVITY_STOPPED; the constant itself needs API 29. */
     private const val STOPPED = 23

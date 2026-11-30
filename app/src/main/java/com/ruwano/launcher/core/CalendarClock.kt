@@ -49,27 +49,35 @@ object CalendarClock {
     /** 2026-01-01 00:00 UTC: earlier than any build of this app, so a calendar before it was never set. */
     const val UNSET_BEFORE_MS = 1_767_225_600_000L
 
-    /** Stretches kept: two days of them, at most this many (each jump makes one). */
+    /**
+     * Stretches kept: those of the last two days. The count limit is only a bound on the saved text; it is far above
+     * what a day can hold by hand, so it never drops a stretch of today that still has its screen events.
+     */
     private const val KEEP_MS = 2L * 24 * 60 * 60 * 1000
-    private const val KEEP_SEGMENTS = 8
+    private const val KEEP_SEGMENTS = 200
+
+    private fun keep(stretches: List<CalendarSegment>, atMs: Long) =
+        stretches.filter { it.toMs > atMs - KEEP_MS }.takeLast(KEEP_SEGMENTS)
 
     fun next(previous: CalendarMark?, wallMs: Long, elapsedMs: Long, boot: String): CalendarMark {
         if (previous == null) return CalendarMark(wallMs, elapsedMs, boot, 0L)
         val restarted = boot != previous.boot || elapsedMs < previous.elapsedMs
         if (restarted) {
             val lost = wallMs < previous.wallMs - TOLERANCE_MS
-            if (lost) return CalendarMark(wallMs, elapsedMs, boot, 0L, untrusted = true)
-            return previous.copy(wallMs = wallMs, elapsedMs = elapsedMs, boot = boot)
+            if (!lost) return previous.copy(wallMs = wallMs, elapsedMs = elapsedMs, boot = boot)
+            // Today's stretches so far are kept: their events carry the dates they were made with.
+            val ended = CalendarSegment(previous.sinceMs, now(previous), previous.offsetMs)
+            val kept = keep(previous.earlier + ended, wallMs)
+            return CalendarMark(wallMs, elapsedMs, boot, 0L, untrusted = true, sinceMs = wallMs, earlier = kept)
         }
         val drift = jump(previous, wallMs, elapsedMs, boot)
         if (drift == 0L) return previous.copy(wallMs = wallMs, elapsedMs = elapsedMs)
         val setRight = previous.untrusted || now(previous) < UNSET_BEFORE_MS
         val offset = if (setRight) 0L else previous.offsetMs + drift
         val at = wallMs - offset
-        if (setRight) return CalendarMark(wallMs, elapsedMs, boot, 0L, sinceMs = at)
-        val ended = CalendarSegment(previous.sinceMs, at, previous.offsetMs)
-        val kept = (previous.earlier + ended).filter { it.toMs > at - KEEP_MS }.takeLast(KEEP_SEGMENTS)
-        return CalendarMark(wallMs, elapsedMs, boot, offset, sinceMs = at, earlier = kept)
+        // The calendar just before the jump: the same as [at] unless the date was being set right.
+        val ended = CalendarSegment(previous.sinceMs, wallMs - drift - previous.offsetMs, previous.offsetMs)
+        return CalendarMark(wallMs, elapsedMs, boot, offset, sinceMs = at, earlier = keep(previous.earlier + ended, at))
     }
 
     /**
@@ -111,6 +119,11 @@ object CalendarClock {
         val offset = p.getOrNull(2)?.toLongOrNull() ?: return null
         // The first form (0.6.13): wall|elapsed|offset|boot. Its offset is older than today, so it holds all of today.
         if (p.size == 4) return CalendarMark(wall, elapsed, p[3], offset)
+        // A form of this branch's first builds: wall|elapsed|offset|flag|boot.
+        if (p.size == 5) {
+            val flag5 = p[3].takeIf { it == "0" || it == "1" } ?: return null
+            return CalendarMark(wall, elapsed, p[4], offset, flag5 == "1")
+        }
         if (p.size != 7) return null
         val flag = p[3].takeIf { it == "0" || it == "1" } ?: return null
         val since = p[4].toLongOrNull() ?: return null

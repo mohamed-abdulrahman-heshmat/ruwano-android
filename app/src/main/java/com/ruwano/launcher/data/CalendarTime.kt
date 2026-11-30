@@ -27,10 +27,16 @@ object CalendarTime {
      * The mark for this moment. One caller at a time, from reading the clocks to saving: a mark saved by another
      * thread between this one's clock reads and its load looked like a restart with the date gone back (a lost clock).
      */
-    @Synchronized
     fun current(context: Context): CalendarMark {
         val app = context.applicationContext
+        // The slow first reads (boot count, the saved mark) outside the lock, so the main thread does not wait on them.
         val boot = bootId ?: AndroidClock(app).bootId().also { bootId = it }
+        load(app)
+        return measure(app, boot)
+    }
+
+    @Synchronized
+    private fun measure(app: Context, boot: String): CalendarMark {
         val last = load(app)
         val elapsed = SystemClock.elapsedRealtime()
         val wall = System.currentTimeMillis()

@@ -78,6 +78,27 @@ class CalendarClockTest {
         assertEquals(t0 + 2 * day, CalendarClock.now(fixed))
     }
 
+    @Test fun aLostClockSetRightKeepsTheMorning() {
+        // Morning on the right date, then a flat battery brings the phone back on an old date; the date is set right.
+        val midnight = t0 - 5 * hour
+        val morning = CalendarClock.next(start(), t0 + 2 * hour, 1_000 + 2 * hour, "b1")
+        val lost = CalendarClock.next(morning, t0 - 200 * day, 500, "b2")
+        val fixed = CalendarClock.next(lost, t0 + 4 * hour, 500 + hour, "b2")
+        val r = CalendarClock.todayRanges(fixed, midnight)
+        assertTrue(r.any { t0 + hour in it })
+        assertTrue(r.any { t0 + 4 * hour in it })
+    }
+
+    @Test fun manyJumpsInADayKeepTheMorning() {
+        val midnight = t0 - 5 * hour
+        var m = start()
+        for (i in 1..20) {
+            val ahead = if (i % 2 == 1) 2 * 60_000L else 0L
+            m = CalendarClock.next(m, t0 + i * 60_000L + ahead, 1_000 + i * 60_000L, "b1")
+        }
+        assertTrue(CalendarClock.todayRanges(m, midnight).any { t0 - hour in it })
+    }
+
     @Test fun aRestartAfterTimePassesIsNotALostClock() {
         assertFalse(CalendarClock.next(start(), t0 + 8 * hour, 500, "b2").untrusted)
     }
@@ -122,7 +143,7 @@ class CalendarClockTest {
         val back = CalendarClock.next(ahead, t0 + 3 * hour, 1_000 + 3 * hour, "b1")
         val r = CalendarClock.todayRanges(back, midnight)
         assertTrue(r.any { t0 + day + 2 * hour in it })
-        assertTrue(r.any { t0 + 4 * hour in it } || CalendarClock.now(back) < t0 + 4 * hour)
+        assertTrue(r.any { t0 + 3 * hour in it })
         assertTrue(r.any { t0 - hour in it })
     }
 
@@ -160,8 +181,9 @@ class CalendarClockTest {
         assertEquals(m, CalendarClock.decode(CalendarClock.encode(m)))
         val lost = m.copy(untrusted = true, sinceMs = t0, earlier = listOf(CalendarSegment(1, 2, 3), CalendarSegment(4, 5, -6)))
         assertEquals(lost, CalendarClock.decode(CalendarClock.encode(lost)))
-        // The 0.6.13 form, without the flag.
+        // The 0.6.13 form, without the flag, and the 5-field form of this branch's first builds.
         assertEquals(m, CalendarClock.decode("$t0|5|$day|bc7"))
+        assertEquals(m.copy(untrusted = true), CalendarClock.decode("$t0|5|$day|1|bc7"))
         assertNull(CalendarClock.decode("nonsense"))
         assertNull(CalendarClock.decode(null))
     }
@@ -208,10 +230,27 @@ class OpenAtMidnightTest {
         assertNull(used["a"])
     }
 
-    @Test fun aScreenLeftOpenByACrashIsNotCountedOnceAnythingHappened() {
-        // Resumed at 500, never paused (the phone died); after midnight Home came up: the app was not in front.
-        val e = listOf(ev("a", true, 500), ev("home", true, 2_000))
+    @Test fun aScreenLeftOpenByACrashIsNotCounted() {
+        // Resumed at 500, never paused: the phone died, and started again after midnight.
+        val e = listOf(ev("a", true, 500), TimeLimits.Event(TimeLimits.RESTART, null, false, 2_000), ev("home", true, 2_100))
         assertNull(TimeLimits.usedMs(e, startMs = 1_000, nowMs = 5_000)["a"])
+        val before = listOf(ev("a", true, 300), TimeLimits.Event(TimeLimits.RESTART, null, false, 600))
+        assertNull(TimeLimits.usedMs(before, startMs = 1_000, nowMs = 5_000)["a"])
+    }
+
+    @Test fun anAppOpenAtMidnightCountsUntilAnotherComesToTheFront() {
+        // Another app's leftover screen stops after midnight: that is not a new app in front.
+        val e = listOf(ev("a", true, 500), ev("b", false, 1_100), ev("home", true, 3_000))
+        assertEquals(2_000L, TimeLimits.usedMs(e, startMs = 1_000, nowMs = 5_000)["a"])
+    }
+
+    @Test fun anAppOpenAtMidnightKeepsItsTimeAcrossItsOwnScreens() {
+        val e = listOf(
+            TimeLimits.Event("a", "S1", true, 500),
+            TimeLimits.Event("a", "S2", true, 2_000),
+            TimeLimits.Event("a", "S2", false, 4_000),
+        )
+        assertEquals(3_000L, TimeLimits.usedMs(e, startMs = 1_000, nowMs = 5_000)["a"])
     }
 
     @Test fun anAppOpenAtMidnightThatLeavesCountsUntilItLeaves() {
