@@ -621,7 +621,31 @@ private fun JournalLockSection() {
             },
             hint = stringResource(if (locked) R.string.journal_lock_hint_on else R.string.journal_lock_hint_off),
         )
+        com.ruwano.launcher.ui.CardDivider()
+        CounterLockRow()
     }
+}
+
+/** The day counter's lock. Turning it off asks for the phone's lock too, or anyone could turn it off first. */
+@Composable
+private fun CounterLockRow() {
+    val context = LocalContext.current
+    var locked by remember { mutableStateOf(com.ruwano.launcher.ui.launcher.CounterLock.on(context)) }
+    val guarded = com.ruwano.launcher.ui.launcher.rememberPhoneLockGate(stringResource(R.string.counter_lock_title)) {
+        com.ruwano.launcher.ui.launcher.CounterLock.on(it)
+    }
+    com.ruwano.launcher.ui.SwitchRow(
+        label = stringResource(R.string.counter_lock),
+        checked = locked,
+        onCheckedChange = { on ->
+            val apply = {
+                com.ruwano.launcher.ui.launcher.CounterLock.set(context, on)
+                locked = on
+            }
+            if (on) apply() else guarded(apply)
+        },
+        hint = stringResource(if (locked) R.string.counter_lock_hint_on else R.string.counter_lock_hint_off),
+    )
 }
 
 @Composable

@@ -528,7 +528,7 @@
     <string name="journal_lock">Lock the journal</string>
     <string name="journal_lock_hint_on">Opening it asks for your fingerprint, face or the phone\'s PIN. Android checks it; Ruwano never sees it.</string>
     <string name="journal_lock_hint_off">Anyone holding the phone can open it.</string>
-    <string name="protection_group_journal">Journal</string>
+    <string name="protection_group_journal">Journal and day counter</string>
     <string name="journal_lock_title">Open your journal</string>
     <string name="hidden_showing_in">Shows in %1$s</string>
     <string name="battery_note">Battery saving may stop protection on this phone. Set Ruwano\'s battery to \"No restrictions\".</string>
@@ -563,4 +563,8 @@
     <string name="quiet_disclosure_title">Before you allow notification access</string>
     <string name="quiet_disclosure_body">Android will open its Notification access settings. With this permission Android gives Ruwano each new notification. Ruwano looks only at which app sent it and whether it is a call, and removes it when that app is hidden, paused or closed in Ruwano. It does not read the title or text of notifications, and it does not save or send anything. Calls and Ruwano\'s own notices are never removed. To stop, turn this switch off or remove the access in Android settings.</string>
     <string name="quiet_disclosure_continue">Continue to Notification access</string>
+    <string name="counter_lock">Lock the day counter</string>
+    <string name="counter_lock_hint_on">Changing the count or its start day asks for your fingerprint, face or the phone's PIN. Android checks it; Ruwano never sees it.</string>
+    <string name="counter_lock_hint_off">Anyone holding the phone can change the count.</string>
+    <string name="counter_lock_title">Change your day counter</string>
 </resources>

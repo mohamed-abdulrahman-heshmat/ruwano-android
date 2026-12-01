@@ -77,3 +77,67 @@ internal fun rememberJournalOpener(open: () -> Unit): () -> Unit {
         }
     }
 }
+
+/**
+ * The day counter's own lock, the same idea as [JournalLock]: when on, changing the count (a setback, the start
+ * day, or turning this lock off) asks for the phone's own lock first, so someone else holding the phone cannot
+ * change it. Starting a counter that is not running is not locked.
+ */
+internal object CounterLock {
+    private const val FILE = "ruwano_counter_lock"
+    private const val KEY = "on"
+
+    fun on(context: Context): Boolean =
+        JournalLock.available(context) && context.getSharedPreferences(FILE, Context.MODE_PRIVATE).getBoolean(KEY, false)
+
+    fun set(context: Context, on: Boolean) = context.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit { putBoolean(KEY, on) }
+}
+
+/**
+ * Returns a gate: `gate(action)` runs [action] at once when [locked] says no lock, or after the phone's own lock
+ * otherwise. A cancelled or failed check runs nothing.
+ */
+@Composable
+internal fun rememberPhoneLockGate(title: String, locked: (Context) -> Boolean): (() -> Unit) -> Unit {
+    val context = LocalContext.current
+    val pending = androidx.compose.runtime.remember { arrayOfNulls<() -> Unit>(1) }
+    val legacy = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        val run = pending[0]
+        pending[0] = null
+        if (r.resultCode == android.app.Activity.RESULT_OK) run?.invoke()
+    }
+    return { action ->
+        when {
+            !locked(context) -> action()
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.R -> {
+                val prompt = android.hardware.biometrics.BiometricPrompt.Builder(context)
+                    .setTitle(title)
+                    .setAllowedAuthenticators(
+                        android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_WEAK or
+                            android.hardware.biometrics.BiometricManager.Authenticators.DEVICE_CREDENTIAL,
+                    )
+                    .build()
+                runCatching {
+                    prompt.authenticate(
+                        CancellationSignal(),
+                        context.mainExecutor,
+                        object : android.hardware.biometrics.BiometricPrompt.AuthenticationCallback() {
+                            override fun onAuthenticationSucceeded(result: android.hardware.biometrics.BiometricPrompt.AuthenticationResult?) =
+                                action()
+                        },
+                    )
+                }
+            }
+            else -> {
+                @Suppress("DEPRECATION")
+                val ask = context.getSystemService(KeyguardManager::class.java)?.createConfirmDeviceCredentialIntent(title, null)
+                if (ask == null) {
+                    action()
+                } else {
+                    pending[0] = action
+                    runCatching { legacy.launch(ask) }
+                }
+            }
+        }
+    }
+}

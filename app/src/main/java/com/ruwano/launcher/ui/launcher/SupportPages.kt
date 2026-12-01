@@ -76,6 +76,8 @@ fun SupportPage(
     var confirmReversal by remember { mutableStateOf(false) }
     var pickDay by remember { mutableStateOf(false) }
     var breathing by remember { mutableStateOf(false) }
+    // Changes to the count go through the phone's own lock when the counter lock is on (like the journal's).
+    val guarded = rememberPhoneLockGate(stringResource(R.string.counter_lock_title)) { CounterLock.on(it) }
     // The daily line moved out of the app (owner, 2026-12-02): a reminder still on from an older version is stopped.
     LaunchedEffect(prefs.dailyReminder) { if (prefs.dailyReminder) onReminder(false) }
     if (pickDay) PastDayDialog(nowMs, onPick = { pickDay = false; onCounterFrom(it) }, onDismiss = { pickDay = false })
@@ -190,10 +192,10 @@ fun SupportPage(
                     }
                     TextAction(stringResource(R.string.counter_reset_no)) { choosing = false }
                 }
-                else -> TonalButton(stringResource(R.string.setback_log), { logged = null; choosing = true })
+                else -> TonalButton(stringResource(R.string.setback_log), { guarded { logged = null; choosing = true } })
             }
             if (!choosing && !confirmReversal) {
-                TextAction(stringResource(if (days == null) R.string.counter_from_past else R.string.counter_change_start)) { pickDay = true }
+                TextAction(stringResource(if (days == null) R.string.counter_from_past else R.string.counter_change_start)) { guarded { pickDay = true } }
             }
         }
         com.ruwano.launcher.ui.SectionHeader(stringResource(R.string.support_daily))
