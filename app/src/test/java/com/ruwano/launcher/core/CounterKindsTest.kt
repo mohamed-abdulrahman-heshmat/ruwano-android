@@ -1,0 +1,62 @@
+package com.ruwano.launcher.core
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class CounterKindsTest {
+    private val day = 86_400_000L
+    private val t0 = 1_700_000_000_000L
+    private val at60 = AppPrefs().startCounter(t0)
+
+    @Test
+    fun slipKeepsTheCount() {
+        assertEquals(60L, at60.slip().counterDays(t0 + 60 * day))
+    }
+
+    @Test
+    fun reversalStartsFromZeroAndKeepsBest() {
+        val p = at60.reversal(t0 + 60 * day)
+        assertEquals(0L, p.counterDays(t0 + 60 * day))
+        assertEquals(5L, p.counterDays(t0 + 65 * day))
+        assertEquals(60L, p.bestDays)
+    }
+
+    @Test
+    fun relapseWinsTheDaysBackInTenDaysThenCountsOne() {
+        val r = t0 + 60 * day
+        val p = at60.relapse(r)
+        assertEquals(0L, p.counterDays(r))
+        assertEquals(6L, p.counterDays(r + day))
+        assertEquals(54L, p.counterDays(r + 9 * day))
+        assertTrue(p.recovering(r + 9 * day))
+        assertEquals(60L, p.counterDays(r + 10 * day))
+        assertFalse(p.recovering(r + 10 * day))
+        assertEquals(63L, p.counterDays(r + 13 * day))
+    }
+
+    @Test
+    fun secondRelapseAimsAtTheSameHeight() {
+        val r = t0 + 60 * day
+        val p = at60.relapse(r).relapse(r + 3 * day)
+        assertEquals(60L, p.recoverTo)
+    }
+
+    @Test
+    fun startFromThePastOnly() {
+        val now = t0 + 100 * day
+        assertEquals(30L, AppPrefs().counterFrom(now - 30 * day, now)!!.counterDays(now))
+        assertNull(AppPrefs().counterFrom(now + day, now))
+    }
+
+    @Test
+    fun recoveryAndPromiseSurviveStorage() {
+        val p = at60.relapse(t0 + 60 * day).promiseToday("2026-12-02")
+        val back = AppPrefsCodec.decode(AppPrefsCodec.encode(p))
+        assertEquals(60L, back.recoverTo)
+        assertTrue(back.promisedToday("2026-12-02"))
+        assertFalse(back.promisedToday("2026-12-03"))
+    }
+}

@@ -550,4 +550,22 @@
     <string name="pending_limits">الحدود اليومية الأطول بعد %1$s</string>
     <string name="cover_apps_remove_waits">إزالة تطبيق من القائمة تغطي أقل، لذلك تنتظر. الوقت والإلغاء في خيارات التغطية.</string>
     <string name="cover_apps_keep_one">أبقِ تطبيقًا واحدًا على الأقل. لإيقاف التغطية، أوقفها من صفحة التغطية.</string>
+    <string name="setback_log">حدث شيء</string>
+    <string name="setback_slip">زلّة</string>
+    <string name="setback_slip_hint">توقفت فورًا وتعلّمت الدرس. العدّاد يبقى كما هو.</string>
+    <string name="setback_slip_done">زلّة، لا سقوط. العدّاد باقٍ.</string>
+    <string name="setback_relapse">انتكاسة</string>
+    <string name="setback_relapse_hint">يبدأ العدّاد من الصفر، وتعود أيامك خلال الأيام العشرة النظيفة التالية.</string>
+    <string name="setback_relapse_done">خطوتان للأمام وخطوة للخلف. نسعى للنمو، لا للكمال.</string>
+    <string name="setback_reversal">ارتداد</string>
+    <string name="setback_reversal_hint">يبدأ العدّاد من الصفر من جديد. أفضل مدة تبقى محفوظة.</string>
+    <string name="counter_recovering">تستعيد %1$s.</string>
+    <string name="counter_from_past">توقفت قبل ذلك</string>
+    <string name="counter_change_start">غيّر يوم البداية</string>
+    <string name="counter_from_title">اليوم الذي توقفت فيه</string>
+    <string name="counter_from_pick">احسب من هذا اليوم</string>
+    <string name="today_title">لليوم فقط</string>
+    <string name="today_body">ليس للأبد. اليوم فقط. وعد واحد حتى منتصف الليل.</string>
+    <string name="today_promise">لليوم فقط، سأستمر</string>
+    <string name="today_done">وعدت لليوم. غدًا يوم جديد.</string>
 </resources>

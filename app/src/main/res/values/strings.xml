@@ -540,4 +540,22 @@
     <string name="pending_limits">Longer daily limits in %1$s</string>
     <string name="cover_apps_remove_waits">Taking an app off the list covers less, so it waits. See the cover options for the time and Cancel.</string>
     <string name="cover_apps_keep_one">Keep at least one app. To stop the cover, turn it off on the cover page.</string>
+    <string name="setback_log">Something happened</string>
+    <string name="setback_slip">Slip</string>
+    <string name="setback_slip_hint">You stopped at once and learned from it. Your count stays.</string>
+    <string name="setback_slip_done">A slip, not a fall. Your count stays.</string>
+    <string name="setback_relapse">Relapse</string>
+    <string name="setback_relapse_hint">The count starts from zero, and your days come back over the next 10 clean days.</string>
+    <string name="setback_relapse_done">Two steps forward, one step back. Growth, not perfection.</string>
+    <string name="setback_reversal">Reversal</string>
+    <string name="setback_reversal_hint">The count starts again from zero. Your best run stays.</string>
+    <string name="counter_recovering">Winning back %1$s.</string>
+    <string name="counter_from_past">I stopped earlier</string>
+    <string name="counter_change_start">Change the start day</string>
+    <string name="counter_from_title">The day you stopped</string>
+    <string name="counter_from_pick">Count from this day</string>
+    <string name="today_title">Just for today</string>
+    <string name="today_body">Not forever. Only today. One promise, until midnight.</string>
+    <string name="today_promise">Just for today, I keep going</string>
+    <string name="today_done">Promised for today. Tomorrow is a new day.</string>
 </resources>
