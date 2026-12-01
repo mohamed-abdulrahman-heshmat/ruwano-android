@@ -63,7 +63,6 @@ fun SupportPage(
     nowMs: Long,
     onStepAway: (Int) -> Unit,
     onStartCounter: () -> Unit,
-    onResetCounter: () -> Unit,
     onBack: () -> Unit,
     onJournal: () -> Unit = {},
     onReminder: (Boolean) -> Unit = {},

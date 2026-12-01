@@ -439,7 +439,6 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                     nowMs = calendarNow,
                     onStepAway = { m -> AppPrefsStore.update { it.startStepAway(m, WaitClock.now(context)) } },
                     onStartCounter = { AppPrefsStore.update { it.startCounter(CalendarTime.now(context)) } },
-                    onResetCounter = { AppPrefsStore.update { it.restartCounter(CalendarTime.now(context)) } },
                     onBack = { screen = Screen.Settings },
                     onJournal = {
                         com.ruwano.launcher.ui.launcher.JournalLock.opened = true
