@@ -568,4 +568,9 @@
     <string name="today_body">ليس للأبد. اليوم فقط. وعد واحد حتى منتصف الليل.</string>
     <string name="today_promise">لليوم فقط، سأستمر</string>
     <string name="today_done">وعدت لليوم. غدًا يوم جديد.</string>
+    <string name="settings_quiet">إسكات الإشعارات</string>
+    <string name="settings_quiet_hint">تُزال إشعارات التطبيقات المخفية أو المتوقفة مؤقتًا أو المغلقة. المكالمات تصل دائمًا.</string>
+    <string name="quiet_disclosure_title">قبل أن تسمح بالوصول إلى الإشعارات</string>
+    <string name="quiet_disclosure_body">سيفتح أندرويد إعدادات الوصول إلى الإشعارات. بهذا الإذن يعطي أندرويد Ruwano كل إشعار جديد. ينظر Ruwano فقط إلى التطبيق الذي أرسله وهل هو مكالمة، ويزيله إذا كان هذا التطبيق مخفيًا أو متوقفًا مؤقتًا أو مغلقًا في Ruwano. لا يقرأ عنوان الإشعار ولا نصه، ولا يحفظ أو يرسل أي شيء. المكالمات وتنبيهات Ruwano نفسه لا تُزال أبدًا. للإيقاف، أطفئ هذا المفتاح أو أزل الإذن من إعدادات أندرويد.</string>
+    <string name="quiet_disclosure_continue">متابعة إلى الوصول إلى الإشعارات</string>
 </resources>

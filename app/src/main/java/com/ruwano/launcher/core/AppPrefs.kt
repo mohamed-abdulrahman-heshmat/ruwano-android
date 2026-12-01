@@ -44,6 +44,8 @@ data class AppPrefs(
     val dailyReminder: Boolean = false,
     /** Opt-in: app icons beside app names wherever they appear (see `AppIcon`). Off by default (DESIGN.md). */
     val showIcons: Boolean = false,
+    /** Opt-in: notifications of apps that are not available right now are removed (see `NotificationQuiet`). */
+    val quietNotifications: Boolean = false,
     /**
      * On by default, for everyone: the apps in [SharingApps] and their sites stay closed. The person turns it off on
      * "Your list" (in child mode that page needs the PIN, so a child cannot).
@@ -175,6 +177,8 @@ data class AppPrefs(
 
     fun setShowIcons(on: Boolean) = copy(showIcons = on)
 
+    fun setQuietNotifications(on: Boolean) = copy(quietNotifications = on)
+
     fun setCloseSharing(on: Boolean) = copy(closeSharing = on, closeSharingOffAtMs = null)
 
     fun setCloseAi(on: Boolean) = copy(closeAi = on, closeAiOffAtMs = null)
@@ -289,6 +293,7 @@ object AppPrefsCodec {
         appendLine("promise=" + (p.todayPromise ?: ""))
         appendLine("remind=" + p.dailyReminder)
         appendLine("icons=" + p.showIcons)
+        appendLine("quiet=" + p.quietNotifications)
         appendLine("share=" + p.closeSharing)
         appendLine("ai=" + p.closeAi)
         appendLine("shareoff=" + (p.closeSharingOffAtMs ?: ""))
@@ -330,6 +335,7 @@ object AppPrefsCodec {
             todayPromise = map["promise"]?.takeIf { it.isNotEmpty() },
             dailyReminder = flag("remind", false),
             showIcons = flag("icons", false),
+            quietNotifications = flag("quiet", false),
             closeSharing = flag("share", true),
             closeAi = flag("ai", legacyAiOn),
             closeSharingOffAtMs = map["shareoff"]?.toLongOrNull(),

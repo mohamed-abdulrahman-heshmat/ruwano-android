@@ -52,6 +52,11 @@ all answers are deleted when you turn off the website filter.
   Android shows them fully only from this service. It cannot read the
   text on the screen or what you type. Nothing of this is stored or sent. Ruwano shows what each of these
   permissions gives it, and asks you to continue, before Android's own screen opens.
+- **Notifications (only with "Quiet notifications" on).** After Ruwano shows what it will see and you
+  continue, you allow Notification access in Android's settings. Android then gives Ruwano each new
+  notification. Ruwano looks only at which app sent it and whether it is a call, and removes it when that app
+  is hidden, paused or closed in Ruwano. It does not read the title or text, and nothing is stored or sent.
+  Calls and Ruwano's own notices are never removed.
 - **Your settings**, PIN (stored as a salted hash), your lists, the apps chosen for the screen cover, journal
   (encrypted with a key kept in Android's keystore) and counters. They are not included in Android backups.
 - **Someone you trust (optional).** If you choose one person to call in a hard moment, Android's own contact

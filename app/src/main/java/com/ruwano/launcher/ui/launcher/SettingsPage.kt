@@ -76,6 +76,8 @@ fun SettingsPage(
         RuwanoCard {
             ShowIconsRow(showIcons, onShowIcons)
             CardDivider()
+            QuietNotificationsRow()
+            CardDivider()
             if (mode != Mode.Guardian) {
                 MenuRow(stringResource(R.string.settings_hidden), onHidden)
                 CardDivider()
@@ -99,6 +101,63 @@ fun SettingsPage(
         }
         Spacer(Modifier.height(24.dp))
     }
+}
+
+/**
+ * Quiet notifications. On only while Android really lets Ruwano see notifications (read again on every return), so
+ * the switch never claims more than it does. Turning it on shows the disclosure first, then Android's own screen.
+ */
+@Composable
+private fun QuietNotificationsRow() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val prefs by com.ruwano.launcher.data.AppPrefsStore.prefs.collectAsStateWithLifecycle()
+    var check by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) { check++ }
+    val access = remember(check) { com.ruwano.launcher.data.QuietNotificationService.hasAccess(context) }
+    var disclose by remember { mutableStateOf(false) }
+    if (disclose) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { disclose = false },
+            title = { Text(stringResource(R.string.quiet_disclosure_title), color = com.ruwano.launcher.ui.RuwanoWhite) },
+            text = {
+                Text(
+                    stringResource(R.string.quiet_disclosure_body),
+                    style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
+                    color = com.ruwano.launcher.ui.RuwanoLightGray,
+                )
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = {
+                    disclose = false
+                    com.ruwano.launcher.data.AppPrefsStore.update { it.setQuietNotifications(true) }
+                    runCatching {
+                        context.startActivity(
+                            android.content.Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+                                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                        )
+                    }
+                }) { Text(stringResource(R.string.quiet_disclosure_continue), color = com.ruwano.launcher.ui.RuwanoAccent) }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = { disclose = false }) {
+                    Text(stringResource(R.string.vpn_disclosure_cancel), color = com.ruwano.launcher.ui.RuwanoWhite)
+                }
+            },
+            containerColor = com.ruwano.launcher.ui.RuwanoSurface,
+        )
+    }
+    SwitchRow(
+        stringResource(R.string.settings_quiet),
+        prefs.quietNotifications && access,
+        { on ->
+            when {
+                !on -> com.ruwano.launcher.data.AppPrefsStore.update { it.setQuietNotifications(false) }
+                access -> com.ruwano.launcher.data.AppPrefsStore.update { it.setQuietNotifications(true) }
+                else -> disclose = true
+            }
+        },
+        hint = stringResource(R.string.settings_quiet_hint),
+    )
 }
 
 /** Opt-in app icons (off by default: DESIGN.md's text-only launcher). */

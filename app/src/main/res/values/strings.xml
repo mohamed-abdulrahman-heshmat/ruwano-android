@@ -558,4 +558,9 @@
     <string name="today_body">Not forever. Only today. One promise, until midnight.</string>
     <string name="today_promise">Just for today, I keep going</string>
     <string name="today_done">Promised for today. Tomorrow is a new day.</string>
+    <string name="settings_quiet">Quiet notifications</string>
+    <string name="settings_quiet_hint">Notifications from hidden, paused or closed apps are removed. Calls always come through.</string>
+    <string name="quiet_disclosure_title">Before you allow notification access</string>
+    <string name="quiet_disclosure_body">Android will open its Notification access settings. With this permission Android gives Ruwano each new notification. Ruwano looks only at which app sent it and whether it is a call, and removes it when that app is hidden, paused or closed in Ruwano. It does not read the title or text of notifications, and it does not save or send anything. Calls and Ruwano\'s own notices are never removed. To stop, turn this switch off or remove the access in Android settings.</string>
+    <string name="quiet_disclosure_continue">Continue to Notification access</string>
 </resources>
