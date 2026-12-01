@@ -233,10 +233,15 @@ fun dayKey(ms: Long): String = java.text.SimpleDateFormat("yyyy-MM-dd", java.uti
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 private fun PastDayDialog(nowMs: Long, onPick: (Long) -> Unit, onDismiss: () -> Unit) {
+    // The picker works in UTC midnights: today is the local date of now, as a UTC midnight.
+    val today = remember(nowMs) {
+        val local = nowMs + java.util.TimeZone.getDefault().getOffset(nowMs)
+        local - Math.floorMod(local, 86_400_000L)
+    }
     val state = androidx.compose.material3.rememberDatePickerState(
-        initialSelectedDateMillis = nowMs,
+        initialSelectedDateMillis = today,
         selectableDates = object : androidx.compose.material3.SelectableDates {
-            override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis <= nowMs
+            override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis <= today
         },
     )
     androidx.compose.material3.DatePickerDialog(
