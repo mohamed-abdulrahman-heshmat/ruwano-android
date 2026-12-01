@@ -119,7 +119,7 @@ class DesignShots {
     }
 
     @Test fun support() = shot("06-support") {
-        SupportPage(prefs = AppPrefs(), nowMs = now, onStepAway = {}, onStartCounter = {}, onResetCounter = {}, onBack = {})
+        SupportPage(prefs = AppPrefs(), nowMs = now, onStepAway = {}, onStartCounter = {}, onBack = {})
     }
 
     @Test fun setup() = shot("07-setup") {
