@@ -72,7 +72,12 @@ class PolicyAndHealthTest {
         vpn: VpnState = VpnState.Running,
         resolver: Boolean? = true,
         pin: Boolean = true,
-    ) = HealthInputs(mode, home, vpn, resolver, pin)
+    ) = HealthInputs(mode, home, vpn, resolver, pin, lookupsReachFilter = true)
+
+    @Test fun aRunningFilterWhoseBypassCheckDidNotRunIsChecking() {
+        val i = inputs().copy(lookupsReachFilter = null)
+        assertEquals(ProtectionStatus.Checking, ProtectionHealth.evaluate(i))
+    }
 
     @Test fun activeOnlyWhenEverythingVerified() {
         assertEquals(ProtectionStatus.Active, ProtectionHealth.evaluate(inputs()))
@@ -118,8 +123,8 @@ class PolicyAndHealthTest {
         assertEquals(ProtectionStatus.NeedsAttention(listOf(Reason.LookupsBypassFilter)), ProtectionHealth.evaluate(bypassed))
         // The filter is opt-in: with it off, how the phone looks names up is the person's own choice.
         assertEquals(ProtectionStatus.Active, ProtectionHealth.evaluate(bypassed.copy(dnsWanted = false)))
-        // Not checked, or checked and fine.
-        assertEquals(ProtectionStatus.Active, ProtectionHealth.evaluate(inputs().copy(lookupsReachFilter = null)))
+        // Not checked yet is Checking (never Active without a real check, as the filter card says); checked and fine is Active.
+        assertEquals(ProtectionStatus.Checking, ProtectionHealth.evaluate(inputs().copy(lookupsReachFilter = null)))
         assertEquals(ProtectionStatus.Active, ProtectionHealth.evaluate(inputs().copy(lookupsReachFilter = true)))
         // A stopped tunnel is its own problem, not a bypass.
         val stopped = inputs(vpn = VpnState.Stopped).copy(lookupsReachFilter = false)

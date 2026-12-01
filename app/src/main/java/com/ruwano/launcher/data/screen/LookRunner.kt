@@ -40,6 +40,9 @@ internal class LookRunner(private val loop: Handler, private val detector: () ->
                 found = det.find(frame.bitmap, who, quick, null) { faces -> loop.post { early(faces) } }
             } catch (e: RuntimeException) {
                 Log.w("Ruwano", "Look failed", e)
+            } catch (e: OutOfMemoryError) {
+                // A short phone: this look is let go; the next frame is looked at as usual.
+                Log.w("Ruwano", "Look skipped: out of memory", e)
             } finally {
                 frame.release()
             }

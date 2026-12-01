@@ -597,10 +597,12 @@ private fun MakeItReal(ui: ProtectionUi, actions: ProtectionActions) {
 
 /** "Turning off in 11h 5m": the state of a feature whose turn-off wait runs (P-02). */
 @Composable
-private fun turningOffIn(leftMs: Long): String = stringResource(
-    R.string.state_turning_off_in,
-    com.ruwano.launcher.ui.durationText(DurationParts.waitLeft(leftMs)),
-)
+private fun turningOffIn(leftMs: Long): String = if (leftMs <= 0) {
+    // The wait is over and asks for the person's confirmation: "in 1 min" read as a wait that never ended.
+    stringResource(R.string.state_awaiting_confirm)
+} else {
+    stringResource(R.string.state_turning_off_in, com.ruwano.launcher.ui.durationText(DurationParts.waitLeft(leftMs)))
+}
 
 /** The journal's own lock lives with the other protections, so the person decides there who can open it. */
 @Composable
@@ -619,7 +621,31 @@ private fun JournalLockSection() {
             },
             hint = stringResource(if (locked) R.string.journal_lock_hint_on else R.string.journal_lock_hint_off),
         )
+        com.ruwano.launcher.ui.CardDivider()
+        CounterLockRow()
     }
+}
+
+/** The day counter's lock. Turning it off asks for the phone's lock too, or anyone could turn it off first. */
+@Composable
+private fun CounterLockRow() {
+    val context = LocalContext.current
+    var locked by remember { mutableStateOf(com.ruwano.launcher.ui.launcher.CounterLock.on(context)) }
+    val guarded = com.ruwano.launcher.ui.launcher.rememberPhoneLockGate(stringResource(R.string.counter_lock_title)) {
+        com.ruwano.launcher.ui.launcher.CounterLock.on(it)
+    }
+    com.ruwano.launcher.ui.SwitchRow(
+        label = stringResource(R.string.counter_lock),
+        checked = locked,
+        onCheckedChange = { on ->
+            val apply = {
+                com.ruwano.launcher.ui.launcher.CounterLock.set(context, on)
+                locked = on
+            }
+            if (on) apply() else guarded(apply)
+        },
+        hint = stringResource(if (locked) R.string.counter_lock_hint_on else R.string.counter_lock_hint_off),
+    )
 }
 
 @Composable
@@ -1115,6 +1141,8 @@ private fun StatusChecks(actions: ProtectionActions) {
         StatusLine(stringResource(if (batteryLimited) R.string.battery_note else R.string.battery_ok), ok = !batteryLimited)
         if (batteryLimited) {
             StatusFix(R.string.help_battery_button) {
+                // An Android screen opened from here: coming back stays on Protection (P2), no new PIN.
+                actions.onSystemScreen()
                 runCatching {
                     context.startActivity(
                         android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS)

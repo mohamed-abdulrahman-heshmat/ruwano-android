@@ -23,6 +23,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -51,7 +52,7 @@ import com.ruwano.launcher.ui.RuwanoLightGray
 import com.ruwano.launcher.ui.RuwanoMuted
 import com.ruwano.launcher.ui.RuwanoSurfaceHigh
 import com.ruwano.launcher.ui.RuwanoWhite
-import com.ruwano.launcher.ui.SwitchRow
+import com.ruwano.launcher.ui.TextAction
 import com.ruwano.launcher.ui.TonalButton
 import com.ruwano.launcher.ui.quantityString
 import java.util.Date
@@ -62,19 +63,24 @@ fun SupportPage(
     nowMs: Long,
     onStepAway: (Int) -> Unit,
     onStartCounter: () -> Unit,
-    onResetCounter: () -> Unit,
     onBack: () -> Unit,
     onJournal: () -> Unit = {},
     onReminder: (Boolean) -> Unit = {},
+    onSetback: (Setback) -> Unit = {},
+    onCounterFrom: (Long) -> Unit = {},
+    onPromiseToday: () -> Unit = {},
 ) {
-    var confirmReset by remember { mutableStateOf(false) }
-    var restarted by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    // What was last logged this visit, for one line of encouragement under the count.
+    var logged by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<Setback?>(null) }
+    var choosing by remember { mutableStateOf(false) }
+    var confirmReversal by remember { mutableStateOf(false) }
+    var pickDay by remember { mutableStateOf(false) }
     var breathing by remember { mutableStateOf(false) }
-    val context = LocalContext.current
-    val askNotify = com.ruwano.launcher.ui.rememberNotificationAsk()
-    var notifyCheck by remember { androidx.compose.runtime.mutableIntStateOf(0) }
-    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) { notifyCheck++ }
-    val notifyAllowed = remember(notifyCheck) { androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled() }
+    // Changes to the count go through the phone's own lock when the counter lock is on (like the journal's).
+    val guarded = rememberPhoneLockGate(stringResource(R.string.counter_lock_title)) { CounterLock.on(it) }
+    // The daily line moved out of the app (owner, 2026-12-02): a reminder still on from an older version is stopped.
+    LaunchedEffect(prefs.dailyReminder) { if (prefs.dailyReminder) onReminder(false) }
+    if (pickDay) PastDayDialog(nowMs, onPick = { pickDay = false; onCounterFrom(it) }, onDismiss = { pickDay = false })
     if (breathing) com.ruwano.launcher.ui.BreathingDialog(onDismiss = { breathing = false })
     // SU-04: a break cannot be ended early, so it is confirmed first, with its length and what still opens.
     var awayAsk by remember { mutableStateOf<Int?>(null) }
@@ -136,9 +142,14 @@ fun SupportPage(
                     color = RuwanoLightGray,
                 )
             }
-            if (restarted) {
-                Text(stringResource(R.string.counter_restarted), style = MaterialTheme.typography.bodyMedium, color = RuwanoAccent)
+            if (prefs.recovering(nowMs)) {
+                Text(
+                    stringResource(R.string.counter_recovering, quantityString(R.plurals.counter_days, prefs.recoverTo)),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = RuwanoLightGray,
+                )
             }
+            logged?.let { Text(stringResource(it.done), style = MaterialTheme.typography.bodyMedium, color = RuwanoAccent) }
             Text(
                 stringResource(R.string.counter_note),
                 style = MaterialTheme.typography.bodySmall,
@@ -146,21 +157,45 @@ fun SupportPage(
                 modifier = Modifier.padding(top = 6.dp),
             )
             Spacer(Modifier.height(12.dp))
-            if (days == null) {
-                TonalButton(stringResource(R.string.counter_start), onStartCounter)
-            } else if (!confirmReset) {
-                TonalButton(stringResource(R.string.counter_reset), { confirmReset = true })
-            } else {
-                Text(stringResource(R.string.counter_reset_confirm), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
-                Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TonalButton(stringResource(R.string.counter_reset_no), { confirmReset = false }, Modifier.weight(1f), compact = true)
-                    PrimaryButton(
-                        stringResource(R.string.counter_reset_yes),
-                        { confirmReset = false; restarted = true; onResetCounter() },
-                        Modifier.weight(1f),
-                        compact = true,
-                    )
+            when {
+                days == null -> TonalButton(stringResource(R.string.counter_start), onStartCounter)
+                confirmReversal -> {
+                    Text(stringResource(R.string.counter_reset_confirm), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
+                    Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TonalButton(stringResource(R.string.counter_reset_no), { confirmReversal = false }, Modifier.weight(1f), compact = true)
+                        PrimaryButton(
+                            stringResource(R.string.counter_reset_yes),
+                            { confirmReversal = false; choosing = false; logged = Setback.REVERSAL; onSetback(Setback.REVERSAL) },
+                            Modifier.weight(1f),
+                            compact = true,
+                        )
+                    }
                 }
+                choosing -> {
+                    // Lightest first: a slip keeps the count, a relapse wins it back, a reversal starts over.
+                    Setback.entries.forEach { kind ->
+                        TonalButton(stringResource(kind.label), {
+                            if (kind == Setback.REVERSAL) {
+                                confirmReversal = true
+                            } else {
+                                choosing = false
+                                logged = kind
+                                onSetback(kind)
+                            }
+                        })
+                        Text(
+                            stringResource(kind.hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = RuwanoMuted,
+                            modifier = Modifier.padding(top = 4.dp, bottom = 10.dp),
+                        )
+                    }
+                    TextAction(stringResource(R.string.counter_reset_no)) { choosing = false }
+                }
+                else -> TonalButton(stringResource(R.string.setback_log), { guarded { logged = null; choosing = true } })
+            }
+            if (!choosing && !confirmReversal) {
+                TextAction(stringResource(if (days == null) R.string.counter_from_past else R.string.counter_change_start)) { guarded { pickDay = true } }
             }
         }
         com.ruwano.launcher.ui.SectionHeader(stringResource(R.string.support_daily))
@@ -171,44 +206,63 @@ fun SupportPage(
             TonalButton(stringResource(R.string.journal_open), rememberJournalOpener(onJournal))
         }
         Gap()
-        RuwanoCard {
-            SwitchRow(
-                label = stringResource(R.string.remind_title),
-                // SU-08: on only when Android will really show it. Read again on every return to this page.
-                checked = prefs.dailyReminder && notifyAllowed,
-                onCheckedChange = { on ->
-                    if (on) askNotify()
-                    onReminder(on)
-                },
-                hint = stringResource(R.string.remind_subtitle),
-            ) {
-                if (prefs.dailyReminder && !notifyAllowed) {
-                    com.ruwano.launcher.ui.StatusNote(stringResource(R.string.remind_blocked), com.ruwano.launcher.ui.RuwanoAmber)
-                    com.ruwano.launcher.ui.TextAction(stringResource(R.string.remind_allow)) {
-                        runCatching {
-                            context.startActivity(
-                                android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                                    .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
-                                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
-                            )
-                        }
-                    }
-                }
-                if (prefs.dailyReminder && notifyAllowed) {
-                    var hour by remember { mutableStateOf(com.ruwano.launcher.data.DailyReminderWorker.hour(context)) }
-                    val hours = com.ruwano.launcher.data.DailyReminderWorker.HOURS
-                    com.ruwano.launcher.ui.SegmentedChoice(
-                        listOf(R.string.remind_morning, R.string.remind_afternoon, R.string.remind_evening).map { stringResource(it) },
-                        hours.indexOf(hour).coerceAtLeast(0),
-                        { i ->
-                            hour = hours[i]
-                            com.ruwano.launcher.data.DailyReminderWorker.setHour(context, hours[i], on = true)
-                        },
-                    )
-                }
+        // "Just for today": one promise for one day, the size of step recovery works in. Gone at midnight.
+        RuwanoCard(padded = true) {
+            CardTitle(stringResource(R.string.today_title))
+            if (prefs.promisedToday(dayKey(nowMs))) {
+                Text(stringResource(R.string.today_done), style = MaterialTheme.typography.bodyMedium, color = RuwanoAccent)
+            } else {
+                Text(stringResource(R.string.today_body), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
+                Spacer(Modifier.height(12.dp))
+                PrimaryButton(stringResource(R.string.today_promise), onPromiseToday)
             }
         }
         Spacer(Modifier.height(24.dp))
+    }
+}
+
+/** What happened, from lightest to heaviest. Each changes the day counter differently (see [AppPrefs]). */
+enum class Setback(val label: Int, val hint: Int, val done: Int) {
+    SLIP(R.string.setback_slip, R.string.setback_slip_hint, R.string.setback_slip_done),
+    RELAPSE(R.string.setback_relapse, R.string.setback_relapse_hint, R.string.setback_relapse_done),
+    REVERSAL(R.string.setback_reversal, R.string.setback_reversal_hint, R.string.counter_restarted),
+}
+
+/** The local calendar day of [ms], as stored for the daily promise. */
+fun dayKey(ms: Long): String = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(Date(ms))
+
+/** A day picker that offers only today and days before it. Returns the start of the chosen local day. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun PastDayDialog(nowMs: Long, onPick: (Long) -> Unit, onDismiss: () -> Unit) {
+    // The picker works in UTC midnights: today is the local date of now, as a UTC midnight.
+    val today = remember(nowMs) {
+        val local = nowMs + java.util.TimeZone.getDefault().getOffset(nowMs)
+        local - Math.floorMod(local, 86_400_000L)
+    }
+    val state = androidx.compose.material3.rememberDatePickerState(
+        initialSelectedDateMillis = today,
+        selectableDates = object : androidx.compose.material3.SelectableDates {
+            override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis <= today
+        },
+    )
+    androidx.compose.material3.DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            androidx.compose.material3.TextButton(onClick = {
+                state.selectedDateMillis?.let { utc ->
+                    // The picker answers in UTC midnight; the counter counts from the local midnight of that day.
+                    onPick(utc - java.util.TimeZone.getDefault().getOffset(utc))
+                } ?: onDismiss()
+            }) { Text(stringResource(R.string.counter_from_pick), color = com.ruwano.launcher.ui.RuwanoAccent) }
+        },
+        dismissButton = {
+            androidx.compose.material3.TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel), color = RuwanoWhite) }
+        },
+    ) {
+        androidx.compose.material3.DatePicker(state, title = {
+            Text(stringResource(R.string.counter_from_title), Modifier.padding(start = 24.dp, top = 16.dp), color = RuwanoWhite)
+        })
     }
 }
 

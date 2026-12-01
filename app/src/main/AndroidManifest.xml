@@ -143,6 +143,17 @@
                 android:resource="@xml/cover_scroll" />
         </service>
 
+        <!-- Quiet notifications (opt-in): removes notifications of apps that are not available. Reads only the sender. -->
+        <service
+            android:name=".data.QuietNotificationService"
+            android:exported="true"
+            android:label="@string/settings_quiet"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
         <service
             android:name=".data.screen.ScreenCoverService"
             android:exported="false"
@@ -183,6 +194,14 @@
             <!-- After Ruwano is updated: sent only to Ruwano itself. -->
             <intent-filter>
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- The date was changed: measured at once, so a restart right after it does not hide it from daily limits.
+             Sent by Android only; not exported. -->
+        <receiver android:name=".data.TimeSetReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.TIME_SET" />
             </intent-filter>
         </receiver>
 

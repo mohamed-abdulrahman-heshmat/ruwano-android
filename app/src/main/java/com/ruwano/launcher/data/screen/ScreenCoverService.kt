@@ -215,11 +215,7 @@ class ScreenCoverService : Service() {
                 // ones kept for later too; the cover goes on with the next frame instead of taking down the process
                 // that also runs the home screen, the website filter and the settings guard.
                 Log.w(TAG, "Screen cover frame skipped: out of memory", e)
-                held?.release()
-                held = null
-                pending?.bitmap?.recycle()
-                pending = null
-                bitmaps.clear()
+                dropFrames()
             }
             val spent = System.currentTimeMillis() - started
             loop.postDelayed(this, max(10L, CoverPacing.intervalMs(thermal) - spent))
@@ -461,6 +457,30 @@ class ScreenCoverService : Service() {
     /** Debug builds: a file named sync_look in the cache folder brings back the look that holds the capture loop. */
     private fun asyncLooks(): Boolean = !(debuggable && java.io.File(cacheDir, "sync_look").exists())
 
+    /** Lets go of every frame kept for later: the way out of an out-of-memory error. Loop thread only. */
+    private fun dropFrames() {
+        held?.release()
+        held = null
+        pending?.bitmap?.recycle()
+        pending = null
+        bitmaps.clear()
+    }
+
+    /**
+     * A look's answer, taken in on the loop thread with the same guard as [tick]: it allocates too, and an error
+     * here took down the process that also runs the home screen, the website filter and the settings guard.
+     */
+    private inline fun guarded(block: () -> Unit) {
+        try {
+            block()
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "Screen cover look failed", e)
+        } catch (e: OutOfMemoryError) {
+            Log.w(TAG, "Screen cover look skipped: out of memory", e)
+            dropFrames()
+        }
+    }
+
     /**
      * [look] on the runner's thread: the frame is held for the look, the capture loop goes on ticking, and what the
      * look finds is moved by the scroll that happened meanwhile ([LookRunner.scrolled]) before it joins [seen]. A
@@ -477,15 +497,19 @@ class ScreenCoverService : Service() {
         val from = looks.scrolled
         looks.start(
             frame, looksFor(settings), quick,
-            early = { faces -> if (epoch == looks.epoch && !stopped) takeIn(faces, inFrame, share, from, replace = false, early = true) },
+            early = { faces ->
+                guarded { if (epoch == looks.epoch && !stopped) takeIn(faces, inFrame, share, from, replace = false, early = true) }
+            },
             done = { raw ->
                 if (!stopped) {
-                    lastDetectMs = android.os.SystemClock.elapsedRealtime() - t0
-                    if (epoch != looks.epoch) {
-                        lastFound = "dropped"
-                    } else {
-                        takeIn(raw, inFrame, share, from, replace = changed, early = false)
-                        movedUnder = false
+                    guarded {
+                        lastDetectMs = android.os.SystemClock.elapsedRealtime() - t0
+                        if (epoch != looks.epoch) {
+                            lastFound = "dropped"
+                        } else {
+                            takeIn(raw, inFrame, share, from, replace = changed, early = false)
+                            movedUnder = false
+                        }
                     }
                 }
             },
@@ -1012,10 +1036,11 @@ class ScreenCoverService : Service() {
             pending = null
             bitmaps.clear()
             judge?.close()
+            // On the loop thread, which may be inside the tracker right now: it is not safe across threads.
+            tracker.reset()
             worker.quitSafely()
         }
         looks.close { detector?.close() }
-        tracker.reset()
         if (_running.value) CoverReminder.stopped(this, byAndroid = endedByAndroid)
         _running.value = false
         super.onDestroy()

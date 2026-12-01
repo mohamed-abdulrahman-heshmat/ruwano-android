@@ -1,0 +1,51 @@
+package com.ruwano.launcher.data
+
+import android.app.Notification
+import android.content.ComponentName
+import android.content.Context
+import android.provider.Settings
+import android.service.notification.NotificationListenerService
+import android.service.notification.StatusBarNotification
+import com.ruwano.launcher.AppRepository
+import com.ruwano.launcher.core.Gate
+import com.ruwano.launcher.core.Mode
+import com.ruwano.launcher.core.NotificationQuiet
+
+/**
+ * Quiet notifications (opt-in, General settings). Android hands every new notification to this listener; Ruwano looks
+ * only at which app posted it and whether it is a call, and removes it when that app is not available right now. It
+ * never reads the title or text, and stores and sends nothing.
+ */
+class QuietNotificationService : NotificationListenerService() {
+    override fun onListenerConnected() {
+        // Notifications that arrived before the switch was turned on, or while the listener was not bound.
+        runCatching { activeNotifications?.forEach(::check) }
+    }
+
+    override fun onNotificationPosted(sbn: StatusBarNotification?) {
+        sbn?.let(::check)
+    }
+
+    private fun check(sbn: StatusBarNotification) {
+        AppPrefsStore.init(this)
+        val prefs = AppPrefsStore.prefs.value
+        if (!prefs.quietNotifications) return
+        val apps = AppCatalog.apps.value.ifEmpty { AppRepository.loadApps(this) }
+        val app = apps.firstOrNull { it.packageName == sbn.packageName }
+        val mode = LockEngineProvider.get(applicationContext).mode ?: Mode.SelfLock
+        val gate = Gate.healthy(prefs.dnsEnabled, VpnStatus.running.value)
+        val isCall = sbn.notification?.category == Notification.CATEGORY_CALL
+        if (NotificationQuiet.silence(sbn.packageName, isCall, packageName, app, prefs, mode, gate, WaitClock.now(this))) {
+            runCatching { cancelNotification(sbn.key) }
+        }
+    }
+
+    companion object {
+        /** True when the person allowed Notification access for Ruwano in Android settings. */
+        fun hasAccess(c: Context): Boolean {
+            val me = ComponentName(c, QuietNotificationService::class.java).flattenToString()
+            val list = Settings.Secure.getString(c.contentResolver, "enabled_notification_listeners") ?: return false
+            return list.split(':').any { it == me }
+        }
+    }
+}

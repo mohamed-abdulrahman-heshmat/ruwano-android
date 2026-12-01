@@ -32,10 +32,20 @@ data class AppPrefs(
     val pendingLimit: Map<String, PendingLimit> = emptyMap(),
     /** Longest run of the day counter so far, in whole days. Kept when the counter starts again. */
     val bestDays: Long = 0,
+    /**
+     * After a relapse: the count to win back, in whole days. The counter starts from zero, and each of the next
+     * [RECOVER_DAYS] days counts as a tenth of this, so the old count is back after [RECOVER_DAYS] days; from then on
+     * a day counts as one. 0 when nothing is being won back.
+     */
+    val recoverTo: Long = 0,
+    /** The local date (yyyy-MM-dd) of today's "just for today" promise; any other date means not made today. */
+    val todayPromise: String? = null,
     /** Opt-in: one calm line as a notification each day. */
     val dailyReminder: Boolean = false,
     /** Opt-in: app icons beside app names wherever they appear (see `AppIcon`). Off by default (DESIGN.md). */
     val showIcons: Boolean = false,
+    /** Opt-in: notifications of apps that are not available right now are removed (see `NotificationQuiet`). */
+    val quietNotifications: Boolean = false,
     /**
      * On by default, for everyone: the apps in [SharingApps] and their sites stay closed. The person turns it off on
      * "Your list" (in child mode that page needs the PIN, so a child cannot).
@@ -57,6 +67,9 @@ data class AppPrefs(
         const val MAX_FAVORITES = 8
         const val MAX_PAUSE_MS = 30L * 24 * 3600 * 1000
         val STEP_AWAY_MINUTES = listOf(15, 30, 60)
+
+        /** Days a relapse takes to win back the count it had (see [AppPrefs.recoverTo]). */
+        const val RECOVER_DAYS = 10L
         val LIMIT_MINUTES = listOf(15, 30, 60, 120, 180)
 
         /** A warning is shown this many minutes before a daily limit ends. */
@@ -125,8 +138,34 @@ data class AppPrefs(
 
     fun stepAwayActive(nowMs: Long): Boolean = (stepAwayUntil ?: 0L) > nowMs
 
-    fun startCounter(nowMs: Long) = copy(counterStart = nowMs)
-    fun resetCounter() = copy(counterStart = null)
+    fun startCounter(nowMs: Long) = copy(counterStart = nowMs, recoverTo = 0)
+    fun resetCounter() = copy(counterStart = null, recoverTo = 0)
+
+    /**
+     * Counts from a chosen day in the past, for someone who stopped before using the counter. A day in the future
+     * is refused (null). Whatever was being won back is dropped: the new start is the whole truth.
+     */
+    fun counterFrom(startMs: Long, nowMs: Long): AppPrefs? =
+        if (startMs > nowMs) null else copy(counterStart = startMs, recoverTo = 0, bestDays = bestDays(nowMs))
+
+    /** A slip: stopped at once and learned from it. The counter goes on unchanged. */
+    fun slip(): AppPrefs = this
+
+    /**
+     * A relapse: the counter starts from zero, but the days are not lost. The highest count reached is won back
+     * over the next [RECOVER_DAYS] days (see [recoverTo]); a second relapse before that aims at the same height.
+     */
+    fun relapse(nowMs: Long): AppPrefs {
+        val target = maxOf(recoverTo, counterDays(nowMs) ?: 0)
+        return copy(counterStart = nowMs, bestDays = bestDays(nowMs), recoverTo = target)
+    }
+
+    /** A reversal: the counter starts again from zero, with nothing to win back. */
+    fun reversal(nowMs: Long): AppPrefs = restartCounter(nowMs).copy(recoverTo = 0)
+
+    fun promiseToday(date: String) = copy(todayPromise = date)
+
+    fun promisedToday(date: String): Boolean = todayPromise == date
 
     /** Start again from now. The best run is kept; nothing records that a restart happened. */
     fun restartCounter(nowMs: Long): AppPrefs = copy(counterStart = nowMs, bestDays = bestDays(nowMs))
@@ -137,6 +176,8 @@ data class AppPrefs(
     fun setDailyReminder(on: Boolean) = copy(dailyReminder = on)
 
     fun setShowIcons(on: Boolean) = copy(showIcons = on)
+
+    fun setQuietNotifications(on: Boolean) = copy(quietNotifications = on)
 
     fun setCloseSharing(on: Boolean) = copy(closeSharing = on, closeSharingOffAtMs = null)
 
@@ -160,7 +201,18 @@ data class AppPrefs(
     fun keepEssentials(essentials: Set<String>) = copy(allowed = allowed + essentials, essentialsKept = true)
 
     /** Whole days since the counter started; null when it is not running. */
-    fun counterDays(nowMs: Long): Long? = counterStart?.let { ((nowMs - it).coerceAtLeast(0)) / 86_400_000L }
+    fun counterDays(nowMs: Long): Long? = counterStart?.let {
+        val days = ((nowMs - it).coerceAtLeast(0)) / 86_400_000L
+        when {
+            recoverTo <= 0 -> days
+            days < RECOVER_DAYS -> days * recoverTo / RECOVER_DAYS
+            else -> recoverTo + days - RECOVER_DAYS
+        }
+    }
+
+    /** True while a relapse is being won back (the counter runs faster than one a day). */
+    fun recovering(nowMs: Long): Boolean =
+        recoverTo > 0 && counterStart != null && (nowMs - counterStart) / 86_400_000L < RECOVER_DAYS
 
     /**
      * Sets or clears ([minutes] null) the daily limit of [pkg]. Only the offered lengths are accepted.
@@ -237,8 +289,11 @@ object AppPrefsCodec {
         appendLine("dns=" + p.dnsEnabled)
         appendLine("dnsoff=" + (p.dnsOffAtMs ?: ""))
         appendLine("best=" + p.bestDays)
+        appendLine("recover=" + p.recoverTo)
+        appendLine("promise=" + (p.todayPromise ?: ""))
         appendLine("remind=" + p.dailyReminder)
         appendLine("icons=" + p.showIcons)
+        appendLine("quiet=" + p.quietNotifications)
         appendLine("share=" + p.closeSharing)
         appendLine("ai=" + p.closeAi)
         appendLine("shareoff=" + (p.closeSharingOffAtMs ?: ""))
@@ -276,8 +331,11 @@ object AppPrefsCodec {
             dnsEnabled = flag("dns", legacyDnsOn),
             dnsOffAtMs = map["dnsoff"]?.toLongOrNull(),
             bestDays = map["best"]?.toLongOrNull()?.coerceAtLeast(0) ?: 0,
+            recoverTo = map["recover"]?.toLongOrNull()?.coerceAtLeast(0) ?: 0,
+            todayPromise = map["promise"]?.takeIf { it.isNotEmpty() },
             dailyReminder = flag("remind", false),
             showIcons = flag("icons", false),
+            quietNotifications = flag("quiet", false),
             closeSharing = flag("share", true),
             closeAi = flag("ai", legacyAiOn),
             closeSharingOffAtMs = map["shareoff"]?.toLongOrNull(),

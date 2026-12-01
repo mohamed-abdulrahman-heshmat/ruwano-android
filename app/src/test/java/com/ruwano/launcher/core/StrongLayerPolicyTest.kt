@@ -53,13 +53,15 @@ class StrongLayerPolicyTest {
     }
 
     @Test fun aCallAndRuwanosOwnSettingsStepsAreNeverCovered() {
-        assertTrue(SystemPass.covers("phone", essential = true, callActive = true, settingsOpened = false))
-        assertFalse(SystemPass.covers("phone", essential = true, callActive = false, settingsOpened = true))
-        assertTrue(SystemPass.covers("com.android.settings", essential = true, callActive = false, settingsOpened = true))
-        assertTrue(SystemPass.covers("com.google.android.permissioncontroller", essential = true, callActive = false, settingsOpened = true))
+        assertTrue(SystemPass.covers("phone", essential = true, callActive = true, settingsOpened = false, callApp = true))
+        // A call lets the phone app through, not Settings or Camera.
+        assertFalse(SystemPass.covers("camera", essential = true, callActive = true, settingsOpened = false, callApp = false))
+        assertFalse(SystemPass.covers("phone", essential = true, callActive = false, settingsOpened = true, callApp = false))
+        assertTrue(SystemPass.covers("com.android.settings", essential = true, callActive = false, settingsOpened = true, callApp = false))
+        assertTrue(SystemPass.covers("com.google.android.permissioncontroller", essential = true, callActive = false, settingsOpened = true, callApp = false))
         // Not for an app that is not one of the three, and not with no call and no step.
-        assertFalse(SystemPass.covers("game", essential = false, callActive = true, settingsOpened = true))
-        assertFalse(SystemPass.covers("com.android.settings", essential = true, callActive = false, settingsOpened = false))
+        assertFalse(SystemPass.covers("game", essential = false, callActive = true, settingsOpened = true, callApp = false))
+        assertFalse(SystemPass.covers("com.android.settings", essential = true, callActive = false, settingsOpened = false, callApp = true))
     }
 
     @Test fun pausedAppsAreCoveredInBothModes() {

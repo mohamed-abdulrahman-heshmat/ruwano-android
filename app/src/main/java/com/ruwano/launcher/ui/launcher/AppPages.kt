@@ -51,6 +51,13 @@ fun HiddenAppsPage(apps: List<AppInfo>, prefs: AppPrefs, onShow: (AppInfo) -> Un
     val hidden = remember(apps, prefs.hidden) { apps.filter { it.packageName in prefs.hidden } }
     // G-02: "Show" waits in Delay lock (X-01); the row says when, with Cancel.
     val due by com.ruwano.launcher.data.UnhideWaits.due.collectAsStateWithLifecycle()
+    // "Shows in ..." counts down while the page is open (read once, it stayed frozen).
+    val now by androidx.compose.runtime.produceState(com.ruwano.launcher.data.WaitClock.now(context), due) {
+        while (true) {
+            value = com.ruwano.launcher.data.WaitClock.now(context)
+            kotlinx.coroutines.delay(30_000)
+        }
+    }
     PageFrame(stringResource(R.string.hidden_title), onBack) {
         if (hidden.isEmpty()) {
             // G-02: an empty page says what the page is for and how an app gets here.
@@ -78,7 +85,7 @@ fun HiddenAppsPage(apps: List<AppInfo>, prefs: AppPrefs, onShow: (AppInfo) -> Un
                         )
                         val at = due[app.packageName]
                         if (at != null) {
-                            val left = at - com.ruwano.launcher.data.WaitClock.now(context)
+                            val left = at - now
                             Text(
                                 stringResource(R.string.hidden_showing_in, timeLeftText(left)),
                                 style = MaterialTheme.typography.bodyMedium,
@@ -159,7 +166,10 @@ fun ApprovedAppsPage(
         val changing = shown.count { (it.packageName in prefs.allowed) != approve }
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { bulk = null },
-            title = { Text(stringResource(if (approve) R.string.approved_confirm_all else R.string.approved_confirm_none, changing), color = RuwanoWhite) },
+            title = {
+                val question = if (approve) R.plurals.approved_confirm_all else R.plurals.approved_confirm_none
+                Text(com.ruwano.launcher.ui.quantityString(question, changing.toLong()), color = RuwanoWhite)
+            },
             text = { Text(stringResource(if (approve) R.string.approved_confirm_all_hint else R.string.approved_confirm_none_hint), color = RuwanoLightGray) },
             confirmButton = {
                 TextButton(onClick = { onSetAll(shown, approve); bulk = null }) {

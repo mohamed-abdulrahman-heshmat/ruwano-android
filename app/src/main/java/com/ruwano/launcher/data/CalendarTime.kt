@@ -7,7 +7,8 @@ import com.ruwano.launcher.core.CalendarMark
 
 /**
  * The date the daily limits use: the phone's date without the jumps made in Android's settings (see [CalendarClock]).
- * The mark is saved when it changes the date's offset, and at most once a minute otherwise.
+ * The mark is saved after a jump, and at most once a minute otherwise. [TimeSetReceiver] reads it the moment the date
+ * changes.
  */
 object CalendarTime {
     private const val FILE = "ruwano_calendar_clock"
@@ -20,18 +21,32 @@ object CalendarTime {
 
     @Volatile private var bootId: String? = null
 
-    fun now(context: Context): Long {
+    fun now(context: Context): Long = CalendarClock.now(current(context))
+
+    /**
+     * The mark for this moment. One caller at a time, from reading the clocks to saving: a mark saved by another
+     * thread between this one's clock reads and its load looked like a restart with the date gone back (a lost clock).
+     */
+    fun current(context: Context): CalendarMark {
         val app = context.applicationContext
+        // The slow first reads (boot count, the saved mark) outside the lock, so the main thread does not wait on them.
         val boot = bootId ?: AndroidClock(app).bootId().also { bootId = it }
-        val elapsed = SystemClock.elapsedRealtime()
+        load(app)
+        return measure(app, boot)
+    }
+
+    @Synchronized
+    private fun measure(app: Context, boot: String): CalendarMark {
         val last = load(app)
-        val next = CalendarClock.next(last, System.currentTimeMillis(), elapsed, boot)
-        if (last == null || last.offsetMs != next.offsetMs || last.boot != boot || elapsed - last.elapsedMs >= SAVE_EVERY_MS ||
-            elapsed < last.elapsedMs
-        ) {
+        val elapsed = SystemClock.elapsedRealtime()
+        val wall = System.currentTimeMillis()
+        val jumped = CalendarClock.jump(last, wall, elapsed, boot) != 0L
+        val next = CalendarClock.next(last, wall, elapsed, boot)
+        // After a jump the mark is saved even when the offset stayed: else the same jump is measured again later.
+        if (last == null || jumped || last.boot != boot || elapsed - last.elapsedMs >= SAVE_EVERY_MS || elapsed < last.elapsedMs) {
             save(app, next)
         }
-        return CalendarClock.now(next)
+        return next
     }
 
     private fun load(app: Context): CalendarMark? {
@@ -51,5 +66,27 @@ object CalendarTime {
             mark = next
             app.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().putString(KEY, CalendarClock.encode(next)).apply()
         }
+    }
+}
+
+/**
+ * Android's "time set" broadcast: the date was just changed. The jump is measured now, while the running clock still
+ * shows it, so a restart right after the change does not hide it (a restart starts the running clock again).
+ * Allowed in the manifest since Android 8. Off the main thread: on a cold start the first read is from disk.
+ */
+class TimeSetReceiver : android.content.BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: android.content.Intent) {
+        if (intent.action != android.content.Intent.ACTION_TIME_CHANGED) return
+        val app = context.applicationContext
+        val pending = goAsync()
+        Thread({
+            try {
+                CalendarTime.now(app)
+            } catch (e: RuntimeException) {
+                android.util.Log.w(TAG, "Could not measure a date change", e)
+            } finally {
+                pending.finish()
+            }
+        }, "ruwano-time-set").start()
     }
 }

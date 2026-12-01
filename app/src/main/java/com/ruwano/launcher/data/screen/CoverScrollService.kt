@@ -13,8 +13,9 @@ import android.view.accessibility.AccessibilityEvent
 /**
  * Tells the screen cover how far a page scrolled. A list tells Android how far it moved (a number of pixels), and
  * Android passes that on to accessibility services; this reads that one number, and the name of the app it came from.
- * It cannot read the screen: it is not given the content of any window, no text, no description, no picture, and it
- * does not ask for them. Only the apps chosen for the cover are heard, and only while the cover runs.
+ * It does not read the screen: it never asks for the content of any window, no text, no description, no picture. It is
+ * declared with the window capability only because Android sends list scrolls to services that have it. Only the apps
+ * chosen for the cover are heard, and only while the cover runs.
  *
  * The cover finds the faces and judges them on the screen's pixels as before; this gives it what pixels could not once
  * covers hid most of the page: how far the page moved, to the pixel, from the system itself ([ScrollFeed]).
@@ -22,7 +23,8 @@ import android.view.accessibility.AccessibilityEvent
 class CoverScrollService : AccessibilityService() {
     override fun onServiceConnected() {
         serviceInfo = AccessibilityServiceInfo().apply {
-            eventTypes = AccessibilityEvent.TYPE_VIEW_SCROLLED or AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED
+            // Scrolls only. Content-changed events (an experiment) sent every change in every app to the main thread.
+            eventTypes = AccessibilityEvent.TYPE_VIEW_SCROLLED
             feedbackType = AccessibilityServiceInfo.FEEDBACK_GENERIC
             // Lists that a screen reader does not need (a grid of thumbnails) report only with this.
             flags = AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS

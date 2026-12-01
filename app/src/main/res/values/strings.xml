@@ -254,9 +254,15 @@
     <string name="paused_body_guardian">Your Guardian paused this app. It opens again in %1$s.</string>
     <string name="paused_body_self">You paused this app. It opens again in %1$s.</string>
     <string name="paused_back">Go back</string>
-    <string name="approved_confirm_all">Approve %1$d apps?</string>
+    <plurals name="approved_confirm_all">
+        <item quantity="one">Approve %1$d app?</item>
+        <item quantity="other">Approve %1$d apps?</item>
+    </plurals>
     <string name="approved_confirm_all_hint">They will show on this phone. You can change this at any time.</string>
-    <string name="approved_confirm_none">Hide %1$d apps?</string>
+    <plurals name="approved_confirm_none">
+        <item quantity="one">Hide %1$d app?</item>
+        <item quantity="other">Hide %1$d apps?</item>
+    </plurals>
     <string name="approved_confirm_none_hint">Phone, Camera and Settings are hidden too, until you approve them again.</string>
     <string name="approved_count">%1$d of %2$d approved</string>
     <string name="approved_all">Approve all</string>
@@ -384,7 +390,7 @@
     <string name="mood_stressed">Stressed</string>
     <string name="mood_strong">Strong</string>
     <string name="remind_title">Daily line</string>
-    <string name="remind_subtitle">A calm line each day, as a quiet notification.</string>
+    <string name="remind_subtitle">Once a day, at the time you pick, a short calm line comes as a quiet notification. When you turn it on, today\'s comes at once. It does not change protection.</string>
     <string name="remind_channel">Daily line</string>
     <string name="help_q7">Protection stops by itself after a while.</string>
     <string name="help_a7">Some phones (Xiaomi, Oppo, Realme, Vivo, Samsung, Huawei, Infinix) stop apps in the background to save battery. Open Ruwano\'s app page below, then set Battery to \"No restrictions\" or \"Unrestricted\", and turn on Autostart if your phone has it.</string>
@@ -477,6 +483,7 @@
     <string name="language_system">System default</string>
     <string name="cancel">Cancel</string>
     <string name="state_turning_off_in">Turning off in %1$s</string>
+    <string name="state_awaiting_confirm">Waiting for your confirmation</string>
     <string name="pending_dns">Website filter turning off in %1$s</string>
     <string name="pending_watcher">App watcher turning off in %1$s</string>
     <string name="pending_close_sharing">Adult-content apps reopen in %1$s</string>
@@ -521,7 +528,7 @@
     <string name="journal_lock">Lock the journal</string>
     <string name="journal_lock_hint_on">Opening it asks for your fingerprint, face or the phone\'s PIN. Android checks it; Ruwano never sees it.</string>
     <string name="journal_lock_hint_off">Anyone holding the phone can open it.</string>
-    <string name="protection_group_journal">Journal</string>
+    <string name="protection_group_journal">Journal and day counter</string>
     <string name="journal_lock_title">Open your journal</string>
     <string name="hidden_showing_in">Shows in %1$s</string>
     <string name="battery_note">Battery saving may stop protection on this phone. Set Ruwano\'s battery to \"No restrictions\".</string>
@@ -533,4 +540,31 @@
     <string name="pending_limits">Longer daily limits in %1$s</string>
     <string name="cover_apps_remove_waits">Taking an app off the list covers less, so it waits. See the cover options for the time and Cancel.</string>
     <string name="cover_apps_keep_one">Keep at least one app. To stop the cover, turn it off on the cover page.</string>
+    <string name="setback_log">Something happened</string>
+    <string name="setback_slip">Slip</string>
+    <string name="setback_slip_hint">You stopped at once and learned from it. Your count stays.</string>
+    <string name="setback_slip_done">A slip, not a fall. Your count stays.</string>
+    <string name="setback_relapse">Relapse</string>
+    <string name="setback_relapse_hint">The count starts from zero, and your days come back over the next 10 clean days.</string>
+    <string name="setback_relapse_done">Two steps forward, one step back. Growth, not perfection.</string>
+    <string name="setback_reversal">Reversal</string>
+    <string name="setback_reversal_hint">The count starts again from zero. Your best run stays.</string>
+    <string name="counter_recovering">Winning back %1$s.</string>
+    <string name="counter_from_past">I stopped earlier</string>
+    <string name="counter_change_start">Change the start day</string>
+    <string name="counter_from_title">The day you stopped</string>
+    <string name="counter_from_pick">Count from this day</string>
+    <string name="today_title">Just for today</string>
+    <string name="today_body">Not forever. Only today. One promise, until midnight.</string>
+    <string name="today_promise">Just for today, I keep going</string>
+    <string name="today_done">Promised for today. Tomorrow is a new day.</string>
+    <string name="settings_quiet">Quiet notifications</string>
+    <string name="settings_quiet_hint">Notifications from hidden, paused or closed apps are removed. Calls always come through.</string>
+    <string name="quiet_disclosure_title">Before you allow notification access</string>
+    <string name="quiet_disclosure_body">Android will open its Notification access settings. With this permission Android gives Ruwano each new notification. Ruwano looks only at which app sent it and whether it is a call, and removes it when that app is hidden, paused or closed in Ruwano. It does not read the title or text of notifications, and it does not save or send anything. Calls and Ruwano\'s own notices are never removed. To stop, turn this switch off or remove the access in Android settings.</string>
+    <string name="quiet_disclosure_continue">Continue to Notification access</string>
+    <string name="counter_lock">Lock the day counter</string>
+    <string name="counter_lock_hint_on">Changing the count or its start day asks for your fingerprint, face or the phone\'s PIN. Android checks it; Ruwano never sees it.</string>
+    <string name="counter_lock_hint_off">Anyone holding the phone can change the count.</string>
+    <string name="counter_lock_title">Change your day counter</string>
 </resources>

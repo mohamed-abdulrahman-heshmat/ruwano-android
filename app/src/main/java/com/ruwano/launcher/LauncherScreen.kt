@@ -439,7 +439,6 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                     nowMs = calendarNow,
                     onStepAway = { m -> AppPrefsStore.update { it.startStepAway(m, WaitClock.now(context)) } },
                     onStartCounter = { AppPrefsStore.update { it.startCounter(CalendarTime.now(context)) } },
-                    onResetCounter = { AppPrefsStore.update { it.restartCounter(CalendarTime.now(context)) } },
                     onBack = { screen = Screen.Settings },
                     onJournal = {
                         com.ruwano.launcher.ui.launcher.JournalLock.opened = true
@@ -448,6 +447,24 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                     onReminder = { on ->
                         AppPrefsStore.update { it.setDailyReminder(on) }
                         com.ruwano.launcher.data.DailyReminderWorker.set(context, on)
+                    },
+                    onSetback = { kind ->
+                        val now = CalendarTime.now(context)
+                        AppPrefsStore.update {
+                            when (kind) {
+                                com.ruwano.launcher.ui.launcher.Setback.SLIP -> it.slip()
+                                com.ruwano.launcher.ui.launcher.Setback.RELAPSE -> it.relapse(now)
+                                com.ruwano.launcher.ui.launcher.Setback.REVERSAL -> it.reversal(now)
+                            }
+                        }
+                    },
+                    onCounterFrom = { start ->
+                        val now = CalendarTime.now(context)
+                        AppPrefsStore.update { it.counterFrom(start, now) ?: it }
+                    },
+                    onPromiseToday = {
+                        val day = com.ruwano.launcher.ui.launcher.dayKey(CalendarTime.now(context))
+                        AppPrefsStore.update { it.promiseToday(day) }
                     },
                 )
                 // A restored screen (the app was recreated) never skips the lock: it must have been opened through it.
