@@ -83,6 +83,7 @@ fun JournalPage(onBack: () -> Unit) {
     // The journal has no size limit (one entry a day is 365 a year), so entries are a lazy list: only the rows
     // on screen are composed.
     val dateFormat = remember(context) { DateFormat.getMediumDateFormat(context) }
+    val editLabel = stringResource(R.string.journal_edit)
     PageFrameWithoutScroll(stringResource(R.string.journal_title), onBack) {
         LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
             if (!readable) {
@@ -105,9 +106,17 @@ fun JournalPage(onBack: () -> Unit) {
                 }
             }
             items(journal.entries, key = { it.id }, contentType = { "entry" }) { e ->
-                Column(
-                    Modifier.fillMaxWidth().clickable { editing = e.id }.padding(vertical = 12.dp),
+                androidx.compose.foundation.layout.Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clickable(
+                            role = androidx.compose.ui.semantics.Role.Button,
+                            onClickLabel = editLabel,
+                        ) { editing = e.id }
+                        .padding(vertical = 12.dp),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                 ) {
+                Column(Modifier.weight(1f)) {
                     val date = dateFormat.format(Date(e.atMs))
                     Text(
                         date + (e.mood?.let { "  ·  " + moodText(it) } ?: ""),
@@ -121,6 +130,8 @@ fun JournalPage(onBack: () -> Unit) {
                         maxLines = 3,
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     )
+                }
+                com.ruwano.launcher.ui.RowChevron()
                 }
                 com.ruwano.launcher.ui.RuwanoDivider()
             }
