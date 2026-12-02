@@ -946,6 +946,7 @@ private fun StrongLayerSection(
                             title = stringResource(R.string.confirm_dns_off_title),
                             body = stringResource(R.string.confirm_dns_off_body),
                             continueLabel = stringResource(R.string.dns_turn_off),
+                            danger = true,
                             onContinue = {
                                 ask = false
                                 turnOffDnsFilter(context)
@@ -1072,6 +1073,7 @@ private fun StrongLayerSection(
                                     title = stringResource(R.string.confirm_watcher_off_title),
                                     body = stringResource(R.string.confirm_watcher_off_body),
                                     continueLabel = stringResource(R.string.strong_turn_off_watcher),
+                                    danger = true,
                                     onContinue = {
                                         ask = false
                                         StrongLayer.stopWatcher(context)

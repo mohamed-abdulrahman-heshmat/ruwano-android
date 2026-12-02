@@ -59,8 +59,25 @@ object GuardState {
     /** Where the PIN holder was heading when the "not available" page stopped them (see PendingScreen). */
     val pending = PendingTargets { SystemClock.elapsedRealtime() }
 
-    internal fun setConnected(value: Boolean) {
-        _connected.value = value
+    /** The guard instance that marked itself connected last. */
+    private var owner: Any? = null
+
+    /** [who] is connected. An event counts too: Android delivers events only to a connected service. */
+    @Synchronized
+    internal fun markConnected(who: Any) {
+        owner = who
+        _connected.value = true
+    }
+
+    /**
+     * [who] is going away. A late onUnbind or onDestroy of an older copy must not clear the mark a newer copy set:
+     * after an update, Protection said "Not working" while the guard was receiving events (phone test of 0.6.14).
+     */
+    @Synchronized
+    internal fun markDisconnected(who: Any) {
+        if (owner != null && owner !== who) return
+        owner = null
+        _connected.value = false
     }
 }
 
@@ -495,19 +512,19 @@ class SettingsGuardService : AccessibilityService() {
             notificationTimeout = 100
             flags = 0
         }
-        GuardState.setConnected(true)
+        GuardState.markConnected(this)
         // Android 12+: the screen cover draws its covers as this service's windows, which Android draws fully.
         com.ruwano.launcher.data.screen.CoverHost.guardUp(this)
     }
 
     override fun onUnbind(intent: Intent?): Boolean {
-        GuardState.setConnected(false)
+        GuardState.markDisconnected(this)
         com.ruwano.launcher.data.screen.CoverHost.guardDown(this)
         return super.onUnbind(intent)
     }
 
     override fun onDestroy() {
-        GuardState.setConnected(false)
+        GuardState.markDisconnected(this)
         com.ruwano.launcher.data.screen.CoverHost.guardDown(this)
         reminders.shutdownNow()
         super.onDestroy()
@@ -518,6 +535,9 @@ class SettingsGuardService : AccessibilityService() {
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         event ?: return
+        // Proof that Android has this service connected. Before this, the mark came only from onServiceConnected
+        // and could be missing after an update while the guard worked (phone test of 0.6.14, Android 9).
+        if (!GuardState.connected.value) GuardState.markConnected(this)
         if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val pkg = event.packageName?.toString() ?: return
         if (pkg == packageName) return

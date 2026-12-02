@@ -122,6 +122,7 @@ private fun QuietNotificationsRow() {
             title = stringResource(R.string.confirm_quiet_off_title),
             body = stringResource(R.string.confirm_quiet_off_body),
             continueLabel = stringResource(R.string.quiet_turn_off),
+            danger = true,
             onContinue = {
                 confirmOff = false
                 com.ruwano.launcher.data.AppPrefsStore.update { it.setQuietNotifications(false) }

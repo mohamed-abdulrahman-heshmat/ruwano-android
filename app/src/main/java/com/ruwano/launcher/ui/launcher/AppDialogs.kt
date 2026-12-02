@@ -6,11 +6,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -23,12 +27,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.ruwano.launcher.R
 import com.ruwano.launcher.core.AppInfo
 import com.ruwano.launcher.core.AppPrefs
 import com.ruwano.launcher.ui.AppIcon
 import com.ruwano.launcher.ui.RuwanoAmber
+import com.ruwano.launcher.ui.RuwanoBlack
+import com.ruwano.launcher.ui.RuwanoCoral
 import com.ruwano.launcher.ui.RuwanoLightGray
 import com.ruwano.launcher.ui.RuwanoMuted
 import com.ruwano.launcher.ui.RuwanoWhite
@@ -95,28 +102,53 @@ fun GateClosedDialog(onProtection: () -> Unit, onDismiss: () -> Unit) {
  * screen for a sensitive permission. Going on needs the explicit button; tapping outside only closes it.
  */
 @Composable
-fun DisclosureDialog(title: String, body: String, continueLabel: String, onContinue: () -> Unit, onDismiss: () -> Unit) {
+fun DisclosureDialog(
+    title: String,
+    body: String,
+    continueLabel: String,
+    onContinue: () -> Unit,
+    onDismiss: () -> Unit,
+    danger: Boolean = false,
+) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title, color = RuwanoWhite) },
-        text = { Text(body, color = RuwanoLightGray) },
-        confirmButton = { TextButton(onClick = onContinue) { Text(continueLabel, color = RuwanoWhite) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.vpn_disclosure_cancel), color = RuwanoLightGray) } },
+        // A long disclosure scrolls on a small screen instead of pushing the buttons off it.
+        text = { Text(body, color = RuwanoLightGray, modifier = Modifier.verticalScroll(rememberScrollState())) },
+        // Stacked, full width: the way on is a real button, "Not now" sits under it. Side by side, a long label
+        // wrapped and looked like plain text, and the two actions drifted apart (phone test of 0.6.14).
+        confirmButton = {
+            Column(Modifier.fillMaxWidth()) {
+                Button(
+                    onClick = onContinue,
+                    shape = com.ruwano.launcher.ui.RuwanoButtonShape,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    // Coral for a step that turns protection down, as on the Protection page; the accent otherwise.
+                    colors = if (danger) {
+                        ButtonDefaults.buttonColors(containerColor = RuwanoCoral, contentColor = RuwanoBlack)
+                    } else {
+                        com.ruwano.launcher.ui.ruwanoAccentButtonColors()
+                    },
+                ) { Text(continueLabel, textAlign = TextAlign.Center) }
+                Spacer(Modifier.height(4.dp))
+                TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.vpn_disclosure_cancel), color = RuwanoWhite)
+                }
+            }
+        },
         containerColor = com.ruwano.launcher.ui.RuwanoSurface,
     )
 }
 
 /** Shown before Android's own VPN consent dialog, naming the filtering service (Play policy requires this disclosure). */
 @Composable
-fun VpnDisclosureDialog(onContinue: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = { TextButton(onClick = onContinue) { Text(stringResource(R.string.vpn_disclosure_continue)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.vpn_disclosure_cancel)) } },
-        title = { Text(stringResource(R.string.vpn_disclosure_title)) },
-        text = { Text(stringResource(R.string.vpn_disclosure_body)) },
-    )
-}
+fun VpnDisclosureDialog(onContinue: () -> Unit, onDismiss: () -> Unit) = DisclosureDialog(
+    title = stringResource(R.string.vpn_disclosure_title),
+    body = stringResource(R.string.vpn_disclosure_body),
+    continueLabel = stringResource(R.string.vpn_disclosure_continue),
+    onContinue = onContinue,
+    onDismiss = onDismiss,
+)
 
 /** "30 min" or "2 h", for daily limits. */
 fun minutesText(context: android.content.Context, minutes: Int): String =
@@ -300,6 +332,7 @@ fun GuardianAppOptionsDialog(
             title = stringResource(R.string.confirm_remove_child_title, app.label),
             body = stringResource(R.string.confirm_remove_child_body),
             continueLabel = stringResource(R.string.menu_remove_child),
+            danger = true,
             onContinue = { removing = false; onRemoveFromChild() },
             onDismiss = { removing = false },
         )
