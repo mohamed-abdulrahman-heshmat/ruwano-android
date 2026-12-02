@@ -76,15 +76,6 @@ fun PausedCover(
     }
 }
 
-@Composable
-fun GateClosedDialog(onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.prompt_ok)) } },
-        text = { Text(stringResource(R.string.gate_closed)) },
-    )
-}
-
 /**
  * What Ruwano will be able to see and what it does with it, shown before Android's own prompt or settings
  * screen for a sensitive permission. Going on needs the explicit button; tapping outside only closes it.

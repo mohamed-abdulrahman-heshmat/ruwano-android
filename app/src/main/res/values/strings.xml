@@ -8,7 +8,7 @@
     <string name="setup_title">How do you want to start?</string>
     <string name="setup_handover">Choose a person you trust to hold a PIN, or protect yourself with waits. Or try it first and decide later.</string>
     <string name="setup_child">With a Guardian</string>
-    <string name="setup_child_desc">A person you trust holds the PIN (8 to 16 digits). Only they can loosen protection. The phone shows only the apps they approve, plus Phone, Camera and Settings.</string>
+    <string name="setup_child_desc">A person you trust holds the PIN (8 to 16 digits). Only they can loosen protection. The phone shows only the apps they approve.</string>
     <string name="setup_me">On my own</string>
     <string name="setup_me_desc">No PIN. Loosening protection waits 90 minutes, then needs your confirmation. Turning it off completely waits 24 hours to 7 days, as you choose.</string>
     <string name="setup_next">Next</string>
@@ -63,8 +63,8 @@
     <string name="protection_title">Protection</string>
     <string name="protection_mode_guardian">With a Guardian</string>
     <string name="protection_mode_self">On my own</string>
-    <string name="protection_to_guardian">Switch to a Guardian</string>
-    <string name="protection_to_self">Switch to on my own</string>
+    <string name="protection_to_guardian">Switch to “With a Guardian”</string>
+    <string name="protection_to_self">Switch to “On my own”</string>
     <string name="protection_change_pin">Change PIN</string>
     <string name="protection_turn_off">Turn off protection now</string>
     <string name="protection_turn_off_after">Turn off protection after %1$s</string>
@@ -140,7 +140,6 @@
     <string name="pause_30d">30 days</string>
     <string name="pause_no_early_end">A pause cannot be ended early.</string>
     <string name="paused_title">%1$s is paused</string>
-    <string name="gate_closed">This app is closed while the website filter is not running. Turn the filter on again from the home page or in Settings.</string>
     <string name="recent_title">Recently installed</string>
     <string name="hidden_title">Hidden apps</string>
     <string name="hidden_empty">Hidden apps don\'t show on Home or in the app list. To hide one, press and hold it in the app list and choose Hide.</string>
@@ -320,14 +319,14 @@
     <string name="privacy_h_cover">Screen cover (optional)</string>
     <string name="privacy_p_cover">When you turn on “Cover people on screen”, Android asks for your permission to share the screen, each time. While it is on, Ruwano sees what is shown on the screen. It looks at the picture in memory, on this phone, only to find faces, people and explicit pictures in the apps you chose and draw covers over them. Pictures are never saved, recorded or sent. If you turn on exact scroll tracking, a second Android service hears only how far a list scrolled (a number) in those apps; it reads no text or pictures.</string>
     <string name="privacy_h_guard">Settings guard and app watcher (optional)</string>
-    <string name="privacy_p_guard">Settings guard receives the name of the app and of the screen that opens, so it can cover hidden and paused apps and, in child mode only, the screens that turn protection off. It also reminds you when an app you chose for the screen cover opens while the cover is off, and on Android 12 and later it draws the screen cover\'s blocks. App watcher reads which app is in front and for how long today, for closed apps, daily limits and the screen cover\'s apps. Neither reads what is on the screen, and nothing of this is saved or sent.</string>
+    <string name="privacy_p_guard">Settings guard uses only the name of the app and of the screen that opens, so it can cover hidden and paused apps and, in child mode only, the screens that turn protection off. It also reminds you when an app you chose for the screen cover opens while the cover is off, and on Android 12 and later it draws the screen cover\'s blocks. App watcher reads which app is in front and for how long today, for closed apps, daily limits and the screen cover\'s apps. Exact scroll tracking, if you turn it on, uses only how far a list scrolled in the screen cover\'s apps. None of them reads what is on the screen, and nothing of this is saved or sent.</string>
     <string name="privacy_h_permissions">Permissions</string>
-    <string name="privacy_p_permissions">Device admin is used only so that Ruwano cannot be uninstalled by accident or by a child. The list of installed apps is used only to show your apps and to suggest apps for the screen cover. Notifications show that protection is running, warn before a daily limit ends, and say when the website filter or the screen cover is off.</string>
+    <string name="privacy_p_permissions">Device admin is used only so that Ruwano cannot be uninstalled by accident or by a child. The list of installed apps is used only to show your apps and to suggest apps for the screen cover. Notifications show that protection is running, warn before a daily limit ends, and say when the website filter or the screen cover is off. Quiet notifications, if you turn it on, looks only at which app sent a notification and whether it is a call, never at its text.</string>
     <string name="privacy_h_child">Children</string>
     <string name="privacy_p_child">With a Guardian, the Guardian sets Ruwano up, and the phone may belong to a child. Ruwano asks for no information about the person using the phone. While the website filter is on, the names of sites the phone looks up go to Cloudflare for Families.</string>
     <string name="privacy_h_delete">Deleting your data</string>
     <string name="privacy_p_delete">Everything Ruwano saved is erased when protection is turned off and the app is uninstalled, or when its data is cleared in Android settings.</string>
-    <string name="privacy_updated">Last updated: November 2026</string>
+    <string name="privacy_updated">Last updated: December 2026</string>
     <string name="limit_title">Time is up for %1$s today</string>
     <string name="limit_title_plain">Time is up for today</string>
     <string name="limit_body">This app\'s daily time is used up. It opens again tomorrow.</string>
@@ -539,7 +538,7 @@
     <string name="remind_evening">Evening</string>
     <string name="pending_limits">Longer daily limits in %1$s</string>
     <string name="cover_apps_remove_waits">Taking an app off the list covers less, so it waits. See the cover options for the time and Cancel.</string>
-    <string name="cover_apps_keep_one">Keep at least one app. To stop the cover, turn it off on the cover page.</string>
+    <string name="cover_apps_keep_one">Keep at least one app. To stop the cover, turn off “Cover people on screen”.</string>
     <string name="setback_log">Something happened</string>
     <string name="setback_slip">Slip</string>
     <string name="setback_slip_hint">You stopped at once and learned from it. Your count stays.</string>
@@ -559,9 +558,9 @@
     <string name="today_promise">Just for today, I keep going</string>
     <string name="today_done">Promised for today. Tomorrow is a new day.</string>
     <string name="settings_quiet">Quiet notifications</string>
-    <string name="settings_quiet_hint">Notifications from hidden, paused or closed apps are removed. Calls always come through.</string>
+    <string name="settings_quiet_hint">Notifications from apps that are hidden, paused, out of time today or closed are removed. Calls always come through.</string>
     <string name="quiet_disclosure_title">Before you allow notification access</string>
-    <string name="quiet_disclosure_body">Android will open its Notification access settings. With this permission Android gives Ruwano each new notification. Ruwano looks only at which app sent it and whether it is a call, and removes it when that app is hidden, paused or closed in Ruwano. It does not read the title or text of notifications, and it does not save or send anything. Calls and Ruwano\'s own notices are never removed. To stop, turn this switch off or remove the access in Android settings.</string>
+    <string name="quiet_disclosure_body">Android will open its Notification access settings. With this permission Android gives Ruwano each new notification. Ruwano looks only at which app sent it and whether it is a call, and removes it when that app is hidden, paused, out of time today or closed in Ruwano. It does not read the title or text of notifications, and it does not save or send anything. Calls and Ruwano\'s own notices are never removed. To stop, turn this switch off or remove the access in Android settings.</string>
     <string name="quiet_disclosure_continue">Continue to Notification access</string>
     <string name="counter_lock">Lock the day counter</string>
     <string name="counter_lock_hint_on">Changing the count or its start day asks for your fingerprint, face or the phone\'s PIN. Android checks it; Ruwano never sees it.</string>
@@ -582,4 +581,5 @@
     <string name="confirm_watcher_off_body">Apps that are not available will not be closed when they are opened from outside Ruwano.</string>
     <string name="confirm_remove_child_title">Remove %1$s from approved apps?</string>
     <string name="confirm_remove_child_body">It will not open on this phone until you approve it again.</string>
+    <string name="blocked_app_body_self">You hid this app in Ruwano. To show it again, go to Settings, Hidden apps: it shows again after a wait, and Ruwano asks you to confirm.</string>
 </resources>

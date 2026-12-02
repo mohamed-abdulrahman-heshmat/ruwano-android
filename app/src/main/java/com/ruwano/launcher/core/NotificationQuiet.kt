@@ -7,8 +7,12 @@ package com.ruwano.launcher.core
 object NotificationQuiet {
     /**
      * True when the notification of [pkg] should be removed. Never for Ruwano itself, for an app Ruwano does not
-     * list (system parts such as the dialer of an incoming call or Android's own warnings), for an essential app,
-     * or for a call.
+     * list (system parts such as the dialer of an incoming call or Android's own warnings), or for a call. Phone,
+     * Camera and Settings are apps like any other (owner, 2026-11-25), so they are quieted when they are not
+     * available; a call itself always comes through. An app whose daily time is used up, and every app but the
+     * essential ones during a break ([AppPrefs.stepAwayActive]), are quiet too (audit U18).
+     *
+     * @param timeUsedUp today's time of [pkg] is used up.
      */
     fun silence(
         pkg: String,
@@ -19,9 +23,12 @@ object NotificationQuiet {
         mode: Mode,
         gateHealthy: Boolean,
         nowMs: Long,
+        timeUsedUp: Boolean = false,
     ): Boolean {
         if (!prefs.quietNotifications || isCall || pkg == ownPackage) return false
-        if (app == null || app.essential) return false
+        if (app == null) return false
+        if (timeUsedUp) return true
+        if (prefs.stepAwayActive(nowMs) && !app.essential) return true
         return AppVisibility.decide(app, prefs, mode, gateHealthy, nowMs) != Decision.Open
     }
 }

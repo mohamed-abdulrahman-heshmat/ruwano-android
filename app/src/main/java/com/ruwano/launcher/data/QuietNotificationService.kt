@@ -49,12 +49,17 @@ class QuietNotificationService : NotificationListenerService() {
         val mode = LockEngineProvider.get(applicationContext).mode ?: Mode.SelfLock
         val gate = Gate.healthy(prefs.dnsEnabled, VpnStatus.running.value, VpnStatus.lookupsReachFilter.value == false)
         val isCall = sbn.notification?.category == Notification.CATEGORY_CALL
-        if (NotificationQuiet.silence(sbn.packageName, isCall, packageName, app, prefs, mode, gate, WaitClock.now(this))) {
+        val now = WaitClock.now(this)
+        val limit = prefs.limitFor(sbn.packageName, now)
+        val usedUp = limit != null && UsageToday.usedMs(this, sbn.packageName) >= limit * MS_PER_MINUTE
+        if (NotificationQuiet.silence(sbn.packageName, isCall, packageName, app, prefs, mode, gate, now, usedUp)) {
             runCatching { cancelNotification(sbn.key) }
         }
     }
 
     companion object {
+        private const val MS_PER_MINUTE = 60_000L
+
         /** True when the person allowed Notification access for Ruwano in Android settings. */
         fun hasAccess(c: Context): Boolean {
             val me = ComponentName(c, QuietNotificationService::class.java).flattenToString()
