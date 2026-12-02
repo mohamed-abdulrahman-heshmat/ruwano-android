@@ -34,8 +34,8 @@ android {
         applicationId = "com.ruwano.launcher"
         minSdk = 26
         targetSdk = 36
-        versionCode = 21
-        versionName = "0.6.13"
+        versionCode = 22
+        versionName = "0.6.14"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // MediaPipe ships native code per CPU (about 20 MB for x86 alone). Phones use ARM, so only ARM is kept;
         // an x86 emulator needs an ARM system image to run this build.
@@ -168,9 +168,10 @@ androidComponents {
 
 val verifyReleaseSigning = tasks.register("verifyReleaseSigning") {
     group = "verification"
-    val forPlay = gradle.startParameter.taskNames.any { it.substringAfterLast(':').startsWith("bundle") }
     doLast {
         if (testOnlySigning) {
+            // The task graph, not the typed names: an abbreviation (gradlew bR) or an IDE run also builds a bundle.
+            val forPlay = gradle.taskGraph.allTasks.any { it.name.startsWith("bundle") }
             if (forPlay) {
                 throw GradleException("ruwano.testOnlyKeystore is for a test APK only. A bundle for Google Play must be signed with the upload key.")
             }

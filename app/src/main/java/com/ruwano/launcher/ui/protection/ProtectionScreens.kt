@@ -16,11 +16,15 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -37,6 +41,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -137,6 +142,11 @@ fun PinPromptScreen(
                 Spacer(Modifier.height(20.dp))
                 PinDots(count = ui.pinEntry.length)
                 val message = when {
+                    // Past a minute in minutes and hours: "30720 seconds" could not be read.
+                    ui.lockSeconds > SECONDS_PER_MINUTE -> stringResource(
+                        R.string.prompt_locked_long,
+                        com.ruwano.launcher.ui.durationText(DurationParts.timeLeft(ui.lockSeconds * MS_PER_SECOND)),
+                    )
                     ui.lockSeconds > 0 -> quantityString(R.plurals.prompt_locked, ui.lockSeconds)
                     ui.pinError == PinError.Wrong -> stringResource(R.string.prompt_wrong)
                     else -> ""
@@ -220,6 +230,8 @@ fun ForgotPinScreen(ui: ProtectionUi, onConfirm: () -> Unit, onKeep: () -> Unit,
                 Text(stringResource(R.string.forgot_started, endsAt), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
                 Spacer(Modifier.height(16.dp))
                 com.ruwano.launcher.ui.PrimaryButton(stringResource(R.string.keep_protection), onKeep, enabled = !ui.saving)
+            } else if (ui.removal == RemovalStatus.Eligible) {
+                Text(stringResource(R.string.forgot_ready), style = MaterialTheme.typography.bodyLarge, color = RuwanoLightGray)
             } else {
                 Text(stringResource(R.string.forgot_body), style = MaterialTheme.typography.bodyLarge, color = RuwanoLightGray)
             }
@@ -239,7 +251,9 @@ fun ForgotPinScreen(ui: ProtectionUi, onConfirm: () -> Unit, onKeep: () -> Unit,
                     enabled = !ui.saving,
                     colors = ruwanoAccentButtonColors(),
                     modifier = Modifier.heightIn(min = 48.dp),
-                ) { Text(stringResource(R.string.forgot_start)) }
+                ) {
+                    Text(stringResource(if (ui.removal == RemovalStatus.Eligible) R.string.forgot_ready_continue else R.string.forgot_start))
+                }
             }
         }
     }
@@ -276,11 +290,13 @@ fun FinishRemovalScreen(ui: ProtectionUi, onFinish: () -> Unit, onBack: () -> Un
     }
 }
 
-private enum class Pending { SelfLock, TurnOff, Guardian }
+private enum class Pending { SelfLock, TurnOff, Guardian, Finish }
 
 class ProtectionActions(
     val onSwitchToGuardian: () -> Unit,
     val onSwitchToSelfLock: () -> Unit,
+    /** From the trial to On my own, with the wait picked in hours (audit U5). */
+    val onTestToSelfLock: (Int) -> Unit = {},
     val onChangePin: () -> Unit,
     val onTurnOff: () -> Unit,
     val onCancelTurnOff: () -> Unit,
@@ -342,8 +358,10 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
                 RemovalStatus.Eligible -> {
                     Spacer(Modifier.height(8.dp))
                     com.ruwano.launcher.ui.StatusNote(stringResource(R.string.protection_eligible), RuwanoAmber, Modifier.padding(vertical = 6.dp))
-                    ActionButton(stringResource(R.string.finish_confirm), enabled = !ui.saving, onClick = actions.onFinish)
-                    if (!guardian) ActionButton(stringResource(R.string.keep_protection), enabled = !ui.saving, onClick = actions.onCancelTurnOff)
+                    // Ends all protection: asks first, like every other action in coral here.
+                    ActionButton(stringResource(R.string.finish_confirm), enabled = !ui.saving, danger = true) { pending = Pending.Finish }
+                    // The guardian is behind the PIN here, so the wait can be called off in child mode too.
+                    ActionButton(stringResource(R.string.keep_protection), enabled = !ui.saving, onClick = actions.onCancelTurnOff)
                 }
             }
 
@@ -396,6 +414,7 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
     pending?.let { which ->
         val toSelf = which == Pending.SelfLock
         val toGuardian = which == Pending.Guardian
+        val finish = which == Pending.Finish
         AlertDialog(
             onDismissRequest = { pending = null },
             title = {
@@ -413,6 +432,7 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
             text = {
                 Text(
                     when {
+                        finish -> stringResource(R.string.finish_body)
                         toSelf -> stringResource(R.string.confirm_to_self)
                         // The new PIN is chosen on the next screen; waits that were running are called off.
                         toGuardian -> stringResource(R.string.confirm_to_guardian)
@@ -433,6 +453,7 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
                     onClick = {
                         pending = null
                         when {
+                            finish -> actions.onFinish()
                             toSelf -> actions.onSwitchToSelfLock()
                             toGuardian -> actions.onSwitchToGuardian()
                             else -> actions.onTurnOff()
@@ -444,6 +465,7 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
                 ) { Text(
                     stringResource(
                         when {
+                            finish -> R.string.finish_confirm
                             toSelf -> R.string.confirm_switch
                             toGuardian -> R.string.confirm_to_guardian_go
                             test -> R.string.confirm_turn_off_now
@@ -588,10 +610,65 @@ private fun MakeItReal(ui: ProtectionUi, actions: ProtectionActions) {
     Text(stringResource(R.string.test_make_real_body), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
     Spacer(Modifier.height(8.dp))
     ActionButton(stringResource(R.string.test_make_real_pin), enabled = !ui.saving, primary = true, onClick = actions.onSwitchToGuardian)
+    var choosing by rememberSaveable { mutableStateOf(false) }
     ActionButton(
         stringResource(R.string.test_make_real_delay),
         enabled = !ui.saving,
-        onClick = actions.onSwitchToSelfLock,
+        onClick = { choosing = true },
+    )
+    // The wait is chosen here, as setup asks for it; the trial's 48 hours were kept in silence before (audit U5).
+    if (choosing) {
+        TestToSelfDialog(saving = ui.saving, onDismiss = { choosing = false }) { hours ->
+            choosing = false
+            actions.onTestToSelfLock(hours)
+        }
+    }
+}
+
+@Composable
+private fun TestToSelfDialog(saving: Boolean, onDismiss: () -> Unit, onConfirm: (Int) -> Unit) {
+    var hours by rememberSaveable { mutableIntStateOf(48) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.setup_delay_title), color = RuwanoWhite) },
+        text = {
+            Column(Modifier.selectableGroup()) {
+                Text(stringResource(R.string.setup_delay_hint), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
+                Spacer(Modifier.height(8.dp))
+                for ((h, label) in listOf(24 to R.string.setup_delay_24, 48 to R.string.setup_delay_48, 168 to R.string.setup_delay_168)) {
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .selectable(selected = hours == h, role = Role.RadioButton, onClick = { hours = h }),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(
+                            selected = hours == h,
+                            onClick = null,
+                            colors = RadioButtonDefaults.colors(selectedColor = RuwanoAccent, unselectedColor = RuwanoLightGray),
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Text(stringResource(label), style = MaterialTheme.typography.bodyLarge, color = RuwanoWhite)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                shape = com.ruwano.launcher.ui.RuwanoButtonShape,
+                onClick = { onConfirm(hours) },
+                enabled = !saving,
+                modifier = Modifier.heightIn(min = 48.dp),
+                colors = ruwanoAccentButtonColors(),
+            ) { Text(stringResource(R.string.confirm_switch)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.confirm_dont_switch), color = RuwanoWhite)
+            }
+        },
+        containerColor = RuwanoSurface,
     )
 }
 
@@ -610,14 +687,21 @@ private fun JournalLockSection() {
     val context = LocalContext.current
     if (!com.ruwano.launcher.ui.launcher.JournalLock.available(context)) return
     var locked by remember { mutableStateOf(com.ruwano.launcher.ui.launcher.JournalLock.on(context)) }
+    // Turning the lock off asks for the phone's lock, like the counter's: otherwise anyone holding the phone could.
+    val guarded = com.ruwano.launcher.ui.launcher.rememberPhoneLockGate(stringResource(R.string.journal_lock_off_title)) {
+        com.ruwano.launcher.ui.launcher.JournalLock.on(it)
+    }
     SectionTitle(stringResource(R.string.protection_group_journal))
     com.ruwano.launcher.ui.RuwanoCard {
         com.ruwano.launcher.ui.SwitchRow(
             label = stringResource(R.string.journal_lock),
             checked = locked,
             onCheckedChange = { on ->
-                com.ruwano.launcher.ui.launcher.JournalLock.set(context, on)
-                locked = on
+                val apply = {
+                    com.ruwano.launcher.ui.launcher.JournalLock.set(context, on)
+                    locked = on
+                }
+                if (on) apply() else guarded(apply)
             },
             hint = stringResource(if (locked) R.string.journal_lock_hint_on else R.string.journal_lock_hint_off),
         )
@@ -771,9 +855,13 @@ private fun StrongLayerSection(
     var showGuardDisclosure by rememberSaveable { mutableStateOf(false) }
     var showUsageDisclosure by rememberSaveable { mutableStateOf(false) }
     var refresh by remember { mutableIntStateOf(0) }
+    // ON_RESUME is replayed when this section first appears while the app is already resumed. That first one is
+    // not a return from Android: revoking then would take away the pass the PIN just gave (Guardian, enter PIN).
+    var shown by remember { mutableStateOf(false) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         // Back from an Android screen: the usage-access window closes and the system state is read again.
-        GuardState.pass.revoke(GuardPass.Kind.UsageAccess)
+        if (shown) GuardState.pass.revoke(GuardPass.Kind.UsageAccess)
+        shown = true
         refresh++
     }
     // Re-read the system state whenever the person comes back from an Android settings screen.
@@ -850,7 +938,23 @@ private fun StrongLayerSection(
         if (prefs.dnsEnabled) {
             when {
                 // The guardian is behind the PIN on this page: off at once.
-                guardian -> ActionButton(stringResource(R.string.dns_turn_off), true, danger = true, quiet = true) { turnOffDnsFilter(context) }
+                guardian -> {
+                    var ask by rememberSaveable { mutableStateOf(false) }
+                    ActionButton(stringResource(R.string.dns_turn_off), true, danger = true, quiet = true) { ask = true }
+                    if (ask) {
+                        com.ruwano.launcher.ui.launcher.DisclosureDialog(
+                            title = stringResource(R.string.confirm_dns_off_title),
+                            body = stringResource(R.string.confirm_dns_off_body),
+                            continueLabel = stringResource(R.string.dns_turn_off),
+                            danger = true,
+                            onContinue = {
+                                ask = false
+                                turnOffDnsFilter(context)
+                            },
+                            onDismiss = { ask = false },
+                        )
+                    }
+                }
                 // No PIN yet: off at once (requestDnsOff reads the mode). A wait left from before can still be cancelled.
                 offAt == null -> ActionButton(stringResource(R.string.dns_turn_off), true, danger = true, quiet = true) {
                     com.ruwano.launcher.ui.requestDnsOff(context)
@@ -961,9 +1065,23 @@ private fun StrongLayerSection(
                     }
                     when {
                         // The guardian is behind the PIN on this page: off at once.
-                        guardian -> ActionButton(stringResource(R.string.strong_turn_off_watcher), true, danger = true, quiet = true) {
-                            StrongLayer.stopWatcher(context)
-                            refresh++
+                        guardian -> {
+                            var ask by rememberSaveable { mutableStateOf(false) }
+                            ActionButton(stringResource(R.string.strong_turn_off_watcher), true, danger = true, quiet = true) { ask = true }
+                            if (ask) {
+                                com.ruwano.launcher.ui.launcher.DisclosureDialog(
+                                    title = stringResource(R.string.confirm_watcher_off_title),
+                                    body = stringResource(R.string.confirm_watcher_off_body),
+                                    continueLabel = stringResource(R.string.strong_turn_off_watcher),
+                                    danger = true,
+                                    onContinue = {
+                                        ask = false
+                                        StrongLayer.stopWatcher(context)
+                                        refresh++
+                                    },
+                                    onDismiss = { ask = false },
+                                )
+                            }
                         }
                         watcherOffAt == null -> ActionButton(stringResource(R.string.strong_turn_off_watcher), true, danger = true, quiet = true) {
                             StrongLayer.requestWatcherOff(context)
@@ -1137,6 +1255,15 @@ private fun StatusChecks(actions: ProtectionActions) {
             ),
             ok = guard != UninstallGuard.Off,
         )
+        val offAt = remember(refresh) { if (guard == UninstallGuard.Off) com.ruwano.launcher.data.AdminOff.at(context) else null }
+        if (offAt != null) {
+            val day = android.text.format.DateUtils.formatDateTime(
+                context,
+                offAt,
+                android.text.format.DateUtils.FORMAT_SHOW_DATE or android.text.format.DateUtils.FORMAT_SHOW_TIME,
+            )
+            StatusLine(stringResource(R.string.guard_turned_off_at, day), ok = false)
+        }
         if (guard == UninstallGuard.Off) StatusFix(R.string.guard_enable, actions.onEnableGuard)
         StatusLine(stringResource(if (batteryLimited) R.string.battery_note else R.string.battery_ok), ok = !batteryLimited)
         if (batteryLimited) {
@@ -1167,7 +1294,7 @@ private fun StatusFix(label: Int, onClick: () -> Unit) {
 
 /** The line under a screen when saving did not work; TalkBack reads it when it appears. */
 @Composable
-private fun SaveFailedNote() {
+internal fun SaveFailedNote() {
     Text(
         stringResource(R.string.save_failed),
         style = MaterialTheme.typography.bodyMedium,
@@ -1178,3 +1305,6 @@ private fun SaveFailedNote() {
 
 /** Unicode direction marks and embeddings, which a locale's date pattern may carry. */
 private val BIDI_MARKS = setOf('\u200E', '\u200F', '\u061C', '\u202A', '\u202B', '\u202C', '\u202D', '\u202E', '\u2066', '\u2067', '\u2068', '\u2069')
+
+private const val SECONDS_PER_MINUTE = 60L
+private const val MS_PER_SECOND = 1000L

@@ -19,6 +19,9 @@ class CheckpointWorker(context: Context, params: WorkerParameters) : Worker(cont
         runCatching { TestModeReminder.check(applicationContext) }
         // A wait that ended asks the person once more; the notice is the only reminder when Ruwano is closed.
         runCatching { LooseningConfirm.refreshNotice(applicationContext) }
+        // The lookups check also runs while Ruwano is closed, so a filter that is gone around is seen (the gate
+        // closes on it) and one that is fine again is seen too.
+        if (VpnStatus.running.value) runCatching { VpnStatus.lookupsChecked(FilterCheck.lookupsReachFilter(applicationContext)) }
         return Result.success()
     }
 

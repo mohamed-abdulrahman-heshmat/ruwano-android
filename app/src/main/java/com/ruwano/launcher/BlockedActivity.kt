@@ -146,13 +146,23 @@ class BlockedActivity : ComponentActivity() {
         // Urge lines and breathing are for the person in Self-lock mode, at an app or link they closed. A child at the
         // end of a game's daily time, or at an app the filter's state closed, is not having an urge (council review).
         // BL-07: the daily limit is a rule the person set for time, not an urge, so no calm lines or breathing there.
+        val showWaits = {
+            val mode = runCatching { com.ruwano.launcher.data.LockEngineProvider.get(this).mode }.getOrNull()
+            com.ruwano.launcher.core.FrictionPolicy.waitMs(com.ruwano.launcher.core.Change.ShowHidden, mode) > 0L
+        }
         val calm = !r.guardian && r.kind != BlockKind.Settings && r.kind != BlockKind.Install && r.kind != BlockKind.Gate &&
             r.kind != BlockKind.OtherHome && r.kind != BlockKind.TimeUp
         val body = when (r.kind) {
             // BL-05: how to show the app again: at once from Settings without a PIN, the guardian's approval in child mode.
-            BlockKind.App -> stringResource(if (r.guardian) R.string.blocked_app_body_guardian else R.string.blocked_app_body_test)
+            BlockKind.App -> when {
+                r.guardian -> stringResource(R.string.blocked_app_body_guardian)
+                // Self-lock: "Show" starts a wait (audit U6); only Test mode shows the app at once.
+                showWaits() -> stringResource(R.string.blocked_app_body_self)
+                else -> stringResource(R.string.blocked_app_body_test)
+            }
             BlockKind.Paused -> {
-                val left = r.untilMs - WaitClock.now(this)
+                val tick = com.ruwano.launcher.ui.rememberTick()
+                val left = remember(tick, r.untilMs) { r.untilMs - WaitClock.now(this) }
                 if (left > 0) {
                     stringResource(if (r.guardian) R.string.paused_body_guardian else R.string.paused_body_self, timeLeftText(left))
                 } else {

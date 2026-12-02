@@ -247,6 +247,14 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
         menuApp = null
         pausedApp = null
     }
+    // A locked journal closes when Ruwano leaves the screen (Recents, screen off): coming back asks for the lock again
+    // (audit G20). What was typed is kept by the editor itself.
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        if (screen == Screen.Journal && com.ruwano.launcher.ui.launcher.JournalLock.on(context)) {
+            com.ruwano.launcher.ui.launcher.JournalLock.opened = false
+            screen = Screen.Support
+        }
+    }
     // SU-02: the Quick Settings tile asks for the Support page. After the Home handling above, so it wins.
     val supportAsked by com.ruwano.launcher.data.SupportRequest.asked.collectAsStateWithLifecycle()
     LaunchedEffect(supportAsked, homeSignal) {
@@ -613,7 +621,15 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                 },
             ) { pausedApp = null }
         }
-        if (gateNotice) GateClosedDialog { gateNotice = false }
+        if (gateNotice) {
+            GateClosedDialog(
+                onProtection = {
+                    gateNotice = false
+                    input.onOpenProtection()
+                },
+                onDismiss = { gateNotice = false },
+            )
+        }
         if (tutorialStep >= 0 && screen == Screen.Home) {
             TutorialDialog(
                 step = tutorialStep,
@@ -805,7 +821,8 @@ internal fun HomeScreen(
                     .fillMaxWidth()
                     .padding(top = 18.dp),
             ) {
-                var clockScale by remember { mutableFloatStateOf(1f) }
+                // Measured again when the time gets longer or shorter ("9:59" to "10:00"), so it can grow back too.
+                var clockScale by remember(time.length) { mutableFloatStateOf(1f) }
                 Text(
                     clockText(time, clockScale),
                     style = MaterialTheme.typography.displayLarge,

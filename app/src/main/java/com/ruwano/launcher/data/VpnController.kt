@@ -33,8 +33,12 @@ object VpnController {
         prefs(context).edit().putBoolean(KEY, false).apply()
         FilterOffAlert.clear(context.applicationContext)
         // The tunnel must be closed by the service: Android keeps a VPN bound, so stopService alone did not end it.
+        val app = context.applicationContext
+        val intent = Intent(app, RuwanoVpnService::class.java)
+        // A start still on its way must reach startForeground first, or Android ends the whole app (audit R3).
+        if (RuwanoVpnService.starting && startServiceSafely(app, intent.setAction(STOP_ACTION), "DNS filter stop")) return
         RuwanoVpnService.stopRunning()
-        context.applicationContext.stopService(Intent(context.applicationContext, RuwanoVpnService::class.java))
+        app.stopService(intent)
     }
 
     /** Bring the tunnel back when it is wanted, allowed and not running (after reboot, process death). */
@@ -84,8 +88,12 @@ object VpnController {
     @Volatile private var lastEnsureMs = 0L
     private const val ENSURE_EVERY_MS = 5_000L
 
-    private fun launch(context: Context): Boolean =
-        startServiceSafely(context, Intent(context.applicationContext, RuwanoVpnService::class.java), "DNS filter")
+    private fun launch(context: Context): Boolean {
+        RuwanoVpnService.starting = true
+        val ok = startServiceSafely(context, Intent(context.applicationContext, RuwanoVpnService::class.java), "DNS filter")
+        if (!ok) RuwanoVpnService.starting = false
+        return ok
+    }
 }
 
 /**

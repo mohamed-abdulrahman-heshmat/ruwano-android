@@ -7,7 +7,7 @@ import com.ruwano.launcher.data.screen.CoverSettingsStore
 /**
  * Self-lock: a loosening that waited is not carried out by itself. When its wait ends the person must say yes
  * once more, calmly, within [WINDOW_MS]; with no answer it is called off and protection stays as it was. The
- * answer is kept as one time on the guarded clock ([WaitClock]): a yes counts for every wait that ended before it.
+ * answer is kept as one time on the guarded clock ([WaitClock]): a yes counts for every wait whose window it fell in.
  */
 object LooseningConfirm {
     /** How long after the wait ends the person can still confirm. */
@@ -21,12 +21,13 @@ object LooseningConfirm {
 
     private fun prefs(c: Context) = c.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
-    fun state(c: Context, dueAtMs: Long): State {
-        val now = WaitClock.now(c)
-        if (now < dueAtMs) return State.Waiting
-        if (prefs(c).getLong(KEY, 0L) >= dueAtMs) return State.Confirmed
-        return if (now > dueAtMs + WINDOW_MS) State.Missed else State.NeedsConfirm
-    }
+    fun state(c: Context, dueAtMs: Long): State =
+        when (com.ruwano.launcher.core.ConfirmWindow.state(WaitClock.now(c), dueAtMs, prefs(c).getLong(KEY, 0L), WINDOW_MS)) {
+            com.ruwano.launcher.core.ConfirmWindow.State.Waiting -> State.Waiting
+            com.ruwano.launcher.core.ConfirmWindow.State.NeedsConfirm -> State.NeedsConfirm
+            com.ruwano.launcher.core.ConfirmWindow.State.Confirmed -> State.Confirmed
+            com.ruwano.launcher.core.ConfirmWindow.State.Missed -> State.Missed
+        }
 
     /** The person said yes: every wait that has ended can now be carried out. */
     fun confirm(c: Context) {

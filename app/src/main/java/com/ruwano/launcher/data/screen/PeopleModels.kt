@@ -43,8 +43,10 @@ class ClipModel(context: Context) {
     val text: ClipText
 
     init {
-        // Mapped straight from the APK (the file is stored uncompressed): the 94 MB model never sits in the
-        // app's own memory, which a phone with little RAM could not spare.
+        // Mapped straight from the APK (the file is stored uncompressed), so no second copy is read into the Java
+        // heap. ONNX Runtime still builds its own copy of the weights while it loads an .onnx file (audit F5): about
+        // the model's size in native memory for as long as the cover runs. Only the ORT format with
+        // "session.use_ort_model_bytes_directly" would use the mapped bytes as they are.
         val model = context.assets.openFd(MODEL).use { fd ->
             FileInputStream(fd.fileDescriptor).use { it.channel.map(FileChannel.MapMode.READ_ONLY, fd.startOffset, fd.declaredLength) }
         }
@@ -52,6 +54,8 @@ class ClipModel(context: Context) {
             model,
             OrtSession.SessionOptions().apply {
                 setIntraOpNumThreads(THREADS)
+                // Idle pool threads sleep instead of spinning: three models run beside MediaPipe and LiteRT.
+                addConfigEntry("session.intra_op.allow_spinning", "0")
                 // Without these, ONNX Runtime keeps the largest amount of working memory it ever needed for
                 // good. With them it gives the memory back after each run; the answers are the same.
                 setCPUArenaAllocator(false)
@@ -363,7 +367,7 @@ class PeopleJudgeWorker(private val context: Context) {
         if (w.forFace) {
             val m = face ?: return
             val answer = m.judge(w.crop)
-            memory.store(w.area, answer.female, answer.child, System.currentTimeMillis(), w.since, w.look)
+            memory.store(w.area, answer.female, answer.child, SystemClock.elapsedRealtime(), w.since, w.look)
             logJudged(w, SystemClock.elapsedRealtime() - t0, answer.female)
             return
         }
@@ -371,7 +375,7 @@ class PeopleJudgeWorker(private val context: Context) {
         val emb = c.embed(w.crop)
         val body = w.area.kind == com.ruwano.launcher.core.CoverKind.Person
         val female = c.text.femaleFrom(emb, body)
-        memory.store(w.area, female, c.text.childFrom(emb), System.currentTimeMillis(), w.since, w.look)
+        memory.store(w.area, female, c.text.childFrom(emb), SystemClock.elapsedRealtime(), w.since, w.look)
         logJudged(w, SystemClock.elapsedRealtime() - t0, female)
     }
 
@@ -401,7 +405,7 @@ class PeopleJudgeWorker(private val context: Context) {
     fun checkAdult(frame: Bitmap, areas: List<CoverArea>, level: JudgeLevel): Boolean {
         val m = adultModel ?: return false
         if (areas.isEmpty() || !adultBusy.compareAndSet(false, true)) return false
-        lastAdultCheck = System.currentTimeMillis()
+        lastAdultCheck = SystemClock.elapsedRealtime()
         val crops = areas.mapNotNull { a -> crop(frame, a, AdultModel.SIZE, cover = false)?.let { a to it } }
         if (crops.isEmpty()) {
             adultBusy.set(false)
@@ -417,7 +421,7 @@ class PeopleJudgeWorker(private val context: Context) {
                     }
                     AdultRule.adult(p, level)
                 }.map { it.first }
-                val at = System.currentTimeMillis()
+                val at = SystemClock.elapsedRealtime()
                 synchronized(adultSeen) { found.forEach { adultSeen += it to at } }
             } catch (e: Throwable) {
                 Log.w(TAG, "Explicit check failed", e)

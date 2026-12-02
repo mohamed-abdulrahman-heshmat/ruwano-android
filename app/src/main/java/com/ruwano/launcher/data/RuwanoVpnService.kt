@@ -74,8 +74,13 @@ class RuwanoVpnService : VpnService() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         // Started with startForegroundService: Android requires startForeground promptly, and a foreground
         // service is what keeps the filter alive once the launcher is in the background.
+        starting = false
         if (!goForeground()) {
             stopSelf()
+            return START_NOT_STICKY
+        }
+        if (intent?.action == STOP_ACTION) {
+            stopFilter()
             return START_NOT_STICKY
         }
         startTunnel()
@@ -92,6 +97,7 @@ class RuwanoVpnService : VpnService() {
 
     private fun startTunnel() {
         if (running) return
+        doh.reopen()
         val fd = try {
             Builder()
                 .setSession("Ruwano")
@@ -172,7 +178,17 @@ class RuwanoVpnService : VpnService() {
         if (running) android.os.Handler(android.os.Looper.getMainLooper()).post { if (running) endedByItself() }
     }
 
+    /** Runs on a pool thread: an exception escaping here would end the whole process, so none does. */
     private fun handle(packet: ByteArray, length: Int) {
+        try {
+            answer(packet, length)
+        } catch (e: RuntimeException) {
+            // Never log the name that was looked up (privacy); the error type is enough.
+            Log.w(TAG, "Packet dropped: ${e.javaClass.simpleName}")
+        }
+    }
+
+    private fun answer(packet: ByteArray, length: Int) {
         val udp = IpUdp.parse(packet, length) ?: return
         if (udp.dstPort != 53) return
         val query = packet.copyOfRange(udp.payloadOffset, udp.payloadOffset + udp.payloadLength)
@@ -335,6 +351,8 @@ class RuwanoVpnService : VpnService() {
         super.onDestroy()
     }
 
+    /** From the service's thread and the tunnel's reader at once: one at a time (audit R18). */
+    @Synchronized
     private fun shutdown() {
         running = false
         // Under the write lock: no reply is written while the stream closes.
@@ -362,6 +380,9 @@ class RuwanoVpnService : VpnService() {
     internal companion object {
         /** The running service, in this process, for [stopRunning]. */
         @Volatile private var live: RuwanoVpnService? = null
+
+        /** A start was asked and has not reached [onStartCommand] yet. */
+        @Volatile var starting = false
 
         /** Ends the filter's tunnel and the service. */
         fun stopRunning() {

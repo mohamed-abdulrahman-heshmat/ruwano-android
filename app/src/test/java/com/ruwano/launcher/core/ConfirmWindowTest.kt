@@ -1,0 +1,29 @@
+package com.ruwano.launcher.core
+
+import com.ruwano.launcher.core.ConfirmWindow.State
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class ConfirmWindowTest {
+    private val w = 3_600_000L
+
+    @Test fun waitsThenAsks() {
+        assertEquals(State.Waiting, ConfirmWindow.state(nowMs = 99, dueAtMs = 100, confirmedAtMs = 0, windowMs = w))
+        assertEquals(State.NeedsConfirm, ConfirmWindow.state(nowMs = 200, dueAtMs = 100, confirmedAtMs = 0, windowMs = w))
+    }
+
+    @Test fun yesInsideTheWindowConfirms() {
+        assertEquals(State.Confirmed, ConfirmWindow.state(nowMs = 500, dueAtMs = 100, confirmedAtMs = 400, windowMs = w))
+    }
+
+    @Test fun aLaterYesDoesNotRescueAMissedWait() {
+        val due = 100L
+        val laterYes = due + w + 10
+        assertEquals(State.Missed, ConfirmWindow.state(nowMs = laterYes + 1, dueAtMs = due, confirmedAtMs = laterYes, windowMs = w))
+    }
+
+    @Test fun anOldYesDoesNotConfirmANewWait() {
+        // The date was set back: the new wait ends before the old yes.
+        assertEquals(State.NeedsConfirm, ConfirmWindow.state(nowMs = 1_000, dueAtMs = 900, confirmedAtMs = 5_000_000, windowMs = w))
+    }
+}

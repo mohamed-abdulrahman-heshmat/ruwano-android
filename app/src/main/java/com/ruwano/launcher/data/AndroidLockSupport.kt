@@ -37,16 +37,30 @@ class SharedPrefsLockStore(context: Context) : LockStore {
     private val prefs = context.applicationContext.getSharedPreferences("ruwano_lock", Context.MODE_PRIVATE)
 
     /**
+     * A second record, in another file, that protection was set up (audit R12). Android reads a damaged settings
+     * file as empty, which looked like a first run and sent a Guardian phone back to setup.
+     */
+    private val mark = context.applicationContext.getSharedPreferences("ruwano_lock_mark", Context.MODE_PRIVATE)
+
+    /**
      * If the saved value exists but cannot be read, protection stays on (Guardian). An absent key is first run.
      */
     override fun load(): LockState = try {
-        LockStateCodec.decode(prefs.getString(KEY, null))
+        val saved = prefs.getString(KEY, null)
+        if (saved == null && mark.getBoolean(KEY_SET_UP, false)) {
+            Log.e(TAG, "Protection state missing but it was set up; staying protective")
+            LockState(mode = Mode.Guardian)
+        } else {
+            LockStateCodec.decode(saved)
+        }
     } catch (e: RuntimeException) {
         Log.e(TAG, "Protection state unreadable; staying protective", e)
         if (prefs.contains(KEY)) LockState(mode = Mode.Guardian) else LockState()
     }
 
     override fun save(state: LockState, durable: Boolean): Boolean {
+        val setUp = state.mode != null
+        if (mark.getBoolean(KEY_SET_UP, false) != setUp) mark.edit().putBoolean(KEY_SET_UP, setUp).commit()
         val edit = prefs.edit().putString(KEY, LockStateCodec.encode(state))
         return if (durable) {
             edit.commit()
@@ -58,6 +72,7 @@ class SharedPrefsLockStore(context: Context) : LockStore {
 
     private companion object {
         const val KEY = "state"
+        const val KEY_SET_UP = "set_up"
     }
 }
 

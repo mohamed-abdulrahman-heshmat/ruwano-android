@@ -75,7 +75,12 @@ class DohClient(
         val order = if (good == null) addresses else listOf(good) + (addresses - good)
         for (address in order) {
             if (synchronized(lock) { failedAt[address]?.let { elapsedMs() - it < RETRY_AFTER_MS } == true }) continue
-            val answer = ask(address, wire, deadline)
+            val answer = try {
+                ask(address, wire, deadline)
+            } catch (expected: QueryRejected) {
+                // The resolver refused this one query (4xx): the address is fine and another would refuse it too.
+                return null
+            }
             if (answer != null) {
                 remember(key, answer)
                 return withId(answer, query)
@@ -85,11 +90,16 @@ class DohClient(
         return null
     }
 
+    /** The resolver answered this query with a 4xx: the query was at fault, not the address. */
+    private class QueryRejected(status: Int) : IOException("resolver refused the query: $status")
+
     /** One address: an open connection first; if that one turns out to be dead, once more on a new one. */
     private fun ask(address: String, wire: ByteArray, deadline: Long): ByteArray? {
         take(address)?.let { live ->
             try {
                 return exchange(live, wire, deadline)
+            } catch (rejected: QueryRejected) {
+                throw rejected
             } catch (expected: IOException) {
                 // The resolver closed a connection that sat unused: normal, a new one is opened below.
                 drop(live)
@@ -101,6 +111,8 @@ class DohClient(
         return try {
             live = Live(dialer.open(address, minOf(CONNECT_MS, left)), address, elapsedMs())
             exchange(live, wire, deadline)
+        } catch (rejected: QueryRejected) {
+            throw rejected
         } catch (expected: IOException) {
             // Unreachable, refused, timed out or a bad answer: this address rests, the next one is tried.
             live?.let { drop(it) }
@@ -119,7 +131,8 @@ class DohClient(
         val response = DohHttp.read(live.input)
         if (response.status != HTTP_OK || response.body.size < DNS_HEADER) {
             drop(live)
-            throw IOException("resolver answered ${response.status}")
+            // A 4xx is about this query, not the address: it must not make the address rest.
+            throw if (response.status in HTTP_CLIENT_ERRORS) QueryRejected(response.status) else IOException("resolver answered ${response.status}")
         }
         synchronized(lock) { failedAt.remove(live.address) }
         lastGood = live.address
@@ -138,6 +151,8 @@ class DohClient(
     private fun give(live: Live) {
         live.lastUsedMs = elapsedMs()
         val extra = synchronized(lock) {
+            // A lookup that ends after close() does not fill the pool again (audit R18).
+            if (closed) return@synchronized live
             idle.addLast(live)
             if (idle.size > MAX_IDLE) idle.removeFirst() else null
         }
@@ -171,9 +186,17 @@ class DohClient(
         it[1] = query[1]
     }
 
+    private var closed = false
+
+    /** Lets connections be kept again after [close] (the filter started again in the same service). */
+    fun reopen() {
+        synchronized(lock) { closed = false }
+    }
+
     /** Closes the open connections and forgets the remembered answers. */
     fun close() {
         val open = synchronized(lock) {
+            closed = true
             cache.clear()
             failedAt.clear()
             idle.toList().also { idle.clear() }
@@ -196,6 +219,7 @@ class DohClient(
         private const val MAX_IDLE = 8
         private const val MAX_CACHED = 300
         private const val HTTP_OK = 200
+        private val HTTP_CLIENT_ERRORS = 400..499
         private const val DNS_HEADER = 12
     }
 }

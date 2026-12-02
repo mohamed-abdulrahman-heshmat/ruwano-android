@@ -31,7 +31,6 @@ object AppPrefsStore {
         synchronized(this) {
             if (appContext != null) return
             val app = context.applicationContext
-            appContext = app
             val sp = app.getSharedPreferences(FILE, Context.MODE_PRIVATE)
             _prefs.value = try {
                 AppPrefsCodec.decode(
@@ -52,10 +51,13 @@ object AppPrefsStore {
                 AppPrefs()
             }
             _showIcons.value = _prefs.value.showIcons
-            // Once: Phone, Camera and Settings join the approved list, so a child who had them keeps them.
+            // Set last: a caller on another thread that sees it set also sees the saved prefs, never the defaults.
+            appContext = app
+            // Once: Phone, Camera and Settings join the approved list, so a child who had them keeps them. A failed
+            // or empty read is not marked done, so it runs again at the next start.
             if (!_prefs.value.essentialsKept) {
                 val essentials = runCatching { com.ruwano.launcher.AppRepository.essentialPackages(app) }.getOrDefault(emptySet())
-                update { it.keepEssentials(essentials) }
+                if (essentials.isNotEmpty()) update { it.keepEssentials(essentials) }
             }
         }
     }

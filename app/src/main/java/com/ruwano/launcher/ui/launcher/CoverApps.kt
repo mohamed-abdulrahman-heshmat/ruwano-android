@@ -170,12 +170,24 @@ internal fun CoverScrollRow(onSystemScreen: () -> Unit = {}) {
         )
         return
     }
-    MenuRow(stringResource(R.string.cover_scroll_turn_on)) {
-        GuardState.pass.grant(GuardPass.Kind.Accessibility, GuardPass.ACCESSIBILITY_MS)
-        onSystemScreen()
-        if (!SystemScreens.open(context, SystemScreens.accessibility())) {
-            android.widget.Toast.makeText(context, R.string.screen_not_available, android.widget.Toast.LENGTH_LONG).show()
-        }
+    // Play's Accessibility policy: a prominent disclosure and a clear yes before Android's screen, not only the hint.
+    var disclose by rememberSaveable { mutableStateOf(false) }
+    MenuRow(stringResource(R.string.cover_scroll_turn_on)) { disclose = true }
+    if (disclose) {
+        DisclosureDialog(
+            title = stringResource(R.string.scroll_disclosure_title),
+            body = stringResource(R.string.scroll_disclosure_body),
+            continueLabel = stringResource(R.string.scroll_disclosure_continue),
+            onContinue = {
+                disclose = false
+                GuardState.pass.grant(GuardPass.Kind.Accessibility, GuardPass.ACCESSIBILITY_MS)
+                onSystemScreen()
+                if (!SystemScreens.open(context, SystemScreens.accessibility())) {
+                    android.widget.Toast.makeText(context, R.string.screen_not_available, android.widget.Toast.LENGTH_LONG).show()
+                }
+            },
+            onDismiss = { disclose = false },
+        )
     }
     Text(
         stringResource(R.string.cover_scroll_hint),

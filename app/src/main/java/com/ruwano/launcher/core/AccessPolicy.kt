@@ -19,7 +19,12 @@ enum class Decision { Open, ShowPause, Hidden, GateClosed }
  * feature would silently close every app.
  */
 object Gate {
-    fun healthy(dnsWanted: Boolean, vpnRunning: Boolean): Boolean = !dnsWanted || vpnRunning
+    /**
+     * @param lookupsBypass the last check found the phone's lookups going around the running filter (for example
+     * Private DNS set to another resolver): the filter runs but filters nothing, so the gate closes as if it were off.
+     */
+    fun healthy(dnsWanted: Boolean, vpnRunning: Boolean, lookupsBypass: Boolean = false): Boolean =
+        !dnsWanted || (vpnRunning && !lookupsBypass)
 }
 
 /**

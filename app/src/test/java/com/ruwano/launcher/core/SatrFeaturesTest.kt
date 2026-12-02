@@ -21,9 +21,10 @@ class TimeLimitsTest {
         assertEquals(emptyMap<String, Int>(), AppPrefsCodec.decode("fav=a").dailyLimitMin)
     }
 
-    @Test fun pruneDropsLimitsOfRemovedApps() {
+    @Test fun pruneKeepsLimitsOfRemovedApps() {
+        // A limit survives removing and reinstalling the app (it would be a way around the wait).
         val p = AppPrefs().setDailyLimit("com.game", 60).setDailyLimit("com.gone", 15)
-        assertEquals(setOf("com.game"), p.prune(setOf("com.game"), 0).dailyLimitMin.keys)
+        assertEquals(setOf("com.game", "com.gone"), p.prune(setOf("com.game"), 0).dailyLimitMin.keys)
     }
 
     @Test fun states() {

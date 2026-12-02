@@ -36,9 +36,11 @@ class MainActivity : ComponentActivity() {
 
     private fun notePassFor(intent: Intent?) {
         val action = intent?.action ?: return
-        if (action.startsWith("android.settings.") || action == android.app.admin.DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN) {
-            com.ruwano.launcher.data.SystemScreenPass.grant()
-        }
+        val pass = com.ruwano.launcher.data.SystemScreenPass
+        // First-run setup has no mode yet; an unreadable state counts as Guardian, like everywhere else.
+        val mode = runCatching { LockEngineProvider.get(this).mode }
+        val guardian = mode.isFailure || mode.getOrNull() == com.ruwano.launcher.core.Mode.Guardian
+        if (com.ruwano.launcher.core.SystemPass.grants(action, guardian, pass.protectionOpen)) pass.grant()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

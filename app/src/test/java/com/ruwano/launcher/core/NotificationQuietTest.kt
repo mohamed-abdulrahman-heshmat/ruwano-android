@@ -9,8 +9,14 @@ class NotificationQuietTest {
     private val app = AppInfo("Game", "com.game")
     private val on = AppPrefs(quietNotifications = true)
 
-    private fun silence(prefs: AppPrefs, a: AppInfo? = app, call: Boolean = false, pkg: String = "com.game", mode: Mode = Mode.SelfLock) =
-        NotificationQuiet.silence(pkg, call, "com.ruwano.launcher", a, prefs, mode, true, now)
+    private fun silence(
+        prefs: AppPrefs,
+        a: AppInfo? = app,
+        call: Boolean = false,
+        pkg: String = "com.game",
+        mode: Mode = Mode.SelfLock,
+        usedUp: Boolean = false,
+    ) = NotificationQuiet.silence(pkg, call, "com.ruwano.launcher", a, prefs, mode, true, now, usedUp)
 
     @Test
     fun hiddenAndPausedAppsAreQuiet() {
@@ -25,12 +31,27 @@ class NotificationQuietTest {
     }
 
     @Test
-    fun callsEssentialsUnknownAndRuwanoAreNeverQuiet() {
+    fun callsUnknownAndRuwanoAreNeverQuiet() {
         val hidden = on.copy(hidden = setOf("com.game", "com.dialer"))
         assertFalse(silence(hidden, call = true))
-        assertFalse(silence(hidden, a = AppInfo("Phone", "com.dialer", essential = true), pkg = "com.dialer"))
         assertFalse(silence(hidden, a = null))
         assertFalse(silence(hidden, pkg = "com.ruwano.launcher"))
+    }
+
+    @Test
+    fun aHiddenPhoneAppIsQuietButItsCallsAreNot() {
+        val hidden = on.copy(hidden = setOf("com.dialer"))
+        val phone = AppInfo("Phone", "com.dialer", essential = true)
+        assertTrue(silence(hidden, a = phone, pkg = "com.dialer"))
+        assertFalse(silence(hidden, a = phone, pkg = "com.dialer", call = true))
+    }
+
+    @Test
+    fun usedUpTimeAndABreakAreQuiet() {
+        assertTrue(silence(on, usedUp = true))
+        val away = on.startStepAway(15, now - 1_000)
+        assertTrue(silence(away))
+        assertFalse(silence(away, a = AppInfo("Phone", "com.dialer", essential = true), pkg = "com.dialer"))
     }
 
     @Test

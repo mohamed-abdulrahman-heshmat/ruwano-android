@@ -59,8 +59,25 @@ object GuardState {
     /** Where the PIN holder was heading when the "not available" page stopped them (see PendingScreen). */
     val pending = PendingTargets { SystemClock.elapsedRealtime() }
 
-    internal fun setConnected(value: Boolean) {
-        _connected.value = value
+    /** The guard instance that marked itself connected last. */
+    private var owner: Any? = null
+
+    /** [who] is connected. An event counts too: Android delivers events only to a connected service. */
+    @Synchronized
+    internal fun markConnected(who: Any) {
+        owner = who
+        _connected.value = true
+    }
+
+    /**
+     * [who] is going away. A late onUnbind or onDestroy of an older copy must not clear the mark a newer copy set:
+     * after an update, Protection said "Not working" while the guard was receiving events (phone test of 0.6.14).
+     */
+    @Synchronized
+    internal fun markDisconnected(who: Any) {
+        if (owner != null && owner !== who) return
+        owner = null
+        _connected.value = false
     }
 }
 
@@ -154,7 +171,12 @@ object StrongLayer {
 
     fun stopWatcher(c: Context) {
         prefs(c).edit().putBoolean(KEY_WATCHER, false).remove(KEY_WATCHER_OFF_AT).apply()
-        c.applicationContext.stopService(Intent(c.applicationContext, ForegroundWatcherService::class.java))
+        val app = c.applicationContext
+        val intent = Intent(app, ForegroundWatcherService::class.java)
+        // A start still on its way must reach startForeground before the service ends, or Android ends the whole
+        // app (audit R3): the stop then goes the same way as the start and the service ends itself.
+        if (ForegroundWatcherService.starting && startServiceSafely(app, intent.setAction(STOP_ACTION), "App watcher stop")) return
+        app.stopService(intent)
     }
 
     /** Start the watcher when it is wanted and Android has granted both special accesses. */
@@ -162,7 +184,10 @@ object StrongLayer {
         // Already running: starting it again only repeated its start on the main thread at every Home press.
         if (ForegroundWatcherService.alive) return
         if (!watcherRunning(c)) return
-        startServiceSafely(c, Intent(c.applicationContext, ForegroundWatcherService::class.java), "App watcher")
+        ForegroundWatcherService.starting = true
+        if (!startServiceSafely(c, Intent(c.applicationContext, ForegroundWatcherService::class.java), "App watcher")) {
+            ForegroundWatcherService.starting = false
+        }
     }
 }
 
@@ -233,8 +258,9 @@ class ForegroundWatcherService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        starting = false
         val ok = startForegroundNotice(this)
-        if (!ok) {
+        if (!ok || intent?.action == STOP_ACTION) {
             stopSelf()
             return START_NOT_STICKY
         }
@@ -285,7 +311,11 @@ class ForegroundWatcherService : Service() {
         // Guardian mode: a filter that was disconnected from Android's VPN screens comes back on its own (user test
         // 2, P11). In Self-lock mode the person sees the "filter is off" notice instead, as with the Settings guard.
         if (mode == Mode.Guardian) VpnController.ensureThrottled(this)
-        val gate = com.ruwano.launcher.core.Gate.healthy(AppPrefsStore.prefs.value.dnsEnabled, VpnStatus.running.value)
+        val gate = com.ruwano.launcher.core.Gate.healthy(
+            AppPrefsStore.prefs.value.dnsEnabled,
+            VpnStatus.running.value,
+            VpnStatus.lookupsReachFilter.value == false,
+        )
         val fg = foregroundScreen()
         if (fg != null) front = fg.first
         // A chosen app opened while the screen cover is off gets a reminder (only then are the events read twice).
@@ -387,7 +417,7 @@ class ForegroundWatcherService : Service() {
         } catch (e: RuntimeException) {
             Log.w(TAG, "Could not open the not-available page; going Home", e)
             hideOverlay()
-            startActivity(MainActivity.homeIntent(this))
+            runCatching { startActivity(MainActivity.homeIntent(this)) }
         }
     }
 
@@ -408,7 +438,7 @@ class ForegroundWatcherService : Service() {
     private fun pageFor(verdict: ForegroundVerdict, pkg: String?, mode: Mode, gate: Boolean, now: Long): Page {
         val app = pkg?.let { apps[it] }
         val prefs = AppPrefsStore.prefs.value
-        val until = if (verdict == ForegroundVerdict.Paused && pkg != null) prefs.pausedUntil(pkg, now) else null
+        val until = if (verdict == ForegroundVerdict.Paused && pkg != null) prefs.pausedUntil(pkg, now) ?: prefs.stepAwayUntil else null
         val gateClosed = verdict == ForegroundVerdict.NotAvailable && app != null &&
             AppVisibility.decide(app, prefs, mode, gate, now) == Decision.GateClosed
         return Page(app, until, gateClosed)
@@ -445,6 +475,9 @@ class ForegroundWatcherService : Service() {
         @Volatile var alive = false
             private set
 
+        /** A start was asked and has not reached [onStartCommand] yet. */
+        @Volatile var starting = false
+
         @Volatile private var current: ForegroundWatcherService? = null
 
         /** Ruwano's "not available" page is up: the black curtain under it comes down (BL-01). */
@@ -479,19 +512,19 @@ class SettingsGuardService : AccessibilityService() {
             notificationTimeout = 100
             flags = 0
         }
-        GuardState.setConnected(true)
+        GuardState.markConnected(this)
         // Android 12+: the screen cover draws its covers as this service's windows, which Android draws fully.
         com.ruwano.launcher.data.screen.CoverHost.guardUp(this)
     }
 
     override fun onUnbind(intent: Intent?): Boolean {
-        GuardState.setConnected(false)
+        GuardState.markDisconnected(this)
         com.ruwano.launcher.data.screen.CoverHost.guardDown(this)
         return super.onUnbind(intent)
     }
 
     override fun onDestroy() {
-        GuardState.setConnected(false)
+        GuardState.markDisconnected(this)
         com.ruwano.launcher.data.screen.CoverHost.guardDown(this)
         reminders.shutdownNow()
         super.onDestroy()
@@ -502,6 +535,9 @@ class SettingsGuardService : AccessibilityService() {
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         event ?: return
+        // Proof that Android has this service connected. Before this, the mark came only from onServiceConnected
+        // and could be missing after an update while the guard worked (phone test of 0.6.14, Android 9).
+        if (!GuardState.connected.value) GuardState.markConnected(this)
         if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val pkg = event.packageName?.toString() ?: return
         if (pkg == packageName) return
@@ -563,7 +599,7 @@ class SettingsGuardService : AccessibilityService() {
         if (!refreshApps()) return
         val prefs = AppPrefsStore.prefs.value
         val now = WaitClock.now(this)
-        val gate = com.ruwano.launcher.core.Gate.healthy(prefs.dnsEnabled, VpnStatus.running.value)
+        val gate = com.ruwano.launcher.core.Gate.healthy(prefs.dnsEnabled, VpnStatus.running.value, VpnStatus.lookupsReachFilter.value == false)
         val app = apps[pkg]
         when (judge(pkg, className, apps, homesToCover(this, pkg, otherHomes), mode, gate, now, prefs)) {
             ForegroundVerdict.Ignore -> {
@@ -575,7 +611,7 @@ class SettingsGuardService : AccessibilityService() {
             }
             ForegroundVerdict.TimeUp -> block(BlockKind.TimeUp, guardian, app)
             ForegroundVerdict.OtherHome -> block(BlockKind.OtherHome, guardian)
-            ForegroundVerdict.Paused -> block(BlockKind.Paused, guardian, app, prefs.pausedUntil(pkg, now))
+            ForegroundVerdict.Paused -> block(BlockKind.Paused, guardian, app, prefs.pausedUntil(pkg, now) ?: prefs.stepAwayUntil)
             ForegroundVerdict.NotAvailable -> {
                 val gateClosed = app != null && AppVisibility.decide(app, prefs, mode, gate, now) == Decision.GateClosed
                 val kind = blockKindFor(app, gateClosed)
@@ -689,8 +725,23 @@ private fun Context.judge(
     if (systemPassed(pkg, apps)) {
         ForegroundVerdict.Ignore
     } else {
-        ForegroundPolicy.check(pkg, packageName, apps, prefs, mode, gate, now, otherHomes, className)
+        ForegroundPolicy.check(
+            pkg, packageName, apps, prefs, mode, gate, now, otherHomes, className,
+            unlistedUserApp = mode == Mode.Guardian && pkg != null && pkg !in apps && isUnlistedUserApp(pkg),
+        )
     }
+
+/** Installed by the person (not part of the phone's system) and not a keyboard. Remembered per package. */
+private val unlistedSeen = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
+
+private fun Context.isUnlistedUserApp(pkg: String): Boolean = unlistedSeen.getOrPut(pkg) {
+    val info = runCatching { packageManager.getApplicationInfo(pkg, 0) }.getOrNull() ?: return@getOrPut false
+    val system = info.flags and (android.content.pm.ApplicationInfo.FLAG_SYSTEM or android.content.pm.ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0
+    val keyboard = runCatching {
+        getSystemService(android.view.inputmethod.InputMethodManager::class.java)?.inputMethodList?.any { it.packageName == pkg }
+    }.getOrNull() == true
+    !system && !keyboard
+}
 
 /** The daily limit that applies to [pkg] now: none during a call or for a step Ruwano opened. */
 private fun Context.limitOf(pkg: String?, apps: Map<String, AppInfo>, prefs: com.ruwano.launcher.core.AppPrefs, now: Long): Int? =

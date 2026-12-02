@@ -9,9 +9,10 @@ import android.content.Context
 import android.util.Log
 import com.ruwano.launcher.R
 import com.ruwano.launcher.core.CalendarClock
+import com.ruwano.launcher.core.DayZone
+import com.ruwano.launcher.core.DayZoneState
 import com.ruwano.launcher.core.TimeLimits
 import com.ruwano.launcher.ui.launcher.minutesText
-import java.util.Calendar
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
@@ -27,34 +28,47 @@ object UsageToday {
     private const val CHANNEL = "ruwano_limits"
     private const val NOTICE_ID = 43
 
-    private class Entry(val atMs: Long, val day: Int, val usedMs: Map<String, Long>)
+    private class Entry(val atMs: Long, val day: Long, val usedMs: Map<String, Long>)
 
     @Volatile private var cache: Entry? = null
-    private val warned = ConcurrentHashMap<String, Int>()
+    private val warned = ConcurrentHashMap<String, Long>()
     private val refreshing = AtomicBoolean(false)
     private val worker = Executors.newSingleThreadExecutor { Thread(it, "ruwano-usage").apply { isDaemon = true } }
 
-    fun startOfToday(nowMs: Long): Long = Calendar.getInstance().apply {
-        timeInMillis = nowMs
-        set(Calendar.HOUR_OF_DAY, 0)
-        set(Calendar.MINUTE, 0)
-        set(Calendar.SECOND, 0)
-        set(Calendar.MILLISECOND, 0)
-    }.timeInMillis
+    private const val ZONE_FILE = "ruwano_day_zone"
+    private const val ZONE_KEY = "state"
 
-    /** The next local midnight after [nowMs] (a looser limit starts then). */
-    fun nextMidnight(nowMs: Long): Long = Calendar.getInstance().apply {
-        timeInMillis = startOfToday(nowMs)
-        add(Calendar.DAY_OF_YEAR, 1)
-    }.timeInMillis
+    @Volatile private var zoneState: DayZoneState? = null
 
-    private fun dayOf(nowMs: Long) = Calendar.getInstance().apply { timeInMillis = nowMs }.get(Calendar.DAY_OF_YEAR)
+    @Volatile private var zoneContext: Context? = null
+
+    /** The zone the day counts in (see [DayZone]): a changed time zone waits for the running day to end. */
+    @Synchronized
+    private fun zone(nowMs: Long): DayZoneState {
+        val app = zoneContext
+        val prefs = app?.getSharedPreferences(ZONE_FILE, Context.MODE_PRIVATE)
+        val last = zoneState ?: prefs?.let { DayZone.decode(it.getString(ZONE_KEY, null)) }
+        val next = DayZone.next(last, java.util.TimeZone.getDefault().id, nowMs)
+        if (next != last) prefs?.edit()?.putString(ZONE_KEY, DayZone.encode(next))?.apply()
+        zoneState = next
+        return next
+    }
+
+    fun startOfToday(nowMs: Long): Long = DayZone.startOfToday(zone(nowMs), nowMs)
+
+    /** The end of today (a looser limit starts then). */
+    fun nextMidnight(nowMs: Long): Long = DayZone.nextMidnight(zone(nowMs), nowMs)
+
+    private fun dayOf(nowMs: Long) = startOfToday(nowMs)
 
     /**
      * The date the limits count in: the phone's, without a jump made in Android's settings (see [CalendarTime]).
      * Moving the date a day ahead does not start a new day, so it does not hand an app its time back.
      */
-    private fun today(context: Context): Long = CalendarTime.now(context)
+    private fun today(context: Context): Long {
+        if (zoneContext == null) zoneContext = context.applicationContext
+        return CalendarTime.now(context)
+    }
 
     private fun fresh(context: Context, nowMs: Long): Entry? =
         cache?.takeIf { it.day == dayOf(today(context)) && abs(nowMs - it.atMs) < CACHE_MS }
@@ -83,6 +97,7 @@ object UsageToday {
     }
 
     private fun load(context: Context, now: Long): Entry {
+        if (zoneContext == null) zoneContext = context.applicationContext
         val mark = CalendarTime.current(context)
         val day = CalendarClock.now(mark)
         // Today's events sit in one range of phone dates, or one per offset after the date was moved (see todayRanges).
@@ -130,10 +145,18 @@ object UsageToday {
         )
         val minutes = ((leftMs + 59_999) / 60_000).toInt().coerceAtLeast(1)
         val n = Notification.Builder(context, CHANNEL)
-            .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+            .setSmallIcon(com.ruwano.launcher.R.drawable.ic_notification)
             .setContentTitle(context.getString(R.string.limit_warn_title, label))
             .setContentText(context.getString(R.string.limit_warn_body, minutesText(context, minutes)))
             .setAutoCancel(true)
+            // The app's name stays off the lock screen: there only "Ruwano" shows.
+            .setVisibility(Notification.VISIBILITY_PRIVATE)
+            .setPublicVersion(
+                Notification.Builder(context, CHANNEL)
+                    .setSmallIcon(com.ruwano.launcher.R.drawable.ic_notification)
+                    .setContentTitle(context.getString(R.string.app_name))
+                    .build(),
+            )
             .build()
         try {
             nm.notify(NOTICE_ID, n)

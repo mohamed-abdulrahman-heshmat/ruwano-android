@@ -17,13 +17,27 @@ import com.ruwano.launcher.core.NotificationQuiet
  * never reads the title or text, and stores and sends nothing.
  */
 class QuietNotificationService : NotificationListenerService() {
+    // The callbacks run on the main thread, which is also the home screen's: the check runs here instead, one at a
+    // time, and never throws (an error in a service would take the launcher, the filter and the guard down with it).
+    private val worker = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "ruwano-quiet") }
+
     override fun onListenerConnected() {
         // Notifications that arrived before the switch was turned on, or while the listener was not bound.
-        runCatching { activeNotifications?.forEach(::check) }
+        val active = runCatching { activeNotifications?.toList() }.getOrNull() ?: return
+        active.forEach(::later)
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
-        sbn?.let(::check)
+        sbn?.let(::later)
+    }
+
+    override fun onDestroy() {
+        worker.shutdownNow()
+        super.onDestroy()
+    }
+
+    private fun later(sbn: StatusBarNotification) {
+        runCatching { worker.execute { runCatching { check(sbn) } } }
     }
 
     private fun check(sbn: StatusBarNotification) {
@@ -33,14 +47,19 @@ class QuietNotificationService : NotificationListenerService() {
         val apps = AppCatalog.apps.value.ifEmpty { AppRepository.loadApps(this) }
         val app = apps.firstOrNull { it.packageName == sbn.packageName }
         val mode = LockEngineProvider.get(applicationContext).mode ?: Mode.SelfLock
-        val gate = Gate.healthy(prefs.dnsEnabled, VpnStatus.running.value)
+        val gate = Gate.healthy(prefs.dnsEnabled, VpnStatus.running.value, VpnStatus.lookupsReachFilter.value == false)
         val isCall = sbn.notification?.category == Notification.CATEGORY_CALL
-        if (NotificationQuiet.silence(sbn.packageName, isCall, packageName, app, prefs, mode, gate, WaitClock.now(this))) {
+        val now = WaitClock.now(this)
+        val limit = prefs.limitFor(sbn.packageName, now)
+        val usedUp = limit != null && UsageToday.usedMs(this, sbn.packageName) >= limit * MS_PER_MINUTE
+        if (NotificationQuiet.silence(sbn.packageName, isCall, packageName, app, prefs, mode, gate, now, usedUp)) {
             runCatching { cancelNotification(sbn.key) }
         }
     }
 
     companion object {
+        private const val MS_PER_MINUTE = 60_000L
+
         /** True when the person allowed Notification access for Ruwano in Android settings. */
         fun hasAccess(c: Context): Boolean {
             val me = ComponentName(c, QuietNotificationService::class.java).flattenToString()

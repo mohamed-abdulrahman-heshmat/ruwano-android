@@ -205,7 +205,7 @@ class ScreenCoverService : Service() {
                 loop.postDelayed(this, IDLE_MS)
                 return
             }
-            val started = System.currentTimeMillis()
+            val started = android.os.SystemClock.uptimeMillis()
             try {
                 pass()
             } catch (e: RuntimeException) {
@@ -217,7 +217,7 @@ class ScreenCoverService : Service() {
                 Log.w(TAG, "Screen cover frame skipped: out of memory", e)
                 dropFrames()
             }
-            val spent = System.currentTimeMillis() - started
+            val spent = android.os.SystemClock.uptimeMillis() - started
             loop.postDelayed(this, max(10L, CoverPacing.intervalMs(thermal) - spent))
         }
     }
@@ -759,7 +759,8 @@ class ScreenCoverService : Service() {
     /** Chooses and shows the covers for [seen]. Returns true when a later tick has something left to do. */
     private fun step(frame: Frame, settings: CoverSettings, changed: Boolean, looked: Boolean): Boolean {
         val bitmap = frame.bitmap
-        val now = System.currentTimeMillis()
+        // Ages and cadences on the running clock: a date set back or forward never freezes or ends a cover.
+        val now = android.os.SystemClock.elapsedRealtime()
         val level = PeopleJudge.levelOf(settings.sensitivity)
         val kept = CoverRules.keep(seen, settings.sensitivity.strictness)
         val w = judge
@@ -951,23 +952,56 @@ class ScreenCoverService : Service() {
     /** A copy of a captured frame and the time Android drew it (on the clock of System.nanoTime). */
     private class Grabbed(val bitmap: Bitmap, val drawnNs: Long)
 
+    private var shortFrame: java.nio.ByteBuffer? = null
+
+    /**
+     * [buffer] when it holds [size] bytes. Some phones leave the padding off the last row, and copyPixelsFromBuffer
+     * then fails on every frame (audit R16): the rows are copied into a buffer of the full size instead.
+     */
+    private fun full(buffer: java.nio.ByteBuffer, size: Int): java.nio.ByteBuffer {
+        if (buffer.remaining() >= size) return buffer
+        val out = shortFrame?.takeIf { it.capacity() >= size } ?: java.nio.ByteBuffer.allocateDirect(size).also { shortFrame = it }
+        out.clear()
+        out.put(buffer)
+        while (out.position() < size) out.put(0.toByte())
+        out.flip()
+        return out
+    }
+
     /** Copies the newest frame into a bitmap (some phones pad each row). */
     private fun grab(): Grabbed? {
         return synchronized(readerLock) { grabLocked() }
     }
 
+    /**
+     * Frames in a row that could not be read. Past [MAX_FAILED_FRAMES] the cover ends and says so (audit R15): before,
+     * it kept capturing, covered nothing and used the battery without a word.
+     */
+    private var failedFrames = 0
+
+    private fun failed(e: Throwable) {
+        Log.w(TAG, "Frame copy failed", e)
+        if (++failedFrames == MAX_FAILED_FRAMES) {
+            main.post {
+                endedByAndroid = true
+                stopSelf()
+            }
+        }
+    }
+
     private fun grabLocked(): Grabbed? {
-        val image = runCatching { reader?.acquireLatestImage() }.getOrNull() ?: return null
+        val image = runCatching { reader?.acquireLatestImage() }.onFailure { failed(it) }.getOrNull() ?: return null
         return try {
             val plane = image.planes[0]
             val padding = plane.rowStride - plane.pixelStride * image.width
             val pw = image.width + padding / plane.pixelStride
             val padded = bitmaps.take(pw, image.height) ?: Bitmap.createBitmap(pw, image.height, Bitmap.Config.ARGB_8888)
-            padded.copyPixelsFromBuffer(plane.buffer)
+            padded.copyPixelsFromBuffer(full(plane.buffer, pw * image.height * BYTES_PER_PIXEL))
             val bitmap = if (padding == 0) padded else cropped(padded, image.width, image.height)
+            failedFrames = 0
             Grabbed(bitmap, image.timestamp)
         } catch (e: RuntimeException) {
-            Log.w(TAG, "Frame copy failed", e)
+            failed(e)
             null
         } finally {
             image.close()
@@ -1047,6 +1081,8 @@ class ScreenCoverService : Service() {
     }
 
     companion object {
+        private const val BYTES_PER_PIXEL = 4
+        private const val MAX_FAILED_FRAMES = 40
         private const val TAG = "Ruwano"
         private const val SCALE = 0.5f
         private const val GRID = 16
@@ -1109,11 +1145,19 @@ class ScreenCoverService : Service() {
         private val _running = MutableStateFlow(false)
         val running: StateFlow<Boolean> = _running.asStateFlow()
 
+        /**
+         * Called with Ruwano in front (Android's share-screen answer just came back), so a plain start is allowed. It
+         * is used first because a service started with startForegroundService that stops before startForeground (a
+         * refused answer, a lost projection) takes the whole app down, filter and guard included (audit R5).
+         */
         fun start(context: Context, code: Int, data: Intent) {
-            ContextCompat.startForegroundService(
-                context,
-                Intent(context, ScreenCoverService::class.java).putExtra(EXTRA_CODE, code).putExtra(EXTRA_DATA, data),
-            )
+            val intent = Intent(context, ScreenCoverService::class.java).putExtra(EXTRA_CODE, code).putExtra(EXTRA_DATA, data)
+            try {
+                context.startService(intent)
+            } catch (e: IllegalStateException) {
+                Log.w(TAG, "Screen cover started from the background", e)
+                ContextCompat.startForegroundService(context, intent)
+            }
         }
 
         fun stop(context: Context) {

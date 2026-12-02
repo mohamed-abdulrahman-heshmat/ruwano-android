@@ -58,6 +58,12 @@ object FrontApp {
                 usage = StrongLayer.hasUsageAccess(context)
             }
             if (!usage) return false
+            // Usage events carry the phone's date. When it was set back, every new event looks "older" than the last
+            // one read and would be dropped, freezing the app in front: start over as on the first read.
+            if (readTo != 0L && now < readTo - OVERLAP_MS) {
+                readTo = 0L
+                at = 0L
+            }
             // The first read looks back far enough to find the app that has been in front for a while.
             if (readTo == 0L) now - FIRST_LOOK_MS else readTo - OVERLAP_MS
         }

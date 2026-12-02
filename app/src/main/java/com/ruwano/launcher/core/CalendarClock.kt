@@ -59,7 +59,11 @@ object CalendarClock {
     private fun keep(stretches: List<CalendarSegment>, atMs: Long) =
         stretches.filter { it.toMs > atMs - KEEP_MS }.takeLast(KEEP_SEGMENTS)
 
-    fun next(previous: CalendarMark?, wallMs: Long, elapsedMs: Long, boot: String): CalendarMark {
+    /**
+     * @param networkTime Android sets the date from the network ("automatic date and time" is on): a jump is then a
+     *   correction, which sets the calendar right instead of being taken out (audit R14).
+     */
+    fun next(previous: CalendarMark?, wallMs: Long, elapsedMs: Long, boot: String, networkTime: Boolean = false): CalendarMark {
         if (previous == null) return CalendarMark(wallMs, elapsedMs, boot, 0L)
         val restarted = boot != previous.boot || elapsedMs < previous.elapsedMs
         if (restarted) {
@@ -72,7 +76,7 @@ object CalendarClock {
         }
         val drift = jump(previous, wallMs, elapsedMs, boot)
         if (drift == 0L) return previous.copy(wallMs = wallMs, elapsedMs = elapsedMs)
-        val setRight = previous.untrusted || now(previous) < UNSET_BEFORE_MS
+        val setRight = networkTime || previous.untrusted || now(previous) < UNSET_BEFORE_MS
         val offset = if (setRight) 0L else previous.offsetMs + drift
         val at = wallMs - offset
         // The calendar just before the jump: the same as [at] unless the date was being set right.

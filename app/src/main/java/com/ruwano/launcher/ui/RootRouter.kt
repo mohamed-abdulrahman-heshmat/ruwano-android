@@ -95,8 +95,9 @@ fun RootRouter(homeSignal: Int, vm: ProtectionViewModel = viewModel()) {
     }
     val openProtection: () -> Unit = remember(vm) { vm::openProtection }
     val protectionAsked by com.ruwano.launcher.data.ProtectionRequest.asked.collectAsStateWithLifecycle()
-    LaunchedEffect(protectionAsked) {
-        if (protectionAsked) {
+    // Taken only once the launcher shows: asked while the protection state was still loading, it was dropped (audit U11).
+    LaunchedEffect(protectionAsked, ui.route) {
+        if (protectionAsked && ui.route == Route.Launcher) {
             com.ruwano.launcher.data.ProtectionRequest.asked.value = false
             vm.openProtection()
         }
@@ -121,6 +122,7 @@ fun RootRouter(homeSignal: Int, vm: ProtectionViewModel = viewModel()) {
     val actions = ProtectionActions(
         onSwitchToGuardian = vm::startSwitchToGuardian,
         onSwitchToSelfLock = vm::switchToSelfLock,
+        onTestToSelfLock = vm::testToSelfLock,
         onChangePin = vm::startChangePin,
         onTurnOff = vm::startRemoval,
         onCancelTurnOff = vm::cancelRemoval,

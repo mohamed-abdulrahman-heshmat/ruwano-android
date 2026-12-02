@@ -70,7 +70,7 @@ fun SetupScreen(ui: ProtectionUi, onEvent: (SetupEvent) -> Unit) {
     ) {
         when (ui.setup.step) {
             SetupStep.Picker -> PickerStep(ui.setup, onEvent)
-            SetupStep.Recap -> RecapStep(ui.setup, ui.saving, onEvent)
+            SetupStep.Recap -> RecapStep(ui.setup, ui.saving, ui.saveFailed, onEvent)
             SetupStep.CreatePin, SetupStep.ConfirmPin -> PinStep(ui, onEvent)
         }
     }
@@ -201,7 +201,7 @@ private fun ModeCard(selected: Boolean, title: String, description: String, onCl
 }
 
 @Composable
-private fun ColumnScope.RecapStep(state: SetupState, saving: Boolean, onEvent: (SetupEvent) -> Unit) {
+private fun ColumnScope.RecapStep(state: SetupState, saving: Boolean, saveFailed: Boolean, onEvent: (SetupEvent) -> Unit) {
     val child = state.mode == Mode.Guardian
     val test = state.mode == Mode.Test
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
@@ -225,6 +225,11 @@ private fun ColumnScope.RecapStep(state: SetupState, saving: Boolean, onEvent: (
             Text(stringResource(R.string.privacy_title), style = MaterialTheme.typography.titleLarge, color = RuwanoWhite)
             Spacer(Modifier.height(6.dp))
             Text(stringResource(R.string.privacy_short), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
+        }
+        // Finishing could not be saved: said here, where the button is (audit U4); before, nothing showed.
+        if (saveFailed) {
+            Spacer(Modifier.height(12.dp))
+            com.ruwano.launcher.ui.protection.SaveFailedNote()
         }
     }
     Buttons(

@@ -6,11 +6,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -23,12 +27,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.ruwano.launcher.R
 import com.ruwano.launcher.core.AppInfo
 import com.ruwano.launcher.core.AppPrefs
 import com.ruwano.launcher.ui.AppIcon
 import com.ruwano.launcher.ui.RuwanoAmber
+import com.ruwano.launcher.ui.RuwanoBlack
+import com.ruwano.launcher.ui.RuwanoCoral
 import com.ruwano.launcher.ui.RuwanoLightGray
 import com.ruwano.launcher.ui.RuwanoMuted
 import com.ruwano.launcher.ui.RuwanoWhite
@@ -76,12 +83,17 @@ fun PausedCover(
     }
 }
 
+/**
+ * An app tapped while the Guardian gate keeps apps closed. Points to where the filter really is turned on (the
+ * Protection page, behind the PIN; audit U7) and opens it.
+ */
 @Composable
-fun GateClosedDialog(onDismiss: () -> Unit) {
+fun GateClosedDialog(onProtection: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.prompt_ok)) } },
-        text = { Text(stringResource(R.string.gate_closed)) },
+        confirmButton = { TextButton(onClick = onProtection) { Text(stringResource(R.string.gate_open_protection)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.prompt_ok)) } },
+        text = { Text(stringResource(R.string.blocked_gate_body_guardian)) },
     )
 }
 
@@ -90,28 +102,53 @@ fun GateClosedDialog(onDismiss: () -> Unit) {
  * screen for a sensitive permission. Going on needs the explicit button; tapping outside only closes it.
  */
 @Composable
-fun DisclosureDialog(title: String, body: String, continueLabel: String, onContinue: () -> Unit, onDismiss: () -> Unit) {
+fun DisclosureDialog(
+    title: String,
+    body: String,
+    continueLabel: String,
+    onContinue: () -> Unit,
+    onDismiss: () -> Unit,
+    danger: Boolean = false,
+) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title, color = RuwanoWhite) },
-        text = { Text(body, color = RuwanoLightGray) },
-        confirmButton = { TextButton(onClick = onContinue) { Text(continueLabel, color = RuwanoWhite) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.vpn_disclosure_cancel), color = RuwanoLightGray) } },
+        // A long disclosure scrolls on a small screen instead of pushing the buttons off it.
+        text = { Text(body, color = RuwanoLightGray, modifier = Modifier.verticalScroll(rememberScrollState())) },
+        // Stacked, full width: the way on is a real button, "Not now" sits under it. Side by side, a long label
+        // wrapped and looked like plain text, and the two actions drifted apart (phone test of 0.6.14).
+        confirmButton = {
+            Column(Modifier.fillMaxWidth()) {
+                Button(
+                    onClick = onContinue,
+                    shape = com.ruwano.launcher.ui.RuwanoButtonShape,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    // Coral for a step that turns protection down, as on the Protection page; the accent otherwise.
+                    colors = if (danger) {
+                        ButtonDefaults.buttonColors(containerColor = RuwanoCoral, contentColor = RuwanoBlack)
+                    } else {
+                        com.ruwano.launcher.ui.ruwanoAccentButtonColors()
+                    },
+                ) { Text(continueLabel, textAlign = TextAlign.Center) }
+                Spacer(Modifier.height(4.dp))
+                TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.vpn_disclosure_cancel), color = RuwanoWhite)
+                }
+            }
+        },
         containerColor = com.ruwano.launcher.ui.RuwanoSurface,
     )
 }
 
 /** Shown before Android's own VPN consent dialog, naming the filtering service (Play policy requires this disclosure). */
 @Composable
-fun VpnDisclosureDialog(onContinue: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = { TextButton(onClick = onContinue) { Text(stringResource(R.string.vpn_disclosure_continue)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.vpn_disclosure_cancel)) } },
-        title = { Text(stringResource(R.string.vpn_disclosure_title)) },
-        text = { Text(stringResource(R.string.vpn_disclosure_body)) },
-    )
-}
+fun VpnDisclosureDialog(onContinue: () -> Unit, onDismiss: () -> Unit) = DisclosureDialog(
+    title = stringResource(R.string.vpn_disclosure_title),
+    body = stringResource(R.string.vpn_disclosure_body),
+    continueLabel = stringResource(R.string.vpn_disclosure_continue),
+    onContinue = onContinue,
+    onDismiss = onDismiss,
+)
 
 /** "30 min" or "2 h", for daily limits. */
 fun minutesText(context: android.content.Context, minutes: Int): String =
@@ -172,6 +209,29 @@ fun AppMenuDialog(
         LimitDialog(app.label, limitMin, onPick = { limiting = false; onLimit(it) }, onDismiss = { limiting = false })
         return
     }
+    // A pause of a week or more, and hiding, are not one tap away (audit U10): Self-lock cannot undo them at once.
+    var longPause by remember { mutableStateOf<Long?>(null) }
+    var hiding by remember { mutableStateOf(false) }
+    longPause?.let { ms ->
+        DisclosureDialog(
+            title = stringResource(R.string.confirm_long_pause_title, app.label),
+            body = stringResource(R.string.pause_no_early_end),
+            continueLabel = stringResource(if (ms >= 30 * DAY_MS) R.string.pause_30d else R.string.pause_7d),
+            onContinue = { longPause = null; onPause(ms) },
+            onDismiss = { longPause = null },
+        )
+        return
+    }
+    if (hiding) {
+        DisclosureDialog(
+            title = stringResource(R.string.confirm_hide_title, app.label),
+            body = stringResource(R.string.confirm_hide_body),
+            continueLabel = stringResource(R.string.menu_hide),
+            onContinue = { hiding = false; onHide() },
+            onDismiss = { hiding = false },
+        )
+        return
+    }
     val context = androidx.compose.ui.platform.LocalContext.current
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -192,8 +252,8 @@ fun AppMenuDialog(
                     val hour = 3_600_000L
                     MenuRow(stringResource(R.string.pause_1h)) { onPause(hour) }
                     MenuRow(stringResource(R.string.pause_1d)) { onPause(24 * hour) }
-                    MenuRow(stringResource(R.string.pause_7d)) { onPause(7 * 24 * hour) }
-                    MenuRow(stringResource(R.string.pause_30d)) { onPause(30 * 24 * hour) }
+                    MenuRow(stringResource(R.string.pause_7d)) { longPause = 7 * DAY_MS }
+                    MenuRow(stringResource(R.string.pause_30d)) { longPause = 30 * DAY_MS }
                 } else {
                     if (isFavorite || !favoritesFull) {
                         MenuRow(stringResource(if (isFavorite) R.string.menu_unfavorite else R.string.menu_favorite), onFavorite)
@@ -209,7 +269,7 @@ fun AppMenuDialog(
                     if (canMoveUp) MenuRow(stringResource(R.string.menu_move_up), onMoveUp)
                     if (!guardian) {
                         MenuRow(stringResource(R.string.menu_pause)) { pausing = true }
-                        MenuRow(stringResource(R.string.menu_hide), onHide)
+                        MenuRow(stringResource(R.string.menu_hide)) { hiding = true }
                         MenuRow(
                             if (limitMin == null) {
                                 stringResource(R.string.menu_limit)
@@ -259,10 +319,23 @@ fun GuardianAppOptionsDialog(
     onInfo: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    var removing by remember { mutableStateOf(false) }
     var pausing by remember { mutableStateOf(false) }
     var limiting by remember { mutableStateOf(false) }
     if (limiting) {
         LimitDialog(app.label, limitMin, onPick = { limiting = false; onLimit(it) }, onDismiss = { limiting = false })
+        return
+    }
+    if (removing) {
+        // One tap next to Pause used to take the app away at once (audit G21).
+        DisclosureDialog(
+            title = stringResource(R.string.confirm_remove_child_title, app.label),
+            body = stringResource(R.string.confirm_remove_child_body),
+            continueLabel = stringResource(R.string.menu_remove_child),
+            danger = true,
+            onContinue = { removing = false; onRemoveFromChild() },
+            onDismiss = { removing = false },
+        )
         return
     }
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -294,7 +367,7 @@ fun GuardianAppOptionsDialog(
                             stringResource(R.string.menu_limit_set, minutesText(context, limitMin))
                         },
                     ) { limiting = true }
-                    MenuRow(stringResource(R.string.menu_remove_child), onRemoveFromChild)
+                    MenuRow(stringResource(R.string.menu_remove_child)) { removing = true }
                     if (canUninstall) MenuRow(stringResource(R.string.menu_uninstall), onUninstall)
                     MenuRow(stringResource(R.string.menu_info), onInfo)
                 }
@@ -302,3 +375,5 @@ fun GuardianAppOptionsDialog(
         },
     )
 }
+
+private const val DAY_MS = 24 * 3_600_000L

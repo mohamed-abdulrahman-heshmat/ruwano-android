@@ -66,7 +66,7 @@ internal fun protectionNotice(context: Context): Notification {
     val title = if (filterDown) com.ruwano.launcher.R.string.protection_notification_filter_off else com.ruwano.launcher.R.string.protection_notification
     return Notification.Builder(context, PROTECTION_CHANNEL)
         .setContentTitle(context.getString(title))
-        .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
+        .setSmallIcon(com.ruwano.launcher.R.drawable.ic_notification)
         .setContentIntent(open)
         .setOngoing(true)
         .build()
@@ -152,7 +152,7 @@ internal object FilterOffAlert {
                 Notification.Builder(context, ALERT_CHANNEL)
                     .setContentTitle(context.getString(com.ruwano.launcher.R.string.vpn_off_title))
                     .setContentText(context.getString(com.ruwano.launcher.R.string.vpn_off_body))
-                    .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
+                    .setSmallIcon(com.ruwano.launcher.R.drawable.ic_notification)
                     .setContentIntent(open)
                     .setOngoing(true)
                     .setOnlyAlertOnce(true)
@@ -189,7 +189,7 @@ internal fun showConfirmReadyNotice(context: Context) {
                 .setContentTitle(context.getString(com.ruwano.launcher.R.string.confirm_notice_title))
                 .setContentText(body)
                 .setStyle(Notification.BigTextStyle().bigText(body))
-                .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
+                .setSmallIcon(com.ruwano.launcher.R.drawable.ic_notification)
                 .setContentIntent(open)
                 .setAutoCancel(true)
                 .setOnlyAlertOnce(true)
@@ -221,7 +221,7 @@ internal fun showGuardOffNotice(context: Context) {
                 .setContentTitle(context.getString(com.ruwano.launcher.R.string.guard_off_title))
                 .setContentText(context.getString(com.ruwano.launcher.R.string.guard_off_body))
                 .setStyle(Notification.BigTextStyle().bigText(context.getString(com.ruwano.launcher.R.string.guard_off_body)))
-                .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
+                .setSmallIcon(com.ruwano.launcher.R.drawable.ic_notification)
                 .setContentIntent(open)
                 .setAutoCancel(true)
                 .build(),
@@ -252,7 +252,7 @@ internal fun showCoverOffNotice(context: Context) {
                 .setContentTitle(context.getString(com.ruwano.launcher.R.string.cover_off_title))
                 .setContentText(context.getString(com.ruwano.launcher.R.string.cover_off_body))
                 .setStyle(Notification.BigTextStyle().bigText(context.getString(com.ruwano.launcher.R.string.cover_off_body)))
-                .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
+                .setSmallIcon(com.ruwano.launcher.R.drawable.ic_notification)
                 .setContentIntent(open)
                 .setAutoCancel(true)
                 .setOnlyAlertOnce(true)
@@ -284,9 +284,17 @@ internal fun showCoverRemindNotice(context: Context, appLabel: String) {
                 .setContentTitle(context.getString(com.ruwano.launcher.R.string.cover_off_title))
                 .setContentText(body)
                 .setStyle(Notification.BigTextStyle().bigText(body))
-                .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
+                .setSmallIcon(com.ruwano.launcher.R.drawable.ic_notification)
                 .setContentIntent(open)
                 .setAutoCancel(true)
+                // The app's name stays off the lock screen: there only "Ruwano" shows.
+                .setVisibility(Notification.VISIBILITY_PRIVATE)
+                .setPublicVersion(
+                    Notification.Builder(context, ALERT_CHANNEL)
+                        .setSmallIcon(com.ruwano.launcher.R.drawable.ic_notification)
+                        .setContentTitle(context.getString(com.ruwano.launcher.R.string.app_name))
+                        .build(),
+                )
                 .build(),
         )
     } catch (e: RuntimeException) {
@@ -306,6 +314,9 @@ internal fun clearCoverOffNotice(context: Context) {
  * Starts a foreground service; a refusal from the background is logged and retried at the next app start.
  * Returns false when Android refused.
  */
+/** Sent the way a start goes, to a service whose start may still be on its way: it goes foreground, then ends. */
+internal const val STOP_ACTION = "com.ruwano.launcher.STOP_SERVICE"
+
 internal fun startServiceSafely(context: Context, intent: android.content.Intent, what: String): Boolean {
     return try {
         androidx.core.content.ContextCompat.startForegroundService(context.applicationContext, intent)

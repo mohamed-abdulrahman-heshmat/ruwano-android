@@ -80,7 +80,7 @@ fun SupportPage(
     val guarded = rememberPhoneLockGate(stringResource(R.string.counter_lock_title)) { CounterLock.on(it) }
     // The daily line moved out of the app (owner, 2026-12-02): a reminder still on from an older version is stopped.
     LaunchedEffect(prefs.dailyReminder) { if (prefs.dailyReminder) onReminder(false) }
-    if (pickDay) PastDayDialog(nowMs, onPick = { pickDay = false; onCounterFrom(it) }, onDismiss = { pickDay = false })
+    if (pickDay) PastDayDialog(nowMs, prefs.counterStart, onPick = { pickDay = false; onCounterFrom(it) }, onDismiss = { pickDay = false })
     if (breathing) com.ruwano.launcher.ui.BreathingDialog(onDismiss = { breathing = false })
     // SU-04: a break cannot be ended early, so it is confirmed first, with its length and what still opens.
     var awayAsk by remember { mutableStateOf<Int?>(null) }
@@ -234,14 +234,17 @@ fun dayKey(ms: Long): String = java.text.SimpleDateFormat("yyyy-MM-dd", java.uti
 /** A day picker that offers only today and days before it. Returns the start of the chosen local day. */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-private fun PastDayDialog(nowMs: Long, onPick: (Long) -> Unit, onDismiss: () -> Unit) {
-    // The picker works in UTC midnights: today is the local date of now, as a UTC midnight.
-    val today = remember(nowMs) {
-        val local = nowMs + java.util.TimeZone.getDefault().getOffset(nowMs)
-        local - Math.floorMod(local, 86_400_000L)
-    }
+private fun PastDayDialog(nowMs: Long, currentStartMs: Long?, onPick: (Long) -> Unit, onDismiss: () -> Unit) {
+    val zone = java.time.ZoneId.systemDefault()
+
+    // The picker works in UTC midnights: a local date is shown as the UTC midnight of that date.
+    fun asPicker(ms: Long) = java.time.Instant.ofEpochMilli(ms).atZone(zone).toLocalDate().toEpochDay() * 86_400_000L
+    val today = remember(nowMs) { asPicker(nowMs) }
+    // The day the counter counts from now, so confirming without a change changes nothing (it used to reset to 0).
+    val current = remember(currentStartMs) { currentStartMs?.let(::asPicker) }
     val state = androidx.compose.material3.rememberDatePickerState(
-        initialSelectedDateMillis = today,
+        initialSelectedDateMillis = current ?: today,
+        yearRange = (java.time.LocalDate.now(zone).year - MAX_YEARS_BACK)..java.time.LocalDate.now(zone).year,
         selectableDates = object : androidx.compose.material3.SelectableDates {
             override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis <= today
         },
@@ -250,10 +253,14 @@ private fun PastDayDialog(nowMs: Long, onPick: (Long) -> Unit, onDismiss: () -> 
         onDismissRequest = onDismiss,
         confirmButton = {
             androidx.compose.material3.TextButton(onClick = {
-                state.selectedDateMillis?.let { utc ->
-                    // The picker answers in UTC midnight; the counter counts from the local midnight of that day.
-                    onPick(utc - java.util.TimeZone.getDefault().getOffset(utc))
-                } ?: onDismiss()
+                val utc = state.selectedDateMillis
+                if (utc == null || utc == current) {
+                    onDismiss()
+                } else {
+                    // The picker answers in UTC midnight; the counter counts from the local midnight of that day
+                    // (the zone's own midnight, right also on a day the clocks change).
+                    onPick(java.time.LocalDate.ofEpochDay(Math.floorDiv(utc, 86_400_000L)).atStartOfDay(zone).toInstant().toEpochMilli())
+                }
             }) { Text(stringResource(R.string.counter_from_pick), color = com.ruwano.launcher.ui.RuwanoAccent) }
         },
         dismissButton = {
@@ -384,3 +391,6 @@ private fun AwayShortcut(icon: ImageVector, label: String, onClick: () -> Unit) 
 @Composable
 fun timeLeftText(ms: Long, standalone: Boolean = false): String =
     com.ruwano.launcher.ui.durationText(com.ruwano.launcher.core.DurationParts.timeLeft(ms), standalone)
+
+/** How far back the start day of the counter can go. */
+private const val MAX_YEARS_BACK = 50

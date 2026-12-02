@@ -13,8 +13,21 @@ class StrongLayerPolicyTest {
     )
     private val own = "com.ruwano.launcher"
 
-    private fun check(pkg: String?, prefs: AppPrefs, mode: Mode, gate: Boolean = true, now: Long = 0) =
-        ForegroundPolicy.check(pkg, own, apps, prefs, mode, gate, now)
+    private fun check(pkg: String?, prefs: AppPrefs, mode: Mode, gate: Boolean = true, now: Long = 0, unlisted: Boolean = false) =
+        ForegroundPolicy.check(pkg, own, apps, prefs, mode, gate, now, unlistedUserApp = unlisted)
+
+    @Test fun anUnlistedUserAppIsNotAvailableOnlyForTheGuardian() {
+        assertEquals(ForegroundVerdict.NotAvailable, check("sideloaded", AppPrefs(), Mode.Guardian, unlisted = true))
+        assertEquals(ForegroundVerdict.Ignore, check("sideloaded", AppPrefs(), Mode.SelfLock, unlisted = true))
+        assertEquals(ForegroundVerdict.Ignore, check("keyboard", AppPrefs(), Mode.Guardian))
+    }
+
+    @Test fun stepAwayPausesEveryAppButTheEssentialOnes() {
+        val away = AppPrefs().startStepAway(15, 0)
+        assertEquals(ForegroundVerdict.Paused, check("school", away.setAllowed("school", true), Mode.Guardian, now = 5))
+        assertEquals(ForegroundVerdict.Paused, check("game", away, Mode.SelfLock, now = 5))
+        assertEquals(ForegroundVerdict.Ignore, check("game", away, Mode.SelfLock, now = 15 * 60_000L + 1))
+    }
 
     @Test fun theAccessibilityScreenOpensDuringTheGuardiansWindowOnly() {
         val screen = "com.android.settings.accessibility.AccessibilitySettings"
@@ -304,6 +317,8 @@ class GateAndHealthTest {
         org.junit.Assert.assertTrue(Gate.healthy(dnsWanted = false, vpnRunning = false))
         org.junit.Assert.assertFalse(Gate.healthy(dnsWanted = true, vpnRunning = false))
         org.junit.Assert.assertTrue(Gate.healthy(dnsWanted = true, vpnRunning = true))
+        org.junit.Assert.assertFalse(Gate.healthy(dnsWanted = true, vpnRunning = true, lookupsBypass = true))
+        org.junit.Assert.assertTrue(Gate.healthy(dnsWanted = false, vpnRunning = false, lookupsBypass = true))
     }
 
     @org.junit.Test

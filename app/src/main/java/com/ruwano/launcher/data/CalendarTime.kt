@@ -41,13 +41,17 @@ object CalendarTime {
         val elapsed = SystemClock.elapsedRealtime()
         val wall = System.currentTimeMillis()
         val jumped = CalendarClock.jump(last, wall, elapsed, boot) != 0L
-        val next = CalendarClock.next(last, wall, elapsed, boot)
+        val next = CalendarClock.next(last, wall, elapsed, boot, networkTime(app))
         // After a jump the mark is saved even when the offset stayed: else the same jump is measured again later.
         if (last == null || jumped || last.boot != boot || elapsed - last.elapsedMs >= SAVE_EVERY_MS || elapsed < last.elapsedMs) {
             save(app, next)
         }
         return next
     }
+
+    private fun networkTime(app: Context): Boolean = runCatching {
+        android.provider.Settings.Global.getInt(app.contentResolver, android.provider.Settings.Global.AUTO_TIME, 0) == 1
+    }.getOrDefault(false)
 
     private fun load(app: Context): CalendarMark? {
         if (!loaded) {

@@ -26,6 +26,9 @@ internal object CoverBlur {
             out
         } catch (expected: RuntimeException) {
             src
+        } catch (expected: OutOfMemoryError) {
+            // Runs on the main thread of the launcher: memory short means the unblurred blocks, never a crash.
+            src
         }
     }
 

@@ -77,7 +77,7 @@ Result: `app/build/outputs/bundle/release/app-release.aab`.
 
 ## 6. Before uploading
 
-- Version: `versionCode 20`, `versionName 0.6.12` (in `app/build.gradle.kts`). Every upload needs a higher
+- Version: `versionCode 22`, `versionName 0.6.14` (in `app/build.gradle.kts`). Every upload needs a higher
   `versionCode` than the last one.
 - Size: the bundle is about 113 MB (113.4 MB measured for 0.6.7; 0.6.8 adds code and text only, no model or
   library; 88 MB before CLIP moved to 8-bit math). The 0.6.8 bundle was not built here: a bundle needs the
