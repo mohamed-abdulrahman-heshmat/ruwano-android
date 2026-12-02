@@ -42,9 +42,6 @@ object FrictionPolicy {
      */
     const val LOOSEN_WAIT_MS = 90L * 60 * 1000
 
-    /** Android's Settings opened from Ruwano stay open this long (HS-03). */
-    const val SETTINGS_WINDOW_MS = 10L * 60 * 1000
-
     fun of(change: Change, mode: Mode?): Friction {
         if (mode == null) return Friction.Instant // first run: nothing to protect yet
         return when (change) {

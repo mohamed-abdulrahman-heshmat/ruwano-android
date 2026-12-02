@@ -68,7 +68,6 @@ fun SupportPage(
     onReminder: (Boolean) -> Unit = {},
     onSetback: (Setback) -> Unit = {},
     onCounterFrom: (Long) -> Unit = {},
-    onPromiseToday: () -> Unit = {},
 ) {
     // What was last logged this visit, for one line of encouragement under the count.
     var logged by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<Setback?>(null) }
@@ -85,21 +84,16 @@ fun SupportPage(
     // SU-04: a break cannot be ended early, so it is confirmed first, with its length and what still opens.
     var awayAsk by remember { mutableStateOf<Int?>(null) }
     awayAsk?.let { m ->
-        androidx.compose.material3.AlertDialog(
-            onDismissRequest = { awayAsk = null },
-            title = { Text(stringResource(R.string.away_confirm_title, quantityString(R.plurals.away_minutes, m.toLong())), color = RuwanoWhite) },
-            text = { Text(stringResource(R.string.away_confirm_body), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray) },
-            confirmButton = {
-                androidx.compose.material3.TextButton(onClick = {
-                    awayAsk = null
-                    onStepAway(m)
-                }) { Text(stringResource(R.string.away_confirm_start), color = com.ruwano.launcher.ui.RuwanoAccent) }
+        com.ruwano.launcher.ui.DecisionDialog(
+            title = stringResource(R.string.away_confirm_title, quantityString(R.plurals.away_minutes, m.toLong())),
+            confirmLabel = stringResource(R.string.away_confirm_start),
+            onConfirm = {
+                awayAsk = null
+                onStepAway(m)
             },
-            dismissButton = {
-                androidx.compose.material3.TextButton(onClick = { awayAsk = null }) { Text(stringResource(R.string.cancel), color = RuwanoWhite) }
-            },
-            containerColor = com.ruwano.launcher.ui.RuwanoSurface,
-        )
+            dismissLabel = stringResource(R.string.cancel),
+            onDismiss = { awayAsk = null },
+        ) { com.ruwano.launcher.ui.DialogText(stringResource(R.string.away_confirm_body)) }
     }
     PageFrame(stringResource(R.string.settings_support), onBack) {
         // In a hard moment the lightest help comes first, then the one that asks for more: breathe, someone you
@@ -121,7 +115,7 @@ fun SupportPage(
             Spacer(Modifier.height(12.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 AppPrefs.STEP_AWAY_MINUTES.forEach { m ->
-                    TonalButton(quantityString(R.plurals.away_minutes, m.toLong()), { awayAsk = m }, Modifier.weight(1f), compact = true)
+                    TonalButton(quantityString(R.plurals.away_minutes_short, m.toLong()), { awayAsk = m }, Modifier.weight(1f), compact = true)
                 }
             }
         }
@@ -158,7 +152,12 @@ fun SupportPage(
             )
             Spacer(Modifier.height(12.dp))
             when {
-                days == null -> TonalButton(stringResource(R.string.counter_start), onStartCounter)
+                // Two ways to start, as two equal buttons: "I stopped earlier" was a link that opened a dialog, beside
+                // a button that did the same kind of thing (owner's review of 0.6.14).
+                days == null -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TonalButton(stringResource(R.string.counter_start), onStartCounter, Modifier.weight(1f), compact = true)
+                    TonalButton(stringResource(R.string.counter_from_past), { guarded { pickDay = true } }, Modifier.weight(1f), compact = true)
+                }
                 confirmReversal -> {
                     Text(stringResource(R.string.counter_reset_confirm), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
                     Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -192,10 +191,10 @@ fun SupportPage(
                     }
                     TextAction(stringResource(R.string.counter_reset_no)) { choosing = false }
                 }
-                else -> TonalButton(stringResource(R.string.setback_log), { guarded { logged = null; choosing = true } })
-            }
-            if (!choosing && !confirmReversal) {
-                TextAction(stringResource(if (days == null) R.string.counter_from_past else R.string.counter_change_start)) { guarded { pickDay = true } }
+                else -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TonalButton(stringResource(R.string.setback_log), { guarded { logged = null; choosing = true } }, Modifier.weight(1f), compact = true)
+                    TonalButton(stringResource(R.string.counter_change_start), { guarded { pickDay = true } }, Modifier.weight(1f), compact = true)
+                }
             }
         }
         com.ruwano.launcher.ui.SectionHeader(stringResource(R.string.support_daily))
@@ -205,18 +204,8 @@ fun SupportPage(
             Spacer(Modifier.height(12.dp))
             TonalButton(stringResource(R.string.journal_open), rememberJournalOpener(onJournal))
         }
-        Gap()
-        // "Just for today": one promise for one day, the size of step recovery works in. Gone at midnight.
-        RuwanoCard(padded = true) {
-            CardTitle(stringResource(R.string.today_title))
-            if (prefs.promisedToday(dayKey(nowMs))) {
-                Text(stringResource(R.string.today_done), style = MaterialTheme.typography.bodyMedium, color = RuwanoAccent)
-            } else {
-                Text(stringResource(R.string.today_body), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
-                Spacer(Modifier.height(12.dp))
-                PrimaryButton(stringResource(R.string.today_promise), onPromiseToday)
-            }
-        }
+        // No "Just for today" card (owner's choice): a promise that changed nothing and was gone at midnight. The day
+        // counter and the journal carry the same idea and keep it.
         Spacer(Modifier.height(24.dp))
     }
 }
@@ -227,9 +216,6 @@ enum class Setback(val label: Int, val hint: Int, val done: Int) {
     RELAPSE(R.string.setback_relapse, R.string.setback_relapse_hint, R.string.setback_relapse_done),
     REVERSAL(R.string.setback_reversal, R.string.setback_reversal_hint, R.string.counter_restarted),
 }
-
-/** The local calendar day of [ms], as stored for the daily promise. */
-fun dayKey(ms: Long): String = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(Date(ms))
 
 /** A day picker that offers only today and days before it. Returns the start of the chosen local day. */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
@@ -252,7 +238,10 @@ private fun PastDayDialog(nowMs: Long, currentStartMs: Long?, onPick: (Long) -> 
     androidx.compose.material3.DatePickerDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
-            androidx.compose.material3.TextButton(onClick = {
+            androidx.compose.material3.Button(
+                shape = com.ruwano.launcher.ui.RuwanoButtonShape,
+                colors = com.ruwano.launcher.ui.ruwanoAccentButtonColors(),
+                onClick = {
                 val utc = state.selectedDateMillis
                 if (utc == null || utc == current) {
                     onDismiss()
@@ -261,7 +250,7 @@ private fun PastDayDialog(nowMs: Long, currentStartMs: Long?, onPick: (Long) -> 
                     // (the zone's own midnight, right also on a day the clocks change).
                     onPick(java.time.LocalDate.ofEpochDay(Math.floorDiv(utc, 86_400_000L)).atStartOfDay(zone).toInstant().toEpochMilli())
                 }
-            }) { Text(stringResource(R.string.counter_from_pick), color = com.ruwano.launcher.ui.RuwanoAccent) }
+            }) { Text(stringResource(R.string.counter_from_pick)) }
         },
         dismissButton = {
             androidx.compose.material3.TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel), color = RuwanoWhite) }

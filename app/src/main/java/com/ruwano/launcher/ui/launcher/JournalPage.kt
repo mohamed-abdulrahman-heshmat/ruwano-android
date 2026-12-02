@@ -83,6 +83,7 @@ fun JournalPage(onBack: () -> Unit) {
     // The journal has no size limit (one entry a day is 365 a year), so entries are a lazy list: only the rows
     // on screen are composed.
     val dateFormat = remember(context) { DateFormat.getMediumDateFormat(context) }
+    val editLabel = stringResource(R.string.journal_edit)
     PageFrameWithoutScroll(stringResource(R.string.journal_title), onBack) {
         LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
             if (!readable) {
@@ -105,9 +106,17 @@ fun JournalPage(onBack: () -> Unit) {
                 }
             }
             items(journal.entries, key = { it.id }, contentType = { "entry" }) { e ->
-                Column(
-                    Modifier.fillMaxWidth().clickable { editing = e.id }.padding(vertical = 12.dp),
+                androidx.compose.foundation.layout.Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clickable(
+                            role = androidx.compose.ui.semantics.Role.Button,
+                            onClickLabel = editLabel,
+                        ) { editing = e.id }
+                        .padding(vertical = 12.dp),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                 ) {
+                Column(Modifier.weight(1f)) {
                     val date = dateFormat.format(Date(e.atMs))
                     Text(
                         date + (e.mood?.let { "  ·  " + moodText(it) } ?: ""),
@@ -121,6 +130,8 @@ fun JournalPage(onBack: () -> Unit) {
                         maxLines = 3,
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     )
+                }
+                com.ruwano.launcher.ui.RowChevron()
                 }
                 com.ruwano.launcher.ui.RuwanoDivider()
             }
@@ -145,10 +156,13 @@ private fun JournalEditor(
     var savedText by rememberSaveable { mutableStateOf(existing?.text) }
     var savedMood by rememberSaveable { mutableStateOf(existing?.mood) }
     val startedAt = rememberSaveable { existing?.atMs ?: System.currentTimeMillis() }
+    // One id for the whole edit: a draft saved on ON_STOP moves nextId on, and a second save under the new id would
+    // leave two entries for one piece of writing.
+    val id = rememberSaveable { existing?.id ?: nextId }
     var deleted by remember { mutableStateOf(false) }
     val keep by androidx.compose.runtime.rememberUpdatedState {
         if (!deleted && text.isNotBlank() && (text != savedText || mood != savedMood)) {
-            onSave(JournalEntry(existing?.id ?: nextId, startedAt, mood, text))
+            onSave(JournalEntry(id, startedAt, mood, text))
             savedText = text
             savedMood = mood
         }
@@ -186,10 +200,7 @@ private fun JournalEditor(
         Spacer(Modifier.height(12.dp))
         com.ruwano.launcher.ui.PrimaryButton(
             stringResource(R.string.journal_save),
-            {
-                onSave(JournalEntry(existing?.id ?: nextId, existing?.atMs ?: System.currentTimeMillis(), mood, text))
-                onDone()
-            },
+            leave,
             enabled = text.isNotBlank(),
         )
         if (existing != null) {

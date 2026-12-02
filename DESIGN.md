@@ -100,14 +100,30 @@ separated by 12dp; groups by 28dp. Depth comes from surface steps, never from sh
 - **SwitchRow** — whole row toggles; violet track when on.
 - **PrimaryButton** — full width, 52dp, brand violet, 12dp corners. One per screen.
 - **TonalButton** — the secondary action: surface-high fill, white text. Replaces outlined buttons.
-- **Danger action** — coral text on a 12% coral tint.
-- **StatusChip** (Home) — 12dp chip with a status dot and words from the real health check; opens Protection.
-- **Banners** (Home) — surface cards with an amber dot, text and chevron.
-- **All apps handle** (Home) — grip + "All apps"; swiping up does the same.
+- **DangerButton** — a step that turns protection down: filled coral, dark text, same size as PrimaryButton.
+  Inside a feature card, turning one feature off is the quieter form: coral text on a 12% coral tint.
+- **FooterButtons** — the bottom of every full screen with a way back and a way on (setup, PIN, Forgot PIN, turning
+  protection off): TonalButton "Back" + PrimaryButton (or DangerButton), side by side, the way on wider. Never a
+  bare arrow, a small "OK" or a text-only "Not now".
+- **All apps handle** (Home) — a chevron and "All apps" in muted text at the bottom, one tap opens the list;
+  swiping up anywhere does the same. The only sign on Home that the apps are there.
+- **State marks** — a state is never a filled box (that reads as a button): a dot and the word in the state's color,
+  or a StatusMark before a sentence.
 - **ModeCard** — selectable card with a radio mark; selected = violet border, violet tint, filled mark.
 - **Digit pad** — 70dp round keys on surface, always left-to-right; PIN dots are 14dp violet circles.
 - **BrandMark** — the launcher icon's two layers, on setup.
-- **Dialogs** — Material 3 on Surface with 16dp corners (from the theme's shapes).
+- **Dialogs** — Material 3 on Surface with 16dp corners (from the theme's shapes). A dialog that asks for a
+  decision is a `DecisionDialog`: the way on is a full-width filled button (violet, coral when it turns protection
+  down), the way out a full-width text button under it. Pickers that close on a choice keep one text button.
+
+## Affordance
+
+What can be tapped looks tappable, and nothing else does:
+
+- **Tappable:** filled buttons (violet, tonal, coral); text actions in the accent (coral when they remove
+  something); rows in cards that end in a chevron, a switch or a radio mark; selectable cards with a radio mark.
+- **Not tappable:** body text in white or gray, status lines with a dot or a round mark, section labels, cards
+  without a chevron. A gray or white line of text is never the only form of an action.
 
 ## Icons
 

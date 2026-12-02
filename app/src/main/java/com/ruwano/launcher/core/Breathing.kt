@@ -21,11 +21,3 @@ object Breathing {
         return null
     }
 }
-
-/** Calm lines for the "not available" page and the daily reminder; picked by a number, never shaming. */
-object CalmLines {
-    const val COUNT = 6
-
-    /** Same line all day for the reminder; a new one on each visit for the page. */
-    fun forDay(epochDay: Long): Int = Math.floorMod(epochDay, COUNT.toLong()).toInt()
-}

@@ -43,6 +43,14 @@ class CalendarClockTest {
         assertEquals(t0 + 2 * hour, CalendarClock.now(fixed))
     }
 
+    @Test fun aJumpAheadWithAutoTimeOnIsStillTakenOut() {
+        // Auto-time off, date set a week ahead, auto-time on again offline: the setting is on, but this jump is no
+        // correction, so the calendar does not move.
+        val m = CalendarClock.next(start(), t0 + 7 * day + hour, 1_000 + hour, "b1", networkTime = true)
+        assertEquals(7 * day, m.offsetMs)
+        assertEquals(t0 + hour, CalendarClock.now(m))
+    }
+
     @Test fun aDateMovedBackIsTakenOutToo() {
         val m = CalendarClock.next(start(), t0 - day + hour, 1_000 + hour, "b1")
         assertEquals(t0 + hour, CalendarClock.now(m))

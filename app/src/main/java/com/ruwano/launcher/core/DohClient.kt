@@ -131,7 +131,8 @@ class DohClient(
         val response = DohHttp.read(live.input)
         if (response.status != HTTP_OK || response.body.size < DNS_HEADER) {
             drop(live)
-            // A 4xx is about this query, not the address: it must not make the address rest.
+            // 400, 413 and 415 are about this query, not the address: they must not make the address rest. Other
+            // 4xx (403, 429 rate limit) are about the address or client: it rests and the next one is tried.
             throw if (response.status in HTTP_CLIENT_ERRORS) QueryRejected(response.status) else IOException("resolver answered ${response.status}")
         }
         synchronized(lock) { failedAt.remove(live.address) }
@@ -219,7 +220,7 @@ class DohClient(
         private const val MAX_IDLE = 8
         private const val MAX_CACHED = 300
         private const val HTTP_OK = 200
-        private val HTTP_CLIENT_ERRORS = 400..499
+        private val HTTP_CLIENT_ERRORS = setOf(400, 413, 415)
         private const val DNS_HEADER = 12
     }
 }

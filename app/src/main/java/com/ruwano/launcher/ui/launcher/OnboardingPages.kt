@@ -13,11 +13,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -106,20 +104,14 @@ fun TutorialDialog(step: Int, onNext: () -> Unit, onSkip: () -> Unit, guardian: 
     // The child's menu has favorites only: the third tip must not promise pause, hide and info.
     val texts = listOf(R.string.tutorial_1, R.string.tutorial_2, if (guardian) R.string.tutorial_3_guardian else R.string.tutorial_3)
     val shown = step.coerceIn(0, texts.lastIndex)
-    AlertDialog(
-        onDismissRequest = onSkip,
-        title = { Text(stringResource(R.string.tutorial_title, shown + 1, texts.size)) },
-        text = { Text(stringResource(texts[shown])) },
-        // Next is the way on, Skip the way out: they no longer look the same (phone test of the Nocturne build).
-        confirmButton = {
-            Button(onClick = onNext, shape = com.ruwano.launcher.ui.RuwanoButtonShape, colors = ruwanoAccentButtonColors()) {
-                Text(stringResource(if (step == texts.lastIndex) R.string.ready_done else R.string.setup_next))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onSkip) { Text(stringResource(R.string.tutorial_skip)) }
-        },
-    )
+    // Next is the way on, Skip the way out: they no longer look the same (phone test of the Nocturne build).
+    com.ruwano.launcher.ui.DecisionDialog(
+        title = stringResource(R.string.tutorial_title, shown + 1, texts.size),
+        confirmLabel = stringResource(if (step == texts.lastIndex) R.string.ready_done else R.string.setup_next),
+        onConfirm = onNext,
+        dismissLabel = stringResource(R.string.tutorial_skip),
+        onDismiss = onSkip,
+    ) { com.ruwano.launcher.ui.DialogText(stringResource(texts[shown])) }
 }
 
 /**

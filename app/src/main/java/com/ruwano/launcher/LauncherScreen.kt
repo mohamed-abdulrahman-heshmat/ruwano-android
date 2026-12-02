@@ -21,6 +21,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -47,6 +48,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
@@ -249,7 +251,9 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
     }
     // A locked journal closes when Ruwano leaves the screen (Recents, screen off): coming back asks for the lock again
     // (audit G20). What was typed is kept by the editor itself.
+    // A rotation or resize also stops the activity; that is not leaving, so the journal stays open.
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        if ((context as? android.app.Activity)?.isChangingConfigurations == true) return@LifecycleEventEffect
         if (screen == Screen.Journal && com.ruwano.launcher.ui.launcher.JournalLock.on(context)) {
             com.ruwano.launcher.ui.launcher.JournalLock.opened = false
             screen = Screen.Support
@@ -320,7 +324,6 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
 
     // The disclosure, then Android's consent. The tunnel starts, and the filter is saved as on, only if Android
     // really granted the VPN (P5). A refusal leaves the saved choice as it was (see rememberDnsEnabler).
-    val dnsRunning by com.ruwano.launcher.data.VpnStatus.running.collectAsStateWithLifecycle()
     val fixVpn = com.ruwano.launcher.ui.rememberDnsEnabler()
     // The "filter is OFF" notice was tapped: go straight to turning it on (the notice, then Android's consent).
     val fixAsked by com.ruwano.launcher.data.FilterFix.asked.collectAsStateWithLifecycle()
@@ -389,11 +392,8 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                         } else {
                             null
                         },
-                        // Observed tunnel state, not the saved preference (P5). Optional: off is neutral.
-                        ReadyItem(
-                            stringResource(R.string.ready_item_dns), stringResource(R.string.ready_item_dns_off),
-                            dnsRunning, { fixVpn() }, optional = true, fixLabel = R.string.ready_turn_on,
-                        ),
+                        // No website filter line (owner's choice): it is optional, it lives on Protection with its
+                        // notice, and turning it on here opened Android's VPN prompt in the middle of setup.
                     ),
                     extra = if (mode == Mode.Guardian && input.guardOn == false) {
                         {
@@ -470,10 +470,6 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                         val now = CalendarTime.now(context)
                         AppPrefsStore.update { it.counterFrom(start, now) ?: it }
                     },
-                    onPromiseToday = {
-                        val day = com.ruwano.launcher.ui.launcher.dayKey(CalendarTime.now(context))
-                        AppPrefsStore.update { it.promiseToday(day) }
-                    },
                 )
                 // A restored screen (the app was recreated) never skips the lock: it must have been opened through it.
                 Screen.Journal -> if (com.ruwano.launcher.ui.launcher.JournalLock.mayShow(context)) {
@@ -540,7 +536,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                     AppPrefsStore.update {
                         it.setDailyLimit(
                             app.packageName, m, immediate = instant, nowMs = now,
-                            effectiveAtMs = com.ruwano.launcher.data.UsageToday.nextMidnight(now),
+                            effectiveAtMs = com.ruwano.launcher.data.UsageToday.nextMidnight(context, now),
                         )
                     }
                     menuApp = null
@@ -874,7 +870,27 @@ internal fun HomeScreen(
             }
         }
 
-        // No handle (owner's choice): swiping up opens every app; TalkBack has the action on the clock.
+        // A quiet handle at the bottom: the swipe still works anywhere, but the page now shows that there is more
+        // below and where. Without it, a Home with no favorites was a clock and nothing else (affordance review of
+        // 0.6.14). One tap opens the list too, for people who never swipe.
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onOpenList)
+                .padding(vertical = 8.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                Icons.Filled.KeyboardArrowUp,
+                contentDescription = null,
+                tint = RuwanoMuted,
+                modifier = Modifier.size(20.dp),
+            )
+            Spacer(Modifier.width(6.dp))
+            Text(stringResource(R.string.home_all_apps), style = MaterialTheme.typography.labelLarge, color = RuwanoMuted)
+        }
     }
 }
 

@@ -61,7 +61,9 @@ object CalendarClock {
 
     /**
      * @param networkTime Android sets the date from the network ("automatic date and time" is on): a jump is then a
-     *   correction, which sets the calendar right instead of being taken out (audit R14).
+     *   correction, which sets the calendar right instead of being taken out (audit R14). Only a jump that brings the
+     *   phone's date back toward the calendar counts: the setting says auto-time is on now, not that this jump came
+     *   from the network, and a date moved ahead by hand while it was briefly off must still be taken out.
      */
     fun next(previous: CalendarMark?, wallMs: Long, elapsedMs: Long, boot: String, networkTime: Boolean = false): CalendarMark {
         if (previous == null) return CalendarMark(wallMs, elapsedMs, boot, 0L)
@@ -76,7 +78,8 @@ object CalendarClock {
         }
         val drift = jump(previous, wallMs, elapsedMs, boot)
         if (drift == 0L) return previous.copy(wallMs = wallMs, elapsedMs = elapsedMs)
-        val setRight = networkTime || previous.untrusted || now(previous) < UNSET_BEFORE_MS
+        val towardCalendar = abs(previous.offsetMs + drift) < abs(previous.offsetMs)
+        val setRight = (networkTime && towardCalendar) || previous.untrusted || now(previous) < UNSET_BEFORE_MS
         val offset = if (setRight) 0L else previous.offsetMs + drift
         val at = wallMs - offset
         // The calendar just before the jump: the same as [at] unless the date was being set right.

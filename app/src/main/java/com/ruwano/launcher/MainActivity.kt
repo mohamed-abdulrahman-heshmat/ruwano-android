@@ -40,7 +40,10 @@ class MainActivity : ComponentActivity() {
         // First-run setup has no mode yet; an unreadable state counts as Guardian, like everywhere else.
         val mode = runCatching { LockEngineProvider.get(this).mode }
         val guardian = mode.isFailure || mode.getOrNull() == com.ruwano.launcher.core.Mode.Guardian
-        if (com.ruwano.launcher.core.SystemPass.grants(action, guardian, pass.protectionOpen)) pass.grant()
+        // The Ready page right after setup is the guardian's own first run, as Protection is: its steps (Home app,
+        // device admin) get the pass too. It shows once; after it, only Protection with the PIN does.
+        val trusted = pass.protectionOpen || !com.ruwano.launcher.data.Onboarding.readyDone(this)
+        if (com.ruwano.launcher.core.SystemPass.grants(action, guardian, trusted)) pass.grant()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

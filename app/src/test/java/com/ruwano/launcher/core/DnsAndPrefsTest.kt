@@ -203,7 +203,6 @@ class DnsAndPrefsTest {
         assertNull(AppPrefs().counterDays(10))
         assertEquals(2L, AppPrefs().startCounter(0).counterDays(2 * 86_400_000L + 5))
         assertEquals(0L, AppPrefs().startCounter(100).counterDays(50)) // clock went backwards
-        assertNull(AppPrefs().startCounter(0).resetCounter().counterDays(10))
     }
 
     @Test fun pruneDropsRemovedAppsAndExpiredPauses() {

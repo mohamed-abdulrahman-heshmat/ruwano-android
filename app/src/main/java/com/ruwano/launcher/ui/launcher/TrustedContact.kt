@@ -27,7 +27,6 @@ import com.ruwano.launcher.R
 import com.ruwano.launcher.ui.PrimaryButton
 import com.ruwano.launcher.ui.RuwanoCard
 import com.ruwano.launcher.ui.RuwanoLightGray
-import com.ruwano.launcher.ui.RuwanoMuted
 import com.ruwano.launcher.ui.TonalButton
 
 /** One person the user chose to reach in a hard moment. Kept on this phone only; never sent anywhere. */
@@ -146,7 +145,11 @@ internal fun TrustedContactCard() {
             }
             Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                 com.ruwano.launcher.ui.TextAction(stringResource(R.string.trusted_change)) { runCatching { pick.launch(Unit) } }
-                com.ruwano.launcher.ui.TextAction(stringResource(R.string.trusted_remove), RuwanoMuted) { save(context, null); who = null }
+                // Coral: it removes something. In muted gray it read as a note, not as something to tap.
+                com.ruwano.launcher.ui.TextAction(stringResource(R.string.trusted_remove), com.ruwano.launcher.ui.RuwanoCoral) {
+                    save(context, null)
+                    who = null
+                }
             }
         }
     }

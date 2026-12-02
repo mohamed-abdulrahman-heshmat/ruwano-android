@@ -40,7 +40,7 @@ fun UnavailablePage(
             .fillMaxSize()
             .background(RuwanoBlack)
             .safeDrawingPadding()
-            .padding(horizontal = 24.dp, vertical = 24.dp),
+            .padding(horizontal = 20.dp, vertical = 24.dp),
     ) {
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()),

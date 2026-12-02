@@ -56,8 +56,14 @@ object UsageToday {
 
     fun startOfToday(nowMs: Long): Long = DayZone.startOfToday(zone(nowMs), nowMs)
 
-    /** The end of today (a looser limit starts then). */
-    fun nextMidnight(nowMs: Long): Long = DayZone.nextMidnight(zone(nowMs), nowMs)
+    /**
+     * The end of today (a looser limit starts then). Takes a [context] so a first call in a new process reads the
+     * saved time-zone hold instead of starting a fresh one over it.
+     */
+    fun nextMidnight(context: Context, nowMs: Long): Long {
+        if (zoneContext == null) zoneContext = context.applicationContext
+        return DayZone.nextMidnight(zone(nowMs), nowMs)
+    }
 
     private fun dayOf(nowMs: Long) = startOfToday(nowMs)
 
