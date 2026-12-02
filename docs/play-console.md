@@ -20,13 +20,12 @@ What the owner fills in on Play Console before release. These notes summarize Go
 
 | Data | Collected | Shared | Why |
 |---|---|---|---|
-| Website names (DNS lookups) | No, not kept by Ruwano | Sent to Cloudflare for Families while the filter is on | App functionality (filtering) |
-| Website names, main part only | No | Sent to DNS for Family, only if the online check is turned on | App functionality |
+| Web browsing > site names looked up (DNS) | Yes (processed off the phone, optional, not kept by Ruwano) | Yes: sent to Cloudflare for Families while the filter is on | App functionality (filtering) |
 | Anything else | No | No | — |
 
 - Transport is encrypted (DNS over HTTPS).
 - There is no account. There is no analytics or ads SDK.
-- Decide with the policy text whether "sent to a filtering service the user turned on" counts as "shared". Answer the same way in the policy and in this form.
+- Same answer as `store/play-console-answers.md` section 1 (Collected: Yes, Shared: Yes). The online check (DNS for Family) was removed; nothing else leaves the phone.
 
 ## Sensitive permissions (PL-05)
 
@@ -35,7 +34,9 @@ What the owner fills in on Play Console before release. These notes summarize Go
 | `PACKAGE_USAGE_STATS` (Usage access) | App watcher: which app is on screen | Usage disclosure dialog |
 | `SYSTEM_ALERT_WINDOW` | Covers an app that is not available; draws the screen cover | Step on the Protection page and on the cover page |
 | Device admin | Ruwano can't be uninstalled during a wait | Setup step |
-| Accessibility (Settings guard) | Closes hidden or paused apps opened from inside other apps. In Supervised mode it also covers settings screens that can turn protection off | Settings guard disclosure dialog |
+| Accessibility (Settings guard) | Closes hidden or paused apps opened from inside other apps. In Guardian mode it also covers settings screens that can turn protection off | Settings guard disclosure dialog |
+| Accessibility (exact scroll tracking, optional) | Moves the screen cover's blocks with a scrolling list; uses the scroll distance only | Scroll tracking disclosure dialog (0.6.14) |
+| Notification access (Quiet notifications, optional) | Removes notifications of apps that are not available; reads only the sending app and whether it is a call | Quiet notifications disclosure dialog |
 | `FOREGROUND_SERVICE_MEDIA_PROJECTION` | Screen cover: finds people on screen, on the phone only | Cover disclosure, then Android's own prompt every time |
 | `REQUEST_DELETE_PACKAGES` | Lets Ruwano open Android's uninstall dialog for an app | None needed (Android asks) |
 | `USE_BIOMETRIC` | Optional journal lock | Switch on the Support page; Android shows its own prompt |
@@ -45,7 +46,7 @@ What the owner fills in on Play Console before release. These notes summarize Go
 ## Target audience (PL-06)
 
 - The app is a tool for adults and for parents. It is not made for children.
-- Target age groups: 18 and over. A parent can still set it up on a child's phone in Supervised mode. Say so in the listing, and do not choose child age groups.
+- Target age groups: 18 and over. A parent can still set it up on a child's phone in Guardian mode. Say so in the listing, and do not choose child age groups.
 
 ## Foreground services (PL-07, already in the code)
 
