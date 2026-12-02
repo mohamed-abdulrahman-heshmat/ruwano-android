@@ -142,7 +142,7 @@
     <string name="away_body">استراحة من الهاتف: حتى تنتهي لا يفتح إلا الهاتف والكاميرا والإعدادات. ولا يمكن إنهاؤها قبل موعدها. الحماية تبقى تعمل.</string>
     <string name="counter_title">عدّاد الأيام</string>
     <string name="counter_none">لم يبدأ.</string>
-    <string name="counter_start">ابدأ</string>
+    <string name="counter_start">ابدأ من اليوم</string>
     <string name="counter_reset_confirm">تبدأ من اليوم من جديد؟ أفضل مدة تبقى محفوظة.</string>
     <string name="counter_reset_yes">ابدأ من جديد</string>
     <string name="counter_reset_no">الاحتفاظ بالعدّاد</string>

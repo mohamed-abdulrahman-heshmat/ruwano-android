@@ -148,7 +148,7 @@
     <string name="away_body">A break from the phone: until it ends only Phone, Camera and Settings open. It cannot be ended early. Protection stays on.</string>
     <string name="counter_title">Day counter</string>
     <string name="counter_none">Not started.</string>
-    <string name="counter_start">Start</string>
+    <string name="counter_start">Start today</string>
     <string name="counter_reset_confirm">Start again from today? Your best run stays.</string>
     <string name="counter_reset_yes">Start again</string>
     <string name="counter_reset_no">Keep count</string>
