@@ -21,6 +21,8 @@ object ForegroundPolicy {
      * @param otherHomes packages of other home apps (never Ruwano, never an essential such as Settings).
      * @param className the screen in front, when known. The system launcher also draws the Recents screen,
      * which must stay usable, so a screen whose name says "Recents" is never treated as a home screen.
+     * @param unlistedUserApp [pkg] is an app the person installed that has no icon in the launcher (so it is not in
+     * [apps]): in Guardian mode it is not available, or a "hidden icon" app would open past the approved list.
      */
     fun check(
         pkg: String?,
@@ -32,6 +34,7 @@ object ForegroundPolicy {
         nowMs: Long,
         otherHomes: Set<String> = emptySet(),
         className: String? = null,
+        unlistedUserApp: Boolean = false,
     ): ForegroundVerdict {
         if (pkg == null || pkg == ownPackage) return ForegroundVerdict.Ignore
         if (mode == Mode.Guardian && pkg in otherHomes && apps[pkg]?.essential != true) {
@@ -39,7 +42,10 @@ object ForegroundPolicy {
             // A launcher the guardian approved is the guardian's own choice; any other one is covered.
             if (!recents && pkg !in prefs.allowed) return ForegroundVerdict.OtherHome
         }
-        val app = apps[pkg] ?: return ForegroundVerdict.Ignore
+        val app = apps[pkg]
+            ?: return if (mode == Mode.Guardian && unlistedUserApp) ForegroundVerdict.NotAvailable else ForegroundVerdict.Ignore
+        // A break (Step away) holds every app but Phone, Camera and Settings, wherever it is opened from.
+        if (prefs.stepAwayActive(nowMs) && !app.essential) return ForegroundVerdict.Paused
         return when (AppVisibility.decide(app, prefs, mode, gateHealthy, nowMs)) {
             Decision.Open -> ForegroundVerdict.Ignore
             Decision.ShowPause -> ForegroundVerdict.Paused

@@ -571,4 +571,5 @@
     <string name="scroll_disclosure_body">Exact scroll tracking is a second Android Accessibility service. Android will open its Accessibility settings, where you turn on “Ruwano scroll tracking”.\n\nWhile the screen cover is on, in the apps you chose for it, the service uses only how far a list scrolled (a number of pixels), so the cover moves with the picture. Android lets Accessibility services read windows; this service does not: it does not read the text, pictures or what you type, and it does not save or send anything. It never taps, types or changes a setting.\n\nTo stop, turn it off in Android Accessibility settings.</string>
     <string name="scroll_disclosure_continue">Continue to Accessibility</string>
     <string name="journal_lock_off_title">Turn off the journal lock</string>
+    <string name="prompt_locked_long">Too many tries. Wait %1$s.</string>
 </resources>

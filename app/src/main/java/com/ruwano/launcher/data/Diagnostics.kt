@@ -287,6 +287,14 @@ internal fun showCoverRemindNotice(context: Context, appLabel: String) {
                 .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
                 .setContentIntent(open)
                 .setAutoCancel(true)
+                // The app's name stays off the lock screen: there only "Ruwano" shows.
+                .setVisibility(Notification.VISIBILITY_PRIVATE)
+                .setPublicVersion(
+                    Notification.Builder(context, ALERT_CHANNEL)
+                        .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
+                        .setContentTitle(context.getString(com.ruwano.launcher.R.string.app_name))
+                        .build(),
+                )
                 .build(),
         )
     } catch (e: RuntimeException) {

@@ -35,6 +35,8 @@ object CoverSettingsStore {
     fun update(context: Context, change: (CoverSettings) -> CoverSettings) {
         init(context)
         val next = change(_settings.value)
+        // Nothing changed (a slider dragged over the same step): no disk write.
+        if (next == _settings.value) return
         _settings.value = next
         prefs(context).edit { putString(KEY, next.encode()) }
     }

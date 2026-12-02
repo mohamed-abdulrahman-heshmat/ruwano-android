@@ -47,7 +47,7 @@ class QuietNotificationService : NotificationListenerService() {
         val apps = AppCatalog.apps.value.ifEmpty { AppRepository.loadApps(this) }
         val app = apps.firstOrNull { it.packageName == sbn.packageName }
         val mode = LockEngineProvider.get(applicationContext).mode ?: Mode.SelfLock
-        val gate = Gate.healthy(prefs.dnsEnabled, VpnStatus.running.value)
+        val gate = Gate.healthy(prefs.dnsEnabled, VpnStatus.running.value, VpnStatus.lookupsReachFilter.value == false)
         val isCall = sbn.notification?.category == Notification.CATEGORY_CALL
         if (NotificationQuiet.silence(sbn.packageName, isCall, packageName, app, prefs, mode, gate, WaitClock.now(this))) {
             runCatching { cancelNotification(sbn.key) }

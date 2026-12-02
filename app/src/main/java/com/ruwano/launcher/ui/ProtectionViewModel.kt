@@ -227,7 +227,7 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
                     mode = e.mode, lockSeconds = e.lockSecondsLeft(), removal = removalOf(e), guard = guard,
                     health = health, vpn = vpn, guardOn = guardOn,
                     guardStuck = !guardOn && com.ruwano.launcher.data.StrongLayer.guardEnabled(app),
-                    gateHealthy = com.ruwano.launcher.core.Gate.healthy(dnsWanted, vpn == VpnState.Running),
+                    gateHealthy = com.ruwano.launcher.core.Gate.healthy(dnsWanted, vpn == VpnState.Running, VpnStatus.lookupsReachFilter.value == false),
                 )
             }
         }

@@ -404,7 +404,8 @@ private fun CoverStrength(value: Int, onChange: (Int) -> Unit) {
     )
     androidx.compose.material3.Slider(
         value = value.toFloat(),
-        onValueChange = { v -> onChange(kotlin.math.round(v).toInt().coerceIn(1, 10)) },
+        // Every drag event lands here: only a new step is passed on (each one is a change of the saved settings).
+        onValueChange = { v -> kotlin.math.round(v).toInt().coerceIn(1, 10).let { if (it != value) onChange(it) } },
         modifier = Modifier.semantics { contentDescription = label },
         valueRange = 1f..10f,
         steps = 8,

@@ -129,13 +129,10 @@ class DohClient(
         live.conn.output.write(head.toByteArray(Charsets.US_ASCII) + wire)
         live.conn.output.flush()
         val response = DohHttp.read(live.input)
-        if (response.status in HTTP_CLIENT_ERRORS) {
-            drop(live)
-            throw QueryRejected(response.status)
-        }
         if (response.status != HTTP_OK || response.body.size < DNS_HEADER) {
             drop(live)
-            throw IOException("resolver answered ${response.status}")
+            // A 4xx is about this query, not the address: it must not make the address rest.
+            throw if (response.status in HTTP_CLIENT_ERRORS) QueryRejected(response.status) else IOException("resolver answered ${response.status}")
         }
         synchronized(lock) { failedAt.remove(live.address) }
         lastGood = live.address

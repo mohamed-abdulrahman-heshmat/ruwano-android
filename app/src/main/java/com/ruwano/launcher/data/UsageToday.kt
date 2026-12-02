@@ -134,6 +134,14 @@ object UsageToday {
             .setContentTitle(context.getString(R.string.limit_warn_title, label))
             .setContentText(context.getString(R.string.limit_warn_body, minutesText(context, minutes)))
             .setAutoCancel(true)
+            // The app's name stays off the lock screen: there only "Ruwano" shows.
+            .setVisibility(Notification.VISIBILITY_PRIVATE)
+            .setPublicVersion(
+                Notification.Builder(context, CHANNEL)
+                    .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+                    .setContentTitle(context.getString(R.string.app_name))
+                    .build(),
+            )
             .build()
         try {
             nm.notify(NOTICE_ID, n)

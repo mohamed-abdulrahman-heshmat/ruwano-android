@@ -18,19 +18,30 @@ object FilterCheck {
      * true: lookups reach the filter. false: they go around it. null: the check could not run, which includes a phone
      * with no working network: a lookup fails there whatever the filter does, and must not read as "goes around".
      */
-    fun lookupsReachFilter(context: Context): Boolean? = try {
+    fun lookupsReachFilter(context: Context): Boolean? = once(context) ?: once(context)
+
+    /**
+     * One try. Only an answer that the name does not exist counts as "goes around": a timeout or a lookup the filter
+     * dropped while busy says nothing, and must not close the apps (the gate closes on "goes around").
+     */
+    private fun once(context: Context): Boolean? = try {
         val answers = InetAddress.getAllByName(DnsRules.CANARY_NAME)
         val reach = answers.any { a ->
             a.address.size == 4 && a.address.indices.all { (a.address[it].toInt() and 0xff) == DnsRules.CANARY_ADDRESS[it] }
         }
         reach
     } catch (expected: UnknownHostException) {
-        // Some other resolver answered: only this filter knows the name.
+        // Some other resolver answered "no such name": only this filter knows the name.
         Log.w(TAG, "Filter check: no answer (" + expected.message + ")")
-        if (hasNetwork(context)) false else null
+        if (noSuchName(expected) && hasNetwork(context)) false else null
     } catch (e: SecurityException) {
         Log.w(TAG, "Filter check not allowed", e)
         null
+    }
+
+    private fun noSuchName(e: UnknownHostException): Boolean {
+        val gai = e.cause as? android.system.GaiException ?: return false
+        return gai.error == android.system.OsConstants.EAI_NODATA || gai.error == android.system.OsConstants.EAI_NONAME
     }
 
     /** A network other than this filter's own that Android has found to reach the internet. */

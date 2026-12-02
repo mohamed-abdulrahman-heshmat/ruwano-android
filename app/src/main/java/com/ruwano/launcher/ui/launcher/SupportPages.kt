@@ -236,6 +236,7 @@ fun dayKey(ms: Long): String = java.text.SimpleDateFormat("yyyy-MM-dd", java.uti
 @Composable
 private fun PastDayDialog(nowMs: Long, currentStartMs: Long?, onPick: (Long) -> Unit, onDismiss: () -> Unit) {
     val zone = java.time.ZoneId.systemDefault()
+
     // The picker works in UTC midnights: a local date is shown as the UTC midnight of that date.
     fun asPicker(ms: Long) = java.time.Instant.ofEpochMilli(ms).atZone(zone).toLocalDate().toEpochDay() * 86_400_000L
     val today = remember(nowMs) { asPicker(nowMs) }

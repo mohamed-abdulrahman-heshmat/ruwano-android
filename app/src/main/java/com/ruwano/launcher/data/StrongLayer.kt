@@ -285,7 +285,7 @@ class ForegroundWatcherService : Service() {
         // Guardian mode: a filter that was disconnected from Android's VPN screens comes back on its own (user test
         // 2, P11). In Self-lock mode the person sees the "filter is off" notice instead, as with the Settings guard.
         if (mode == Mode.Guardian) VpnController.ensureThrottled(this)
-        val gate = com.ruwano.launcher.core.Gate.healthy(AppPrefsStore.prefs.value.dnsEnabled, VpnStatus.running.value)
+        val gate = com.ruwano.launcher.core.Gate.healthy(AppPrefsStore.prefs.value.dnsEnabled, VpnStatus.running.value, VpnStatus.lookupsReachFilter.value == false)
         val fg = foregroundScreen()
         if (fg != null) front = fg.first
         // A chosen app opened while the screen cover is off gets a reminder (only then are the events read twice).
@@ -408,7 +408,7 @@ class ForegroundWatcherService : Service() {
     private fun pageFor(verdict: ForegroundVerdict, pkg: String?, mode: Mode, gate: Boolean, now: Long): Page {
         val app = pkg?.let { apps[it] }
         val prefs = AppPrefsStore.prefs.value
-        val until = if (verdict == ForegroundVerdict.Paused && pkg != null) prefs.pausedUntil(pkg, now) else null
+        val until = if (verdict == ForegroundVerdict.Paused && pkg != null) prefs.pausedUntil(pkg, now) ?: prefs.stepAwayUntil else null
         val gateClosed = verdict == ForegroundVerdict.NotAvailable && app != null &&
             AppVisibility.decide(app, prefs, mode, gate, now) == Decision.GateClosed
         return Page(app, until, gateClosed)
@@ -563,7 +563,7 @@ class SettingsGuardService : AccessibilityService() {
         if (!refreshApps()) return
         val prefs = AppPrefsStore.prefs.value
         val now = WaitClock.now(this)
-        val gate = com.ruwano.launcher.core.Gate.healthy(prefs.dnsEnabled, VpnStatus.running.value)
+        val gate = com.ruwano.launcher.core.Gate.healthy(prefs.dnsEnabled, VpnStatus.running.value, VpnStatus.lookupsReachFilter.value == false)
         val app = apps[pkg]
         when (judge(pkg, className, apps, homesToCover(this, pkg, otherHomes), mode, gate, now, prefs)) {
             ForegroundVerdict.Ignore -> {
@@ -575,7 +575,7 @@ class SettingsGuardService : AccessibilityService() {
             }
             ForegroundVerdict.TimeUp -> block(BlockKind.TimeUp, guardian, app)
             ForegroundVerdict.OtherHome -> block(BlockKind.OtherHome, guardian)
-            ForegroundVerdict.Paused -> block(BlockKind.Paused, guardian, app, prefs.pausedUntil(pkg, now))
+            ForegroundVerdict.Paused -> block(BlockKind.Paused, guardian, app, prefs.pausedUntil(pkg, now) ?: prefs.stepAwayUntil)
             ForegroundVerdict.NotAvailable -> {
                 val gateClosed = app != null && AppVisibility.decide(app, prefs, mode, gate, now) == Decision.GateClosed
                 val kind = blockKindFor(app, gateClosed)
@@ -689,8 +689,23 @@ private fun Context.judge(
     if (systemPassed(pkg, apps)) {
         ForegroundVerdict.Ignore
     } else {
-        ForegroundPolicy.check(pkg, packageName, apps, prefs, mode, gate, now, otherHomes, className)
+        ForegroundPolicy.check(
+            pkg, packageName, apps, prefs, mode, gate, now, otherHomes, className,
+            unlistedUserApp = mode == Mode.Guardian && pkg != null && pkg !in apps && isUnlistedUserApp(pkg),
+        )
     }
+
+/** Installed by the person (not part of the phone's system) and not a keyboard. Remembered per package. */
+private val unlistedSeen = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
+
+private fun Context.isUnlistedUserApp(pkg: String): Boolean = unlistedSeen.getOrPut(pkg) {
+    val info = runCatching { packageManager.getApplicationInfo(pkg, 0) }.getOrNull() ?: return@getOrPut false
+    val system = info.flags and (android.content.pm.ApplicationInfo.FLAG_SYSTEM or android.content.pm.ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0
+    val keyboard = runCatching {
+        getSystemService(android.view.inputmethod.InputMethodManager::class.java)?.inputMethodList?.any { it.packageName == pkg }
+    }.getOrNull() == true
+    !system && !keyboard
+}
 
 /** The daily limit that applies to [pkg] now: none during a call or for a step Ruwano opened. */
 private fun Context.limitOf(pkg: String?, apps: Map<String, AppInfo>, prefs: com.ruwano.launcher.core.AppPrefs, now: Long): Int? =

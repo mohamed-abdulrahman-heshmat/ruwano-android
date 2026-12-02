@@ -137,6 +137,11 @@ fun PinPromptScreen(
                 Spacer(Modifier.height(20.dp))
                 PinDots(count = ui.pinEntry.length)
                 val message = when {
+                    // Past a minute in minutes and hours: "30720 seconds" could not be read.
+                    ui.lockSeconds > SECONDS_PER_MINUTE -> stringResource(
+                        R.string.prompt_locked_long,
+                        com.ruwano.launcher.ui.durationText(DurationParts.timeLeft(ui.lockSeconds * MS_PER_SECOND)),
+                    )
                     ui.lockSeconds > 0 -> quantityString(R.plurals.prompt_locked, ui.lockSeconds)
                     ui.pinError == PinError.Wrong -> stringResource(R.string.prompt_wrong)
                     else -> ""
@@ -1195,3 +1200,6 @@ private fun SaveFailedNote() {
 
 /** Unicode direction marks and embeddings, which a locale's date pattern may carry. */
 private val BIDI_MARKS = setOf('\u200E', '\u200F', '\u061C', '\u202A', '\u202B', '\u202C', '\u202D', '\u202E', '\u2066', '\u2067', '\u2068', '\u2069')
+
+private const val SECONDS_PER_MINUTE = 60L
+private const val MS_PER_SECOND = 1000L
