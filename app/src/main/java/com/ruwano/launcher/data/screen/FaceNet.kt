@@ -31,6 +31,8 @@ class FaceNet(context: Context) {
             model,
             OrtSession.SessionOptions().apply {
                 setIntraOpNumThreads(THREADS)
+                // Idle pool threads sleep instead of spinning: three models run beside MediaPipe and LiteRT.
+                addConfigEntry("session.intra_op.allow_spinning", "0")
                 setCPUArenaAllocator(false)
                 setMemoryPatternOptimization(false)
                 setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)

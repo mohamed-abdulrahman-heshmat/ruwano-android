@@ -203,16 +203,20 @@ data class AppPrefs(
     /** Whole days since the counter started; null when it is not running. */
     fun counterDays(nowMs: Long): Long? = counterStart?.let {
         val days = ((nowMs - it).coerceAtLeast(0)) / 86_400_000L
+        // Never below the days really counted: with fewer than RECOVER_DAYS to win back, a tenth a day would be
+        // slower than one a day, and the person would stay behind for good (worse than starting over).
         when {
-            recoverTo <= 0 -> days
+            recoverTo <= RECOVER_DAYS -> days
             days < RECOVER_DAYS -> days * recoverTo / RECOVER_DAYS
             else -> recoverTo + days - RECOVER_DAYS
         }
     }
 
     /** True while a relapse is being won back (the counter runs faster than one a day). */
-    fun recovering(nowMs: Long): Boolean =
-        recoverTo > 0 && counterStart != null && (nowMs - counterStart) / 86_400_000L < RECOVER_DAYS
+    fun recovering(nowMs: Long): Boolean {
+        val start = counterStart ?: return false
+        return recoverTo > RECOVER_DAYS && nowMs >= start && (nowMs - start) / 86_400_000L < RECOVER_DAYS
+    }
 
     /**
      * Sets or clears ([minutes] null) the daily limit of [pkg]. Only the offered lengths are accepted.

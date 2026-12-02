@@ -58,10 +58,18 @@ object JournalStore {
             if (f.exists()) {
                 try {
                     _journal.value = JournalCodec.decode(decrypt(f.readBytes()))
-                } catch (e: Exception) {
-                    // Keep the file: a later version or a restored key may read it. Never log its content.
+                    _readable.value = true
+                } catch (e: javax.crypto.AEADBadTagException) {
+                    // The file itself is damaged. Keep it: never overwrite what could not be read.
                     Log.e(TAG, "Journal could not be read", e)
                     _readable.value = false
+                } catch (e: Exception) {
+                    // Often the Keystore not ready yet (right after a start or an update): not final, so the next
+                    // open or save tries again instead of refusing every new entry until a restart.
+                    // Never log the journal's content.
+                    Log.e(TAG, "Journal could not be read yet", e)
+                    _readable.value = false
+                    return
                 }
             }
             loaded = true
@@ -77,7 +85,11 @@ object JournalStore {
         val f = File(context.applicationContext.filesDir, FILE)
         try {
             val tmp = File(f.parentFile, "$FILE.tmp")
-            tmp.writeBytes(encrypt(JournalCodec.encode(next)))
+            // On the disk before the rename: a power cut never leaves an empty or half-written journal.
+            java.io.FileOutputStream(tmp).use { out ->
+                out.write(encrypt(JournalCodec.encode(next)))
+                out.fd.sync()
+            }
             // One atomic step: the old journal is never removed before the new one is in place.
             java.nio.file.Files.move(tmp.toPath(), f.toPath(), java.nio.file.StandardCopyOption.ATOMIC_MOVE)
             _journal.value = next

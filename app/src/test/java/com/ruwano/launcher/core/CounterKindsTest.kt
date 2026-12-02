@@ -38,6 +38,21 @@ class CounterKindsTest {
     }
 
     @Test
+    fun aSmallRelapseNeverFallsBehindTheRealDays() {
+        val at3 = AppPrefs().startCounter(t0)
+        val r = t0 + 3 * day
+        val p = at3.relapse(r)
+        for (d in 0L..20L) assertTrue(p.counterDays(r + d * day)!! >= d)
+        assertFalse(p.recovering(r + day))
+    }
+
+    @Test
+    fun notRecoveringBeforeTheStart() {
+        val r = t0 + 60 * day
+        assertFalse(at60.relapse(r).recovering(r - day))
+    }
+
+    @Test
     fun secondRelapseAimsAtTheSameHeight() {
         val r = t0 + 60 * day
         val p = at60.relapse(r).relapse(r + 3 * day)

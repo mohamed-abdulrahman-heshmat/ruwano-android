@@ -178,6 +178,9 @@ class CoverWindows(private val app: Context) {
             } catch (expected: RuntimeException) {
                 // The frame was recycled meanwhile or memory is short: the cover is drawn as a plain fill.
                 null
+            } catch (expected: OutOfMemoryError) {
+                // An Error, not an exception: on the main thread it would take Home, the filter and the guard down.
+                null
             }
         }
 

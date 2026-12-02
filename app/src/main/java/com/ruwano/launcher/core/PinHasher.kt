@@ -54,6 +54,8 @@ class PinHasher(
         if (parts.size != 3) return false
         return try {
             val iter = parts[0].toInt()
+            // A damaged or planted count must not make the check hang (it runs under the lock engine's lock).
+            if (iter !in 1..MAX_STORED_ITER) return false
             val b64 = Base64.getDecoder()
             val salt = b64.decode(parts[1])
             val expected = b64.decode(parts[2])
@@ -73,3 +75,6 @@ class PinHasher(
         }
     }
 }
+
+/** The highest iteration count a stored PIN hash may carry (eight times the default). */
+private const val MAX_STORED_ITER = 1_000_000

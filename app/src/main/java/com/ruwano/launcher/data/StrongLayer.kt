@@ -387,7 +387,7 @@ class ForegroundWatcherService : Service() {
         } catch (e: RuntimeException) {
             Log.w(TAG, "Could not open the not-available page; going Home", e)
             hideOverlay()
-            startActivity(MainActivity.homeIntent(this))
+            runCatching { startActivity(MainActivity.homeIntent(this)) }
         }
     }
 

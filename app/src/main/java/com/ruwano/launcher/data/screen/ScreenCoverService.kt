@@ -205,7 +205,7 @@ class ScreenCoverService : Service() {
                 loop.postDelayed(this, IDLE_MS)
                 return
             }
-            val started = System.currentTimeMillis()
+            val started = android.os.SystemClock.uptimeMillis()
             try {
                 pass()
             } catch (e: RuntimeException) {
@@ -217,7 +217,7 @@ class ScreenCoverService : Service() {
                 Log.w(TAG, "Screen cover frame skipped: out of memory", e)
                 dropFrames()
             }
-            val spent = System.currentTimeMillis() - started
+            val spent = android.os.SystemClock.uptimeMillis() - started
             loop.postDelayed(this, max(10L, CoverPacing.intervalMs(thermal) - spent))
         }
     }
@@ -759,7 +759,8 @@ class ScreenCoverService : Service() {
     /** Chooses and shows the covers for [seen]. Returns true when a later tick has something left to do. */
     private fun step(frame: Frame, settings: CoverSettings, changed: Boolean, looked: Boolean): Boolean {
         val bitmap = frame.bitmap
-        val now = System.currentTimeMillis()
+        // Ages and cadences on the running clock: a date set back or forward never freezes or ends a cover.
+        val now = android.os.SystemClock.elapsedRealtime()
         val level = PeopleJudge.levelOf(settings.sensitivity)
         val kept = CoverRules.keep(seen, settings.sensitivity.strictness)
         val w = judge

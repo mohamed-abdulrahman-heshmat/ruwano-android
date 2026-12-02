@@ -223,6 +223,16 @@ class DohClientTest {
         assertNull(client(empty, listOf("10.0.0.1")).resolve(query("example.com")))
     }
 
+    @Test fun aQueryTheResolverRefusesDoesNotRestTheAddress() {
+        // A malformed query answered with 400, again and again, must not take every lookup down for a while.
+        val r = FakeResolver { _, wire -> answerTo(wire) }.apply { status = 400 }
+        val c = client(r)
+        assertNull(c.resolve(query("bad.example")))
+        assertEquals(1, r.requests.size)
+        r.status = 200
+        assertNotNull(c.resolve(query("good.example")))
+    }
+
     @Test fun aChunkedAnswerAndAClosingConnectionAreUnderstood() {
         val r = FakeResolver { _, wire -> answerTo(wire) }.apply {
             chunked = true

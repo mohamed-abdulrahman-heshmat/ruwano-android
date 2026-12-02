@@ -172,7 +172,17 @@ class RuwanoVpnService : VpnService() {
         if (running) android.os.Handler(android.os.Looper.getMainLooper()).post { if (running) endedByItself() }
     }
 
+    /** Runs on a pool thread: an exception escaping here would end the whole process, so none does. */
     private fun handle(packet: ByteArray, length: Int) {
+        try {
+            answer(packet, length)
+        } catch (e: RuntimeException) {
+            // Never log the name that was looked up (privacy); the error type is enough.
+            Log.w(TAG, "Packet dropped: ${e.javaClass.simpleName}")
+        }
+    }
+
+    private fun answer(packet: ByteArray, length: Int) {
         val udp = IpUdp.parse(packet, length) ?: return
         if (udp.dstPort != 53) return
         val query = packet.copyOfRange(udp.payloadOffset, udp.payloadOffset + udp.payloadLength)
