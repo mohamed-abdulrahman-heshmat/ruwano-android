@@ -40,8 +40,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -617,9 +617,11 @@ private fun MakeItReal(ui: ProtectionUi, actions: ProtectionActions) {
         onClick = { choosing = true },
     )
     // The wait is chosen here, as setup asks for it; the trial's 48 hours were kept in silence before (audit U5).
-    if (choosing) TestToSelfDialog(saving = ui.saving, onDismiss = { choosing = false }) { hours ->
-        choosing = false
-        actions.onTestToSelfLock(hours)
+    if (choosing) {
+        TestToSelfDialog(saving = ui.saving, onDismiss = { choosing = false }) { hours ->
+            choosing = false
+            actions.onTestToSelfLock(hours)
+        }
     }
 }
 
