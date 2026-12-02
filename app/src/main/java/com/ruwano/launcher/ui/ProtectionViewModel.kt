@@ -131,6 +131,10 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
     private var fullRefresh: kotlinx.coroutines.Job? = null
 
     init {
+        // The short Settings pass of a permission step needs the PIN in Guardian mode (SystemPass.grants).
+        viewModelScope.launch {
+            _ui.collect { SystemScreenPassOpen.set(it.route) }
+        }
         viewModelScope.launch(Dispatchers.Default) {
             try {
                 val e = LockEngineProvider.get(getApplication<Application>())
@@ -553,14 +557,15 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
     fun keepProtection() {
         val e = engine ?: return
         if (_ui.value.saving) return
+        _ui.update { it.copy(saving = true, saveFailed = false) }
         viewModelScope.launch(Dispatchers.Default) {
-            e.cancelRemoval()
-            _ui.update { it.copy(removal = removalOf(e)) }
+            val r = e.cancelRemoval()
+            _ui.update { it.copy(removal = removalOf(e), saving = false, saveFailed = r == CancelResult.StoreFailed) }
         }
     }
 
     fun cancelRemoval() = onProtection { e ->
-        when (e.cancelRemoval()) {
+        when (e.cancelRemoval(sessionPin)) {
             CancelResult.Ok, CancelResult.NothingToCancel -> done(e, Route.Protection)
             CancelResult.StoreFailed -> failed()
         }
@@ -638,7 +643,9 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
     fun onHome() {
         sessionPin = null
         systemScreenUntil = 0L
+        // Every pass for a protective Android screen ends with Home: the phone may be handed back now.
         com.ruwano.launcher.data.GuardState.pass.revoke(com.ruwano.launcher.core.GuardPass.Kind.UsageAccess)
+        com.ruwano.launcher.data.GuardState.pass.revoke(com.ruwano.launcher.core.GuardPass.Kind.Accessibility)
         _ui.update { cur ->
             // Leaving the app also closes an app's guardian options: the next visit asks for the PIN again.
             val c = if (cur.unlockedApp != null || cur.pinForApp != null) cur.copy(unlockedApp = null, pinForApp = null) else cur
@@ -677,6 +684,16 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
                     setupEvent(SetupEvent.Back)
                 }
             }
+        }
+    }
+}
+
+/** Tells [com.ruwano.launcher.data.SystemScreenPass] whether a PIN-checked Protection screen (or first-run setup) is open. */
+private object SystemScreenPassOpen {
+    fun set(route: Route) {
+        com.ruwano.launcher.data.SystemScreenPass.protectionOpen = when (route) {
+            Route.Setup, Route.Protection, Route.SwitchGuardian, Route.ChangePin, Route.ApprovedApps -> true
+            else -> false
         }
     }
 }

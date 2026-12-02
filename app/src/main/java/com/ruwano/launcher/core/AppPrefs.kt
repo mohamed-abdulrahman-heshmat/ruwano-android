@@ -264,15 +264,17 @@ data class AppPrefs(
 
     fun dnsOffDue(nowMs: Long): Boolean = dnsEnabled && dnsOffAtMs != null && nowMs >= dnsOffAtMs
 
-    /** Drop entries for packages that no longer exist, and expired pauses. */
+    /**
+     * Drop what only made sense for an installed app (favorites, seen, approval), and expired pauses. Hide, pause and
+     * daily limits stay for an app that is gone: removing and reinstalling an app, or turning it off and on in
+     * Android settings, must not clear them without the wait. They are a few bytes each.
+     * Approval is dropped: a reinstalled app is new to the guardian, the safe direction.
+     */
     fun prune(installed: Set<String>, nowMs: Long): AppPrefs = copy(
         favorites = favorites.filter { it in installed },
-        hidden = hidden.filter { it in installed }.toSet(),
         allowed = allowed.filter { it in installed }.toSet(),
         seen = seen.filter { it in installed }.toSet(),
-        pausedUntil = pausedUntil.filter { it.key in installed && it.value > nowMs },
-        dailyLimitMin = dailyLimitMin.filter { it.key in installed },
-        pendingLimit = pendingLimit.filter { it.key in installed },
+        pausedUntil = pausedUntil.filter { it.value > nowMs },
     )
 }
 

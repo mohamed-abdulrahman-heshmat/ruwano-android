@@ -211,8 +211,16 @@ class DnsAndPrefsTest {
             .pause("here", 10, 0).pause("gone", 1_000_000, 0).setAllowed("gone", true)
         val pruned = p.prune(setOf("here"), nowMs = 100)
         assertEquals(listOf("here"), pruned.favorites)
-        assertTrue(pruned.pausedUntil.isEmpty())
+        // The expired pause goes; the pause of an app that is gone stays, so a reinstall does not end it.
+        assertEquals(setOf("gone"), pruned.pausedUntil.keys)
         assertTrue(pruned.allowed.isEmpty())
+    }
+
+    @Test fun reinstallKeepsHideAndPause() {
+        val p = AppPrefs().hide("game").pause("video", 3_600_000, 0)
+        val back = p.prune(emptySet(), nowMs = 1).prune(setOf("game", "video"), nowMs = 2)
+        assertTrue("game" in back.hidden)
+        assertTrue("video" in back.pausedUntil)
     }
 
     // ---- Visibility ----

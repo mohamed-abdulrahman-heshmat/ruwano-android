@@ -276,7 +276,7 @@ fun FinishRemovalScreen(ui: ProtectionUi, onFinish: () -> Unit, onBack: () -> Un
     }
 }
 
-private enum class Pending { SelfLock, TurnOff, Guardian }
+private enum class Pending { SelfLock, TurnOff, Guardian, Finish }
 
 class ProtectionActions(
     val onSwitchToGuardian: () -> Unit,
@@ -342,8 +342,10 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
                 RemovalStatus.Eligible -> {
                     Spacer(Modifier.height(8.dp))
                     com.ruwano.launcher.ui.StatusNote(stringResource(R.string.protection_eligible), RuwanoAmber, Modifier.padding(vertical = 6.dp))
-                    ActionButton(stringResource(R.string.finish_confirm), enabled = !ui.saving, onClick = actions.onFinish)
-                    if (!guardian) ActionButton(stringResource(R.string.keep_protection), enabled = !ui.saving, onClick = actions.onCancelTurnOff)
+                    // Ends all protection: asks first, like every other action in coral here.
+                    ActionButton(stringResource(R.string.finish_confirm), enabled = !ui.saving, danger = true) { pending = Pending.Finish }
+                    // The guardian is behind the PIN here, so the wait can be called off in child mode too.
+                    ActionButton(stringResource(R.string.keep_protection), enabled = !ui.saving, onClick = actions.onCancelTurnOff)
                 }
             }
 
@@ -396,6 +398,7 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
     pending?.let { which ->
         val toSelf = which == Pending.SelfLock
         val toGuardian = which == Pending.Guardian
+        val finish = which == Pending.Finish
         AlertDialog(
             onDismissRequest = { pending = null },
             title = {
@@ -413,6 +416,7 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
             text = {
                 Text(
                     when {
+                        finish -> stringResource(R.string.finish_body)
                         toSelf -> stringResource(R.string.confirm_to_self)
                         // The new PIN is chosen on the next screen; waits that were running are called off.
                         toGuardian -> stringResource(R.string.confirm_to_guardian)
@@ -433,6 +437,7 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
                     onClick = {
                         pending = null
                         when {
+                            finish -> actions.onFinish()
                             toSelf -> actions.onSwitchToSelfLock()
                             toGuardian -> actions.onSwitchToGuardian()
                             else -> actions.onTurnOff()
@@ -444,6 +449,7 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
                 ) { Text(
                     stringResource(
                         when {
+                            finish -> R.string.finish_confirm
                             toSelf -> R.string.confirm_switch
                             toGuardian -> R.string.confirm_to_guardian_go
                             test -> R.string.confirm_turn_off_now
@@ -610,14 +616,21 @@ private fun JournalLockSection() {
     val context = LocalContext.current
     if (!com.ruwano.launcher.ui.launcher.JournalLock.available(context)) return
     var locked by remember { mutableStateOf(com.ruwano.launcher.ui.launcher.JournalLock.on(context)) }
+    // Turning the lock off asks for the phone's lock, like the counter's: otherwise anyone holding the phone could.
+    val guarded = com.ruwano.launcher.ui.launcher.rememberPhoneLockGate(stringResource(R.string.journal_lock_off_title)) {
+        com.ruwano.launcher.ui.launcher.JournalLock.on(it)
+    }
     SectionTitle(stringResource(R.string.protection_group_journal))
     com.ruwano.launcher.ui.RuwanoCard {
         com.ruwano.launcher.ui.SwitchRow(
             label = stringResource(R.string.journal_lock),
             checked = locked,
             onCheckedChange = { on ->
-                com.ruwano.launcher.ui.launcher.JournalLock.set(context, on)
-                locked = on
+                val apply = {
+                    com.ruwano.launcher.ui.launcher.JournalLock.set(context, on)
+                    locked = on
+                }
+                if (on) apply() else guarded(apply)
             },
             hint = stringResource(if (locked) R.string.journal_lock_hint_on else R.string.journal_lock_hint_off),
         )
@@ -771,9 +784,13 @@ private fun StrongLayerSection(
     var showGuardDisclosure by rememberSaveable { mutableStateOf(false) }
     var showUsageDisclosure by rememberSaveable { mutableStateOf(false) }
     var refresh by remember { mutableIntStateOf(0) }
+    // ON_RESUME is replayed when this section first appears while the app is already resumed. That first one is
+    // not a return from Android: revoking then would take away the pass the PIN just gave (Guardian, enter PIN).
+    var shown by remember { mutableStateOf(false) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         // Back from an Android screen: the usage-access window closes and the system state is read again.
-        GuardState.pass.revoke(GuardPass.Kind.UsageAccess)
+        if (shown) GuardState.pass.revoke(GuardPass.Kind.UsageAccess)
+        shown = true
         refresh++
     }
     // Re-read the system state whenever the person comes back from an Android settings screen.

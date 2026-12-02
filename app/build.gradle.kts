@@ -168,9 +168,10 @@ androidComponents {
 
 val verifyReleaseSigning = tasks.register("verifyReleaseSigning") {
     group = "verification"
-    val forPlay = gradle.startParameter.taskNames.any { it.substringAfterLast(':').startsWith("bundle") }
     doLast {
         if (testOnlySigning) {
+            // The task graph, not the typed names: an abbreviation (gradlew bR) or an IDE run also builds a bundle.
+            val forPlay = gradle.taskGraph.allTasks.any { it.name.startsWith("bundle") }
             if (forPlay) {
                 throw GradleException("ruwano.testOnlyKeystore is for a test APK only. A bundle for Google Play must be signed with the upload key.")
             }

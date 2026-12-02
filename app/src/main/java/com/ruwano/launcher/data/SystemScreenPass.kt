@@ -13,9 +13,22 @@ object SystemScreenPass {
 
     @Volatile private var until = 0L
 
+    /** True while a Protection screen is open after the PIN (or first-run setup). Set by ProtectionViewModel. */
+    @Volatile var protectionOpen = false
+
     fun grant() {
         until = SystemClock.elapsedRealtime() + WINDOW_MS
     }
 
     fun active(): Boolean = SystemClock.elapsedRealtime() < until
+
+    /**
+     * True when this page may give a pass for a protective Android screen (Accessibility): always outside Guardian
+     * mode, and in Guardian mode only while Protection is open with the PIN. An unreadable mode counts as Guardian.
+     */
+    fun protectiveAllowed(c: android.content.Context): Boolean {
+        val mode = runCatching { LockEngineProvider.get(c).mode }
+        val guardian = mode.isFailure || mode.getOrNull() == com.ruwano.launcher.core.Mode.Guardian
+        return !guardian || protectionOpen
+    }
 }

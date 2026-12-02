@@ -210,4 +210,34 @@ object SystemPass {
      */
     fun covers(pkg: String?, essential: Boolean, callActive: Boolean, settingsOpened: Boolean, callApp: Boolean): Boolean =
         essential && ((callActive && callApp) || (settingsOpened && isSettingsPackage(pkg)))
+
+    /** Android screens that are a permission step Ruwano asks for. Not the Settings home page. */
+    private val PERMISSION_STEPS = setOf(
+        "android.settings.USAGE_ACCESS_SETTINGS",
+        "android.settings.action.MANAGE_OVERLAY_PERMISSION",
+        "android.settings.ACCESSIBILITY_SETTINGS",
+        "android.settings.HOME_SETTINGS",
+        "android.settings.MANAGE_DEFAULT_APPS_SETTINGS",
+        "android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS",
+        "android.settings.APP_NOTIFICATION_SETTINGS",
+        "android.settings.VPN_SETTINGS",
+        "android.settings.IGNORE_BATTERY_OPTIMIZATION_SETTINGS",
+        "android.settings.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS",
+        "android.app.action.ADD_DEVICE_ADMIN",
+    )
+
+    /** An app's own page in Android settings: it has Force stop and Uninstall, so it passes only inside Protection. */
+    private const val APP_DETAILS = "android.settings.APPLICATION_DETAILS_SETTINGS"
+
+    /**
+     * True when opening [action] gives the Settings app the short pass of [covers]. Only permission steps do; the
+     * Settings home never does (it would open every screen). With [guardian], only while Protection is open with the
+     * PIN ([protectionOpen]), so a child cannot open the pass from a page that needs no PIN.
+     */
+    fun grants(action: String?, guardian: Boolean, protectionOpen: Boolean): Boolean = when (action) {
+        null -> false
+        APP_DETAILS -> protectionOpen
+        in PERMISSION_STEPS -> !guardian || protectionOpen
+        else -> false
+    }
 }

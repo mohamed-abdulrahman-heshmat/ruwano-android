@@ -232,14 +232,17 @@ class LockEngine(
     /**
      * Stops a removal wait. Needs no PIN in either mode: it only keeps protection on. A child who chose "Forgot
      * PIN" in a weak moment can take it back at once (owner decision, 0.6.6).
-     * No removal, or an Eligible one, returns NothingToCancel: an Eligible removal ends only through [confirmRemoval].
+     * No removal returns NothingToCancel. In child mode an Eligible removal needs the Guardian [pin] to be called off:
+     * without it, it could only be finished. With the PIN, the guardian keeps protection on (before, nothing could, and
+     * anyone could finish it later through Forgot PIN).
      */
-    fun cancelRemoval(): CancelResult = synchronized(lock) {
+    fun cancelRemoval(pin: String? = null): CancelResult = synchronized(lock) {
         tick()
         if (current.mode == null) return@synchronized CancelResult.NothingToCancel
         val removal = current.removal ?: return@synchronized CancelResult.NothingToCancel
-        // An eligible removal in child mode ends only through [confirmRemoval]; without a PIN it is just an undo.
-        if (removal.creditedMs >= removal.totalMs && current.mode == Mode.Guardian) return@synchronized CancelResult.NothingToCancel
+        if (removal.creditedMs >= removal.totalMs && current.mode == Mode.Guardian) {
+            if (pin == null || verifyOptional(pin) != PinResult.Ok) return@synchronized CancelResult.NothingToCancel
+        }
         if (commit(current.copy(removal = null))) CancelResult.Ok else CancelResult.StoreFailed
     }
 
