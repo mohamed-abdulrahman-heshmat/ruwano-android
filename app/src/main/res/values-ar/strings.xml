@@ -14,7 +14,6 @@
     <string name="setup_next">التالي</string>
     <string name="setup_back">رجوع</string>
     <string name="setup_finish">إنهاء</string>
-    <string name="setup_other_home">استخدم شاشة رئيسية أخرى بدلًا من ذلك</string>
     <string name="setup_recap_title">جاهز للبدء</string>
     <string name="setup_recap_child">المشرف يختار رمز PIN‏.</string>
     <string name="setup_recap_me">أنت تحمي نفسك، بلا رمز PIN‏. إيقاف أي حماية ينتظر 90 دقيقة، ثم يطلب منك التأكيد خلال ساعة. أما إيقاف الحماية تمامًا فينتظر المدة التي تختارها أدناه، من 24 ساعة إلى 7 أيام.</string>

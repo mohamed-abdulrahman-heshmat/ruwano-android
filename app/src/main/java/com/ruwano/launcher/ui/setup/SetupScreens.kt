@@ -97,23 +97,16 @@ private fun ColumnScope.PickerStep(state: SetupState, onEvent: (SetupEvent) -> U
             description = stringResource(R.string.setup_me_desc),
             onClick = { onEvent(SetupEvent.Choose(Mode.SelfLock)) },
         )
-        // Not a real mode, so a lighter card: no fill, a thin border, smaller type. No PIN, and it stops at once.
-        Spacer(Modifier.height(16.dp))
+        // The same card as the two others: drawn lighter (no fill, gray type) it looked disabled, not like a choice
+        // (owner's review of 0.6.14). Its words say it is a trial.
+        Spacer(Modifier.height(12.dp))
         ModeCard(
             selected = state.mode == Mode.Test,
             title = stringResource(R.string.setup_test),
             description = stringResource(R.string.setup_test_desc),
             onClick = { onEvent(SetupEvent.Choose(Mode.Test)) },
-            light = true,
         )
-        val context = androidx.compose.ui.platform.LocalContext.current
-        com.ruwano.launcher.ui.TextAction(stringResource(R.string.setup_other_home), modifier = Modifier.padding(top = 8.dp)) {
-            runCatching {
-                context.startActivity(
-                    android.content.Intent(android.provider.Settings.ACTION_HOME_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
-                )
-            }
-        }
+        // No "Use another Home app" link here (owner's choice): Android's own Home settings do that.
     }
     Buttons(
         backEnabled = false,
@@ -154,28 +147,28 @@ private fun Title(text: String) {
  * filled mark, so the choice is clear without color alone (P11).
  */
 @Composable
-private fun ModeCard(selected: Boolean, title: String, description: String, onClick: () -> Unit, light: Boolean = false) {
-    val titleStyle = if (light) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge
+private fun ModeCard(selected: Boolean, title: String, description: String, onClick: () -> Unit) {
+    val titleStyle = MaterialTheme.typography.titleLarge
     // A choice you tap is a control, so it shares the buttons' 12dp corner, not the 22dp of a resting card.
     val shape = com.ruwano.launcher.ui.RuwanoButtonShape
     Row(
         Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(if (selected) RuwanoBrand.copy(alpha = 0.16f) else if (light) RuwanoBlack else RuwanoSurface)
+            .background(if (selected) RuwanoBrand.copy(alpha = 0.16f) else RuwanoSurface)
             .border(if (selected) 2.dp else 1.dp, if (selected) RuwanoAccent else RuwanoHairline, shape)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .heightIn(min = 60.dp)
-            .padding(horizontal = 18.dp, vertical = if (light) 12.dp else 16.dp),
+            .padding(horizontal = 18.dp, vertical = 16.dp),
         // Top, not centre: with a multi-line description the mark sits on the title's line, where the eye starts
         // (Material's rule for list items of three lines or more).
         verticalAlignment = Alignment.Top,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, style = titleStyle, color = if (light) RuwanoLightGray else RuwanoWhite)
+            Text(title, style = titleStyle, color = RuwanoWhite)
             if (description.isNotEmpty()) {
                 Spacer(Modifier.height(4.dp))
-                Text(description, style = MaterialTheme.typography.bodyMedium, color = if (light) RuwanoMuted else RuwanoLightGray)
+                Text(description, style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
             }
         }
         Spacer(Modifier.width(14.dp))
