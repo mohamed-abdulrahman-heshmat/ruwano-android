@@ -217,7 +217,6 @@ enum class Setback(val label: Int, val hint: Int, val done: Int) {
     REVERSAL(R.string.setback_reversal, R.string.setback_reversal_hint, R.string.counter_restarted),
 }
 
-
 /** A day picker that offers only today and days before it. Returns the start of the chosen local day. */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
