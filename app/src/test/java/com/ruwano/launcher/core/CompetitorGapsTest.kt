@@ -45,10 +45,6 @@ class RecoveryTest {
         assertNull(Breathing.at(60))
         assertNull(Breathing.at(-1))
     }
-
-    @Test fun calmLineIndexIsInRange() {
-        listOf(-5L, 0L, 5L, 20_000L).forEach { assertTrue(CalmLines.forDay(it) in 0 until CalmLines.COUNT) }
-    }
 }
 
 class JournalTest {

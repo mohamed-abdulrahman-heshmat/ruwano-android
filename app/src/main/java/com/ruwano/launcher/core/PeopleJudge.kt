@@ -141,9 +141,6 @@ object PeopleJudge {
 
     fun personCounts(p: CoverArea): Boolean = p.kind == CoverKind.Person && p.score >= PERSON_MIN_SCORE && p.height >= PERSON_MIN_REL
 
-    /** The areas to send to CLIP: every face and person that counts. */
-    fun needsJudging(a: CoverArea, frameW: Int): Boolean = faceCounts(a, frameW) || personCounts(a)
-
     /** The covers for [choice]. With [CoverGender.All] everything found is covered, judged or not. */
     fun select(areas: List<CoverArea>, choice: CoverGender, level: JudgeLevel, frameW: Int): List<CoverArea> {
         if (choice == CoverGender.All) return areas

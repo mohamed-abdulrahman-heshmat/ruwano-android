@@ -38,8 +38,6 @@ data class AppPrefs(
      * a day counts as one. 0 when nothing is being won back.
      */
     val recoverTo: Long = 0,
-    /** The local date (yyyy-MM-dd) of today's "just for today" promise; any other date means not made today. */
-    val todayPromise: String? = null,
     /** Opt-in: one calm line as a notification each day. */
     val dailyReminder: Boolean = false,
     /** Opt-in: app icons beside app names wherever they appear (see `AppIcon`). Off by default (DESIGN.md). */
@@ -139,7 +137,6 @@ data class AppPrefs(
     fun stepAwayActive(nowMs: Long): Boolean = (stepAwayUntil ?: 0L) > nowMs
 
     fun startCounter(nowMs: Long) = copy(counterStart = nowMs, recoverTo = 0)
-    fun resetCounter() = copy(counterStart = null, recoverTo = 0)
 
     /**
      * Counts from a chosen day in the past, for someone who stopped before using the counter. A day in the future
@@ -162,10 +159,6 @@ data class AppPrefs(
 
     /** A reversal: the counter starts again from zero, with nothing to win back. */
     fun reversal(nowMs: Long): AppPrefs = restartCounter(nowMs).copy(recoverTo = 0)
-
-    fun promiseToday(date: String) = copy(todayPromise = date)
-
-    fun promisedToday(date: String): Boolean = todayPromise == date
 
     /** Start again from now. The best run is kept; nothing records that a restart happened. */
     fun restartCounter(nowMs: Long): AppPrefs = copy(counterStart = nowMs, bestDays = bestDays(nowMs))
@@ -266,8 +259,6 @@ data class AppPrefs(
 
     fun cancelDnsOff(): AppPrefs = copy(dnsOffAtMs = null)
 
-    fun dnsOffDue(nowMs: Long): Boolean = dnsEnabled && dnsOffAtMs != null && nowMs >= dnsOffAtMs
-
     /**
      * Drop what only made sense for an installed app (favorites, seen, approval), and expired pauses. Hide, pause and
      * daily limits stay for an app that is gone: removing and reinstalling an app, or turning it off and on in
@@ -296,7 +287,6 @@ object AppPrefsCodec {
         appendLine("dnsoff=" + (p.dnsOffAtMs ?: ""))
         appendLine("best=" + p.bestDays)
         appendLine("recover=" + p.recoverTo)
-        appendLine("promise=" + (p.todayPromise ?: ""))
         appendLine("remind=" + p.dailyReminder)
         appendLine("icons=" + p.showIcons)
         appendLine("quiet=" + p.quietNotifications)
@@ -338,7 +328,6 @@ object AppPrefsCodec {
             dnsOffAtMs = map["dnsoff"]?.toLongOrNull(),
             bestDays = map["best"]?.toLongOrNull()?.coerceAtLeast(0) ?: 0,
             recoverTo = map["recover"]?.toLongOrNull()?.coerceAtLeast(0) ?: 0,
-            todayPromise = map["promise"]?.takeIf { it.isNotEmpty() },
             dailyReminder = flag("remind", false),
             showIcons = flag("icons", false),
             quietNotifications = flag("quiet", false),

@@ -11,8 +11,7 @@ class DnsOffWaitTest {
         val on = AppPrefs(dnsEnabled = true)
         val waiting = on.requestDnsOff(1000)
         assertTrue(waiting.dnsEnabled)
-        assertFalse(waiting.dnsOffDue(999))
-        assertTrue(waiting.dnsOffDue(1000))
+        assertEquals(1000L, waiting.dnsOffAtMs)
         // A second request does not move the time.
         assertEquals(waiting, waiting.requestDnsOff(5000))
         assertNull(waiting.cancelDnsOff().dnsOffAtMs)
@@ -20,7 +19,6 @@ class DnsOffWaitTest {
 
     @Test fun nothingToWaitForWhenTheFilterIsOff() {
         assertNull(AppPrefs().requestDnsOff(1000).dnsOffAtMs)
-        assertFalse(AppPrefs(dnsOffAtMs = 1).dnsOffDue(10))
     }
 
     @Test fun switchingTheFilterClearsTheWait() {

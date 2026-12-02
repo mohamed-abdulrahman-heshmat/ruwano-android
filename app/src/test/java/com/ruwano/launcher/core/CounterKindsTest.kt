@@ -67,11 +67,9 @@ class CounterKindsTest {
     }
 
     @Test
-    fun recoveryAndPromiseSurviveStorage() {
-        val p = at60.relapse(t0 + 60 * day).promiseToday("2026-12-02")
+    fun recoverySurvivesStorage() {
+        val p = at60.relapse(t0 + 60 * day)
         val back = AppPrefsCodec.decode(AppPrefsCodec.encode(p))
         assertEquals(60L, back.recoverTo)
-        assertTrue(back.promisedToday("2026-12-02"))
-        assertFalse(back.promisedToday("2026-12-03"))
     }
 }

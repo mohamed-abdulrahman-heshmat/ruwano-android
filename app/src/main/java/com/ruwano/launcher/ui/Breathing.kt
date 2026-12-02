@@ -101,7 +101,7 @@ fun BreathingDialog(onDismiss: () -> Unit) {
     )
 }
 
-/** The calm lines, in [com.ruwano.launcher.core.CalmLines] order. */
+/** The calm lines, for the "not available" page and the daily reminder: never shaming. */
 val calmLineIds = listOf(
     R.string.calm_1, R.string.calm_2, R.string.calm_3, R.string.calm_4, R.string.calm_5, R.string.calm_6,
 )
