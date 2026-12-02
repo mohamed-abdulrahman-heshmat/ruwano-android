@@ -285,6 +285,10 @@ class PeopleDetector(private val context: Context) {
     }
 
     fun close() {
+        // A look that starts after this must not load the models again (audit R17): they would never be closed.
+        facesFailed = true
+        peopleFailed = true
+        netFailed = true
         faces?.close(); faces = null
         people?.close(); people = null
         net?.close(); net = null

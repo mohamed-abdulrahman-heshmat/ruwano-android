@@ -32,6 +32,7 @@ object CoverSettingsStore {
         return settings
     }
 
+    @Synchronized
     fun update(context: Context, change: (CoverSettings) -> CoverSettings) {
         init(context)
         val next = change(_settings.value)
@@ -51,6 +52,7 @@ object CoverSettingsStore {
      * less than now applies at once and ends the wait. In Supervised mode these choices sit behind the PIN already.
      * Returns the time the change takes effect, or null when it took effect now.
      */
+    @Synchronized
     fun request(context: Context, change: (CoverSettings) -> CoverSettings): Long? {
         init(context)
         val p = prefs(context)
@@ -96,6 +98,7 @@ object CoverSettingsStore {
      * Turning the cover off. Instant in Test mode; Delay lock keeps it running for the wait. Android ends screen
      * capture on restart anyway, so this guards the moment, not the phone. Returns the time it goes off, or null.
      */
+    @Synchronized
     fun requestOff(context: Context): Long? {
         val mode = com.ruwano.launcher.data.LockEngineProvider.get(context).mode
         val wait = com.ruwano.launcher.core.FrictionPolicy.waitMs(com.ruwano.launcher.core.Change.Loosen, mode)
@@ -114,6 +117,7 @@ object CoverSettingsStore {
     fun cancelOff(context: Context) = prefs(context).edit { remove(OFF_AT) }
 
     /** Carries out waits that are over. Called while Ruwano's screens are open, like the filter's wait. */
+    @Synchronized
     fun settle(context: Context) {
         init(context)
         val p = prefs(context)
@@ -142,6 +146,7 @@ object CoverSettingsStore {
      * Drops chosen apps that are no longer on the phone ([CoverPlaces.installedOnly]); called when an app is
      * removed and when the cover starts. With none left, the cover works in every app.
      */
+    @Synchronized
     fun forgetRemoved(context: Context) {
         init(context)
         val pm = context.packageManager

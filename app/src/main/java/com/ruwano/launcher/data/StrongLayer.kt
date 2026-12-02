@@ -154,7 +154,12 @@ object StrongLayer {
 
     fun stopWatcher(c: Context) {
         prefs(c).edit().putBoolean(KEY_WATCHER, false).remove(KEY_WATCHER_OFF_AT).apply()
-        c.applicationContext.stopService(Intent(c.applicationContext, ForegroundWatcherService::class.java))
+        val app = c.applicationContext
+        val intent = Intent(app, ForegroundWatcherService::class.java)
+        // A start still on its way must reach startForeground before the service ends, or Android ends the whole
+        // app (audit R3): the stop then goes the same way as the start and the service ends itself.
+        if (ForegroundWatcherService.starting && startServiceSafely(app, intent.setAction(STOP_ACTION), "App watcher stop")) return
+        app.stopService(intent)
     }
 
     /** Start the watcher when it is wanted and Android has granted both special accesses. */
@@ -162,7 +167,10 @@ object StrongLayer {
         // Already running: starting it again only repeated its start on the main thread at every Home press.
         if (ForegroundWatcherService.alive) return
         if (!watcherRunning(c)) return
-        startServiceSafely(c, Intent(c.applicationContext, ForegroundWatcherService::class.java), "App watcher")
+        ForegroundWatcherService.starting = true
+        if (!startServiceSafely(c, Intent(c.applicationContext, ForegroundWatcherService::class.java), "App watcher")) {
+            ForegroundWatcherService.starting = false
+        }
     }
 }
 
@@ -233,8 +241,9 @@ class ForegroundWatcherService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        starting = false
         val ok = startForegroundNotice(this)
-        if (!ok) {
+        if (!ok || intent?.action == STOP_ACTION) {
             stopSelf()
             return START_NOT_STICKY
         }
@@ -448,6 +457,9 @@ class ForegroundWatcherService : Service() {
         /** True while the service runs; it is one of the services that keep the shared notice up. */
         @Volatile var alive = false
             private set
+
+        /** A start was asked and has not reached [onStartCommand] yet. */
+        @Volatile var starting = false
 
         @Volatile private var current: ForegroundWatcherService? = null
 

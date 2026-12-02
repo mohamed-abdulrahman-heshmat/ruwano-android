@@ -31,10 +31,11 @@ internal class LookRunner(private val loop: Handler, private val detector: () ->
 
     /** Looks at [frame] (held until the look is done); [early] gets the faces as soon as they are found, [done] all. */
     fun start(frame: Frame, who: CoverWho, quick: Boolean, early: (List<CoverArea>) -> Unit, done: (List<CoverArea>) -> Unit) {
+        if (closed) return
         val det = detector() ?: return
         running = true
         frame.retain()
-        handler.post {
+        val posted = handler.post {
             var found: List<CoverArea> = emptyList()
             try {
                 found = det.find(frame.bitmap, who, quick, null) { faces -> loop.post { early(faces) } }
@@ -51,10 +52,18 @@ internal class LookRunner(private val loop: Handler, private val detector: () ->
                 done(found)
             }
         }
+        // The thread already ended (closed between the check and here): the frame is let go now (audit R17).
+        if (!posted) {
+            frame.release()
+            running = false
+        }
     }
+
+    @Volatile private var closed = false
 
     /** Runs [last] on the look's thread after a look that is running, then ends the thread. */
     fun close(last: () -> Unit) {
+        closed = true
         handler.post {
             last()
             thread.quitSafely()

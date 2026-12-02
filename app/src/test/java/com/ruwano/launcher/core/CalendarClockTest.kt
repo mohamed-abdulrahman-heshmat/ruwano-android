@@ -35,6 +35,14 @@ class CalendarClockTest {
         assertEquals(t0 + hour, CalendarClock.now(m))
     }
 
+    @Test fun aNetworkCorrectionSetsTheCalendarRight() {
+        val moved = CalendarClock.next(start(), t0 + day + hour, 1_000 + hour, "b1")
+        // Automatic date and time turned on: Android sets the real date back, and the calendar follows it.
+        val fixed = CalendarClock.next(moved, t0 + 2 * hour, 1_000 + 2 * hour, "b1", networkTime = true)
+        assertEquals(0L, fixed.offsetMs)
+        assertEquals(t0 + 2 * hour, CalendarClock.now(fixed))
+    }
+
     @Test fun aDateMovedBackIsTakenOutToo() {
         val m = CalendarClock.next(start(), t0 - day + hour, 1_000 + hour, "b1")
         assertEquals(t0 + hour, CalendarClock.now(m))

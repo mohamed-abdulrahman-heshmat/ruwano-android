@@ -151,6 +151,8 @@ class DohClient(
     private fun give(live: Live) {
         live.lastUsedMs = elapsedMs()
         val extra = synchronized(lock) {
+            // A lookup that ends after close() does not fill the pool again (audit R18).
+            if (closed) return@synchronized live
             idle.addLast(live)
             if (idle.size > MAX_IDLE) idle.removeFirst() else null
         }
@@ -184,9 +186,17 @@ class DohClient(
         it[1] = query[1]
     }
 
+    private var closed = false
+
+    /** Lets connections be kept again after [close] (the filter started again in the same service). */
+    fun reopen() {
+        synchronized(lock) { closed = false }
+    }
+
     /** Closes the open connections and forgets the remembered answers. */
     fun close() {
         val open = synchronized(lock) {
+            closed = true
             cache.clear()
             failedAt.clear()
             idle.toList().also { idle.clear() }

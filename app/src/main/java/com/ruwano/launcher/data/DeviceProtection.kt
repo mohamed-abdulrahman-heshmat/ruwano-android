@@ -57,8 +57,10 @@ object DeviceProtection {
         add(UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES)
         add(UserManager.DISALLOW_ADD_USER)
         add(UserManager.DISALLOW_ADD_MANAGED_PROFILE)
-        add(UserManager.DISALLOW_CONFIG_DATE_TIME)
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) add(UserManager.DISALLOW_USER_SWITCH)
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+            add(UserManager.DISALLOW_USER_SWITCH)
+            add(UserManager.DISALLOW_CONFIG_DATE_TIME)
+        }
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) add(UserManager.DISALLOW_CONFIG_PRIVATE_DNS)
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.VANILLA_ICE_CREAM) {
             add(UserManager.DISALLOW_ADD_PRIVATE_PROFILE)

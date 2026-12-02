@@ -573,18 +573,23 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
 
     /** Everything protection ran, stopped: the lock, the filter, the watcher and the cover. */
     private fun releaseProtection() {
-        com.ruwano.launcher.data.GuardState.pass.revokeAll()
-        DeviceProtection.release(getApplication<Application>())
-        VpnController.stop(getApplication<Application>())
+        val app = getApplication<Application>()
+        // Every step runs even when one before it fails (audit R6): a half-done run left the filter wanted in one
+        // place and not in the other, so it never came back on and never said it was off.
+        fun step(what: String, block: () -> Unit) {
+            runCatching(block).onFailure { Log.w(TAG, "Turning off: $what failed", it) }
+        }
+        step("passes") { com.ruwano.launcher.data.GuardState.pass.revokeAll() }
+        step("device admin") { DeviceProtection.release(app) }
+        step("filter") { VpnController.stop(app) }
         // The app watcher and the screen cover are protection too: left running, the watcher kept closing
         // apps (as Delay lock, with no mode set) and the shared notice kept saying protection was on.
-        com.ruwano.launcher.data.StrongLayer.stopWatcher(getApplication<Application>())
+        step("watcher") { com.ruwano.launcher.data.StrongLayer.stopWatcher(app) }
         if (com.ruwano.launcher.data.screen.ScreenCoverService.running.value) {
-            runCatching { com.ruwano.launcher.data.screen.ScreenCoverService.stop(getApplication<Application>()) }
-                .onFailure { Log.w(TAG, "Could not stop the screen cover", it) }
+            step("screen cover") { com.ruwano.launcher.data.screen.ScreenCoverService.stop(app) }
         }
-        com.ruwano.launcher.data.AppPrefsStore.update { it.clearRestrictions() }
-        Onboarding.reset(getApplication<Application>())
+        step("restrictions") { com.ruwano.launcher.data.AppPrefsStore.update { it.clearRestrictions() } }
+        step("setup") { Onboarding.reset(app) }
     }
 
     /** Ends protection after the wait: the app returns to first-run setup. */
