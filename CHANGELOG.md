@@ -1,6 +1,32 @@
 # Changelog
 
-## Unreleased
+## 0.6.14 (versionCode 22)
+
+Includes the work of 0.6.13 below (never released on its own). Not tested on a phone yet.
+
+### Release audit before the Play launch
+Every item, with its evidence, is in `docs/RELEASE_AUDIT.md`. In short:
+- **Play documents match the code.** Privacy policy, network list, Play Console answers and the go-live checklist
+  name one recipient (Cloudflare for Families, for site names, while the filter is on), describe the scroll
+  service and quiet notifications, and say per mode who can turn the VPN off. The removed online check is gone
+  from all of them. Exact scroll tracking shows a disclosure before Android's Accessibility screen.
+- **Child mode is harder to get around.** Settings screens Ruwano opens are passed only for permission steps, and
+  in child mode only while Protection is open. As device owner in child mode, Ruwano also refuses installs from
+  outside Play, new users and profiles, and date, time and private DNS changes. Apps not on the approved list stay
+  closed, also when opened from inside another app. If Ruwano's device admin is turned off, Protection says
+  when.
+- **Safer stops and starts.** A stop that arrives while a service is still starting no longer ends the app. Turning
+  protection off finishes each step even if one fails. A missing save no longer turns child mode into a fresh
+  install. The calendar day follows time-zone changes and network time.
+- **Fewer surprises.** Turning off the website filter or the guard in child mode, removing an approved app, a long
+  pause, hiding an app and turning off quiet notifications each ask first. A journal draft is kept when the phone
+  locks. From the trial, "Protect yourself with waits" now asks how long the wait is (24 hours, 48 hours or 7
+  days) instead of keeping 48 hours in silence.
+- **Quiet notifications** also quiet apps whose time is used up today, and all but the essential apps during a step away.
+- **Smaller fixes:** a notification icon of its own, private notifications on the lock screen, open-source notices
+  on the Privacy page, headings and button roles for TalkBack, a 16 KB page-size check in CI, and the daily
+  reminder left over from older versions turns itself off.
+
 
 ### Cover people on screen: it follows a scroll by what Android reports, and takes in the whole picture
 Measured on the owner's phone (Infinix X650C, Android 9); not yet on other phones.
