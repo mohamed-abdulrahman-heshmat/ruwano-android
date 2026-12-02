@@ -77,6 +77,20 @@ fun PausedCover(
 }
 
 /**
+ * An app tapped while the Guardian gate keeps apps closed. Points to where the filter really is turned on (the
+ * Protection page, behind the PIN; audit U7) and opens it.
+ */
+@Composable
+fun GateClosedDialog(onProtection: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = { TextButton(onClick = onProtection) { Text(stringResource(R.string.gate_open_protection)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.prompt_ok)) } },
+        text = { Text(stringResource(R.string.blocked_gate_body_guardian)) },
+    )
+}
+
+/**
  * What Ruwano will be able to see and what it does with it, shown before Android's own prompt or settings
  * screen for a sensitive permission. Going on needs the explicit button; tapping outside only closes it.
  */

@@ -592,4 +592,5 @@
     <string name="confirm_remove_child_title">إزالة %1$s من التطبيقات الموافَق عليها؟</string>
     <string name="confirm_remove_child_body">لن يفتح على هذا الهاتف حتى توافق عليه من جديد.</string>
     <string name="blocked_app_body_self">أخفيت هذا التطبيق في روانو. لإظهاره من جديد، افتح الإعدادات ثم «التطبيقات المخفية»: يظهر بعد انتظار، ثم يطلب روانو تأكيدك.</string>
+    <string name="gate_open_protection">فتح «الحماية»</string>
 </resources>

@@ -621,7 +621,15 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                 },
             ) { pausedApp = null }
         }
-        if (gateNotice) GateClosedDialog { gateNotice = false }
+        if (gateNotice) {
+            GateClosedDialog(
+                onProtection = {
+                    gateNotice = false
+                    input.onOpenProtection()
+                },
+                onDismiss = { gateNotice = false },
+            )
+        }
         if (tutorialStep >= 0 && screen == Screen.Home) {
             TutorialDialog(
                 step = tutorialStep,

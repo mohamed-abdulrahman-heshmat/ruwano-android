@@ -582,4 +582,5 @@
     <string name="confirm_remove_child_title">Remove %1$s from approved apps?</string>
     <string name="confirm_remove_child_body">It will not open on this phone until you approve it again.</string>
     <string name="blocked_app_body_self">You hid this app in Ruwano. To show it again, go to Settings, Hidden apps: it shows again after a wait, and Ruwano asks you to confirm.</string>
+    <string name="gate_open_protection">Open Protection</string>
 </resources>
