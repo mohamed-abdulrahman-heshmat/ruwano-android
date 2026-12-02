@@ -39,9 +39,10 @@ object FilterCheck {
         null
     }
 
+    // GaiException is not in the public SDK; its message names the getaddrinfo error ("... EAI_NODATA (...)").
     private fun noSuchName(e: UnknownHostException): Boolean {
-        val gai = e.cause as? android.system.GaiException ?: return false
-        return gai.error == android.system.OsConstants.EAI_NODATA || gai.error == android.system.OsConstants.EAI_NONAME
+        val text = e.cause?.message ?: return false
+        return "EAI_NODATA" in text || "EAI_NONAME" in text
     }
 
     /** A network other than this filter's own that Android has found to reach the internet. */

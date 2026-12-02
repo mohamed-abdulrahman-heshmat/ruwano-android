@@ -24,6 +24,7 @@ object ForegroundPolicy {
      * @param unlistedUserApp [pkg] is an app the person installed that has no icon in the launcher (so it is not in
      * [apps]): in Guardian mode it is not available, or a "hidden icon" app would open past the approved list.
      */
+    @Suppress("LongParameterList")
     fun check(
         pkg: String?,
         ownPackage: String,

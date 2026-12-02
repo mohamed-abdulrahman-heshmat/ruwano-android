@@ -285,7 +285,11 @@ class ForegroundWatcherService : Service() {
         // Guardian mode: a filter that was disconnected from Android's VPN screens comes back on its own (user test
         // 2, P11). In Self-lock mode the person sees the "filter is off" notice instead, as with the Settings guard.
         if (mode == Mode.Guardian) VpnController.ensureThrottled(this)
-        val gate = com.ruwano.launcher.core.Gate.healthy(AppPrefsStore.prefs.value.dnsEnabled, VpnStatus.running.value, VpnStatus.lookupsReachFilter.value == false)
+        val gate = com.ruwano.launcher.core.Gate.healthy(
+            AppPrefsStore.prefs.value.dnsEnabled,
+            VpnStatus.running.value,
+            VpnStatus.lookupsReachFilter.value == false,
+        )
         val fg = foregroundScreen()
         if (fg != null) front = fg.first
         // A chosen app opened while the screen cover is off gets a reminder (only then are the events read twice).
