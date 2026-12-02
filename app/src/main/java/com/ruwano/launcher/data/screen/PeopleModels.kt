@@ -43,8 +43,10 @@ class ClipModel(context: Context) {
     val text: ClipText
 
     init {
-        // Mapped straight from the APK (the file is stored uncompressed): the 94 MB model never sits in the
-        // app's own memory, which a phone with little RAM could not spare.
+        // Mapped straight from the APK (the file is stored uncompressed), so no second copy is read into the Java
+        // heap. ONNX Runtime still builds its own copy of the weights while it loads an .onnx file (audit F5): about
+        // the model's size in native memory for as long as the cover runs. Only the ORT format with
+        // "session.use_ort_model_bytes_directly" would use the mapped bytes as they are.
         val model = context.assets.openFd(MODEL).use { fd ->
             FileInputStream(fd.fileDescriptor).use { it.channel.map(FileChannel.MapMode.READ_ONLY, fd.startOffset, fd.declaredLength) }
         }
