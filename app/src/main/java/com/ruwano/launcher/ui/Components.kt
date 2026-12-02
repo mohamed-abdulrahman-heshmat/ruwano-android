@@ -15,6 +15,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Button
@@ -220,6 +221,127 @@ fun TonalButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
         Text(text, style = MaterialTheme.typography.labelLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
 }
+
+/** A step that turns protection down: filled coral with dark text, the same size as [PrimaryButton]. */
+@Composable
+fun DangerButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    Button(
+        shape = com.ruwano.launcher.ui.RuwanoButtonShape,
+        onClick = onClick,
+        enabled = enabled,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = RuwanoCoral,
+            contentColor = RuwanoBlack,
+            disabledContainerColor = RuwanoSurfaceHigh,
+            disabledContentColor = RuwanoDarkGray,
+        ),
+        modifier = modifier.fillMaxWidth().heightIn(min = BUTTON_HEIGHT),
+    ) { Text(text, style = MaterialTheme.typography.labelLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
+}
+
+/**
+ * The bottom of a full screen with a way back and a way on: Back is a quiet filled button, the way on the violet one
+ * (coral with [danger]). Setup, the PIN pages and turning protection off all end the same way, so the way on is
+ * always in the same place and always looks like a button (an arrow and a small "OK" before, a bare "Not now").
+ * Null [primaryLabel] leaves Back alone across the width; null [onBack] leaves the way on alone.
+ */
+@Composable
+fun FooterButtons(
+    primaryLabel: String?,
+    onPrimary: () -> Unit,
+    onBack: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    backLabel: String = androidx.compose.ui.res.stringResource(R.string.setup_back),
+    primaryEnabled: Boolean = true,
+    backEnabled: Boolean = true,
+    danger: Boolean = false,
+) {
+    androidx.compose.foundation.layout.Row(
+        modifier.fillMaxWidth().padding(top = 12.dp),
+        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (onBack != null) TonalButton(backLabel, onBack, Modifier.weight(1f), enabled = backEnabled)
+        if (primaryLabel != null) {
+            val wide = Modifier.weight(if (onBack != null) FOOTER_PRIMARY_WEIGHT else 1f)
+            if (danger) {
+                DangerButton(primaryLabel, onPrimary, wide, primaryEnabled)
+            } else {
+                PrimaryButton(primaryLabel, onPrimary, wide, primaryEnabled)
+            }
+        }
+    }
+}
+
+/**
+ * The actions of every dialog that asks for a decision: the way on is a full-width filled button (violet, or coral
+ * when it turns protection down), the way out is a full-width text button under it. Side by side, as plain text,
+ * the two read alike and a long label wrapped into something that looked like body text (phone test of 0.6.14).
+ */
+@Composable
+fun DialogActions(
+    confirmLabel: String,
+    onConfirm: () -> Unit,
+    dismissLabel: String,
+    onDismiss: () -> Unit,
+    danger: Boolean = false,
+    confirmEnabled: Boolean = true,
+) {
+    Column(Modifier.fillMaxWidth()) {
+        Button(
+            onClick = onConfirm,
+            enabled = confirmEnabled,
+            shape = com.ruwano.launcher.ui.RuwanoButtonShape,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            colors = if (danger) {
+                ButtonDefaults.buttonColors(
+                    containerColor = RuwanoCoral,
+                    contentColor = RuwanoBlack,
+                    disabledContainerColor = RuwanoSurfaceHigh,
+                    disabledContentColor = RuwanoDarkGray,
+                )
+            } else {
+                ruwanoAccentButtonColors()
+            },
+        ) { Text(confirmLabel, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
+        androidx.compose.foundation.layout.Spacer(Modifier.height(4.dp))
+        androidx.compose.material3.TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            Text(dismissLabel, color = RuwanoWhite, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        }
+    }
+}
+
+/**
+ * A dialog that asks for one decision, with [DialogActions]. [body] scrolls when it is long, so the buttons never
+ * leave the screen. Tapping outside, or Back, is the way out.
+ */
+@Composable
+fun DecisionDialog(
+    title: String?,
+    confirmLabel: String,
+    onConfirm: () -> Unit,
+    dismissLabel: String,
+    onDismiss: () -> Unit,
+    danger: Boolean = false,
+    confirmEnabled: Boolean = true,
+    body: @Composable () -> Unit,
+) {
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = title?.let { { Text(it, color = RuwanoWhite) } },
+        text = { Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) { body() } },
+        confirmButton = { DialogActions(confirmLabel, onConfirm, dismissLabel, onDismiss, danger, confirmEnabled) },
+        containerColor = RuwanoSurface,
+    )
+}
+
+/** The plain-text body of a [DecisionDialog]. */
+@Composable
+fun DialogText(text: String) {
+    Text(text, style = MaterialTheme.typography.bodyLarge, color = RuwanoLightGray)
+}
+
+private const val FOOTER_PRIMARY_WEIGHT = 1.6f
 
 /** The secondary button's colors: a raised surface, white text. A screen has one violet button; the rest use these. */
 @Composable

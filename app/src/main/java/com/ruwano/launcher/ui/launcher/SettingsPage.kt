@@ -131,34 +131,21 @@ private fun QuietNotificationsRow() {
         )
     }
     if (disclose) {
-        androidx.compose.material3.AlertDialog(
-            onDismissRequest = { disclose = false },
-            title = { Text(stringResource(R.string.quiet_disclosure_title), color = com.ruwano.launcher.ui.RuwanoWhite) },
-            text = {
-                Text(
-                    stringResource(R.string.quiet_disclosure_body),
-                    style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
-                    color = com.ruwano.launcher.ui.RuwanoLightGray,
-                )
-            },
-            confirmButton = {
-                androidx.compose.material3.TextButton(onClick = {
-                    disclose = false
-                    com.ruwano.launcher.data.AppPrefsStore.update { it.setQuietNotifications(true) }
-                    runCatching {
-                        context.startActivity(
-                            android.content.Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
-                                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
-                        )
-                    }
-                }) { Text(stringResource(R.string.quiet_disclosure_continue), color = com.ruwano.launcher.ui.RuwanoAccent) }
-            },
-            dismissButton = {
-                androidx.compose.material3.TextButton(onClick = { disclose = false }) {
-                    Text(stringResource(R.string.vpn_disclosure_cancel), color = com.ruwano.launcher.ui.RuwanoWhite)
+        DisclosureDialog(
+            title = stringResource(R.string.quiet_disclosure_title),
+            body = stringResource(R.string.quiet_disclosure_body),
+            continueLabel = stringResource(R.string.quiet_disclosure_continue),
+            onContinue = {
+                disclose = false
+                com.ruwano.launcher.data.AppPrefsStore.update { it.setQuietNotifications(true) }
+                runCatching {
+                    context.startActivity(
+                        android.content.Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                    )
                 }
             },
-            containerColor = com.ruwano.launcher.ui.RuwanoSurface,
+            onDismiss = { disclose = false },
         )
     }
     SwitchRow(

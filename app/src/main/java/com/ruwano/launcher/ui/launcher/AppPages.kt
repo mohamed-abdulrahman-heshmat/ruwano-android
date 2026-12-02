@@ -164,20 +164,18 @@ fun ApprovedAppsPage(
     val approvedCount = candidates.count { it.packageName in prefs.allowed }
     bulk?.let { approve ->
         val changing = shown.count { (it.packageName in prefs.allowed) != approve }
-        androidx.compose.material3.AlertDialog(
-            onDismissRequest = { bulk = null },
-            title = {
-                val question = if (approve) R.plurals.approved_confirm_all else R.plurals.approved_confirm_none
-                Text(com.ruwano.launcher.ui.quantityString(question, changing.toLong()), color = RuwanoWhite)
-            },
-            text = { Text(stringResource(if (approve) R.string.approved_confirm_all_hint else R.string.approved_confirm_none_hint), color = RuwanoLightGray) },
-            confirmButton = {
-                TextButton(onClick = { onSetAll(shown, approve); bulk = null }) {
-                    Text(stringResource(if (approve) R.string.approved_confirm_approve else R.string.approved_confirm_hide), color = RuwanoAccent)
-                }
-            },
-            dismissButton = { TextButton(onClick = { bulk = null }) { Text(stringResource(R.string.cancel), color = RuwanoWhite) } },
-        )
+        val question = if (approve) R.plurals.approved_confirm_all else R.plurals.approved_confirm_none
+        com.ruwano.launcher.ui.DecisionDialog(
+            title = com.ruwano.launcher.ui.quantityString(question, changing.toLong()),
+            confirmLabel = stringResource(if (approve) R.string.approved_confirm_approve else R.string.approved_confirm_hide),
+            onConfirm = { onSetAll(shown, approve); bulk = null },
+            dismissLabel = stringResource(R.string.cancel),
+            onDismiss = { bulk = null },
+        ) {
+            com.ruwano.launcher.ui.DialogText(
+                stringResource(if (approve) R.string.approved_confirm_all_hint else R.string.approved_confirm_none_hint),
+            )
+        }
     }
     PageFrameWithoutScroll(stringResource(R.string.approved_title), onBack) {
         Text(stringResource(R.string.approved_hint), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
@@ -206,7 +204,7 @@ fun ApprovedAppsPage(
                 Text(stringResource(R.string.approved_all), color = RuwanoAccent)
             }
             TextButton(onClick = { if (shown.any { it.packageName in prefs.allowed }) bulk = false }, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.approved_none), color = RuwanoWhite)
+                Text(stringResource(R.string.approved_none), color = RuwanoAccent)
             }
         }
         LazyColumn(Modifier.fillMaxSize()) {
@@ -253,7 +251,7 @@ fun ApprovedAppsPage(
                             onClick = { limitApp = app },
                             modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = limitLabel },
                         ) {
-                            Text(limitText, color = if (limit == null) RuwanoLightGray else RuwanoAccent)
+                            Text(limitText, color = RuwanoAccent)
                         }
                     }
                     val pausedUntil = prefs.pausedUntil(app.packageName, nowMs)

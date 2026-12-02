@@ -7,9 +7,12 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.unit.dp
 import com.ruwano.launcher.HomeScreen
 import com.ruwano.launcher.core.AppInfo
 import com.ruwano.launcher.core.AppPrefs
@@ -236,6 +239,49 @@ class DesignShots {
             ProtectionUi(pinEntry = "1234", pinError = com.ruwano.launcher.ui.PinError.Wrong),
             onDigit = {}, onDelete = {}, onSubmit = {}, onForgot = {}, onBack = {},
         )
+    }
+
+    /** Home before any favorite: the handle at the bottom is the only way to the apps a first look can see. */
+    @Test fun homeEmpty() = shot("02-home-empty") {
+        HomeScreen(nowMs = now, favorites = emptyList(), onOpenApp = {}, onLongPressApp = {}, onOpenList = {}, onOpenSettings = {})
+    }
+
+    /**
+     * The decision dialog's content as it sits in the dialog (a Robolectric window capture does not include dialog
+     * windows): a plain one and the coral one that turns protection down.
+     */
+    @Test fun dialogs() = shot("30-dialogs") {
+        androidx.compose.foundation.layout.Column(
+            Modifier.padding(24.dp),
+            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(24.dp),
+        ) {
+            listOf(false, true).forEach { danger ->
+                androidx.compose.foundation.layout.Column(
+                    Modifier
+                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
+                        .background(com.ruwano.launcher.ui.RuwanoSurface)
+                        .padding(24.dp),
+                ) {
+                    androidx.compose.material3.Text(
+                        if (danger) "Turn off protection?" else "Start a 30-minute break?",
+                        style = androidx.compose.material3.MaterialTheme.typography.headlineSmall,
+                        color = com.ruwano.launcher.ui.RuwanoWhite,
+                    )
+                    androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 16.dp))
+                    com.ruwano.launcher.ui.DialogText(
+                        if (danger) "Turning off waits 48 hours." else "Until it ends only Phone, Camera and Settings open.",
+                    )
+                    androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 24.dp))
+                    com.ruwano.launcher.ui.DialogActions(
+                        if (danger) "Start the wait" else "Start the break",
+                        {},
+                        if (danger) "Keep protection on" else "Cancel",
+                        {},
+                        danger = danger,
+                    )
+                }
+            }
+        }
     }
 }
 

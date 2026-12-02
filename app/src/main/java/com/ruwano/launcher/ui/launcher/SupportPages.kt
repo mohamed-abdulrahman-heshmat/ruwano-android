@@ -85,21 +85,16 @@ fun SupportPage(
     // SU-04: a break cannot be ended early, so it is confirmed first, with its length and what still opens.
     var awayAsk by remember { mutableStateOf<Int?>(null) }
     awayAsk?.let { m ->
-        androidx.compose.material3.AlertDialog(
-            onDismissRequest = { awayAsk = null },
-            title = { Text(stringResource(R.string.away_confirm_title, quantityString(R.plurals.away_minutes, m.toLong())), color = RuwanoWhite) },
-            text = { Text(stringResource(R.string.away_confirm_body), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray) },
-            confirmButton = {
-                androidx.compose.material3.TextButton(onClick = {
-                    awayAsk = null
-                    onStepAway(m)
-                }) { Text(stringResource(R.string.away_confirm_start), color = com.ruwano.launcher.ui.RuwanoAccent) }
+        com.ruwano.launcher.ui.DecisionDialog(
+            title = stringResource(R.string.away_confirm_title, quantityString(R.plurals.away_minutes, m.toLong())),
+            confirmLabel = stringResource(R.string.away_confirm_start),
+            onConfirm = {
+                awayAsk = null
+                onStepAway(m)
             },
-            dismissButton = {
-                androidx.compose.material3.TextButton(onClick = { awayAsk = null }) { Text(stringResource(R.string.cancel), color = RuwanoWhite) }
-            },
-            containerColor = com.ruwano.launcher.ui.RuwanoSurface,
-        )
+            dismissLabel = stringResource(R.string.cancel),
+            onDismiss = { awayAsk = null },
+        ) { com.ruwano.launcher.ui.DialogText(stringResource(R.string.away_confirm_body)) }
     }
     PageFrame(stringResource(R.string.settings_support), onBack) {
         // In a hard moment the lightest help comes first, then the one that asks for more: breathe, someone you

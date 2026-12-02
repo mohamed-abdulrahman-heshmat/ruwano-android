@@ -2,7 +2,6 @@ package com.ruwano.launcher.ui.setup
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -38,7 +37,6 @@ import com.ruwano.launcher.core.SetupEvent
 import com.ruwano.launcher.core.SetupState
 import com.ruwano.launcher.core.SetupStep
 import com.ruwano.launcher.ui.BrandMark
-import com.ruwano.launcher.ui.PrimaryButton
 import com.ruwano.launcher.ui.ProtectionUi
 import com.ruwano.launcher.ui.RuwanoAccent
 import com.ruwano.launcher.ui.RuwanoBlack
@@ -51,7 +49,6 @@ import com.ruwano.launcher.ui.RuwanoMuted
 import com.ruwano.launcher.ui.RuwanoOutline
 import com.ruwano.launcher.ui.RuwanoSurface
 import com.ruwano.launcher.ui.RuwanoWhite
-import com.ruwano.launcher.ui.TonalButton
 import com.ruwano.launcher.ui.pageBody
 import com.ruwano.launcher.ui.pin.DigitPad
 import com.ruwano.launcher.ui.pin.PinDots
@@ -110,7 +107,7 @@ private fun ColumnScope.PickerStep(state: SetupState, onEvent: (SetupEvent) -> U
             light = true,
         )
         val context = androidx.compose.ui.platform.LocalContext.current
-        com.ruwano.launcher.ui.TextAction(stringResource(R.string.setup_other_home), RuwanoMuted, Modifier.padding(top = 8.dp)) {
+        com.ruwano.launcher.ui.TextAction(stringResource(R.string.setup_other_home), modifier = Modifier.padding(top = 8.dp)) {
             runCatching {
                 context.startActivity(
                     android.content.Intent(android.provider.Settings.ACTION_HOME_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
@@ -299,14 +296,10 @@ private fun Buttons(
             trackColor = RuwanoSurface,
         )
     }
-    Row(
-        Modifier.fillMaxWidth().padding(top = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (backEnabled) {
-            TonalButton(stringResource(R.string.setup_back), onBack, Modifier.weight(1f))
-        }
-        PrimaryButton(nextLabel, onNext, Modifier.weight(if (backEnabled) 1.6f else 1f), enabled = nextEnabled)
-    }
+    com.ruwano.launcher.ui.FooterButtons(
+        primaryLabel = nextLabel,
+        onPrimary = onNext,
+        onBack = if (backEnabled) onBack else null,
+        primaryEnabled = nextEnabled,
+    )
 }

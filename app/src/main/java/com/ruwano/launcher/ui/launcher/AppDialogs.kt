@@ -6,15 +6,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -27,18 +23,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.ruwano.launcher.R
 import com.ruwano.launcher.core.AppInfo
 import com.ruwano.launcher.core.AppPrefs
 import com.ruwano.launcher.ui.AppIcon
 import com.ruwano.launcher.ui.RuwanoAmber
-import com.ruwano.launcher.ui.RuwanoBlack
-import com.ruwano.launcher.ui.RuwanoCoral
 import com.ruwano.launcher.ui.RuwanoLightGray
 import com.ruwano.launcher.ui.RuwanoMuted
-import com.ruwano.launcher.ui.RuwanoWhite
 
 /**
  * Finding P9: an opaque full-screen cover (nothing behind it shows), the time left instead of a date, and
@@ -89,12 +81,13 @@ fun PausedCover(
  */
 @Composable
 fun GateClosedDialog(onProtection: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = { TextButton(onClick = onProtection) { Text(stringResource(R.string.gate_open_protection)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.prompt_ok)) } },
-        text = { Text(stringResource(R.string.blocked_gate_body_guardian)) },
-    )
+    com.ruwano.launcher.ui.DecisionDialog(
+        title = null,
+        confirmLabel = stringResource(R.string.gate_open_protection),
+        onConfirm = onProtection,
+        dismissLabel = stringResource(R.string.prompt_ok),
+        onDismiss = onDismiss,
+    ) { com.ruwano.launcher.ui.DialogText(stringResource(R.string.blocked_gate_body_guardian)) }
 }
 
 /**
@@ -110,34 +103,15 @@ fun DisclosureDialog(
     onDismiss: () -> Unit,
     danger: Boolean = false,
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title, color = RuwanoWhite) },
-        // A long disclosure scrolls on a small screen instead of pushing the buttons off it.
-        text = { Text(body, color = RuwanoLightGray, modifier = Modifier.verticalScroll(rememberScrollState())) },
-        // Stacked, full width: the way on is a real button, "Not now" sits under it. Side by side, a long label
-        // wrapped and looked like plain text, and the two actions drifted apart (phone test of 0.6.14).
-        confirmButton = {
-            Column(Modifier.fillMaxWidth()) {
-                Button(
-                    onClick = onContinue,
-                    shape = com.ruwano.launcher.ui.RuwanoButtonShape,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                    // Coral for a step that turns protection down, as on the Protection page; the accent otherwise.
-                    colors = if (danger) {
-                        ButtonDefaults.buttonColors(containerColor = RuwanoCoral, contentColor = RuwanoBlack)
-                    } else {
-                        com.ruwano.launcher.ui.ruwanoAccentButtonColors()
-                    },
-                ) { Text(continueLabel, textAlign = TextAlign.Center) }
-                Spacer(Modifier.height(4.dp))
-                TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.vpn_disclosure_cancel), color = RuwanoWhite)
-                }
-            }
-        },
-        containerColor = com.ruwano.launcher.ui.RuwanoSurface,
-    )
+    // Stacked, full width (DialogActions): coral for a step that turns protection down, the accent otherwise.
+    com.ruwano.launcher.ui.DecisionDialog(
+        title = title,
+        confirmLabel = continueLabel,
+        onConfirm = onContinue,
+        dismissLabel = stringResource(R.string.vpn_disclosure_cancel),
+        onDismiss = onDismiss,
+        danger = danger,
+    ) { com.ruwano.launcher.ui.DialogText(body) }
 }
 
 /** Shown before Android's own VPN consent dialog, naming the filtering service (Play policy requires this disclosure). */
@@ -294,7 +268,7 @@ fun AppMenuDialog(
                         if (app.packageName in openContentPackages) {
                             com.ruwano.launcher.ui.StatusNote(stringResource(R.string.menu_open_content), RuwanoAmber, Modifier.padding(vertical = 6.dp))
                         }
-                        if (canUninstall) MenuRow(stringResource(R.string.menu_uninstall), onUninstall)
+                        if (canUninstall) MenuRow(stringResource(R.string.menu_uninstall), null, danger = true, onClick = onUninstall)
                         MenuRow(stringResource(R.string.menu_info), onInfo)
                     }
                 }
@@ -367,8 +341,8 @@ fun GuardianAppOptionsDialog(
                             stringResource(R.string.menu_limit_set, minutesText(context, limitMin))
                         },
                     ) { limiting = true }
-                    MenuRow(stringResource(R.string.menu_remove_child)) { removing = true }
-                    if (canUninstall) MenuRow(stringResource(R.string.menu_uninstall), onUninstall)
+                    MenuRow(stringResource(R.string.menu_remove_child), null, danger = true) { removing = true }
+                    if (canUninstall) MenuRow(stringResource(R.string.menu_uninstall), null, danger = true, onClick = onUninstall)
                     MenuRow(stringResource(R.string.menu_info), onInfo)
                 }
             }

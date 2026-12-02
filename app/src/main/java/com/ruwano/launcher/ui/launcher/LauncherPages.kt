@@ -56,7 +56,11 @@ fun PageFrameWithoutScroll(title: String, onBack: () -> Unit, content: @Composab
 fun MenuRow(text: String, onClick: () -> Unit) = MenuRow(text, null, onClick)
 
 @Composable
-fun MenuRow(text: String, trailing: String?, onClick: () -> Unit) {
+fun MenuRow(text: String, trailing: String?, onClick: () -> Unit) = MenuRow(text, trailing, danger = false, onClick = onClick)
+
+/** [danger]: the row removes something (uninstall, take an app off the child's phone), in coral like every such step. */
+@Composable
+fun MenuRow(text: String, trailing: String?, danger: Boolean, onClick: () -> Unit) {
     val inset = LocalRowInset.current
     Row(
         Modifier
@@ -70,7 +74,7 @@ fun MenuRow(text: String, trailing: String?, onClick: () -> Unit) {
         Text(
             text,
             style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp),
-            color = RuwanoWhite,
+            color = if (danger) com.ruwano.launcher.ui.RuwanoCoral else RuwanoWhite,
             modifier = Modifier.weight(1f),
         )
         if (trailing != null) {
