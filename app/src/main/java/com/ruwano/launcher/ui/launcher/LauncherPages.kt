@@ -62,7 +62,8 @@ fun MenuRow(text: String, trailing: String?, onClick: () -> Unit) {
         Modifier
             .fillMaxWidth()
             .heightIn(min = 52.dp)
-            .clickable(onClick = onClick)
+            // Read by TalkBack as a button (audit A2).
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
             .padding(horizontal = inset, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

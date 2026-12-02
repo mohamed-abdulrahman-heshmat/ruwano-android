@@ -8,6 +8,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ruwano.launcher.R
@@ -39,7 +41,7 @@ fun PrivacyPage(onBack: () -> Unit) {
                 fontSize = 19.sp,
                 lineHeight = 25.sp,
                 color = RuwanoWhite,
-                modifier = Modifier.padding(top = 24.dp, bottom = 6.dp),
+                modifier = Modifier.padding(top = 24.dp, bottom = 6.dp).semantics { heading() },
             )
             Text(stringResource(body), style = MaterialTheme.typography.bodyLarge, color = RuwanoLightGray)
         }
@@ -47,10 +49,67 @@ fun PrivacyPage(onBack: () -> Unit) {
             stringResource(R.string.privacy_updated),
             style = MaterialTheme.typography.bodyMedium,
             color = RuwanoMuted,
-            modifier = Modifier.padding(top = 24.dp, bottom = 16.dp),
+            modifier = Modifier.padding(top = 24.dp),
         )
+        OpenSourceSection()
     }
 }
+
+/**
+ * The open-source parts inside the app and their licenses (audit D2): the MIT, Apache, CC BY and OFL terms ask for
+ * the notices to travel with the app. The full texts shipped with the models and the font are shown on request.
+ */
+@Composable
+private fun OpenSourceSection() {
+    val context = LocalContext.current
+    var full by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    Text(
+        stringResource(R.string.licenses_title),
+        fontSize = 19.sp,
+        lineHeight = 25.sp,
+        color = RuwanoWhite,
+        modifier = Modifier.padding(top = 24.dp, bottom = 6.dp).semantics { heading() },
+    )
+    Text(stringResource(R.string.licenses_body), style = MaterialTheme.typography.bodyLarge, color = RuwanoLightGray)
+    // Names and license names stay in English in every language: they are the parts' own names.
+    Text(
+        OPEN_SOURCE_PARTS,
+        style = MaterialTheme.typography.bodyMedium,
+        color = RuwanoLightGray,
+        modifier = Modifier.padding(top = 8.dp),
+    )
+    com.ruwano.launcher.ui.TextAction(stringResource(if (full) R.string.licenses_hide else R.string.licenses_show)) { full = !full }
+    if (full) {
+        val texts = androidx.compose.runtime.remember {
+            LICENSE_FILES.joinToString("\n\n") { f ->
+                runCatching { context.assets.open(f).bufferedReader().use { it.readText() } }.getOrDefault("")
+            }
+        }
+        Text(texts, style = MaterialTheme.typography.bodySmall, color = RuwanoMuted, modifier = Modifier.padding(bottom = 16.dp))
+    }
+}
+
+private const val OPEN_SOURCE_PARTS =
+    "• Android Jetpack (AndroidX, Compose, WorkManager), Kotlin, kotlinx.coroutines: Apache License 2.0\n" +
+        "• MediaPipe Tasks Vision and its face and person models: Apache License 2.0\n" +
+        "• LiteRT (TensorFlow Lite): Apache License 2.0\n" +
+        "• ONNX Runtime: MIT License\n" +
+        "• Guava: Apache License 2.0; Protocol Buffers: BSD 3-Clause License\n" +
+        "• YuNet face detector (Shiqi Yu): MIT License\n" +
+        "• NSFW image model (Infinite Red): MIT License\n" +
+        "• CLIP image model (OpenAI): MIT License\n" +
+        "• Face judge: MobileNetV3 by Ross Wightman and the pytorch-image-models authors (Apache License 2.0), " +
+        "trained by the Ruwano authors on FairFace (Karkkainen and Joo, 2021, CC BY 4.0)\n" +
+        "• Readex Pro font: SIL Open Font License 1.1\n" +
+        "Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0"
+
+private val LICENSE_FILES = listOf(
+    "models/face_detector_yunet.LICENSE.txt",
+    "models/adult_detector.LICENSE.txt",
+    "models/clip_vision_int8.LICENSE.txt",
+    "models/face_judge.LICENSE.txt",
+    "ReadexPro-OFL.txt",
+)
 
 @Composable
 fun HelpPage(onBack: () -> Unit, guardian: Boolean = false) {
@@ -75,7 +134,7 @@ fun HelpPage(onBack: () -> Unit, guardian: Boolean = false) {
                     stringResource(q),
                     style = MaterialTheme.typography.titleMedium,
                     color = RuwanoWhite,
-                    modifier = Modifier.padding(bottom = 6.dp),
+                    modifier = Modifier.padding(bottom = 6.dp).semantics { heading() },
                 )
                 Text(stringResource(a), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
             }

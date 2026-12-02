@@ -589,4 +589,8 @@
     <string name="confirm_long_pause_title">إيقاف %1$s مؤقتًا هذه المدة؟</string>
     <string name="confirm_hide_title">إخفاء %1$s؟</string>
     <string name="confirm_hide_body">سيختفي من قائمتك. يمكنك إظهاره من جديد من الإعدادات، ضمن «التطبيقات المخفية».</string>
+    <string name="licenses_title">برمجيات مفتوحة المصدر</string>
+    <string name="licenses_body">بُني روانو بهذه الأجزاء مفتوحة المصدر. يشاركها أصحابها بالتراخيص المذكورة هنا.</string>
+    <string name="licenses_show">عرض نصوص التراخيص</string>
+    <string name="licenses_hide">إخفاء نصوص التراخيص</string>
 </resources>

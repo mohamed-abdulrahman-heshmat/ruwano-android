@@ -579,4 +579,8 @@
     <string name="confirm_long_pause_title">Pause %1$s for this long?</string>
     <string name="confirm_hide_title">Hide %1$s?</string>
     <string name="confirm_hide_body">It leaves your list. You can show it again from Settings, under Hidden apps.</string>
+    <string name="licenses_title">Open-source software</string>
+    <string name="licenses_body">Ruwano is built with these open-source parts. Their authors share them under the licenses named here.</string>
+    <string name="licenses_show">Show the license texts</string>
+    <string name="licenses_hide">Hide the license texts</string>
 </resources>
