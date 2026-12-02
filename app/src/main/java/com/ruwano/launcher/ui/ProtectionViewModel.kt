@@ -574,6 +574,7 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
     /** Everything protection ran, stopped: the lock, the filter, the watcher and the cover. */
     private fun releaseProtection() {
         val app = getApplication<Application>()
+
         // Every step runs even when one before it fails (audit R6): a half-done run left the filter wanted in one
         // place and not in the other, so it never came back on and never said it was off.
         fun step(what: String, block: () -> Unit) {
