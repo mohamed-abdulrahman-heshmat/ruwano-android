@@ -121,7 +121,7 @@ private fun QuietNotificationsRow() {
         DisclosureDialog(
             title = stringResource(R.string.confirm_quiet_off_title),
             body = stringResource(R.string.confirm_quiet_off_body),
-            continueLabel = stringResource(R.string.confirm_turn_off),
+            continueLabel = stringResource(R.string.quiet_turn_off),
             onContinue = {
                 confirmOff = false
                 com.ruwano.launcher.data.AppPrefsStore.update { it.setQuietNotifications(false) }

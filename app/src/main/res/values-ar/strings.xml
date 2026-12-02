@@ -583,7 +583,7 @@
     <string name="journal_lock_off_title">إيقاف قفل اليوميات</string>
     <string name="prompt_locked_long">محاولات كثيرة. انتظر %1$s.</string>
     <string name="guard_turned_off_at">أُوقفت حماية الحذف من إعدادات أندرويد في %1$s.</string>
-    <string name="confirm_turn_off">إيقاف</string>
+    <string name="quiet_turn_off">إيقاف</string>
     <string name="confirm_quiet_off_title">إيقاف الإشعارات الهادئة؟</string>
     <string name="confirm_quiet_off_body">ستظهر من جديد إشعارات التطبيقات غير المتاحة.</string>
     <string name="confirm_dns_off_title">إيقاف مرشّح المواقع؟</string>
