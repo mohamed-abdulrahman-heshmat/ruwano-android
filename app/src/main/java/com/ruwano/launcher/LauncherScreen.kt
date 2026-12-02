@@ -468,10 +468,6 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                         val now = CalendarTime.now(context)
                         AppPrefsStore.update { it.counterFrom(start, now) ?: it }
                     },
-                    onPromiseToday = {
-                        val day = com.ruwano.launcher.ui.launcher.dayKey(CalendarTime.now(context))
-                        AppPrefsStore.update { it.promiseToday(day) }
-                    },
                 )
                 // A restored screen (the app was recreated) never skips the lock: it must have been opened through it.
                 Screen.Journal -> if (com.ruwano.launcher.ui.launcher.JournalLock.mayShow(context)) {

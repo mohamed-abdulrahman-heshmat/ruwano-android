@@ -24,6 +24,14 @@
         <item quantity="many">%1$d دقيقة</item>
         <item quantity="other">%1$d دقيقة</item>
     </plurals>
+    <plurals name="away_minutes_short">
+        <item quantity="zero">%1$d د</item>
+        <item quantity="one">%1$d د</item>
+        <item quantity="two">%1$d د</item>
+        <item quantity="few">%1$d د</item>
+        <item quantity="many">%1$d دقيقة</item>
+        <item quantity="other">%1$d دقيقة</item>
+    </plurals>
     <plurals name="counter_days">
         <item quantity="zero">%1$d يوم</item>
         <item quantity="one">يوم واحد</item>

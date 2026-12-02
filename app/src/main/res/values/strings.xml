@@ -537,14 +537,10 @@
     <string name="setback_reversal">Reversal</string>
     <string name="setback_reversal_hint">The count starts again from zero. Your best run stays.</string>
     <string name="counter_recovering">Winning back %1$s.</string>
-    <string name="counter_from_past">I stopped earlier</string>
-    <string name="counter_change_start">Change the start day</string>
+    <string name="counter_from_past">Pick a day</string>
+    <string name="counter_change_start">Change day</string>
     <string name="counter_from_title">The day you stopped</string>
     <string name="counter_from_pick">Count from this day</string>
-    <string name="today_title">Just for today</string>
-    <string name="today_body">Not forever. Only today. One promise, until midnight.</string>
-    <string name="today_promise">Just for today, I keep going</string>
-    <string name="today_done">Promised for today. Tomorrow is a new day.</string>
     <string name="settings_quiet">Quiet notifications</string>
     <string name="settings_quiet_hint">Notifications from apps that are hidden, paused, out of time today or closed are removed. Calls always come through.</string>
     <string name="quiet_disclosure_title">Before you allow notification access</string>

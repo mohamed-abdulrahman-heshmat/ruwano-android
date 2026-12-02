@@ -142,7 +142,7 @@
     <string name="away_body">استراحة من الهاتف: حتى تنتهي لا يفتح إلا الهاتف والكاميرا والإعدادات. ولا يمكن إنهاؤها قبل موعدها. الحماية تبقى تعمل.</string>
     <string name="counter_title">عدّاد الأيام</string>
     <string name="counter_none">لم يبدأ.</string>
-    <string name="counter_start">ابدأ من اليوم</string>
+    <string name="counter_start">ابدأ اليوم</string>
     <string name="counter_reset_confirm">تبدأ من اليوم من جديد؟ أفضل مدة تبقى محفوظة.</string>
     <string name="counter_reset_yes">ابدأ من جديد</string>
     <string name="counter_reset_no">الاحتفاظ بالعدّاد</string>
@@ -547,14 +547,10 @@
     <string name="setback_reversal">ارتداد</string>
     <string name="setback_reversal_hint">يبدأ العدّاد من الصفر من جديد. أفضل مدة تبقى محفوظة.</string>
     <string name="counter_recovering">تستعيد %1$s.</string>
-    <string name="counter_from_past">توقفت قبل ذلك</string>
-    <string name="counter_change_start">غيّر يوم البداية</string>
+    <string name="counter_from_past">اختر يومًا</string>
+    <string name="counter_change_start">غيّر اليوم</string>
     <string name="counter_from_title">اليوم الذي توقفت فيه</string>
     <string name="counter_from_pick">احسب من هذا اليوم</string>
-    <string name="today_title">لليوم فقط</string>
-    <string name="today_body">ليس للأبد. اليوم فقط. وعد واحد حتى منتصف الليل.</string>
-    <string name="today_promise">لليوم فقط، سأستمر</string>
-    <string name="today_done">وعدت لليوم. غدًا يوم جديد.</string>
     <string name="settings_quiet">إسكات الإشعارات</string>
     <string name="settings_quiet_hint">تُزال إشعارات التطبيقات المخفية أو المتوقفة مؤقتًا أو التي انتهى وقتها اليوم أو المغلقة. المكالمات تصل دائمًا.</string>
     <string name="quiet_disclosure_title">قبل أن تسمح بالوصول إلى الإشعارات</string>

@@ -68,7 +68,6 @@ fun SupportPage(
     onReminder: (Boolean) -> Unit = {},
     onSetback: (Setback) -> Unit = {},
     onCounterFrom: (Long) -> Unit = {},
-    onPromiseToday: () -> Unit = {},
 ) {
     // What was last logged this visit, for one line of encouragement under the count.
     var logged by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<Setback?>(null) }
@@ -116,7 +115,7 @@ fun SupportPage(
             Spacer(Modifier.height(12.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 AppPrefs.STEP_AWAY_MINUTES.forEach { m ->
-                    TonalButton(quantityString(R.plurals.away_minutes, m.toLong()), { awayAsk = m }, Modifier.weight(1f), compact = true)
+                    TonalButton(quantityString(R.plurals.away_minutes_short, m.toLong()), { awayAsk = m }, Modifier.weight(1f), compact = true)
                 }
             }
         }
@@ -205,18 +204,8 @@ fun SupportPage(
             Spacer(Modifier.height(12.dp))
             TonalButton(stringResource(R.string.journal_open), rememberJournalOpener(onJournal))
         }
-        Gap()
-        // "Just for today": one promise for one day, the size of step recovery works in. Gone at midnight.
-        RuwanoCard(padded = true) {
-            CardTitle(stringResource(R.string.today_title))
-            if (prefs.promisedToday(dayKey(nowMs))) {
-                Text(stringResource(R.string.today_done), style = MaterialTheme.typography.bodyMedium, color = RuwanoAccent)
-            } else {
-                Text(stringResource(R.string.today_body), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
-                Spacer(Modifier.height(12.dp))
-                PrimaryButton(stringResource(R.string.today_promise), onPromiseToday)
-            }
-        }
+        // No "Just for today" card (owner's choice): a promise that changed nothing and was gone at midnight. The day
+        // counter and the journal carry the same idea and keep it.
         Spacer(Modifier.height(24.dp))
     }
 }
@@ -228,8 +217,6 @@ enum class Setback(val label: Int, val hint: Int, val done: Int) {
     REVERSAL(R.string.setback_reversal, R.string.setback_reversal_hint, R.string.counter_restarted),
 }
 
-/** The local calendar day of [ms], as stored for the daily promise. */
-fun dayKey(ms: Long): String = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(Date(ms))
 
 /** A day picker that offers only today and days before it. Returns the start of the chosen local day. */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
