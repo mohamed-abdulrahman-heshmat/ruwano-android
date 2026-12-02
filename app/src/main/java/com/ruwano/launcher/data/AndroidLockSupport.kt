@@ -60,14 +60,19 @@ class SharedPrefsLockStore(context: Context) : LockStore {
 
     override fun save(state: LockState, durable: Boolean): Boolean {
         val setUp = state.mode != null
-        if (mark.getBoolean(KEY_SET_UP, false) != setUp) mark.edit().putBoolean(KEY_SET_UP, setUp).commit()
+        val markChanges = mark.getBoolean(KEY_SET_UP, false) != setUp
+        // The mark must never say "set up" without a saved state: load() would then read Guardian with no PIN. So it
+        // is cleared before the state and set only after the state was written.
+        if (markChanges && !setUp) mark.edit().putBoolean(KEY_SET_UP, false).commit()
         val edit = prefs.edit().putString(KEY, LockStateCodec.encode(state))
-        return if (durable) {
+        val saved = if (durable) {
             edit.commit()
         } else {
             edit.apply()
             true
         }
+        if (saved && markChanges && setUp) mark.edit().putBoolean(KEY_SET_UP, true).commit()
+        return saved
     }
 
     private companion object {

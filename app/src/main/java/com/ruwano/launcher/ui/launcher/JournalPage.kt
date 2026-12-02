@@ -156,10 +156,13 @@ private fun JournalEditor(
     var savedText by rememberSaveable { mutableStateOf(existing?.text) }
     var savedMood by rememberSaveable { mutableStateOf(existing?.mood) }
     val startedAt = rememberSaveable { existing?.atMs ?: System.currentTimeMillis() }
+    // One id for the whole edit: a draft saved on ON_STOP moves nextId on, and a second save under the new id would
+    // leave two entries for one piece of writing.
+    val id = rememberSaveable { existing?.id ?: nextId }
     var deleted by remember { mutableStateOf(false) }
     val keep by androidx.compose.runtime.rememberUpdatedState {
         if (!deleted && text.isNotBlank() && (text != savedText || mood != savedMood)) {
-            onSave(JournalEntry(existing?.id ?: nextId, startedAt, mood, text))
+            onSave(JournalEntry(id, startedAt, mood, text))
             savedText = text
             savedMood = mood
         }
@@ -197,10 +200,7 @@ private fun JournalEditor(
         Spacer(Modifier.height(12.dp))
         com.ruwano.launcher.ui.PrimaryButton(
             stringResource(R.string.journal_save),
-            {
-                onSave(JournalEntry(existing?.id ?: nextId, existing?.atMs ?: System.currentTimeMillis(), mood, text))
-                onDone()
-            },
+            leave,
             enabled = text.isNotBlank(),
         )
         if (existing != null) {

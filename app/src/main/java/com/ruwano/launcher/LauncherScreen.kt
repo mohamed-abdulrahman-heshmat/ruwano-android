@@ -251,7 +251,9 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
     }
     // A locked journal closes when Ruwano leaves the screen (Recents, screen off): coming back asks for the lock again
     // (audit G20). What was typed is kept by the editor itself.
+    // A rotation or resize also stops the activity; that is not leaving, so the journal stays open.
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        if ((context as? android.app.Activity)?.isChangingConfigurations == true) return@LifecycleEventEffect
         if (screen == Screen.Journal && com.ruwano.launcher.ui.launcher.JournalLock.on(context)) {
             com.ruwano.launcher.ui.launcher.JournalLock.opened = false
             screen = Screen.Support
@@ -534,7 +536,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                     AppPrefsStore.update {
                         it.setDailyLimit(
                             app.packageName, m, immediate = instant, nowMs = now,
-                            effectiveAtMs = com.ruwano.launcher.data.UsageToday.nextMidnight(now),
+                            effectiveAtMs = com.ruwano.launcher.data.UsageToday.nextMidnight(context, now),
                         )
                     }
                     menuApp = null

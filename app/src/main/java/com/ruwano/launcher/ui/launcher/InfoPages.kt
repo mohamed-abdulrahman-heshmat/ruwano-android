@@ -82,9 +82,12 @@ private fun OpenSourceSection() {
     )
     com.ruwano.launcher.ui.TextAction(stringResource(if (full) R.string.licenses_hide else R.string.licenses_show)) { full = !full }
     if (full) {
-        val texts = androidx.compose.runtime.remember {
-            LICENSE_FILES.joinToString("\n\n") { f ->
-                runCatching { context.assets.open(f).bufferedReader().use { it.readText() } }.getOrDefault("")
+        // Read off the main thread: the license files are long.
+        val texts by androidx.compose.runtime.produceState("") {
+            value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                LICENSE_FILES.joinToString("\n\n") { f ->
+                    runCatching { context.assets.open(f).bufferedReader().use { it.readText() } }.getOrDefault("")
+                }
             }
         }
         Text(texts, style = MaterialTheme.typography.bodySmall, color = RuwanoMuted, modifier = Modifier.padding(bottom = 16.dp))

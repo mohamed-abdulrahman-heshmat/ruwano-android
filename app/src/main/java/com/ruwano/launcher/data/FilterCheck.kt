@@ -18,7 +18,9 @@ object FilterCheck {
      * true: lookups reach the filter. false: they go around it. null: the check could not run, which includes a phone
      * with no working network: a lookup fails there whatever the filter does, and must not read as "goes around".
      */
-    fun lookupsReachFilter(context: Context): Boolean? = once(context) ?: once(context)
+    // "Goes around" closes every app in Guardian mode, and a resolver timeout can look the same (EAI_NODATA): the
+    // second try must say so too. One answer that reaches the filter is enough.
+    fun lookupsReachFilter(context: Context): Boolean? = once(context).takeIf { it == true } ?: once(context)
 
     /**
      * One try. Only an answer that the name does not exist counts as "goes around": a timeout or a lookup the filter
