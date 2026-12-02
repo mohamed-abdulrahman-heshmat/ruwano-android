@@ -177,6 +177,29 @@ fun AppMenuDialog(
         LimitDialog(app.label, limitMin, onPick = { limiting = false; onLimit(it) }, onDismiss = { limiting = false })
         return
     }
+    // A pause of a week or more, and hiding, are not one tap away (audit U10): Self-lock cannot undo them at once.
+    var longPause by remember { mutableStateOf<Long?>(null) }
+    var hiding by remember { mutableStateOf(false) }
+    longPause?.let { ms ->
+        DisclosureDialog(
+            title = stringResource(R.string.confirm_long_pause_title, app.label),
+            body = stringResource(R.string.pause_no_early_end),
+            continueLabel = stringResource(if (ms >= 30 * DAY_MS) R.string.pause_30d else R.string.pause_7d),
+            onContinue = { longPause = null; onPause(ms) },
+            onDismiss = { longPause = null },
+        )
+        return
+    }
+    if (hiding) {
+        DisclosureDialog(
+            title = stringResource(R.string.confirm_hide_title, app.label),
+            body = stringResource(R.string.confirm_hide_body),
+            continueLabel = stringResource(R.string.menu_hide),
+            onContinue = { hiding = false; onHide() },
+            onDismiss = { hiding = false },
+        )
+        return
+    }
     val context = androidx.compose.ui.platform.LocalContext.current
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -197,8 +220,8 @@ fun AppMenuDialog(
                     val hour = 3_600_000L
                     MenuRow(stringResource(R.string.pause_1h)) { onPause(hour) }
                     MenuRow(stringResource(R.string.pause_1d)) { onPause(24 * hour) }
-                    MenuRow(stringResource(R.string.pause_7d)) { onPause(7 * 24 * hour) }
-                    MenuRow(stringResource(R.string.pause_30d)) { onPause(30 * 24 * hour) }
+                    MenuRow(stringResource(R.string.pause_7d)) { longPause = 7 * DAY_MS }
+                    MenuRow(stringResource(R.string.pause_30d)) { longPause = 30 * DAY_MS }
                 } else {
                     if (isFavorite || !favoritesFull) {
                         MenuRow(stringResource(if (isFavorite) R.string.menu_unfavorite else R.string.menu_favorite), onFavorite)
@@ -214,7 +237,7 @@ fun AppMenuDialog(
                     if (canMoveUp) MenuRow(stringResource(R.string.menu_move_up), onMoveUp)
                     if (!guardian) {
                         MenuRow(stringResource(R.string.menu_pause)) { pausing = true }
-                        MenuRow(stringResource(R.string.menu_hide), onHide)
+                        MenuRow(stringResource(R.string.menu_hide)) { hiding = true }
                         MenuRow(
                             if (limitMin == null) {
                                 stringResource(R.string.menu_limit)
@@ -319,3 +342,5 @@ fun GuardianAppOptionsDialog(
         },
     )
 }
+
+private const val DAY_MS = 24 * 3_600_000L

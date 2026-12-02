@@ -149,7 +149,6 @@
     <string name="counter_title">Day counter</string>
     <string name="counter_none">Not started.</string>
     <string name="counter_start">Start</string>
-    <string name="counter_reset">Start again</string>
     <string name="counter_reset_confirm">Start again from today? Your best run stays.</string>
     <string name="counter_reset_yes">Start again</string>
     <string name="counter_reset_no">Keep count</string>
@@ -388,9 +387,6 @@
     <string name="mood_low">Low</string>
     <string name="mood_stressed">Stressed</string>
     <string name="mood_strong">Strong</string>
-    <string name="remind_title">Daily line</string>
-    <string name="remind_subtitle">Once a day, at the time you pick, a short calm line comes as a quiet notification. When you turn it on, today\'s comes at once. It does not change protection.</string>
-    <string name="remind_channel">Daily line</string>
     <string name="help_q7">Protection stops by itself after a while.</string>
     <string name="help_a7">Some phones (Xiaomi, Oppo, Realme, Vivo, Samsung, Huawei, Infinix) stop apps in the background to save battery. Open Ruwano\'s app page below, then set Battery to \"No restrictions\" or \"Unrestricted\", and turn on Autostart if your phone has it.</string>
     <string name="help_battery_button">Open Ruwano\'s app page</string>
@@ -531,11 +527,6 @@
     <string name="journal_lock_title">Open your journal</string>
     <string name="hidden_showing_in">Shows in %1$s</string>
     <string name="battery_note">Battery saving may stop protection on this phone. Set Ruwano\'s battery to \"No restrictions\".</string>
-    <string name="remind_blocked">Android is not allowing Ruwano\'s notifications, so the daily line cannot show.</string>
-    <string name="remind_allow">Allow notifications</string>
-    <string name="remind_morning">Morning</string>
-    <string name="remind_afternoon">Afternoon</string>
-    <string name="remind_evening">Evening</string>
     <string name="pending_limits">Longer daily limits in %1$s</string>
     <string name="cover_apps_remove_waits">Taking an app off the list covers less, so it waits. See the cover options for the time and Cancel.</string>
     <string name="cover_apps_keep_one">Keep at least one app. To stop the cover, turn off “Cover people on screen”.</string>
@@ -583,4 +574,9 @@
     <string name="confirm_remove_child_body">It will not open on this phone until you approve it again.</string>
     <string name="blocked_app_body_self">You hid this app in Ruwano. To show it again, go to Settings, Hidden apps: it shows again after a wait, and Ruwano asks you to confirm.</string>
     <string name="gate_open_protection">Open Protection</string>
+    <string name="forgot_ready">The wait is over. Continue to finish turning protection off.</string>
+    <string name="forgot_ready_continue">Continue</string>
+    <string name="confirm_long_pause_title">Pause %1$s for this long?</string>
+    <string name="confirm_hide_title">Hide %1$s?</string>
+    <string name="confirm_hide_body">It leaves your list. You can show it again from Settings, under Hidden apps.</string>
 </resources>

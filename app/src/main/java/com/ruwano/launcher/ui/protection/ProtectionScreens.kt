@@ -225,6 +225,8 @@ fun ForgotPinScreen(ui: ProtectionUi, onConfirm: () -> Unit, onKeep: () -> Unit,
                 Text(stringResource(R.string.forgot_started, endsAt), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
                 Spacer(Modifier.height(16.dp))
                 com.ruwano.launcher.ui.PrimaryButton(stringResource(R.string.keep_protection), onKeep, enabled = !ui.saving)
+            } else if (ui.removal == RemovalStatus.Eligible) {
+                Text(stringResource(R.string.forgot_ready), style = MaterialTheme.typography.bodyLarge, color = RuwanoLightGray)
             } else {
                 Text(stringResource(R.string.forgot_body), style = MaterialTheme.typography.bodyLarge, color = RuwanoLightGray)
             }
@@ -244,7 +246,9 @@ fun ForgotPinScreen(ui: ProtectionUi, onConfirm: () -> Unit, onKeep: () -> Unit,
                     enabled = !ui.saving,
                     colors = ruwanoAccentButtonColors(),
                     modifier = Modifier.heightIn(min = 48.dp),
-                ) { Text(stringResource(R.string.forgot_start)) }
+                ) {
+                    Text(stringResource(if (ui.removal == RemovalStatus.Eligible) R.string.forgot_ready_continue else R.string.forgot_start))
+                }
             }
         }
     }
@@ -1226,7 +1230,7 @@ private fun StatusFix(label: Int, onClick: () -> Unit) {
 
 /** The line under a screen when saving did not work; TalkBack reads it when it appears. */
 @Composable
-private fun SaveFailedNote() {
+internal fun SaveFailedNote() {
     Text(
         stringResource(R.string.save_failed),
         style = MaterialTheme.typography.bodyMedium,

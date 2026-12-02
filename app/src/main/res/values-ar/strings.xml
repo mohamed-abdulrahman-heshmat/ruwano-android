@@ -143,7 +143,6 @@
     <string name="counter_title">عدّاد الأيام</string>
     <string name="counter_none">لم يبدأ.</string>
     <string name="counter_start">ابدأ</string>
-    <string name="counter_reset">ابدأ من جديد</string>
     <string name="counter_reset_confirm">تبدأ من اليوم من جديد؟ أفضل مدة تبقى محفوظة.</string>
     <string name="counter_reset_yes">ابدأ من جديد</string>
     <string name="counter_reset_no">الاحتفاظ بالعدّاد</string>
@@ -390,9 +389,6 @@
     <string name="mood_low">مُحبَط</string>
     <string name="mood_stressed">متوتر</string>
     <string name="mood_strong">قوي</string>
-    <string name="remind_title">جملة اليوم</string>
-    <string name="remind_subtitle">مرة كل يوم، في الوقت الذي تختاره، تصلك جملة قصيرة هادئة في إشعار هادئ. عند تشغيلها تصلك جملة اليوم فورًا. لا تغيّر شيئًا في الحماية.</string>
-    <string name="remind_channel">جملة اليوم</string>
     <string name="help_q7">الحماية تتوقف وحدها بعد فترة.</string>
     <string name="help_a7">بعض الهواتف (شاومي، أوبو، ريلمي، فيفو، سامسونج، هواوي، إنفينكس) توقف التطبيقات في الخلفية لتوفير البطارية. افتح صفحة تطبيق روانو بالأسفل، ثم اجعل البطارية «بلا قيود»، وفعّل التشغيل التلقائي إن وُجد في هاتفك.</string>
     <string name="help_battery_button">فتح صفحة تطبيق روانو</string>
@@ -541,11 +537,6 @@
     <string name="journal_lock_title">افتح اليوميات</string>
     <string name="hidden_showing_in">يظهر بعد %1$s</string>
     <string name="battery_note">قد يوقف توفير البطارية الحماية على هذا الهاتف. اضبط بطارية روانو على «بدون قيود».</string>
-    <string name="remind_blocked">لا يسمح Android بإشعارات روانو، لذلك لا يمكن أن تظهر الجملة اليومية.</string>
-    <string name="remind_allow">السماح بالإشعارات</string>
-    <string name="remind_morning">صباحًا</string>
-    <string name="remind_afternoon">بعد الظهر</string>
-    <string name="remind_evening">مساءً</string>
     <string name="pending_limits">الحدود اليومية الأطول بعد %1$s</string>
     <string name="cover_apps_remove_waits">إزالة تطبيق من القائمة تغطي أقل، لذلك تنتظر. الوقت والإلغاء في خيارات التغطية.</string>
     <string name="cover_apps_keep_one">أبقِ تطبيقًا واحدًا على الأقل. لإيقاف التغطية، أوقف «تغطية الأشخاص على الشاشة».</string>
@@ -593,4 +584,9 @@
     <string name="confirm_remove_child_body">لن يفتح على هذا الهاتف حتى توافق عليه من جديد.</string>
     <string name="blocked_app_body_self">أخفيت هذا التطبيق في روانو. لإظهاره من جديد، افتح الإعدادات ثم «التطبيقات المخفية»: يظهر بعد انتظار، ثم يطلب روانو تأكيدك.</string>
     <string name="gate_open_protection">فتح «الحماية»</string>
+    <string name="forgot_ready">انتهى الانتظار. تابع لإتمام إيقاف الحماية.</string>
+    <string name="forgot_ready_continue">متابعة</string>
+    <string name="confirm_long_pause_title">إيقاف %1$s مؤقتًا هذه المدة؟</string>
+    <string name="confirm_hide_title">إخفاء %1$s؟</string>
+    <string name="confirm_hide_body">سيختفي من قائمتك. يمكنك إظهاره من جديد من الإعدادات، ضمن «التطبيقات المخفية».</string>
 </resources>
