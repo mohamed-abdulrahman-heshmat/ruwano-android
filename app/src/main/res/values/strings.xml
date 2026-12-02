@@ -572,4 +572,14 @@
     <string name="scroll_disclosure_continue">Continue to Accessibility</string>
     <string name="journal_lock_off_title">Turn off the journal lock</string>
     <string name="prompt_locked_long">Too many tries. Wait %1$s.</string>
+    <string name="guard_turned_off_at">Uninstall protection was turned off in Android settings on %1$s.</string>
+    <string name="confirm_turn_off">Turn off</string>
+    <string name="confirm_quiet_off_title">Turn off quiet notifications?</string>
+    <string name="confirm_quiet_off_body">Notices from apps that are not available will show again.</string>
+    <string name="confirm_dns_off_title">Turn off the website filter?</string>
+    <string name="confirm_dns_off_body">Websites will not be filtered on this phone until the filter is on again.</string>
+    <string name="confirm_watcher_off_title">Turn off the app watcher?</string>
+    <string name="confirm_watcher_off_body">Apps that are not available will not be closed when they are opened from outside Ruwano.</string>
+    <string name="confirm_remove_child_title">Remove %1$s from approved apps?</string>
+    <string name="confirm_remove_child_body">It will not open on this phone until you approve it again.</string>
 </resources>

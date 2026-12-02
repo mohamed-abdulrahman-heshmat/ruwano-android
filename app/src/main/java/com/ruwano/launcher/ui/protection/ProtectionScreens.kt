@@ -872,7 +872,22 @@ private fun StrongLayerSection(
         if (prefs.dnsEnabled) {
             when {
                 // The guardian is behind the PIN on this page: off at once.
-                guardian -> ActionButton(stringResource(R.string.dns_turn_off), true, danger = true, quiet = true) { turnOffDnsFilter(context) }
+                guardian -> {
+                    var ask by rememberSaveable { mutableStateOf(false) }
+                    ActionButton(stringResource(R.string.dns_turn_off), true, danger = true, quiet = true) { ask = true }
+                    if (ask) {
+                        com.ruwano.launcher.ui.launcher.DisclosureDialog(
+                            title = stringResource(R.string.confirm_dns_off_title),
+                            body = stringResource(R.string.confirm_dns_off_body),
+                            continueLabel = stringResource(R.string.dns_turn_off),
+                            onContinue = {
+                                ask = false
+                                turnOffDnsFilter(context)
+                            },
+                            onDismiss = { ask = false },
+                        )
+                    }
+                }
                 // No PIN yet: off at once (requestDnsOff reads the mode). A wait left from before can still be cancelled.
                 offAt == null -> ActionButton(stringResource(R.string.dns_turn_off), true, danger = true, quiet = true) {
                     com.ruwano.launcher.ui.requestDnsOff(context)
@@ -983,9 +998,22 @@ private fun StrongLayerSection(
                     }
                     when {
                         // The guardian is behind the PIN on this page: off at once.
-                        guardian -> ActionButton(stringResource(R.string.strong_turn_off_watcher), true, danger = true, quiet = true) {
-                            StrongLayer.stopWatcher(context)
-                            refresh++
+                        guardian -> {
+                            var ask by rememberSaveable { mutableStateOf(false) }
+                            ActionButton(stringResource(R.string.strong_turn_off_watcher), true, danger = true, quiet = true) { ask = true }
+                            if (ask) {
+                                com.ruwano.launcher.ui.launcher.DisclosureDialog(
+                                    title = stringResource(R.string.confirm_watcher_off_title),
+                                    body = stringResource(R.string.confirm_watcher_off_body),
+                                    continueLabel = stringResource(R.string.strong_turn_off_watcher),
+                                    onContinue = {
+                                        ask = false
+                                        StrongLayer.stopWatcher(context)
+                                        refresh++
+                                    },
+                                    onDismiss = { ask = false },
+                                )
+                            }
                         }
                         watcherOffAt == null -> ActionButton(stringResource(R.string.strong_turn_off_watcher), true, danger = true, quiet = true) {
                             StrongLayer.requestWatcherOff(context)
@@ -1159,6 +1187,15 @@ private fun StatusChecks(actions: ProtectionActions) {
             ),
             ok = guard != UninstallGuard.Off,
         )
+        val offAt = remember(refresh) { if (guard == UninstallGuard.Off) com.ruwano.launcher.data.AdminOff.at(context) else null }
+        if (offAt != null) {
+            val day = android.text.format.DateUtils.formatDateTime(
+                context,
+                offAt,
+                android.text.format.DateUtils.FORMAT_SHOW_DATE or android.text.format.DateUtils.FORMAT_SHOW_TIME,
+            )
+            StatusLine(stringResource(R.string.guard_turned_off_at, day), ok = false)
+        }
         if (guard == UninstallGuard.Off) StatusFix(R.string.guard_enable, actions.onEnableGuard)
         StatusLine(stringResource(if (batteryLimited) R.string.battery_note else R.string.battery_ok), ok = !batteryLimited)
         if (batteryLimited) {

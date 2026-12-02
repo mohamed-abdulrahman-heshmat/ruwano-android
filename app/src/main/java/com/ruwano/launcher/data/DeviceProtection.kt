@@ -47,6 +47,24 @@ object DeviceProtection {
         false
     }
 
+    /**
+     * Guardian mode with a device owner: what Android itself refuses on this phone. Other users, a guest, a work
+     * profile or a private space would each start with none of Ruwano's limits (audit G4); the date and time and
+     * the private DNS setting would undo daily limits and the website filter. A phone that protects its own adult
+     * user keeps all of these.
+     */
+    private fun guardianRestrictions(): List<String> = buildList {
+        add(UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES)
+        add(UserManager.DISALLOW_ADD_USER)
+        add(UserManager.DISALLOW_ADD_MANAGED_PROFILE)
+        add(UserManager.DISALLOW_CONFIG_DATE_TIME)
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) add(UserManager.DISALLOW_USER_SWITCH)
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) add(UserManager.DISALLOW_CONFIG_PRIVATE_DNS)
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+            add(UserManager.DISALLOW_ADD_PRIVATE_PROFILE)
+        }
+    }
+
     /** The system screen that asks the person to make Ruwano a device admin. */
     fun addAdminIntent(context: Context): Intent =
         Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN)
@@ -55,8 +73,9 @@ object DeviceProtection {
 
     /**
      * Device owner only: block uninstall, Clear Data, Force stop and safe mode. With [guardian], Android
-     * itself also refuses installs from outside the app store (finding P3); a phone that protects its own
-     * adult user keeps that freedom. Safe to call repeatedly.
+     * itself also refuses installs from outside the app store (finding P3), new users, a guest, profiles, and
+     * date, time and private DNS changes; a phone that protects its own adult user keeps that freedom. Safe to
+     * call repeatedly.
      */
     fun harden(context: Context, guardian: Boolean) {
         try {
@@ -74,10 +93,8 @@ object DeviceProtection {
             }
             d.clearPackagePersistentPreferredActivities(a, context.packageName) // harden() runs often: no duplicates
             d.addPersistentPreferredActivity(a, home, ComponentName(context, com.ruwano.launcher.MainActivity::class.java))
-            if (guardian) {
-                d.addUserRestriction(a, UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES)
-            } else {
-                d.clearUserRestriction(a, UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES)
+            for (r in guardianRestrictions()) {
+                if (guardian) d.addUserRestriction(a, r) else d.clearUserRestriction(a, r)
             }
         } catch (e: SecurityException) {
             // Not allowed to change policy right now; the status stays as it was.
@@ -121,7 +138,7 @@ object DeviceProtection {
                 lockVpn(context, on = false)
                 d.clearUserRestriction(a, UserManager.DISALLOW_APPS_CONTROL)
                 d.clearUserRestriction(a, UserManager.DISALLOW_SAFE_BOOT)
-                d.clearUserRestriction(a, UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES)
+                guardianRestrictions().forEach { d.clearUserRestriction(a, it) }
                 d.clearPackagePersistentPreferredActivities(a, context.packageName)
                 d.setUninstallBlocked(a, context.packageName, false)
                 // Deprecated, but still the only way for a device owner to step down without a factory reset,

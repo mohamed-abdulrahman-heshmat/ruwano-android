@@ -12,10 +12,33 @@ class RuwanoAdminReceiver : DeviceAdminReceiver() {
 
     /** Uninstall protection was switched off: say so at once, since Home shows no notices (owner's choice). */
     override fun onDisabled(context: Context, intent: Intent) {
+        AdminOff.record(context, System.currentTimeMillis())
         showGuardOffNotice(context)
     }
 
     override fun onEnabled(context: Context, intent: Intent) {
+        AdminOff.record(context, null)
         clearGuardOffNotice(context)
     }
+}
+
+/**
+ * When uninstall protection was last turned off in Android settings (audit G8). The notice can be swiped away;
+ * this record stays until protection is on again, so Protection can say what happened and when.
+ */
+object AdminOff {
+    private const val FILE = "ruwano_events"
+    private const val KEY = "adminOffAt"
+
+    fun record(context: Context, atMs: Long?) {
+        runCatching {
+            val p = context.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit()
+            if (atMs == null) p.remove(KEY) else p.putLong(KEY, atMs)
+            p.commit()
+        }
+    }
+
+    fun at(context: Context): Long? = runCatching {
+        context.getSharedPreferences(FILE, Context.MODE_PRIVATE).getLong(KEY, 0L).takeIf { it > 0L }
+    }.getOrNull()
 }

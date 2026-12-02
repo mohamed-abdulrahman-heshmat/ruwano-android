@@ -71,7 +71,8 @@ fun JournalPage(onBack: () -> Unit) {
         JournalEditor(existing, onDone = { editing = -1L }, onSave = { e ->
             val id = editing
             JournalStore.updateAsync(context) { j ->
-                val old = if (id > 0) j.entries.firstOrNull { it.id == id } else null
+                // A new entry keeps the id it was given, so a second save (a draft kept on leaving) updates it.
+                val old = j.entries.firstOrNull { it.id == (if (id > 0) id else e.id) }
                 j.save(e.copy(id = old?.id ?: j.nextId(), atMs = old?.atMs ?: e.atMs))
             }
         }, onDelete = { id ->
@@ -140,13 +141,24 @@ private fun JournalEditor(
     var mood by rememberSaveable { mutableStateOf(existing?.mood) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     // Back saves what was typed instead of throwing it away (council review of 0.6.12). An emptied entry is left as it was.
-    val leave = {
-        val changed = existing == null || text != existing.text || mood != existing.mood
-        if (text.isNotBlank() && changed) {
-            onSave(JournalEntry(existing?.id ?: nextId, existing?.atMs ?: System.currentTimeMillis(), mood, text))
+    // What was last saved: Home, Recents or the screen going off keep the typed text too (audit G20).
+    var savedText by rememberSaveable { mutableStateOf(existing?.text) }
+    var savedMood by rememberSaveable { mutableStateOf(existing?.mood) }
+    val startedAt = rememberSaveable { existing?.atMs ?: System.currentTimeMillis() }
+    var deleted by remember { mutableStateOf(false) }
+    val keep by androidx.compose.runtime.rememberUpdatedState {
+        if (!deleted && text.isNotBlank() && (text != savedText || mood != savedMood)) {
+            onSave(JournalEntry(existing?.id ?: nextId, startedAt, mood, text))
+            savedText = text
+            savedMood = mood
         }
+    }
+    val leave = {
+        keep()
         onDone()
     }
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) { keep() }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { keep() } }
     BackHandler(onBack = leave)
     PageFrame(stringResource(if (existing == null) R.string.journal_new else R.string.journal_edit), leave) {
         Text(stringResource(R.string.journal_mood), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
@@ -187,7 +199,11 @@ private fun JournalEditor(
                 Text(stringResource(R.string.journal_delete_confirm), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
                 Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(24.dp)) {
                     com.ruwano.launcher.ui.TextAction(stringResource(R.string.journal_keep), RuwanoWhite) { confirmDelete = false }
-                    com.ruwano.launcher.ui.TextAction(stringResource(R.string.journal_delete), RuwanoCoral) { onDelete(existing.id); onDone() }
+                    com.ruwano.launcher.ui.TextAction(stringResource(R.string.journal_delete), RuwanoCoral) {
+                        deleted = true
+                        onDelete(existing.id)
+                        onDone()
+                    }
                 }
             }
         }

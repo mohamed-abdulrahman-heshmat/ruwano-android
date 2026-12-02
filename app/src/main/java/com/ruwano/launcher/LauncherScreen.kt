@@ -247,6 +247,14 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
         menuApp = null
         pausedApp = null
     }
+    // A locked journal closes when Ruwano leaves the screen (Recents, screen off): coming back asks for the lock again
+    // (audit G20). What was typed is kept by the editor itself.
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        if (screen == Screen.Journal && com.ruwano.launcher.ui.launcher.JournalLock.on(context)) {
+            com.ruwano.launcher.ui.launcher.JournalLock.opened = false
+            screen = Screen.Support
+        }
+    }
     // SU-02: the Quick Settings tile asks for the Support page. After the Home handling above, so it wins.
     val supportAsked by com.ruwano.launcher.data.SupportRequest.asked.collectAsStateWithLifecycle()
     LaunchedEffect(supportAsked, homeSignal) {

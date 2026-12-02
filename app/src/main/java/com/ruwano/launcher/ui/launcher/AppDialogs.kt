@@ -259,10 +259,22 @@ fun GuardianAppOptionsDialog(
     onInfo: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    var removing by remember { mutableStateOf(false) }
     var pausing by remember { mutableStateOf(false) }
     var limiting by remember { mutableStateOf(false) }
     if (limiting) {
         LimitDialog(app.label, limitMin, onPick = { limiting = false; onLimit(it) }, onDismiss = { limiting = false })
+        return
+    }
+    if (removing) {
+        // One tap next to Pause used to take the app away at once (audit G21).
+        DisclosureDialog(
+            title = stringResource(R.string.confirm_remove_child_title, app.label),
+            body = stringResource(R.string.confirm_remove_child_body),
+            continueLabel = stringResource(R.string.menu_remove_child),
+            onContinue = { removing = false; onRemoveFromChild() },
+            onDismiss = { removing = false },
+        )
         return
     }
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -294,7 +306,7 @@ fun GuardianAppOptionsDialog(
                             stringResource(R.string.menu_limit_set, minutesText(context, limitMin))
                         },
                     ) { limiting = true }
-                    MenuRow(stringResource(R.string.menu_remove_child), onRemoveFromChild)
+                    MenuRow(stringResource(R.string.menu_remove_child)) { removing = true }
                     if (canUninstall) MenuRow(stringResource(R.string.menu_uninstall), onUninstall)
                     MenuRow(stringResource(R.string.menu_info), onInfo)
                 }

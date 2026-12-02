@@ -115,6 +115,20 @@ private fun QuietNotificationsRow() {
     androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) { check++ }
     val access = remember(check) { com.ruwano.launcher.data.QuietNotificationService.hasAccess(context) }
     var disclose by remember { mutableStateOf(false) }
+    var confirmOff by remember { mutableStateOf(false) }
+    if (confirmOff) {
+        // Not one tap: notices of apps that are not available would show again (audit G21).
+        DisclosureDialog(
+            title = stringResource(R.string.confirm_quiet_off_title),
+            body = stringResource(R.string.confirm_quiet_off_body),
+            continueLabel = stringResource(R.string.confirm_turn_off),
+            onContinue = {
+                confirmOff = false
+                com.ruwano.launcher.data.AppPrefsStore.update { it.setQuietNotifications(false) }
+            },
+            onDismiss = { confirmOff = false },
+        )
+    }
     if (disclose) {
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { disclose = false },
@@ -151,7 +165,7 @@ private fun QuietNotificationsRow() {
         prefs.quietNotifications && access,
         { on ->
             when {
-                !on -> com.ruwano.launcher.data.AppPrefsStore.update { it.setQuietNotifications(false) }
+                !on -> confirmOff = true
                 access -> com.ruwano.launcher.data.AppPrefsStore.update { it.setQuietNotifications(true) }
                 else -> disclose = true
             }
