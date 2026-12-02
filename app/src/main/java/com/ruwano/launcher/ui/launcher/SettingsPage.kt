@@ -512,7 +512,8 @@ private const val BLUR_ALPHA = 0.05f
 @Composable
 private fun pendingLeft(at: Long): String {
     val context = androidx.compose.ui.platform.LocalContext.current
-    val left = at - com.ruwano.launcher.data.WaitClock.now(context)
+    val tick = com.ruwano.launcher.ui.rememberTick()
+    val left = androidx.compose.runtime.remember(tick, at) { at - com.ruwano.launcher.data.WaitClock.now(context) }
     return com.ruwano.launcher.ui.durationText(
         com.ruwano.launcher.core.DurationParts.waitLeft(left),
     )

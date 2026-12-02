@@ -105,10 +105,17 @@ class CoverWindows(private val app: Context) {
             WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
         PixelFormat.TRANSLUCENT,
     ).apply {
-        gravity = Gravity.TOP or Gravity.START
+        // Screen pixels, as the capture sees them (audit U26): LEFT, not START, which a right-to-left layout mirrors;
+        // no inset fitting and the cutout area allowed, so a box is never moved off the face it covers.
+        gravity = Gravity.TOP or Gravity.LEFT
         this.x = x
         this.y = y
-        if (Build.VERSION.SDK_INT >= 28) layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+        if (Build.VERSION.SDK_INT >= 30) {
+            setFitInsetsTypes(0)
+            layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+        } else if (Build.VERSION.SDK_INT >= 28) {
+            layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+        }
     }
 
     @SuppressLint("ViewConstructor")

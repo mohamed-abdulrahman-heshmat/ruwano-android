@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -272,7 +273,7 @@ fun SegmentedChoice(labels: List<String>, selected: Int, onPick: (Int) -> Unit, 
             .padding(4.dp),
     ) {
         labels.indices.chunked(perRow).forEach { row ->
-            androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth()) {
+            androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().selectableGroup()) {
                 row.forEach { i ->
                     val on = i == selected
                     Box(
@@ -308,5 +309,20 @@ fun SegmentedChoice(labels: List<String>, selected: Int, onPick: (Int) -> Unit, 
 private const val LARGE_TEXT = 1.3f
 private const val MIN_SHRINK = 0.7f
 private const val SHRINK_STEP = 0.05f
-private val SEGMENT_HEIGHT = 44.dp
+private val SEGMENT_HEIGHT = 48.dp
 private val SEGMENT_RADIUS = RuwanoRadius
+
+/**
+ * A value that changes every [periodMs] while the screen is shown: read it to have a countdown recomposed (audit U17;
+ * a time left that was worked out once stood still until something else changed).
+ */
+@androidx.compose.runtime.Composable
+fun rememberTick(periodMs: Long = 30_000L): Long {
+    val tick = androidx.compose.runtime.produceState(0L, periodMs) {
+        while (true) {
+            kotlinx.coroutines.delay(periodMs)
+            value++
+        }
+    }
+    return tick.value
+}

@@ -161,7 +161,8 @@ class BlockedActivity : ComponentActivity() {
                 else -> stringResource(R.string.blocked_app_body_test)
             }
             BlockKind.Paused -> {
-                val left = r.untilMs - WaitClock.now(this)
+                val tick = com.ruwano.launcher.ui.rememberTick()
+                val left = remember(tick, r.untilMs) { r.untilMs - WaitClock.now(this) }
                 if (left > 0) {
                     stringResource(if (r.guardian) R.string.paused_body_guardian else R.string.paused_body_self, timeLeftText(left))
                 } else {

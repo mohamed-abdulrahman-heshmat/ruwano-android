@@ -821,7 +821,8 @@ internal fun HomeScreen(
                     .fillMaxWidth()
                     .padding(top = 18.dp),
             ) {
-                var clockScale by remember { mutableFloatStateOf(1f) }
+                // Measured again when the time gets longer or shorter ("9:59" to "10:00"), so it can grow back too.
+                var clockScale by remember(time.length) { mutableFloatStateOf(1f) }
                 Text(
                     clockText(time, clockScale),
                     style = MaterialTheme.typography.displayLarge,

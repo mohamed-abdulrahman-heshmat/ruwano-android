@@ -24,6 +24,8 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@748248ddd2a24f49513d8f472f81c3a07d4d50e1 # v4.4.4
       - run: ./gradlew :app:detekt :app:ktlintCheck :app:lintDebug :app:testDebugUnitTest :app:assembleDebug --no-daemon
+      # Google Play needs 64-bit native libraries aligned for 16 KB pages (audit D4).
+      - run: python3 tools/check_16k.py app/build/outputs/apk/debug/*.apk
       # Release assets do not count against the Actions artifact quota, so phone testing never waits for
       # the quota to be recalculated. One rolling pre-release holds the APK of the latest pushed commit.
       # Pull request runs skip it: the push run of the same commit already published it.

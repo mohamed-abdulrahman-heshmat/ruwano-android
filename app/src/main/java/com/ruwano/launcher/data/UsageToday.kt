@@ -145,7 +145,7 @@ object UsageToday {
         )
         val minutes = ((leftMs + 59_999) / 60_000).toInt().coerceAtLeast(1)
         val n = Notification.Builder(context, CHANNEL)
-            .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+            .setSmallIcon(com.ruwano.launcher.R.drawable.ic_notification)
             .setContentTitle(context.getString(R.string.limit_warn_title, label))
             .setContentText(context.getString(R.string.limit_warn_body, minutesText(context, minutes)))
             .setAutoCancel(true)
@@ -153,7 +153,7 @@ object UsageToday {
             .setVisibility(Notification.VISIBILITY_PRIVATE)
             .setPublicVersion(
                 Notification.Builder(context, CHANNEL)
-                    .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+                    .setSmallIcon(com.ruwano.launcher.R.drawable.ic_notification)
                     .setContentTitle(context.getString(R.string.app_name))
                     .build(),
             )

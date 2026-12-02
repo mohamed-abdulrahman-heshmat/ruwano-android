@@ -9,6 +9,8 @@ import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
 import android.view.accessibility.AccessibilityEvent
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 
 /**
  * Tells the screen cover how far a page scrolled. A list tells Android how far it moved (a number of pixels), and
@@ -21,15 +23,21 @@ import android.view.accessibility.AccessibilityEvent
  * covers hid most of the page: how far the page moved, to the pixel, from the system itself ([ScrollFeed]).
  */
 class CoverScrollService : AccessibilityService() {
+    private val scope = kotlinx.coroutines.MainScope()
+
+    private fun info(coverOn: Boolean) = AccessibilityServiceInfo().apply {
+        // Scrolls only. Content-changed events (an experiment) sent every change in every app to the main thread.
+        // None at all while the cover is off (audit F11): Android then sends this service nothing.
+        eventTypes = if (coverOn) AccessibilityEvent.TYPE_VIEW_SCROLLED else 0
+        feedbackType = AccessibilityServiceInfo.FEEDBACK_GENERIC
+        // Lists that a screen reader does not need (a grid of thumbnails) report only with this.
+        flags = AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS
+        notificationTimeout = 0
+    }
+
     override fun onServiceConnected() {
-        serviceInfo = AccessibilityServiceInfo().apply {
-            // Scrolls only. Content-changed events (an experiment) sent every change in every app to the main thread.
-            eventTypes = AccessibilityEvent.TYPE_VIEW_SCROLLED
-            feedbackType = AccessibilityServiceInfo.FEEDBACK_GENERIC
-            // Lists that a screen reader does not need (a grid of thumbnails) report only with this.
-            flags = AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS
-            notificationTimeout = 0
-        }
+        serviceInfo = info(ScreenCoverService.running.value)
+        scope.launch { ScreenCoverService.running.collect { on -> serviceInfo = info(on) } }
         ScrollFeed.connected(true)
     }
 
@@ -62,6 +70,7 @@ class CoverScrollService : AccessibilityService() {
     }
 
     override fun onDestroy() {
+        scope.cancel()
         ScrollFeed.connected(false)
         super.onDestroy()
     }

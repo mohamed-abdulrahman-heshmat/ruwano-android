@@ -46,7 +46,7 @@ object TestModeReminder {
         val open = PendingIntent.getActivity(c, ID, MainActivity.homeIntent(c), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val body = c.getString(R.string.test_reminder_body)
         val n = Notification.Builder(c, CHANNEL)
-            .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
+            .setSmallIcon(com.ruwano.launcher.R.drawable.ic_notification)
             .setContentTitle(c.getString(R.string.test_reminder_title))
             .setContentText(body)
             .setStyle(Notification.BigTextStyle().bigText(body))
