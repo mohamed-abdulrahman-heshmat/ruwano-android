@@ -421,6 +421,26 @@ class LockEngineTest {
         assertEquals(RemovalStatus.Eligible, e.removalStatus())
     }
 
+    @Test fun fromTheTrialToSelfLockTakesTheChosenWait() {
+        val e = unset()
+        assertEquals(SetupResult.Ok, e.completeSetup(Mode.Test, null))
+        assertEquals(SwitchResult.Ok, e.switchMode(Mode.SelfLock, delayMs = 168 * hour))
+        assertEquals(168 * hour, e.state.delayMs)
+    }
+
+    @Test fun aWaitNotOfferedAtSetupIsIgnored() {
+        val e = unset()
+        assertEquals(SetupResult.Ok, e.completeSetup(Mode.Test, null))
+        assertEquals(SwitchResult.Ok, e.switchMode(Mode.SelfLock, delayMs = 1L))
+        assertEquals(48 * hour, e.state.delayMs)
+    }
+
+    @Test fun guardianToSelfLockKeepsItsWait() {
+        val e = guardian()
+        assertEquals(SwitchResult.Ok, e.switchMode(Mode.SelfLock, pin = "12341234", delayMs = 24 * hour))
+        assertEquals(48 * hour, e.state.delayMs)
+    }
+
     @Test fun nothingToCancelSpendsNoAttempt() {
         val e = guardian()
         assertEquals(CancelResult.NothingToCancel, e.cancelRemoval())

@@ -16,11 +16,15 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -36,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -290,6 +295,8 @@ private enum class Pending { SelfLock, TurnOff, Guardian, Finish }
 class ProtectionActions(
     val onSwitchToGuardian: () -> Unit,
     val onSwitchToSelfLock: () -> Unit,
+    /** From the trial to On my own, with the wait picked in hours (audit U5). */
+    val onTestToSelfLock: (Int) -> Unit = {},
     val onChangePin: () -> Unit,
     val onTurnOff: () -> Unit,
     val onCancelTurnOff: () -> Unit,
@@ -603,10 +610,63 @@ private fun MakeItReal(ui: ProtectionUi, actions: ProtectionActions) {
     Text(stringResource(R.string.test_make_real_body), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
     Spacer(Modifier.height(8.dp))
     ActionButton(stringResource(R.string.test_make_real_pin), enabled = !ui.saving, primary = true, onClick = actions.onSwitchToGuardian)
+    var choosing by rememberSaveable { mutableStateOf(false) }
     ActionButton(
         stringResource(R.string.test_make_real_delay),
         enabled = !ui.saving,
-        onClick = actions.onSwitchToSelfLock,
+        onClick = { choosing = true },
+    )
+    // The wait is chosen here, as setup asks for it; the trial's 48 hours were kept in silence before (audit U5).
+    if (choosing) TestToSelfDialog(saving = ui.saving, onDismiss = { choosing = false }) { hours ->
+        choosing = false
+        actions.onTestToSelfLock(hours)
+    }
+}
+
+@Composable
+private fun TestToSelfDialog(saving: Boolean, onDismiss: () -> Unit, onConfirm: (Int) -> Unit) {
+    var hours by rememberSaveable { mutableIntStateOf(48) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.setup_delay_title), color = RuwanoWhite) },
+        text = {
+            Column(Modifier.selectableGroup()) {
+                Text(stringResource(R.string.setup_delay_hint), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
+                Spacer(Modifier.height(8.dp))
+                for ((h, label) in listOf(24 to R.string.setup_delay_24, 48 to R.string.setup_delay_48, 168 to R.string.setup_delay_168)) {
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .selectable(selected = hours == h, role = Role.RadioButton, onClick = { hours = h }),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(
+                            selected = hours == h,
+                            onClick = null,
+                            colors = RadioButtonDefaults.colors(selectedColor = RuwanoAccent, unselectedColor = RuwanoLightGray),
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Text(stringResource(label), style = MaterialTheme.typography.bodyLarge, color = RuwanoWhite)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                shape = com.ruwano.launcher.ui.RuwanoButtonShape,
+                onClick = { onConfirm(hours) },
+                enabled = !saving,
+                modifier = Modifier.heightIn(min = 48.dp),
+                colors = ruwanoAccentButtonColors(),
+            ) { Text(stringResource(R.string.confirm_switch)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.confirm_dont_switch), color = RuwanoWhite)
+            }
+        },
+        containerColor = RuwanoSurface,
     )
 }
 

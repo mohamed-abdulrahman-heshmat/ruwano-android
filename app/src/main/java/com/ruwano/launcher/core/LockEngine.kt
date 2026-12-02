@@ -172,8 +172,9 @@ class LockEngine(
      * To SelfLock: [pin] is the current Guardian PIN ([newPin] is unused) and the PIN hash is cleared.
      * Refused while a removal is pending, and always refused back to Test. The wait for the full stop only ever gets
      * longer across switches: To Guardian keeps the longer of the chosen wait and 48 hours; To SelfLock keeps the wait as it is.
+     * From the trial to SelfLock the person picks the wait ([delayMs], one of setup's choices), as setup asks (audit U5).
      */
-    fun switchMode(to: Mode, pin: String? = null, newPin: String? = null): SwitchResult = synchronized(lock) {
+    fun switchMode(to: Mode, pin: String? = null, newPin: String? = null, delayMs: Long? = null): SwitchResult = synchronized(lock) {
         tick()
         val from = current.mode ?: return@synchronized SwitchResult.NeedsSetup
         if (from == to) return@synchronized SwitchResult.Same
@@ -194,7 +195,10 @@ class LockEngine(
                     val r = verifyOptional(pin)
                     if (r != PinResult.Ok) return@synchronized SwitchResult.PinRejected(r)
                 }
-                current.copy(mode = to, pinHash = null, fails = 0, lockRemainingMs = 0)
+                // The trial's wait was never chosen by the person; a real one is chosen here, from setup's choices.
+                val chosen = delayMs?.takeIf { from == Mode.Test && to == Mode.SelfLock && it in ALLOWED_DELAYS_MS }
+                val delay = chosen ?: current.delayMs
+                current.copy(mode = to, pinHash = null, fails = 0, lockRemainingMs = 0, delayMs = delay)
             }
         }
         if (commit(next)) SwitchResult.Ok else SwitchResult.StoreFailed

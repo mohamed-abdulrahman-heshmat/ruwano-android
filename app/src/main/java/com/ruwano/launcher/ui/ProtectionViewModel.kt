@@ -561,6 +561,18 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
+    /** From the trial to On my own with the wait the person picked (audit U5). Stricter, so no PIN. */
+    fun testToSelfLock(hours: Int) {
+        val e = engine ?: return
+        if (_ui.value.route != Route.Protection || _ui.value.saving || e.mode != Mode.Test) return
+        onProtection { eng ->
+            when (eng.switchMode(Mode.SelfLock, delayMs = hours * 3_600_000L)) {
+                SwitchResult.Ok, SwitchResult.Same -> done(eng, Route.Launcher)
+                else -> failed()
+            }
+        }
+    }
+
     fun startRemoval() = onProtection { e ->
         when (e.startRemoval(pin = sessionPin)) {
             RemovalResult.Started, RemovalResult.AlreadyRunning -> {
