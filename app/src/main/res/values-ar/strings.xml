@@ -205,7 +205,6 @@
     <string name="ready_title">كل شيء جاهز</string>
     <string name="ready_hint">كل بند يعرض ما وجده روانو الآن.</string>
     <string name="ready_item_home">روانو هو الشاشة الرئيسية</string>
-    <string name="ready_item_dns">فلتر المواقع يعمل</string>
     <string name="ready_item_uninstall">حماية الحذف تعمل</string>
     <string name="ready_fix">إصلاح</string>
     <string name="ready_done">تم</string>
@@ -236,12 +235,10 @@
     <string name="install_not_blocked">غير مغلقة. حارس الإعدادات لا يعمل.</string>
     <string name="ready_title_todo">جاهز تقريبًا</string>
     <string name="ready_item_home_off">روانو ليس الشاشة الرئيسية بعد</string>
-    <string name="ready_item_dns_off">فلتر المواقع متوقف (اختياري)</string>
     <string name="ready_item_uninstall_off">حماية الحذف متوقفة</string>
     <string name="ready_item_guard">حارس الإعدادات يعمل</string>
     <string name="ready_item_guard_off">حارس الإعدادات متوقف</string>
     <string name="ready_item_apps_none">لم توافق على أي تطبيق بعد</string>
-    <string name="ready_turn_on">تشغيل</string>
     <string name="ready_continue">متابعة</string>
     <string name="paused_body_guardian">أوقف المشرف هذا التطبيق مؤقتًا. يعود بعد %1$s.</string>
     <string name="paused_body_self">أوقفت هذا التطبيق مؤقتًا. يعود بعد %1$s.</string>

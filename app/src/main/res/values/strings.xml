@@ -211,7 +211,6 @@
     <string name="ready_title">All set</string>
     <string name="ready_hint">Each line shows what Ruwano found just now.</string>
     <string name="ready_item_home">Ruwano is the home screen</string>
-    <string name="ready_item_dns">Website filter is on</string>
     <string name="ready_item_uninstall">Uninstall protection is on</string>
     <string name="ready_fix">Fix</string>
     <string name="ready_done">Done</string>
@@ -242,12 +241,10 @@
     <string name="install_not_blocked">Not closed. Settings guard is not running.</string>
     <string name="ready_title_todo">Almost ready</string>
     <string name="ready_item_home_off">Ruwano is not the home screen yet</string>
-    <string name="ready_item_dns_off">Website filter is off (optional)</string>
     <string name="ready_item_uninstall_off">Uninstall protection is off</string>
     <string name="ready_item_guard">Settings guard is on</string>
     <string name="ready_item_guard_off">Settings guard is off</string>
     <string name="ready_item_apps_none">No apps approved yet</string>
-    <string name="ready_turn_on">Turn on</string>
     <string name="ready_continue">Continue</string>
     <string name="paused_body_guardian">Your Guardian paused this app. It opens again in %1$s.</string>
     <string name="paused_body_self">You paused this app. It opens again in %1$s.</string>

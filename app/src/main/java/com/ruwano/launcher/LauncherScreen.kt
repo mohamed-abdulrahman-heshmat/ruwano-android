@@ -322,7 +322,6 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
 
     // The disclosure, then Android's consent. The tunnel starts, and the filter is saved as on, only if Android
     // really granted the VPN (P5). A refusal leaves the saved choice as it was (see rememberDnsEnabler).
-    val dnsRunning by com.ruwano.launcher.data.VpnStatus.running.collectAsStateWithLifecycle()
     val fixVpn = com.ruwano.launcher.ui.rememberDnsEnabler()
     // The "filter is OFF" notice was tapped: go straight to turning it on (the notice, then Android's consent).
     val fixAsked by com.ruwano.launcher.data.FilterFix.asked.collectAsStateWithLifecycle()
@@ -391,11 +390,8 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                         } else {
                             null
                         },
-                        // Observed tunnel state, not the saved preference (P5). Optional: off is neutral.
-                        ReadyItem(
-                            stringResource(R.string.ready_item_dns), stringResource(R.string.ready_item_dns_off),
-                            dnsRunning, { fixVpn() }, optional = true, fixLabel = R.string.ready_turn_on,
-                        ),
+                        // No website filter line (owner's choice): it is optional, it lives on Protection with its
+                        // notice, and turning it on here opened Android's VPN prompt in the middle of setup.
                     ),
                     extra = if (mode == Mode.Guardian && input.guardOn == false) {
                         {

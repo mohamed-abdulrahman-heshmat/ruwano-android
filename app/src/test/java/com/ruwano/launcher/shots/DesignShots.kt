@@ -144,7 +144,6 @@ class DesignShots {
             items = listOf(
                 ReadyItem("Ruwano is your Home app", "Ruwano is not your Home app", ok = true, fix = {}),
                 ReadyItem("Uninstall protection is on", "Uninstall protection is off", ok = false, fix = {}),
-                ReadyItem("Website filter is on", "Website filter is off", ok = false, fix = {}, optional = true),
             ),
             onDone = {},
         )
