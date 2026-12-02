@@ -321,7 +321,7 @@ fun rememberTick(periodMs: Long = 30_000L): Long {
     val tick = androidx.compose.runtime.produceState(0L, periodMs) {
         while (true) {
             kotlinx.coroutines.delay(periodMs)
-            value++
+            value = value + 1
         }
     }
     return tick.value
