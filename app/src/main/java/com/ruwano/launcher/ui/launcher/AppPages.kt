@@ -145,8 +145,10 @@ fun ApprovedAppsPage(
     onBack: () -> Unit,
     onLimit: (AppInfo, Int?) -> Unit = { _, _ -> },
 ) {
-    // Read on every composition, so a pause or limit that ended while the page is open is not shown as still on.
-    val nowMs = com.ruwano.launcher.data.WaitClock.now(LocalContext.current)
+    // Read again every 30 seconds too, so a pause or limit that ended while the page is open is not shown as still on.
+    val tick = com.ruwano.launcher.ui.rememberTick()
+    val context = LocalContext.current
+    val nowMs = remember(tick, prefs) { com.ruwano.launcher.data.WaitClock.now(context) }
     // Saveable: the search survives a rotation.
     var query by rememberSaveable { mutableStateOf("") }
     var limitApp by remember { mutableStateOf<AppInfo?>(null) }

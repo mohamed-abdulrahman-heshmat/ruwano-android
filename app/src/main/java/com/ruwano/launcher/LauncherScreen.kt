@@ -513,6 +513,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
             val homeOrder = favorites.map { it.packageName }
             AppMenuDialog(
                 showingWaits = mode == Mode.SelfLock,
+                closed = AppVisibility.decide(app, prefs, mode, input.gateHealthy, WaitClock.now(context)) != Decision.Open,
                 app = app,
                 isFavorite = app.packageName in prefs.favorites,
                 favoritesFull = prefs.favorites.size >= AppPrefs.MAX_FAVORITES,
@@ -539,6 +540,10 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                             app.packageName, m, immediate = instant, nowMs = now,
                             effectiveAtMs = com.ruwano.launcher.data.UsageToday.nextMidnight(context, now),
                         )
+                    }
+                    // A looser limit that waits for tomorrow is said now: the menu closes, so the note in it went unseen.
+                    if (!instant && AppPrefsStore.prefs.value.waitingLimit(app.packageName, now) != null) {
+                        android.widget.Toast.makeText(context, R.string.limit_starts_tomorrow, android.widget.Toast.LENGTH_LONG).show()
                     }
                     menuApp = null
                 },

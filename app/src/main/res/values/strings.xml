@@ -407,6 +407,7 @@
     <string name="help_a7">Some phones (Xiaomi, Oppo, Realme, Vivo, Samsung, Huawei, Infinix) stop apps in the background to save battery. Tap Open app info below, then set Battery to \"No restrictions\" or \"Unrestricted\", and turn on Autostart if your phone has it.</string>
     <string name="help_battery_button">Open app info</string>
     <string name="limit_waiting">From tomorrow: %1$s</string>
+    <string name="limit_starts_tomorrow">This change starts tomorrow.</string>
     <string name="menu_guardian_options">Guardian options (asks for the PIN)</string>
     <string name="guardian_options_hint">PIN accepted. These options are for this app only and close when you leave Ruwano.</string>
     <string name="menu_remove_child">Remove approval</string>
