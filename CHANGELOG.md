@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+### Clearer buttons (owner's review, 2026-12-03)
+- **Support is now "Just for today"** ("لليوم فقط"): the Settings row, the page title and the Quick Settings tile.
+- **One main action per card.** The day counter starts with "Start today" as the main button and "Pick a day" as a
+  link under it; while counting, "Log a setback" is the button and "Change day" the link. Starting the count again
+  and deleting a journal entry are confirmed like every decision dialog: the action as a button, the way out as a
+  link under it.
+- **Help:** "Open app info" and "Open notification settings" sit inside the answers that point to them, not as two
+  equal buttons at the end of the page.
+- **Cover options** opens in place, so its row shows an arrow that turns up and down (not the side arrow of a row
+  that opens another page), and TalkBack says whether it is open. The group titles inside are gray like other
+  section labels: violet text is only what can be tapped.
+
 ## 0.6.14 (versionCode 22)
 
 Includes the work of 0.6.13 below (never released on its own). Not tested on a phone yet.
