@@ -39,10 +39,16 @@ data class Journal(val entries: List<JournalEntry> = emptyList()) {
     fun voices(): Set<String> = entries.mapNotNull { it.voice }.toSet()
 }
 
-/** One line per entry: id, time, mood, text, separated by tabs; tabs, new lines and backslashes are escaped. */
+/**
+ * One line per entry: id, time, mood, text, separated by tabs; tabs, new lines and backslashes are escaped. An entry
+ * with a voice note adds two fields, its file name and length; lines without them (every journal before voice notes)
+ * still read.
+ */
 object JournalCodec {
-    fun encode(j: Journal): String = j.entries.joinToString("\n") {
-        listOf(it.id.toString(), it.atMs.toString(), it.mood?.name.orEmpty(), escape(it.text)).joinToString("\t")
+    fun encode(j: Journal): String = j.entries.joinToString("\n") { e ->
+        val fields = listOf(e.id.toString(), e.atMs.toString(), e.mood?.name.orEmpty(), escape(e.text))
+        val voice = e.voice?.let { listOf(it, e.voiceMs.toString()) }.orEmpty()
+        (fields + voice).joinToString("\t")
     }
 
     fun decode(text: String?): Journal {
