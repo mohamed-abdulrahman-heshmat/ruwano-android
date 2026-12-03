@@ -2,6 +2,7 @@ package com.ruwano.launcher.ui
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
@@ -79,10 +81,15 @@ fun CardDivider() {
  */
 @Composable
 fun TextAction(text: String, color: Color = RuwanoAccent, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    androidx.compose.material3.TextButton(
-        onClick = onClick,
-        contentPadding = PaddingValues(0.dp),
-        modifier = modifier.heightIn(min = 48.dp),
+    // Not a TextButton: its 58dp minimum width centred a short word ("Keep") and pulled it off the edge again.
+    Box(
+        modifier
+            // 48dp each way for the touch; the word itself starts on the edge.
+            .heightIn(min = 48.dp)
+            .widthIn(min = 48.dp)
+            .clip(RuwanoButtonShape)
+            .clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.CenterStart,
     ) { Text(text, style = MaterialTheme.typography.labelLarge, color = color) }
 }
 
