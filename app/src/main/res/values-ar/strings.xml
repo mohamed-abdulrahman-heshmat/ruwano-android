@@ -395,6 +395,7 @@
     <string name="journal_mic_off">الميكروفون متوقف لروانو. شغّله من «الأذونات» في معلومات التطبيق لتسجّل.</string>
     <string name="journal_record_failed">تعذّر بدء التسجيل. ربما يستخدم تطبيق آخر الميكروفون.</string>
     <string name="journal_voice_failed">تعذّر تشغيل هذه الملاحظة الصوتية.</string>
+    <string name="journal_voice_not_saved">تعذّر حفظ الملاحظة الصوتية. جرّب تسجيلها مرة أخرى.</string>
     <string name="mood_calm">هادئ</string>
     <string name="mood_okay">بخير</string>
     <string name="mood_low">حزين</string>

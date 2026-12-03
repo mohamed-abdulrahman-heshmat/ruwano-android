@@ -19,37 +19,65 @@ object JournalVoice {
     const val MAX_MS = 180_000
 
     private const val DIR = "journal_voice"
+    private const val PLAIN_DIR = "journal_voice_plain"
     private const val RECORDING = "journal_voice_recording.m4a"
 
+    /**
+     * Notes stored in this run whose entry may not be saved yet: never swept as left over. A note leaves this set once
+     * a saved journal points to it; a note dropped before its entry was saved is removed at the next start.
+     */
+    private val pending = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
     private fun dir(context: Context) = File(context.applicationContext.filesDir, DIR)
+
+    private fun plainDir(context: Context) = File(context.applicationContext.noBackupFilesDir, PLAIN_DIR)
 
     private fun file(context: Context, name: String): File {
         require(JournalVoiceName.valid(name))
         return File(dir(context), "$name.bin")
     }
 
+    private fun plain(context: Context, name: String): File {
+        require(JournalVoiceName.valid(name))
+        return File(plainDir(context), "$name.m4a")
+    }
+
     internal fun recording(context: Context) = File(context.applicationContext.noBackupFilesDir, RECORDING)
 
-    /** Encrypts the finished recording as note [name], then deletes the plain recording. Runs on the journal's thread. */
+    /**
+     * Moves the finished recording aside as note [name], on the main thread right after it stopped: a new recording
+     * started at once never overwrites the one still waiting to be encrypted. False when there is nothing to move.
+     */
+    fun take(context: Context, name: String): Boolean {
+        val target = plain(context, name)
+        target.parentFile?.mkdirs()
+        return recording(context).renameTo(target)
+    }
+
+    /** Encrypts note [name] taken from a recording, then deletes its plain file. Runs on the journal's thread. */
     fun store(context: Context, name: String): Boolean {
-        val plain = recording(context)
+        val source = plain(context, name)
         return try {
             val target = file(context, name)
             target.parentFile?.mkdirs()
             val tmp = File(target.parentFile, "$name.tmp")
             java.io.FileOutputStream(tmp).use { out ->
-                out.write(JournalStore.encryptBytes(plain.readBytes()))
+                out.write(JournalStore.encryptBytes(source.readBytes()))
                 out.fd.sync()
             }
             java.nio.file.Files.move(tmp.toPath(), target.toPath(), java.nio.file.StandardCopyOption.ATOMIC_MOVE)
+            pending += name
             true
         } catch (e: Exception) {
             Log.e(TAG, "Voice note could not be stored", e)
             false
         } finally {
-            plain.delete()
+            source.delete()
         }
     }
+
+    /** True when note [name] is stored on the phone. */
+    fun exists(context: Context, name: String): Boolean = JournalVoiceName.valid(name) && file(context, name).isFile
 
     /** The note's sound, decrypted in memory; null when it cannot be read. Runs on the journal's thread. */
     fun read(context: Context, name: String): ByteArray? = try {
@@ -60,17 +88,24 @@ object JournalVoice {
     }
 
     /**
-     * Deletes every note the journal no longer points to, and a plain recording left by a crash. Called after the
-     * journal was written or read, so a note is never removed while an entry still needs it.
+     * Deletes every stored note that neither the saved journal ([keep]) nor an entry still being written points to.
+     * Called after the journal was written or read, so a note is never removed while an entry still needs it.
      */
     fun removeAllBut(context: Context, keep: Set<String>) {
+        pending.removeAll(keep)
         dir(context).listFiles()?.forEach { f ->
-            if (f.name.removeSuffix(".bin") !in keep) f.delete()
+            val name = f.name.removeSuffix(".bin")
+            if (name !in keep && name !in pending) f.delete()
         }
     }
 
-    fun removeLeftoverRecording(context: Context) {
+    /**
+     * Deletes sound a crash or a kill left unencrypted: a recording cut off, or one taken but not yet stored. Called
+     * once per run, when the journal is first read, before anything can be recorded.
+     */
+    fun removeLeftoverRecordings(context: Context) {
         recording(context).delete()
+        plainDir(context).listFiles()?.forEach { it.delete() }
     }
 }
 
@@ -78,11 +113,15 @@ object JournalVoice {
 class VoiceRecorder(private val context: Context) {
     private var recorder: MediaRecorder? = null
 
+    // Set when Android ended the recording itself at three minutes: the file is complete even if stop() then throws.
+    private var limitReached = false
+
     /** Starts recording; false when the microphone could not be opened (busy, or no permission). [onLimit] fires at three minutes. */
     fun start(onLimit: () -> Unit): Boolean {
         release()
         val out = JournalVoice.recording(context)
         out.delete()
+        limitReached = false
         val r = newRecorder()
         return try {
             r.setAudioSource(MediaRecorder.AudioSource.MIC)
@@ -93,7 +132,12 @@ class VoiceRecorder(private val context: Context) {
             r.setAudioEncodingBitRate(BIT_RATE)
             r.setMaxDuration(JournalVoice.MAX_MS)
             r.setOutputFile(out.absolutePath)
-            r.setOnInfoListener { _, what, _ -> if (what == MediaRecorder.MEDIA_RECORDER_INFO_MAX_DURATION_REACHED) onLimit() }
+            r.setOnInfoListener { _, what, _ ->
+                if (what == MediaRecorder.MEDIA_RECORDER_INFO_MAX_DURATION_REACHED) {
+                    limitReached = true
+                    onLimit()
+                }
+            }
             r.prepare()
             r.start()
             recorder = r
@@ -114,19 +158,22 @@ class VoiceRecorder(private val context: Context) {
             r.stop()
             true
         } catch (e: RuntimeException) {
-            // Android throws when nothing was recorded yet (a very short tap).
-            Log.w(TAG, "Recording too short to keep", e)
-            false
+            // Android throws when nothing was recorded yet (a very short tap), and on some phones after it ended the
+            // recording itself at the limit: that full note is kept.
+            Log.w(TAG, "Recording stopped with an error", e)
+            limitReached
         }
         r.release()
         if (!ok) JournalVoice.recording(context).delete()
         return ok
     }
 
+    /** Ends a recording without keeping it: the entry was deleted, or the page closed before it was stopped. */
     fun release() {
         recorder?.let {
             runCatching { it.stop() }
             it.release()
+            JournalVoice.recording(context).delete()
         }
         recorder = null
     }

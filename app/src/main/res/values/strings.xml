@@ -393,6 +393,7 @@
     <string name="journal_mic_off">The microphone is off for Ruwano. Turn it on under Permissions in App info to record.</string>
     <string name="journal_record_failed">Recording could not start. Another app may be using the microphone.</string>
     <string name="journal_voice_failed">This voice note could not be played.</string>
+    <string name="journal_voice_not_saved">The voice note could not be saved. Try recording it again.</string>
     <string name="mood_calm">Calm</string>
     <string name="mood_okay">Okay</string>
     <string name="mood_low">Low</string>

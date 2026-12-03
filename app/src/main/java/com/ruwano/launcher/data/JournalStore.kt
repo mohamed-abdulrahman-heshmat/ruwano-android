@@ -34,6 +34,10 @@ object JournalStore {
 
     @Volatile private var loaded = false
 
+    // Unencrypted sound left by a crash is removed once per run, before the first read: never later, when a recording
+    // could be in progress.
+    private var leftoversRemoved = false
+
     /**
      * Voice notes and the journal share this thread, so a note is stored before the entry that points to it is saved,
      * and a note is read only after it was stored.
@@ -60,6 +64,10 @@ object JournalStore {
         if (loaded) return
         synchronized(this) {
             if (loaded) return
+            if (!leftoversRemoved) {
+                leftoversRemoved = true
+                JournalVoice.removeLeftoverRecordings(context)
+            }
             val f = File(context.applicationContext.filesDir, FILE)
             if (f.exists()) {
                 try {
@@ -88,7 +96,7 @@ object JournalStore {
     fun update(context: Context, change: (Journal) -> Journal) {
         load(context)
         if (!_readable.value) return // never overwrite a journal that could not be read
-        val next = change(_journal.value)
+        val next = withStoredVoices(context, change(_journal.value))
         if (next == _journal.value) return
         val f = File(context.applicationContext.filesDir, FILE)
         try {
@@ -107,6 +115,13 @@ object JournalStore {
         } catch (e: Exception) {
             Log.e(TAG, "Journal could not be saved", e)
         }
+    }
+
+    /** An entry whose voice note could not be stored is saved without it, never pointing to a file that is not there. */
+    private fun withStoredVoices(context: Context, j: Journal): Journal {
+        fun stored(e: com.ruwano.launcher.core.JournalEntry) = e.voice == null || JournalVoice.exists(context, e.voice)
+        if (j.entries.all(::stored)) return j
+        return j.copy(entries = j.entries.map { e -> if (stored(e)) e else e.copy(voice = null, voiceMs = 0) })
     }
 
     private fun key(): SecretKey {
