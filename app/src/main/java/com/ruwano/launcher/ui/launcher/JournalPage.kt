@@ -60,7 +60,6 @@ fun moodText(m: Mood): String = stringResource(
     },
 )
 
-
 /**
  * When an entry was written, as the list and the entry's title show it: "Today · 7:40 PM", "Yesterday · 9:02 AM",
  * then the date. The time tells apart several entries of one day (owner's review: three rows all read "Dec 3, 2026").
