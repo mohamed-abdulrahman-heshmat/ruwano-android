@@ -225,11 +225,16 @@ private fun JournalEditor(
     var notStored by remember { mutableStateOf(false) }
     val main = remember { android.os.Handler(android.os.Looper.getMainLooper()) }
     // Said by a toast when the editor is closing or closed, where the words under Record can no longer be seen.
-    val sayLost = { android.widget.Toast.makeText(context, R.string.journal_voice_not_saved, android.widget.Toast.LENGTH_LONG).show() }
+    val sayLost = {
+        android.widget.Toast.makeText(context.applicationContext, R.string.journal_voice_not_saved, android.widget.Toast.LENGTH_LONG).show()
+    }
+    // False once this editor is gone: a note that fails to store after that is said by a toast instead.
+    val editorOpen = remember { java.util.concurrent.atomic.AtomicBoolean(true) }
     // A note whose storing failed after this editor was rebuilt (the phone turned): taken off the entry here too.
     val lost by JournalVoice.lost.collectAsStateWithLifecycle()
     LaunchedEffect(lost, voice) {
-        if (voice != null && voice in lost) {
+        val v = voice
+        if (v != null && (v in lost || JournalVoice.missing(context, v))) {
             voice = null
             voiceMs = 0L
             notStored = true
@@ -259,7 +264,7 @@ private fun JournalEditor(
                                     voice = null
                                     voiceMs = 0L
                                     notStored = true
-                                    if (JournalVoice.openEditors.get() == 0) sayLost()
+                                    if (!editorOpen.get()) sayLost()
                                 }
                             }
                         }
@@ -287,8 +292,10 @@ private fun JournalEditor(
     // Something new to save. Save is filled only then: an entry opened to read offers nothing to save.
     val hasContent = text.isNotBlank() || voice != null || recordingSince > 0L
     val changed = hasContent && (text != savedText || mood != savedMood || voice != savedVoice || recordingSince > 0L)
-    val keep by androidx.compose.runtime.rememberUpdatedState {
-        finishRecording(true)
+    // [closing] is true when the editor leaves for good (Back, Save, the page closing), false when Ruwano only goes to
+    // the background: the words under Record still say a lost note when the person comes back.
+    val keep by androidx.compose.runtime.rememberUpdatedState { closing: Boolean ->
+        finishRecording(closing)
         val something = text.isNotBlank() || voice != null
         val unsaved = text != savedText || mood != savedMood || voice != savedVoice
         if (!deleted && something && unsaved) {
@@ -299,15 +306,14 @@ private fun JournalEditor(
         }
     }
     val leave = {
-        keep()
+        keep(true)
         onDone()
     }
-    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) { keep() }
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) { keep(false) }
     androidx.compose.runtime.DisposableEffect(Unit) {
-        JournalVoice.openEditors.incrementAndGet()
         onDispose {
-            keep()
-            JournalVoice.openEditors.decrementAndGet()
+            keep(true)
+            editorOpen.set(false)
             recorder.release()
         }
     }

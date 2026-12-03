@@ -38,16 +38,16 @@ class JournalVoiceRulesTest {
         assertEquals(before.entries, JournalVoiceRules.withoutMissingVoices(next, before) { it in store }.entries)
     }
 
-    @Test fun savedEntryKeepsItsStoredNoteWhenTheNewOneIsLost() {
+    @Test fun savedEntryLeftEmptyStaysAsItWas() {
         val before = Journal(listOf(entry(1, "", "a")))
         val next = Journal(listOf(entry(1, "", "x")))
         assertEquals(before.entries, JournalVoiceRules.withoutMissingVoices(next, before) { it in store }.entries)
     }
 
-    @Test fun savedEntryWithNothingLeftStaysAsItWas() {
+    @Test fun savedEntryWithNothingStoredLeftIsGone() {
         val before = Journal(listOf(entry(1, "", "gone")))
         val next = Journal(listOf(entry(1, "", "x")))
-        assertEquals(before.entries, JournalVoiceRules.withoutMissingVoices(next, before) { it in store }.entries)
+        assertEquals(emptyList<JournalEntry>(), JournalVoiceRules.withoutMissingVoices(next, before) { it in store }.entries)
     }
 
     @Test fun savedEntryWithWordsLosesOnlyTheMissingNote() {

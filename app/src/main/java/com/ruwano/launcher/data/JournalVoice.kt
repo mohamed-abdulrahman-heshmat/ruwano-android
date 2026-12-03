@@ -8,6 +8,7 @@ import android.os.Build
 import android.util.Log
 import com.ruwano.launcher.core.JournalVoiceName
 import java.io.File
+import kotlinx.coroutines.flow.update
 
 /**
  * Voice notes of the journal. A note is recorded into one file in Ruwano's private storage, encrypted with the
@@ -33,8 +34,14 @@ object JournalVoice {
     /** Notes whose storing failed in this run: an editor rebuilt since (the phone turned) takes them off its entry. */
     val lost: kotlinx.coroutines.flow.StateFlow<Set<String>> = _lost
 
-    /** Editors on screen now: a note lost when none is open is said by a toast. Main thread. */
-    val openEditors = java.util.concurrent.atomic.AtomicInteger(0)
+    // Notes taken from a recording and waiting to be encrypted: not missing, only not stored yet.
+    private val storing = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
+    /**
+     * True when an entry's note [name] is not stored and never will be: not on the phone and not waiting to be stored
+     * (a note restored after Android closed Ruwano before it was encrypted). A file check: cheap, fine on the main thread.
+     */
+    fun missing(context: Context, name: String): Boolean = name !in storing && !exists(context, name)
 
     private fun dir(context: Context) = File(context.applicationContext.filesDir, DIR)
 
@@ -59,7 +66,9 @@ object JournalVoice {
     fun take(context: Context, name: String): Boolean {
         val target = plain(context, name)
         target.parentFile?.mkdirs()
-        return recording(context).renameTo(target)
+        val moved = recording(context).renameTo(target)
+        if (moved) storing += name
+        return moved
     }
 
     /** Encrypts note [name] taken from a recording, then deletes its plain file. Runs on the journal's thread. */
@@ -78,9 +87,10 @@ object JournalVoice {
             true
         } catch (e: Exception) {
             Log.e(TAG, "Voice note could not be stored", e)
-            _lost.value = _lost.value + name
+            _lost.update { it + name }
             false
         } finally {
+            storing -= name
             source.delete()
         }
     }

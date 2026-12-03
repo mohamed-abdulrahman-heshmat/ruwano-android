@@ -19,9 +19,10 @@ object JournalVoiceRules {
 
     /**
      * The journal about to be saved, with every voice note that is not stored ([isStored] false) taken off its entry,
-     * so an entry never points to a sound that is not there. A saved entry whose new note was lost keeps the note it
-     * had before, when that one is still stored. An entry left with neither words nor a note is not saved, as an empty
-     * entry never is: a new one is not added, and a saved one stays as it was.
+     * so an entry never points to a sound that is not there. An entry left with neither words nor a note is not saved,
+     * as Journal.save never saves an empty one: a new entry is not added, and a saved one stays as it was (itself
+     * cleaned of a missing note, and gone when nothing is left of it). A note is recorded only when the entry has none,
+     * so a lost note never stands for one the person meant to keep.
      */
     fun withoutMissingVoices(next: Journal, before: Journal, isStored: (String) -> Boolean): Journal {
         fun ok(e: JournalEntry) = e.voice == null || isStored(e.voice)
@@ -29,12 +30,16 @@ object JournalVoiceRules {
         val old = before.entries.associateBy { it.id }
         return next.copy(
             entries = next.entries.mapNotNull { e ->
-                val prev = old[e.id]
                 when {
                     ok(e) -> e
-                    prev?.voice != null && isStored(prev.voice) -> e.copy(voice = prev.voice, voiceMs = prev.voiceMs)
                     e.text.isNotBlank() -> e.copy(voice = null, voiceMs = 0)
-                    else -> prev
+                    else -> old[e.id]?.let { prev ->
+                        when {
+                            ok(prev) -> prev
+                            prev.text.isNotBlank() -> prev.copy(voice = null, voiceMs = 0)
+                            else -> null
+                        }
+                    }
                 }
             },
         )
