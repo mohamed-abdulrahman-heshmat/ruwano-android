@@ -175,6 +175,8 @@ fun AppMenuDialog(
     limitWaiting: com.ruwano.launcher.core.PendingLimit? = null,
     canUninstall: Boolean = true,
     onGuardianOptions: () -> Unit = {},
+    /** Self-lock: showing a hidden app again waits, then asks for a yes. Said before hiding. */
+    showingWaits: Boolean = false,
     /** A longer limit waits until midnight (Delay lock). Test mode applies it at once, so the note is not shown. */
 ) {
     var pausing by remember { mutableStateOf(false) }
@@ -199,7 +201,7 @@ fun AppMenuDialog(
     if (hiding) {
         DisclosureDialog(
             title = stringResource(R.string.confirm_hide_title, app.label),
-            body = stringResource(R.string.confirm_hide_body),
+            body = stringResource(if (showingWaits) R.string.confirm_hide_body_wait else R.string.confirm_hide_body),
             continueLabel = stringResource(R.string.menu_hide),
             onContinue = { hiding = false; onHide() },
             onDismiss = { hiding = false },

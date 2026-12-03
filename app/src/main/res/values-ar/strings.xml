@@ -554,6 +554,7 @@
     <string name="protection_group_journal">اليوميات وعدّاد الأيام</string>
     <string name="journal_lock_title">افتح اليوميات</string>
     <string name="hidden_showing_in">يظهر بعد %1$s</string>
+    <string name="hidden_needs_yes">انتهى الانتظار. وافق من «الحماية» خلال ساعة، وإلا يبقى مخفيًا.</string>
     <string name="battery_note">قد يوقف توفير البطارية الحماية على هذا الهاتف. اضبط بطارية روانو على «بلا قيود».</string>
     <string name="pending_limits">الحدود اليومية الأطول بعد %1$s</string>
     <string name="cover_apps_remove_waits">إزالة تطبيق من القائمة تغطي أقل، لذلك تنتظر. الوقت والإلغاء في خيارات التغطية.</string>
@@ -603,6 +604,7 @@
     <string name="confirm_long_pause_title">إيقاف %1$s مؤقتًا هذه المدة؟</string>
     <string name="confirm_hide_title">إخفاء %1$s؟</string>
     <string name="confirm_hide_body">سيختفي من قائمتك. يمكنك إظهاره من جديد من الإعدادات، ضمن «التطبيقات المخفية».</string>
+    <string name="confirm_hide_body_wait">سيختفي من قائمتك. إظهاره من جديد من الإعدادات، ضمن «التطبيقات المخفية»، يحتاج انتظارًا ثم موافقتك.</string>
     <string name="licenses_title">برمجيات مفتوحة المصدر</string>
     <string name="licenses_body">بُني روانو بهذه الأجزاء مفتوحة المصدر. يشاركها أصحابها بالتراخيص المذكورة هنا.</string>
     <string name="licenses_show">عرض التراخيص</string>

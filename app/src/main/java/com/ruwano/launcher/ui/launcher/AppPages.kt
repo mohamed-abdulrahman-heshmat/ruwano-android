@@ -86,8 +86,14 @@ fun HiddenAppsPage(apps: List<AppInfo>, prefs: AppPrefs, onShow: (AppInfo) -> Un
                         val at = due[app.packageName]
                         if (at != null) {
                             val left = at - now
+                            // Once the wait is over the app does not show by itself: it waits for a yes, given under
+                            // Protection. "Shows in 1 min" held for the whole hour and then the wait was missed.
                             Text(
-                                stringResource(R.string.hidden_showing_in, timeLeftText(left)),
+                                if (left > 0) {
+                                    stringResource(R.string.hidden_showing_in, timeLeftText(left))
+                                } else {
+                                    stringResource(R.string.hidden_needs_yes)
+                                },
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = RuwanoAmber,
                             )

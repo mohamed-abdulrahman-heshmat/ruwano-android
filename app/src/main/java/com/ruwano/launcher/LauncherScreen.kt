@@ -512,6 +512,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
         menuApp?.let { app ->
             val homeOrder = favorites.map { it.packageName }
             AppMenuDialog(
+                showingWaits = mode == Mode.SelfLock,
                 app = app,
                 isFavorite = app.packageName in prefs.favorites,
                 favoritesFull = prefs.favorites.size >= AppPrefs.MAX_FAVORITES,

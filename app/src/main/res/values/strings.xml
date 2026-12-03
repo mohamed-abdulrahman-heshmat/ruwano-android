@@ -544,6 +544,7 @@
     <string name="protection_group_journal">Journal and day counter</string>
     <string name="journal_lock_title">Open your journal</string>
     <string name="hidden_showing_in">Shows in %1$s</string>
+    <string name="hidden_needs_yes">The wait is over. Say yes under Protection within the hour, or it stays hidden.</string>
     <string name="battery_note">Battery saving may stop protection on this phone. Set Ruwano\'s battery to \"No restrictions\".</string>
     <string name="pending_limits">Longer daily limits in %1$s</string>
     <string name="cover_apps_remove_waits">Taking an app off the list covers less, so it waits. See the cover options for the time and Cancel.</string>
@@ -593,6 +594,7 @@
     <string name="confirm_long_pause_title">Pause %1$s for this long?</string>
     <string name="confirm_hide_title">Hide %1$s?</string>
     <string name="confirm_hide_body">It leaves your list. You can show it again from Settings, under Hidden apps.</string>
+    <string name="confirm_hide_body_wait">It leaves your list. Showing it again from Settings, under Hidden apps, takes a wait and then your yes.</string>
     <string name="licenses_title">Open-source software</string>
     <string name="licenses_body">Ruwano is built with these open-source parts. Their authors share them under the licenses named here.</string>
     <string name="licenses_show">Show licenses</string>
