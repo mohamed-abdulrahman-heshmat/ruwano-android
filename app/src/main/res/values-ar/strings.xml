@@ -358,6 +358,7 @@
     <string name="breathe_out">زفير ببطء</string>
     <string name="breathe_finished">أحسنت</string>
     <string name="breathe_hint">اتبع الكلمات. توقف متى شئت.</string>
+    <string name="breathe_round">الجولة %1$s من %2$s</string>
     <string name="breathe_stop">إيقاف</string>
     <string name="breathe_done">تم</string>
     <string name="calm_1">هذا الشعور سيمرّ. لست مضطرًا للاستجابة له.</string>

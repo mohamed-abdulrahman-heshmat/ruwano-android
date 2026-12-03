@@ -356,6 +356,7 @@
     <string name="breathe_out">Breathe out slowly</string>
     <string name="breathe_finished">Well done</string>
     <string name="breathe_hint">Follow the words. Stop any time.</string>
+    <string name="breathe_round">Round %1$s of %2$s</string>
     <string name="breathe_stop">Stop</string>
     <string name="breathe_done">Done</string>
     <string name="calm_1">This feeling will pass. You do not have to act on it.</string>

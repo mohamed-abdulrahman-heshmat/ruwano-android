@@ -41,15 +41,25 @@ fun BreathingDialog(onDismiss: () -> Unit) {
         }
     }
     val step = Breathing.at(second)
+    // A minute with no touch: without this, a phone set to turn off after 30 seconds goes dark mid-breath.
+    val view = androidx.compose.ui.platform.LocalView.current
+    androidx.compose.runtime.DisposableEffect(view) {
+        val before = view.keepScreenOn
+        view.keepScreenOn = true
+        onDispose { view.keepScreenOn = before }
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
+        // Only Stop ends it: a stray touch beside the card must not cut the minute short. Back still closes it.
+        properties = androidx.compose.ui.window.DialogProperties(dismissOnClickOutside = false),
         containerColor = RuwanoSurface,
         confirmButton = {
             TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text(stringResource(if (step == null) R.string.breathe_done else R.string.breathe_stop), color = RuwanoAccent)
             }
         },
-        title = { Text(stringResource(R.string.breathe_title), color = RuwanoWhite) },
+        // The title is a quiet label; the changing instruction below is what the eye follows.
+        title = { Text(stringResource(R.string.breathe_title), style = MaterialTheme.typography.titleMedium, color = RuwanoLightGray) },
         text = {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 // A circle that grows while breathing in, stays while holding and shrinks while breathing out, over
@@ -94,6 +104,16 @@ fun BreathingDialog(onDismiss: () -> Unit) {
                     color = RuwanoWhite,
                     textAlign = TextAlign.Center,
                 )
+                if (step != null) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        // Digits 0-9 in every language, like the rest of the app.
+                        stringResource(R.string.breathe_round, step.round.toString(), Breathing.ROUNDS.toString()),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = RuwanoLightGray,
+                        textAlign = TextAlign.Center,
+                    )
+                }
                 Spacer(Modifier.height(12.dp))
                 Text(stringResource(R.string.breathe_hint), style = MaterialTheme.typography.bodyMedium, color = RuwanoMuted, textAlign = TextAlign.Center)
             }
