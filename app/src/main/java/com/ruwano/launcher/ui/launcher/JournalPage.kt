@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ruwano.launcher.R
 import com.ruwano.launcher.core.JournalEntry
+import com.ruwano.launcher.core.JournalTime
 import com.ruwano.launcher.core.JournalVoiceName
 import com.ruwano.launcher.core.Mood
 import com.ruwano.launcher.data.JournalStore
@@ -83,31 +84,12 @@ fun journalWhen(atMs: Long): String {
     val timeFormat = remember(context) { DateFormat.getTimeFormat(context) }
     val today = stringResource(R.string.journal_today)
     val yesterday = stringResource(R.string.journal_yesterday)
-    val day = when (daysAgo(atMs, System.currentTimeMillis())) {
+    val day = when (JournalTime.daysAgo(atMs, System.currentTimeMillis())) {
         0 -> today
         1 -> yesterday
         else -> dateFormat.format(Date(atMs))
     }
     return day + "  ·  " + timeFormat.format(Date(atMs))
-}
-
-/** Calendar days between [atMs] and [nowMs] in the phone's time zone, counted up to 2: 0 is today, 1 is yesterday. */
-private fun daysAgo(atMs: Long, nowMs: Long): Int {
-    fun dayStart(ms: Long) = java.util.Calendar.getInstance().apply {
-        timeInMillis = ms
-        set(java.util.Calendar.HOUR_OF_DAY, 0)
-        set(java.util.Calendar.MINUTE, 0)
-        set(java.util.Calendar.SECOND, 0)
-        set(java.util.Calendar.MILLISECOND, 0)
-    }
-    val at = dayStart(atMs)
-    val now = dayStart(nowMs)
-    var days = 0
-    while (at.before(now) && days < 2) {
-        at.add(java.util.Calendar.DAY_OF_YEAR, 1)
-        days++
-    }
-    return days
 }
 
 /** Private journal: newest first, tap an entry to edit it. Encrypted on the phone (JournalStore). */
@@ -191,7 +173,7 @@ fun JournalPage(onBack: () -> Unit) {
                                     modifier = Modifier.size(16.dp),
                                 )
                                 Text(
-                                    " " + voiceLength(e.voiceMs) + "  ·  ",
+                                    " " + JournalTime.voiceLength(e.voiceMs) + "  ·  ",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = RuwanoMuted,
                                 )
@@ -239,19 +221,43 @@ private fun JournalEditor(
     val recorder = remember { VoiceRecorder(context.applicationContext) }
     // When the recording running now started; 0 when none is.
     var recordingSince by remember { androidx.compose.runtime.mutableLongStateOf(0L) }
+    // True when the last recording could not be kept (the phone could not encrypt or write it): said, never silent.
+    var notStored by remember { mutableStateOf(false) }
+    val main = remember { android.os.Handler(android.os.Looper.getMainLooper()) }
     // Stops a recording that is running and makes it the entry's note: stored encrypted on the journal's thread,
-    // before any save that comes after it.
+    // before any save that comes after it. A note that could not be stored is taken off the entry again, and the save
+    // drops it too (JournalStore), so an entry never points to a sound that is not there.
     val finishRecording: () -> Unit = {
         if (recordingSince > 0L) {
             val length = (System.currentTimeMillis() - recordingSince).coerceAtMost(JournalVoice.MAX_MS.toLong())
             recordingSince = 0L
-            if (recorder.stop()) {
-                val name = JournalVoiceName.new()
-                val app = context.applicationContext
-                JournalStore.runInOrder { JournalVoice.store(app, name) }
+            val name = JournalVoiceName.new()
+            val app = context.applicationContext
+            if (recorder.stop() && JournalVoice.take(app, name)) {
+                notStored = false
                 voice = name
                 voiceMs = length
+                JournalStore.runInOrder {
+                    if (!JournalVoice.store(app, name)) {
+                        main.post {
+                            if (voice == name) {
+                                voice = null
+                                voiceMs = 0L
+                            }
+                            notStored = true
+                        }
+                    }
+                }
             }
+        }
+    }
+    // The screen stays on while recording: the screen going off would end the note, as leaving the page does.
+    if (recordingSince > 0L) {
+        val view = androidx.compose.ui.platform.LocalView.current
+        androidx.compose.runtime.DisposableEffect(view) {
+            val before = view.keepScreenOn
+            view.keepScreenOn = true
+            onDispose { view.keepScreenOn = before }
         }
     }
     // Something new to save. Save is filled only then: an entry opened to read offers nothing to save.
@@ -298,6 +304,9 @@ private fun JournalEditor(
                 // text under it. Two text actions side by side read as equal choices.
                 Spacer(Modifier.height(8.dp))
                 com.ruwano.launcher.ui.DangerButton(stringResource(R.string.journal_delete), {
+                    // A recording still running goes with the entry: never stored as a note nothing points to.
+                    recorder.release()
+                    recordingSince = 0L
                     deleted = true
                     onDelete(existing.id)
                     onDone()
@@ -354,6 +363,7 @@ private fun JournalEditor(
             voice = voice,
             voiceMs = voiceMs,
             recordingSince = recordingSince,
+            notStored = notStored,
             onRecord = {
                 if (recorder.start(onLimit = { finishRecording() })) {
                     recordingSince = System.currentTimeMillis()
@@ -383,12 +393,6 @@ private fun JournalEditor(
     }
 }
 
-/** A note's length as minutes and seconds, "1:05", in 0-9 digits like every number in Ruwano (Arabic included). */
-fun voiceLength(ms: Long): String {
-    val s = (ms / 1000).coerceAtLeast(0)
-    return String.format(java.util.Locale.ROOT, "%d:%02d", s / 60, s % 60)
-}
-
 /**
  * The entry's voice note, under the words: a tonal "Record your voice" (Save stays the one filled button), then while
  * recording the time and Stop, then a player row with the note's length and a way to remove it. The microphone is
@@ -399,12 +403,17 @@ private fun VoiceNote(
     voice: String?,
     voiceMs: Long,
     recordingSince: Long,
+    notStored: Boolean,
     onRecord: () -> Boolean,
     onStop: () -> Unit,
     onRemove: () -> Unit,
 ) {
     val context = LocalContext.current
     var micOff by remember { mutableStateOf(false) }
+    // Whether Android offered an explanation before the last ask, and how many asks were refused on this page: a
+    // dialog closed by a tap outside also reports "no explanation", so one such refusal alone never sends to App info.
+    var rationaleBefore by remember { mutableStateOf(false) }
+    var refusals by rememberSaveable { androidx.compose.runtime.mutableIntStateOf(0) }
     var failed by remember { mutableStateOf<Int?>(null) }
     val start = {
         failed = if (onRecord()) null else R.string.journal_record_failed
@@ -417,9 +426,11 @@ private fun VoiceNote(
             start()
         } else {
             // Android stops asking after the second refusal: from then on only App info can turn it on.
+            refusals++
             val activity = context as? android.app.Activity
             micOff = activity != null &&
-                !androidx.core.app.ActivityCompat.shouldShowRequestPermissionRationale(activity, android.Manifest.permission.RECORD_AUDIO)
+                !androidx.core.app.ActivityCompat.shouldShowRequestPermissionRationale(activity, android.Manifest.permission.RECORD_AUDIO) &&
+                (rationaleBefore || refusals >= 2)
         }
     }
     val record: () -> Unit = {
@@ -428,6 +439,9 @@ private fun VoiceNote(
         ) {
             start()
         } else {
+            val activity = context as? android.app.Activity
+            rationaleBefore = activity != null &&
+                androidx.core.app.ActivityCompat.shouldShowRequestPermissionRationale(activity, android.Manifest.permission.RECORD_AUDIO)
             runCatching { ask.launch(android.Manifest.permission.RECORD_AUDIO) }
         }
     }
@@ -450,8 +464,8 @@ private fun VoiceNote(
                     Text(
                         stringResource(
                             R.string.journal_recording,
-                            voiceLength(now - recordingSince),
-                            voiceLength(JournalVoice.MAX_MS.toLong()),
+                            JournalTime.voiceLength(now - recordingSince),
+                            JournalTime.voiceLength(JournalVoice.MAX_MS.toLong()),
                         ),
                         style = MaterialTheme.typography.bodyLarge,
                         color = RuwanoWhite,
@@ -483,6 +497,14 @@ private fun VoiceNote(
                 }
             }
         }
+        if (notStored && voice == null && recordingSince == 0L) {
+            Text(
+                stringResource(R.string.journal_voice_not_saved),
+                style = MaterialTheme.typography.bodyMedium,
+                color = RuwanoAmber,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+        }
         failed?.let {
             Text(stringResource(it), style = MaterialTheme.typography.bodyMedium, color = RuwanoAmber, modifier = Modifier.padding(top = 8.dp))
         }
@@ -497,8 +519,14 @@ private fun VoicePlayerRow(voice: String, voiceMs: Long) {
     var playing by remember(voice) { mutableStateOf(false) }
     var position by remember(voice) { androidx.compose.runtime.mutableLongStateOf(0L) }
     var failed by remember(voice) { mutableStateOf(false) }
+    // A note is decrypted on the journal's thread: while that runs, more taps wait, and a player made after the row
+    // left the screen is released, never started.
+    var loading by remember(voice) { mutableStateOf(false) }
+    val alive = remember(voice) { java.util.concurrent.atomic.AtomicBoolean(true) }
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     androidx.compose.runtime.DisposableEffect(voice) {
         onDispose {
+            alive.set(false)
             player?.release()
             player = null
         }
@@ -526,11 +554,15 @@ private fun VoicePlayerRow(voice: String, voiceMs: Long) {
                 p.start()
                 playing = true
             }
+            loading -> Unit
             else -> {
+                loading = true
                 val app = context.applicationContext
                 JournalStore.runInOrder {
                     val bytes = JournalVoice.read(app, voice)
                     main.post {
+                        if (!alive.get()) return@post
+                        loading = false
                         val made = bytes?.let {
                             voicePlayer(it) {
                                 playing = false
@@ -539,7 +571,8 @@ private fun VoicePlayerRow(voice: String, voiceMs: Long) {
                         }
                         failed = made == null
                         player = made
-                        if (made != null) {
+                        // Ruwano left the screen while the note was read: ready to play, not playing behind another app.
+                        if (made != null && lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) {
                             made.start()
                             playing = true
                         }
@@ -549,6 +582,7 @@ private fun VoicePlayerRow(voice: String, voiceMs: Long) {
         }
     }
     val playLabel = stringResource(if (playing) R.string.journal_pause else R.string.journal_play)
+    val total = JournalTime.voiceLength(voiceMs)
     Row(
         Modifier
             .fillMaxWidth()
@@ -574,7 +608,7 @@ private fun VoicePlayerRow(voice: String, voiceMs: Long) {
         Column(Modifier.weight(1f)) {
             Text(stringResource(R.string.journal_voice_note), style = MaterialTheme.typography.bodyLarge, color = RuwanoWhite)
             Text(
-                if (playing || position > 0L) voiceLength(position) + " / " + voiceLength(voiceMs) else voiceLength(voiceMs),
+                if (playing || position > 0L) JournalTime.voiceLength(position) + " / " + total else total,
                 style = MaterialTheme.typography.bodyMedium,
                 color = RuwanoMuted,
             )
