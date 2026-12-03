@@ -396,6 +396,10 @@
     <string name="journal_record_failed">تعذّر بدء التسجيل. ربما يستخدم تطبيق آخر الميكروفون.</string>
     <string name="journal_voice_failed">تعذّر تشغيل هذه الملاحظة الصوتية.</string>
     <string name="journal_voice_not_saved">تعذّر حفظ الملاحظة الصوتية. جرّب تسجيلها مرة أخرى.</string>
+    <string name="journal_not_saved_yet">تعذّر حفظ آخر ما كتبته حتى الآن. يحاول روانو مرة أخرى عند الحفظ أو فتح اليوميات، فأبقِ روانو مفتوحًا حتى تختفي هذه الملاحظة.</string>
+    <string name="journal_voice_remove_confirm">حذف هذه الملاحظة الصوتية؟ بعد حفظ التدوينة لا يمكن استرجاعها.</string>
+    <string name="journal_start_new">بدء يوميات جديدة</string>
+    <string name="journal_start_new_confirm">تبقى اليوميات القديمة على هذا الهاتف جانبًا، لكن روانو لا يستطيع فتحها. هل تبدأ يوميات جديدة فارغة؟</string>
     <string name="mood_calm">هادئ</string>
     <string name="mood_okay">بخير</string>
     <string name="mood_low">حزين</string>
