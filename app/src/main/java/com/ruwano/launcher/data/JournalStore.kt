@@ -71,7 +71,9 @@ object JournalStore {
             val f = File(context.applicationContext.filesDir, FILE)
             if (f.exists()) {
                 try {
-                    _journal.value = JournalCodec.decode(decrypt(f.readBytes()))
+                    _journal.value = com.ruwano.launcher.core.JournalVoiceRules.withoutGoneVoices(
+                        JournalCodec.decode(decrypt(f.readBytes())),
+                    ) { !JournalVoice.missing(context, it) }
                     _readable.value = true
                     // Notes left by an entry deleted while a save failed, or by a crash before one.
                     JournalVoice.removeAllBut(context, _journal.value.voices())

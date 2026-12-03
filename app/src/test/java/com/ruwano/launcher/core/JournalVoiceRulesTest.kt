@@ -64,6 +64,21 @@ class JournalVoiceRulesTest {
         assertEquals(next, JournalVoiceRules.withoutMissingVoices(next, before) { it in store })
     }
 
+    @Test fun readJournalLosesGoneNotesAndEmptyEntries() {
+        val j = Journal(listOf(entry(1, "", "gone"), entry(2, "words", "gone"), entry(3, "", "a")))
+        assertEquals(
+            listOf(entry(2, "words", null), entry(3, "", "a")),
+            JournalVoiceRules.withoutGoneVoices(j) { it in store }.entries,
+        )
+    }
+
+    @Test fun missingNoteIsNewsOnlyWhenRecordedNowOrLost() {
+        assertFalse(JournalVoiceRules.missingIsNews("a", openedWith = "a", lost = emptySet()))
+        assertTrue(JournalVoiceRules.missingIsNews("b", openedWith = "a", lost = emptySet()))
+        assertTrue(JournalVoiceRules.missingIsNews("b", openedWith = null, lost = emptySet()))
+        assertTrue(JournalVoiceRules.missingIsNews("a", openedWith = "a", lost = setOf("a")))
+    }
+
     @Test fun newEntryWithWordsLosesOnlyTheNote() {
         val next = Journal(listOf(entry(3, "words", "x")))
         assertEquals(listOf(entry(3, "words", null)), JournalVoiceRules.withoutMissingVoices(next, Journal()) { it in store }.entries)

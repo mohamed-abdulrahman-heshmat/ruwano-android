@@ -240,12 +240,8 @@ private fun JournalEditor(
         if (v != null && (v in lost || JournalVoice.missing(context, v))) {
             voice = null
             voiceMs = 0L
-            if (v == savedVoice && v !in lost) {
-                // An old note gone from the phone: the entry is shown without it, nothing new to save or to warn about.
-                savedVoice = null
-            } else {
-                notStored = true
-            }
+            // An old note gone from the phone is taken off quietly (and saved so); one recorded now is said.
+            if (com.ruwano.launcher.core.JournalVoiceRules.missingIsNews(v, existing?.voice, lost)) notStored = true
         }
     }
     // Stops a recording that is running and makes it the entry's note: stored encrypted on the journal's thread,
