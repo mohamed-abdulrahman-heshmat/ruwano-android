@@ -14,6 +14,14 @@
   that opens another page), and TalkBack says whether it is open. The group titles inside are gray like other
   section labels: violet text is only what can be tapped.
 
+### Day counter (owner's review, 2026-12-03)
+- **The count is white**, like the Step away countdown: a big violet number read as a link. Violet stays for what
+  can be tapped.
+- **"Best" shows only when it is longer than the current run**; "Best: 2 days" under "2 days" said nothing new.
+- **What was just logged** is a gray status line with a mark, not violet text.
+- **Starting the count over** is confirmed with a coral button: it removes the count, like every step that removes
+  something.
+
 ### Journal (owner's review, 2026-12-03)
 - **The list:** each entry's words lead in white; when it was written and the mood follow in gray, not violet (violet
   read as a link). The time is shown, with "Today" and "Yesterday", so entries of one day are told apart. "New entry"
