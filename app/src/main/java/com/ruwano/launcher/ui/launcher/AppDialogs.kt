@@ -85,7 +85,7 @@ fun GateClosedDialog(onProtection: () -> Unit, onDismiss: () -> Unit) {
         title = null,
         confirmLabel = stringResource(R.string.gate_open_protection),
         onConfirm = onProtection,
-        dismissLabel = stringResource(R.string.prompt_ok),
+        dismissLabel = stringResource(R.string.menu_close),
         onDismiss = onDismiss,
     ) { com.ruwano.launcher.ui.DialogText(stringResource(R.string.blocked_gate_body_guardian)) }
 }
