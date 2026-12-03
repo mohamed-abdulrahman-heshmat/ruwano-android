@@ -102,7 +102,7 @@
     <string name="settings_group_general">عام</string>
     <string name="settings_group_help">المساعدة</string>
     <string name="settings_protection">الحماية</string>
-    <string name="settings_support">دعم</string>
+    <string name="settings_support">لليوم فقط</string>
     <string name="support_now">الآن</string>
     <string name="support_progress">تقدّمك</string>
     <string name="support_daily">واصل</string>
@@ -456,6 +456,8 @@
     <string name="cover_gender_men">الرجال</string>
     <string name="cover_gender_note">يُخمَّن «نساء» و«رجال» على الهاتف وقد يخطئ. ولا يُعدّ الطفل منهما أبدًا.</string>
     <string name="cover_options_hide">إخفاء خيارات التغطية</string>
+    <string name="state_expanded">موسّع</string>
+    <string name="state_collapsed">مطوي</string>
     <string name="cover_off_title">تغطية الشاشة متوقفة</string>
     <string name="cover_off_body">يطلب أندرويد الإذن في كل مرة تبدأ فيها. افتح روانو لتشغيلها من جديد؛ ومع مشرف يفعل ذلك المشرف من صفحة الحماية.</string>
     <string name="cover_adult">الصور الفاضحة</string>
