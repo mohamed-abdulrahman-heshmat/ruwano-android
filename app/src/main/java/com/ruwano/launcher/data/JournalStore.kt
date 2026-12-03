@@ -71,14 +71,9 @@ object JournalStore {
             val f = File(context.applicationContext.filesDir, FILE)
             if (f.exists()) {
                 try {
-                    val read = JournalCodec.decode(decrypt(f.readBytes()))
-                    // A note gone from the phone (a crash between storing it and saving) is taken off its entry, and
-                    // the cleaned journal written back at once, so the file and the page agree.
-                    val clean = com.ruwano.launcher.core.JournalVoiceRules.withoutGoneVoices(read) { !JournalVoice.missing(context, it) }
-                    if (clean != read) {
-                        runCatching { write(f, clean) }.onFailure { Log.e(TAG, "Journal could not be cleaned", it) }
-                    }
-                    _journal.value = clean
+                    // Read as it is: an entry is never changed or removed by only opening the page. A note that is
+                    // gone says so where it is played.
+                    _journal.value = JournalCodec.decode(decrypt(f.readBytes()))
                     _readable.value = true
                     // Notes left by an entry deleted while a save failed, or by a crash before one.
                     JournalVoice.removeAllBut(context, _journal.value.voices())

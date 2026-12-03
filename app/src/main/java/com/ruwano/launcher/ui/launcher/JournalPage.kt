@@ -239,16 +239,14 @@ private fun JournalEditor(
     val lost by JournalVoice.lost.collectAsStateWithLifecycle()
     LaunchedEffect(lost, voice) {
         val v = voice
-        if (v != null && (v in lost || JournalVoice.missing(context, v))) {
+        // Only a note recorded in this edit is taken off and said; the one the entry was opened with is left alone,
+        // and its player says so if it is gone.
+        if (v != null && (v in lost || JournalVoice.missing(context, v)) &&
+            com.ruwano.launcher.core.JournalVoiceRules.missingIsNews(v, openedWith, lost)
+        ) {
             voice = null
             voiceMs = 0L
-            if (com.ruwano.launcher.core.JournalVoiceRules.missingIsNews(v, openedWith, lost)) {
-                notStored = true
-            } else {
-                // The note the entry was opened with, gone from the phone: taken off quietly, nothing new to save
-                // (the journal is cleaned of it when it is next read).
-                savedVoice = null
-            }
+            notStored = true
         }
     }
     // Stops a recording that is running and makes it the entry's note: stored encrypted on the journal's thread,

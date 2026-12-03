@@ -18,26 +18,9 @@ object JournalVoiceRules {
         !rationaleNow && (rationaleBefore || refusals >= 2 || answerMs < NO_DIALOG_MS)
 
     /**
-     * The journal as read from the phone, with every note that is gone taken off its entry, and an entry that was
-     * only that note removed: a crash or a failed write never leaves a row that offers a sound it cannot play.
-     */
-    fun withoutGoneVoices(j: Journal, isStored: (String) -> Boolean): Journal {
-        if (j.entries.all { it.voice == null || isStored(it.voice) }) return j
-        return j.copy(
-            entries = j.entries.mapNotNull { e ->
-                when {
-                    e.voice == null || isStored(e.voice) -> e
-                    e.text.isNotBlank() -> e.copy(voice = null, voiceMs = 0)
-                    else -> null
-                }
-            },
-        )
-    }
-
-    /**
      * Whether a note found missing in the editor is news to the person: one recorded in this edit, or one whose
-     * storing failed ([lost]). The note the entry had when it was opened ([openedWith]) and that is gone from the
-     * phone is only taken off quietly.
+     * storing failed ([lost]). The note the entry had when it was opened ([openedWith]) is left as it is: if it is gone
+     * from the phone, its player says so.
      */
     fun missingIsNews(note: String, openedWith: String?, lost: Set<String>): Boolean = note in lost || note != openedWith
 
