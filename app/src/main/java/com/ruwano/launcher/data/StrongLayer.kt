@@ -572,14 +572,45 @@ class SettingsGuardService : AccessibilityService() {
                 .onFailure { Log.w(TAG, "Cover reminder failed", it) }
         }
         try {
-            handle(pkg, event.className?.toString())
+            handle(pkg, event.className?.toString(), event.text?.firstOrNull()?.toString())
         } catch (e: RuntimeException) {
             // One bad event must not stop the guard: Android would then list it as on while it does nothing.
             Log.w(TAG, "Settings guard could not check a window", e)
         }
     }
 
-    private fun handle(pkg: String, className: String?) {
+    /** Titles of the guarded Settings pages, per Settings package and language. Read once, then from memory. */
+    private var titlesFor: Pair<String, java.util.Locale>? = null
+    private var titles: Map<String, com.ruwano.launcher.core.GuardedPage> = emptyMap()
+
+    private fun guardedTitles(settingsPkg: String): Map<String, com.ruwano.launcher.core.GuardedPage> {
+        val locale = resources.configuration.locales[0]
+        val key = settingsPkg to locale
+        if (titlesFor == key) return titles
+        val found = HashMap<String, com.ruwano.launcher.core.GuardedPage>()
+        runCatching {
+            val res = packageManager.getResourcesForApplication(settingsPkg)
+            for ((page, names) in SettingsGuard.titleResources) {
+                for (name in names) {
+                    @android.annotation.SuppressLint("DiscouragedApi")
+                    val id = res.getIdentifier(name, "string", settingsPkg)
+                    if (id != 0) runCatching { res.getString(id) }.getOrNull()?.trim()?.lowercase()?.let { found[it] = page }
+                }
+            }
+        }.onFailure { Log.w(TAG, "Settings titles could not be read", it) }
+        // A service's own on/off page is titled with the service's name: Ruwano's own services, never others.
+        runCatching {
+            val am = getSystemService(android.view.accessibility.AccessibilityManager::class.java)
+            am?.installedAccessibilityServiceList
+                ?.filter { it.resolveInfo.serviceInfo.packageName == packageName }
+                ?.forEach { found[it.resolveInfo.loadLabel(packageManager).toString().trim().lowercase()] = com.ruwano.launcher.core.GuardedPage.Accessibility }
+        }
+        titles = found
+        titlesFor = key
+        return found
+    }
+
+    private fun handle(pkg: String, className: String?, title: String?) {
         val mode = LockEngineProvider.get(this).mode ?: return
         val guardian = mode == Mode.Guardian
         // Guardian mode: a filter that was disconnected from Android's VPN screens comes back on its own
@@ -601,6 +632,11 @@ class SettingsGuardService : AccessibilityService() {
             allowAccessibility = allowAccessibility,
             adminActive = adminActive,
             lookupsBypass = lookupsBypass,
+            titlePage = if (guardian && pkg.contains("settings", ignoreCase = true)) {
+                SettingsGuard.pageOf(title, guardedTitles(pkg))
+            } else {
+                null
+            },
         )
         val usageAllowed = pass.active(GuardPass.Kind.UsageAccess)
         val accessibilityAllowed = pass.active(GuardPass.Kind.Accessibility)
