@@ -379,6 +379,9 @@
     <string name="journal_delete_confirm">Delete this entry? It cannot be brought back.</string>
     <string name="journal_keep">Keep</string>
     <string name="journal_unreadable">The journal could not be read on this phone. It was kept, not deleted.</string>
+    <string name="journal_today">Today</string>
+    <string name="journal_yesterday">Yesterday</string>
+    <string name="journal_hint">Going back keeps what you wrote. To speak instead of typing, tap the microphone on your keyboard, if it has one.</string>
     <string name="mood_calm">Calm</string>
     <string name="mood_okay">Okay</string>
     <string name="mood_low">Low</string>

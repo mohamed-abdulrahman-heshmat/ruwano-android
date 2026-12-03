@@ -27,7 +27,13 @@ import com.ruwano.launcher.ui.pageBody
  * rows were cut off under it with nothing to mark the edge (phone test of the Nocturne build).
  */
 @Composable
-fun PageFrame(title: String, onBack: () -> Unit, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+fun PageFrame(
+    title: String,
+    onBack: () -> Unit,
+    // Pinned under the scrolling body, so the page's main action stays on screen above the keyboard.
+    bottomBar: (@Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit)? = null,
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
+) {
     val scroll = rememberScrollState()
     Column(Modifier.fillMaxSize().pageBody(top = false)) {
         com.ruwano.launcher.ui.PageBackBar(onBack, title, com.ruwano.launcher.ui.titleScrolledAway(scroll))
@@ -35,6 +41,7 @@ fun PageFrame(title: String, onBack: () -> Unit, content: @Composable androidx.c
             com.ruwano.launcher.ui.PageTitle(title)
             content()
         }
+        if (bottomBar != null) Column(Modifier.fillMaxWidth().padding(top = 8.dp), content = bottomBar)
     }
 }
 

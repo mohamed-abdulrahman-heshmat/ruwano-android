@@ -57,7 +57,8 @@ All tokens live in `app/src/main/java/com/ruwano/launcher/ui/RuwanoTheme.kt`; sh
 - **Hairline** `#2A2836` — dividers between rows inside a card.
 - **Text** `#F6F5FB` / **secondary** `#CFCDDB` / **muted** `#9F9EB2` (7.4:1) / **disabled** `#4C4A5A`.
 - **Accent** `#C6A8FF` — what is chosen or tappable: links, selected cards, PIN dots, section labels of note.
-- **Brand** `#7C4DFF` — fills of primary buttons, switches and chips (white text 5.0:1).
+- **Brand** `#7C4DFF` — fills of primary buttons and switches (white text 5.0:1). A chosen chip takes a 16% tint of it,
+  never the full fill: that would compete with the screen's one filled button.
 - **Brand gradient** magenta `#D02F8C` → violet → indigo `#4757D6` — the logo, the breathing circle, the faint
   glow in the corner of Home. Never behind body text.
 - **Status:** **Good** `#6EE7B7` (a real check passed), **Amber** `#FFC870` (checking, worth a look),
@@ -110,6 +111,10 @@ separated by 12dp; groups by 28dp. Depth comes from surface steps, never from sh
 - **State marks** — a state is never a filled box (that reads as a button): a dot and the word in the state's color,
   or a StatusMark before a sentence.
 - **ModeCard** — selectable card with a radio mark; selected = violet border, violet tint, filled mark.
+- **Choice chip** (journal mood) — outline chip, gray label; chosen = check mark, violet border, 16% violet tint,
+  white label. Never colour alone.
+- **Pinned action** — on a page with a text field, the main button sits under the scrolling body
+  (`PageFrame(bottomBar = …)`), so the keyboard never hides it.
 - **Digit pad** — 70dp round keys on surface, always left-to-right; PIN dots are 14dp violet circles.
 - **BrandMark** — the launcher icon's two layers, on setup.
 - **Dialogs** — Material 3 on Surface with 16dp corners (from the theme's shapes). A dialog that asks for a

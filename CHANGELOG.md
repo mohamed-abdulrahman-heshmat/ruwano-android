@@ -14,6 +14,18 @@
   that opens another page), and TalkBack says whether it is open. The group titles inside are gray like other
   section labels: violet text is only what can be tapped.
 
+### Journal (owner's review, 2026-12-03)
+- **The list:** each entry's words lead in white; when it was written and the mood follow in gray, not violet (violet
+  read as a link). The time is shown, with "Today" and "Yesterday", so entries of one day are told apart. "New entry"
+  stays above the list instead of scrolling away, and no line is drawn under the last entry.
+- **Writing:** a new entry opens with the keyboard up. Save stays above the keyboard; before, the field pushed it off
+  the screen while typing. Save is filled only when there is something new to save.
+- **Speaking instead of typing:** a line under the field points to the keyboard's microphone and says that going
+  back keeps what was written. Ruwano asks for no microphone permission.
+- **Mood:** the chosen mood shows a check mark and a violet outline, not a full violet fill that competed with Save.
+- **An entry opened again** is titled by when it was written, and Delete sits at the end of the entry, away from
+  Save. Confirming a delete takes the place of Save.
+
 ## 0.6.14 (versionCode 22)
 
 Includes the work of 0.6.13 below (never released on its own). Not tested on a phone yet.

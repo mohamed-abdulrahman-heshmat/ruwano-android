@@ -12,10 +12,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -27,6 +31,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -39,6 +45,7 @@ import com.ruwano.launcher.ui.RuwanoAccent
 import com.ruwano.launcher.ui.RuwanoAmber
 import com.ruwano.launcher.ui.RuwanoCoral
 import com.ruwano.launcher.ui.RuwanoLightGray
+import com.ruwano.launcher.ui.RuwanoMuted
 import com.ruwano.launcher.ui.RuwanoWhite
 import java.util.Date
 
@@ -52,6 +59,45 @@ fun moodText(m: Mood): String = stringResource(
         Mood.Strong -> R.string.mood_strong
     },
 )
+
+
+/**
+ * When an entry was written, as the list and the entry's title show it: "Today · 7:40 PM", "Yesterday · 9:02 AM",
+ * then the date. The time tells apart several entries of one day (owner's review: three rows all read "Dec 3, 2026").
+ */
+@Composable
+fun journalWhen(atMs: Long): String {
+    val context = LocalContext.current
+    val dateFormat = remember(context) { DateFormat.getMediumDateFormat(context) }
+    val timeFormat = remember(context) { DateFormat.getTimeFormat(context) }
+    val today = stringResource(R.string.journal_today)
+    val yesterday = stringResource(R.string.journal_yesterday)
+    val day = when (daysAgo(atMs, System.currentTimeMillis())) {
+        0 -> today
+        1 -> yesterday
+        else -> dateFormat.format(Date(atMs))
+    }
+    return day + "  ·  " + timeFormat.format(Date(atMs))
+}
+
+/** Calendar days between [atMs] and [nowMs] in the phone's time zone, counted up to 2: 0 is today, 1 is yesterday. */
+private fun daysAgo(atMs: Long, nowMs: Long): Int {
+    fun dayStart(ms: Long) = java.util.Calendar.getInstance().apply {
+        timeInMillis = ms
+        set(java.util.Calendar.HOUR_OF_DAY, 0)
+        set(java.util.Calendar.MINUTE, 0)
+        set(java.util.Calendar.SECOND, 0)
+        set(java.util.Calendar.MILLISECOND, 0)
+    }
+    val at = dayStart(atMs)
+    val now = dayStart(nowMs)
+    var days = 0
+    while (at.before(now) && days < 2) {
+        at.add(java.util.Calendar.DAY_OF_YEAR, 1)
+        days++
+    }
+    return days
+}
 
 /** Private journal: newest first, tap an entry to edit it. Encrypted on the phone (JournalStore). */
 @Composable
@@ -80,21 +126,17 @@ fun JournalPage(onBack: () -> Unit) {
         }, nextId = journal.nextId())
         return
     }
-    // The journal has no size limit (one entry a day is 365 a year), so entries are a lazy list: only the rows
-    // on screen are composed.
-    val dateFormat = remember(context) { DateFormat.getMediumDateFormat(context) }
     val editLabel = stringResource(R.string.journal_edit)
     PageFrameWithoutScroll(stringResource(R.string.journal_title), onBack) {
+        if (!readable) {
+            com.ruwano.launcher.ui.StatusNote(stringResource(R.string.journal_unreadable), RuwanoAmber)
+            return@PageFrameWithoutScroll
+        }
+        // The page's one main action stays above the list: inside it, it scrolled away once the journal grew.
+        com.ruwano.launcher.ui.PrimaryButton(stringResource(R.string.journal_new), { editing = 0L }, Modifier.padding(bottom = 8.dp))
+        // The journal has no size limit (one entry a day is 365 a year), so entries are a lazy list: only the rows
+        // on screen are composed.
         LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
-            if (!readable) {
-                item {
-                    com.ruwano.launcher.ui.StatusNote(stringResource(R.string.journal_unreadable), RuwanoAmber)
-                }
-                return@LazyColumn
-            }
-            item {
-                com.ruwano.launcher.ui.PrimaryButton(stringResource(R.string.journal_new), { editing = 0L }, Modifier.padding(bottom = 4.dp))
-            }
             if (journal.entries.isEmpty()) {
                 item {
                     Text(
@@ -105,35 +147,38 @@ fun JournalPage(onBack: () -> Unit) {
                     )
                 }
             }
-            items(journal.entries, key = { it.id }, contentType = { "entry" }) { e ->
-                androidx.compose.foundation.layout.Row(
+            itemsIndexed(journal.entries, key = { _, e -> e.id }, contentType = { _, _ -> "entry" }) { index, e ->
+                // A line between rows only: none under the last one.
+                if (index > 0) com.ruwano.launcher.ui.RuwanoDivider()
+                Row(
                     Modifier
                         .fillMaxWidth()
                         .clickable(
                             role = androidx.compose.ui.semantics.Role.Button,
                             onClickLabel = editLabel,
                         ) { editing = e.id }
-                        .padding(vertical = 12.dp),
+                        .padding(vertical = 14.dp),
                     verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                 ) {
-                Column(Modifier.weight(1f)) {
-                    val date = dateFormat.format(Date(e.atMs))
-                    Text(
-                        date + (e.mood?.let { "  ·  " + moodText(it) } ?: ""),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = RuwanoAccent,
-                    )
-                    Text(
-                        e.text,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = RuwanoWhite,
-                        maxLines = 3,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                    )
+                    Column(Modifier.weight(1f)) {
+                        // The words lead; when and how it felt follow in muted type. Violet is kept for what is
+                        // tapped: the date in violet read as a link of its own.
+                        Text(
+                            e.text,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = RuwanoWhite,
+                            maxLines = 3,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            journalWhen(e.atMs) + (e.mood?.let { "  ·  " + moodText(it) } ?: ""),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = RuwanoMuted,
+                            modifier = Modifier.padding(top = 4.dp),
+                        )
+                    }
+                    com.ruwano.launcher.ui.RowChevron()
                 }
-                com.ruwano.launcher.ui.RowChevron()
-                }
-                com.ruwano.launcher.ui.RuwanoDivider()
             }
         }
     }
@@ -160,6 +205,8 @@ private fun JournalEditor(
     // leave two entries for one piece of writing.
     val id = rememberSaveable { existing?.id ?: nextId }
     var deleted by remember { mutableStateOf(false) }
+    // Something new to save. Save is filled only then: an entry opened to read offers nothing to save.
+    val changed = text.isNotBlank() && (text != savedText || mood != savedMood)
     val keep by androidx.compose.runtime.rememberUpdatedState {
         if (!deleted && text.isNotBlank() && (text != savedText || mood != savedMood)) {
             onSave(JournalEntry(id, startedAt, mood, text))
@@ -174,39 +221,19 @@ private fun JournalEditor(
     androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) { keep() }
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { keep() } }
     BackHandler(onBack = leave)
-    PageFrame(stringResource(if (existing == null) R.string.journal_new else R.string.journal_edit), leave) {
-        Text(stringResource(R.string.journal_mood), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
-        FlowRow {
-            Mood.entries.forEach { m ->
-                FilterChip(
-                    selected = mood == m,
-                    onClick = { mood = if (mood == m) null else m },
-                    label = { Text(moodText(m)) },
-                    shape = com.ruwano.launcher.ui.RuwanoButtonShape,
-                    modifier = Modifier.padding(end = 8.dp),
-                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = com.ruwano.launcher.ui.RuwanoBrand, selectedLabelColor = RuwanoWhite),
-                )
-            }
-        }
-        Spacer(Modifier.height(8.dp))
-        TextField(
-            value = text,
-            onValueChange = { text = it.take(com.ruwano.launcher.core.Journal.MAX_TEXT) },
-            placeholder = { Text(stringResource(R.string.journal_placeholder)) },
-            shape = androidx.compose.material3.MaterialTheme.shapes.small,
-            colors = com.ruwano.launcher.ui.ruwanoFieldColors(),
-            modifier = Modifier.fillMaxWidth().heightIn(min = 180.dp),
-        )
-        Spacer(Modifier.height(12.dp))
-        com.ruwano.launcher.ui.PrimaryButton(
-            stringResource(R.string.journal_save),
-            leave,
-            enabled = text.isNotBlank(),
-        )
-        if (existing != null) {
-            if (!confirmDelete) {
-                com.ruwano.launcher.ui.TextAction(stringResource(R.string.journal_delete), RuwanoCoral) { confirmDelete = true }
-            } else {
+    // A new entry opens on the writing, keyboard up: writing is what the page is for. An entry opened again is read
+    // first, so the keyboard stays down.
+    val focus = remember { FocusRequester() }
+    if (existing == null) LaunchedEffect(Unit) { focus.requestFocus() }
+    // An entry opened again is titled by when it was written: the list showed it, the editor lost it.
+    val title = if (existing == null) stringResource(R.string.journal_new) else journalWhen(existing.atMs)
+    PageFrame(
+        title,
+        leave,
+        bottomBar = {
+            // Pinned under the page, above the keyboard: inside the scroll, the 180dp field pushed Save off screen
+            // while typing. While a delete is being confirmed, that decision takes the place of Save.
+            if (existing != null && confirmDelete) {
                 Text(stringResource(R.string.journal_delete_confirm), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
                 // As in every decision dialog: the way on as a button (coral, it removes something), the way out as
                 // text under it. Two text actions side by side read as equal choices.
@@ -217,7 +244,65 @@ private fun JournalEditor(
                     onDone()
                 })
                 com.ruwano.launcher.ui.TextAction(stringResource(R.string.journal_keep), RuwanoWhite) { confirmDelete = false }
+            } else {
+                com.ruwano.launcher.ui.PrimaryButton(stringResource(R.string.journal_save), leave, enabled = changed)
             }
+        },
+    ) {
+        Text(stringResource(R.string.journal_mood), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
+        FlowRow(Modifier.padding(top = 4.dp)) {
+            Mood.entries.forEach { m ->
+                val selected = mood == m
+                // The chosen mood is marked by a check, not by colour alone, and by a tint rather than the brand fill:
+                // a filled violet chip competed with Save, the page's one filled action.
+                FilterChip(
+                    selected = selected,
+                    onClick = { mood = if (selected) null else m },
+                    label = { Text(moodText(m)) },
+                    leadingIcon = if (selected) {
+                        { Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }
+                    } else {
+                        null
+                    },
+                    shape = com.ruwano.launcher.ui.RuwanoButtonShape,
+                    modifier = Modifier.padding(end = 8.dp),
+                    colors = FilterChipDefaults.filterChipColors(
+                        labelColor = RuwanoLightGray,
+                        selectedContainerColor = com.ruwano.launcher.ui.RuwanoBrand.copy(alpha = 0.16f),
+                        selectedLabelColor = RuwanoWhite,
+                        selectedLeadingIconColor = RuwanoAccent,
+                    ),
+                    border = FilterChipDefaults.filterChipBorder(
+                        enabled = true,
+                        selected = selected,
+                        borderColor = com.ruwano.launcher.ui.RuwanoOutline,
+                        selectedBorderColor = RuwanoAccent,
+                        selectedBorderWidth = 1.5.dp,
+                    ),
+                )
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+        TextField(
+            value = text,
+            onValueChange = { text = it.take(com.ruwano.launcher.core.Journal.MAX_TEXT) },
+            placeholder = { Text(stringResource(R.string.journal_placeholder)) },
+            shape = androidx.compose.material3.MaterialTheme.shapes.small,
+            colors = com.ruwano.launcher.ui.ruwanoFieldColors(),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 180.dp).focusRequester(focus),
+        )
+        // Speaking instead of typing needs no microphone permission in Ruwano: the keyboard's own dictation writes
+        // into the field (owner, 2026-12-03). The same line says leaving keeps the words, so Save is not a must.
+        Text(
+            stringResource(R.string.journal_hint),
+            style = MaterialTheme.typography.bodyMedium,
+            color = RuwanoMuted,
+            modifier = Modifier.padding(top = 8.dp),
+        )
+        if (existing != null && !confirmDelete) {
+            // At the end of the entry, far from Save: a step that removes something is never next to the main action.
+            Spacer(Modifier.height(32.dp))
+            com.ruwano.launcher.ui.TextAction(stringResource(R.string.journal_delete), RuwanoCoral) { confirmDelete = true }
         }
     }
 }

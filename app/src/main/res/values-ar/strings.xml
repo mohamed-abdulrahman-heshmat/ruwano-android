@@ -381,6 +381,9 @@
     <string name="journal_delete_confirm">حذف هذه التدوينة؟ لا يمكن استرجاعها.</string>
     <string name="journal_keep">إبقاء</string>
     <string name="journal_unreadable">تعذّرت قراءة اليوميات على هذا الهاتف. بقيت محفوظة ولم تُحذف.</string>
+    <string name="journal_today">اليوم</string>
+    <string name="journal_yesterday">أمس</string>
+    <string name="journal_hint">الرجوع يحفظ ما كتبته. لتتكلم بدل الكتابة، اضغط الميكروفون في لوحة المفاتيح إن وُجد.</string>
     <string name="mood_calm">هادئ</string>
     <string name="mood_okay">بخير</string>
     <string name="mood_low">مُحبَط</string>
