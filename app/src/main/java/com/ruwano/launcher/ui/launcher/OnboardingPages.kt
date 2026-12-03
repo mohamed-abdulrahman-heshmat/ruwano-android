@@ -45,6 +45,8 @@ fun ReadyPage(
     onShown: (Boolean) -> Unit = {},
     /** The page was left for good (Continue, Back or Home), not only turned with the phone. */
     onLeft: () -> Unit = {},
+    /** False while a required step is not done: Continue waits for it. */
+    canContinue: Boolean = true,
     onDone: () -> Unit,
 ) {
     val activity = androidx.compose.ui.platform.LocalContext.current as? android.app.Activity
@@ -74,7 +76,7 @@ fun ReadyPage(
             }
             extra?.invoke()
         }
-        PrimaryButton(stringResource(R.string.ready_continue), onDone, Modifier.padding(top = 12.dp))
+        PrimaryButton(stringResource(R.string.ready_continue), onDone, Modifier.padding(top = 12.dp), enabled = canContinue)
     }
 }
 

@@ -245,6 +245,7 @@
     <string name="ready_title_todo">Almost ready</string>
     <string name="ready_item_home_off">Ruwano is not your Home app yet</string>
     <string name="ready_item_uninstall_off">Uninstall protection is off</string>
+    <string name="ready_uninstall_required">With a Guardian, turn on uninstall protection to continue. Without it, Ruwano can be stopped, reset or removed from Android\'s settings.</string>
     <string name="ready_item_guard">Settings guard is on</string>
     <string name="ready_item_guard_off">Settings guard is off</string>
     <string name="ready_item_apps_none">No apps approved yet</string>

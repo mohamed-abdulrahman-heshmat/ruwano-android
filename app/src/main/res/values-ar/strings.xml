@@ -239,6 +239,7 @@
     <string name="ready_title_todo">جاهز تقريبًا</string>
     <string name="ready_item_home_off">روانو ليس الشاشة الرئيسية بعد</string>
     <string name="ready_item_uninstall_off">حماية الحذف متوقفة</string>
+    <string name="ready_uninstall_required">مع مشرف، شغّل حماية الحذف لتتابع. من دونها يمكن إيقاف روانو أو إعادة ضبطه أو حذفه من إعدادات أندرويد.</string>
     <string name="ready_item_guard">حارس الإعدادات يعمل</string>
     <string name="ready_item_guard_off">حارس الإعدادات متوقف</string>
     <string name="ready_item_apps_none">لم توافق على أي تطبيق بعد</string>

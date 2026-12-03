@@ -397,14 +397,27 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                         // No website filter line (owner's choice): it is optional, it lives on Protection with its
                         // notice, and turning it on here opened Android's VPN prompt in the middle of setup.
                     ),
-                    extra = if (mode == Mode.Guardian && input.guardOn == false) {
+                    // Guardian mode needs uninstall protection: without it Android's app page can force-stop Ruwano,
+                    // clear its data (back to first run) or remove it, and the Settings guard cannot tell that page apart.
+                    canContinue = mode != Mode.Guardian || input.guard != UninstallGuard.Off,
+                    extra = if (mode == Mode.Guardian && (input.guardOn == false || input.guard == UninstallGuard.Off)) {
                         {
-                            Text(
-                                stringResource(R.string.lock_partial),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = RuwanoAmber,
-                                modifier = Modifier.padding(top = 12.dp),
-                            )
+                            if (input.guard == UninstallGuard.Off) {
+                                Text(
+                                    stringResource(R.string.ready_uninstall_required),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = RuwanoAmber,
+                                    modifier = Modifier.padding(top = 12.dp),
+                                )
+                            }
+                            if (input.guardOn == false) {
+                                Text(
+                                    stringResource(R.string.lock_partial),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = RuwanoAmber,
+                                    modifier = Modifier.padding(top = 12.dp),
+                                )
+                            }
                         }
                     } else {
                         null
