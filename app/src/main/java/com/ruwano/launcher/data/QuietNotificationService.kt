@@ -40,11 +40,15 @@ class QuietNotificationService : NotificationListenerService() {
         runCatching { worker.execute { runCatching { check(sbn) } } }
     }
 
+    @Volatile private var ownList: List<com.ruwano.launcher.core.AppInfo>? = null
+
     private fun check(sbn: StatusBarNotification) {
         AppPrefsStore.init(this)
         val prefs = AppPrefsStore.prefs.value
         if (!prefs.quietNotifications) return
-        val apps = AppCatalog.apps.value.ifEmpty { AppRepository.loadApps(this) }
+        // Loaded once for this service when the app list is not in memory (the listener runs without the UI): a burst of
+        // chat notifications scanned every installed app once per notification.
+        val apps = AppCatalog.apps.value.ifEmpty { ownList ?: AppRepository.loadApps(this).also { ownList = it } }
         val app = apps.firstOrNull { it.packageName == sbn.packageName }
         val mode = LockEngineProvider.get(applicationContext).mode ?: Mode.SelfLock
         val gate = Gate.healthy(prefs.dnsEnabled, VpnStatus.running.value, VpnStatus.lookupsReachFilter.value == false)

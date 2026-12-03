@@ -332,9 +332,11 @@ class ForegroundWatcherService : Service() {
             apps = list.associateBy { it.packageName }
             otherHomes = AppRepository.otherHomePackages(this)
         }
-        // Guardian mode: a filter that was disconnected from Android's VPN screens comes back on its own (user test
-        // 2, P11). In Self-lock mode the person sees the "filter is off" notice instead, as with the Settings guard.
-        if (mode == Mode.Guardian) VpnController.ensureThrottled(this)
+        // A filter that was disconnected from Android's VPN screens comes back on its own (user test 2, P11), in every
+        // mode: in Self-lock, turning the filter off waits (and asks again) inside Ruwano, and Disconnect skipped that
+        // wait; the periodic check already restarted it within 15 minutes. This is Ruwano's own app watcher, not the
+        // Settings guard: the guard (accessibility) still acts in Guardian mode only.
+        VpnController.ensureThrottled(this)
         val gate = com.ruwano.launcher.core.Gate.healthy(
             AppPrefsStore.prefs.value.dnsEnabled,
             VpnStatus.running.value,
