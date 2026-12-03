@@ -152,23 +152,22 @@ fun SupportPage(
             )
             Spacer(Modifier.height(12.dp))
             when {
-                // Two ways to start, as two equal buttons: "I stopped earlier" was a link that opened a dialog, beside
-                // a button that did the same kind of thing (owner's review of 0.6.14).
-                days == null -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TonalButton(stringResource(R.string.counter_start), onStartCounter, Modifier.weight(1f), compact = true)
-                    TonalButton(stringResource(R.string.counter_from_past), { guarded { pickDay = true } }, Modifier.weight(1f), compact = true)
+                // One main way to start, and the rarer one under it (owner's review, 2026-12-03): two equal buttons
+                // side by side said both mattered the same. The violet button and the text action, as in the
+                // trusted-person card, so the second still reads as something to tap.
+                days == null -> {
+                    PrimaryButton(stringResource(R.string.counter_start), onStartCounter)
+                    TextAction(stringResource(R.string.counter_from_past)) { guarded { pickDay = true } }
                 }
                 confirmReversal -> {
                     Text(stringResource(R.string.counter_reset_confirm), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
-                    Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TonalButton(stringResource(R.string.counter_reset_no), { confirmReversal = false }, Modifier.weight(1f), compact = true)
-                        PrimaryButton(
-                            stringResource(R.string.counter_reset_yes),
-                            { confirmReversal = false; choosing = false; logged = Setback.REVERSAL; onSetback(Setback.REVERSAL) },
-                            Modifier.weight(1f),
-                            compact = true,
-                        )
-                    }
+                    // As in every decision dialog: the way on as the button, the way out as text under it.
+                    Spacer(Modifier.height(8.dp))
+                    PrimaryButton(
+                        stringResource(R.string.counter_reset_yes),
+                        { confirmReversal = false; choosing = false; logged = Setback.REVERSAL; onSetback(Setback.REVERSAL) },
+                    )
+                    TextAction(stringResource(R.string.counter_reset_no)) { confirmReversal = false }
                 }
                 choosing -> {
                     // Lightest first: a slip keeps the count, a relapse wins it back, a reversal starts over.
@@ -191,9 +190,10 @@ fun SupportPage(
                     }
                     TextAction(stringResource(R.string.counter_reset_no)) { choosing = false }
                 }
-                else -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TonalButton(stringResource(R.string.setback_log), { guarded { logged = null; choosing = true } }, Modifier.weight(1f), compact = true)
-                    TonalButton(stringResource(R.string.counter_change_start), { guarded { pickDay = true } }, Modifier.weight(1f), compact = true)
+                // Logging what happened is the everyday action; moving the start day is rare, so it is the text action.
+                else -> {
+                    TonalButton(stringResource(R.string.setback_log), { guarded { logged = null; choosing = true } })
+                    TextAction(stringResource(R.string.counter_change_start)) { guarded { pickDay = true } }
                 }
             }
         }
@@ -205,7 +205,7 @@ fun SupportPage(
             TonalButton(stringResource(R.string.journal_open), rememberJournalOpener(onJournal))
         }
         // No "Just for today" card (owner's choice): a promise that changed nothing and was gone at midnight. The day
-        // counter and the journal carry the same idea and keep it.
+        // counter and the journal carry the same idea and keep it. The page itself is now called "Just for today".
         Spacer(Modifier.height(24.dp))
     }
 }

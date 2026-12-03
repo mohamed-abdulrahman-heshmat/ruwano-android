@@ -208,14 +208,15 @@ private fun JournalEditor(
                 com.ruwano.launcher.ui.TextAction(stringResource(R.string.journal_delete), RuwanoCoral) { confirmDelete = true }
             } else {
                 Text(stringResource(R.string.journal_delete_confirm), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
-                Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(24.dp)) {
-                    com.ruwano.launcher.ui.TextAction(stringResource(R.string.journal_keep), RuwanoWhite) { confirmDelete = false }
-                    com.ruwano.launcher.ui.TextAction(stringResource(R.string.journal_delete), RuwanoCoral) {
-                        deleted = true
-                        onDelete(existing.id)
-                        onDone()
-                    }
-                }
+                // As in every decision dialog: the way on as a button (coral, it removes something), the way out as
+                // text under it. Two text actions side by side read as equal choices.
+                Spacer(Modifier.height(8.dp))
+                com.ruwano.launcher.ui.DangerButton(stringResource(R.string.journal_delete), {
+                    deleted = true
+                    onDelete(existing.id)
+                    onDone()
+                })
+                com.ruwano.launcher.ui.TextAction(stringResource(R.string.journal_keep), RuwanoWhite) { confirmDelete = false }
             }
         }
     }
