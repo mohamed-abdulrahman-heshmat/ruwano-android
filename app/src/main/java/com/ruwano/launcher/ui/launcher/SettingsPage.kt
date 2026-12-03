@@ -1,11 +1,13 @@
 package com.ruwano.launcher.ui.launcher
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -23,7 +25,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ruwano.launcher.R
 import com.ruwano.launcher.core.Mode
@@ -299,7 +303,7 @@ private const val PICK_TO_START = 2
 private fun CoverOptions() {
     val context = androidx.compose.ui.platform.LocalContext.current
     var open by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
-    MenuRow(stringResource(if (open) R.string.cover_options_hide else R.string.cover_options)) { open = !open }
+    ExpandRow(stringResource(if (open) R.string.cover_options_hide else R.string.cover_options), open) { open = !open }
     if (!open) return
     val s by remember(context) { com.ruwano.launcher.data.screen.CoverSettingsStore.loaded(context) }.collectAsStateWithLifecycle()
     // C-02: a choice that covers less waits in Delay lock (X-01); the rest apply at once.
@@ -366,13 +370,43 @@ private fun CoverOptions() {
     }
 }
 
-/** A group title inside the cover options (C-03): what to catch, always cover, how it looks. */
+/**
+ * A row that opens and closes a part of this page in place: an arrow that points down (up when open), never the
+ * side chevron, which means "opens another page". TalkBack hears whether it is open.
+ */
+@Composable
+private fun ExpandRow(text: String, open: Boolean, onClick: () -> Unit) {
+    val inset = com.ruwano.launcher.ui.LocalRowInset.current
+    val state = stringResource(if (open) R.string.state_expanded else R.string.state_collapsed)
+    androidx.compose.foundation.layout.Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp)
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
+            .semantics { stateDescription = state }
+            .padding(horizontal = inset, vertical = 14.dp),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+    ) {
+        Text(text, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp), color = RuwanoWhite, modifier = Modifier.weight(1f))
+        androidx.compose.material3.Icon(
+            if (open) androidx.compose.material.icons.Icons.Filled.KeyboardArrowUp else androidx.compose.material.icons.Icons.Filled.KeyboardArrowDown,
+            contentDescription = null,
+            tint = RuwanoMuted,
+            modifier = Modifier.padding(start = 8.dp).size(22.dp),
+        )
+    }
+}
+
+/**
+ * A group title inside the cover options (C-03): what to catch, always cover, how it looks. Muted like every section
+ * label: violet text is what can be tapped.
+ */
 @Composable
 private fun OptionsGroup(title: Int) {
     Text(
         stringResource(title),
         style = MaterialTheme.typography.labelLarge,
-        color = RuwanoAccent,
+        color = RuwanoMuted,
         modifier = Modifier.padding(top = 24.dp).semantics { heading() },
     )
 }

@@ -450,6 +450,8 @@
     <string name="cover_gender_men">Men</string>
     <string name="cover_gender_note">Women and Men are guessed on the phone and can be wrong. A child is never counted as either.</string>
     <string name="cover_options_hide">Hide cover options</string>
+    <string name="state_expanded">Expanded</string>
+    <string name="state_collapsed">Collapsed</string>
     <string name="cover_off_title">The screen cover is OFF</string>
     <string name="cover_off_body">Android asks for permission every time it starts. Open Ruwano to turn it on again; with a Guardian, the Guardian does this on the Protection page.</string>
     <string name="cover_adult">Explicit pictures</string>

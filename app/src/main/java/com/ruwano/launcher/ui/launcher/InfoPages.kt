@@ -118,22 +118,42 @@ private val LICENSE_FILES = listOf(
 
 @Composable
 fun HelpPage(onBack: () -> Unit, guardian: Boolean = false) {
-    val items = listOf(
-        R.string.help_q1 to R.string.help_a1,
-        R.string.help_q2 to R.string.help_a2,
-        R.string.help_q3 to R.string.help_a3,
-        R.string.help_q4 to R.string.help_a4,
-        R.string.help_q5 to R.string.help_a5,
-        R.string.help_q6 to R.string.help_a6,
-        R.string.help_q7 to R.string.help_a7,
-        R.string.help_q8 to R.string.help_a8,
-        R.string.help_q_modes to R.string.help_a_modes,
-    )
     val context = LocalContext.current
+    fun open(intent: android.content.Intent) {
+        runCatching { context.startActivity(intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    }
+    // Phone makers stop background apps to save battery; this opens Android's own page for Ruwano.
+    val appInfo = HelpAction(R.string.help_battery_button) {
+        open(
+            android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                .setData(android.net.Uri.parse("package:" + context.packageName)),
+        )
+    }
+    // Android's own page for Ruwano's notices, where the one protection notice can be minimised.
+    val notices = HelpAction(R.string.help_notice_button) {
+        open(
+            android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName),
+        )
+    }
+    // Each button sits in the card of the answer that sends you to it ("below"): at the end of the page, two equal
+    // buttons stood apart from both answers and read as the page's main actions (owner's review, 2026-12-03).
+    // In child mode the child's own menu has no app page (it can stop Ruwano): a parent opens these instead.
+    val items = listOf(
+        Triple(R.string.help_q1, R.string.help_a1, null),
+        Triple(R.string.help_q2, R.string.help_a2, null),
+        Triple(R.string.help_q3, R.string.help_a3, null),
+        Triple(R.string.help_q4, R.string.help_a4, null),
+        Triple(R.string.help_q5, R.string.help_a5, null),
+        Triple(R.string.help_q6, R.string.help_a6, null),
+        Triple(R.string.help_q7, R.string.help_a7, appInfo.takeUnless { guardian }),
+        Triple(R.string.help_q8, R.string.help_a8, notices.takeUnless { guardian }),
+        Triple(R.string.help_q_modes, R.string.help_a_modes, null),
+    )
     PageFrame(stringResource(R.string.settings_help), onBack) {
         // One card per question, like the pages of Protection and Help with an urge: the question is the heading,
         // the answer is quieter, and the next question starts a new block instead of running on.
-        items.forEach { (q, a) ->
+        items.forEach { (q, a, action) ->
             com.ruwano.launcher.ui.RuwanoCard(Modifier.padding(bottom = 12.dp), padded = true) {
                 Text(
                     stringResource(q),
@@ -142,32 +162,16 @@ fun HelpPage(onBack: () -> Unit, guardian: Boolean = false) {
                     modifier = Modifier.padding(bottom = 6.dp).semantics { heading() },
                 )
                 Text(stringResource(a), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
+                if (action != null) {
+                    com.ruwano.launcher.ui.TonalButton(stringResource(action.label), action.onClick, Modifier.padding(top = 12.dp))
+                }
             }
         }
-        // In child mode the child's own menu has no app page (it can stop Ruwano): a parent opens these instead.
         if (guardian) {
             Text(stringResource(R.string.help_ask_parent), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
-            return@PageFrame
-        }
-        // Phone makers stop background apps to save battery; this opens Android's own page for Ruwano.
-        FixButton(stringResource(R.string.help_battery_button)) {
-            runCatching {
-                context.startActivity(
-                    android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
-                        .setData(android.net.Uri.parse("package:" + context.packageName))
-                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
-                )
-            }
-        }
-        // Android's own page for Ruwano's notices, where the one protection notice can be minimised.
-        FixButton(stringResource(R.string.help_notice_button)) {
-            runCatching {
-                context.startActivity(
-                    android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                        .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
-                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
-                )
-            }
         }
     }
 }
+
+/** A button under one help answer: the Android page that answer sends you to. */
+private class HelpAction(val label: Int, val onClick: () -> Unit)

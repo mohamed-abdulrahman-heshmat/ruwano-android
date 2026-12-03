@@ -90,11 +90,6 @@ fun MenuRow(text: String, trailing: String?, danger: Boolean, onClick: () -> Uni
 // unexplained shape beside the clock; the page repeated the Protection page and contradicted Settings.
 // What needs attention is now a plain sentence on the home page, and each state is shown where it is changed.
 
-@Composable
-internal fun FixButton(text: String, onClick: () -> Unit) {
-    TonalButton(text, onClick, Modifier.padding(top = 4.dp, bottom = 8.dp))
-}
-
 /** A small label above a group of rows. */
 @Composable
 internal fun SectionLabel(text: String, first: Boolean = false) {
