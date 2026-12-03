@@ -610,6 +610,10 @@ class SettingsGuardService : AccessibilityService() {
         return found
     }
 
+    /** Guardian mode only, Settings only: the page a window's title names. */
+    private fun titlePageOf(pkg: String, title: String?, guardian: Boolean): com.ruwano.launcher.core.GuardedPage? =
+        if (guardian && pkg.contains("settings", ignoreCase = true)) SettingsGuard.pageOf(title, guardedTitles(pkg)) else null
+
     private fun handle(pkg: String, className: String?, title: String?) {
         val mode = LockEngineProvider.get(this).mode ?: return
         val guardian = mode == Mode.Guardian
@@ -632,11 +636,7 @@ class SettingsGuardService : AccessibilityService() {
             allowAccessibility = allowAccessibility,
             adminActive = adminActive,
             lookupsBypass = lookupsBypass,
-            titlePage = if (guardian && pkg.contains("settings", ignoreCase = true)) {
-                SettingsGuard.pageOf(title, guardedTitles(pkg))
-            } else {
-                null
-            },
+            titlePage = titlePageOf(pkg, title, guardian),
         )
         val usageAllowed = pass.active(GuardPass.Kind.UsageAccess)
         val accessibilityAllowed = pass.active(GuardPass.Kind.Accessibility)

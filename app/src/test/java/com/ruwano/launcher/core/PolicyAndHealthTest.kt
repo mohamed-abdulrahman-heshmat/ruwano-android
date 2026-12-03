@@ -130,6 +130,7 @@ class PolicyAndHealthTest {
         val stopped = inputs(vpn = VpnState.Stopped).copy(lookupsReachFilter = false)
         assertEquals(ProtectionStatus.NeedsAttention(listOf(Reason.VpnStopped)), ProtectionHealth.evaluate(stopped))
     }
+
     @Test fun guardianWithoutUninstallProtectionIsNotActive() {
         val i = inputs(mode = Mode.Guardian).copy(uninstallGuardOn = false)
         assertEquals(ProtectionStatus.NeedsAttention(listOf(Reason.UninstallUnprotected)), ProtectionHealth.evaluate(i))
