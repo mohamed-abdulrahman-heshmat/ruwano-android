@@ -93,6 +93,7 @@ fun journalWhen(atMs: Long): String {
 }
 
 /** Private journal: newest first, tap an entry to edit it. Encrypted on the phone (JournalStore). */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun JournalPage(onBack: () -> Unit) {
     val context = LocalContext.current
@@ -163,7 +164,8 @@ fun JournalPage(onBack: () -> Unit) {
                             maxLines = 3,
                             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                         )
-                        Row(Modifier.padding(top = 4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        // Wraps at large text sizes instead of squeezing the date into a narrow column.
+                        FlowRow(Modifier.padding(top = 4.dp), itemVerticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             // An entry with a voice note says so, and how long it is, before it is opened.
                             if (e.voice != null) {
                                 Icon(

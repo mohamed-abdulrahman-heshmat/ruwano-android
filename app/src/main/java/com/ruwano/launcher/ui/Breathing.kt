@@ -23,7 +23,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.ruwano.launcher.R
@@ -103,6 +106,8 @@ fun BreathingDialog(onDismiss: () -> Unit) {
                     style = MaterialTheme.typography.headlineMedium,
                     color = RuwanoWhite,
                     textAlign = TextAlign.Center,
+                    // TalkBack says each new instruction, so the minute can be followed with the eyes closed.
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
                 if (step != null) {
                     Spacer(Modifier.height(8.dp))
