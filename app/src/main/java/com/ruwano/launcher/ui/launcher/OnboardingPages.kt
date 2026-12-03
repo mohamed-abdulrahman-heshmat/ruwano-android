@@ -38,7 +38,24 @@ import com.ruwano.launcher.ui.ruwanoAccentButtonColors
 
 /** Finding P6: the title follows the real state, every line says on or off, and Continue ends the page. */
 @Composable
-fun ReadyPage(items: List<ReadyItem>, extra: (@Composable () -> Unit)? = null, onDone: () -> Unit) {
+fun ReadyPage(
+    items: List<ReadyItem>,
+    extra: (@Composable () -> Unit)? = null,
+    /** True while the page is on screen, false once it is gone. */
+    onShown: (Boolean) -> Unit = {},
+    /** The page was left for good (Continue, Back or Home), not only turned with the phone. */
+    onLeft: () -> Unit = {},
+    onDone: () -> Unit,
+) {
+    val activity = androidx.compose.ui.platform.LocalContext.current as? android.app.Activity
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onShown(true)
+        onDispose {
+            onShown(false)
+            // It shows once: left by Home it came back after every restart, with its steps still trusted.
+            if (activity?.isChangingConfigurations != true) onLeft()
+        }
+    }
     // Any stopped line, an optional one too, makes it "Almost ready": "All set" must not sit above a stopped line.
     val allOk = items.all { it.ok }
     val scroll = rememberScrollState()

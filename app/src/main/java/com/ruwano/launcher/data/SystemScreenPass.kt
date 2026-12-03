@@ -16,6 +16,12 @@ object SystemScreenPass {
     /** True while a Protection screen is open after the PIN (or first-run setup). Set by ProtectionViewModel. */
     @Volatile var protectionOpen = false
 
+    /**
+     * True only while the Ready page right after setup is on screen. Its steps are the guardian's own first run; once
+     * the page is left (Continue, Home, Back) they need Protection and the PIN like everything else.
+     */
+    @Volatile var readyOpen = false
+
     fun grant() {
         until = SystemClock.elapsedRealtime() + WINDOW_MS
     }

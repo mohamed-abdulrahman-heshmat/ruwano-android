@@ -364,6 +364,8 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
         } else {
             when (screen) {
                 Screen.Ready -> ReadyPage(
+                    onShown = { shown -> com.ruwano.launcher.data.SystemScreenPass.readyOpen = shown },
+                    onLeft = { Onboarding.setReadyDone(context) },
                     items = listOfNotNull(
                         ReadyItem(
                             stringResource(R.string.ready_item_home), stringResource(R.string.ready_item_home_off),
