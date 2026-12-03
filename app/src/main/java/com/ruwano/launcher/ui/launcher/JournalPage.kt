@@ -233,20 +233,28 @@ private fun JournalEditor(
             recordingSince = 0L
             val name = JournalVoiceName.new()
             val app = context.applicationContext
-            if (recorder.stop() && JournalVoice.take(app, name)) {
-                notStored = false
-                voice = name
-                voiceMs = length
-                JournalStore.runInOrder {
-                    if (!JournalVoice.store(app, name)) {
-                        main.post {
-                            if (voice == name) {
-                                voice = null
-                                voiceMs = 0L
+            if (recorder.stop()) {
+                if (JournalVoice.take(app, name)) {
+                    notStored = false
+                    voice = name
+                    voiceMs = length
+                    JournalStore.runInOrder {
+                        if (!JournalVoice.store(app, name)) {
+                            main.post {
+                                if (voice == name) {
+                                    voice = null
+                                    voiceMs = 0L
+                                }
+                                notStored = true
+                                // Also said when the editor was already closed (Save tapped right after Stop).
+                                android.widget.Toast.makeText(app, R.string.journal_voice_not_saved, android.widget.Toast.LENGTH_LONG).show()
                             }
-                            notStored = true
                         }
                     }
+                } else {
+                    // Never left behind unencrypted.
+                    JournalVoice.recording(app).delete()
+                    notStored = true
                 }
             }
         }
@@ -409,10 +417,12 @@ private fun VoiceNote(
     onRemove: () -> Unit,
 ) {
     val context = LocalContext.current
-    var micOff by remember { mutableStateOf(false) }
+    var micOff by rememberSaveable { mutableStateOf(false) }
     // Whether Android offered an explanation before the last ask, and how many asks were refused on this page: a
     // dialog closed by a tap outside also reports "no explanation", so one such refusal alone never sends to App info.
-    var rationaleBefore by remember { mutableStateOf(false) }
+    var rationaleBefore by rememberSaveable { mutableStateOf(false) }
+    // An answer that comes back at once means Android showed no dialog: it stopped asking long ago.
+    var askedAt by rememberSaveable { androidx.compose.runtime.mutableLongStateOf(0L) }
     var refusals by rememberSaveable { androidx.compose.runtime.mutableIntStateOf(0) }
     var failed by remember { mutableStateOf<Int?>(null) }
     val start = {
@@ -430,7 +440,7 @@ private fun VoiceNote(
             val activity = context as? android.app.Activity
             micOff = activity != null &&
                 !androidx.core.app.ActivityCompat.shouldShowRequestPermissionRationale(activity, android.Manifest.permission.RECORD_AUDIO) &&
-                (rationaleBefore || refusals >= 2)
+                (rationaleBefore || refusals >= 2 || android.os.SystemClock.elapsedRealtime() - askedAt < NO_DIALOG_MS)
         }
     }
     val record: () -> Unit = {
@@ -442,6 +452,7 @@ private fun VoiceNote(
             val activity = context as? android.app.Activity
             rationaleBefore = activity != null &&
                 androidx.core.app.ActivityCompat.shouldShowRequestPermissionRationale(activity, android.Manifest.permission.RECORD_AUDIO)
+            askedAt = android.os.SystemClock.elapsedRealtime()
             runCatching { ask.launch(android.Manifest.permission.RECORD_AUDIO) }
         }
     }
@@ -625,3 +636,6 @@ private fun VoicePlayerRow(voice: String, voiceMs: Long) {
 }
 
 private const val TICK_MS = 250L
+
+// A refusal faster than this came without a dialog: no one can read and answer one so quickly.
+private const val NO_DIALOG_MS = 400L

@@ -117,11 +117,22 @@ object JournalStore {
         }
     }
 
-    /** An entry whose voice note could not be stored is saved without it, never pointing to a file that is not there. */
+    /**
+     * An entry whose voice note could not be stored is saved without it, never pointing to a file that is not there;
+     * an entry that was only that note is not saved at all, as an empty entry never is.
+     */
     private fun withStoredVoices(context: Context, j: Journal): Journal {
         fun stored(e: com.ruwano.launcher.core.JournalEntry) = e.voice == null || JournalVoice.exists(context, e.voice)
         if (j.entries.all(::stored)) return j
-        return j.copy(entries = j.entries.map { e -> if (stored(e)) e else e.copy(voice = null, voiceMs = 0) })
+        return j.copy(
+            entries = j.entries.mapNotNull { e ->
+                when {
+                    stored(e) -> e
+                    e.text.isBlank() -> null
+                    else -> e.copy(voice = null, voiceMs = 0)
+                }
+            },
+        )
     }
 
     private fun key(): SecretKey {
