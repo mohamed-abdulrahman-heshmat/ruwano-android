@@ -217,6 +217,8 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
                         dnsWanted = dnsWanted,
                         guardOn = guardOn,
                         lookupsReachFilter = lookups,
+                        uninstallGuardOn = guard != com.ruwano.launcher.data.UninstallGuard.Off,
+                        watcherLost = com.ruwano.launcher.data.StrongLayer.watcherLost(app),
                     ),
                 )
             } ?: ProtectionStatus.Checking

@@ -800,6 +800,7 @@ private fun StrongLayerSection(
     val usage = remember(refresh) { StrongLayer.hasUsageAccess(context) }
     val overlay = remember(refresh) { StrongLayer.hasOverlay(context) }
     val watcherOn = remember(refresh) { StrongLayer.watcherRunning(context) }
+    val watcherLost = remember(refresh) { StrongLayer.watcherLost(context) }
     // The service answers a moment after "Turn on". Read it again until it does, so the card never keeps saying
     // "Not running yet" for a watcher that is already running. Gives up after ten seconds: then it is a real fault.
     var watcherAlive by remember { mutableStateOf(com.ruwano.launcher.data.ForegroundWatcherService.alive) }
@@ -975,13 +976,19 @@ private fun StrongLayerSection(
         // "On" only while the service really runs, not because it is wanted and allowed: Android 15 can refuse to
         // start it from the background (council review of 0.6.12; never show protection as on without a check).
         state = when {
+            watcherLost -> stringResource(R.string.strong_permission_removed)
             !watcherOn -> off
             watcherOffAt != null -> turningOffIn(watcherOffAt - now)
             watcherAlive -> on
             !watcherSettled -> stringResource(R.string.strong_starting)
             else -> stringResource(R.string.dns_filter_not_running)
         },
-        ok = if (watcherOn && (watcherSettled || watcherAlive)) watcherAlive && watcherOffAt == null else null,
+        ok = when {
+            // A permission taken away is a fault, not a calm "Off": the watcher was wanted.
+            watcherLost -> false
+            watcherOn && (watcherSettled || watcherAlive) -> watcherAlive && watcherOffAt == null
+            else -> null
+        },
         description = stringResource(if (watcherSupported) R.string.strong_disclosure else R.string.strong_not_available),
     ) {
         if (watcherSupported) {

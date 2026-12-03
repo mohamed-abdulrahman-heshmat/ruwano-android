@@ -102,6 +102,8 @@
     <string name="status_title">Status</string>
     <string name="guard_off_title">Uninstall protection is off</string>
     <string name="guard_off_body">Ruwano can be uninstalled now. Open Ruwano and turn it on again on the Protection page.</string>
+    <string name="watcher_lost_title">App watcher stopped</string>
+    <string name="watcher_lost_body">A permission it needs was removed in Android settings. Open Ruwano and allow it again on the Protection page.</string>
 
     <!-- Launcher pages -->
     <string name="settings_title">Settings</string>
@@ -197,6 +199,7 @@
     <string name="strong_guard">Settings guard</string>
     <string name="strong_on">On</string>
     <string name="strong_off">Off</string>
+    <string name="strong_permission_removed">Stopped: a permission was removed</string>
     <string name="strong_starting">Starting…</string>
     <string name="strong_need_usage">Step 1: Allow usage access</string>
     <string name="strong_need_overlay">Step 2: Allow display over apps</string>

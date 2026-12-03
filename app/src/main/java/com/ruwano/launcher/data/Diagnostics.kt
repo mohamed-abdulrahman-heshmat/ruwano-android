@@ -30,6 +30,9 @@ internal object NoticeIds {
 
     /** A wait ended and waits for the person's yes ([LooseningConfirm]). */
     const val CONFIRM_READY = 51
+
+    /** The app watcher stopped because a permission was taken away ([showWatcherLostNotice]). */
+    const val WATCHER_LOST = 52
 }
 
 private const val PROTECTION_CHANNEL = "ruwano_protection"
@@ -229,6 +232,37 @@ internal fun showGuardOffNotice(context: Context) {
     } catch (e: RuntimeException) {
         Log.w(TAG, "Could not show the uninstall-protection notice", e)
     }
+}
+
+/** The app watcher stopped because a permission it needs was taken away; a tap opens Ruwano. */
+internal fun showWatcherLostNotice(context: Context) {
+    try {
+        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        nm.createNotificationChannel(
+            NotificationChannel(ALERT_CHANNEL, context.getString(com.ruwano.launcher.R.string.alert_channel), NotificationManager.IMPORTANCE_HIGH),
+        )
+        val open = android.app.PendingIntent.getActivity(
+            context, NoticeIds.WATCHER_LOST, com.ruwano.launcher.MainActivity.homeIntent(context),
+            android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        nm.notify(
+            NoticeIds.WATCHER_LOST,
+            Notification.Builder(context, ALERT_CHANNEL)
+                .setContentTitle(context.getString(com.ruwano.launcher.R.string.watcher_lost_title))
+                .setContentText(context.getString(com.ruwano.launcher.R.string.watcher_lost_body))
+                .setStyle(Notification.BigTextStyle().bigText(context.getString(com.ruwano.launcher.R.string.watcher_lost_body)))
+                .setSmallIcon(com.ruwano.launcher.R.drawable.ic_notification)
+                .setContentIntent(open)
+                .setAutoCancel(true)
+                .build(),
+        )
+    } catch (e: RuntimeException) {
+        Log.w(TAG, "Could not show the app-watcher notice", e)
+    }
+}
+
+internal fun clearWatcherLostNotice(context: Context) {
+    runCatching { (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(NoticeIds.WATCHER_LOST) }
 }
 
 internal fun clearGuardOffNotice(context: Context) {

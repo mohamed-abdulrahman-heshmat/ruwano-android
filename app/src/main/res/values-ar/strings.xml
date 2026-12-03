@@ -96,6 +96,8 @@
     <string name="status_title">الحالة</string>
     <string name="guard_off_title">حماية الحذف متوقفة</string>
     <string name="guard_off_body">يمكن حذف روانو الآن. افتح روانو وشغّلها من جديد من صفحة الحماية.</string>
+    <string name="watcher_lost_title">مراقب التطبيقات متوقف</string>
+    <string name="watcher_lost_body">أُزيل إذن يحتاجه من إعدادات أندرويد. افتح روانو واسمح به من جديد من صفحة الحماية.</string>
 
     <!-- Launcher pages -->
     <string name="settings_title">الإعدادات</string>
@@ -192,6 +194,7 @@
     <string name="strong_on">يعمل</string>
     <string name="strong_starting">جارٍ البدء…</string>
     <string name="strong_off">متوقف</string>
+    <string name="strong_permission_removed">متوقف: أُزيل إذن يحتاجه</string>
     <string name="strong_need_usage">الخطوة 1: السماح بالوصول إلى بيانات الاستخدام</string>
     <string name="strong_need_overlay">الخطوة 2: السماح بالظهور فوق التطبيقات</string>
     <string name="strong_turn_on_watcher">تشغيل مراقب التطبيقات</string>

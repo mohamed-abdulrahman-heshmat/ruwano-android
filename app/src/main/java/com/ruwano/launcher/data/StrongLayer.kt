@@ -94,6 +94,7 @@ object StrongLayer {
     private const val FILE = "ruwano_strong"
     private const val KEY_WATCHER = "watcher"
     private const val KEY_WATCHER_OFF_AT = "watcher_off_at"
+    private const val KEY_LOST_NOTICED = "watcher_lost_noticed"
 
     private fun prefs(c: Context) = c.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
@@ -180,7 +181,28 @@ object StrongLayer {
     }
 
     /** Start the watcher when it is wanted and Android has granted both special accesses. */
+    /**
+     * Wanted, not being turned off, but a permission it needs was taken away in Android settings: it cannot run, and
+     * it never says so on its own. The person is told once per loss, by a notice and on the Protection page.
+     */
+    fun watcherLost(c: Context): Boolean =
+        watcherWanted(c) && watcherOffAt(c) == null && !(hasUsageAccess(c) && hasOverlay(c))
+
+    /** Posts the lost-watcher notice once per loss, and clears it once the watcher can run again. */
+    fun noticeIfLost(c: Context) {
+        val p = prefs(c)
+        if (watcherLost(c)) {
+            if (p.getBoolean(KEY_LOST_NOTICED, false)) return
+            p.edit().putBoolean(KEY_LOST_NOTICED, true).apply()
+            showWatcherLostNotice(c)
+        } else if (p.getBoolean(KEY_LOST_NOTICED, false)) {
+            p.edit().remove(KEY_LOST_NOTICED).apply()
+            clearWatcherLostNotice(c)
+        }
+    }
+
     fun ensure(c: Context) {
+        noticeIfLost(c)
         // Already running: starting it again only repeated its start on the main thread at every Home press.
         if (ForegroundWatcherService.alive) return
         if (!watcherRunning(c)) return
@@ -293,6 +315,8 @@ class ForegroundWatcherService : Service() {
         StrongLayer.settleWatcherOff(this)
         if (!allowed()) {
             main.post { hideOverlay() }
+            // Stopped by a permission taken away, not by the person: said, never silent.
+            StrongLayer.noticeIfLost(this)
             stopSelf()
             return
         }
