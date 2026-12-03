@@ -71,9 +71,14 @@ object JournalStore {
             val f = File(context.applicationContext.filesDir, FILE)
             if (f.exists()) {
                 try {
-                    _journal.value = com.ruwano.launcher.core.JournalVoiceRules.withoutGoneVoices(
-                        JournalCodec.decode(decrypt(f.readBytes())),
-                    ) { !JournalVoice.missing(context, it) }
+                    val read = JournalCodec.decode(decrypt(f.readBytes()))
+                    // A note gone from the phone (a crash between storing it and saving) is taken off its entry, and
+                    // the cleaned journal written back at once, so the file and the page agree.
+                    val clean = com.ruwano.launcher.core.JournalVoiceRules.withoutGoneVoices(read) { !JournalVoice.missing(context, it) }
+                    if (clean != read) {
+                        runCatching { write(f, clean) }.onFailure { Log.e(TAG, "Journal could not be cleaned", it) }
+                    }
+                    _journal.value = clean
                     _readable.value = true
                     // Notes left by an entry deleted while a save failed, or by a crash before one.
                     JournalVoice.removeAllBut(context, _journal.value.voices())
@@ -105,14 +110,7 @@ object JournalStore {
         if (next == _journal.value) return
         val f = File(context.applicationContext.filesDir, FILE)
         try {
-            val tmp = File(f.parentFile, "$FILE.tmp")
-            // On the disk before the rename: a power cut never leaves an empty or half-written journal.
-            java.io.FileOutputStream(tmp).use { out ->
-                out.write(encrypt(JournalCodec.encode(next)))
-                out.fd.sync()
-            }
-            // One atomic step: the old journal is never removed before the new one is in place.
-            java.nio.file.Files.move(tmp.toPath(), f.toPath(), java.nio.file.StandardCopyOption.ATOMIC_MOVE)
+            write(f, next)
             _journal.value = next
             // A deleted entry, or a voice note recorded again, leaves a file nothing points to: removed here, after
             // the journal that no longer needs it is safely written.
@@ -120,6 +118,17 @@ object JournalStore {
         } catch (e: Exception) {
             Log.e(TAG, "Journal could not be saved", e)
         }
+    }
+
+    private fun write(f: File, j: Journal) {
+        val tmp = File(f.parentFile, "$FILE.tmp")
+        // On the disk before the rename: a power cut never leaves an empty or half-written journal.
+        java.io.FileOutputStream(tmp).use { out ->
+            out.write(encrypt(JournalCodec.encode(j)))
+            out.fd.sync()
+        }
+        // One atomic step: the old journal is never removed before the new one is in place.
+        java.nio.file.Files.move(tmp.toPath(), f.toPath(), java.nio.file.StandardCopyOption.ATOMIC_MOVE)
     }
 
     private fun key(): SecretKey {

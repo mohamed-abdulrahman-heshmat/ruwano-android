@@ -217,6 +217,8 @@ private fun JournalEditor(
     var voice by rememberSaveable { mutableStateOf(existing?.voice) }
     var voiceMs by rememberSaveable { androidx.compose.runtime.mutableLongStateOf(existing?.voiceMs ?: 0L) }
     var savedVoice by rememberSaveable { mutableStateOf(existing?.voice) }
+    // The note the entry had when it was opened: a missing one is old news, not a note lost now.
+    val openedWith = rememberSaveable { existing?.voice }
     val context = LocalContext.current
     val recorder = remember { VoiceRecorder(context.applicationContext) }
     // When the recording running now started, on the clock that never jumps (elapsedRealtime); 0 when none is.
@@ -240,8 +242,13 @@ private fun JournalEditor(
         if (v != null && (v in lost || JournalVoice.missing(context, v))) {
             voice = null
             voiceMs = 0L
-            // An old note gone from the phone is taken off quietly (and saved so); one recorded now is said.
-            if (com.ruwano.launcher.core.JournalVoiceRules.missingIsNews(v, existing?.voice, lost)) notStored = true
+            if (com.ruwano.launcher.core.JournalVoiceRules.missingIsNews(v, openedWith, lost)) {
+                notStored = true
+            } else {
+                // The note the entry was opened with, gone from the phone: taken off quietly, nothing new to save
+                // (the journal is cleaned of it when it is next read).
+                savedVoice = null
+            }
         }
     }
     // Stops a recording that is running and makes it the entry's note: stored encrypted on the journal's thread,
