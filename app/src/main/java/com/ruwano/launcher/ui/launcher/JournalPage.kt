@@ -224,7 +224,10 @@ private fun JournalEditor(
     // True when the last recording could not be kept (the phone could not encrypt or write it): said, never silent.
     var notStored by remember { mutableStateOf(false) }
     val main = remember { android.os.Handler(android.os.Looper.getMainLooper()) }
-    // Said by a toast when the editor is closing or closed, where the words under Record can no longer be seen.
+    // Said by a toast when the editor is closing, closed or behind another app, where the words under Record cannot be
+    // seen: a note is never lost in silence.
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    val unseen = { !lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED) }
     val sayLost = {
         android.widget.Toast.makeText(context.applicationContext, R.string.journal_voice_not_saved, android.widget.Toast.LENGTH_LONG).show()
     }
@@ -237,7 +240,12 @@ private fun JournalEditor(
         if (v != null && (v in lost || JournalVoice.missing(context, v))) {
             voice = null
             voiceMs = 0L
-            notStored = true
+            if (v == savedVoice && v !in lost) {
+                // An old note gone from the phone: the entry is shown without it, nothing new to save or to warn about.
+                savedVoice = null
+            } else {
+                notStored = true
+            }
         }
     }
     // Stops a recording that is running and makes it the entry's note: stored encrypted on the journal's thread,
@@ -264,7 +272,7 @@ private fun JournalEditor(
                                     voice = null
                                     voiceMs = 0L
                                     notStored = true
-                                    if (!editorOpen.get()) sayLost()
+                                    if (!editorOpen.get() || unseen()) sayLost()
                                 }
                             }
                         }
@@ -275,7 +283,7 @@ private fun JournalEditor(
                 kept || length >= com.ruwano.launcher.core.JournalVoiceRules.STRAY_TAP_MS -> {
                     JournalVoice.recording(app).delete()
                     notStored = true
-                    if (closing) sayLost()
+                    if (closing || unseen()) sayLost()
                 }
             }
         }

@@ -57,6 +57,13 @@ class JournalVoiceRulesTest {
         assertEquals(listOf(entry(1, "more words", null)), out.entries)
     }
 
+    @Test fun untouchedEntriesAreNeverChanged() {
+        val broken = entry(5, "", "gone")
+        val before = Journal(listOf(broken, entry(9, "old", null)))
+        val next = Journal(listOf(broken, entry(9, "new", null)))
+        assertEquals(next, JournalVoiceRules.withoutMissingVoices(next, before) { it in store })
+    }
+
     @Test fun newEntryWithWordsLosesOnlyTheNote() {
         val next = Journal(listOf(entry(3, "words", "x")))
         assertEquals(listOf(entry(3, "words", null)), JournalVoiceRules.withoutMissingVoices(next, Journal()) { it in store }.entries)
