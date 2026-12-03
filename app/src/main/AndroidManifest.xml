@@ -14,6 +14,9 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <!-- SU-07: the optional phone-lock check before the journal opens. -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <!-- Journal voice notes only: asked on the first tap of "Record your voice", recorded and encrypted on the phone. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Android ignores an uninstall request from an app without this (user test 3, item 1). -->

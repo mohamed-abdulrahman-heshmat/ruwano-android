@@ -40,6 +40,7 @@ What the owner fills in on Play Console before release. These notes summarize Go
 | `FOREGROUND_SERVICE_MEDIA_PROJECTION` | Screen cover: finds people on screen, on the phone only | Cover disclosure, then Android's own prompt every time |
 | `REQUEST_DELETE_PACKAGES` | Lets Ruwano open Android's uninstall dialog for an app | None needed (Android asks) |
 | `USE_BIOMETRIC` | Optional journal lock | Switch on the Support page; Android shows its own prompt |
+| `RECORD_AUDIO` | Optional journal voice notes, recorded and encrypted on the phone | Asked on the first tap of "Record your voice"; the journal says notes are encrypted and stay on the phone |
 
 - The Accessibility declaration form needs a short video of the disclosure and of the feature.
 

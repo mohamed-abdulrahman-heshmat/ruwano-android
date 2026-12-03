@@ -45,7 +45,6 @@ import com.ruwano.launcher.R
 import com.ruwano.launcher.core.AppPrefs
 import com.ruwano.launcher.ui.CameraOutlined
 import com.ruwano.launcher.ui.PrimaryButton
-import com.ruwano.launcher.ui.RuwanoAccent
 import com.ruwano.launcher.ui.RuwanoBlack
 import com.ruwano.launcher.ui.RuwanoCard
 import com.ruwano.launcher.ui.RuwanoLightGray
@@ -123,13 +122,16 @@ fun SupportPage(
         RuwanoCard(padded = true) {
             CardTitle(stringResource(R.string.counter_title))
             val days = prefs.counterDays(nowMs)
+            // The count is the card's headline, in white: violet is kept for what can be tapped, and a violet number
+            // read as a link (owner's review, 2026-12-03).
             Text(
                 if (days == null) stringResource(R.string.counter_none) else quantityString(R.plurals.counter_days, days),
                 style = if (days == null) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.displaySmall,
-                color = if (days == null) RuwanoLightGray else RuwanoAccent,
+                color = if (days == null) RuwanoLightGray else RuwanoWhite,
             )
             val best = prefs.bestDays(nowMs)
-            if (best > 0) {
+            // The best run only when it says something new: "Best: 2 days" under "2 days" repeated the count.
+            if (best > 0 && best > (days ?: 0)) {
                 Text(
                     stringResource(R.string.counter_best, quantityString(R.plurals.counter_days, best)),
                     style = MaterialTheme.typography.bodyMedium,
@@ -143,7 +145,8 @@ fun SupportPage(
                     color = RuwanoLightGray,
                 )
             }
-            logged?.let { Text(stringResource(it.done), style = MaterialTheme.typography.bodyMedium, color = RuwanoAccent) }
+            // What was just logged is a status line, not a link: a mark and plain text.
+            logged?.let { com.ruwano.launcher.ui.StatusNote(stringResource(it.done), RuwanoMuted, Modifier.padding(top = 4.dp)) }
             Text(
                 stringResource(R.string.counter_note),
                 style = MaterialTheme.typography.bodySmall,
@@ -163,7 +166,8 @@ fun SupportPage(
                     Text(stringResource(R.string.counter_reset_confirm), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
                     // As in every decision dialog: the way on as the button, the way out as text under it.
                     Spacer(Modifier.height(8.dp))
-                    PrimaryButton(
+                    // Coral: starting over removes the count, like every step that removes something.
+                    com.ruwano.launcher.ui.DangerButton(
                         stringResource(R.string.counter_reset_yes),
                         { confirmReversal = false; choosing = false; logged = Setback.REVERSAL; onSetback(Setback.REVERSAL) },
                     )
@@ -310,7 +314,8 @@ fun StepAwayPage(untilMs: Long, nowMs: Long, onPhone: () -> Unit, onCamera: () -
             Text(
                 timeLeftText(untilMs - nowMs, standalone = true),
                 style = MaterialTheme.typography.displayMedium.copy(fontSize = 60.sp, lineHeight = 68.sp),
-                color = RuwanoAccent,
+                // White like the day count: a big violet number read as something to tap.
+                color = RuwanoWhite,
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(4.dp))

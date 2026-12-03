@@ -4,7 +4,8 @@ package com.ruwano.launcher.core
 object Breathing {
     enum class Phase(val seconds: Int) { In(4), Hold(2), Out(6) }
 
-    data class Step(val phase: Phase, val secondsLeft: Int)
+    /** [round] counts from 1 to [ROUNDS], so the person sees how much of the minute is left. */
+    data class Step(val phase: Phase, val secondsLeft: Int, val round: Int = 1)
 
     private val cycle = Phase.entries.sumOf { it.seconds }
     const val ROUNDS = 5
@@ -15,7 +16,7 @@ object Breathing {
         if (second < 0 || second >= TOTAL_SECONDS) return null
         var t = second % cycle
         for (p in Phase.entries) {
-            if (t < p.seconds) return Step(p, p.seconds - t)
+            if (t < p.seconds) return Step(p, p.seconds - t, second / cycle + 1)
             t -= p.seconds
         }
         return null

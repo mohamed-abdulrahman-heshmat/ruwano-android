@@ -166,6 +166,22 @@ internal val MarkAttention: ImageVector by lazy {
 /** Material's "remove" (Apache 2.0): a state that is not known yet, in a status mark. */
 internal val MarkUnknown: ImageVector by lazy { materialPath("Filled.Remove", "M19,13H5v-2h14v2z") }
 
+/** Material's "mic" (Apache 2.0): recording a voice note in the journal. */
+internal val MicIcon: ImageVector by lazy {
+    materialPath(
+        "Filled.Mic",
+        "M12,14c1.66,0 2.99,-1.34 2.99,-3L15,5c0,-1.66 -1.34,-3 -3,-3S9,3.34 9,5v6c0,1.66 1.34,3 3,3z" +
+            "M17.3,11c0,3 -2.54,5.1 -5.3,5.1S6.7,14 6.7,11L5,11c0,3.41 2.72,6.23 6,6.72L11,21h2v-3.28" +
+            "c3.28,-0.48 6,-3.3 6,-6.72h-1.7z",
+    )
+}
+
+/** Material's "pause" (Apache 2.0). */
+internal val PauseIcon: ImageVector by lazy { materialPath("Filled.Pause", "M6,19h4L10,5L6,5v14zM14,5v14h4L18,5h-4z") }
+
+/** Material's "stop" (Apache 2.0). */
+internal val StopIcon: ImageVector by lazy { materialPath("Filled.Stop", "M6,6h12v12H6z") }
+
 private fun materialPath(name: String, path: String): ImageVector = ImageVector.Builder(
     name = name,
     defaultWidth = 24.dp,

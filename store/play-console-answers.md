@@ -59,8 +59,11 @@ Use `store/network-requests.md` as the source.
 - Encrypted in transit? **Yes**: DNS over HTTPS.
 - Can users request deletion? Nothing is kept by Ruwano off the phone; there is no account. On the phone the
   resolver's answers are kept in memory only, for minutes, and never written to storage.
-- Not collected: location, contacts, photos, messages, identifiers, device information, app list, screen
+- Not collected: location, contacts, photos, audio (journal voice notes stay on the phone), messages, identifiers, device information, app list, screen
   content (processed on the phone only, in memory), notifications, scroll distances, diagnostics, crash logs.
+- Audio, for the record: journal voice notes (`RECORD_AUDIO`, asked when the person taps "Record your voice")
+  are recorded and encrypted on the phone and never leave it, so Play does not count them as collected. Answer
+  **Audio > Voice or sound recordings: not collected**; the privacy policy describes them.
 - Contacts, for the record: "Someone you trust" uses Android's contact picker (`ACTION_PICK`, no
   `READ_CONTACTS` permission). Ruwano receives only the one name and number the person picks and keeps them on
   the phone. Nothing leaves the phone, so Play does not count it as collected; the privacy policy says it.

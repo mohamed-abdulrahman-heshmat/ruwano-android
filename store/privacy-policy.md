@@ -58,6 +58,10 @@ screen opens, Ruwano shows what the permission lets it see and what it does with
 - **Your settings**, PIN (stored as a salted hash), your lists, limits, the apps chosen for the screen cover,
   the journal (encrypted with a key kept in Android's keystore) and the day counter. They are not included in
   Android backups.
+- **Journal voice notes** (optional). The microphone is used only while you record a note in your journal, after
+  you tap "Record your voice" and allow it in Android's own prompt. The note is encrypted with the journal's key
+  as soon as you stop, kept only on this phone, never sent anywhere and not in Android backups. Deleting the entry
+  or the note deletes the recording.
 - **Someone you trust** (optional). If you choose one person to call in a hard moment, Android's own contact
   picker opens and hands Ruwano only the name and number you picked. Ruwano has no contacts permission and
   never sees the rest of your contacts. The name and number leave the phone only when you tap Call or
@@ -81,8 +85,8 @@ screen opens, Ruwano shows what the permission lets it see and what it does with
 ## What Ruwano does not do
 
 No advertising, no tracking, no selling or sharing of data, no usage statistics sent to anyone, no browsing
-history, no location, no photos, microphone or camera access, and no access to your contacts beyond the one
-person you pick yourself.
+history, no location, no photos or camera access, no microphone except while you record a voice note yourself,
+and no access to your contacts beyond the one person you pick yourself.
 
 ## Children
 

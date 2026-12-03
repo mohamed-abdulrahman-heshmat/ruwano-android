@@ -41,6 +41,9 @@ class RecoveryTest {
         assertEquals(Breathing.Step(Breathing.Phase.Hold, 2), Breathing.at(4))
         assertEquals(Breathing.Step(Breathing.Phase.Out, 1), Breathing.at(11))
         assertEquals(Breathing.Phase.In, Breathing.at(12)?.phase)
+        assertEquals(1, Breathing.at(11)?.round)
+        assertEquals(2, Breathing.at(12)?.round)
+        assertEquals(Breathing.ROUNDS, Breathing.at(59)?.round)
         assertEquals(60, Breathing.TOTAL_SECONDS)
         assertNull(Breathing.at(60))
         assertNull(Breathing.at(-1))
@@ -65,6 +68,23 @@ class JournalTest {
         val j = Journal().save(JournalEntry(1, 5, Mood.Strong, text)).save(JournalEntry(2, 6, null, "عربي"))
         assertEquals(j, JournalCodec.decode(JournalCodec.encode(j)))
         assertEquals(Journal(), JournalCodec.decode("broken line"))
+    }
+
+    @Test fun aVoiceNoteAloneIsAnEntryAndSurvivesTheCodec() {
+        val name = JournalVoiceName.new()
+        val j = Journal().save(JournalEntry(1, 5, null, "  ", name, 42_000)).save(JournalEntry(2, 6, Mood.Calm, "words"))
+        assertEquals(2, j.entries.size)
+        assertEquals(setOf(name), j.voices())
+        assertEquals(j, JournalCodec.decode(JournalCodec.encode(j)))
+        // A journal written before voice notes (four fields a line) still reads.
+        assertEquals(listOf("old"), JournalCodec.decode("7	9		old").entries.map { it.text })
+    }
+
+    @Test fun aVoiceNameCannotLeaveItsFolder() {
+        assertTrue(JournalVoiceName.valid(JournalVoiceName.new()))
+        assertFalse(JournalVoiceName.valid("../journal.bin"))
+        assertFalse(JournalVoiceName.valid(""))
+        assertNull(JournalCodec.decode("1	5		text	../x	10").entries.single().voice)
     }
 
     @Test fun onlyAdultRelatedSitesAreClosedByTheFilterRules() {

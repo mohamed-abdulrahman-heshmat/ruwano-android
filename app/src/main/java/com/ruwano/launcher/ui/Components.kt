@@ -2,6 +2,7 @@ package com.ruwano.launcher.ui
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
@@ -79,10 +81,15 @@ fun CardDivider() {
  */
 @Composable
 fun TextAction(text: String, color: Color = RuwanoAccent, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    androidx.compose.material3.TextButton(
-        onClick = onClick,
-        contentPadding = PaddingValues(0.dp),
-        modifier = modifier.heightIn(min = 48.dp),
+    // Not a TextButton: its 58dp minimum width centred a short word ("Keep") and pulled it off the edge again.
+    Box(
+        modifier
+            // 48dp each way for the touch; the word itself starts on the edge.
+            .heightIn(min = 48.dp)
+            .widthIn(min = 48.dp)
+            .clip(RuwanoButtonShape)
+            .clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.CenterStart,
     ) { Text(text, style = MaterialTheme.typography.labelLarge, color = color) }
 }
 
@@ -208,7 +215,14 @@ fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifi
 
 /** A secondary action: a quiet filled surface instead of an outline. [compact] for several side by side. */
 @Composable
-fun TonalButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, compact: Boolean = false) {
+fun TonalButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    compact: Boolean = false,
+    icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
+) {
     Button(
         shape = com.ruwano.launcher.ui.RuwanoButtonShape,
         onClick = onClick,
@@ -217,6 +231,11 @@ fun TonalButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
         colors = ruwanoTonalButtonColors(),
         modifier = modifier.fillMaxWidth().heightIn(min = BUTTON_HEIGHT),
     ) {
+        // A drawn icon says what the button does before the words are read (the journal's microphone).
+        if (icon != null) {
+            Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
+            androidx.compose.foundation.layout.Spacer(Modifier.size(8.dp))
+        }
         // Wraps, centered, instead of being cut off at large text sizes (phone test at 200%).
         Text(text, style = MaterialTheme.typography.labelLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
