@@ -1,9 +1,9 @@
 package com.ruwano.launcher.core
 
-import org.junit.Assert.assertEquals
-import org.junit.Test
 import java.util.Calendar
 import java.util.TimeZone
+import org.junit.Assert.assertEquals
+import org.junit.Test
 
 class JournalTimeTest {
     private val cairo = TimeZone.getTimeZone("Africa/Cairo")
