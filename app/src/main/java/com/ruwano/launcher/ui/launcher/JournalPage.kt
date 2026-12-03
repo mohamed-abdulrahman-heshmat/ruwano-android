@@ -218,7 +218,7 @@ private fun JournalEditor(
     var voiceMs by rememberSaveable { androidx.compose.runtime.mutableLongStateOf(existing?.voiceMs ?: 0L) }
     var savedVoice by rememberSaveable { mutableStateOf(existing?.voice) }
     // The note the entry had when it was opened: a missing one is old news, not a note lost now.
-    val openedWith = rememberSaveable { existing?.voice }
+    val openedWith: String? = rememberSaveable { mutableStateOf(existing?.voice) }.value
     val context = LocalContext.current
     val recorder = remember { VoiceRecorder(context.applicationContext) }
     // When the recording running now started, on the clock that never jumps (elapsedRealtime); 0 when none is.
