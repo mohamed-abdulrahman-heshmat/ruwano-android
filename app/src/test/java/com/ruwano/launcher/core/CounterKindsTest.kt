@@ -67,6 +67,25 @@ class CounterKindsTest {
     }
 
     @Test
+    fun correctingTheStartDayNeverWritesBest() {
+        val now = t0 + 100 * day
+        // A wrong year picked by mistake, then corrected: Best never keeps the mistake.
+        val wrong = AppPrefs().counterFrom(now - 400 * day, now)!!
+        val fixed = wrong.counterFrom(now - 35 * day, now)!!
+        assertEquals(35L, fixed.bestDays(now))
+    }
+
+    @Test
+    fun aPauseCanOnlyBeMadeLonger() {
+        val p = AppPrefs().pause("a.b", 30 * day, t0)
+        assertEquals(t0 + 30 * day, p.pause("a.b", 3_600_000L, t0 + 1_000).pausedUntil("a.b", t0 + 1_000))
+        assertEquals(t0 + day + 40 * day, p.pause("a.b", 30 * day, t0 + day + 10 * day).pausedUntil("a.b", t0))
+        // An ended pause is not kept alive: a new pause starts from now.
+        val ended = p.endPause("a.b").pause("a.b", 3_600_000L, t0)
+        assertEquals(t0 + 3_600_000L, ended.pausedUntil("a.b", t0))
+    }
+
+    @Test
     fun recoverySurvivesStorage() {
         val p = at60.relapse(t0 + 60 * day)
         val back = AppPrefsCodec.decode(AppPrefsCodec.encode(p))
