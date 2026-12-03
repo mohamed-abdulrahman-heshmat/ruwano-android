@@ -756,11 +756,21 @@ private fun blockKindFor(app: com.ruwano.launcher.core.AppInfo?, gateClosed: Boo
  * itself just opened (see [SystemPass]). Both are read at the moment the foreground app is judged.
  */
 private fun Context.systemPassed(pkg: String?, apps: Map<String, AppInfo>): Boolean {
-    val essential = pkg != null && apps[pkg]?.essential == true
-    if (!essential) return false
     val mode = getSystemService(android.media.AudioManager::class.java)?.mode
     val call = mode == android.media.AudioManager.MODE_IN_CALL || mode == android.media.AudioManager.MODE_RINGTONE
+    // A call is always answerable: the phone's own call screen, and the default phone app Android rings through, pass
+    // during a call even when that app was downloaded and is not approved. Covering it left a ringing call that could
+    // not be answered.
+    if (call && pkg != null && isCallScreen(pkg)) return true
+    val essential = pkg != null && apps[pkg]?.essential == true
+    if (!essential) return false
     return com.ruwano.launcher.core.SystemPass.covers(pkg, essential, call, SystemScreenPass.active(), call && isCallApp(pkg))
+}
+
+/** Android's call screen, or the phone app Android rings through (the default dialer, wherever it came from). */
+private fun Context.isCallScreen(pkg: String): Boolean {
+    if (pkg.contains("incallui", ignoreCase = true) || pkg.contains("telecom", ignoreCase = true)) return true
+    return pkg == runCatching { getSystemService(android.telecom.TelecomManager::class.java)?.defaultDialerPackage }.getOrNull()
 }
 
 /** The phone app (the default dialer) or Android's call screen, which some phones keep in a package of its own. */

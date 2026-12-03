@@ -32,6 +32,8 @@ object AppPrefsStore {
             if (appContext != null) return
             val app = context.applicationContext
             val sp = app.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+            // Nothing saved yet: a new install, not an update.
+            val hadSaved = sp.contains(KEY)
             _prefs.value = try {
                 AppPrefsCodec.decode(
                     sp.getString(KEY, null),
@@ -53,9 +55,12 @@ object AppPrefsStore {
             _showIcons.value = _prefs.value.showIcons
             // Set last: a caller on another thread that sees it set also sees the saved prefs, never the defaults.
             appContext = app
-            // Once: Phone, Camera and Settings join the approved list, so a child who had them keeps them. A failed
-            // or empty read is not marked done, so it runs again at the next start.
-            if (!_prefs.value.essentialsKept) {
+            // Once, on an update only: Phone, Camera and Settings join the approved list, so a child who had them keeps
+            // them. A new install approves nothing by itself: the guardian chooses (Phone, Camera and Settings are apps
+            // like any other). A failed or empty read is not marked done, so it runs again at the next start.
+            if (!_prefs.value.essentialsKept && !hadSaved) {
+                update { it.copy(essentialsKept = true) }
+            } else if (!_prefs.value.essentialsKept) {
                 val essentials = runCatching { com.ruwano.launcher.AppRepository.essentialPackages(app) }.getOrDefault(emptySet())
                 if (essentials.isNotEmpty()) update { it.keepEssentials(essentials) }
             }

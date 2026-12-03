@@ -49,7 +49,7 @@ fun ReadyPage(
     canContinue: Boolean = true,
     onDone: () -> Unit,
 ) {
-    val activity = androidx.compose.ui.platform.LocalContext.current as? android.app.Activity
+    val activity = androidx.activity.compose.LocalActivity.current
     androidx.compose.runtime.DisposableEffect(Unit) {
         onShown(true)
         onDispose {
