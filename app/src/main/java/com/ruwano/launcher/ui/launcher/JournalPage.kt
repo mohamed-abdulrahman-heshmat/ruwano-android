@@ -165,14 +165,14 @@ fun JournalPage(onBack: () -> Unit) {
                             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                         )
                         // Wraps at large text sizes instead of squeezing the date into a narrow column.
-                        FlowRow(Modifier.padding(top = 4.dp), itemVerticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        FlowRow(Modifier.padding(top = 4.dp)) {
                             // An entry with a voice note says so, and how long it is, before it is opened.
                             if (e.voice != null) {
                                 Icon(
                                     MicIcon,
                                     contentDescription = stringResource(R.string.journal_voice_note),
                                     tint = RuwanoMuted,
-                                    modifier = Modifier.size(16.dp),
+                                    modifier = Modifier.size(16.dp).align(androidx.compose.ui.Alignment.CenterVertically),
                                 )
                                 Text(
                                     " " + JournalTime.voiceLength(e.voiceMs) + "  ·  ",
