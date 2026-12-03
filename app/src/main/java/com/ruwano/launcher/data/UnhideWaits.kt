@@ -35,6 +35,9 @@ object UnhideWaits {
     fun request(c: Context, pkg: String) {
         load(c)
         val mode = LockEngineProvider.get(c).mode
+        // Guardian mode has no Hidden apps page; a page left open from before a mode change, or restored, never shows an
+        // app at once there: a wait of 0 also means "needs the PIN", which this path does not ask for.
+        if (FrictionPolicy.of(Change.ShowHidden, mode) == com.ruwano.launcher.core.Friction.Pin) return
         val wait = FrictionPolicy.waitMs(Change.ShowHidden, mode)
         if (wait == 0L) {
             AppPrefsStore.update { it.unhide(pkg) }
