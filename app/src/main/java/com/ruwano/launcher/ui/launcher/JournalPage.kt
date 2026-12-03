@@ -184,7 +184,12 @@ fun JournalPage(onBack: () -> Unit) {
                         Row(Modifier.padding(top = 4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             // An entry with a voice note says so, and how long it is, before it is opened.
                             if (e.voice != null) {
-                                Icon(MicIcon, contentDescription = stringResource(R.string.journal_voice_note), tint = RuwanoMuted, modifier = Modifier.size(16.dp))
+                                Icon(
+                                    MicIcon,
+                                    contentDescription = stringResource(R.string.journal_voice_note),
+                                    tint = RuwanoMuted,
+                                    modifier = Modifier.size(16.dp),
+                                )
                                 Text(
                                     " " + voiceLength(e.voiceMs) + "  ·  ",
                                     style = MaterialTheme.typography.bodyMedium,
@@ -254,7 +259,9 @@ private fun JournalEditor(
     val changed = hasContent && (text != savedText || mood != savedMood || voice != savedVoice || recordingSince > 0L)
     val keep by androidx.compose.runtime.rememberUpdatedState {
         finishRecording()
-        if (!deleted && (text.isNotBlank() || voice != null) && (text != savedText || mood != savedMood || voice != savedVoice)) {
+        val something = text.isNotBlank() || voice != null
+        val unsaved = text != savedText || mood != savedMood || voice != savedVoice
+        if (!deleted && something && unsaved) {
             onSave(JournalEntry(id, startedAt, mood, text, voice, if (voice != null) voiceMs else 0L))
             savedText = text
             savedMood = mood
@@ -415,7 +422,7 @@ private fun VoiceNote(
                 !androidx.core.app.ActivityCompat.shouldShowRequestPermissionRationale(activity, android.Manifest.permission.RECORD_AUDIO)
         }
     }
-    val record = {
+    val record: () -> Unit = {
         if (androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO) ==
             android.content.pm.PackageManager.PERMISSION_GRANTED
         ) {

@@ -83,7 +83,7 @@ class VoiceRecorder(private val context: Context) {
         release()
         val out = JournalVoice.recording(context)
         out.delete()
-        val r = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) MediaRecorder(context) else @Suppress("DEPRECATION") MediaRecorder()
+        val r = newRecorder()
         return try {
             r.setAudioSource(MediaRecorder.AudioSource.MIC)
             r.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
@@ -115,6 +115,7 @@ class VoiceRecorder(private val context: Context) {
             true
         } catch (e: RuntimeException) {
             // Android throws when nothing was recorded yet (a very short tap).
+            Log.w(TAG, "Recording too short to keep", e)
             false
         }
         r.release()
@@ -129,6 +130,10 @@ class VoiceRecorder(private val context: Context) {
         }
         recorder = null
     }
+
+    @Suppress("DEPRECATION")
+    private fun newRecorder(): MediaRecorder =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) MediaRecorder(context) else MediaRecorder()
 
     private companion object {
         const val SAMPLE_RATE = 44_100
