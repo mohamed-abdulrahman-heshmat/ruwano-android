@@ -35,6 +35,12 @@ object JournalStore {
     @Volatile private var loaded = false
 
     /**
+     * Voice notes and the journal share this thread, so a note is stored before the entry that points to it is saved,
+     * and a note is read only after it was stored.
+     */
+    fun runInOrder(task: () -> Unit) = worker.execute(task)
+
+    /**
      * Reads and writes run here, in order, never on the main thread: Android's Keystore can take a while on some
      * phones, and a save that was queued is never dropped when the page closes.
      */
@@ -59,6 +65,8 @@ object JournalStore {
                 try {
                     _journal.value = JournalCodec.decode(decrypt(f.readBytes()))
                     _readable.value = true
+                    // Notes left by an entry deleted while a save failed, or by a crash before one.
+                    JournalVoice.removeAllBut(context, _journal.value.voices())
                 } catch (e: javax.crypto.AEADBadTagException) {
                     // The file itself is damaged. Keep it: never overwrite what could not be read.
                     Log.e(TAG, "Journal could not be read", e)
@@ -93,6 +101,9 @@ object JournalStore {
             // One atomic step: the old journal is never removed before the new one is in place.
             java.nio.file.Files.move(tmp.toPath(), f.toPath(), java.nio.file.StandardCopyOption.ATOMIC_MOVE)
             _journal.value = next
+            // A deleted entry, or a voice note recorded again, leaves a file nothing points to: removed here, after
+            // the journal that no longer needs it is safely written.
+            JournalVoice.removeAllBut(context, next.voices())
         } catch (e: Exception) {
             Log.e(TAG, "Journal could not be saved", e)
         }
@@ -112,16 +123,21 @@ object JournalStore {
         return gen.generateKey()
     }
 
-    private fun encrypt(text: String): ByteArray {
+    private fun encrypt(text: String): ByteArray = encryptBytes(text.toByteArray(Charsets.UTF_8))
+
+    private fun decrypt(bytes: ByteArray): String = String(decryptBytes(bytes), Charsets.UTF_8)
+
+    /** The journal's own key, for its voice notes too: one key, one place to lose it (uninstalling Ruwano). */
+    internal fun encryptBytes(plain: ByteArray): ByteArray {
         val c = Cipher.getInstance("AES/GCM/NoPadding")
         c.init(Cipher.ENCRYPT_MODE, key())
-        return c.iv + c.doFinal(text.toByteArray(Charsets.UTF_8))
+        return c.iv + c.doFinal(plain)
     }
 
-    private fun decrypt(bytes: ByteArray): String {
+    internal fun decryptBytes(bytes: ByteArray): ByteArray {
         require(bytes.size > IV_BYTES)
         val c = Cipher.getInstance("AES/GCM/NoPadding")
         c.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, bytes, 0, IV_BYTES))
-        return String(c.doFinal(bytes, IV_BYTES, bytes.size - IV_BYTES), Charsets.UTF_8)
+        return c.doFinal(bytes, IV_BYTES, bytes.size - IV_BYTES)
     }
 }

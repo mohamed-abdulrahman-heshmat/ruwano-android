@@ -115,6 +115,9 @@ separated by 12dp; groups by 28dp. Depth comes from surface steps, never from sh
   white label. Never colour alone.
 - **Pinned action** — on a page with a text field, the main button sits under the scrolling body
   (`PageFrame(bottomBar = …)`), so the keyboard never hides it.
+- **Voice note** (journal) — "Record your voice" is a TonalButton with a microphone; while recording, a coral dot,
+  the time and a tonal Stop; a note is a surface row with a round play mark in a violet tint, "Voice note" and its
+  length, and "Remove voice note" as coral text under it. Save stays the one filled button.
 - **Digit pad** — 70dp round keys on surface, always left-to-right; PIN dots are 14dp violet circles.
 - **BrandMark** — the launcher icon's two layers, on setup.
 - **Dialogs** — Material 3 on Surface with 16dp corners (from the theme's shapes). A dialog that asks for a

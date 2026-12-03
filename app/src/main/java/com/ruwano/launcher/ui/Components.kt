@@ -215,7 +215,14 @@ fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifi
 
 /** A secondary action: a quiet filled surface instead of an outline. [compact] for several side by side. */
 @Composable
-fun TonalButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, compact: Boolean = false) {
+fun TonalButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    compact: Boolean = false,
+    icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
+) {
     Button(
         shape = com.ruwano.launcher.ui.RuwanoButtonShape,
         onClick = onClick,
@@ -224,6 +231,11 @@ fun TonalButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
         colors = ruwanoTonalButtonColors(),
         modifier = modifier.fillMaxWidth().heightIn(min = BUTTON_HEIGHT),
     ) {
+        // A drawn icon says what the button does before the words are read (the journal's microphone).
+        if (icon != null) {
+            Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
+            androidx.compose.foundation.layout.Spacer(Modifier.size(8.dp))
+        }
         // Wraps, centered, instead of being cut off at large text sizes (phone test at 200%).
         Text(text, style = MaterialTheme.typography.labelLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }

@@ -67,6 +67,23 @@ class JournalTest {
         assertEquals(Journal(), JournalCodec.decode("broken line"))
     }
 
+    @Test fun aVoiceNoteAloneIsAnEntryAndSurvivesTheCodec() {
+        val name = JournalVoiceName.new()
+        val j = Journal().save(JournalEntry(1, 5, null, "  ", name, 42_000)).save(JournalEntry(2, 6, Mood.Calm, "words"))
+        assertEquals(2, j.entries.size)
+        assertEquals(setOf(name), j.voices())
+        assertEquals(j, JournalCodec.decode(JournalCodec.encode(j)))
+        // A journal written before voice notes (four fields a line) still reads.
+        assertEquals(listOf("old"), JournalCodec.decode("7	9		old").entries.map { it.text })
+    }
+
+    @Test fun aVoiceNameCannotLeaveItsFolder() {
+        assertTrue(JournalVoiceName.valid(JournalVoiceName.new()))
+        assertFalse(JournalVoiceName.valid("../journal.bin"))
+        assertFalse(JournalVoiceName.valid(""))
+        assertNull(JournalCodec.decode("1	5		text	../x	10").entries.single().voice)
+    }
+
     @Test fun onlyAdultRelatedSitesAreClosedByTheFilterRules() {
         // Owner decisions, 0.6.6: dating stays closed, gambling does not, Yahoo Mail opens, Yahoo search does not.
         assertEquals(DnsDecision.Closed, DnsRules.decide("www.tinder.com", Mode.SelfLock))

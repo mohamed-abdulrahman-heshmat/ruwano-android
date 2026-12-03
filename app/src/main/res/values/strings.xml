@@ -309,7 +309,7 @@
     <!-- Privacy policy, shown inside the app. Keep every sentence true to what the code does. -->
     <string name="privacy_intro">Ruwano works on this phone only. It has no account, no ads and no analytics, and it sends nothing about you or the person you protect to Ruwano.</string>
     <string name="privacy_h_phone">What is saved on this phone</string>
-    <string name="privacy_p_phone">• The protection mode\n• The PIN, kept only as a one-way code, never the PIN itself\n• Your choices about apps: approved, hidden, paused, favorites, daily limits\n• What you chose to close: apps where adult content is shared, sexual AI sites\n• The screen cover\'s choices\n• The day counter\n• The person you trust, if you choose one: name and number\n• Your journal, which is encrypted\n\nAll of it stays on this phone and is not included in Android backups.</string>
+    <string name="privacy_p_phone">• The protection mode\n• The PIN, kept only as a one-way code, never the PIN itself\n• Your choices about apps: approved, hidden, paused, favorites, daily limits\n• What you chose to close: apps where adult content is shared, sexual AI sites\n• The screen cover\'s choices\n• The day counter\n• The person you trust, if you choose one: name and number\n• Your journal, written and spoken, which is encrypted\n\nAll of it stays on this phone and is not included in Android backups.</string>
     <string name="privacy_h_filter">Website filter (optional)</string>
     <string name="privacy_p_filter">The filter is off until you turn it on. While it is on, the names of the sites this phone looks up (such as example.com) are sent encrypted to Cloudflare for Families instead of your internet provider, so that adult sites can be refused. Ruwano does not record or keep these names, and it never sees pages, searches, messages or photos. Cloudflare handles the lookups under its own privacy policy.</string>
     <string name="privacy_h_cover">Screen cover (optional)</string>
@@ -317,7 +317,7 @@
     <string name="privacy_h_guard">Settings guard and app watcher (optional)</string>
     <string name="privacy_p_guard">Settings guard uses only the name of the app and of the screen that opens, so it can cover hidden and paused apps and, in child mode only, the screens that turn protection off. It also reminds you when an app you chose for the screen cover opens while the cover is off, and on Android 12 and later it draws the screen cover\'s blocks. App watcher reads which app is in front and for how long today, for closed apps, daily limits and the screen cover\'s apps. Exact scroll tracking, if you turn it on, uses only how far a list scrolled in the screen cover\'s apps. None of them reads what is on the screen, and nothing of this is saved or sent.</string>
     <string name="privacy_h_permissions">Permissions</string>
-    <string name="privacy_p_permissions">Device admin is used only so that Ruwano cannot be uninstalled by accident or by a child. The list of installed apps is used only to show your apps and to suggest apps for the screen cover. Notifications show that protection is running, warn before a daily limit ends, and say when the website filter or the screen cover is off. Quiet notifications, if you turn it on, looks only at which app sent a notification and whether it is a call, never at its text.</string>
+    <string name="privacy_p_permissions">Device admin is used only so that Ruwano cannot be uninstalled by accident or by a child. The list of installed apps is used only to show your apps and to suggest apps for the screen cover. Notifications show that protection is running, warn before a daily limit ends, and say when the website filter or the screen cover is off. Quiet notifications, if you turn it on, looks only at which app sent a notification and whether it is a call, never at its text. The microphone is used only while you record a voice note in your journal.</string>
     <string name="privacy_h_child">Children</string>
     <string name="privacy_p_child">With a Guardian, the Guardian sets Ruwano up, and the phone may belong to a child. Ruwano asks for no information about the person using the phone. While the website filter is on, the names of sites the phone looks up go to Cloudflare for Families.</string>
     <string name="privacy_h_delete">Deleting your data</string>
@@ -381,7 +381,17 @@
     <string name="journal_unreadable">The journal could not be read on this phone. It was kept, not deleted.</string>
     <string name="journal_today">Today</string>
     <string name="journal_yesterday">Yesterday</string>
-    <string name="journal_hint">Going back keeps what you wrote. To speak instead of typing, tap the microphone on your keyboard, if it has one.</string>
+    <string name="journal_hint">Going back keeps what you wrote and recorded. Voice notes are encrypted and stay on this phone.</string>
+    <string name="journal_record">Record your voice</string>
+    <string name="journal_stop">Stop recording</string>
+    <string name="journal_recording">Recording  ·  %1$s / %2$s</string>
+    <string name="journal_voice_note">Voice note</string>
+    <string name="journal_play">Play</string>
+    <string name="journal_pause">Pause</string>
+    <string name="journal_voice_remove">Remove voice note</string>
+    <string name="journal_mic_off">The microphone is off for Ruwano. Turn it on under Permissions in App info to record.</string>
+    <string name="journal_record_failed">Recording could not start. Another app may be using the microphone.</string>
+    <string name="journal_voice_failed">This voice note could not be played.</string>
     <string name="mood_calm">Calm</string>
     <string name="mood_okay">Okay</string>
     <string name="mood_low">Low</string>

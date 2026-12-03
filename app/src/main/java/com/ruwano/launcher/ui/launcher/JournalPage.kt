@@ -2,7 +2,9 @@ package com.ruwano.launcher.ui.launcher
 
 import android.text.format.DateFormat
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -17,6 +19,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -31,22 +34,31 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ruwano.launcher.R
 import com.ruwano.launcher.core.JournalEntry
+import com.ruwano.launcher.core.JournalVoiceName
 import com.ruwano.launcher.core.Mood
 import com.ruwano.launcher.data.JournalStore
+import com.ruwano.launcher.data.JournalVoice
+import com.ruwano.launcher.data.VoiceRecorder
+import com.ruwano.launcher.data.voicePlayer
+import com.ruwano.launcher.ui.MicIcon
+import com.ruwano.launcher.ui.PauseIcon
 import com.ruwano.launcher.ui.RuwanoAccent
 import com.ruwano.launcher.ui.RuwanoAmber
 import com.ruwano.launcher.ui.RuwanoCoral
 import com.ruwano.launcher.ui.RuwanoLightGray
 import com.ruwano.launcher.ui.RuwanoMuted
 import com.ruwano.launcher.ui.RuwanoWhite
+import com.ruwano.launcher.ui.StopIcon
 import java.util.Date
 
 @Composable
@@ -163,18 +175,28 @@ fun JournalPage(onBack: () -> Unit) {
                         // The words lead; when and how it felt follow in muted type. Violet is kept for what is
                         // tapped: the date in violet read as a link of its own.
                         Text(
-                            e.text,
+                            e.text.ifBlank { stringResource(R.string.journal_voice_note) },
                             style = MaterialTheme.typography.bodyLarge,
                             color = RuwanoWhite,
                             maxLines = 3,
                             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                         )
-                        Text(
-                            journalWhen(e.atMs) + (e.mood?.let { "  ·  " + moodText(it) } ?: ""),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = RuwanoMuted,
-                            modifier = Modifier.padding(top = 4.dp),
-                        )
+                        Row(Modifier.padding(top = 4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            // An entry with a voice note says so, and how long it is, before it is opened.
+                            if (e.voice != null) {
+                                Icon(MicIcon, contentDescription = stringResource(R.string.journal_voice_note), tint = RuwanoMuted, modifier = Modifier.size(16.dp))
+                                Text(
+                                    " " + voiceLength(e.voiceMs) + "  ·  ",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = RuwanoMuted,
+                                )
+                            }
+                            Text(
+                                journalWhen(e.atMs) + (e.mood?.let { "  ·  " + moodText(it) } ?: ""),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = RuwanoMuted,
+                            )
+                        }
                     }
                     com.ruwano.launcher.ui.RowChevron()
                 }
@@ -204,13 +226,39 @@ private fun JournalEditor(
     // leave two entries for one piece of writing.
     val id = rememberSaveable { existing?.id ?: nextId }
     var deleted by remember { mutableStateOf(false) }
+    // The entry's voice note: its file name and length, and what was last saved, as for the words.
+    var voice by rememberSaveable { mutableStateOf(existing?.voice) }
+    var voiceMs by rememberSaveable { androidx.compose.runtime.mutableLongStateOf(existing?.voiceMs ?: 0L) }
+    var savedVoice by rememberSaveable { mutableStateOf(existing?.voice) }
+    val context = LocalContext.current
+    val recorder = remember { VoiceRecorder(context.applicationContext) }
+    // When the recording running now started; 0 when none is.
+    var recordingSince by remember { androidx.compose.runtime.mutableLongStateOf(0L) }
+    // Stops a recording that is running and makes it the entry's note: stored encrypted on the journal's thread,
+    // before any save that comes after it.
+    val finishRecording: () -> Unit = {
+        if (recordingSince > 0L) {
+            val length = (System.currentTimeMillis() - recordingSince).coerceAtMost(JournalVoice.MAX_MS.toLong())
+            recordingSince = 0L
+            if (recorder.stop()) {
+                val name = JournalVoiceName.new()
+                val app = context.applicationContext
+                JournalStore.runInOrder { JournalVoice.store(app, name) }
+                voice = name
+                voiceMs = length
+            }
+        }
+    }
     // Something new to save. Save is filled only then: an entry opened to read offers nothing to save.
-    val changed = text.isNotBlank() && (text != savedText || mood != savedMood)
+    val hasContent = text.isNotBlank() || voice != null || recordingSince > 0L
+    val changed = hasContent && (text != savedText || mood != savedMood || voice != savedVoice || recordingSince > 0L)
     val keep by androidx.compose.runtime.rememberUpdatedState {
-        if (!deleted && text.isNotBlank() && (text != savedText || mood != savedMood)) {
-            onSave(JournalEntry(id, startedAt, mood, text))
+        finishRecording()
+        if (!deleted && (text.isNotBlank() || voice != null) && (text != savedText || mood != savedMood || voice != savedVoice)) {
+            onSave(JournalEntry(id, startedAt, mood, text, voice, if (voice != null) voiceMs else 0L))
             savedText = text
             savedMood = mood
+            savedVoice = voice
         }
     }
     val leave = {
@@ -218,7 +266,12 @@ private fun JournalEditor(
         onDone()
     }
     androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) { keep() }
-    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { keep() } }
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose {
+            keep()
+            recorder.release()
+        }
+    }
     BackHandler(onBack = leave)
     // A new entry opens on the writing, keyboard up: writing is what the page is for. An entry opened again is read
     // first, so the keyboard stays down.
@@ -290,8 +343,25 @@ private fun JournalEditor(
             colors = com.ruwano.launcher.ui.ruwanoFieldColors(),
             modifier = Modifier.fillMaxWidth().heightIn(min = 180.dp).focusRequester(focus),
         )
-        // Speaking instead of typing needs no microphone permission in Ruwano: the keyboard's own dictation writes
-        // into the field (owner, 2026-12-03). The same line says leaving keeps the words, so Save is not a must.
+        VoiceNote(
+            voice = voice,
+            voiceMs = voiceMs,
+            recordingSince = recordingSince,
+            onRecord = {
+                if (recorder.start(onLimit = { finishRecording() })) {
+                    recordingSince = System.currentTimeMillis()
+                    true
+                } else {
+                    false
+                }
+            },
+            onStop = finishRecording,
+            onRemove = {
+                voice = null
+                voiceMs = 0L
+            },
+        )
+        // Leaving keeps the words and the voice note, so Save is not a must; the note's privacy is said where it is made.
         Text(
             stringResource(R.string.journal_hint),
             style = MaterialTheme.typography.bodyMedium,
@@ -305,3 +375,212 @@ private fun JournalEditor(
         }
     }
 }
+
+/** A note's length as minutes and seconds, "1:05", in 0-9 digits like every number in Ruwano (Arabic included). */
+fun voiceLength(ms: Long): String {
+    val s = (ms / 1000).coerceAtLeast(0)
+    return String.format(java.util.Locale.ROOT, "%d:%02d", s / 60, s % 60)
+}
+
+/**
+ * The entry's voice note, under the words: a tonal "Record your voice" (Save stays the one filled button), then while
+ * recording the time and Stop, then a player row with the note's length and a way to remove it. The microphone is
+ * asked for only on the first tap of Record, never before.
+ */
+@Composable
+private fun VoiceNote(
+    voice: String?,
+    voiceMs: Long,
+    recordingSince: Long,
+    onRecord: () -> Boolean,
+    onStop: () -> Unit,
+    onRemove: () -> Unit,
+) {
+    val context = LocalContext.current
+    var micOff by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf<Int?>(null) }
+    val start = {
+        failed = if (onRecord()) null else R.string.journal_record_failed
+    }
+    val ask = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (granted) {
+            micOff = false
+            start()
+        } else {
+            // Android stops asking after the second refusal: from then on only App info can turn it on.
+            val activity = context as? android.app.Activity
+            micOff = activity != null &&
+                !androidx.core.app.ActivityCompat.shouldShowRequestPermissionRationale(activity, android.Manifest.permission.RECORD_AUDIO)
+        }
+    }
+    val record = {
+        if (androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            start()
+        } else {
+            runCatching { ask.launch(android.Manifest.permission.RECORD_AUDIO) }
+        }
+    }
+    Column(Modifier.fillMaxWidth().padding(top = 16.dp)) {
+        when {
+            recordingSince > 0L -> {
+                var now by remember { androidx.compose.runtime.mutableLongStateOf(System.currentTimeMillis()) }
+                LaunchedEffect(recordingSince) {
+                    while (true) {
+                        now = System.currentTimeMillis()
+                        kotlinx.coroutines.delay(TICK_MS)
+                    }
+                }
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics(mergeDescendants = true) {},
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                ) {
+                    com.ruwano.launcher.ui.StatusDot(RuwanoCoral, 10.dp)
+                    Spacer(Modifier.size(10.dp))
+                    Text(
+                        stringResource(
+                            R.string.journal_recording,
+                            voiceLength(now - recordingSince),
+                            voiceLength(JournalVoice.MAX_MS.toLong()),
+                        ),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = RuwanoWhite,
+                    )
+                }
+                com.ruwano.launcher.ui.TonalButton(stringResource(R.string.journal_stop), onStop, icon = StopIcon)
+            }
+            voice != null -> {
+                VoicePlayerRow(voice, voiceMs)
+                com.ruwano.launcher.ui.TextAction(stringResource(R.string.journal_voice_remove), RuwanoCoral, onClick = onRemove)
+            }
+            else -> com.ruwano.launcher.ui.TonalButton(stringResource(R.string.journal_record), record, icon = MicIcon)
+        }
+        if (micOff) {
+            Text(
+                stringResource(R.string.journal_mic_off),
+                style = MaterialTheme.typography.bodyMedium,
+                color = RuwanoLightGray,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+            com.ruwano.launcher.ui.TextAction(stringResource(R.string.help_battery_button)) {
+                runCatching {
+                    context.startActivity(
+                        android.content.Intent(
+                            android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            android.net.Uri.fromParts("package", context.packageName, null),
+                        ),
+                    )
+                }
+            }
+        }
+        failed?.let {
+            Text(stringResource(it), style = MaterialTheme.typography.bodyMedium, color = RuwanoAmber, modifier = Modifier.padding(top = 8.dp))
+        }
+    }
+}
+
+/** Play and pause one note, with where it is: "0:12 / 1:05". The sound is decrypted on the journal's thread. */
+@Composable
+private fun VoicePlayerRow(voice: String, voiceMs: Long) {
+    val context = LocalContext.current
+    var player by remember(voice) { mutableStateOf<android.media.MediaPlayer?>(null) }
+    var playing by remember(voice) { mutableStateOf(false) }
+    var position by remember(voice) { androidx.compose.runtime.mutableLongStateOf(0L) }
+    var failed by remember(voice) { mutableStateOf(false) }
+    androidx.compose.runtime.DisposableEffect(voice) {
+        onDispose {
+            player?.release()
+            player = null
+        }
+    }
+    // Leaving the app pauses the note instead of playing on behind another app.
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) {
+        player?.takeIf { it.isPlaying }?.pause()
+        playing = false
+    }
+    LaunchedEffect(playing) {
+        while (playing) {
+            position = player?.currentPosition?.toLong() ?: 0L
+            kotlinx.coroutines.delay(TICK_MS)
+        }
+    }
+    val main = remember { android.os.Handler(android.os.Looper.getMainLooper()) }
+    val toggle = {
+        val p = player
+        when {
+            p != null && playing -> {
+                p.pause()
+                playing = false
+            }
+            p != null -> {
+                p.start()
+                playing = true
+            }
+            else -> {
+                val app = context.applicationContext
+                JournalStore.runInOrder {
+                    val bytes = JournalVoice.read(app, voice)
+                    main.post {
+                        val made = bytes?.let {
+                            voicePlayer(it) {
+                                playing = false
+                                position = 0L
+                            }
+                        }
+                        failed = made == null
+                        player = made
+                        if (made != null) {
+                            made.start()
+                            playing = true
+                        }
+                    }
+                }
+            }
+        }
+    }
+    val playLabel = stringResource(if (playing) R.string.journal_pause else R.string.journal_play)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(com.ruwano.launcher.ui.RuwanoButtonShape)
+            .background(com.ruwano.launcher.ui.RuwanoSurface)
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = playLabel, onClick = toggle)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+    ) {
+        // A round play mark in a violet tint: reads as "press to hear" without a second full violet fill beside Save.
+        Box(
+            Modifier.size(40.dp).clip(androidx.compose.foundation.shape.CircleShape).background(com.ruwano.launcher.ui.RuwanoBrand.copy(alpha = 0.24f)),
+            contentAlignment = androidx.compose.ui.Alignment.Center,
+        ) {
+            Icon(
+                if (playing) PauseIcon else Icons.Filled.PlayArrow,
+                contentDescription = null,
+                tint = RuwanoAccent,
+                modifier = Modifier.size(24.dp),
+            )
+        }
+        Spacer(Modifier.size(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.journal_voice_note), style = MaterialTheme.typography.bodyLarge, color = RuwanoWhite)
+            Text(
+                if (playing || position > 0L) voiceLength(position) + " / " + voiceLength(voiceMs) else voiceLength(voiceMs),
+                style = MaterialTheme.typography.bodyMedium,
+                color = RuwanoMuted,
+            )
+        }
+    }
+    if (failed) {
+        Text(
+            stringResource(R.string.journal_voice_failed),
+            style = MaterialTheme.typography.bodyMedium,
+            color = RuwanoAmber,
+            modifier = Modifier.padding(top = 8.dp),
+        )
+    }
+}
+
+private const val TICK_MS = 250L
