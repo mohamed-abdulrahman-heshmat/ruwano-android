@@ -224,6 +224,8 @@ private fun JournalEditor(
     // True when the last recording could not be kept (the phone could not encrypt or write it): said, never silent.
     var notStored by remember { mutableStateOf(false) }
     val main = remember { android.os.Handler(android.os.Looper.getMainLooper()) }
+    // False once the editor is gone: a note that fails to store after that is said by a toast instead.
+    val editorOpen = remember { java.util.concurrent.atomic.AtomicBoolean(true) }
     // Stops a recording that is running and makes it the entry's note: stored encrypted on the journal's thread,
     // before any save that comes after it. A note that could not be stored is taken off the entry again, and the save
     // drops it too (JournalStore), so an entry never points to a sound that is not there.
@@ -241,13 +243,16 @@ private fun JournalEditor(
                     JournalStore.runInOrder {
                         if (!JournalVoice.store(app, name)) {
                             main.post {
-                                if (voice == name) {
+                                // Only about the note the entry still has: one already replaced or deleted is no news.
+                                if (voice == name && !deleted) {
                                     voice = null
                                     voiceMs = 0L
+                                    notStored = true
+                                    // The editor was closed already (Save tapped right after Stop): said once, here.
+                                    if (!editorOpen.get()) {
+                                        android.widget.Toast.makeText(app, R.string.journal_voice_not_saved, android.widget.Toast.LENGTH_LONG).show()
+                                    }
                                 }
-                                notStored = true
-                                // Also said when the editor was already closed (Save tapped right after Stop).
-                                android.widget.Toast.makeText(app, R.string.journal_voice_not_saved, android.widget.Toast.LENGTH_LONG).show()
                             }
                         }
                     }
@@ -256,6 +261,9 @@ private fun JournalEditor(
                     JournalVoice.recording(app).delete()
                     notStored = true
                 }
+            } else if (length >= com.ruwano.launcher.core.JournalVoiceRules.STRAY_TAP_MS) {
+                // A real recording Android could not finish: said, not lost in silence. A stray tap is not news.
+                notStored = true
             }
         }
     }
@@ -290,6 +298,7 @@ private fun JournalEditor(
     androidx.compose.runtime.DisposableEffect(Unit) {
         onDispose {
             keep()
+            editorOpen.set(false)
             recorder.release()
         }
     }
@@ -418,6 +427,14 @@ private fun VoiceNote(
 ) {
     val context = LocalContext.current
     var micOff by rememberSaveable { mutableStateOf(false) }
+    // The message is shown only while the mic is still off: checked again each time Ruwano comes back (from App info).
+    var micGranted by remember { mutableStateOf(true) }
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+        micGranted = androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+    }
+    // One ask at a time: a second launch while the dialog is up is answered "no" at once by Android, never a real no.
+    var asking by remember { mutableStateOf(false) }
     // Whether Android offered an explanation before the last ask, and how many asks were refused on this page: a
     // dialog closed by a tap outside also reports "no explanation", so one such refusal alone never sends to App info.
     var rationaleBefore by rememberSaveable { mutableStateOf(false) }
@@ -431,6 +448,8 @@ private fun VoiceNote(
     val ask = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
     ) { granted ->
+        asking = false
+        micGranted = granted
         if (granted) {
             micOff = false
             start()
@@ -439,8 +458,15 @@ private fun VoiceNote(
             refusals++
             val activity = context as? android.app.Activity
             micOff = activity != null &&
-                !androidx.core.app.ActivityCompat.shouldShowRequestPermissionRationale(activity, android.Manifest.permission.RECORD_AUDIO) &&
-                (rationaleBefore || refusals >= 2 || android.os.SystemClock.elapsedRealtime() - askedAt < NO_DIALOG_MS)
+                com.ruwano.launcher.core.JournalVoiceRules.micStoppedAsking(
+                    rationaleNow = androidx.core.app.ActivityCompat.shouldShowRequestPermissionRationale(
+                        activity,
+                        android.Manifest.permission.RECORD_AUDIO,
+                    ),
+                    rationaleBefore = rationaleBefore,
+                    refusals = refusals,
+                    answerMs = android.os.SystemClock.elapsedRealtime() - askedAt,
+                )
         }
     }
     val record: () -> Unit = {
@@ -448,12 +474,13 @@ private fun VoiceNote(
             android.content.pm.PackageManager.PERMISSION_GRANTED
         ) {
             start()
-        } else {
+        } else if (!asking) {
+            asking = true
             val activity = context as? android.app.Activity
             rationaleBefore = activity != null &&
                 androidx.core.app.ActivityCompat.shouldShowRequestPermissionRationale(activity, android.Manifest.permission.RECORD_AUDIO)
             askedAt = android.os.SystemClock.elapsedRealtime()
-            runCatching { ask.launch(android.Manifest.permission.RECORD_AUDIO) }
+            runCatching { ask.launch(android.Manifest.permission.RECORD_AUDIO) }.onFailure { asking = false }
         }
     }
     Column(Modifier.fillMaxWidth().padding(top = 16.dp)) {
@@ -490,7 +517,7 @@ private fun VoiceNote(
             }
             else -> com.ruwano.launcher.ui.TonalButton(stringResource(R.string.journal_record), record, icon = MicIcon)
         }
-        if (micOff) {
+        if (micOff && !micGranted) {
             Text(
                 stringResource(R.string.journal_mic_off),
                 style = MaterialTheme.typography.bodyMedium,
@@ -636,6 +663,3 @@ private fun VoicePlayerRow(voice: String, voiceMs: Long) {
 }
 
 private const val TICK_MS = 250L
-
-// A refusal faster than this came without a dialog: no one can read and answer one so quickly.
-private const val NO_DIALOG_MS = 400L

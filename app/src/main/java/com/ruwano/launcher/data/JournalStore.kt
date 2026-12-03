@@ -96,7 +96,10 @@ object JournalStore {
     fun update(context: Context, change: (Journal) -> Journal) {
         load(context)
         if (!_readable.value) return // never overwrite a journal that could not be read
-        val next = withStoredVoices(context, change(_journal.value))
+        // A note that could not be stored is never pointed to (JournalVoiceRules).
+        val next = com.ruwano.launcher.core.JournalVoiceRules.withoutMissingVoices(change(_journal.value), _journal.value) {
+            JournalVoice.exists(context, it)
+        }
         if (next == _journal.value) return
         val f = File(context.applicationContext.filesDir, FILE)
         try {
@@ -115,24 +118,6 @@ object JournalStore {
         } catch (e: Exception) {
             Log.e(TAG, "Journal could not be saved", e)
         }
-    }
-
-    /**
-     * An entry whose voice note could not be stored is saved without it, never pointing to a file that is not there;
-     * an entry that was only that note is not saved at all, as an empty entry never is.
-     */
-    private fun withStoredVoices(context: Context, j: Journal): Journal {
-        fun stored(e: com.ruwano.launcher.core.JournalEntry) = e.voice == null || JournalVoice.exists(context, e.voice)
-        if (j.entries.all(::stored)) return j
-        return j.copy(
-            entries = j.entries.mapNotNull { e ->
-                when {
-                    stored(e) -> e
-                    e.text.isBlank() -> null
-                    else -> e.copy(voice = null, voiceMs = 0)
-                }
-            },
-        )
     }
 
     private fun key(): SecretKey {
