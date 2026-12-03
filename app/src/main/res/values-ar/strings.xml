@@ -397,7 +397,7 @@
     <string name="journal_voice_failed">تعذّر تشغيل هذه الملاحظة الصوتية.</string>
     <string name="mood_calm">هادئ</string>
     <string name="mood_okay">بخير</string>
-    <string name="mood_low">مُحبَط</string>
+    <string name="mood_low">حزين</string>
     <string name="mood_stressed">متوتر</string>
     <string name="mood_strong">قوي</string>
     <string name="help_q7">الحماية تتوقف وحدها بعد فترة.</string>
@@ -560,7 +560,7 @@
     <string name="setback_relapse">انتكاسة</string>
     <string name="setback_relapse_hint">يبدأ العدّاد من الصفر، وتعود أيامك خلال الأيام العشرة النظيفة التالية.</string>
     <string name="setback_relapse_done">خطوتان للأمام وخطوة للخلف. نسعى للنمو، لا للكمال.</string>
-    <string name="setback_reversal">ارتداد</string>
+    <string name="setback_reversal">رجوع كامل</string>
     <string name="setback_reversal_hint">يبدأ العدّاد من الصفر من جديد. أفضل مدة تبقى محفوظة.</string>
     <string name="counter_recovering">تستعيد %1$s.</string>
     <string name="counter_from_past">اختيار يوم</string>
