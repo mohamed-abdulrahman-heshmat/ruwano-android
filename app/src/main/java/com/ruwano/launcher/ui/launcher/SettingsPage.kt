@@ -11,6 +11,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -389,7 +392,7 @@ private fun ExpandRow(text: String, open: Boolean, onClick: () -> Unit) {
     ) {
         Text(text, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp), color = RuwanoWhite, modifier = Modifier.weight(1f))
         androidx.compose.material3.Icon(
-            if (open) androidx.compose.material.icons.Icons.Filled.KeyboardArrowUp else androidx.compose.material.icons.Icons.Filled.KeyboardArrowDown,
+            if (open) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
             contentDescription = null,
             tint = RuwanoMuted,
             modifier = Modifier.padding(start = 8.dp).size(22.dp),

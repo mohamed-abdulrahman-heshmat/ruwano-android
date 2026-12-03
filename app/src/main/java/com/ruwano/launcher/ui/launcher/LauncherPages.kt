@@ -20,7 +20,6 @@ import com.ruwano.launcher.ui.LocalRowInset
 import com.ruwano.launcher.ui.RuwanoMuted
 import com.ruwano.launcher.ui.RuwanoWhite
 import com.ruwano.launcher.ui.SectionHeader
-import com.ruwano.launcher.ui.TonalButton
 import com.ruwano.launcher.ui.pageBody
 
 /**
