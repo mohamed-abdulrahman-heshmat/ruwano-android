@@ -219,24 +219,35 @@ private fun JournalEditor(
     var savedVoice by rememberSaveable { mutableStateOf(existing?.voice) }
     val context = LocalContext.current
     val recorder = remember { VoiceRecorder(context.applicationContext) }
-    // When the recording running now started; 0 when none is.
+    // When the recording running now started, on the clock that never jumps (elapsedRealtime); 0 when none is.
     var recordingSince by remember { androidx.compose.runtime.mutableLongStateOf(0L) }
     // True when the last recording could not be kept (the phone could not encrypt or write it): said, never silent.
     var notStored by remember { mutableStateOf(false) }
     val main = remember { android.os.Handler(android.os.Looper.getMainLooper()) }
-    // False once the editor is gone: a note that fails to store after that is said by a toast instead.
-    val editorOpen = remember { java.util.concurrent.atomic.AtomicBoolean(true) }
+    // Said by a toast when the editor is closing or closed, where the words under Record can no longer be seen.
+    val sayLost = { android.widget.Toast.makeText(context, R.string.journal_voice_not_saved, android.widget.Toast.LENGTH_LONG).show() }
+    // A note whose storing failed after this editor was rebuilt (the phone turned): taken off the entry here too.
+    val lost by JournalVoice.lost.collectAsStateWithLifecycle()
+    LaunchedEffect(lost, voice) {
+        if (voice != null && voice in lost) {
+            voice = null
+            voiceMs = 0L
+            notStored = true
+        }
+    }
     // Stops a recording that is running and makes it the entry's note: stored encrypted on the journal's thread,
     // before any save that comes after it. A note that could not be stored is taken off the entry again, and the save
-    // drops it too (JournalStore), so an entry never points to a sound that is not there.
-    val finishRecording: () -> Unit = {
+    // drops it too (JournalVoiceRules), so an entry never points to a sound that is not there. [closing] is true when
+    // the editor is leaving the screen.
+    val finishRecording: (Boolean) -> Unit = { closing ->
         if (recordingSince > 0L) {
-            val length = (System.currentTimeMillis() - recordingSince).coerceAtMost(JournalVoice.MAX_MS.toLong())
+            val length = (android.os.SystemClock.elapsedRealtime() - recordingSince).coerceIn(0L, JournalVoice.MAX_MS.toLong())
             recordingSince = 0L
             val name = JournalVoiceName.new()
             val app = context.applicationContext
-            if (recorder.stop()) {
-                if (JournalVoice.take(app, name)) {
+            val kept = recorder.stop()
+            when {
+                kept && JournalVoice.take(app, name) -> {
                     notStored = false
                     voice = name
                     voiceMs = length
@@ -248,22 +259,19 @@ private fun JournalEditor(
                                     voice = null
                                     voiceMs = 0L
                                     notStored = true
-                                    // The editor was closed already (Save tapped right after Stop): said once, here.
-                                    if (!editorOpen.get()) {
-                                        android.widget.Toast.makeText(app, R.string.journal_voice_not_saved, android.widget.Toast.LENGTH_LONG).show()
-                                    }
+                                    if (JournalVoice.openEditors.get() == 0) sayLost()
                                 }
                             }
                         }
                     }
-                } else {
-                    // Never left behind unencrypted.
+                }
+                // A real recording that could not be finished or moved: said, never lost in silence. A stray tap is not
+                // news. The plain sound is never left behind.
+                kept || length >= com.ruwano.launcher.core.JournalVoiceRules.STRAY_TAP_MS -> {
                     JournalVoice.recording(app).delete()
                     notStored = true
+                    if (closing) sayLost()
                 }
-            } else if (length >= com.ruwano.launcher.core.JournalVoiceRules.STRAY_TAP_MS) {
-                // A real recording Android could not finish: said, not lost in silence. A stray tap is not news.
-                notStored = true
             }
         }
     }
@@ -280,7 +288,7 @@ private fun JournalEditor(
     val hasContent = text.isNotBlank() || voice != null || recordingSince > 0L
     val changed = hasContent && (text != savedText || mood != savedMood || voice != savedVoice || recordingSince > 0L)
     val keep by androidx.compose.runtime.rememberUpdatedState {
-        finishRecording()
+        finishRecording(true)
         val something = text.isNotBlank() || voice != null
         val unsaved = text != savedText || mood != savedMood || voice != savedVoice
         if (!deleted && something && unsaved) {
@@ -296,9 +304,10 @@ private fun JournalEditor(
     }
     androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) { keep() }
     androidx.compose.runtime.DisposableEffect(Unit) {
+        JournalVoice.openEditors.incrementAndGet()
         onDispose {
             keep()
-            editorOpen.set(false)
+            JournalVoice.openEditors.decrementAndGet()
             recorder.release()
         }
     }
@@ -382,14 +391,14 @@ private fun JournalEditor(
             recordingSince = recordingSince,
             notStored = notStored,
             onRecord = {
-                if (recorder.start(onLimit = { finishRecording() })) {
-                    recordingSince = System.currentTimeMillis()
+                if (recorder.start(onLimit = { finishRecording(false) })) {
+                    recordingSince = android.os.SystemClock.elapsedRealtime()
                     true
                 } else {
                     false
                 }
             },
-            onStop = finishRecording,
+            onStop = { finishRecording(false) },
             onRemove = {
                 voice = null
                 voiceMs = 0L
@@ -486,10 +495,10 @@ private fun VoiceNote(
     Column(Modifier.fillMaxWidth().padding(top = 16.dp)) {
         when {
             recordingSince > 0L -> {
-                var now by remember { androidx.compose.runtime.mutableLongStateOf(System.currentTimeMillis()) }
+                var now by remember { androidx.compose.runtime.mutableLongStateOf(android.os.SystemClock.elapsedRealtime()) }
                 LaunchedEffect(recordingSince) {
                     while (true) {
-                        now = System.currentTimeMillis()
+                        now = android.os.SystemClock.elapsedRealtime()
                         kotlinx.coroutines.delay(TICK_MS)
                     }
                 }

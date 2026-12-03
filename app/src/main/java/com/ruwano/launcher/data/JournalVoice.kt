@@ -28,6 +28,14 @@ object JournalVoice {
      */
     private val pending = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
 
+    private val _lost = kotlinx.coroutines.flow.MutableStateFlow<Set<String>>(emptySet())
+
+    /** Notes whose storing failed in this run: an editor rebuilt since (the phone turned) takes them off its entry. */
+    val lost: kotlinx.coroutines.flow.StateFlow<Set<String>> = _lost
+
+    /** Editors on screen now: a note lost when none is open is said by a toast. Main thread. */
+    val openEditors = java.util.concurrent.atomic.AtomicInteger(0)
+
     private fun dir(context: Context) = File(context.applicationContext.filesDir, DIR)
 
     private fun plainDir(context: Context) = File(context.applicationContext.noBackupFilesDir, PLAIN_DIR)
@@ -70,6 +78,7 @@ object JournalVoice {
             true
         } catch (e: Exception) {
             Log.e(TAG, "Voice note could not be stored", e)
+            _lost.value = _lost.value + name
             false
         } finally {
             source.delete()
