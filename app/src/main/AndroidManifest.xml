@@ -49,6 +49,10 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.HOME" />
         </intent>
+        <!-- Bedtime lets the phone's own clock app through, so a morning alarm can ring and be stopped. -->
+        <intent>
+            <action android:name="android.intent.action.SET_ALARM" />
+        </intent>
         <!-- The trusted-person card shows a WhatsApp button only when WhatsApp is installed. -->
         <package android:name="com.whatsapp" />
         <package android:name="com.whatsapp.w4b" />

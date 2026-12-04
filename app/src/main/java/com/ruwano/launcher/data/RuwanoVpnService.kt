@@ -147,6 +147,7 @@ class RuwanoVpnService : VpnService() {
         running = true
         VpnStatus.started()
         FilterOffAlert.clear(this)
+        ActivityStore.filterUp(this)
         // Again, now that the filter runs: the notice was built before the tunnel was up.
         startForegroundNotice(this)
         reader = Thread({ readLoop(FileInputStream(fd.fileDescriptor)) }, "ruwano-dns").also { it.start() }

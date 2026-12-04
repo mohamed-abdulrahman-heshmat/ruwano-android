@@ -12,7 +12,7 @@ Two primary users, equal priority: **Guardians** protecting a child's phone (set
 
 ## Product Purpose
 
-Ruwano is a protection product against pornography exposure. On Android it is a minimalist, text-only, calm-friction launcher that *is* the user's Home screen, plus add-ons that close gaps a launcher alone cannot: a local DNS-VPN content filter, a screen cover that hides faces, people and explicit pictures on the phone, a Guardian PIN or delayed Self-lock, delayed app removal, a voluntary pause ("step away"), and a private day counter. Success means honest, verified protection status (never a false "Active"), with essentials (phone, emergency, camera, basic system settings) always reachable.
+Ruwano is a protection product against pornography exposure. On Android it is a minimalist, text-only, calm-friction launcher that *is* the user's Home screen, plus add-ons that close gaps a launcher alone cannot: a local DNS-VPN content filter, a screen cover that hides faces, people and explicit pictures on the phone, a Guardian PIN or delayed Self-lock, delayed app removal, a voluntary pause ("step away"), nightly Bedtime hours, and a private day counter. Success means honest, verified protection status (never a false "Active"), with essentials (phone, emergency, camera, basic system settings) always reachable.
 
 ## Positioning
 
@@ -43,7 +43,7 @@ Windows product behaviour (v0.12.4, reference only). No user research, no testim
 ## Product Principles
 
 - Honest limits over false reassurance: never show "Active" without a real check; disclose what cannot be prevented (uninstall, force-stop, permission revocation without Device Owner).
-- Friction, not surveillance: no screenshots, no browsing history, no content reports to guardians.
+- Friction, not surveillance: no screenshots, no browsing history, no content reports to guardians. The guardian's Activity list holds changes to protection only (the filter off, a wrong PIN), never apps or sites.
 - Asymmetric locking: adding protection is instant; reducing it always costs a PIN or a delay.
 - Never lock the user out permanently: a documented, honest way out (delayed removal) always exists.
 - Essentials (phone, emergency, camera, basic system settings) are never hidden, paused, or gated.

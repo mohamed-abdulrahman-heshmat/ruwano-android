@@ -60,11 +60,19 @@ data class AppPrefs(
      * after they were added to it, so an update does not take them away from a phone that has been using them.
      */
     val essentialsKept: Boolean = false,
+    /** The night hours ([Bedtime]). Off until someone turns it on in Protection. */
+    val bedtime: Bedtime = Bedtime(),
+    /** Self-lock: a plan that covers less of the night waits, and replaces [bedtime] at [bedtimePendingAtMs]. */
+    val bedtimePending: Bedtime? = null,
+    val bedtimePendingAtMs: Long? = null,
 ) {
     companion object {
         const val MAX_FAVORITES = 8
         const val MAX_PAUSE_MS = 30L * 24 * 3600 * 1000
         val STEP_AWAY_MINUTES = listOf(15, 30, 60)
+
+        /** Phone and Camera open during a break: the essential apps that are not Android's Settings ([SystemPass]). */
+        fun opensDuringBreak(app: AppInfo): Boolean = app.essential && !SystemPass.isSettingsPackage(app.packageName)
 
         /** Days a relapse takes to win back the count it had (see [AppPrefs.recoverTo]). */
         const val RECOVER_DAYS = 10L
@@ -112,6 +120,9 @@ data class AppPrefs(
         closeAiOffAtMs = null,
         dailyLimitMin = emptyMap(),
         pendingLimit = emptyMap(),
+        bedtime = bedtime.copy(on = false),
+        bedtimePending = null,
+        bedtimePendingAtMs = null,
     )
 
     fun hide(pkg: String) = copy(hidden = hidden + pkg, favorites = favorites - pkg)
@@ -139,6 +150,36 @@ data class AppPrefs(
         if (minutes in STEP_AWAY_MINUTES) copy(stepAwayUntil = nowMs + minutes * 60_000L) else this
 
     fun stepAwayActive(nowMs: Long): Boolean = (stepAwayUntil ?: 0L) > nowMs
+
+    /** Bedtime is running at [calendarMs] (the phone's date without jumps made in settings) in [zone]. */
+    fun bedtimeActive(calendarMs: Long, zone: java.time.ZoneId): Boolean = BedtimeRules.active(bedtime, calendarMs, zone)
+
+    /**
+     * Sets the bedtime plan. A plan that is not [BedtimeRules.valid] while on is refused. A plan that covers at least
+     * the same hours applies at once, and so does any plan when [immediate] (the trial, and Guardian mode, whose page is
+     * behind the PIN). Otherwise it waits until [effectiveAtMs]: a second looser request starts the wait again, so
+     * changing a waiting plan never shortens its wait. A tightening drops a plan that was waiting.
+     */
+    fun setBedtime(next: Bedtime, immediate: Boolean, effectiveAtMs: Long = 0): AppPrefs {
+        if (next.on && !BedtimeRules.valid(next)) return this
+        return if (immediate || BedtimeRules.covers(next, bedtime)) {
+            copy(bedtime = next, bedtimePending = null, bedtimePendingAtMs = null)
+        } else {
+            copy(bedtimePending = next, bedtimePendingAtMs = effectiveAtMs)
+        }
+    }
+
+    fun cancelBedtimePending(): AppPrefs = copy(bedtimePending = null, bedtimePendingAtMs = null)
+
+    /** Carries out a waiting plan that was confirmed ([apply]), or drops one that was missed ([drop]). */
+    fun resolveBedtimePending(apply: Boolean, drop: Boolean): AppPrefs {
+        val next = bedtimePending ?: return cancelBedtimePending()
+        return when {
+            apply -> copy(bedtime = next, bedtimePending = null, bedtimePendingAtMs = null)
+            drop -> cancelBedtimePending()
+            else -> this
+        }
+    }
 
     fun startCounter(nowMs: Long) = copy(counterStart = nowMs, recoverTo = 0)
 
@@ -301,8 +342,30 @@ object AppPrefsCodec {
         appendLine("shareoff=" + (p.closeSharingOffAtMs ?: ""))
         appendLine("aioff=" + (p.closeAiOffAtMs ?: ""))
         appendLine("ess=" + p.essentialsKept)
+        appendLine("bed=" + bedtimeText(p.bedtime))
+        appendLine("bedwait=" + (p.bedtimePending?.let { bedtimeText(it) + ":" + (p.bedtimePendingAtMs ?: 0L) } ?: ""))
         appendLine("plimit=" + p.pendingLimit.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value.minutes}:${it.value.atMs}" })
         appendLine("limit=" + p.dailyLimitMin.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value}" })
+    }
+
+    private fun bedtimeText(b: Bedtime) = "${b.on}:${b.startMin}:${b.endMin}"
+
+    /** "on:start:end", or null when it is missing or malformed. */
+    private fun bedtimeOf(text: String?): Bedtime? {
+        val parts = text?.split(':') ?: return null
+        if (parts.size != 3) return null
+        val on = parts[0].toBooleanStrictOrNull() ?: return null
+        val start = parts[1].toIntOrNull()?.takeIf { it in 0 until Bedtime.DAY_MIN } ?: return null
+        val end = parts[2].toIntOrNull()?.takeIf { it in 0 until Bedtime.DAY_MIN } ?: return null
+        val b = Bedtime(on, start, end)
+        return if (on && !BedtimeRules.valid(b)) null else b
+    }
+
+    /** "on:start:end:atMs", the plan that waits and when it applies. */
+    private fun bedtimeWaitOf(text: String?): Pair<Bedtime, Long>? {
+        val at = text?.substringAfterLast(':', "")?.toLongOrNull() ?: return null
+        val plan = bedtimeOf(text.substringBeforeLast(':')) ?: return null
+        return plan to at
     }
 
     /**
@@ -342,6 +405,9 @@ object AppPrefsCodec {
             closeSharingOffAtMs = map["shareoff"]?.toLongOrNull(),
             closeAiOffAtMs = map["aioff"]?.toLongOrNull(),
             essentialsKept = flag("ess", false),
+            bedtime = bedtimeOf(map["bed"]) ?: Bedtime(),
+            bedtimePending = bedtimeWaitOf(map["bedwait"])?.first,
+            bedtimePendingAtMs = bedtimeWaitOf(map["bedwait"])?.second,
             pendingLimit = list("plimit").mapNotNull {
                 val parts = it.split(':')
                 val m = parts.getOrNull(parts.size - 2)?.toIntOrNull()

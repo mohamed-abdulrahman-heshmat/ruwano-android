@@ -6,6 +6,7 @@ import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.ruwano.launcher.AppRepository
+import com.ruwano.launcher.core.ActivityKind
 import com.ruwano.launcher.core.CancelResult
 import com.ruwano.launcher.core.ConfirmResult
 import com.ruwano.launcher.core.HealthInputs
@@ -67,6 +68,9 @@ sealed interface Route {
 
     /** Guardian: choose which apps the child sees. Reached from Protection, so the PIN was already entered. */
     data object ApprovedApps : Route
+
+    /** Guardian: the activity log. Reached from Protection, so the PIN was already entered. */
+    data object Activity : Route
     data object FinishRemoval : Route
 }
 
@@ -453,6 +457,7 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
         if (cur.pinAction == PinAction.SwitchToSelfLock) return submitSwitchToSelfLock(e, pin)
         viewModelScope.launch(Dispatchers.Default) {
             val result = e.verifyPin(pin)
+            if (result != PinResult.Ok) logActivity(ActivityKind.PinWrong)
             val fromPage = result == PinResult.Ok && _ui.value.route == Route.PinPrompt && _ui.value.pinForApp == null
             if (fromPage) sessionPin = pin
             // Where the person was heading when the "not available" page sent them here; used once.
@@ -494,18 +499,25 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
     private fun submitSwitchToSelfLock(e: LockEngine, pin: String) {
         viewModelScope.launch(Dispatchers.Default) {
             when (val r = e.switchMode(Mode.SelfLock, pin = pin)) {
-                SwitchResult.Ok, SwitchResult.Same -> done(e, Route.Launcher)
-                is SwitchResult.PinRejected -> _ui.update { s ->
-                    when (val p = r.result) {
-                        is PinResult.Locked -> s.copy(saving = false, pinEntry = "", pinError = PinError.Locked, lockSeconds = p.secondsLeft)
-                        else -> s.copy(saving = false, pinEntry = "", pinError = PinError.Wrong, lockSeconds = e.lockSecondsLeft())
-                    }
+                SwitchResult.Ok, SwitchResult.Same -> {
+                    // The log was the guardian's: the person now holding the phone does not get it.
+                    com.ruwano.launcher.data.ActivityStore.clear(getApplication())
+                    done(e, Route.Launcher)
+                }
+                is SwitchResult.PinRejected -> {
+                    logActivity(ActivityKind.PinWrong)
+                    _ui.update { s -> pinRejected(s, r.result, e) }
                 }
                 // A wait to turn protection off is running: the mode stays as it is.
                 SwitchResult.RemovalPending -> done(e, Route.Protection)
                 else -> failed()
             }
         }
+    }
+
+    private fun pinRejected(s: ProtectionUi, p: PinResult, e: LockEngine): ProtectionUi = when (p) {
+        is PinResult.Locked -> s.copy(saving = false, pinEntry = "", pinError = PinError.Locked, lockSeconds = p.secondsLeft)
+        else -> s.copy(saving = false, pinEntry = "", pinError = PinError.Wrong, lockSeconds = e.lockSecondsLeft())
     }
 
     /**
@@ -540,7 +552,11 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
         viewModelScope.launch(Dispatchers.Default) {
             when (e.startRemoval(forgotPin = true)) {
                 // Stay on this page: it now shows the running wait, when it ends, and the way to keep protection on.
-                RemovalResult.Started, RemovalResult.AlreadyRunning -> done(e, Route.ForgotPin)
+                RemovalResult.Started -> {
+                    logActivity(ActivityKind.ForgotPin)
+                    done(e, Route.ForgotPin)
+                }
+                RemovalResult.AlreadyRunning -> done(e, Route.ForgotPin)
                 RemovalResult.NeedsSetup -> done(e, Route.Setup)
                 else -> failed()
             }
@@ -570,6 +586,12 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
     fun openApprovedApps() {
         _ui.update {
             if (it.route == Route.Protection && it.mode == Mode.Guardian && !it.saving) it.copy(route = Route.ApprovedApps) else it
+        }
+    }
+
+    fun openActivity() {
+        _ui.update {
+            if (it.route == Route.Protection && it.mode == Mode.Guardian && !it.saving) it.copy(route = Route.Activity) else it
         }
     }
 
@@ -623,7 +645,9 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     fun startRemoval() = onProtection { e ->
-        when (e.startRemoval(pin = sessionPin)) {
+        val result = e.startRemoval(pin = sessionPin)
+        if (result == RemovalResult.Started) logActivity(ActivityKind.RemovalStarted)
+        when (result) {
             RemovalResult.Started, RemovalResult.AlreadyRunning -> {
                 // No PIN and no wait: the person has just confirmed, so it ends now, not on a second page.
                 if (e.mode == Mode.Test && e.confirmRemoval() == ConfirmResult.Ok) {
@@ -648,13 +672,18 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
         _ui.update { it.copy(saving = true, saveFailed = false) }
         viewModelScope.launch(Dispatchers.Default) {
             val r = e.cancelRemoval()
+            if (r == CancelResult.Ok) logActivity(ActivityKind.RemovalCancelled)
             _ui.update { it.copy(removal = removalOf(e), saving = false, saveFailed = r == CancelResult.StoreFailed) }
         }
     }
 
     fun cancelRemoval() = onProtection { e ->
         when (e.cancelRemoval(sessionPin)) {
-            CancelResult.Ok, CancelResult.NothingToCancel -> done(e, Route.Protection)
+            CancelResult.Ok -> {
+                logActivity(ActivityKind.RemovalCancelled)
+                done(e, Route.Protection)
+            }
+            CancelResult.NothingToCancel -> done(e, Route.Protection)
             CancelResult.PinRejected -> pinAgain(e)
             CancelResult.StoreFailed -> failed()
         }
@@ -680,7 +709,12 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
         }
         step("restrictions") { com.ruwano.launcher.data.AppPrefsStore.update { it.clearRestrictions() } }
         step("setup") { Onboarding.reset(app) }
+        // After the filter's own line: the log was the guardian's, and goes with protection.
+        step("activity log") { com.ruwano.launcher.data.ActivityStore.clear(app) }
     }
+
+    /** A line in the guardian's activity log; written only in Guardian mode ([com.ruwano.launcher.data.ActivityStore]). */
+    private fun logActivity(kind: ActivityKind) = com.ruwano.launcher.data.ActivityStore.record(getApplication(), kind)
 
     /** Ends protection after the wait: the app returns to first-run setup. */
     fun finishRemoval() {
@@ -776,7 +810,7 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
                 _ui.update { it.copy(route = back, pinEntry = "", pinError = null, pinAction = null, saveFailed = false, pinForApp = null) }
             }
             Route.ForgotPin -> _ui.update { it.copy(route = Route.PinPrompt, pinAction = null, saveFailed = false) }
-            Route.ApprovedApps -> _ui.update { it.copy(route = Route.Protection) }
+            Route.ApprovedApps, Route.Activity -> _ui.update { it.copy(route = Route.Protection) }
             Route.Protection -> {
                 sessionPin = null
                 _ui.update { it.copy(route = Route.Launcher, saveFailed = false) }
@@ -797,7 +831,7 @@ private object SystemScreenPassOpen {
     fun set(route: Route) {
         val wasOpen = com.ruwano.launcher.data.SystemScreenPass.protectionOpen
         val open = when (route) {
-            Route.Setup, Route.Protection, Route.SwitchGuardian, Route.ChangePin, Route.ApprovedApps -> true
+            Route.Setup, Route.Protection, Route.SwitchGuardian, Route.ChangePin, Route.ApprovedApps, Route.Activity -> true
             else -> false
         }
         com.ruwano.launcher.data.SystemScreenPass.protectionOpen = open

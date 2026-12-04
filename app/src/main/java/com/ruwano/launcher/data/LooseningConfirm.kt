@@ -54,6 +54,7 @@ object LooseningConfirm {
         if (p.dnsEnabled) p.dnsOffAtMs?.let { add(it) }
         p.closeSharingOffAtMs?.let { add(it) }
         p.closeAiOffAtMs?.let { add(it) }
+        p.bedtimePendingAtMs?.let { add(it) }
         StrongLayer.watcherOffAt(c)?.let { add(it) }
         CoverSettingsStore.pendingAt(c)?.let { add(it) }
         CoverSettingsStore.offAt(c)?.let { add(it) }
@@ -69,6 +70,7 @@ object LooseningConfirm {
         CoverSettingsStore.settle(c)
         UnhideWaits.settle(c)
         CloseWaits.settle(c)
+        BedtimeNow.settle(c)
         StrongLayer.settleWatcherOff(c)
     }
 }

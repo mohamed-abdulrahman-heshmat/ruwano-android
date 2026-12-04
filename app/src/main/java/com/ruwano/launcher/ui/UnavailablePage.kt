@@ -22,7 +22,8 @@ import androidx.compose.ui.unit.sp
  * The page for an app or screen that is not available: closed, paused, used up. The watcher opens it over the app
  * ([com.ruwano.launcher.BlockedActivity]) and the launcher opens it for a tap on a paused app, and the person sees the
  * same page either way: the icon, the title and the reason in the middle, [pinned] choices above one primary button at
- * the bottom. [inScroll] goes under the reason and scrolls with it.
+ * the bottom. [inScroll] goes under the reason and scrolls with it. The note written on Protection, when there is one,
+ * comes right after the reason, on every such page (owner's decision, 2026-12-04).
  */
 @Composable
 fun UnavailablePage(
@@ -50,6 +51,7 @@ fun UnavailablePage(
             ScreenTitle(title)
             Spacer(Modifier.height(12.dp))
             Text(body, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 18.sp, lineHeight = 27.sp), color = RuwanoLightGray)
+            com.ruwano.launcher.ui.protection.NoteOnPage(Modifier.padding(top = 28.dp))
             inScroll()
         }
         pinned()

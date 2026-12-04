@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -193,7 +194,8 @@ class BlockedActivity : ComponentActivity() {
             // TalkBack says the title when the page comes up over the closed app.
             modifier = Modifier.semantics { paneTitle = title },
             inScroll = {
-                if (calm) {
+                // The person's or the guardian's own note says more than a rotating line: one card, not two.
+                if (calm && com.ruwano.launcher.data.NoteStore.note.collectAsState().value == null) {
                     // A new calm line on each visit (spec: rotating supportive message).
                     val line = remember(r) { com.ruwano.launcher.ui.calmLinesFor(r.guardian).random() }
                     Spacer(Modifier.height(28.dp))

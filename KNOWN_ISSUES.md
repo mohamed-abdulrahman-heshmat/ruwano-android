@@ -59,3 +59,23 @@ This is the account's billing, not the code. Run ktlint, detekt, lint and the un
   Android 9 and on Android 12-15 (the list opens instead of Ruwano's page) and on Samsung ("Appear on top").
 - Android 13+: Ruwano in Arabic on an English phone (and the reverse) keeps its language for the Home date after a
   restart.
+
+## Needs a phone test (Bedtime, 2026-12-04)
+
+- Bedtime starting while an app is open closes it within a second; the screen turns into the Just for today page at the
+  start minute. Check across midnight and on the day the clocks change.
+- The trusted person's Call during Bedtime opens the phone app with the number; a call back after a missed call does not
+  (the phone app is closed). The lock screen's Emergency call works.
+- A morning alarm set in the phone's own clock app rings and can be stopped during Bedtime (Samsung, Xiaomi, Pixel). An
+  alarm app downloaded from the store passes only while it holds the next alarm.
+- Changing the time zone moves Bedtime's hours with it (they are local hours); not guarded yet.
+
+## Needs a phone test (note, activity, report, 2026-12-04)
+
+- The note shows on the "Not available" page over a closed app, on a paused app's page in the launcher and on a covered
+  settings screen; an Arabic note on an English phone reads right to left.
+- Guardian Activity: disconnect Ruwano's VPN in Android settings and reconnect it (one "stopped" line, then one "on
+  again" line with the time it stopped); turn uninstall protection off and on; enter a wrong PIN; change the date by an
+  hour. Switching to On my own empties the log.
+- Copy report on Help pastes into a chat app; on Android 13+ Android shows its own "Copied" bubble as well.
+

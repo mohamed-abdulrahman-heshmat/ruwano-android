@@ -27,7 +27,7 @@ import com.ruwano.launcher.ui.RuwanoTheme
 import com.ruwano.launcher.ui.launcher.ReadyItem
 import com.ruwano.launcher.ui.launcher.ReadyPage
 import com.ruwano.launcher.ui.launcher.SettingsPage
-import com.ruwano.launcher.ui.launcher.StepAwayPage
+import com.ruwano.launcher.ui.launcher.StepAwayHeader
 import com.ruwano.launcher.ui.launcher.SupportPage
 import com.ruwano.launcher.ui.protection.FinishRemovalScreen
 import com.ruwano.launcher.ui.protection.ForgotPinScreen
@@ -186,7 +186,7 @@ class DesignShots {
     }
 
     @Test fun stepAway() = shot("10-step-away") {
-        StepAwayPage(untilMs = now + 25 * 60_000L, nowMs = now, onPhone = {}, onCamera = {}, onSettings = {})
+        androidx.compose.foundation.layout.Column { StepAwayHeader(untilMs = now + 25 * 60_000L, nowMs = now, onPhone = {}, onCamera = {}) }
     }
 
     private fun actions() = ProtectionActions(

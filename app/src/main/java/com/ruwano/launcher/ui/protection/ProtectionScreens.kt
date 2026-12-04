@@ -284,6 +284,8 @@ class ProtectionActions(
     val onCancelTurnOff: () -> Unit,
     val onFinish: () -> Unit,
     val onApproved: () -> Unit,
+    /** Guardian: the activity log, behind the PIN that opened Protection. */
+    val onActivity: () -> Unit = {},
     val onBack: () -> Unit,
     val guard: UninstallGuard,
     val onEnableGuard: () -> Unit,
@@ -352,6 +354,8 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
             val removalFree = removal == RemovalStatus.NotStarted
             if (guardian) {
                 ListRow(stringResource(R.string.protection_approved), stringResource(R.string.protection_approved_hint), actions.onApproved)
+                // What happened to protection while the guardian was away: the filter going off, a wrong PIN.
+                ListRow(stringResource(R.string.activity_title), stringResource(R.string.activity_row_hint), actions.onActivity)
             }
 
             StrongLayerSection(
@@ -373,6 +377,10 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
                     }
                 },
             )
+
+            BedtimeSection(ui.mode)
+
+            NoteSection(guardian)
 
             JournalLockSection()
 
@@ -497,7 +505,7 @@ private fun PendingChanges() {
     // The clock is read again when a wait starts or ends: a card that appears at once must not read up to 30 s too long.
     val now by androidx.compose.runtime.produceState(
         com.ruwano.launcher.data.WaitClock.now(context),
-        refresh, prefs.dnsOffAtMs, prefs.closeSharingOffAtMs, prefs.closeAiOffAtMs,
+        refresh, prefs.dnsOffAtMs, prefs.closeSharingOffAtMs, prefs.closeAiOffAtMs, prefs.bedtimePendingAtMs,
     ) {
         while (true) {
             value = com.ruwano.launcher.data.WaitClock.now(context)
@@ -514,6 +522,8 @@ private fun PendingChanges() {
             add(Triple(R.string.pending_close_sharing, shareAt) { AppPrefsStore.update { it.copy(closeSharingOffAtMs = null) } })
         }
         if (aiAt != null && aiAt > now) add(Triple(R.string.pending_close_ai, aiAt) { AppPrefsStore.update { it.copy(closeAiOffAtMs = null) } })
+        val bedAt = prefs.bedtimePendingAtMs
+        if (bedAt != null && bedAt > now) add(Triple(R.string.pending_bedtime, bedAt) { AppPrefsStore.update { it.cancelBedtimePending() } })
         if (watcherAt != null && watcherAt > now) add(Triple(R.string.pending_watcher, watcherAt) { StrongLayer.cancelWatcherOff(context) })
         val coverAt = com.ruwano.launcher.data.screen.CoverSettingsStore.pendingAt(context)
         if (coverAt != null && coverAt > now) {

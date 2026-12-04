@@ -139,7 +139,7 @@ import com.ruwano.launcher.ui.launcher.PrivacyPage
 import com.ruwano.launcher.ui.launcher.ReadyItem
 import com.ruwano.launcher.ui.launcher.ReadyPage
 import com.ruwano.launcher.ui.launcher.SettingsPage
-import com.ruwano.launcher.ui.launcher.StepAwayPage
+import com.ruwano.launcher.ui.launcher.StepAwayHeader
 import com.ruwano.launcher.ui.launcher.SupportPage
 import com.ruwano.launcher.ui.launcher.TutorialDialog
 import com.ruwano.launcher.ui.readingWidth
@@ -229,6 +229,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
         com.ruwano.launcher.data.screen.CoverSettingsStore.settle(context)
         com.ruwano.launcher.data.UnhideWaits.settle(context)
         com.ruwano.launcher.data.CloseWaits.settle(context)
+        com.ruwano.launcher.data.BedtimeNow.settle(context)
     }
     // First launch: everything already installed counts as seen. Afterwards drop entries for removed apps.
     LaunchedEffect(apps) {
@@ -352,17 +353,70 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
         if (screen == Screen.Home || screen == Screen.List) settingsState.removeState(SETTINGS_STATE_KEY)
     }
 
+    // Bedtime, read on the calendar clock at each minute tick: it starts and ends on a whole minute.
+    val bedtimeEnds = remember(calendarNow, prefs.bedtime) {
+        com.ruwano.launcher.core.BedtimeRules.endsAt(prefs.bedtime, calendarNow, ZoneId.systemDefault())
+    }
+
+    /** Just for today; with [bedtime], the page Ruwano shows all night instead of Home. */
+    @Composable
+    fun SupportScreen(bedtime: (@Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit)?) {
+        SupportPage(
+            prefs = prefs,
+            nowMs = calendarNow,
+            onStepAway = { m -> AppPrefsStore.update { it.startStepAway(m, WaitClock.now(context)) } },
+            onStartCounter = { AppPrefsStore.update { it.startCounter(CalendarTime.now(context)) } },
+            onBack = { screen = Screen.Settings },
+            onJournal = {
+                com.ruwano.launcher.ui.launcher.JournalLock.opened = true
+                screen = Screen.Journal
+            },
+            onReminder = { on ->
+                AppPrefsStore.update { it.setDailyReminder(on) }
+                com.ruwano.launcher.data.DailyReminderWorker.set(context, on)
+            },
+            onSetback = { kind ->
+                val now = CalendarTime.now(context)
+                AppPrefsStore.update {
+                    when (kind) {
+                        com.ruwano.launcher.ui.launcher.Setback.SLIP -> it.slip()
+                        com.ruwano.launcher.ui.launcher.Setback.RELAPSE -> it.relapse(now)
+                        com.ruwano.launcher.ui.launcher.Setback.REVERSAL -> it.reversal(now)
+                    }
+                }
+            },
+            onCounterFrom = { start ->
+                val now = CalendarTime.now(context)
+                AppPrefsStore.update { it.counterFrom(start, now) ?: it }
+            },
+            bedtime = bedtime,
+            onTrustedCall = { if (bedtimeEnds != null) com.ruwano.launcher.data.BedtimeNow.grantCall() },
+        )
+    }
+
     Box(Modifier.fillMaxSize().background(RuwanoBlack).safeDrawingPadding()) {
-        if (prefs.stepAwayActive(nowMs)) {
-            StepAwayPage(
-                untilMs = prefs.stepAwayUntil ?: nowMs,
-                nowMs = nowMs,
-                onPhone = { openDialer(context) },
-                onCamera = { openCamera(context) },
-                onSettings = {
-                    com.ruwano.launcher.data.SystemScreens.open(context, listOf(android.content.Intent(android.provider.Settings.ACTION_SETTINGS)))
-                },
-            )
+        if (prefs.stepAwayActive(nowMs) && screen != Screen.Journal) {
+            // A break: Home is the Just for today page under the countdown, with Phone and Camera. The journal opens from
+            // it and comes back to it.
+            SupportScreen {
+                StepAwayHeader(
+                    untilMs = prefs.stepAwayUntil ?: nowMs,
+                    nowMs = nowMs,
+                    onPhone = { openDialer(context) },
+                    onCamera = { openCamera(context) },
+                )
+            }
+        } else if (bedtimeEnds != null && screen != Screen.Journal) {
+            // Bedtime: every app is closed (StrongLayer) and Home is the Just for today page. The journal opens from it
+            // and comes back to it.
+            SupportScreen {
+                com.ruwano.launcher.ui.launcher.BedtimeHeader(
+                    endsAtMs = bedtimeEnds,
+                    nowMs = calendarNow,
+                    endText = android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(bedtimeEnds)),
+                    onSettings = input.onOpenProtection,
+                )
+            }
         } else {
             when (screen) {
                 Screen.Ready -> ReadyPage(
@@ -459,35 +513,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                     )
                 }
                 Screen.Privacy -> PrivacyPage(onBack = { screen = Screen.Settings })
-                Screen.Support -> SupportPage(
-                    prefs = prefs,
-                    nowMs = calendarNow,
-                    onStepAway = { m -> AppPrefsStore.update { it.startStepAway(m, WaitClock.now(context)) } },
-                    onStartCounter = { AppPrefsStore.update { it.startCounter(CalendarTime.now(context)) } },
-                    onBack = { screen = Screen.Settings },
-                    onJournal = {
-                        com.ruwano.launcher.ui.launcher.JournalLock.opened = true
-                        screen = Screen.Journal
-                    },
-                    onReminder = { on ->
-                        AppPrefsStore.update { it.setDailyReminder(on) }
-                        com.ruwano.launcher.data.DailyReminderWorker.set(context, on)
-                    },
-                    onSetback = { kind ->
-                        val now = CalendarTime.now(context)
-                        AppPrefsStore.update {
-                            when (kind) {
-                                com.ruwano.launcher.ui.launcher.Setback.SLIP -> it.slip()
-                                com.ruwano.launcher.ui.launcher.Setback.RELAPSE -> it.relapse(now)
-                                com.ruwano.launcher.ui.launcher.Setback.REVERSAL -> it.reversal(now)
-                            }
-                        }
-                    },
-                    onCounterFrom = { start ->
-                        val now = CalendarTime.now(context)
-                        AppPrefsStore.update { it.counterFrom(start, now) ?: it }
-                    },
-                )
+                Screen.Support -> SupportScreen(null)
                 // A restored screen (the app was recreated) never skips the lock: it must have been opened through it.
                 Screen.Journal -> if (com.ruwano.launcher.ui.launcher.JournalLock.mayShow(context)) {
                     com.ruwano.launcher.ui.launcher.JournalPage(onBack = {

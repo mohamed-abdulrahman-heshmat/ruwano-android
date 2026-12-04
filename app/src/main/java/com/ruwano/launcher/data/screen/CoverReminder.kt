@@ -60,7 +60,10 @@ object CoverReminder {
     /** The cover ended in the normal way. [byAndroid]: not from Ruwano's own switch. */
     fun stopped(context: Context, byAndroid: Boolean) {
         prefs(context).edit().putBoolean(KEY, false).apply()
-        if (byAndroid) showCoverOffNotice(context.applicationContext)
+        if (byAndroid) {
+            com.ruwano.launcher.data.ActivityStore.record(context, com.ruwano.launcher.core.ActivityKind.CoverEnded)
+            showCoverOffNotice(context.applicationContext)
+        }
     }
 
     /** At the start of the app's process: a cover that was on when the process ended is gone now. */
@@ -68,6 +71,7 @@ object CoverReminder {
         val sp = prefs(context)
         if (!sp.getBoolean(KEY, false) || ScreenCoverService.running.value) return
         sp.edit().putBoolean(KEY, false).apply()
+        com.ruwano.launcher.data.ActivityStore.record(context, com.ruwano.launcher.core.ActivityKind.CoverEnded)
         showCoverOffNotice(context.applicationContext)
     }
 }

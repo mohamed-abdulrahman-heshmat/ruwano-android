@@ -13,10 +13,13 @@ class RuwanoAdminReceiver : DeviceAdminReceiver() {
     /** Uninstall protection was switched off: say so at once, since Home shows no notices (owner's choice). */
     override fun onDisabled(context: Context, intent: Intent) {
         AdminOff.record(context, System.currentTimeMillis())
+        ActivityStore.record(context, com.ruwano.launcher.core.ActivityKind.GuardOff)
         showGuardOffNotice(context)
     }
 
     override fun onEnabled(context: Context, intent: Intent) {
+        // Back on after it was turned off: the log says so. Turned on for the first time at setup, nothing to say.
+        if (AdminOff.at(context) != null) ActivityStore.record(context, com.ruwano.launcher.core.ActivityKind.GuardOn)
         AdminOff.record(context, null)
         clearGuardOffNotice(context)
     }

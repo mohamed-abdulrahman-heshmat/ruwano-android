@@ -1,0 +1,143 @@
+package com.ruwano.launcher.ui.protection
+
+import android.text.format.DateFormat
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.rememberTimePickerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ruwano.launcher.R
+import com.ruwano.launcher.core.Bedtime
+import com.ruwano.launcher.core.BedtimeRules
+import com.ruwano.launcher.core.DurationParts
+import com.ruwano.launcher.core.Mode
+import com.ruwano.launcher.data.AppPrefsStore
+import com.ruwano.launcher.data.BedtimeNow
+import com.ruwano.launcher.ui.RuwanoAmber
+import com.ruwano.launcher.ui.RuwanoLightGray
+import com.ruwano.launcher.ui.RuwanoMuted
+import com.ruwano.launcher.ui.RuwanoSurface
+import com.ruwano.launcher.ui.RuwanoWhite
+import java.util.Calendar
+
+/**
+ * Bedtime's hours, on Protection: in Guardian mode only the guardian sets them, behind the PIN. Covering more of the
+ * night (on, earlier, later) is at once in every mode; covering less waits in Self-lock like every loosening
+ * ([BedtimeNow.request]), and the waiting change shows here and at the top of the page with its Cancel.
+ */
+@Composable
+internal fun BedtimeSection(mode: Mode?) {
+    val context = LocalContext.current
+    val prefs by AppPrefsStore.prefs.collectAsStateWithLifecycle()
+    val plan = prefs.bedtime
+    var picking by rememberSaveable { mutableStateOf<String?>(null) }
+    var tooLong by rememberSaveable { mutableStateOf(false) }
+
+    fun ask(next: Bedtime) {
+        tooLong = !BedtimeRules.valid(next)
+        if (!tooLong) BedtimeNow.request(context, next)
+    }
+
+    com.ruwano.launcher.ui.SectionHeader(stringResource(R.string.bedtime_title))
+    com.ruwano.launcher.ui.RuwanoCard(Modifier.padding(top = 12.dp), padded = true) {
+        Text(stringResource(R.string.bedtime_desc), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
+        Spacer(Modifier.height(8.dp))
+        com.ruwano.launcher.ui.SwitchRow(
+            label = stringResource(R.string.bedtime_switch),
+            checked = plan.on,
+            onCheckedChange = { on -> ask(plan.copy(on = on)) },
+        )
+        com.ruwano.launcher.ui.launcher.MenuRow(
+            stringResource(R.string.bedtime_starts),
+            timeText(context, plan.startMin),
+        ) { picking = START }
+        com.ruwano.launcher.ui.launcher.MenuRow(
+            stringResource(R.string.bedtime_ends),
+            timeText(context, plan.endMin),
+        ) { picking = END }
+        if (tooLong) {
+            com.ruwano.launcher.ui.StatusNote(stringResource(R.string.bedtime_length_rule), RuwanoAmber, Modifier.padding(top = 6.dp))
+        }
+        val waiting = prefs.bedtimePending
+        val at = prefs.bedtimePendingAtMs
+        if (waiting != null && at != null) {
+            val left = at - com.ruwano.launcher.data.WaitClock.now(context)
+            if (left > 0) {
+                com.ruwano.launcher.ui.StatusNote(
+                    stringResource(R.string.pending_bedtime, com.ruwano.launcher.ui.durationText(DurationParts.waitLeft(left))),
+                    RuwanoAmber,
+                    Modifier.padding(top = 6.dp),
+                )
+            }
+        }
+        if (mode == Mode.SelfLock) {
+            Text(
+                stringResource(R.string.bedtime_self_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = RuwanoMuted,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+        }
+    }
+
+    picking?.let { which ->
+        val start = which == START
+        BedtimeTimeDialog(
+            title = stringResource(if (start) R.string.bedtime_starts else R.string.bedtime_ends),
+            minuteOfDay = if (start) plan.startMin else plan.endMin,
+            onPick = { m ->
+                picking = null
+                // Choosing a time turns bedtime on: the person came here to set it.
+                ask(if (start) plan.copy(on = true, startMin = m) else plan.copy(on = true, endMin = m))
+            },
+            onDismiss = { picking = null },
+        )
+    }
+}
+
+private const val START = "start"
+private const val END = "end"
+
+/** A time of day in the phone's own format (12 or 24 hours). */
+private fun timeText(context: android.content.Context, minuteOfDay: Int): String {
+    val c = Calendar.getInstance().apply {
+        set(Calendar.HOUR_OF_DAY, minuteOfDay / 60)
+        set(Calendar.MINUTE, minuteOfDay % 60)
+    }
+    return DateFormat.getTimeFormat(context).format(c.time)
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun BedtimeTimeDialog(title: String, minuteOfDay: Int, onPick: (Int) -> Unit, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val state = rememberTimePickerState(minuteOfDay / 60, minuteOfDay % 60, DateFormat.is24HourFormat(context))
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title, color = RuwanoWhite) },
+        text = { TimePicker(state) },
+        confirmButton = {
+            com.ruwano.launcher.ui.DialogActions(
+                stringResource(R.string.bedtime_time_ok),
+                { onPick(state.hour * 60 + state.minute) },
+                stringResource(R.string.cancel),
+                onDismiss,
+            )
+        },
+        containerColor = RuwanoSurface,
+    )
+}

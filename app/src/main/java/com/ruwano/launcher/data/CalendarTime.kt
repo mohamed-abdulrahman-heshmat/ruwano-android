@@ -40,8 +40,13 @@ object CalendarTime {
         val last = load(app)
         val elapsed = SystemClock.elapsedRealtime()
         val wall = System.currentTimeMillis()
-        val jumped = CalendarClock.jump(last, wall, elapsed, boot) != 0L
+        val jump = CalendarClock.jump(last, wall, elapsed, boot)
+        val jumped = jump != 0L
         val next = CalendarClock.next(last, wall, elapsed, boot, networkTime(app))
+        // The guardian's activity log: a real change of the date, not the network setting the clock right.
+        if (com.ruwano.launcher.core.ActivityLog.dateJumpWorthNoting(jump)) {
+            ActivityStore.record(app, com.ruwano.launcher.core.ActivityKind.DateChanged, atMs = CalendarClock.now(next))
+        }
         // After a jump the mark is saved even when the offset stayed: else the same jump is measured again later.
         if (last == null || jumped || last.boot != boot || elapsed - last.elapsedMs >= SAVE_EVERY_MS || elapsed < last.elapsedMs) {
             save(app, next)
