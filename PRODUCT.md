@@ -20,11 +20,11 @@ Unlike blocker apps bolted onto an existing launcher, the launcher *is* the prod
 
 ## Operating Context
 
-- Single developer, no local Android SDK. The only build is GitHub Actions (`.github/workflows/build.yml`: `gradle :app:testDebugUnitTest :app:assembleDebug`), artifact `ruwano-debug-apk`.
-- minSdk 26 (Base layer); Strong layer features need API 29+. Officially tested from Android 12, confirmed working on Android 9 (Infinix Hot 8) for the Base layer.
+- Single developer. Builds and checks run locally (Gradle: unit tests, ktlint, detekt, Android lint, debug and release APKs). GitHub Actions (`.github/workflows/build.yml`) exists but cannot start jobs while the account's billing problem lasts (`KNOWN_ISSUES.md`).
+- minSdk 26 (Base layer); Strong layer features need API 29+. Tested on one phone so far: Infinix Hot 8 (X650C), Android 9. Android 12-15 and Samsung are still untested (`KNOWN_ISSUES.md`).
 - Distribution: Base layer built Play-compliant; Strong layer ships as direct APK first until Play policy is assessed (D-17).
-- A Windows version (v0.11.35) already exists as a **behaviour reference only**, not a dependency; Windows pairing/interop is explicitly out of scope (D-01).
-- Decision records live in the repo: `docs/project-brief.md`, `GLOSSARY.md`, `docs/grill-log.md`, `docs/adr/0001`–`0005`.
+- A Windows version (v0.12.4, repository `ruwano-windows`) already exists as a **behaviour reference only**, not a dependency; Windows pairing/interop is explicitly out of scope (D-01).
+- Decision records: `store/OWNER_DECISIONS.md` and `CHANGELOG.md` in this repo. Product strategy, research and the current state of every platform: the `ruwano-productmap` repository (`.productmap/00_company/product/current-state.md`).
 
 ## Capabilities and Constraints
 
@@ -38,7 +38,7 @@ Name: **Ruwano**. Hard IP constraint: never copy text, art, icon design, names, 
 
 ## Evidence on Hand
 
-Windows product screenshots/behaviour (v0.11.35, reference only). No user research, no testimonials, no analytics (none is collected by design, D-21). No performance benchmarks or device-lab results have been produced — future work must not fabricate these; only CI unit-test results and one manual APK send to a single test device (Infinix Hot 8, Android 9) exist so far.
+Windows product behaviour (v0.12.4, reference only). No user research, no testimonials, no analytics (none is collected by design, D-21). No performance benchmarks or device-lab results have been produced — future work must not fabricate these; only unit-test results (625 tests), the screen-cover measurements on test sets in `CHANGELOG.md` (FairFace faces on synthetic screens, not real feeds), and manual tests on a single phone (Infinix Hot 8, Android 9) exist so far.
 
 ## Product Principles
 
