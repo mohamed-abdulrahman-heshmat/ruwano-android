@@ -37,7 +37,7 @@ import com.ruwano.launcher.ui.RuwanoWhite
 @Composable
 internal fun NoteSection(guardian: Boolean) {
     val context = LocalContext.current
-    remember { NoteStore.init(context) }
+    NoteStore.init(context) // Reads the saved note once per process; later calls return at once.
     val saved by NoteStore.note.collectAsStateWithLifecycle()
     val savedText = saved?.text.orEmpty()
     // What is typed and not saved yet; it starts again from the saved note whenever that changes.
@@ -107,7 +107,7 @@ internal fun NoteSection(guardian: Boolean) {
 @Composable
 fun NoteOnPage(modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    remember { NoteStore.init(context) }
+    NoteStore.init(context) // Reads the saved note once per process; later calls return at once.
     val note by NoteStore.note.collectAsStateWithLifecycle()
     val n = note ?: return
     com.ruwano.launcher.ui.RuwanoCard(modifier, padded = true) {
