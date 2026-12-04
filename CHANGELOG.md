@@ -113,14 +113,15 @@ Measured on the owner's phone (Infinix X650C, Helio P35) and on test screens (Fa
   lost 4.6 points and is not used.
 - A debug build brings the old scan back with a file named `engine_old` in the app's cache folder, to compare.
 
-### Colors from the new logo
-- **The one accent is Brand Orchid (`#DAA8ED`), from the new logo's purple**, in place of Steady Jade
-  (`#78CDAA`). The logo is a white mark on a magenta to purple to indigo gradient; the accent takes its purple at
-  the light tone a black screen needs, the same lightness as the jade, so buttons, switches, checks, PIN dots and
-  "Running" keep their weight (10.8:1 on black). Not the magenta: a light magenta sits next to Muted Coral, and
-  "healthy" must not look like "something is wrong".
-- **The raised surface and the outlines carry a trace of the logo's indigo** (`#111117`, `#5C5C69`); text stays
-  neutral, and Soft Amber and Muted Coral keep their meaning. DESIGN.md is updated.
+### Colors and type ("Nocturne")
+- **The accent is violet `#C6A8FF`**, for what is chosen or tappable: links, selected cards, PIN dots. Filled
+  buttons and switches use the brand violet `#7C4DFF` with white text. **Good** `#6EE7B7` appears only when a real
+  check passed; **Amber** `#FFC870` and **Coral** `#FF9585` keep their meaning.
+- **Deep ink background** `#09080D` with surfaces `#16151E` and `#211F2C`, from the logo's indigo; no shadows.
+- **Readex Pro**, one family for Arabic and English. DESIGN.md has the full system.
+- Corrected on 2026-12-04: this entry said Brand Orchid `#DAA8ED`. That colour was on `main` from 2026-11-22 until
+  the Nocturne redesign (PR #41, 2026-11-27) replaced it, before 0.6.14 was versioned; 0.6.14 ships the colors
+  above (`RuwanoTheme.kt`).
 
 ## 0.6.12 (versionCode 20)
 
