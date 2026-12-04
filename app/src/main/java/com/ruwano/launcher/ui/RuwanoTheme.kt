@@ -30,17 +30,23 @@ import com.ruwano.launcher.R
 // for cards, inputs and dialogs, a violet accent from the logo for what is chosen or tappable, and three status
 // colors. Screens use these names, never Color.White or an inline hex, so the palette has one source of truth.
 
-/** Accent: links, selected choices, focus, the PIN dots. Violet from the logo, 9.3:1 on the background. */
+/** Accent: links, selected choices, focus, the PIN dots. Violet from the logo, 9.9:1 on the background. */
 internal val RuwanoAccent = Color(0xFFC6A8FF)
 
-/** Filled buttons: a deeper violet that carries white text (5.0:1). */
-internal val RuwanoBrand = Color(0xFF7C4DFF)
+/**
+ * Filled buttons: a deeper violet that carries [RuwanoWhite] text at 4.5:1 (WCAG AA). It was #7C4DFF, 4.4:1 with this
+ * text color; one step darker passes (design-tokens audit, 2026-12-04).
+ */
+internal val RuwanoBrand = Color(0xFF7B4BFF)
 
 /** The logo's magenta, used only inside [RuwanoBrandGradient]. */
 internal val RuwanoMagenta = Color(0xFFD02F8C)
 
+/** The logo's indigo, used only inside [RuwanoBrandGradient]. */
+internal val RuwanoIndigo = Color(0xFF4757D6)
+
 /** The brand mark and hero surfaces: the logo's magenta into violet into indigo. */
-internal val RuwanoBrandGradient = Brush.linearGradient(listOf(RuwanoMagenta, Color(0xFF7C4DFF), Color(0xFF4757D6)))
+internal val RuwanoBrandGradient = Brush.linearGradient(listOf(RuwanoMagenta, RuwanoBrand, RuwanoIndigo))
 
 /** Healthy: a real check passed (protection on, filter running). Never shown without one. */
 internal val RuwanoGood = Color(0xFF6EE7B7)
@@ -63,8 +69,11 @@ internal val RuwanoSurfaceHigh = Color(0xFF211F2C)
 /** Lines between rows inside a card. */
 internal val RuwanoHairline = Color(0xFF2A2836)
 
-/** Borders of outlined buttons and unselected choices. 3.1:1 on the background. */
-internal val RuwanoOutline = Color(0xFF5A5869)
+/**
+ * Borders of outlined buttons and unselected choices: 3.3:1 on the background, 3.0:1 on [RuwanoSurface] (WCAG 3:1 for
+ * parts of controls). It was #5A5869, 2.9:1 on the background (design-tokens audit, 2026-12-04).
+ */
+internal val RuwanoOutline = Color(0xFF636174)
 
 /** Primary text. */
 internal val RuwanoWhite = Color(0xFFF6F5FB)
