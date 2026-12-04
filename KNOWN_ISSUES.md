@@ -23,8 +23,21 @@ This is the account's billing, not the code. Run ktlint, detekt, lint and the un
 - `CalendarTime` measures a date change when Android announces it (`TimeSetReceiver`), whatever its size. After a lost
   clock (the date went back across a restart, a flat battery) the next jump is taken as the date being set right, so
   one jump ahead made right then is not taken out. Android sends no broadcast to a force-stopped app, so a date
-  changed after "Force stop" on Ruwano and followed by a restart is not measured either (in Guardian mode, the
-  device admin disables Force stop).
-- In Guardian mode the Settings guard does not cover "Display over other apps". Taking that access away stops the app
-  watcher; the Settings guard still covers closed apps. Covering it needs a change to the guardian disclosure text
-  and the Play declaration, so it waits for the owner.
+  changed after "Force stop" on Ruwano and followed by a restart is not measured either. In Guardian mode setup now
+  requires uninstall protection (device admin), and Android greys out Force stop and Clear storage while it is on
+  (checked on an Android 9 phone). Not for the user-facing help: written as steps, it is a way around the limits.
+- The Settings guard does not cover "Display over other apps". Taking that access away stops the app watcher; the
+  Settings guard still covers closed apps, and Ruwano now posts a notice and shows the fault on Protection. Covering
+  the screen itself needs a change to the guardian disclosure text and the Play declaration, so it waits for the owner.
+- Without a device owner (set up with adb), a guest or another user from the quick settings, and safe mode, have no
+  Ruwano. The Users page in Settings is covered in Guardian mode; the quick settings switcher cannot be.
+
+## Needs a phone test (from the council review of 2026-12-03)
+
+- The Settings guard tells generic `SubSettings` pages apart by their title (Android Settings' own strings, and
+  Ruwano's service names). Seen on Android 9 (Infinix): Settings search -> Accessibility, and Ruwano's own on/off page.
+  Check in Guardian mode on Android 12-15 and on Samsung: search "Accessibility", "VPN", "Device admin", "Users".
+- The screen cover with a chosen app in picture-in-picture or split screen, after a rotation during a scroll, and over
+  the lock screen: these may leave a face open; not changed yet.
+- The DNS filter with a browser set to DNS over HTTPS by address (1.1.1.1, 8.8.8.8): it should fall back to the
+  phone's lookups. Also Wi-Fi to mobile data in the middle of browsing.
