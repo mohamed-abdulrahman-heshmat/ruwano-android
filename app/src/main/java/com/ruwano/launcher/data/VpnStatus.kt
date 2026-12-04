@@ -22,8 +22,13 @@ object VpnStatus {
     /** The last [FilterCheck]: false when the phone's lookups went around the filter; null when not checked. */
     val lookupsReachFilter: StateFlow<Boolean?> = _lookupsReachFilter.asStateFlow()
 
+    /** Told when [lookupsReachFilter] changes: the shared notice says what is true now. Set by the filter service. */
+    @Volatile var onLookupsChanged: (() -> Unit)? = null
+
     fun lookupsChecked(reach: Boolean?) {
+        val before = _lookupsReachFilter.value
         _lookupsReachFilter.value = reach
+        if (before != reach) runCatching { onLookupsChanged?.invoke() }
     }
 
     fun started() {

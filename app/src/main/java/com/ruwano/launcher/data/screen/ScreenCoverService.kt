@@ -262,8 +262,12 @@ class ScreenCoverService : Service() {
         if (code != Activity.RESULT_OK || data == null || !begin(code, data)) {
             // Started with startForegroundService (the fallback) and stopping before startForeground took the whole
             // app down on Android 8 to 11. The notice is put up first; where Android refuses it, nothing is lost.
-            runCatching {
-                ServiceCompat.startForeground(this, com.ruwano.launcher.data.NoticeIds.PROTECTION, com.ruwano.launcher.data.protectionNotice(this), 0)
+            // Android 14 and later refuse it without a valid consent (the type is the screen-sharing one): there the
+            // fallback never starts this service in the foreground (see start), so nothing is owed.
+            if (Build.VERSION.SDK_INT < 34) {
+                runCatching {
+                    ServiceCompat.startForeground(this, com.ruwano.launcher.data.NoticeIds.PROTECTION, com.ruwano.launcher.data.protectionNotice(this), 0)
+                }
             }
             stopSelf()
         }
@@ -614,7 +618,16 @@ class ScreenCoverService : Service() {
         // The system's own word on how far the list scrolled comes first (exact, and needs no pixels of the page); the
         // pixels are asked when it is not known (the service is off, or the app's list does not report).
         val fromFeed = ScrollFeed.moved(prevAt, frameAt)?.let { (it * h / screenH).roundToInt() }?.takeIf { it != 0 }
-        val dy = fromFeed ?: ScrollShift.estimate(prevPixels, pixels, w, h, covered + StaticBands.of(prevPixels, pixels, w, h))
+        val fromPixels = ScrollShift.estimate(prevPixels, pixels, w, h, covered + StaticBands.of(prevPixels, pixels, w, h))
+        // The system's word is about one list, not always the page: a comment sheet or a thread over the feed scrolls
+        // too, and moving every cover by it left the faces of the feed open. The pixels decide when they disagree.
+        val pageStayed = fromPixels == null && ScrollShift.lastStill >= PAGE_STAYED
+        val dy = when {
+            fromFeed == null -> fromPixels
+            pageStayed -> 0
+            fromPixels != null && kotlin.math.abs(fromPixels - fromFeed) > maxOf(FEED_SLACK_PX, kotlin.math.abs(fromFeed) / 2) -> fromPixels
+            else -> fromFeed
+        }
         lastShift = dy ?: 0
         if (diagnostics()) {
             val ms = android.os.SystemClock.elapsedRealtime() - t0
@@ -739,6 +752,8 @@ class ScreenCoverService : Service() {
             looks.invalidate()
             tracker.reset()
             pacing.reset()
+            // Answers kept by place belong to the screen that was left: one could pass to another face at the same place.
+            judge?.memory?.reset()
             main.post {
                 if (!stopped) windows?.clear()
                 ghosts.applied(change, System.nanoTime())
@@ -857,6 +872,10 @@ class ScreenCoverService : Service() {
                 } else if (now - undrawnSince > UNDRAWN_MS) {
                     endBroken("covers cannot be drawn")
                 }
+            } else if (!stopped && turn != turns.get()) {
+                // Dropped by a change of the screen (a turn, dark mode, the font size): what was meant to be drawn
+                // is not on screen, so the next step must draw again instead of taking it as shown.
+                loop.post { shown = emptyList() }
             }
             frame.release()
             ghosts.applied(change, System.nanoTime())
@@ -1157,6 +1176,9 @@ class ScreenCoverService : Service() {
          */
         private const val PAGE_STAYED = 0.5f
 
+        /** How far (frame pixels) the system's scroll and the pixels' may differ and still be the same scroll. */
+        private const val FEED_SLACK_PX = 4
+
         /** Covers [followCovers] looks for per frame at most: each search costs 10-40 ms on a phone. */
         private const val FOLLOW_MAX = 4
 
@@ -1199,6 +1221,9 @@ class ScreenCoverService : Service() {
                 context.startService(intent)
             } catch (e: IllegalStateException) {
                 Log.w(TAG, "Screen cover started from the background", e)
+                // Android 14 and later: a start in the foreground that then fails to share the screen cannot put the
+                // notice up, and the whole app is taken down. The cover does not start; the reminder says it is off.
+                if (Build.VERSION.SDK_INT >= 34) return
                 ContextCompat.startForegroundService(context, intent)
             }
         }

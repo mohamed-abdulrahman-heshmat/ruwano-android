@@ -121,14 +121,18 @@ object StrongLayer {
     }
 
     /**
-     * Switched on and really running. Right after the app starts Android needs a moment to connect the
-     * service, so a guard that is switched on counts as working for the first few seconds.
+     * Switched on and really running. Right after the app starts Android needs a moment to connect the service:
+     * for the first few seconds a guard that is switched on but not connected yet is unknown (null), never "on".
      */
-    fun guardWorking(c: Context): Boolean {
+    fun guardWorking(c: Context): Boolean? {
         if (!guardEnabled(c)) return false
         if (GuardState.connected.value) return true
-        return SystemClock.elapsedRealtime() - Process.getStartElapsedRealtime() < CONNECT_GRACE_MS
+        return if (guardGraceLeftMs() > 0) null else false
     }
+
+    /** How long the guard may still take to connect after the app started; 0 once that time is over. */
+    fun guardGraceLeftMs(): Long =
+        (CONNECT_GRACE_MS - (SystemClock.elapsedRealtime() - Process.getStartElapsedRealtime())).coerceAtLeast(0L)
 
     private const val CONNECT_GRACE_MS = 5_000L
 
@@ -758,6 +762,7 @@ private fun blockKindFor(app: com.ruwano.launcher.core.AppInfo?, gateClosed: Boo
  * itself just opened (see [SystemPass]). Both are read at the moment the foreground app is judged.
  */
 private fun Context.systemPassed(pkg: String?, apps: Map<String, AppInfo>): Boolean {
+    if (pkg != null) SystemScreenPass.inFront(com.ruwano.launcher.core.SystemPass.isSettingsPackage(pkg), pkg == packageName)
     val mode = getSystemService(android.media.AudioManager::class.java)?.mode
     val call = mode == android.media.AudioManager.MODE_IN_CALL || mode == android.media.AudioManager.MODE_RINGTONE
     // A call is always answerable: the phone's own call screen, and the default phone app Android rings through, pass
@@ -771,7 +776,9 @@ private fun Context.systemPassed(pkg: String?, apps: Map<String, AppInfo>): Bool
 
 /** Android's call screen, or the phone app Android rings through (the default dialer, wherever it came from). */
 private fun Context.isCallScreen(pkg: String): Boolean {
-    if (pkg.contains("incallui", ignoreCase = true) || pkg.contains("telecom", ignoreCase = true)) return true
+    // By name only for the phone's own parts: a downloaded app named "...telecom..." is not a call screen.
+    val named = pkg.contains("incallui", ignoreCase = true) || pkg.contains("telecom", ignoreCase = true)
+    if (named && isSystemPackage(pkg)) return true
     return pkg == runCatching { getSystemService(android.telecom.TelecomManager::class.java)?.defaultDialerPackage }.getOrNull()
 }
 
@@ -806,13 +813,20 @@ private fun Context.judge(
 /** Installed by the person (not part of the phone's system) and not a keyboard. Remembered per package. */
 private val unlistedSeen = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
 
-private fun Context.isUnlistedUserApp(pkg: String): Boolean = unlistedSeen.getOrPut(pkg) {
-    val info = runCatching { packageManager.getApplicationInfo(pkg, 0) }.getOrNull() ?: return@getOrPut false
+private fun Context.isUnlistedUserApp(pkg: String): Boolean = unlistedSeen[pkg] ?: run {
+    // Not seen by Android's package visibility: not remembered, so a later look (after an update) can still find it.
+    val info = runCatching { packageManager.getApplicationInfo(pkg, 0) }.getOrNull() ?: return false
     val system = info.flags and (android.content.pm.ApplicationInfo.FLAG_SYSTEM or android.content.pm.ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0
     val keyboard = runCatching {
         getSystemService(android.view.inputmethod.InputMethodManager::class.java)?.inputMethodList?.any { it.packageName == pkg }
     }.getOrNull() == true
-    !system && !keyboard
+    (!system && !keyboard).also { unlistedSeen[pkg] = it }
+}
+
+/** Part of the phone's system (or an update of it). False when the package cannot be seen. */
+private fun Context.isSystemPackage(pkg: String): Boolean {
+    val info = runCatching { packageManager.getApplicationInfo(pkg, 0) }.getOrNull() ?: return false
+    return info.flags and (android.content.pm.ApplicationInfo.FLAG_SYSTEM or android.content.pm.ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0
 }
 
 /** The daily limit that applies to [pkg] now: none during a call or for a step Ruwano opened. */

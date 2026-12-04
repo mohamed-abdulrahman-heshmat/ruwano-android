@@ -14,6 +14,9 @@ object Onboarding {
 
     fun setReadyDone(c: Context) = prefs(c).edit().putBoolean("ready", true).apply()
 
+    /** The Ready screen shows again (a switch into Guardian mode without uninstall protection). */
+    fun setReadyAgain(c: Context) = prefs(c).edit().putBoolean("ready", false).apply()
+
     fun setTutorialDone(c: Context) = prefs(c).edit().putBoolean("tutorial", true).apply()
 
     /** Protection was removed: the next setup shows both again. */

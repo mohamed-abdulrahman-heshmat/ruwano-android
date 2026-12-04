@@ -125,6 +125,8 @@ class RuwanoVpnService : VpnService() {
         }
         if (fd == null) {
             VpnStatus.stopped(revoked = false)
+            // Consent taken back, or another VPN took the slot: said now, not at the next check up to 15 minutes later.
+            if (AppPrefsStore.prefs.value.dnsEnabled) FilterOffAlert.show(this)
             stopSelf()
             return
         }
@@ -150,6 +152,22 @@ class RuwanoVpnService : VpnService() {
         reader = Thread({ readLoop(FileInputStream(fd.fileDescriptor)) }, "ruwano-dns").also { it.start() }
         pool?.execute { probeResolver() }
         watchNetwork()
+        VpnStatus.onLookupsChanged = { relabelProtectionNotice(applicationContext) }
+        checkLookupsSoon()
+    }
+
+    /**
+     * Once the tunnel is the phone's network: whether lookups reach the filter, so the notice and the gate do not wait
+     * for the next 15-minute check. A short wait first: right away a lookup can still take the old network.
+     */
+    private fun checkLookupsSoon() {
+        val app = applicationContext
+        Thread({
+            runCatching {
+                Thread.sleep(FIRST_CHECK_DELAY_MS)
+                if (running) VpnStatus.lookupsChecked(FilterCheck.lookupsReachFilter(app))
+            }
+        }, "ruwano-filter-check").apply { isDaemon = true }.start()
     }
 
     private fun readLoop(input: FileInputStream) {
@@ -356,15 +374,22 @@ class RuwanoVpnService : VpnService() {
             .build()
         val cb = object : android.net.ConnectivityManager.NetworkCallback() {
             private var seen = false
+            private var primary: android.net.Network? = null
             private var privateDns: String? = null
 
+            // Several networks can be up at once (mobile data kept beside Wi-Fi): only the one in use counts. A second
+            // network coming up, or a spare one going away, kept dropping every open connection.
             override fun onAvailable(network: android.net.Network) {
+                if (primary != null) return
                 // The first call is the network already there when the filter started; any later one is a change.
                 if (seen) doh.networkChanged()
                 seen = true
+                primary = network
             }
 
             override fun onLost(network: android.net.Network) {
+                if (network != primary) return
+                primary = null
                 doh.networkChanged()
             }
 
@@ -450,6 +475,9 @@ class RuwanoVpnService : VpnService() {
 
         // Only how soon an idle loop notices it should stop; a packet wakes it at once. Fewer wake-ups when idle.
         private const val POLL_MS = 2_000
+
+        /** How long after the tunnel starts the first check of where lookups go runs. */
+        private const val FIRST_CHECK_DELAY_MS = 5_000L
         private const val CLIENT_IP = "10.111.222.1"
 
         /** Answers are kept by the phone at most this long, so a change of rules takes effect within minutes. */

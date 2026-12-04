@@ -357,12 +357,19 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
             StrongLayerSection(
                 guardian = guardian,
                 guardWorking = ui.guardOn == true,
+                guardChecking = ui.guardOn == null,
                 onSystemScreen = actions.onSystemScreen,
                 pictures = {
                     // The cover's switch and choices, in every mode: every protection lives on this page. In child
                     // mode it is behind the PIN.
                     com.ruwano.launcher.ui.RuwanoCard(Modifier.padding(top = 12.dp)) {
                         com.ruwano.launcher.ui.launcher.CoverSection(onSystemScreen = actions.onSystemScreen)
+                    }
+                    // Guardian mode: quiet notifications are turned off here, behind the PIN (Settings sends the guardian here).
+                    if (guardian) {
+                        com.ruwano.launcher.ui.RuwanoCard(Modifier.padding(top = 12.dp)) {
+                            com.ruwano.launcher.ui.launcher.QuietNotificationsRow()
+                        }
                     }
                 },
             )
@@ -780,6 +787,8 @@ private fun FeatureCard(title: String, state: String, ok: Boolean?, description:
 private fun StrongLayerSection(
     guardian: Boolean,
     guardWorking: Boolean,
+    /** Right after a start the guard may still be connecting: neither on nor a fault yet. */
+    guardChecking: Boolean = false,
     onSystemScreen: () -> Unit,
     pictures: @Composable () -> Unit,
 ) {
@@ -817,7 +826,7 @@ private fun StrongLayerSection(
     }
     val guardEnabled = remember(refresh, guardWorking) { StrongLayer.guardEnabled(context) }
     val guardOn = guardEnabled && guardWorking
-    val guardStuck = guardEnabled && !guardWorking
+    val guardStuck = guardEnabled && !guardWorking && !guardChecking
     val watcherSupported = remember { SystemScreens.watcherSupported(context) }
     val on = stringResource(R.string.strong_on)
     val off = stringResource(R.string.strong_off)
@@ -1203,6 +1212,7 @@ private fun StatusChecks(actions: ProtectionActions) {
                             .setData(android.net.Uri.parse("package:" + context.packageName))
                             .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
                     )
+                    SystemScreens.noteOpened()
                 }
             }
         }

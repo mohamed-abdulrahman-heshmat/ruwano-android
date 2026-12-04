@@ -26,7 +26,10 @@ object WaitClock {
         val wall = System.currentTimeMillis()
         val last = load(app)
         val now = GuardedClock.now(last, wall, elapsed, boot)
-        if (last == null || last.boot != boot || elapsed - last.elapsedMs >= SAVE_EVERY_MS || elapsed < last.elapsedMs) {
+        // The date was set back: the lower time is kept at once. Otherwise a wait set now, from the lower time, ended
+        // the moment the date was set right again (the next save came from the old, higher mark).
+        val lowered = GuardedClock.lowered(last, now, elapsed, boot)
+        if (lowered || last == null || last.boot != boot || elapsed - last.elapsedMs >= SAVE_EVERY_MS || elapsed < last.elapsedMs) {
             save(app, ClockMark(now, elapsed, boot))
         }
         return now

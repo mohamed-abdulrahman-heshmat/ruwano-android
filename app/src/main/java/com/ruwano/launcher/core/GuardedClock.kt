@@ -21,6 +21,16 @@ object GuardedClock {
         else -> min(wallMs, mark.guardedMs)
     }
 
+    /**
+     * [now] is below what [mark] runs to: the date was set back. The caller keeps this lower time at once, so a wait set
+     * from it does not end the moment the date is set right again.
+     */
+    fun lowered(mark: ClockMark?, nowMs: Long, elapsedMs: Long, boot: String): Boolean =
+        mark != null && mark.boot == boot && elapsedMs >= mark.elapsedMs &&
+            nowMs < mark.guardedMs + (elapsedMs - mark.elapsedMs) - LOWERED_SLACK_MS
+
+    private const val LOWERED_SLACK_MS = 1_000L
+
     /** The mark to keep for this moment. */
     fun mark(previous: ClockMark?, wallMs: Long, elapsedMs: Long, boot: String): ClockMark =
         ClockMark(now(previous, wallMs, elapsedMs, boot), elapsedMs, boot)

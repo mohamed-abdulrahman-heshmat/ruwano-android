@@ -1,7 +1,9 @@
 package com.ruwano.launcher.core
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class GuardedClockTest {
@@ -49,5 +51,13 @@ class GuardedClockTest {
         assertEquals(m, GuardedClock.decode(GuardedClock.encode(m)))
         assertNull(GuardedClock.decode(null))
         assertNull(GuardedClock.decode("x|y"))
+    }
+
+    @Test fun aDateSetBackIsKeptAtOnce() {
+        val mark = ClockMark(guardedMs = 10_000_000, elapsedMs = 1_000, boot = "b")
+        val back = GuardedClock.now(mark, wallMs = 10_000_000 - 7_200_000, elapsedMs = 2_000, boot = "b")
+        assertTrue(GuardedClock.lowered(mark, back, elapsedMs = 2_000, boot = "b"))
+        val running = GuardedClock.now(mark, wallMs = 20_000_000, elapsedMs = 2_000, boot = "b")
+        assertFalse(GuardedClock.lowered(mark, running, elapsedMs = 2_000, boot = "b"))
     }
 }

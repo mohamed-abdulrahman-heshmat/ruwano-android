@@ -66,7 +66,13 @@ internal fun protectionNotice(context: Context): Notification {
         if (filterDown) com.ruwano.launcher.MainActivity.fixFilterIntent(context) else com.ruwano.launcher.MainActivity.homeIntent(context),
         android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT,
     )
-    val title = if (filterDown) com.ruwano.launcher.R.string.protection_notification_filter_off else com.ruwano.launcher.R.string.protection_notification
+    // The filter runs but the phone's lookups go around it (Private DNS, for one): never "on" then either.
+    val goesAround = !filterDown && AppPrefsStore.prefs.value.dnsEnabled && VpnStatus.lookupsReachFilter.value == false
+    val title = when {
+        filterDown -> com.ruwano.launcher.R.string.protection_notification_filter_off
+        goesAround -> com.ruwano.launcher.R.string.protection_notification_check
+        else -> com.ruwano.launcher.R.string.protection_notification
+    }
     return Notification.Builder(context, PROTECTION_CHANNEL)
         .setContentTitle(context.getString(title))
         .setSmallIcon(com.ruwano.launcher.R.drawable.ic_notification)

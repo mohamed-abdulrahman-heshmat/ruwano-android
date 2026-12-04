@@ -10,7 +10,8 @@ object ConfirmWindow {
 
     fun state(nowMs: Long, dueAtMs: Long, confirmedAtMs: Long, windowMs: Long): State = when {
         nowMs < dueAtMs -> State.Waiting
-        confirmedAtMs in dueAtMs..(dueAtMs + windowMs) -> State.Confirmed
+        // A yes from the future (given before the date was set back) never confirms a wait in advance.
+        confirmedAtMs in dueAtMs..minOf(dueAtMs + windowMs, nowMs) -> State.Confirmed
         nowMs > dueAtMs + windowMs -> State.Missed
         else -> State.NeedsConfirm
     }

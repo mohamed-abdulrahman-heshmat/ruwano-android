@@ -86,17 +86,32 @@ object JournalStore {
                 if (!_damaged.value) return@execute
                 val stamp = System.currentTimeMillis()
                 val f = File(app.filesDir, FILE)
-                if (f.exists()) f.renameTo(File(app.filesDir, "journal-unreadable-$stamp.bin"))
+                // Set aside or nothing: a file that could not be moved would be overwritten by the next save, and the
+                // confirm promised it stays on the phone.
+                if (f.exists() && !f.renameTo(File(app.filesDir, "journal-unreadable-$stamp.bin"))) {
+                    Log.e(TAG, "Journal could not be set aside")
+                    return@execute
+                }
                 val voices = File(app.filesDir, "journal_voice")
                 if (voices.exists()) voices.renameTo(File(app.filesDir, "journal_voice-unreadable-$stamp"))
+                // What was written while the journal could not be read starts the new one.
+                val waiting = failed.toList()
+                failed.clear()
+                _unsaved.value = false
                 _journal.value = Journal()
                 _damaged.value = false
                 _readable.value = true
+                failedOpens = 0
                 loaded = true
                 _loaded.value = true
+                if (waiting.isNotEmpty()) waiting.forEach { c -> update(app, c) }
             }
         }
     }
+
+    /** Opens in a row that failed for a reason that may pass (the Keystore not ready). Past [MAX_FAILED_OPENS], damaged. */
+    private var failedOpens = 0
+    private const val MAX_FAILED_OPENS = 3
 
     fun updateAsync(context: Context, change: (Journal) -> Journal) {
         val app = context.applicationContext
@@ -118,20 +133,25 @@ object JournalStore {
                     // gone says so where it is played.
                     _journal.value = JournalCodec.decode(decrypt(f.readBytes()))
                     _readable.value = true
+                    _damaged.value = false
+                    failedOpens = 0
                     // Notes left by an entry deleted while a save failed, or by a crash before one.
                     JournalVoice.removeAllBut(context, _journal.value.voices())
-                } catch (e: javax.crypto.AEADBadTagException) {
-                    // The file itself is damaged, or its key is gone. Keep it: never overwrite what could not be read.
+                } catch (e: Exception) {
+                    // Never log the journal's content.
                     Log.e(TAG, "Journal could not be read", e)
                     _readable.value = false
-                    _damaged.value = true
-                } catch (e: Exception) {
-                    // Often the Keystore not ready yet (right after a start or an update): not final, so the next
-                    // open or save tries again instead of refusing every new entry until a restart.
-                    // Never log the journal's content.
-                    Log.e(TAG, "Journal could not be read yet", e)
-                    _readable.value = false
-                    return
+                    // Damaged for good: a wrong tag (the file, or a key that changed), a file too short to hold one, a key
+                    // Android has dropped. Anything else is often the Keystore not ready yet (right after a start or an
+                    // update): tried again by the next open or save, and after a few failures in a row it counts as
+                    // damaged too, so a new journal can start instead of new words waiting in memory for good. Those
+                    // are still tried again: one that reads after all takes the offer back.
+                    if (finalReadError(e)) {
+                        _damaged.value = true
+                    } else {
+                        if (++failedOpens >= MAX_FAILED_OPENS) _damaged.value = true
+                        return
+                    }
                 }
             }
             loaded = true
@@ -173,6 +193,12 @@ object JournalStore {
             keepForLater(change)
         }
     }
+
+    private fun finalReadError(e: Exception): Boolean =
+        e is javax.crypto.AEADBadTagException ||
+            e is IllegalArgumentException ||
+            e is java.security.UnrecoverableKeyException ||
+            e is java.security.InvalidKeyException
 
     private fun keepForLater(change: (Journal) -> Journal) {
         failed += change

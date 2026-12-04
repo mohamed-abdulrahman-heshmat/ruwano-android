@@ -27,10 +27,19 @@ object LatinDigitsContext {
      * them from the plain app context before the app starts, so on an Arabic phone they formatted ٠-٩. After a
      * language change Android sets them again from the app's [Cache] resources, which already have Latin digits.
      */
-    fun applyToDefault() {
+    fun applyToDefault(context: Context? = null) {
         // The phone's own languages, not the process default: that default already carries an earlier choice, so
-        // going back to "System default" kept the clock and date in it (phone test).
-        runCatching { LocaleList.setDefault(latin(android.content.res.Resources.getSystem().configuration.locales)) }
+        // going back to "System default" kept the clock and date in it (phone test). On Android 13 and later the
+        // language chosen for Ruwano comes first: without it a cold start put the phone's language back (the date on
+        // Home, the order of the app list).
+        runCatching {
+            val chosen = if (android.os.Build.VERSION.SDK_INT >= 33 && context != null) {
+                context.getSystemService(android.app.LocaleManager::class.java)?.applicationLocales?.takeIf { !it.isEmpty }
+            } else {
+                null
+            }
+            LocaleList.setDefault(latin(chosen ?: android.content.res.Resources.getSystem().configuration.locales))
+        }
     }
 
     private fun latin(phone: LocaleList): LocaleList {

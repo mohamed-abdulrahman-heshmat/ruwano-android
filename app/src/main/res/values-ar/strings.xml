@@ -420,6 +420,7 @@
     <string name="menu_open_content">لا يستطيع روانو ترشيح ما يُعرض داخل هذا التطبيق. يمكنك إخفاؤه أو تحديد وقت يومي له.</string>
     <string name="approved_warn_open">غير مرشَّح من الداخل: البحث فيه قد يصل إلى محتوى للبالغين</string>
     <string name="protection_notification">حماية روانو تعمل</string>
+    <string name="protection_notification_check">حماية روانو تحتاج نظرة. اضغط لترى.</string>
     <string name="alert_channel">تنبيهات الحماية</string>
     <string name="protection_notification_filter_off">فلتر المواقع متوقف. اضغط لتشغيله.</string>
     <string name="vpn_off_title">فلتر المواقع متوقف</string>
@@ -598,6 +599,7 @@
     <string name="quiet_turn_off">إيقاف</string>
     <string name="confirm_quiet_off_title">إيقاف الإشعارات الهادئة؟</string>
     <string name="confirm_quiet_off_body">ستظهر من جديد إشعارات التطبيقات غير المتاحة.</string>
+    <string name="quiet_off_guardian_body">في وضع «مع مشرف» يوقفها المشرف من صفحة الحماية برمز PIN‏.</string>
     <string name="confirm_dns_off_title">إيقاف فلتر المواقع؟</string>
     <string name="confirm_dns_off_body">لن تُفلتَر المواقع على هذا الهاتف حتى يعمل الفلتر من جديد.</string>
     <string name="confirm_watcher_off_title">إيقاف مراقب التطبيقات؟</string>

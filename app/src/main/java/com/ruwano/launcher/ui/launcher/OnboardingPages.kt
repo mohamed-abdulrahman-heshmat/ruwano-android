@@ -17,6 +17,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -50,20 +51,24 @@ fun ReadyPage(
     onDone: () -> Unit,
 ) {
     val activity = androidx.activity.compose.LocalActivity.current
+    val canLeave by androidx.compose.runtime.rememberUpdatedState(canContinue)
     androidx.compose.runtime.DisposableEffect(Unit) {
         onShown(true)
         onDispose {
             onShown(false)
-            // It shows once: left by Home it came back after every restart, with its steps still trusted.
-            if (activity?.isChangingConfigurations != true) onLeft()
+            // It shows once: left by Home it came back after every restart, with its steps still trusted. A required
+            // step not done yet keeps it: it comes back until the step is done.
+            if (activity?.isChangingConfigurations != true && canLeave) onLeft()
         }
     }
+    // A required step not done: Back does not leave the page either (the global Back moved to Home).
+    androidx.activity.compose.BackHandler(enabled = !canContinue) {}
     // Any stopped line, an optional one too, makes it "Almost ready": "All set" must not sit above a stopped line.
     val allOk = items.all { it.ok }
     val scroll = rememberScrollState()
     Column(Modifier.fillMaxSize().pageBody(top = false)) {
         val title = stringResource(if (allOk) R.string.ready_title else R.string.ready_title_todo)
-        com.ruwano.launcher.ui.PageBackBar(onDone, title, com.ruwano.launcher.ui.titleScrolledAway(scroll))
+        com.ruwano.launcher.ui.PageBackBar({ if (canContinue) onDone() }, title, com.ruwano.launcher.ui.titleScrolledAway(scroll))
         Column(Modifier.weight(1f).verticalScroll(scroll)) {
             com.ruwano.launcher.ui.PageTitle(title)
             Text(stringResource(R.string.ready_hint), style = MaterialTheme.typography.bodyMedium, color = RuwanoMuted)

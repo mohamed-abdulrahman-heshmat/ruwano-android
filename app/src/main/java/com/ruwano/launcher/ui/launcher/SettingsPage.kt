@@ -83,7 +83,8 @@ fun SettingsPage(
         RuwanoCard {
             ShowIconsRow(showIcons, onShowIcons)
             CardDivider()
-            QuietNotificationsRow()
+            // Guardian mode: turning it off is the guardian's, on Protection behind the PIN.
+            QuietNotificationsRow(offNeedsPin = mode == Mode.Guardian, onProtection = onProtection)
             CardDivider()
             if (mode != Mode.Guardian) {
                 MenuRow(stringResource(R.string.settings_hidden), onHidden)
@@ -115,7 +116,7 @@ fun SettingsPage(
  * the switch never claims more than it does. Turning it on shows the disclosure first, then Android's own screen.
  */
 @Composable
-private fun QuietNotificationsRow() {
+internal fun QuietNotificationsRow(offNeedsPin: Boolean = false, onProtection: () -> Unit = {}) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val prefs by com.ruwano.launcher.data.AppPrefsStore.prefs.collectAsStateWithLifecycle()
     var check by remember { androidx.compose.runtime.mutableIntStateOf(0) }
@@ -125,17 +126,31 @@ private fun QuietNotificationsRow() {
     var confirmOff by remember { mutableStateOf(false) }
     if (confirmOff) {
         // Not one tap: notices of apps that are not available would show again (audit G21).
-        DisclosureDialog(
-            title = stringResource(R.string.confirm_quiet_off_title),
-            body = stringResource(R.string.confirm_quiet_off_body),
-            continueLabel = stringResource(R.string.quiet_turn_off),
-            danger = true,
-            onContinue = {
-                confirmOff = false
-                com.ruwano.launcher.data.AppPrefsStore.update { it.setQuietNotifications(false) }
-            },
-            onDismiss = { confirmOff = false },
-        )
+        if (offNeedsPin) {
+            // Without the PIN a child turned it off in one tap, and notices of closed apps reached them again.
+            DisclosureDialog(
+                title = stringResource(R.string.confirm_quiet_off_title),
+                body = stringResource(R.string.quiet_off_guardian_body),
+                continueLabel = stringResource(R.string.settings_protection),
+                onContinue = {
+                    confirmOff = false
+                    onProtection()
+                },
+                onDismiss = { confirmOff = false },
+            )
+        } else {
+            DisclosureDialog(
+                title = stringResource(R.string.confirm_quiet_off_title),
+                body = stringResource(R.string.confirm_quiet_off_body),
+                continueLabel = stringResource(R.string.quiet_turn_off),
+                danger = true,
+                onContinue = {
+                    confirmOff = false
+                    com.ruwano.launcher.data.AppPrefsStore.update { it.setQuietNotifications(false) }
+                },
+                onDismiss = { confirmOff = false },
+            )
+        }
     }
     if (disclose) {
         DisclosureDialog(
@@ -245,6 +260,7 @@ private fun ScreenCoverRow(
                             android.net.Uri.parse("package:" + context.packageName),
                         ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
                     )
+                    com.ruwano.launcher.data.SystemScreens.noteOpened()
                 }
                 else -> onTurnOn()
             }

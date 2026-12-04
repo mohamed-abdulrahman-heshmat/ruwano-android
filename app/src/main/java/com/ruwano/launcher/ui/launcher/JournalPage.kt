@@ -107,7 +107,9 @@ fun JournalPage(onBack: () -> Unit) {
     val unsaved by JournalStore.unsaved.collectAsStateWithLifecycle()
     // -1 = list, 0 = new entry, otherwise the id being edited.
     var editing by rememberSaveable { androidx.compose.runtime.mutableLongStateOf(-1L) }
-    if (editing >= 0) {
+    // An editor brought back after Android closed Ruwano waits for the journal to be read: a journal that cannot be read
+    // takes no new words or notes (they could only wait in memory), and a recording never races the leftover clean-up.
+    if (editing >= 0 && loaded && readable) {
         val existing = journal.entries.firstOrNull { it.id == editing }
         // The id is chosen against the journal as it is when the save runs (after it was read), not the one shown:
         // a save made before the journal was read took id 1 and replaced the oldest entry.
@@ -119,7 +121,12 @@ fun JournalPage(onBack: () -> Unit) {
                 // not read yet, which a save then replaced. A second save of a new entry (a draft kept on leaving)
                 // finds the first by the same moment and updates it.
                 val old = if (id > 0) j.entries.firstOrNull { it.id == id } else j.entries.firstOrNull { it.atMs == e.atMs }
-                j.save(e.copy(id = old?.id ?: j.nextId(), atMs = old?.atMs ?: e.atMs))
+                // Nothing left (the only voice note removed, no words): the entry goes, as the confirm said.
+                if (e.text.isBlank() && e.voice == null) {
+                    if (old != null) j.delete(old.id) else j
+                } else {
+                    j.save(e.copy(id = old?.id ?: j.nextId(), atMs = old?.atMs ?: e.atMs))
+                }
             }
         }, onDelete = { id ->
             JournalStore.updateAsync(context) { it.delete(id) }
@@ -337,7 +344,10 @@ private fun JournalEditor(
         finishRecording(closing)
         val something = text.isNotBlank() || voice != null
         val unsaved = text != savedText || mood != savedMood || voice != savedVoice
-        if (!deleted && something && unsaved) {
+        // A saved entry emptied on purpose (its only voice note removed, no words) is removed when the editor closes;
+        // before, nothing was saved and the note the person removed was still there.
+        val emptied = closing && !something && savedVoice != null
+        if (!deleted && (something || emptied) && unsaved) {
             onSave(JournalEntry(id, startedAt, mood, text, voice, if (voice != null) voiceMs else 0L))
             savedText = text
             savedMood = mood

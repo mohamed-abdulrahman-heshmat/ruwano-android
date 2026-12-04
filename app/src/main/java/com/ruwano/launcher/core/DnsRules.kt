@@ -65,7 +65,8 @@ object DnsRules {
         "quad9.net", "doh.opendns.com", "doh.familyshield.opendns.com", "dns.adguard.com", "adguard-dns.com",
         "nextdns.io", "cleanbrowsing.org", "controld.com", "dns.sb", "dns0.eu", "dns.mullvad.net",
         "doh.xfinity.com", "private.canadianshield.cira.ca", "dns.alidns.com", "doh.pub", "dns.switch.ch",
-        "use-application-dns.net",
+        "use-application-dns.net", "odvr.nic.cz", "dot.sb", "doh.applied-privacy.net", "dns.digitale-gesellschaft.ch",
+        "ordns.he.net", "doh.libredns.gr", "dns.twnic.tw", "doh.ffmuc.net", "dns.njal.la",
         // Discovery of Designated Resolvers (RFC 9462): it hands a browser an encrypted resolver to use instead.
         "resolver.arpa",
     )
@@ -83,14 +84,16 @@ object DnsRules {
         "185.228.168.9", "185.228.169.9", "185.228.168.168", "185.228.169.168", "76.76.2.0", "76.76.10.0",
         "45.90.28.0", "45.90.30.0", "194.242.2.2", "193.110.81.0", "185.253.5.0", "223.5.5.5", "223.6.6.6",
         "119.29.29.29", "1.12.12.12", "120.53.53.53", "185.222.222.222", "45.11.45.11", "101.101.101.101",
-        "64.6.64.6", "156.154.70.1", "77.88.8.8", "77.88.8.1",
+        "64.6.64.6", "156.154.70.1", "77.88.8.8", "77.88.8.1", "193.17.47.1", "185.43.135.1", "74.82.42.42",
+        "185.95.218.42", "185.95.218.43", "146.255.56.98",
     )
 
     /** The same for IPv6. The tunnel drops what it gets for these; nothing goes around it to them. */
     val PUBLIC_RESOLVERS_V6 = listOf(
         "2001:4860:4860::8888", "2001:4860:4860::8844", "2606:4700:4700::1111", "2606:4700:4700::1001",
         "2606:4700:4700::1112", "2606:4700:4700::1002", "2620:fe::fe", "2620:fe::9", "2620:fe::10", "2620:fe::11",
-        "2620:119:35::35", "2620:119:53::53", "2a10:50c0::ad1:ff", "2a10:50c0::ad2:ff",
+        "2620:119:35::35", "2620:119:53::53", "2a10:50c0::ad1:ff", "2a10:50c0::ad2:ff", "2001:148f:ffff::1",
+        "2001:148f:fffe::1", "2001:470:20::2",
     )
 
     /** Other search engines (Google stays open). */
@@ -119,7 +122,7 @@ object DnsRules {
         return when {
             host.isEmpty() -> DnsDecision.Allow
             host == CANARY_NAME -> DnsDecision.Canary
-            encryptedDns.any { inDomain(host, it) } -> DnsDecision.Closed
+            encryptedDns.any { inDomain(host, it) } || encryptedDnsByName(host) -> DnsDecision.Closed
             googleHost.matches(host) -> DnsDecision.Rewrite(GOOGLE_SAFE)
             host in bingHosts -> DnsDecision.Rewrite(BING_STRICT)
             host in youtubeHosts -> DnsDecision.Rewrite(YOUTUBE_STRICT)
@@ -131,4 +134,11 @@ object DnsRules {
     }
 
     private fun inDomain(host: String, domain: String) = host == domain || host.endsWith(".$domain")
+
+    /**
+     * A resolver not on the list but named as one ("doh.example.net", "dot.example.net"): a browser set to it sends every
+     * lookup around the filter, and nothing on the phone can see that afterwards.
+     */
+    private fun encryptedDnsByName(host: String) =
+        host.startsWith("doh.") || host.startsWith("dot.") || host.startsWith("dns-over-https.") || host.startsWith("dns-over-tls.")
 }

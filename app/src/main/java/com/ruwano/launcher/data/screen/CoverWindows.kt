@@ -89,7 +89,9 @@ class CoverWindows(private val app: Context) {
             guardRefused = CoverHost.changes
             return show(covers, screenW, screenH, frame, scale, settings)
         }
-        return true
+        // Ruwano's own window refused too (some makers limit drawing over apps): a face is open, which the caller must
+        // know, or the cover would say it is on while it covers nothing.
+        return !refused
     }
 
     /** A window the guard took away with it (it was turned off) is already gone: removing it fails quietly. */

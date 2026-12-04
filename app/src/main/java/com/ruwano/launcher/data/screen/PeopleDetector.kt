@@ -126,6 +126,7 @@ class PeopleDetector(private val context: Context) {
         val w = bitmap.width
         val h = bitmap.height
         stopped = false
+        peopleOnly = who == CoverWho.People
         if (w < 8 || h < 8) return emptyList()
         this.stopIf = stopIf
         faceNs = 0L
@@ -190,7 +191,21 @@ class PeopleDetector(private val context: Context) {
                 return
             }
             val t0 = System.nanoTime()
-            val found = runCatching { detector.find(frame, region) }.getOrNull().orEmpty()
+            val run = runCatching { detector.find(frame, region) }
+            if (run.isFailure) {
+                // Loaded, but every run fails on this phone (a missing processor feature): the older face scan takes over
+                // instead of the cover staying on and finding nothing.
+                if (++netRunFailures >= MAX_NET_RUN_FAILURES) {
+                    Log.e(TAG, "Face detector keeps failing; using the older one", run.exceptionOrNull())
+                    runCatching { net?.close() }
+                    net = null
+                    netFailed = true
+                    return
+                }
+            } else {
+                netRunFailures = 0
+            }
+            val found = run.getOrNull().orEmpty()
             faceNs += System.nanoTime() - t0
             faceRuns++
             for (f in found) out += f.copy(score = maxOf(f.score, CoverRules.SURE))
@@ -289,7 +304,17 @@ class PeopleDetector(private val context: Context) {
      * on the look thread.
      */
     val broken: Boolean
-        get() = net == null && faces == null && facesFailed && (netFailed || !FaceNet.available(context))
+        get() = if (peopleOnly) {
+            people == null && peopleFailed
+        } else {
+            net == null && faces == null && facesFailed && (netFailed || !FaceNet.available(context))
+        }
+
+    /** The last look asked for whole people only: then the people model is the one that must work. */
+    @Volatile private var peopleOnly = false
+
+    /** Runs of the face detector in a row that failed. Look thread only. */
+    private var netRunFailures = 0
 
     fun close() {
         // A look that starts after this must not load the models again (audit R17): they would never be closed.
@@ -308,5 +333,8 @@ class PeopleDetector(private val context: Context) {
         /** The small squares are spread over this many frames. */
         const val SMALL_TURNS = 2
         const val MAX_SECOND_LOOKS = 8
+
+        /** Failed runs in a row before the face detector is given up for this run of the cover (about two looks). */
+        const val MAX_NET_RUN_FAILURES = 20
     }
 }

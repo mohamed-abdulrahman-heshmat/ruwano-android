@@ -245,7 +245,9 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
     LaunchedEffect(homeSignal) {
         if (homeSignal == homeHandled) return@LaunchedEffect
         homeHandled = homeSignal
-        screen = Screen.Home
+        // Guardian mode without uninstall protection: Home keeps the Ready page until it is turned on.
+        val readyRequired = screen == Screen.Ready && mode == Mode.Guardian && input.guard == UninstallGuard.Off
+        if (!readyRequired) screen = Screen.Home
         menuApp = null
         pausedApp = null
     }
@@ -553,7 +555,11 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                     AppPrefsStore.update {
                         it.setDailyLimit(
                             app.packageName, m, immediate = instant, nowMs = now,
-                            effectiveAtMs = com.ruwano.launcher.data.UsageToday.nextMidnight(context, now),
+                            // Never sooner than the usual loosening wait: set at 23:58, it did not wait two minutes.
+                            effectiveAtMs = maxOf(
+                                com.ruwano.launcher.data.UsageToday.nextMidnight(context, now),
+                                now + com.ruwano.launcher.core.FrictionPolicy.LOOSEN_WAIT_MS,
+                            ),
                         )
                     }
                     // A looser limit that waits for tomorrow is said now: the menu closes, so the note in it went unseen.

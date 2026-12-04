@@ -10,7 +10,8 @@ class EncryptedDnsTest {
         for (host in listOf(
             "dns11.quad9.net", "dns.adguard-dns.com", "abc123.dns.nextdns.io", "x.dns.controld.com", "doh.dns.sb",
             "dns.alidns.com", "doh.pub", "private.canadianshield.cira.ca", "doh.familyshield.opendns.com",
-            "adblock.dns.mullvad.net", "_dns.resolver.arpa",
+            "adblock.dns.mullvad.net", "_dns.resolver.arpa", "odvr.nic.cz", "dot.sb", "ordns.he.net",
+            "doh.example-resolver.net", "dot.example-resolver.net",
         )) {
             assertEquals(host, DnsDecision.Closed, DnsRules.decide(host, Mode.SelfLock))
         }
