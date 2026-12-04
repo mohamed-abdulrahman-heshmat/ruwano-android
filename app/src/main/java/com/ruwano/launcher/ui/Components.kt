@@ -367,20 +367,29 @@ private const val FOOTER_PRIMARY_WEIGHT = 1.6f
 internal fun ruwanoTonalButtonColors() = ButtonDefaults.buttonColors(
     containerColor = RuwanoSurfaceHigh,
     contentColor = RuwanoWhite,
-    disabledContainerColor = RuwanoSurface,
+    // Disabled keeps the button's shape and dims only its words. A RuwanoSurface fill was the card's own color, so a
+    // disabled button inside a card vanished and its label read as stray gray text (owner's review, 2026-12-04).
+    disabledContainerColor = RuwanoSurfaceHigh,
     disabledContentColor = RuwanoDarkGray,
 )
 
-/** Every text field: a raised surface, no underline; its 12dp corner comes from the field's shape. */
+/**
+ * Every text field: a raised surface, no underline; its 12dp corner comes from the field's shape. [onCard] is for a
+ * field inside a [RuwanoCard]: the card is already [RuwanoSurface], so the field takes the second lift at rest too,
+ * or it vanishes into the card and only its placeholder floats there (the note on Protection, 2026-12-04).
+ */
 @Composable
-fun ruwanoFieldColors() = androidx.compose.material3.TextFieldDefaults.colors(
+fun ruwanoFieldColors(onCard: Boolean = false) = androidx.compose.material3.TextFieldDefaults.colors(
     focusedContainerColor = RuwanoSurfaceHigh,
-    unfocusedContainerColor = RuwanoSurface,
+    unfocusedContainerColor = if (onCard) RuwanoSurfaceHigh else RuwanoSurface,
     errorContainerColor = RuwanoSurface,
     focusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
     unfocusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
     errorIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
     cursorColor = RuwanoAccent,
+    // The placeholder is a hint, not typed words: muted, so an empty field never reads as filled.
+    focusedPlaceholderColor = RuwanoMuted,
+    unfocusedPlaceholderColor = RuwanoMuted,
 )
 
 /** The app's own mark (the launcher icon's two layers), for the first screens of setup. Decorative. */

@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+### Protection page fixes (owner's review on the phone, 2026-12-04)
+- **Bedtime time picker.** The hour and minute digits were drawn at the Home clock's 88sp and were cut off (the minutes
+  showed as one clipped "0"); they now use the 56sp step, so both digits fit. AM/PM, the dial hand and the chosen field
+  are Ruwano violet instead of Material's default rose. The dialog title says "Bedtime starts at" / "Bedtime ends at".
+- **Bedtime card.** The switch comes first, with a two-line description under it instead of a six-line paragraph above
+  it. The Self-lock note is shorter.
+- **Note card.** The text box was the card's own color and vanished; it is now a raised box. Save shows only when there
+  is a change, and the character count only while typing.
+- **Status: battery.** The warning is one line, and the button says what to do there: Set battery to "No restrictions"
+  (it still opens app info).
+- **Everywhere.** A disabled secondary button keeps its raised fill and dims only its words; before, inside a card it
+  vanished and its label read as stray gray text. Text-box placeholders are muted, so an empty box never reads as filled.
+
 ### Three features from Ruwano for Windows (owner's decision, 2026-12-04)
 - **A note on the "Not available" page.** Protection has a new card, "Note on the 'Not available' page": a few words,
   up to 280 characters, shown on every "Not available" page (a closed, paused or used-up app, and the Guardian's

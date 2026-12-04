@@ -1217,7 +1217,9 @@ private fun StatusChecks(actions: ProtectionActions) {
         if (guard == UninstallGuard.Off) StatusFix(R.string.guard_enable, actions.onEnableGuard)
         StatusLine(stringResource(if (batteryLimited) R.string.battery_note else R.string.battery_ok), ok = !batteryLimited)
         if (batteryLimited) {
-            StatusFix(R.string.help_battery_button) {
+            // The step names what to do there, not where it opens: "Open app info" left the person on a page of
+            // settings without saying which one (owner's review, 2026-12-04). The check above stays short.
+            StatusFix(R.string.battery_fix) {
                 // An Android screen opened from here: coming back stays on Protection (P2), no new PIN.
                 actions.onSystemScreen()
                 runCatching {
