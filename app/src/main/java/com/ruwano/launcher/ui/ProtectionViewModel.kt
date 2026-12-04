@@ -293,9 +293,9 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
      */
     private fun pinAgain(e: LockEngine) {
         // The person already left (Home, the screen off): the PIN prompt does not open by itself.
-        val left = _ui.value.route == Route.Launcher
+        val wentHome = _ui.value.route == Route.Launcher
         done(e, Route.Launcher)
-        if (left) return
+        if (wentHome) return
         val left = e.lockSecondsLeft()
         _ui.update {
             it.copy(
