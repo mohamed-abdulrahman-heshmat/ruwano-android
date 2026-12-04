@@ -284,6 +284,8 @@ class ProtectionActions(
     val onCancelTurnOff: () -> Unit,
     val onFinish: () -> Unit,
     val onApproved: () -> Unit,
+    /** Guardian: the activity log, behind the PIN that opened Protection. */
+    val onActivity: () -> Unit = {},
     val onBack: () -> Unit,
     val guard: UninstallGuard,
     val onEnableGuard: () -> Unit,
@@ -352,6 +354,8 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
             val removalFree = removal == RemovalStatus.NotStarted
             if (guardian) {
                 ListRow(stringResource(R.string.protection_approved), stringResource(R.string.protection_approved_hint), actions.onApproved)
+                // What happened to protection while the guardian was away: the filter going off, a wrong PIN.
+                ListRow(stringResource(R.string.activity_title), stringResource(R.string.activity_row_hint), actions.onActivity)
             }
 
             StrongLayerSection(
@@ -375,6 +379,8 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
             )
 
             BedtimeSection(ui.mode)
+
+            NoteSection(guardian)
 
             JournalLockSection()
 

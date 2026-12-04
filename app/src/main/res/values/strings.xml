@@ -311,7 +311,7 @@
     <!-- Privacy policy, shown inside the app. Keep every sentence true to what the code does. -->
     <string name="privacy_intro">Ruwano works on this phone only. It has no account, no ads and no analytics, and it sends nothing about you or the person you protect to Ruwano.</string>
     <string name="privacy_h_phone">What is saved on this phone</string>
-    <string name="privacy_p_phone">• The protection mode\n• The PIN, kept only as a one-way code, never the PIN itself\n• Your choices about apps: approved, hidden, paused, favorites, daily limits\n• What you chose to close: apps where adult content is shared, sexual AI sites\n• The screen cover\'s choices\n• The day counter\n• The person you trust, if you choose one: name and number\n• Your journal, written and spoken, which is encrypted\n\nAll of it stays on this phone and is not included in Android backups.</string>
+    <string name="privacy_p_phone">• The protection mode\n• The PIN, kept only as a one-way code, never the PIN itself\n• Your choices about apps: approved, hidden, paused, favorites, daily limits\n• What you chose to close: apps where adult content is shared, sexual AI sites\n• The screen cover\'s choices\n• The day counter\n• The person you trust, if you choose one: name and number\n• Your journal, written and spoken, which is encrypted\n• The note on the “Not available” page, if one is written\n• With a Guardian: the activity log, which holds changes to protection only (never apps or sites) and is emptied when Guardian mode ends\n\nAll of it stays on this phone and is not included in Android backups.</string>
     <string name="privacy_h_filter">Website filter (optional)</string>
     <string name="privacy_p_filter">The filter is off until you turn it on. While it is on, the names of the sites this phone looks up (such as example.com) are sent encrypted to Cloudflare for Families instead of your internet provider, so that adult sites can be refused. Ruwano does not record or keep these names, and it never sees pages, searches, messages or photos. Cloudflare handles the lookups under its own privacy policy.</string>
     <string name="privacy_h_cover">Screen cover (optional)</string>
@@ -619,4 +619,42 @@
     <string name="licenses_body">Ruwano is built with these open-source parts. Their authors share them under the licenses named here.</string>
     <string name="licenses_show">Show licenses</string>
     <string name="licenses_hide">Hide licenses</string>
+    <!-- The note on the "Not available" page, written on Protection (owner, 2026-12-04). -->
+    <string name="note_section">Note on the “Not available” page</string>
+    <string name="note_hint_self">A few words to yourself, shown whenever an app is not available: why you chose this, or what helps.</string>
+    <string name="note_hint_guardian">A few words for the person using this phone, shown whenever an app is not available. Only you can change it, with the PIN.</string>
+    <string name="note_placeholder">Write your note</string>
+    <string name="note_save">Save note</string>
+    <string name="note_remove">Remove note</string>
+    <string name="note_saved">Saved. It shows on the “Not available” page.</string>
+    <string name="note_removed">The note was removed.</string>
+    <string name="note_failed">Could not save. What you wrote is still here, so you can try again.</string>
+    <string name="note_label_self">You wrote</string>
+    <string name="note_label_guardian">A note for you</string>
+
+    <!-- The activity log: Guardian mode, on Protection behind the PIN (owner, 2026-12-04). -->
+    <string name="activity_title">Activity</string>
+    <string name="activity_row_hint">What changed in protection, and when.</string>
+    <string name="activity_intro">Changes to protection on this phone, newest first. It never records which apps or sites anyone opened, and nothing leaves the phone.</string>
+    <string name="activity_none">Nothing recorded yet.</string>
+    <string name="activity_filter_off">The website filter stopped while it should be on</string>
+    <string name="activity_filter_back">The website filter is on again</string>
+    <string name="activity_filter_back_since">The website filter is on again. It was off since %1$s</string>
+    <string name="activity_filter_turned_off">The website filter was turned off on the Protection page</string>
+    <string name="activity_guard_off">Uninstall protection was turned off in Android settings</string>
+    <string name="activity_guard_on">Uninstall protection is on again</string>
+    <string name="activity_watcher_lost">The app watcher stopped: a permission was removed in Android settings</string>
+    <string name="activity_cover_ended">The screen cover was stopped outside Ruwano</string>
+    <string name="activity_pin_wrong">A wrong PIN was entered</string>
+    <string name="activity_forgot_pin">“Forgot the PIN?” started the wait to turn protection off</string>
+    <string name="activity_removal_started">The wait to turn protection off started</string>
+    <string name="activity_removal_cancelled">The wait to turn protection off was cancelled</string>
+    <string name="activity_date_changed">The phone’s date or time was changed</string>
+
+    <!-- Help: the support report (owner, 2026-12-04). -->
+    <string name="report_title">Report for support</string>
+    <string name="report_body">Copies how protection is set up on this phone, so you can paste it to whoever is helping you. No apps, no sites, no PIN, and nothing is sent.</string>
+    <string name="report_copy">Copy report</string>
+    <string name="report_copied">Copied. Paste it in your message.</string>
+    <string name="report_failed">Could not copy. Try again.</string>
 </resources>

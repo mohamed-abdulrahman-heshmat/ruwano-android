@@ -69,3 +69,13 @@ This is the account's billing, not the code. Run ktlint, detekt, lint and the un
 - A morning alarm set in the phone's own clock app rings and can be stopped during Bedtime (Samsung, Xiaomi, Pixel). An
   alarm app downloaded from the store passes only while it holds the next alarm.
 - Changing the time zone moves Bedtime's hours with it (they are local hours); not guarded yet.
+
+## Needs a phone test (note, activity, report, 2026-12-04)
+
+- The note shows on the "Not available" page over a closed app, on a paused app's page in the launcher and on a covered
+  settings screen; an Arabic note on an English phone reads right to left.
+- Guardian Activity: disconnect Ruwano's VPN in Android settings and reconnect it (one "stopped" line, then one "on
+  again" line with the time it stopped); turn uninstall protection off and on; enter a wrong PIN; change the date by an
+  hour. Switching to On my own empties the log.
+- Copy report on Help pastes into a chat app; on Android 13+ Android shows its own "Copied" bubble as well.
+

@@ -18,6 +18,7 @@ import com.ruwano.launcher.R
 import com.ruwano.launcher.ui.RuwanoLightGray
 import com.ruwano.launcher.ui.RuwanoMuted
 import com.ruwano.launcher.ui.RuwanoWhite
+import kotlinx.coroutines.launch
 
 /**
  * The privacy policy, inside the app (user test 2, P3). The Settings row used to open a web page that was
@@ -167,8 +168,54 @@ fun HelpPage(onBack: () -> Unit, guardian: Boolean = false) {
                 }
             }
         }
+        SupportReportCard()
         if (guardian) {
             Text(stringResource(R.string.help_ask_parent), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
+        }
+    }
+}
+
+/**
+ * "Copy report" (owner's decision, 2026-12-04, from the Windows version): Ruwano's own reading of its state, copied
+ * to paste for whoever helps. States and counts only: no apps, no sites, no PIN, and nothing is sent. Read when the
+ * button is pressed, off the main thread.
+ */
+@Composable
+private fun SupportReportCard() {
+    val context = LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var copied by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Boolean?>(null) }
+    com.ruwano.launcher.ui.RuwanoCard(Modifier.padding(bottom = 12.dp), padded = true) {
+        Text(
+            stringResource(R.string.report_title),
+            style = MaterialTheme.typography.titleMedium,
+            color = RuwanoWhite,
+            modifier = Modifier.padding(bottom = 6.dp).semantics { heading() },
+        )
+        Text(stringResource(R.string.report_body), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
+        com.ruwano.launcher.ui.TonalButton(
+            stringResource(R.string.report_copy),
+            {
+                scope.launch {
+                    val text = runCatching {
+                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                            com.ruwano.launcher.data.SupportReportFacts.text(context)
+                        }
+                    }.getOrNull()
+                    copied = text != null && runCatching {
+                        val clipboard = checkNotNull(context.getSystemService(android.content.ClipboardManager::class.java))
+                        clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Ruwano", text))
+                    }.isSuccess
+                }
+            },
+            Modifier.padding(top = 12.dp),
+        )
+        copied?.let { ok ->
+            com.ruwano.launcher.ui.StatusNote(
+                stringResource(if (ok) R.string.report_copied else R.string.report_failed),
+                if (ok) RuwanoLightGray else com.ruwano.launcher.ui.RuwanoCoral,
+                Modifier.padding(top = 8.dp),
+            )
         }
     }
 }

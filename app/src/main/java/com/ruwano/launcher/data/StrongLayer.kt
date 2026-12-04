@@ -198,6 +198,7 @@ object StrongLayer {
         if (watcherLost(c)) {
             if (p.getBoolean(KEY_LOST_NOTICED, false)) return
             p.edit().putBoolean(KEY_LOST_NOTICED, true).apply()
+            ActivityStore.record(c, com.ruwano.launcher.core.ActivityKind.WatcherLost)
             showWatcherLostNotice(c)
         } else if (p.getBoolean(KEY_LOST_NOTICED, false)) {
             p.edit().remove(KEY_LOST_NOTICED).apply()

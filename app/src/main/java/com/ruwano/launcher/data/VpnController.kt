@@ -32,6 +32,7 @@ object VpnController {
     fun stop(context: Context) {
         prefs(context).edit().putBoolean(KEY, false).apply()
         FilterOffAlert.clear(context.applicationContext)
+        ActivityStore.filterTurnedOff(context)
         // The tunnel must be closed by the service: Android keeps a VPN bound, so stopService alone did not end it.
         val app = context.applicationContext
         val intent = Intent(app, RuwanoVpnService::class.java)

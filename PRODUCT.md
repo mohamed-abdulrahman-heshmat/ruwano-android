@@ -43,7 +43,7 @@ Windows product behaviour (v0.12.4, reference only). No user research, no testim
 ## Product Principles
 
 - Honest limits over false reassurance: never show "Active" without a real check; disclose what cannot be prevented (uninstall, force-stop, permission revocation without Device Owner).
-- Friction, not surveillance: no screenshots, no browsing history, no content reports to guardians.
+- Friction, not surveillance: no screenshots, no browsing history, no content reports to guardians. The guardian's Activity list holds changes to protection only (the filter off, a wrong PIN), never apps or sites.
 - Asymmetric locking: adding protection is instant; reducing it always costs a PIN or a delay.
 - Never lock the user out permanently: a documented, honest way out (delayed removal) always exists.
 - Essentials (phone, emergency, camera, basic system settings) are never hidden, paused, or gated.

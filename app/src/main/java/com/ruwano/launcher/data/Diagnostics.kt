@@ -144,6 +144,8 @@ internal object FilterOffAlert {
      * (council review of 0.6.12).
      */
     fun show(context: Context) {
+        // The guardian's activity log: once per off stretch (ActivityStore keeps it so across restarts).
+        ActivityStore.filterDown(context)
         val now = android.os.SystemClock.elapsedRealtime()
         if (postedAt != 0L && now - postedAt < REPEAT_MS) return
         postedAt = now

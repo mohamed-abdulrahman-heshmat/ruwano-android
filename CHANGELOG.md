@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+### Three features from Ruwano for Windows (owner's decision, 2026-12-04)
+- **A note on the "Not available" page.** Protection has a new card, "Note on the 'Not available' page": a few words,
+  up to 280 characters, shown on every "Not available" page (a closed, paused or used-up app, and the Guardian's
+  covered screens), in place of the rotating calm line. Written by the person it reads "You wrote"; written in Guardian
+  mode (behind the PIN) it reads "A note for you" and only the guardian can change it. Saving is instant: a note closes
+  nothing.
+- **Activity, for the guardian.** In Guardian mode Protection has an "Activity" row (behind the PIN) with what happened
+  to protection, newest first, by day: the website filter stopping while it should be on and how long it was off, the
+  filter turned off on Protection, uninstall protection turned off in Android settings and back on, the app watcher
+  losing a permission, the screen cover stopped outside Ruwano, a wrong PIN, "Forgot the PIN?" starting the wait,
+  the wait to turn protection off started or cancelled, and the phone's date changed by 30 minutes or more. Lines that
+  need a look are amber. It never records apps or sites, stays on the phone, keeps the newest 300 lines, is written
+  only in Guardian mode and is emptied when Guardian mode ends. Times are on the calendar clock, so moving the date does
+  not move them. The privacy policy lists it.
+- **Copy report, on Help.** "Report for support" copies Ruwano's own reading of the phone (version, Android version and
+  phone model, mode, home app, uninstall protection, battery, website filter, Settings guard, app watcher, screen
+  cover, switches, and how many apps are approved, hidden, paused or limited) in English, so whoever helps can read it.
+  No app names, no sites, no PIN, and nothing is sent.
+
 ### Bedtime (owner's request, 2026-12-04)
 - **New on Protection: Bedtime.** The hours are chosen (start and end, 30 minutes to 12 hours, across midnight). Every
   night between them every app is closed, Phone, Camera and Settings too, and their notifications are quiet (calls and
