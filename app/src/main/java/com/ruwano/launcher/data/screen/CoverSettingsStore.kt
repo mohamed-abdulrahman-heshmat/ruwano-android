@@ -152,7 +152,6 @@ object CoverSettingsStore {
         val pm = context.packageManager
         val now = _settings.value
         // A disabled app (a phone's own browser turned off) is still installed: it stays chosen, with no wait skipped.
-        @Suppress("DEPRECATION")
         val flags = android.content.pm.PackageManager.MATCH_DISABLED_COMPONENTS or android.content.pm.PackageManager.MATCH_UNINSTALLED_PACKAGES
         val kept = com.ruwano.launcher.core.CoverPlaces.installedOnly(now) { pkg ->
             runCatching { pm.getPackageInfo(pkg, flags) }.getOrNull()?.applicationInfo?.let {
