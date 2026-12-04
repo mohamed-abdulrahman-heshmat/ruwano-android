@@ -22,6 +22,9 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      # design/design-tokens.json is read by Ruwano for Windows, the logo and the product map: it must match the
+      # app's colors, type and strings, and every color pair must pass WCAG AA.
+      - run: python3 tools/design_tokens.py --check
       - uses: gradle/actions/setup-gradle@748248ddd2a24f49513d8f472f81c3a07d4d50e1 # v4.4.4
       - run: ./gradlew :app:detekt :app:ktlintCheck :app:lintDebug :app:testDebugUnitTest :app:assembleDebug --no-daemon
       # Google Play needs 64-bit native libraries aligned for 16 KB pages (audit D4).

@@ -6,13 +6,13 @@ colors:
   surface: "#16151E"
   surface-high: "#211F2C"
   hairline: "#2A2836"
-  outline: "#5A5869"
+  outline: "#636174"
   text: "#F6F5FB"
   text-secondary: "#CFCDDB"
   text-muted: "#9F9EB2"
   disabled: "#4C4A5A"
   accent: "#C6A8FF"
-  brand: "#7C4DFF"
+  brand: "#7B4BFF"
   magenta: "#D02F8C"
   good: "#6EE7B7"
   amber: "#FFC870"
@@ -55,9 +55,10 @@ All tokens live in `app/src/main/java/com/ruwano/launcher/ui/RuwanoTheme.kt`; sh
 - **Surface** `#16151E` — cards, dialogs, sheets, the status chip, banners.
 - **Surface high** `#211F2C` — inputs, digit keys, tonal buttons, focused search.
 - **Hairline** `#2A2836` — dividers between rows inside a card.
-- **Text** `#F6F5FB` / **secondary** `#CFCDDB` / **muted** `#9F9EB2` (7.4:1) / **disabled** `#4C4A5A`.
+- **Outline** `#636174` — borders of outlined buttons and unselected choices (3.3:1 on ink, 3.0:1 on surface).
+- **Text** `#F6F5FB` / **secondary** `#CFCDDB` / **muted** `#9F9EB2` (7.6:1) / **disabled** `#4C4A5A`.
 - **Accent** `#C6A8FF` — what is chosen or tappable: links, selected cards, PIN dots, section labels of note.
-- **Brand** `#7C4DFF` — fills of primary buttons and switches (white text 5.0:1). A chosen chip takes a 16% tint of it,
+- **Brand** `#7B4BFF` — fills of primary buttons and switches (text `#F6F5FB` on it 4.5:1). A chosen chip takes a 16% tint of it,
   never the full fill: that would compete with the screen's one filled button.
 - **Brand gradient** magenta `#D02F8C` → violet → indigo `#4757D6` — the logo, the breathing circle, the faint
   glow in the corner of Home. Never behind body text.
@@ -146,6 +147,14 @@ phone maker uses.
 - Never show protection as on/active without a real check.
 - Calm, non-shaming tone: no hard reds, no fear framing.
 - Full Arabic RTL; every string in `values/` and `values-ar/`.
+
+## Design tokens
+
+`design/design-tokens.json` is this design written out for the other parts of Ruwano (Windows, the logo, the
+product map): every color with its meaning (dark, and a light set for Windows), the type scale, corners, spacing,
+buttons, and every string in English and Arabic. `tools/design_tokens.py` writes it from `RuwanoTheme.kt`,
+`Components.kt` and `res/values*/`; run it after changing any of them. CI runs it with `--check`, which fails when the
+file is out of date or a color pair falls under WCAG AA (4.5:1 for text, 3:1 for parts of controls).
 
 ## Reviewing a change
 
