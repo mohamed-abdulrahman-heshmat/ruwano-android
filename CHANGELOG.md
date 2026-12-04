@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### One design for every part of Ruwano (owner's decision, 2026-12-04)
+- **Android is the source of truth** for Ruwano's colors, type, buttons and words. `design/design-tokens.json`
+  writes them out, with every string in English and Arabic, for Windows, the logo and the product map;
+  `tools/design_tokens.py` makes it and CI checks it on every push.
+- **Two colors pass WCAG AA now.** Text on the violet buttons was 4.4:1; the brand violet is one step darker
+  (`#7B4BFF`, 4.5:1). Outlines of unselected choices were 2.9:1; they are a little lighter (`#636174`, 3.3:1 on the
+  background, 3.0:1 on cards). Nothing else changes.
+
 ### Guardian: "Display over other apps" is covered (owner's decision, 2026-12-04)
 - Taking "Display over other apps" from Ruwano stops the app watcher, and the Settings guard left that Android
   screen open. In Guardian mode it is now covered like Usage access: the list, one app's page, and the page found by
