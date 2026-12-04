@@ -12,7 +12,7 @@ Two primary users, equal priority: **Guardians** protecting a child's phone (set
 
 ## Product Purpose
 
-Ruwano is a protection product against pornography exposure. On Android it is a minimalist, text-only, calm-friction launcher that *is* the user's Home screen, plus add-ons that close gaps a launcher alone cannot: a local DNS-VPN content filter, a screen cover that hides faces, people and explicit pictures on the phone, a Guardian PIN or delayed Self-lock, delayed app removal, a voluntary pause ("step away"), and a private day counter. Success means honest, verified protection status (never a false "Active"), with essentials (phone, emergency, camera, basic system settings) always reachable.
+Ruwano is a protection product against pornography exposure. On Android it is a minimalist, text-only, calm-friction launcher that *is* the user's Home screen, plus add-ons that close gaps a launcher alone cannot: a local DNS-VPN content filter, a screen cover that hides faces, people and explicit pictures on the phone, a Guardian PIN or delayed Self-lock, delayed app removal, a voluntary pause ("step away"), nightly Bedtime hours, and a private day counter. Success means honest, verified protection status (never a false "Active"), with essentials (phone, emergency, camera, basic system settings) always reachable.
 
 ## Positioning
 

@@ -147,7 +147,7 @@
     <string name="hidden_empty">Hidden apps don\'t show on Home or in the app list. To hide one, press and hold it in the app list and choose Hide.</string>
     <string name="hidden_show">Show</string>
     <string name="away_title">Step away</string>
-    <string name="away_body">A break from the phone: until it ends only Phone, Camera and Settings open. It cannot be ended early. Protection stays on.</string>
+    <string name="away_body">A break from the phone: until it ends only Phone and Camera open, with breathing, your trusted person and your journal on the screen. It cannot be ended early. Protection stays on.</string>
     <string name="counter_title">Day counter</string>
     <string name="counter_none">Not started.</string>
     <string name="counter_start">Start today</string>
@@ -306,9 +306,7 @@
     <string name="away_heading">You are taking a break from the phone</string>
     <string name="away_until">Ruwano opens again at %1$s</string>
     <string name="away_tip_1">Urges pass like a wave.</string>
-    <string name="away_tip_2">Change your place.</string>
-    <string name="away_tip_3">Contact someone you trust.</string>
-    <string name="away_still_available">Phone, camera and settings still work.</string>
+    <string name="away_still_available">Phone and camera still work.</string>
 
     <!-- Privacy policy, shown inside the app. Keep every sentence true to what the code does. -->
     <string name="privacy_intro">Ruwano works on this phone only. It has no account, no ads and no analytics, and it sends nothing about you or the person you protect to Ruwano.</string>
@@ -514,8 +512,21 @@
     <string name="pending_cancel">Keep it on</string>
     <string name="cover_auto_added">Added %1$s to the screen cover.</string>
     <string name="away_confirm_title">Start a break for %1$s?</string>
-    <string name="away_confirm_body">Only Phone, Camera and Settings will open. It cannot be ended early.</string>
+    <string name="away_confirm_body">Only Phone and Camera will open. It cannot be ended early.</string>
     <string name="away_confirm_start">Start the break</string>
+    <!-- Bedtime -->
+    <string name="bedtime_title">Bedtime</string>
+    <string name="bedtime_desc">Every night between these hours every app is closed, Phone, Camera and Settings too. The screen offers breathing, your trusted person, your day counter and your journal. Incoming calls and emergency calls still work.</string>
+    <string name="bedtime_switch">Bedtime every night</string>
+    <string name="bedtime_starts">Starts</string>
+    <string name="bedtime_ends">Ends</string>
+    <string name="bedtime_time_ok">Set</string>
+    <string name="bedtime_length_rule">Bedtime can last from 30 minutes to 12 hours.</string>
+    <string name="bedtime_self_note">Turning it on, starting earlier or ending later applies at once. A shorter bedtime, or turning it off, waits like every change that lowers protection.</string>
+    <string name="bedtime_heading">It is bedtime</string>
+    <string name="bedtime_closed_note">Apps are closed until morning. Rest now; what is below is here if you need it.</string>
+    <string name="bedtime_change">Bedtime settings</string>
+    <string name="pending_bedtime">Bedtime change in %1$s</string>
     <string name="help_q_modes">Try it first, on my own, or with a Guardian?</string>
     <string name="help_a_modes">Try it first: protection works and you can turn it off right away. On my own: no PIN; loosening protection waits 90 minutes and then needs your confirmation, and turning it off completely waits 24 hours to 7 days, as you chose. With a Guardian: someone else holds the PIN, and only they can loosen protection. Make it real, on the Protection page, moves you from Try it first to one of the other two.</string>
     <string name="no_clock_app">No clock app on this phone.</string>

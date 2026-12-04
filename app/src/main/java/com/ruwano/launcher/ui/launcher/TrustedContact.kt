@@ -105,7 +105,7 @@ private fun whatsAppDigits(context: Context, number: String): String? {
  * can be made international. There is no SMS button: the dialer is the one main action.
  */
 @Composable
-internal fun TrustedContactCard() {
+internal fun TrustedContactCard(callOnly: Boolean = false, beforeCall: () -> Unit = {}) {
     val context = LocalContext.current
     var who by remember { mutableStateOf(load(context)) }
     val pick = rememberLauncherForActivityResult(PickPhone) { uri ->
@@ -119,6 +119,8 @@ internal fun TrustedContactCard() {
             android.widget.Toast.makeText(context, R.string.trusted_open_failed, android.widget.Toast.LENGTH_LONG).show()
         }
     }
+    // During bedtime the contact picker (the Contacts app) is closed too: the card shows only a person already chosen.
+    if (callOnly && who == null) return
     RuwanoCard(padded = true) {
         CardTitle(stringResource(R.string.trusted_title))
         val t = who
@@ -133,10 +135,13 @@ internal fun TrustedContactCard() {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 PrimaryButton(
                     stringResource(R.string.trusted_call),
-                    { open(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", t.number, null))) },
+                    {
+                        beforeCall()
+                        open(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", t.number, null)))
+                    },
                     Modifier.weight(1f),
                 )
-                if (whatsApp != null) {
+                if (whatsApp != null && !callOnly) {
                     val (pkg, digits) = whatsApp
                     TonalButton(
                         stringResource(R.string.trusted_whatsapp),
@@ -146,12 +151,14 @@ internal fun TrustedContactCard() {
                     )
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                com.ruwano.launcher.ui.TextAction(stringResource(R.string.trusted_change)) { runCatching { pick.launch(Unit) } }
-                // Coral: it removes something. In muted gray it read as a note, not as something to tap.
-                com.ruwano.launcher.ui.TextAction(stringResource(R.string.trusted_remove), com.ruwano.launcher.ui.RuwanoCoral) {
-                    save(context, null)
-                    who = null
+            if (!callOnly) {
+                Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                    com.ruwano.launcher.ui.TextAction(stringResource(R.string.trusted_change)) { runCatching { pick.launch(Unit) } }
+                    // Coral: it removes something. In muted gray it read as a note, not as something to tap.
+                    com.ruwano.launcher.ui.TextAction(stringResource(R.string.trusted_remove), com.ruwano.launcher.ui.RuwanoCoral) {
+                        save(context, null)
+                        who = null
+                    }
                 }
             }
         }

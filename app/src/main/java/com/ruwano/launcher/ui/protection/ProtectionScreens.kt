@@ -374,6 +374,8 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
                 },
             )
 
+            BedtimeSection(ui.mode)
+
             JournalLockSection()
 
             if (removalFree) {
@@ -497,7 +499,7 @@ private fun PendingChanges() {
     // The clock is read again when a wait starts or ends: a card that appears at once must not read up to 30 s too long.
     val now by androidx.compose.runtime.produceState(
         com.ruwano.launcher.data.WaitClock.now(context),
-        refresh, prefs.dnsOffAtMs, prefs.closeSharingOffAtMs, prefs.closeAiOffAtMs,
+        refresh, prefs.dnsOffAtMs, prefs.closeSharingOffAtMs, prefs.closeAiOffAtMs, prefs.bedtimePendingAtMs,
     ) {
         while (true) {
             value = com.ruwano.launcher.data.WaitClock.now(context)
@@ -514,6 +516,8 @@ private fun PendingChanges() {
             add(Triple(R.string.pending_close_sharing, shareAt) { AppPrefsStore.update { it.copy(closeSharingOffAtMs = null) } })
         }
         if (aiAt != null && aiAt > now) add(Triple(R.string.pending_close_ai, aiAt) { AppPrefsStore.update { it.copy(closeAiOffAtMs = null) } })
+        val bedAt = prefs.bedtimePendingAtMs
+        if (bedAt != null && bedAt > now) add(Triple(R.string.pending_bedtime, bedAt) { AppPrefsStore.update { it.cancelBedtimePending() } })
         if (watcherAt != null && watcherAt > now) add(Triple(R.string.pending_watcher, watcherAt) { StrongLayer.cancelWatcherOff(context) })
         val coverAt = com.ruwano.launcher.data.screen.CoverSettingsStore.pendingAt(context)
         if (coverAt != null && coverAt > now) {

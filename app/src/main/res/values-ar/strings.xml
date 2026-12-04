@@ -141,7 +141,7 @@
     <string name="hidden_empty">التطبيقات المخفية لا تظهر في الشاشة الرئيسية ولا في قائمة التطبيقات. لإخفاء تطبيق، اضغط عليه مطولًا في قائمة التطبيقات واختر «إخفاء».</string>
     <string name="hidden_show">إظهار</string>
     <string name="away_title">ابتعد قليلًا</string>
-    <string name="away_body">استراحة من الهاتف: حتى تنتهي لا يفتح إلا الهاتف والكاميرا والإعدادات. ولا يمكن إنهاؤها قبل موعدها. الحماية تبقى تعمل.</string>
+    <string name="away_body">استراحة من الهاتف: حتى تنتهي لا يفتح إلا الهاتف والكاميرا، ويبقى على الشاشة التنفّس والشخص الذي تثق به ويومياتك. ولا يمكن إنهاؤها قبل موعدها. الحماية تبقى تعمل.</string>
     <string name="counter_title">عدّاد الأيام</string>
     <string name="counter_none">لم يبدأ.</string>
     <string name="counter_start">العدّ من اليوم</string>
@@ -308,9 +308,7 @@
     <string name="away_heading">أنت في استراحة من الهاتف</string>
     <string name="away_until">يعود روانو للعمل الساعة %1$s</string>
     <string name="away_tip_1">الرغبة تمرّ مثل موجة.</string>
-    <string name="away_tip_2">غيّر مكانك.</string>
-    <string name="away_tip_3">تواصل مع شخص تثق به.</string>
-    <string name="away_still_available">الهاتف والكاميرا والإعدادات ما زالت تعمل.</string>
+    <string name="away_still_available">الهاتف والكاميرا ما زالا يعملان.</string>
 
     <!-- Privacy policy, shown inside the app. Keep every sentence true to what the code does. -->
     <string name="privacy_intro">يعمل روانو على هذا الهاتف فقط. لا حساب فيه ولا إعلانات ولا أدوات تحليل، ولا يرسل أي شيء عنك أو عمّن تحميه إلى روانو.</string>
@@ -520,8 +518,21 @@
     <string name="pending_cancel">إبقاؤه يعمل</string>
     <string name="cover_auto_added">أُضيف %1$s إلى تغطية الشاشة.</string>
     <string name="away_confirm_title">بدء استراحة لمدة %1$s؟</string>
-    <string name="away_confirm_body">لن يفتح إلا الهاتف والكاميرا والإعدادات. ولا يمكن إنهاؤها مبكرًا.</string>
+    <string name="away_confirm_body">لن يفتح إلا الهاتف والكاميرا. ولا يمكن إنهاؤها مبكرًا.</string>
     <string name="away_confirm_start">بدء الاستراحة</string>
+    <!-- وقت النوم -->
+    <string name="bedtime_title">وقت النوم</string>
+    <string name="bedtime_desc">كل ليلة بين هاتين الساعتين تُغلق كل التطبيقات، ومنها الهاتف والكاميرا والإعدادات. وتعرض الشاشة التنفّس والشخص الذي تثق به وعدّاد الأيام واليوميات. المكالمات الواردة ومكالمات الطوارئ تبقى تعمل.</string>
+    <string name="bedtime_switch">وقت النوم كل ليلة</string>
+    <string name="bedtime_starts">يبدأ</string>
+    <string name="bedtime_ends">ينتهي</string>
+    <string name="bedtime_time_ok">تعيين</string>
+    <string name="bedtime_length_rule">يمكن أن يستمر وقت النوم من 30 دقيقة إلى 12 ساعة.</string>
+    <string name="bedtime_self_note">تشغيله، أو البدء أبكر، أو الانتهاء أبعد يُطبَّق فورًا. أما وقت نوم أقصر أو إيقافه فينتظر مثل كل تغيير يخفّف الحماية.</string>
+    <string name="bedtime_heading">حان وقت النوم</string>
+    <string name="bedtime_closed_note">التطبيقات مغلقة حتى الصباح. ارتح الآن، وما بالأسفل موجود إن احتجت إليه.</string>
+    <string name="bedtime_change">إعدادات وقت النوم</string>
+    <string name="pending_bedtime">تغيير وقت النوم بعد %1$s</string>
     <string name="help_q_modes">جرّبه أولًا أم بمفردي أم مع مشرف؟</string>
     <string name="help_a_modes">جرّبه أولًا: الحماية تعمل ويمكنك إيقافها فورًا. بمفردي: بلا رمز PIN‏؛ تخفيف الحماية ينتظر 90 دقيقة ثم يحتاج تأكيدك، وإيقافها تمامًا ينتظر من 24 ساعة إلى 7 أيام حسب اختيارك. مع مشرف: شخص آخر يحمل رمز PIN‏، وهو وحده يستطيع تخفيف الحماية. و«اجعلها حقيقية» في صفحة الحماية تنقلك من «جرّبه أولًا» إلى أحد الوضعين الآخرين.</string>
     <string name="no_clock_app">لا يوجد تطبيق ساعة على هذا الهاتف.</string>

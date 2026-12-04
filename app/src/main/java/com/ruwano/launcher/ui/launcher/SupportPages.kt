@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,7 +18,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Call
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -45,7 +45,6 @@ import com.ruwano.launcher.R
 import com.ruwano.launcher.core.AppPrefs
 import com.ruwano.launcher.ui.CameraOutlined
 import com.ruwano.launcher.ui.PrimaryButton
-import com.ruwano.launcher.ui.RuwanoBlack
 import com.ruwano.launcher.ui.RuwanoCard
 import com.ruwano.launcher.ui.RuwanoLightGray
 import com.ruwano.launcher.ui.RuwanoMuted
@@ -53,6 +52,7 @@ import com.ruwano.launcher.ui.RuwanoSurfaceHigh
 import com.ruwano.launcher.ui.RuwanoWhite
 import com.ruwano.launcher.ui.TextAction
 import com.ruwano.launcher.ui.TonalButton
+import com.ruwano.launcher.ui.pageBody
 import com.ruwano.launcher.ui.quantityString
 import java.util.Date
 
@@ -67,6 +67,13 @@ fun SupportPage(
     onReminder: (Boolean) -> Unit = {},
     onSetback: (Setback) -> Unit = {},
     onCounterFrom: (Long) -> Unit = {},
+    /**
+     * A break or bedtime is running and this page is Home: the countdown is drawn at the top instead of the page title,
+     * a new break is not offered, and the trusted person can be called but not messaged (WhatsApp is closed meanwhile).
+     */
+    bedtime: (@Composable ColumnScope.() -> Unit)? = null,
+    /** Just before the trusted person's number opens in the phone app. */
+    onTrustedCall: () -> Unit = {},
 ) {
     // What was last logged this visit, for one line of encouragement under the count.
     var logged by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<Setback?>(null) }
@@ -94,7 +101,8 @@ fun SupportPage(
             onDismiss = { awayAsk = null },
         ) { com.ruwano.launcher.ui.DialogText(stringResource(R.string.away_confirm_body)) }
     }
-    PageFrame(stringResource(R.string.settings_support), onBack) {
+    val body: @Composable ColumnScope.() -> Unit = {
+        bedtime?.invoke(this)
         // In a hard moment the lightest help comes first, then the one that asks for more: breathe, someone you
         // trust, a break from the phone. Progress and the daily habits follow (owner's review).
         com.ruwano.launcher.ui.SectionHeader(stringResource(R.string.support_now), first = true)
@@ -106,15 +114,17 @@ fun SupportPage(
         }
         Gap()
         // SU-03: the tip "contact someone you trust" as a button.
-        TrustedContactCard()
-        Gap()
-        RuwanoCard(padded = true) {
-            CardTitle(stringResource(R.string.away_title))
-            Text(stringResource(R.string.away_body), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
-            Spacer(Modifier.height(12.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                AppPrefs.STEP_AWAY_MINUTES.forEach { m ->
-                    TonalButton(quantityString(R.plurals.away_minutes_short, m.toLong()), { awayAsk = m }, Modifier.weight(1f), compact = true)
+        TrustedContactCard(callOnly = bedtime != null, beforeCall = onTrustedCall)
+        if (bedtime == null) {
+            Gap()
+            RuwanoCard(padded = true) {
+                CardTitle(stringResource(R.string.away_title))
+                Text(stringResource(R.string.away_body), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
+                Spacer(Modifier.height(12.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AppPrefs.STEP_AWAY_MINUTES.forEach { m ->
+                        TonalButton(quantityString(R.plurals.away_minutes_short, m.toLong()), { awayAsk = m }, Modifier.weight(1f), compact = true)
+                    }
                 }
             }
         }
@@ -212,6 +222,12 @@ fun SupportPage(
         // counter and the journal carry the same idea and keep it. The page itself is now called "Just for today".
         Spacer(Modifier.height(24.dp))
     }
+    if (bedtime == null) {
+        PageFrame(stringResource(R.string.settings_support), onBack, content = body)
+    } else {
+        // No back arrow: during bedtime this page is Home, and there is nowhere else to go.
+        Column(Modifier.fillMaxSize().pageBody().verticalScroll(rememberScrollState()), content = body)
+    }
 }
 
 /** What happened, from lightest to heaviest. Each changes the day counter differently (see [AppPrefs]). */
@@ -281,79 +297,109 @@ internal fun CardTitle(text: String) {
 private fun Gap() = Spacer(Modifier.height(12.dp))
 
 /**
- * Shown while a step-away is running (user test 2, P8). One message, centered: you are away from the
- * phone, and for how long. The time left is the large element; the end time is one short line that cannot
- * break between the time and AM/PM. Phone and Camera stay, because a call or a photo may be needed, and
- * they are real icon buttons with labels instead of two small words on the bottom edge.
+ * The top of the Just for today page while a step-away runs (user test 2, P8; owner's review, 2026-12-04). One message:
+ * you are away from the phone, and for how long. The time left is the large element; the end time is one short line
+ * that cannot break between the time and AM/PM. Phone and Camera stay, because a call or a photo may be needed in the
+ * day, as real icon buttons with labels. Settings is no longer offered (it could remove Ruwano during the break); the
+ * activities under this header are what the break offers instead: an urge peaks and passes, and breathing, someone you
+ * trust and writing it down help it pass.
  */
 @Composable
-fun StepAwayPage(untilMs: Long, nowMs: Long, onPhone: () -> Unit, onCamera: () -> Unit, onSettings: () -> Unit) {
+fun StepAwayHeader(untilMs: Long, nowMs: Long, onPhone: () -> Unit, onCamera: () -> Unit) {
     val context = LocalContext.current
     // A no-break space keeps "4:12 AM" together on one line. untilMs is on the guarded clock: the end time shown is the
     // phone's own clock plus what is left, so it agrees with the countdown.
     val endsAt = System.currentTimeMillis() + (untilMs - nowMs)
     val time = DateFormat.getTimeFormat(context).format(Date(endsAt)).replace(' ', NO_BREAK_SPACE)
-    Column(
-        Modifier.fillMaxSize().background(RuwanoBlack).padding(horizontal = 24.dp, vertical = 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        // Centered when it fits; scrolls on a small screen or with a large font instead of being cut.
-        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-        Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(
-                stringResource(R.string.away_heading),
-                fontSize = 20.sp,
-                lineHeight = 26.sp,
-                color = RuwanoWhite,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(Modifier.height(20.dp))
-            Text(
-                timeLeftText(untilMs - nowMs, standalone = true),
-                style = MaterialTheme.typography.displayMedium.copy(fontSize = 60.sp, lineHeight = 68.sp),
-                // White like the day count: a big violet number read as something to tap.
-                color = RuwanoWhite,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                stringResource(R.string.away_until, time),
-                style = MaterialTheme.typography.bodyLarge,
-                color = RuwanoMuted,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(Modifier.height(40.dp))
-            listOf(R.string.away_tip_1, R.string.away_tip_2, R.string.away_tip_3).forEach { tip ->
-                Text(
-                    stringResource(tip),
-                    fontSize = 17.sp,
-                    lineHeight = 24.sp,
-                    color = RuwanoLightGray,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(vertical = 4.dp),
-                )
-            }
-        }
-        }
+    Column(Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            stringResource(R.string.away_heading),
+            fontSize = 20.sp,
+            lineHeight = 26.sp,
+            color = RuwanoWhite,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.semantics { heading() },
+        )
+        Spacer(Modifier.height(16.dp))
+        Text(
+            timeLeftText(untilMs - nowMs, standalone = true),
+            style = MaterialTheme.typography.displayMedium.copy(fontSize = 52.sp, lineHeight = 60.sp),
+            // White like the day count: a big violet number read as something to tap.
+            color = RuwanoWhite,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(
+            stringResource(R.string.away_until, time),
+            style = MaterialTheme.typography.bodyLarge,
+            color = RuwanoMuted,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(12.dp))
+        Text(
+            stringResource(R.string.away_tip_1),
+            fontSize = 17.sp,
+            lineHeight = 24.sp,
+            color = RuwanoLightGray,
+            textAlign = TextAlign.Center,
+        )
         Text(
             stringResource(R.string.away_still_available),
             style = MaterialTheme.typography.bodyMedium,
             color = RuwanoMuted,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 16.dp, bottom = 12.dp),
+            modifier = Modifier.padding(top = 16.dp, bottom = 8.dp),
         )
-        Row(
-            Modifier.fillMaxWidth().padding(bottom = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterHorizontally),
-        ) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterHorizontally)) {
             AwayShortcut(Icons.Outlined.Call, stringResource(R.string.home_phone), onPhone)
             AwayShortcut(CameraOutlined, stringResource(R.string.home_camera), onCamera)
-            // Basic settings are never paused (CLAUDE.md): Wi-Fi, sound or the alarm may be needed meanwhile.
-            AwayShortcut(Icons.Outlined.Settings, stringResource(R.string.home_settings), onSettings)
         }
+    }
+}
+
+/**
+ * The top of the Just for today page while bedtime runs: one calm message, the time left as the large element, and the
+ * time Ruwano opens again. Every app is closed until then (owner, 2026-12-04), Phone, Camera and Settings too: the
+ * activities under it are what the night offers, and the trusted person's Call is the way to reach someone. A call
+ * that comes in can be answered, and the lock screen's emergency call is Android's own and never covered.
+ *
+ * @param endsAtMs and [nowMs] are on the calendar clock; [endText] is the plan's end time, already formatted.
+ */
+@Composable
+fun BedtimeHeader(endsAtMs: Long, nowMs: Long, endText: String, onSettings: () -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            stringResource(R.string.bedtime_heading),
+            fontSize = 20.sp,
+            lineHeight = 26.sp,
+            color = RuwanoWhite,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.semantics { heading() },
+        )
+        Spacer(Modifier.height(16.dp))
+        Text(
+            timeLeftText(endsAtMs - nowMs, standalone = true),
+            style = MaterialTheme.typography.displayMedium.copy(fontSize = 52.sp, lineHeight = 60.sp),
+            // White like the break's countdown: a big violet number read as something to tap.
+            color = RuwanoWhite,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(
+            stringResource(R.string.away_until, endText.replace(' ', NO_BREAK_SPACE)),
+            style = MaterialTheme.typography.bodyLarge,
+            color = RuwanoMuted,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(12.dp))
+        Text(
+            stringResource(R.string.bedtime_closed_note),
+            style = MaterialTheme.typography.bodyMedium,
+            color = RuwanoLightGray,
+            textAlign = TextAlign.Center,
+        )
+        // The way to the hours themselves: Protection, behind the PIN with a guardian; shorter hours wait in Self-lock.
+        TextAction(stringResource(R.string.bedtime_change)) { onSettings() }
     }
 }
 

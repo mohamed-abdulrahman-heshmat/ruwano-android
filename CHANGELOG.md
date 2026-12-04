@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+### Bedtime (owner's request, 2026-12-04)
+- **New on Protection: Bedtime.** The hours are chosen (start and end, 30 minutes to 12 hours, across midnight). Every
+  night between them every app is closed, Phone, Camera and Settings too, and their notifications are quiet (calls and
+  alarms never). Home becomes the Just for today page under a countdown: breathing, the trusted person (Call only), the
+  day counter and the journal. "Bedtime settings" on that page leads to Protection.
+- It is protection: turning it on, starting earlier or ending later applies at once. A shorter bedtime or turning it
+  off is a loosening: behind the PIN in Guardian mode, the usual wait and confirmation in Self-lock, at once in the
+  trial. Ending protection turns it off.
+- The hours are read on the calendar clock (the phone's date without the jumps made in Android's settings), so moving
+  the clock to the morning does not end it.
+- The trusted person's Call opens the phone app for two minutes. The phone's own clock app stays open so a morning
+  alarm can ring and be stopped. An incoming call, and the lock screen's emergency call, always work.
+
+### Step away: no Settings, and the activities on the page (owner's review, 2026-12-04)
+- During a break Settings is now held like the other apps (Ruwano could be removed from it in the middle of a break).
+  Phone and Camera stay. The break page is now the Just for today page under the countdown, so breathing, the trusted
+  person (Call only) and the journal are one tap away while the urge passes.
+
 ### Guardian: "Display over other apps" is covered (owner's decision, 2026-12-04)
 - Taking "Display over other apps" from Ruwano stops the app watcher, and the Settings guard left that Android
   screen open. In Guardian mode it is now covered like Usage access: the list, one app's page, and the page found by

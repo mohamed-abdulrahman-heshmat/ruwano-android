@@ -14,6 +14,7 @@ object NotificationQuiet {
      *
      * @param timeUsedUp today's time of [pkg] is used up.
      */
+    @Suppress("LongParameterList")
     fun silence(
         pkg: String,
         isCall: Boolean,
@@ -24,11 +25,13 @@ object NotificationQuiet {
         gateHealthy: Boolean,
         nowMs: Long,
         timeUsedUp: Boolean = false,
+        bedtimeNow: Boolean = false,
     ): Boolean {
         if (!prefs.quietNotifications || isCall || pkg == ownPackage) return false
         if (app == null) return false
         if (timeUsedUp) return true
-        if (prefs.stepAwayActive(nowMs) && !app.essential) return true
+        if (prefs.stepAwayActive(nowMs) && !AppPrefs.opensDuringBreak(app)) return true
+        if (bedtimeNow) return true
         return AppVisibility.decide(app, prefs, mode, gateHealthy, nowMs) != Decision.Open
     }
 }

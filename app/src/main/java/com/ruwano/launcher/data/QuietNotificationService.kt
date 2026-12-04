@@ -56,8 +56,10 @@ class QuietNotificationService : NotificationListenerService() {
         val now = WaitClock.now(this)
         val limit = prefs.limitFor(sbn.packageName, now)
         val usedUp = limit != null && UsageToday.usedMs(this, sbn.packageName) >= limit * MS_PER_MINUTE
-        if (!NotificationQuiet.silence(sbn.packageName, isCall, packageName, app, prefs, mode, gate, now, usedUp)) return
-        val byGateOnly = !gate && !NotificationQuiet.silence(sbn.packageName, isCall, packageName, app, prefs, mode, true, now, usedUp)
+        // An alarm's notification is never taken away for the night: it is how the alarm is stopped.
+        val bedtime = BedtimeNow.active(this) && sbn.notification?.category != Notification.CATEGORY_ALARM
+        if (!NotificationQuiet.silence(sbn.packageName, isCall, packageName, app, prefs, mode, gate, now, usedUp, bedtime)) return
+        val byGateOnly = !gate && !NotificationQuiet.silence(sbn.packageName, isCall, packageName, app, prefs, mode, true, now, usedUp, bedtime)
         if (byGateOnly) {
             // Closed only because the filter is down. Right after a start the filter is still coming up: a message removed
             // then was gone for good. And later it is set aside for a while, not removed, so it comes back once the

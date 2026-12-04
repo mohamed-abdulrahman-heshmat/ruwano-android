@@ -468,7 +468,7 @@ class ForegroundWatcherService : Service() {
     private fun pageFor(verdict: ForegroundVerdict, pkg: String?, mode: Mode, gate: Boolean, now: Long): Page {
         val app = pkg?.let { apps[it] }
         val prefs = AppPrefsStore.prefs.value
-        val until = if (verdict == ForegroundVerdict.Paused && pkg != null) prefs.pausedUntil(pkg, now) ?: prefs.stepAwayUntil else null
+        val until = if (verdict == ForegroundVerdict.Paused && pkg != null) pausedUntilOf(pkg, prefs, now) else null
         val gateClosed = verdict == ForegroundVerdict.NotAvailable && app != null &&
             AppVisibility.decide(app, prefs, mode, gate, now) == Decision.GateClosed
         return Page(app, until, gateClosed)
@@ -680,7 +680,7 @@ class SettingsGuardService : AccessibilityService() {
             }
             ForegroundVerdict.TimeUp -> block(BlockKind.TimeUp, guardian, app)
             ForegroundVerdict.OtherHome -> block(BlockKind.OtherHome, guardian)
-            ForegroundVerdict.Paused -> block(BlockKind.Paused, guardian, app, prefs.pausedUntil(pkg, now) ?: prefs.stepAwayUntil)
+            ForegroundVerdict.Paused -> block(BlockKind.Paused, guardian, app, pausedUntilOf(pkg, prefs, now))
             ForegroundVerdict.NotAvailable -> {
                 val gateClosed = app != null && AppVisibility.decide(app, prefs, mode, gate, now) == Decision.GateClosed
                 val kind = blockKindFor(app, gateClosed)
@@ -810,8 +810,34 @@ private fun Context.judge(
         ForegroundPolicy.check(
             pkg, packageName, apps, prefs, mode, gate, now, otherHomes, className,
             unlistedUserApp = mode == Mode.Guardian && pkg != null && pkg !in apps && isUnlistedUserApp(pkg),
+            // The phone app opened from the trusted person's Call passes for a short while (see BedtimeNow.grantCall).
+            // The phone's own clock app passes too, so a morning alarm set inside bedtime rings and can be stopped.
+            bedtimeNow = BedtimeNow.active(this) && !(BedtimeNow.callPassed() && isCallApp(pkg)) && !isAlarmApp(pkg),
         )
     }
+
+/**
+ * The app that rings alarms: the one that set the next alarm, or the phone's own clock app (part of the system and
+ * answering "set an alarm"). Bedtime lets it through, so an alarm rings and can be stopped. A clock app has no browser.
+ */
+private fun Context.isAlarmApp(pkg: String?): Boolean {
+    if (pkg == null) return false
+    val next = runCatching {
+        getSystemService(android.app.AlarmManager::class.java)?.nextAlarmClock?.showIntent?.creatorPackage
+    }.getOrNull()
+    if (pkg == next) return true
+    return alarmSeen[pkg] ?: run {
+        val handles = runCatching {
+            packageManager.queryIntentActivities(
+                android.content.Intent(android.provider.AlarmClock.ACTION_SET_ALARM),
+                android.content.pm.PackageManager.MATCH_DEFAULT_ONLY,
+            ).any { it.activityInfo.packageName == pkg }
+        }.getOrDefault(false)
+        (handles && isSystemPackage(pkg)).also { alarmSeen[pkg] = it }
+    }
+}
+
+private val alarmSeen = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
 
 /** Installed by the person (not part of the phone's system) and not a keyboard. Remembered per package. */
 private val unlistedSeen = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
@@ -831,6 +857,10 @@ private fun Context.isSystemPackage(pkg: String): Boolean {
     val info = runCatching { packageManager.getApplicationInfo(pkg, 0) }.getOrNull() ?: return false
     return info.flags and (android.content.pm.ApplicationInfo.FLAG_SYSTEM or android.content.pm.ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0
 }
+
+/** When the hold on [pkg] ends: its own pause, else a break, else bedtime (all on the guarded clock). */
+private fun Context.pausedUntilOf(pkg: String?, prefs: com.ruwano.launcher.core.AppPrefs, now: Long): Long? =
+    pkg?.let { prefs.pausedUntil(it, now) } ?: prefs.stepAwayUntil?.takeIf { it > now } ?: BedtimeNow.endsAtWait(this)
 
 /** The daily limit that applies to [pkg] now: none during a call or for a step Ruwano opened. */
 private fun Context.limitOf(pkg: String?, apps: Map<String, AppInfo>, prefs: com.ruwano.launcher.core.AppPrefs, now: Long): Int? =
