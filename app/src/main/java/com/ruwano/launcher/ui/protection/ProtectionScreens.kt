@@ -1003,7 +1003,11 @@ private fun StrongLayerSection(
         if (watcherSupported) {
             if (!usage || !overlay) {
                 StepButton(stringResource(R.string.strong_need_usage), done = usage) { showUsageDisclosure = true }
-                StepButton(stringResource(R.string.strong_need_overlay), done = overlay) { open(SystemScreens.overlay(context)) }
+                StepButton(stringResource(R.string.strong_need_overlay), done = overlay) {
+                    // Covered by the Settings guard in Guardian mode; the guardian, behind the PIN here, gets a window.
+                    GuardState.pass.grant(GuardPass.Kind.Overlay, GuardPass.OVERLAY_MS)
+                    open(SystemScreens.overlay(context))
+                }
             }
             if (usage && overlay) {
                 if (watcherOn) {

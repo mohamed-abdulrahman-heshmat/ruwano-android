@@ -189,6 +189,31 @@ class UserTest2GuardTest {
         assertTrue(SettingsGuard.shouldBlock(settings, "x.VpnSettings", true, allowUsageAccess = true))
     }
 
+    @Test fun displayOverOtherAppsIsCoveredExceptInTheGuardiansWindow() {
+        // The list (Android 11 and later) and one app's page (Android 10 and earlier).
+        val screens = listOf(
+            "com.android.settings.Settings\$OverlaySettingsActivity",
+            "com.android.settings.Settings\$AppDrawOverlaySettingsActivity",
+        )
+        for (cls in screens) {
+            assertTrue(cls, SettingsGuard.shouldBlock(settings, cls, guardian = true))
+            assertFalse(cls, SettingsGuard.shouldBlock(settings, cls, true, allowOverlay = true))
+            assertFalse(cls, SettingsGuard.shouldBlock(settings, cls, guardian = false))
+        }
+        // Found by its title inside the generic SubSettings page.
+        val sub = "com.android.settings.SubSettings"
+        assertTrue(SettingsGuard.shouldBlock(settings, sub, true, titlePage = GuardedPage.Overlay))
+        assertFalse(SettingsGuard.shouldBlock(settings, sub, true, allowOverlay = true, titlePage = GuardedPage.Overlay))
+        // Its window opens only this screen.
+        assertTrue(SettingsGuard.shouldBlock(settings, "x.VpnSettings", true, allowOverlay = true))
+        assertTrue(SettingsGuard.shouldBlock(settings, "com.android.settings.Settings\$UsageAccessSettingsActivity", true, allowOverlay = true))
+    }
+
+    @Test fun anOverlayPendingScreenCarriesItsOwnWindow() {
+        assertEquals(GuardPass.Kind.Overlay, PendingScreen.Overlay.passKind)
+        assertEquals(GuardPass.OVERLAY_MS, PendingScreen.Overlay.passMs)
+    }
+
     @Test fun vpnDisconnectDialogIsClosedButConsentDialogIsNot() {
         val dialogs = "com.android.vpndialogs"
         assertTrue(SettingsGuard.shouldBlock(dialogs, "com.android.vpndialogs.ManageDialog", true))

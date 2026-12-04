@@ -17,6 +17,9 @@ class GuardPass(private val nowMs: () -> Long) {
 
         /** Android's Accessibility screen, to turn on the cover's scroll service (see CoverScrollService). */
         Accessibility,
+
+        /** Android's "Display over other apps" screen, needed by the app watcher and the screen cover. */
+        Overlay,
     }
 
     private val until = java.util.concurrent.ConcurrentHashMap<Kind, Long>()
@@ -42,6 +45,7 @@ class GuardPass(private val nowMs: () -> Long) {
         const val USAGE_MS = 2 * 60_000L
         const val INSTALL_MS = 10 * 60_000L
         const val ACCESSIBILITY_MS = 3 * 60_000L
+        const val OVERLAY_MS = 2 * 60_000L
         const val MAX_MS = 15 * 60_000L
     }
 }

@@ -283,6 +283,12 @@ and the Play Console answers say so.
   yet certain with so few runs; see the changelog). Still open: the quick look after a swipe finds only sure faces, small ones wait for the full look
   (about 1-2 s on the emulator). Not measured on a phone yet.
 
+## Guardian mode covers "Display over other apps" (2026-12-04)
+
+- Taking that access stops the app watcher, as taking Usage access does, so Guardian mode covers it the same way,
+  with the same two-minute window from Protection. The disclosure names it; the Play Accessibility declaration and
+  its video must say the same. Self-lock and Trial leave it open, as every Android screen.
+
 ## A Self-lock wait never carries over into Guardian mode (0.6.7)
 
 - Waits started in Self-lock (website filter off, app watcher off, an entry off the list) are called off when

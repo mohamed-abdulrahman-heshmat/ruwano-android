@@ -749,6 +749,7 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
         // Every pass for a protective Android screen ends with Home: the phone may be handed back now.
         com.ruwano.launcher.data.GuardState.pass.revoke(com.ruwano.launcher.core.GuardPass.Kind.UsageAccess)
         com.ruwano.launcher.data.GuardState.pass.revoke(com.ruwano.launcher.core.GuardPass.Kind.Accessibility)
+        com.ruwano.launcher.data.GuardState.pass.revoke(com.ruwano.launcher.core.GuardPass.Kind.Overlay)
         _ui.update { cur ->
             // Leaving the app also closes an app's guardian options: the next visit asks for the PIN again.
             val c = if (cur.unlockedApp != null || cur.pinForApp != null) cur.copy(unlockedApp = null, pinForApp = null) else cur
@@ -805,6 +806,7 @@ private object SystemScreenPassOpen {
         if (wasOpen && (route == Route.Launcher || route == Route.Loading)) {
             com.ruwano.launcher.data.GuardState.pass.revoke(com.ruwano.launcher.core.GuardPass.Kind.UsageAccess)
             com.ruwano.launcher.data.GuardState.pass.revoke(com.ruwano.launcher.core.GuardPass.Kind.Accessibility)
+            com.ruwano.launcher.data.GuardState.pass.revoke(com.ruwano.launcher.core.GuardPass.Kind.Overlay)
             com.ruwano.launcher.data.SystemScreenPass.end()
         }
     }
