@@ -25,7 +25,7 @@ internal class LookRunner(
     @Volatile private var startedAt = 0L
 
     /** A look that has not come back for [STUCK_MS]: a native hang. No new face would be looked for again. */
-    fun stuck(nowUptime: Long): Boolean = running && startedAt > 0 && nowUptime - startedAt > STUCK_MS
+    fun stuck(nowUptime: Long): Boolean = running && startedAt > 0 && nowUptime - startedAt > 15_000L
 
     private val thread = HandlerThread("ruwano-detect").apply { start() }
     private val handler = Handler(thread.looper)
@@ -148,9 +148,5 @@ internal class DiagSwitch(private val tag: String) {
             isOn = debuggable || Log.isLoggable(tag, Log.DEBUG)
         }
         return isOn
-    }
-
-    private companion object {
-        const val STUCK_MS = 15_000L
     }
 }
