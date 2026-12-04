@@ -522,13 +522,15 @@
     <string name="away_confirm_start">بدء الاستراحة</string>
     <!-- وقت النوم -->
     <string name="bedtime_title">وقت النوم</string>
-    <string name="bedtime_desc">كل ليلة بين هاتين الساعتين تُغلق كل التطبيقات، ومنها الهاتف والكاميرا والإعدادات. وتعرض الشاشة التنفّس والشخص الذي تثق به وعدّاد الأيام واليوميات. المكالمات الواردة ومكالمات الطوارئ تبقى تعمل.</string>
+    <string name="bedtime_desc">بين هاتين الساعتين تُغلق كل التطبيقات، ومنها الهاتف والكاميرا والإعدادات. المكالمات الواردة ومكالمات الطوارئ تبقى تعمل.</string>
     <string name="bedtime_switch">وقت النوم كل ليلة</string>
     <string name="bedtime_starts">يبدأ</string>
     <string name="bedtime_ends">ينتهي</string>
     <string name="bedtime_time_ok">تعيين</string>
+    <string name="bedtime_starts_pick">يبدأ وقت النوم الساعة</string>
+    <string name="bedtime_ends_pick">ينتهي وقت النوم الساعة</string>
     <string name="bedtime_length_rule">يمكن أن يستمر وقت النوم من 30 دقيقة إلى 12 ساعة.</string>
-    <string name="bedtime_self_note">تشغيله، أو البدء أبكر، أو الانتهاء أبعد يُطبَّق فورًا. أما وقت نوم أقصر أو إيقافه فينتظر مثل كل تغيير يخفّف الحماية.</string>
+    <string name="bedtime_self_note">زيادة وقت النوم تُطبَّق فورًا. أما تقصيره أو إيقافه فينتظر مثل كل تغيير يخفّف الحماية.</string>
     <string name="bedtime_heading">حان وقت النوم</string>
     <string name="bedtime_closed_note">التطبيقات مغلقة حتى الصباح. ارتح الآن، وما بالأسفل موجود إن احتجت إليه.</string>
     <string name="bedtime_change">إعدادات وقت النوم</string>
@@ -574,7 +576,8 @@
     <string name="journal_lock_title">افتح اليوميات</string>
     <string name="hidden_showing_in">يظهر بعد %1$s</string>
     <string name="hidden_needs_yes">انتهى الانتظار. وافق من «الحماية» خلال ساعة، وإلا يبقى مخفيًا.</string>
-    <string name="battery_note">قد يوقف توفير البطارية الحماية على هذا الهاتف. اضبط بطارية روانو على «بلا قيود».</string>
+    <string name="battery_note">قد يوقف توفير البطارية الحماية على هذا الهاتف.</string>
+    <string name="battery_fix">اضبط البطارية على «بلا قيود»</string>
     <string name="pending_limits">الحدود اليومية الأطول بعد %1$s</string>
     <string name="cover_apps_remove_waits">إزالة تطبيق من القائمة تغطي أقل، لذلك تنتظر. الوقت والإلغاء في خيارات التغطية.</string>
     <string name="cover_apps_keep_one">أبقِ تطبيقًا واحدًا على الأقل. لإيقاف التغطية، أوقف «تغطية الأشخاص على الشاشة».</string>

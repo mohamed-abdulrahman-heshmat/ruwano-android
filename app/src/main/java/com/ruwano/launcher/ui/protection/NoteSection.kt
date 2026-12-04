@@ -62,26 +62,31 @@ internal fun NoteSection(guardian: Boolean) {
             },
             placeholder = { Text(stringResource(R.string.note_placeholder)) },
             shape = MaterialTheme.shapes.small,
-            colors = com.ruwano.launcher.ui.ruwanoFieldColors(),
+            colors = com.ruwano.launcher.ui.ruwanoFieldColors(onCard = true),
             modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp),
         )
-        // Latin digits in every language, like every number in Ruwano.
-        Text(
-            "${draft.length} / ${PersonalNote.MAX_CHARS}",
-            style = MaterialTheme.typography.labelMedium,
-            color = RuwanoMuted,
-            textAlign = TextAlign.End,
-            modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
-        )
-        Column(Modifier.padding(top = 4.dp)) {
-            com.ruwano.launcher.ui.TonalButton(
-                stringResource(R.string.note_save),
-                {
-                    val ok = NoteStore.save(context, draft, byGuardian = guardian)
-                    result = if (!ok) R.string.note_failed else if (PersonalNote.clean(draft).isEmpty()) R.string.note_removed else R.string.note_saved
-                },
-                enabled = changed,
+        // The count shows once there is something to count. Latin digits in every language, like every number in Ruwano.
+        if (draft.isNotEmpty()) {
+            Text(
+                "${draft.length} / ${PersonalNote.MAX_CHARS}",
+                style = MaterialTheme.typography.labelMedium,
+                color = RuwanoMuted,
+                textAlign = TextAlign.End,
+                modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
             )
+        }
+        Column(Modifier.padding(top = 8.dp)) {
+            // Save shows only when there is a change to save. A disabled tonal button inside a card is the card's
+            // own color, so it read as stray gray words under the field (owner's review, 2026-12-04).
+            if (changed) {
+                com.ruwano.launcher.ui.TonalButton(
+                    stringResource(R.string.note_save),
+                    {
+                        val ok = NoteStore.save(context, draft, byGuardian = guardian)
+                        result = if (!ok) R.string.note_failed else if (PersonalNote.clean(draft).isEmpty()) R.string.note_removed else R.string.note_saved
+                    },
+                )
+            }
             if (saved != null) {
                 com.ruwano.launcher.ui.TextAction(stringResource(R.string.note_remove), RuwanoCoral) {
                     val ok = NoteStore.save(context, "", byGuardian = guardian)

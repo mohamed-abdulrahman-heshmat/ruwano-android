@@ -516,13 +516,15 @@
     <string name="away_confirm_start">Start the break</string>
     <!-- Bedtime -->
     <string name="bedtime_title">Bedtime</string>
-    <string name="bedtime_desc">Every night between these hours every app is closed, Phone, Camera and Settings too. The screen offers breathing, your trusted person, your day counter and your journal. Incoming calls and emergency calls still work.</string>
+    <string name="bedtime_desc">Between these hours every app closes, Phone, Camera and Settings too. Incoming and emergency calls still work.</string>
     <string name="bedtime_switch">Bedtime every night</string>
     <string name="bedtime_starts">Starts</string>
     <string name="bedtime_ends">Ends</string>
     <string name="bedtime_time_ok">Set</string>
+    <string name="bedtime_starts_pick">Bedtime starts at</string>
+    <string name="bedtime_ends_pick">Bedtime ends at</string>
     <string name="bedtime_length_rule">Bedtime can last from 30 minutes to 12 hours.</string>
-    <string name="bedtime_self_note">Turning it on, starting earlier or ending later applies at once. A shorter bedtime, or turning it off, waits like every change that lowers protection.</string>
+    <string name="bedtime_self_note">More bedtime applies at once. A shorter bedtime, or turning it off, waits like every change that lowers protection.</string>
     <string name="bedtime_heading">It is bedtime</string>
     <string name="bedtime_closed_note">Apps are closed until morning. Rest now; what is below is here if you need it.</string>
     <string name="bedtime_change">Bedtime settings</string>
@@ -564,7 +566,8 @@
     <string name="journal_lock_title">Open your journal</string>
     <string name="hidden_showing_in">Shows in %1$s</string>
     <string name="hidden_needs_yes">The wait is over. Say yes under Protection within the hour, or it stays hidden.</string>
-    <string name="battery_note">Battery saving may stop protection on this phone. Set Ruwano\'s battery to \"No restrictions\".</string>
+    <string name="battery_note">Battery saving may stop protection on this phone.</string>
+    <string name="battery_fix">Set battery to \"No restrictions\"</string>
     <string name="pending_limits">Longer daily limits in %1$s</string>
     <string name="cover_apps_remove_waits">Taking an app off the list covers less, so it waits. See the cover options for the time and Cancel.</string>
     <string name="cover_apps_keep_one">Keep at least one app. To stop the cover, turn off “Cover people on screen”.</string>

@@ -1,14 +1,13 @@
 package com.ruwano.launcher.ui.protection
 
 import android.text.format.DateFormat
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TimePicker
+import androidx.compose.material3.TimePickerDefaults
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -28,9 +27,12 @@ import com.ruwano.launcher.core.Mode
 import com.ruwano.launcher.data.AppPrefsStore
 import com.ruwano.launcher.data.BedtimeNow
 import com.ruwano.launcher.ui.RuwanoAmber
+import com.ruwano.launcher.ui.RuwanoBrand
 import com.ruwano.launcher.ui.RuwanoLightGray
 import com.ruwano.launcher.ui.RuwanoMuted
+import com.ruwano.launcher.ui.RuwanoOutline
 import com.ruwano.launcher.ui.RuwanoSurface
+import com.ruwano.launcher.ui.RuwanoSurfaceHigh
 import com.ruwano.launcher.ui.RuwanoWhite
 import java.util.Calendar
 
@@ -54,12 +56,13 @@ internal fun BedtimeSection(mode: Mode?) {
 
     com.ruwano.launcher.ui.SectionHeader(stringResource(R.string.bedtime_title))
     com.ruwano.launcher.ui.RuwanoCard(Modifier.padding(top = 12.dp), padded = true) {
-        Text(stringResource(R.string.bedtime_desc), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
-        Spacer(Modifier.height(8.dp))
+        // The switch leads and the short description sits under it as its hint: the person sees the control first,
+        // not a six-line paragraph (owner's review, 2026-12-04).
         com.ruwano.launcher.ui.SwitchRow(
             label = stringResource(R.string.bedtime_switch),
             checked = plan.on,
             onCheckedChange = { on -> ask(plan.copy(on = on)) },
+            hint = stringResource(R.string.bedtime_desc),
         )
         com.ruwano.launcher.ui.launcher.MenuRow(
             stringResource(R.string.bedtime_starts),
@@ -97,7 +100,7 @@ internal fun BedtimeSection(mode: Mode?) {
     picking?.let { which ->
         val start = which == START
         BedtimeTimeDialog(
-            title = stringResource(if (start) R.string.bedtime_starts else R.string.bedtime_ends),
+            title = stringResource(if (start) R.string.bedtime_starts_pick else R.string.bedtime_ends_pick),
             minuteOfDay = if (start) plan.startMin else plan.endMin,
             onPick = { m ->
                 picking = null
@@ -129,7 +132,15 @@ private fun BedtimeTimeDialog(title: String, minuteOfDay: Int, onPick: (Int) -> 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title, color = RuwanoWhite) },
-        text = { TimePicker(state) },
+        text = {
+            // The hour and minute boxes draw in displayLarge, which in Ruwano is the 88sp Home clock: "10" filled its
+            // box and the minutes were cut to one clipped "0" (owner's phone, 2026-12-04). The picker gets the 56sp
+            // step of the scale, close to Material's own 57sp, so both digits of each field fit.
+            val type = MaterialTheme.typography
+            MaterialTheme(typography = type.copy(displayLarge = type.displayMedium)) {
+                TimePicker(state, colors = bedtimePickerColors())
+            }
+        },
         confirmButton = {
             com.ruwano.launcher.ui.DialogActions(
                 stringResource(R.string.bedtime_time_ok),
@@ -141,3 +152,27 @@ private fun BedtimeTimeDialog(title: String, minuteOfDay: Int, onPick: (Int) -> 
         containerColor = RuwanoSurface,
     )
 }
+
+/**
+ * The picker on the Ruwano palette. Without this the AM/PM choice fell back to Material's default tertiary container,
+ * a muddy rose that is in no Ruwano screen, and the dial's hand was plain white. What is chosen (hour or minute box,
+ * AM or PM, the hand on the dial) is brand violet with white text, like every filled choice in the app.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun bedtimePickerColors() = TimePickerDefaults.colors(
+    clockDialColor = RuwanoSurfaceHigh,
+    selectorColor = RuwanoBrand,
+    containerColor = RuwanoSurface,
+    clockDialSelectedContentColor = RuwanoWhite,
+    clockDialUnselectedContentColor = RuwanoWhite,
+    periodSelectorBorderColor = RuwanoOutline,
+    periodSelectorSelectedContainerColor = RuwanoBrand,
+    periodSelectorUnselectedContainerColor = RuwanoSurface,
+    periodSelectorSelectedContentColor = RuwanoWhite,
+    periodSelectorUnselectedContentColor = RuwanoLightGray,
+    timeSelectorSelectedContainerColor = RuwanoBrand,
+    timeSelectorUnselectedContainerColor = RuwanoSurfaceHigh,
+    timeSelectorSelectedContentColor = RuwanoWhite,
+    timeSelectorUnselectedContentColor = RuwanoWhite,
+)
