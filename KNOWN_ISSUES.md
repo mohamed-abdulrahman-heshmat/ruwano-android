@@ -31,6 +31,12 @@ This is the account's billing, not the code. Run ktlint, detekt, lint and the un
   the screen itself needs a change to the guardian disclosure text and the Play declaration, so it waits for the owner.
 - Without a device owner (set up with adb), a guest or another user from the quick settings, and safe mode, have no
   Ruwano. The Users page in Settings is covered in Guardian mode; the quick settings switcher cannot be.
+- In Self-lock and Trial, a permission step Ruwano opens lets the Settings app through its own hide, pause and limit
+  rules until the person is back in Ruwano (at most 2 minutes). Covering it would close the step itself.
+- Guardian: Android's own Notification access page is not covered by the Settings guard, so quiet notifications can
+  still be switched off there. Inside Ruwano, turning them off needs the PIN (Protection).
+- A browser set to a custom DNS-over-HTTPS address that is not on the list and not named "doh."/"dot." goes around
+  the filter, and nothing on the phone can see it.
 
 ## Needs a phone test (from the council review of 2026-12-03)
 
@@ -41,3 +47,15 @@ This is the account's billing, not the code. Run ktlint, detekt, lint and the un
   the lock screen: these may leave a face open; not changed yet.
 - The DNS filter with a browser set to DNS over HTTPS by address (1.1.1.1, 8.8.8.8): it should fall back to the
   phone's lookups. Also Wi-Fi to mobile data in the middle of browsing.
+
+## Needs a phone test (council round 2, 2026-12-04)
+
+- Guardian Ready page: Back, the back arrow and Home keep it until uninstall protection is on; after a switch into
+  Guardian without it, the page shows again.
+- Screen cover: a cover over a still page stays past 30 seconds while the page around it does not change; scrolling a
+  comment sheet over a feed does not move the feed's covers; a dark-mode switch while a face is found still covers it.
+- Guardian: an app that hid its launcher icon, opened by a dialer code, is covered (package visibility by MAIN).
+- Quiet notifications in Guardian: after Ruwano's process restarts, chat messages stay; with the filter down they
+  come back once it runs again.
+- Android 13+: Ruwano in Arabic on an English phone (and the reverse) keeps its language for the Home date after a
+  restart.
