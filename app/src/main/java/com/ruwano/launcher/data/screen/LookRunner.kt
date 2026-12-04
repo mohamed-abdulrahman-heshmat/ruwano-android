@@ -15,7 +15,18 @@ import com.ruwano.launcher.core.CoverWho
  * cover started, in shares of the screen's height (positive: up), so a look's findings can be moved to where the
  * page is when it is done.
  */
-internal class LookRunner(private val loop: Handler, private val detector: () -> PeopleDetector?) {
+internal class LookRunner(
+    private val loop: Handler,
+    private val detector: () -> PeopleDetector?,
+    /** The detector cannot work on this phone (no model loads, or a native error): the cover must end and say so. */
+    private val onBroken: () -> Unit = {},
+) {
+    /** When the look under way started (uptime), for [stuck]. */
+    @Volatile private var startedAt = 0L
+
+    /** A look that has not come back for [STUCK_MS]: a native hang. No new face would be looked for again. */
+    fun stuck(nowUptime: Long): Boolean = running && startedAt > 0 && nowUptime - startedAt > STUCK_MS
+
     private val thread = HandlerThread("ruwano-detect").apply { start() }
     private val handler = Handler(thread.looper)
 
@@ -34,16 +45,23 @@ internal class LookRunner(private val loop: Handler, private val detector: () ->
         if (closed) return
         val det = detector() ?: return
         running = true
+        startedAt = android.os.SystemClock.uptimeMillis()
         frame.retain()
         val posted = handler.post {
             var found: List<CoverArea> = emptyList()
             try {
                 found = det.find(frame.bitmap, who, quick, null) { faces -> loop.post { early(faces) } }
+                if (det.broken) loop.post { onBroken() }
             } catch (e: RuntimeException) {
                 Log.w("Ruwano", "Look failed", e)
             } catch (e: OutOfMemoryError) {
                 // A short phone: this look is let go; the next frame is looked at as usual.
                 Log.w("Ruwano", "Look skipped: out of memory", e)
+            } catch (e: Error) {
+                // A native library that cannot run here (UnsatisfiedLinkError and the like): it took down the whole
+                // process, home screen, filter and guard included. The cover ends instead, and says so.
+                Log.e("Ruwano", "Look failed for good", e)
+                loop.post { onBroken() }
             } finally {
                 frame.release()
             }
@@ -130,5 +148,9 @@ internal class DiagSwitch(private val tag: String) {
             isOn = debuggable || Log.isLoggable(tag, Log.DEBUG)
         }
         return isOn
+    }
+
+    private companion object {
+        const val STUCK_MS = 15_000L
     }
 }

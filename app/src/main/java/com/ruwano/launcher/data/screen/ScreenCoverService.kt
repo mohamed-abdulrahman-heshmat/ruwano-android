@@ -173,7 +173,26 @@ class ScreenCoverService : Service() {
      * page while a look takes 0.3-2 s on a slow phone: the covers kept still for that long before, and a scroll
      * left them behind (owner's phone, Files, 2026-11-26).
      */
-    private val looks = LookRunner(loop) { detector }
+    private val looks = LookRunner(loop, { detector }, onBroken = { endBroken("detector") })
+
+    /**
+     * The cover cannot do its work (no model loads, the look hangs, every frame fails, or covers cannot be drawn): it
+     * ends and the person is told (CoverReminder's notice), instead of staying on while covering nothing.
+     */
+    private fun endBroken(why: String) {
+        Log.w(TAG, "Screen cover ended: $why")
+        main.post {
+            if (stopped) return@post
+            endedByAndroid = true
+            stopSelf()
+        }
+    }
+
+    /** Frames in a row whose work failed; past [MAX_FAILED_FRAMES] the cover ends. Loop thread only. */
+    private var failedTicks = 0
+
+    /** Since when covers were wanted but could not be drawn (no permission to draw); 0 when they could. Main thread. */
+    private var undrawnSince = 0L
 
     /** Whether Android's lock screen is showing. */
     private val lock = LockWatch(this)
@@ -206,10 +225,13 @@ class ScreenCoverService : Service() {
                 return
             }
             val started = android.os.SystemClock.uptimeMillis()
+            if (looks.stuck(started)) return endBroken("look hung")
             try {
                 pass()
+                failedTicks = 0
             } catch (e: RuntimeException) {
                 Log.w(TAG, "Screen cover frame failed", e)
+                if (++failedTicks >= MAX_FAILED_FRAMES) return endBroken("frames failing")
             } catch (e: OutOfMemoryError) {
                 // A 2.6 MB frame or a cut-out did not fit on a phone short of memory. This frame is let go, and the
                 // ones kept for later too; the cover goes on with the next frame instead of taking down the process
@@ -237,7 +259,14 @@ class ScreenCoverService : Service() {
             @Suppress("DEPRECATION")
             intent?.getParcelableExtra(EXTRA_DATA)
         }
-        if (code != Activity.RESULT_OK || data == null || !begin(code, data)) stopSelf()
+        if (code != Activity.RESULT_OK || data == null || !begin(code, data)) {
+            // Started with startForegroundService (the fallback) and stopping before startForeground took the whole
+            // app down on Android 8 to 11. The notice is put up first; where Android refuses it, nothing is lost.
+            runCatching {
+                ServiceCompat.startForeground(this, com.ruwano.launcher.data.NoticeIds.PROTECTION, com.ruwano.launcher.data.protectionNotice(this), 0)
+            }
+            stopSelf()
+        }
         return START_NOT_STICKY
     }
 
@@ -817,7 +846,18 @@ class ScreenCoverService : Service() {
         main.post {
             // The covers copy the parts they need; the frame is given back as soon as nobody uses it. A chosen
             // app that left the front meanwhile gets none ([frontWatch]).
-            if (!stopped && turn == turns.get() && (here || !CoverPlaces.limited(settings))) windows?.show(covers, sw, sh, frame.bitmap, SCALE, settings)
+            if (!stopped && turn == turns.get() && (here || !CoverPlaces.limited(settings))) {
+                val drew = windows?.show(covers, sw, sh, frame.bitmap, SCALE, settings) != false
+                // "Display over other apps" was taken away and the guard is not there to draw them: faces stay open.
+                val now = android.os.SystemClock.uptimeMillis()
+                if (drew) {
+                    undrawnSince = 0L
+                } else if (undrawnSince == 0L) {
+                    undrawnSince = now
+                } else if (now - undrawnSince > UNDRAWN_MS) {
+                    endBroken("covers cannot be drawn")
+                }
+            }
             frame.release()
             ghosts.applied(change, System.nanoTime())
         }
@@ -1083,6 +1123,9 @@ class ScreenCoverService : Service() {
     companion object {
         private const val BYTES_PER_PIXEL = 4
         private const val MAX_FAILED_FRAMES = 40
+
+        /** How long covers may fail to be drawn before the cover ends and says so. */
+        private const val UNDRAWN_MS = 5_000L
         private const val TAG = "Ruwano"
         private const val SCALE = 0.5f
         private const val GRID = 16

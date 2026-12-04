@@ -284,6 +284,13 @@ class PeopleDetector(private val context: Context) {
         }
     }
 
+    /**
+     * No face detector could be loaded: the cover would look and cover nothing. Known once a look has tried them; read
+     * on the look thread.
+     */
+    val broken: Boolean
+        get() = net == null && faces == null && facesFailed && (netFailed || !FaceNet.available(context))
+
     fun close() {
         // A look that starts after this must not load the models again (audit R17): they would never be closed.
         facesFailed = true
