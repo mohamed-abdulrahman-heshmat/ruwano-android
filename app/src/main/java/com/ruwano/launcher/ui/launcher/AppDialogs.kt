@@ -175,6 +175,10 @@ fun AppMenuDialog(
     limitWaiting: com.ruwano.launcher.core.PendingLimit? = null,
     canUninstall: Boolean = true,
     onGuardianOptions: () -> Unit = {},
+    /** Self-lock: showing a hidden app again waits, then asks for a yes. Said before hiding. */
+    showingWaits: Boolean = false,
+    /** Paused or out of time: Android's app page is not offered, its Open button would go around the pause. */
+    closed: Boolean = false,
     /** A longer limit waits until midnight (Delay lock). Test mode applies it at once, so the note is not shown. */
 ) {
     var pausing by remember { mutableStateOf(false) }
@@ -199,7 +203,7 @@ fun AppMenuDialog(
     if (hiding) {
         DisclosureDialog(
             title = stringResource(R.string.confirm_hide_title, app.label),
-            body = stringResource(R.string.confirm_hide_body),
+            body = stringResource(if (showingWaits) R.string.confirm_hide_body_wait else R.string.confirm_hide_body),
             continueLabel = stringResource(R.string.menu_hide),
             onContinue = { hiding = false; onHide() },
             onDismiss = { hiding = false },
@@ -269,7 +273,7 @@ fun AppMenuDialog(
                             com.ruwano.launcher.ui.StatusNote(stringResource(R.string.menu_open_content), RuwanoAmber, Modifier.padding(vertical = 6.dp))
                         }
                         if (canUninstall) MenuRow(stringResource(R.string.menu_uninstall), null, danger = true, onClick = onUninstall)
-                        MenuRow(stringResource(R.string.menu_info), onInfo)
+                        if (!closed) MenuRow(stringResource(R.string.menu_info), onInfo)
                     }
                 }
             }

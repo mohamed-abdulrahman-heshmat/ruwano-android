@@ -15,6 +15,12 @@ enum class Reason {
 
     /** Guardian mode without the Settings guard: blocked apps still open, and apps still install, from inside other apps (P2, P3). */
     LockPartial,
+
+    /** Guardian mode without uninstall protection (device admin): Android's app page can stop, clear or remove Ruwano. */
+    UninstallUnprotected,
+
+    /** The app watcher is wanted but a permission it needs was taken away in Android settings. */
+    WatcherPermissionLost,
 }
 
 sealed interface ProtectionStatus {
@@ -36,6 +42,10 @@ data class HealthInputs(
     val guardOn: Boolean? = true,
     /** The real check that lookups reach the running filter; `null` means not checked. */
     val lookupsReachFilter: Boolean? = null,
+    /** Uninstall protection (device admin or owner) on. Only Guardian mode needs it. */
+    val uninstallGuardOn: Boolean = true,
+    /** The app watcher is wanted but cannot run: a permission was taken away. */
+    val watcherLost: Boolean = false,
 )
 
 /** Seam 4 of the brief. */
@@ -55,6 +65,8 @@ object ProtectionHealth {
             }
             if (i.mode == Mode.Guardian && !i.pinSet) add(Reason.PinNotSet)
             if (i.mode == Mode.Guardian && i.guardOn == false) add(Reason.LockPartial)
+            if (i.mode == Mode.Guardian && !i.uninstallGuardOn) add(Reason.UninstallUnprotected)
+            if (i.watcherLost) add(Reason.WatcherPermissionLost)
         }
         if (reasons.isNotEmpty()) return ProtectionStatus.NeedsAttention(reasons)
         val unknown = i.isDefaultHome == null || dnsUnknown(i) || (i.mode == Mode.Guardian && i.guardOn == null)

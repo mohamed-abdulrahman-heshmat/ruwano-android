@@ -44,6 +44,7 @@ object SystemScreens {
                 val start = Intent(intent)
                 if (activityOf(c) == null) start.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 c.startActivity(start)
+                noteOpened()
                 return true
             } catch (e: ActivityNotFoundException) {
                 Log.w(TAG, "No screen for ${intent.action}", e)
@@ -52,6 +53,15 @@ object SystemScreens {
             }
         }
         return false
+    }
+
+    /** When an Android screen last opened (elapsed realtime); 0 before any. */
+    @Volatile var lastOpenedAt = 0L
+        private set
+
+    /** An Android screen was started (by [open], or by a caller that starts it itself). */
+    fun noteOpened() {
+        lastOpenedAt = android.os.SystemClock.elapsedRealtime()
     }
 
     private tailrec fun activityOf(c: Context?): android.app.Activity? = when (c) {

@@ -86,8 +86,14 @@ fun HiddenAppsPage(apps: List<AppInfo>, prefs: AppPrefs, onShow: (AppInfo) -> Un
                         val at = due[app.packageName]
                         if (at != null) {
                             val left = at - now
+                            // Once the wait is over the app does not show by itself: it waits for a yes, given under
+                            // Protection. "Shows in 1 min" held for the whole hour and then the wait was missed.
                             Text(
-                                stringResource(R.string.hidden_showing_in, timeLeftText(left)),
+                                if (left > 0) {
+                                    stringResource(R.string.hidden_showing_in, timeLeftText(left))
+                                } else {
+                                    stringResource(R.string.hidden_needs_yes)
+                                },
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = RuwanoAmber,
                             )
@@ -139,8 +145,10 @@ fun ApprovedAppsPage(
     onBack: () -> Unit,
     onLimit: (AppInfo, Int?) -> Unit = { _, _ -> },
 ) {
-    // Read on every composition, so a pause or limit that ended while the page is open is not shown as still on.
-    val nowMs = com.ruwano.launcher.data.WaitClock.now(LocalContext.current)
+    // Read again every 30 seconds too, so a pause or limit that ended while the page is open is not shown as still on.
+    val tick = com.ruwano.launcher.ui.rememberTick()
+    val clockContext = LocalContext.current
+    val nowMs = remember(tick, prefs) { com.ruwano.launcher.data.WaitClock.now(clockContext) }
     // Saveable: the search survives a rotation.
     var query by rememberSaveable { mutableStateOf("") }
     var limitApp by remember { mutableStateOf<AppInfo?>(null) }

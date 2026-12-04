@@ -142,6 +142,11 @@ fun RootRouter(homeSignal: Int, vm: ProtectionViewModel = viewModel()) {
         // The launcher keeps its page while a PIN or Protection screen replaces it: Back from Protection opened
         // in Settings returns to Settings, not to the home page (phone test of 0.6.9).
         val launcherState = rememberSaveableStateHolder()
+        // A new setup (after a full removal) starts the launcher fresh: its saved page and tutorial step belong to the
+        // protection that was there before, and kept the tutorial away.
+        androidx.compose.runtime.LaunchedEffect(ui.route) {
+            if (ui.route == Route.Setup) launcherState.removeState("launcher")
+        }
         when (ui.route) {
             // The first frames, while the lock state loads: the mark and a progress ring, not an empty screen.
             Route.Loading -> Column(

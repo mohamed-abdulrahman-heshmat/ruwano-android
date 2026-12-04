@@ -357,12 +357,19 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
             StrongLayerSection(
                 guardian = guardian,
                 guardWorking = ui.guardOn == true,
+                guardChecking = ui.guardOn == null,
                 onSystemScreen = actions.onSystemScreen,
                 pictures = {
                     // The cover's switch and choices, in every mode: every protection lives on this page. In child
                     // mode it is behind the PIN.
                     com.ruwano.launcher.ui.RuwanoCard(Modifier.padding(top = 12.dp)) {
                         com.ruwano.launcher.ui.launcher.CoverSection(onSystemScreen = actions.onSystemScreen)
+                    }
+                    // Guardian mode: quiet notifications are turned off here, behind the PIN (Settings sends the guardian here).
+                    if (guardian) {
+                        com.ruwano.launcher.ui.RuwanoCard(Modifier.padding(top = 12.dp)) {
+                            com.ruwano.launcher.ui.launcher.QuietNotificationsRow()
+                        }
                     }
                 },
             )
@@ -780,6 +787,8 @@ private fun FeatureCard(title: String, state: String, ok: Boolean?, description:
 private fun StrongLayerSection(
     guardian: Boolean,
     guardWorking: Boolean,
+    /** Right after a start the guard may still be connecting: neither on nor a fault yet. */
+    guardChecking: Boolean = false,
     onSystemScreen: () -> Unit,
     pictures: @Composable () -> Unit,
 ) {
@@ -800,6 +809,7 @@ private fun StrongLayerSection(
     val usage = remember(refresh) { StrongLayer.hasUsageAccess(context) }
     val overlay = remember(refresh) { StrongLayer.hasOverlay(context) }
     val watcherOn = remember(refresh) { StrongLayer.watcherRunning(context) }
+    val watcherLost = remember(refresh) { StrongLayer.watcherLost(context) }
     // The service answers a moment after "Turn on". Read it again until it does, so the card never keeps saying
     // "Not running yet" for a watcher that is already running. Gives up after ten seconds: then it is a real fault.
     var watcherAlive by remember { mutableStateOf(com.ruwano.launcher.data.ForegroundWatcherService.alive) }
@@ -816,7 +826,7 @@ private fun StrongLayerSection(
     }
     val guardEnabled = remember(refresh, guardWorking) { StrongLayer.guardEnabled(context) }
     val guardOn = guardEnabled && guardWorking
-    val guardStuck = guardEnabled && !guardWorking
+    val guardStuck = guardEnabled && !guardWorking && !guardChecking
     val watcherSupported = remember { SystemScreens.watcherSupported(context) }
     val on = stringResource(R.string.strong_on)
     val off = stringResource(R.string.strong_off)
@@ -975,13 +985,19 @@ private fun StrongLayerSection(
         // "On" only while the service really runs, not because it is wanted and allowed: Android 15 can refuse to
         // start it from the background (council review of 0.6.12; never show protection as on without a check).
         state = when {
+            watcherLost -> stringResource(R.string.strong_permission_removed)
             !watcherOn -> off
             watcherOffAt != null -> turningOffIn(watcherOffAt - now)
             watcherAlive -> on
             !watcherSettled -> stringResource(R.string.strong_starting)
             else -> stringResource(R.string.dns_filter_not_running)
         },
-        ok = if (watcherOn && (watcherSettled || watcherAlive)) watcherAlive && watcherOffAt == null else null,
+        ok = when {
+            // A permission taken away is a fault, not a calm "Off": the watcher was wanted.
+            watcherLost -> false
+            watcherOn && (watcherSettled || watcherAlive) -> watcherAlive && watcherOffAt == null
+            else -> null
+        },
         description = stringResource(if (watcherSupported) R.string.strong_disclosure else R.string.strong_not_available),
     ) {
         if (watcherSupported) {
@@ -1196,6 +1212,7 @@ private fun StatusChecks(actions: ProtectionActions) {
                             .setData(android.net.Uri.parse("package:" + context.packageName))
                             .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
                     )
+                    SystemScreens.noteOpened()
                 }
             }
         }

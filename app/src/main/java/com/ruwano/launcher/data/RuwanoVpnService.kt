@@ -104,6 +104,15 @@ class RuwanoVpnService : VpnService() {
                 .addAddress(CLIENT_IP, 32)
                 .addDnsServer(DNS_IP)
                 .addRoute(DNS_IP, 32)
+                // A browser set to an encrypted resolver by its address went around the filter, and the check that
+                // lookups reach the filter could not see it. Those addresses now lead here too.
+                .apply { DnsRules.PUBLIC_RESOLVERS_V4.forEach { runCatching { addRoute(it, 32) } } }
+                .apply {
+                    // IPv6 needs an address of its own on the tunnel; what arrives for these is dropped.
+                    if (runCatching { addAddress(CLIENT_IP_V6, 128) }.isSuccess) {
+                        DnsRules.PUBLIC_RESOLVERS_V6.forEach { runCatching { addRoute(it, 128) } }
+                    }
+                }
                 // Since Android 10 a VPN counts as metered unless it says otherwise, and then the whole phone looked
                 // metered even on Wi-Fi: no Wi-Fi-only updates or backups (council review of 0.6.12). This one only
                 // answers name lookups, so it takes the meteredness of the network under it.
@@ -116,6 +125,8 @@ class RuwanoVpnService : VpnService() {
         }
         if (fd == null) {
             VpnStatus.stopped(revoked = false)
+            // Consent taken back, or another VPN took the slot: said now, not at the next check up to 15 minutes later.
+            if (AppPrefsStore.prefs.value.dnsEnabled) FilterOffAlert.show(this)
             stopSelf()
             return
         }
@@ -140,6 +151,23 @@ class RuwanoVpnService : VpnService() {
         startForegroundNotice(this)
         reader = Thread({ readLoop(FileInputStream(fd.fileDescriptor)) }, "ruwano-dns").also { it.start() }
         pool?.execute { probeResolver() }
+        watchNetwork()
+        VpnStatus.onLookupsChanged = { relabelProtectionNotice(applicationContext) }
+        checkLookupsSoon()
+    }
+
+    /**
+     * Once the tunnel is the phone's network: whether lookups reach the filter, so the notice and the gate do not wait
+     * for the next 15-minute check. A short wait first: right away a lookup can still take the old network.
+     */
+    private fun checkLookupsSoon() {
+        val app = applicationContext
+        Thread({
+            runCatching {
+                Thread.sleep(FIRST_CHECK_DELAY_MS)
+                if (running) VpnStatus.lookupsChecked(FilterCheck.lookupsReachFilter(app))
+            }
+        }, "ruwano-filter-check").apply { isDaemon = true }.start()
     }
 
     private fun readLoop(input: FileInputStream) {
@@ -315,7 +343,7 @@ class RuwanoVpnService : VpnService() {
      */
     private fun forward(query: ByteArray): ByteArray? {
         val answer = try {
-            doh.resolve(query)
+            doh.resolve(query)?.let { DnsPacket.capTtl(it, MAX_TTL_SECONDS) }
         } catch (e: RuntimeException) {
             Log.w(TAG, "Lookup failed: ${e.javaClass.simpleName}")
             null
@@ -328,6 +356,61 @@ class RuwanoVpnService : VpnService() {
             VpnStatus.resolver(true)
         }
         return answer
+    }
+
+    private var networkWatch: android.net.ConnectivityManager.NetworkCallback? = null
+
+    /**
+     * A new network: the resolver's open connections are dropped at once (they waited out their time, and every lookup
+     * failed for up to 15 seconds). Private DNS switched on or changed: the check that lookups reach the filter runs
+     * now, not at the next 15-minute check.
+     */
+    private fun watchNetwork() {
+        val cm = getSystemService(android.net.ConnectivityManager::class.java) ?: return
+        // The networks under the tunnel (not the tunnel itself): Wi-Fi, mobile data.
+        val request = android.net.NetworkRequest.Builder()
+            .addCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)
+            .addCapability(android.net.NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
+            .build()
+        val cb = object : android.net.ConnectivityManager.NetworkCallback() {
+            private var seen = false
+            private var primary: android.net.Network? = null
+            private var privateDns: String? = null
+
+            // Several networks can be up at once (mobile data kept beside Wi-Fi): only the one in use counts. A second
+            // network coming up, or a spare one going away, kept dropping every open connection.
+            override fun onAvailable(network: android.net.Network) {
+                if (primary != null) return
+                // The first call is the network already there when the filter started; any later one is a change.
+                if (seen) doh.networkChanged()
+                seen = true
+                primary = network
+            }
+
+            override fun onLost(network: android.net.Network) {
+                if (network != primary) return
+                primary = null
+                doh.networkChanged()
+            }
+
+            override fun onLinkPropertiesChanged(network: android.net.Network, lp: android.net.LinkProperties) {
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return
+                val now = if (lp.isPrivateDnsActive) lp.privateDnsServerName ?: "on" else null
+                if (now != privateDns) {
+                    privateDns = now
+                    pool?.execute {
+                        runCatching { VpnStatus.lookupsChecked(com.ruwano.launcher.data.FilterCheck.lookupsReachFilter(applicationContext)) }
+                    }
+                }
+            }
+        }
+        runCatching { cm.registerNetworkCallback(request, cb) }.onSuccess { networkWatch = cb }
+    }
+
+    private fun unwatchNetwork() {
+        val cb = networkWatch ?: return
+        networkWatch = null
+        runCatching { getSystemService(android.net.ConnectivityManager::class.java)?.unregisterNetworkCallback(cb) }
     }
 
     private fun probeResolver() {
@@ -355,6 +438,7 @@ class RuwanoVpnService : VpnService() {
     @Synchronized
     private fun shutdown() {
         running = false
+        unwatchNetwork()
         // Under the write lock: no reply is written while the stream closes.
         synchronized(writeLock) {
             try {
@@ -389,8 +473,18 @@ class RuwanoVpnService : VpnService() {
             live?.stopFilter()
         }
 
-        private const val POLL_MS = 500
+        // Only how soon an idle loop notices it should stop; a packet wakes it at once. Fewer wake-ups when idle.
+        private const val POLL_MS = 2_000
+
+        /** How long after the tunnel starts the first check of where lookups go runs. */
+        private const val FIRST_CHECK_DELAY_MS = 5_000L
         private const val CLIENT_IP = "10.111.222.1"
+
+        /** Answers are kept by the phone at most this long, so a change of rules takes effect within minutes. */
+        private const val MAX_TTL_SECONDS = 120L
+
+        /** A private (ULA) address, only so IPv6 routes can be added to the tunnel. */
+        private const val CLIENT_IP_V6 = "fd72:7577:616e::1"
         private const val DNS_IP = "10.111.222.2"
         private const val HTTPS_PORT = 443
         private const val LOOKUP_THREADS = 8

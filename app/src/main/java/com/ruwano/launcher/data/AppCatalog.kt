@@ -91,7 +91,8 @@ object AppCatalog {
                     // A removed app is no longer one the screen cover works in (see CoverSettingsStore).
                     if (action == Intent.ACTION_PACKAGE_REMOVED && !update) {
                         runCatching { com.ruwano.launcher.data.screen.CoverSettingsStore.forgetRemoved(app) }
-                            .onFailure { Log.w(TAG, "Could not update the cover's apps", it) }
+                            // The class only: a message could name the app (no app names in the log).
+                            .onFailure { Log.w(TAG, "Could not update the cover's apps: " + it.javaClass.simpleName) }
                     }
                     refresh(app)
                 }
@@ -154,7 +155,7 @@ object AppCatalog {
                 _loading.value = false
                 _loadError.value = null
             } catch (e: Exception) {
-                Log.w(TAG, "Could not load the app list (attempt ${retry + 1})", e)
+                Log.w(TAG, "Could not load the app list (attempt ${retry + 1}): " + e.javaClass.simpleName)
                 if (retry < MAX_RETRIES) {
                     executor.schedule({ attempt(app, retry + 1) }, RETRY_DELAY_MS, TimeUnit.MILLISECONDS)
                 } else {

@@ -173,7 +173,26 @@ class ScreenCoverService : Service() {
      * page while a look takes 0.3-2 s on a slow phone: the covers kept still for that long before, and a scroll
      * left them behind (owner's phone, Files, 2026-11-26).
      */
-    private val looks = LookRunner(loop) { detector }
+    private val looks = LookRunner(loop, { detector }, onBroken = { endBroken("detector") })
+
+    /**
+     * The cover cannot do its work (no model loads, the look hangs, every frame fails, or covers cannot be drawn): it
+     * ends and the person is told (CoverReminder's notice), instead of staying on while covering nothing.
+     */
+    private fun endBroken(why: String) {
+        Log.w(TAG, "Screen cover ended: $why")
+        main.post {
+            if (stopped) return@post
+            endedByAndroid = true
+            stopSelf()
+        }
+    }
+
+    /** Frames in a row whose work failed; past [MAX_FAILED_FRAMES] the cover ends. Loop thread only. */
+    private var failedTicks = 0
+
+    /** Since when covers were wanted but could not be drawn (no permission to draw); 0 when they could. Main thread. */
+    private var undrawnSince = 0L
 
     /** Whether Android's lock screen is showing. */
     private val lock = LockWatch(this)
@@ -206,10 +225,13 @@ class ScreenCoverService : Service() {
                 return
             }
             val started = android.os.SystemClock.uptimeMillis()
+            if (looks.stuck(started)) return endBroken("look hung")
             try {
                 pass()
+                failedTicks = 0
             } catch (e: RuntimeException) {
                 Log.w(TAG, "Screen cover frame failed", e)
+                if (++failedTicks >= MAX_FAILED_FRAMES) return endBroken("frames failing")
             } catch (e: OutOfMemoryError) {
                 // A 2.6 MB frame or a cut-out did not fit on a phone short of memory. This frame is let go, and the
                 // ones kept for later too; the cover goes on with the next frame instead of taking down the process
@@ -237,7 +259,18 @@ class ScreenCoverService : Service() {
             @Suppress("DEPRECATION")
             intent?.getParcelableExtra(EXTRA_DATA)
         }
-        if (code != Activity.RESULT_OK || data == null || !begin(code, data)) stopSelf()
+        if (code != Activity.RESULT_OK || data == null || !begin(code, data)) {
+            // Started with startForegroundService (the fallback) and stopping before startForeground took the whole
+            // app down on Android 8 to 11. The notice is put up first; where Android refuses it, nothing is lost.
+            // Android 14 and later refuse it without a valid consent (the type is the screen-sharing one): there the
+            // fallback never starts this service in the foreground (see start), so nothing is owed.
+            if (Build.VERSION.SDK_INT < 34) {
+                runCatching {
+                    ServiceCompat.startForeground(this, com.ruwano.launcher.data.NoticeIds.PROTECTION, com.ruwano.launcher.data.protectionNotice(this), 0)
+                }
+            }
+            stopSelf()
+        }
         return START_NOT_STICKY
     }
 
@@ -585,7 +618,16 @@ class ScreenCoverService : Service() {
         // The system's own word on how far the list scrolled comes first (exact, and needs no pixels of the page); the
         // pixels are asked when it is not known (the service is off, or the app's list does not report).
         val fromFeed = ScrollFeed.moved(prevAt, frameAt)?.let { (it * h / screenH).roundToInt() }?.takeIf { it != 0 }
-        val dy = fromFeed ?: ScrollShift.estimate(prevPixels, pixels, w, h, covered + StaticBands.of(prevPixels, pixels, w, h))
+        val fromPixels = ScrollShift.estimate(prevPixels, pixels, w, h, covered + StaticBands.of(prevPixels, pixels, w, h))
+        // The system's word is about one list, not always the page: a comment sheet or a thread over the feed scrolls
+        // too, and moving every cover by it left the faces of the feed open. The pixels decide when they disagree.
+        val pageStayed = fromPixels == null && ScrollShift.lastStill >= PAGE_STAYED
+        val dy = when {
+            fromFeed == null -> fromPixels
+            pageStayed -> 0
+            fromPixels != null && kotlin.math.abs(fromPixels - fromFeed) > maxOf(FEED_SLACK_PX, kotlin.math.abs(fromFeed) / 2) -> fromPixels
+            else -> fromFeed
+        }
         lastShift = dy ?: 0
         if (diagnostics()) {
             val ms = android.os.SystemClock.elapsedRealtime() - t0
@@ -710,6 +752,8 @@ class ScreenCoverService : Service() {
             looks.invalidate()
             tracker.reset()
             pacing.reset()
+            // Answers kept by place belong to the screen that was left: one could pass to another face at the same place.
+            judge?.memory?.reset()
             main.post {
                 if (!stopped) windows?.clear()
                 ghosts.applied(change, System.nanoTime())
@@ -817,7 +861,22 @@ class ScreenCoverService : Service() {
         main.post {
             // The covers copy the parts they need; the frame is given back as soon as nobody uses it. A chosen
             // app that left the front meanwhile gets none ([frontWatch]).
-            if (!stopped && turn == turns.get() && (here || !CoverPlaces.limited(settings))) windows?.show(covers, sw, sh, frame.bitmap, SCALE, settings)
+            if (!stopped && turn == turns.get() && (here || !CoverPlaces.limited(settings))) {
+                val drew = windows?.show(covers, sw, sh, frame.bitmap, SCALE, settings) != false
+                // "Display over other apps" was taken away and the guard is not there to draw them: faces stay open.
+                val now = android.os.SystemClock.uptimeMillis()
+                if (drew) {
+                    undrawnSince = 0L
+                } else if (undrawnSince == 0L) {
+                    undrawnSince = now
+                } else if (now - undrawnSince > UNDRAWN_MS) {
+                    endBroken("covers cannot be drawn")
+                }
+            } else if (!stopped && turn != turns.get()) {
+                // Dropped by a change of the screen (a turn, dark mode, the font size): what was meant to be drawn
+                // is not on screen, so the next step must draw again instead of taking it as shown.
+                loop.post { shown = emptyList() }
+            }
             frame.release()
             ghosts.applied(change, System.nanoTime())
         }
@@ -1083,6 +1142,9 @@ class ScreenCoverService : Service() {
     companion object {
         private const val BYTES_PER_PIXEL = 4
         private const val MAX_FAILED_FRAMES = 40
+
+        /** How long covers may fail to be drawn before the cover ends and says so. */
+        private const val UNDRAWN_MS = 5_000L
         private const val TAG = "Ruwano"
         private const val SCALE = 0.5f
         private const val GRID = 16
@@ -1113,6 +1175,9 @@ class ScreenCoverService : Service() {
          * 0.9-1.0 on a still page, 0.05-0.25 after a swipe on the owner's phone.
          */
         private const val PAGE_STAYED = 0.5f
+
+        /** How far (frame pixels) the system's scroll and the pixels' may differ and still be the same scroll. */
+        private const val FEED_SLACK_PX = 4
 
         /** Covers [followCovers] looks for per frame at most: each search costs 10-40 ms on a phone. */
         private const val FOLLOW_MAX = 4
@@ -1156,6 +1221,9 @@ class ScreenCoverService : Service() {
                 context.startService(intent)
             } catch (e: IllegalStateException) {
                 Log.w(TAG, "Screen cover started from the background", e)
+                // Android 14 and later: a start in the foreground that then fails to share the screen cannot put the
+                // notice up, and the whole app is taken down. The cover does not start; the reminder says it is off.
+                if (Build.VERSION.SDK_INT >= 34) return
                 ContextCompat.startForegroundService(context, intent)
             }
         }

@@ -41,8 +41,11 @@ class MainActivity : ComponentActivity() {
         val mode = runCatching { LockEngineProvider.get(this).mode }
         val guardian = mode.isFailure || mode.getOrNull() == com.ruwano.launcher.core.Mode.Guardian
         // The Ready page right after setup is the guardian's own first run, as Protection is: its steps (Home app,
-        // device admin) get the pass too. It shows once; after it, only Protection with the PIN does.
-        val trusted = pass.protectionOpen || !com.ruwano.launcher.data.Onboarding.readyDone(this)
+        // device admin) get the pass too, but only while it is on screen. Left by Home, it was trusted for the rest of
+        // the run and after every restart, so a child got the PIN's steps without it.
+        // An app's options opened with the PIN may open that app's Android page; nothing else from there.
+        val appPage = pass.appOptionsOpen && action == android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS
+        val trusted = pass.protectionOpen || pass.readyOpen || appPage
         if (com.ruwano.launcher.core.SystemPass.grants(action, guardian, trusted)) pass.grant()
     }
 

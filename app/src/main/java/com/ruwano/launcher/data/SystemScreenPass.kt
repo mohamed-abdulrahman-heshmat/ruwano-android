@@ -16,8 +16,40 @@ object SystemScreenPass {
     /** True while a Protection screen is open after the PIN (or first-run setup). Set by ProtectionViewModel. */
     @Volatile var protectionOpen = false
 
+    /**
+     * True only while the Ready page right after setup is on screen. Its steps are the guardian's own first run; once
+     * the page is left (Continue, Home, Back) they need Protection and the PIN like everything else.
+     */
+    @Volatile var readyOpen = false
+
+    /** True while an app's guardian options are open after the PIN: its Android app page may open (Guardian). */
+    @Volatile var appOptionsOpen = false
+
+    /** Android's settings were seen in front since the last [grant]. */
+    @Volatile private var settingsSeen = false
+
     fun grant() {
+        settingsSeen = false
         until = SystemClock.elapsedRealtime() + WINDOW_MS
+    }
+
+    /**
+     * What is in front now. Back in Ruwano after the step (Home included) the pass ends: from Home the hidden or used-up
+     * Settings app could otherwise be opened again, every screen of it, for the rest of the window. The next step Ruwano
+     * opens grants a new one.
+     */
+    fun inFront(settings: Boolean, own: Boolean) {
+        if (!active()) return
+        if (settings) {
+            settingsSeen = true
+        } else if (own && settingsSeen) {
+            until = 0L
+        }
+    }
+
+    /** The pass ends now: the PIN-checked screens that gave it were left. */
+    fun end() {
+        until = 0L
     }
 
     fun active(): Boolean = SystemClock.elapsedRealtime() < until

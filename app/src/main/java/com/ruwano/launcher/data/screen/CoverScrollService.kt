@@ -43,7 +43,7 @@ class CoverScrollService : AccessibilityService() {
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event != null && Log.isLoggable(TAG, Log.DEBUG) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            Log.d(TAG, "event ${event.eventType} dy=${event.scrollDeltaY} y=${event.scrollY} cls=${event.className} t=${event.eventTime}")
+            Log.d(TAG, "event ${event.eventType} dy=${event.scrollDeltaY} y=${event.scrollY} t=${event.eventTime}")
         }
         // The size of a scroll is in the event from Android 9 on; before, the cover measures the pixels.
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return
@@ -59,7 +59,8 @@ class CoverScrollService : AccessibilityService() {
         val sinceEventMs = SystemClock.uptimeMillis() - event.eventTime
         val at = SystemClock.elapsedRealtimeNanos() - sinceEventMs.coerceAtLeast(0) * NANOS_PER_MS
         ScrollFeed.report(at, pkg, dy)
-        if (Log.isLoggable(TAG, Log.DEBUG)) Log.d(TAG, "pkg=$pkg dy=$dy late=${sinceEventMs}ms from=${event.className}")
+        // Never app or screen names in the log (privacy promise), even in a debug log.
+        if (Log.isLoggable(TAG, Log.DEBUG)) Log.d(TAG, "dy=$dy late=${sinceEventMs}ms")
     }
 
     override fun onInterrupt() = Unit

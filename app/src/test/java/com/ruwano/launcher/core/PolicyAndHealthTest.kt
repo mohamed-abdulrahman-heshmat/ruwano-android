@@ -130,4 +130,18 @@ class PolicyAndHealthTest {
         val stopped = inputs(vpn = VpnState.Stopped).copy(lookupsReachFilter = false)
         assertEquals(ProtectionStatus.NeedsAttention(listOf(Reason.VpnStopped)), ProtectionHealth.evaluate(stopped))
     }
+
+    @Test fun guardianWithoutUninstallProtectionIsNotActive() {
+        val i = inputs(mode = Mode.Guardian).copy(uninstallGuardOn = false)
+        assertEquals(ProtectionStatus.NeedsAttention(listOf(Reason.UninstallUnprotected)), ProtectionHealth.evaluate(i))
+        // Self-lock does not need it.
+        assertEquals(ProtectionStatus.Active, ProtectionHealth.evaluate(inputs(mode = Mode.SelfLock).copy(uninstallGuardOn = false)))
+    }
+
+    @Test fun aWatcherWhosePermissionWasTakenIsSaidInEveryMode() {
+        for (m in Mode.values()) {
+            val i = inputs(mode = m).copy(watcherLost = true)
+            assertEquals(ProtectionStatus.NeedsAttention(listOf(Reason.WatcherPermissionLost)), ProtectionHealth.evaluate(i))
+        }
+    }
 }

@@ -30,6 +30,9 @@ internal object NoticeIds {
 
     /** A wait ended and waits for the person's yes ([LooseningConfirm]). */
     const val CONFIRM_READY = 51
+
+    /** The app watcher stopped because a permission was taken away ([showWatcherLostNotice]). */
+    const val WATCHER_LOST = 52
 }
 
 private const val PROTECTION_CHANNEL = "ruwano_protection"
@@ -63,7 +66,13 @@ internal fun protectionNotice(context: Context): Notification {
         if (filterDown) com.ruwano.launcher.MainActivity.fixFilterIntent(context) else com.ruwano.launcher.MainActivity.homeIntent(context),
         android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT,
     )
-    val title = if (filterDown) com.ruwano.launcher.R.string.protection_notification_filter_off else com.ruwano.launcher.R.string.protection_notification
+    // The filter runs but the phone's lookups go around it (Private DNS, for one): never "on" then either.
+    val goesAround = !filterDown && AppPrefsStore.prefs.value.dnsEnabled && VpnStatus.lookupsReachFilter.value == false
+    val title = when {
+        filterDown -> com.ruwano.launcher.R.string.protection_notification_filter_off
+        goesAround -> com.ruwano.launcher.R.string.protection_notification_check
+        else -> com.ruwano.launcher.R.string.protection_notification
+    }
     return Notification.Builder(context, PROTECTION_CHANNEL)
         .setContentTitle(context.getString(title))
         .setSmallIcon(com.ruwano.launcher.R.drawable.ic_notification)
@@ -229,6 +238,37 @@ internal fun showGuardOffNotice(context: Context) {
     } catch (e: RuntimeException) {
         Log.w(TAG, "Could not show the uninstall-protection notice", e)
     }
+}
+
+/** The app watcher stopped because a permission it needs was taken away; a tap opens Ruwano. */
+internal fun showWatcherLostNotice(context: Context) {
+    try {
+        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        nm.createNotificationChannel(
+            NotificationChannel(ALERT_CHANNEL, context.getString(com.ruwano.launcher.R.string.alert_channel), NotificationManager.IMPORTANCE_HIGH),
+        )
+        val open = android.app.PendingIntent.getActivity(
+            context, NoticeIds.WATCHER_LOST, com.ruwano.launcher.MainActivity.homeIntent(context),
+            android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        nm.notify(
+            NoticeIds.WATCHER_LOST,
+            Notification.Builder(context, ALERT_CHANNEL)
+                .setContentTitle(context.getString(com.ruwano.launcher.R.string.watcher_lost_title))
+                .setContentText(context.getString(com.ruwano.launcher.R.string.watcher_lost_body))
+                .setStyle(Notification.BigTextStyle().bigText(context.getString(com.ruwano.launcher.R.string.watcher_lost_body)))
+                .setSmallIcon(com.ruwano.launcher.R.drawable.ic_notification)
+                .setContentIntent(open)
+                .setAutoCancel(true)
+                .build(),
+        )
+    } catch (e: RuntimeException) {
+        Log.w(TAG, "Could not show the app-watcher notice", e)
+    }
+}
+
+internal fun clearWatcherLostNotice(context: Context) {
+    runCatching { (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(NoticeIds.WATCHER_LOST) }
 }
 
 internal fun clearGuardOffNotice(context: Context) {

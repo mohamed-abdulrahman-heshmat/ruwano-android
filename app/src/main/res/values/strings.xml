@@ -102,6 +102,8 @@
     <string name="status_title">Status</string>
     <string name="guard_off_title">Uninstall protection is off</string>
     <string name="guard_off_body">Ruwano can be uninstalled now. Open Ruwano and turn it on again on the Protection page.</string>
+    <string name="watcher_lost_title">App watcher stopped</string>
+    <string name="watcher_lost_body">A permission it needs was removed in Android settings. Open Ruwano and allow it again on the Protection page.</string>
 
     <!-- Launcher pages -->
     <string name="settings_title">Settings</string>
@@ -182,12 +184,12 @@
     <string name="cover_scroll_on">Exact scroll tracking is on.</string>
     <string name="scroll_service_label">Ruwano screen cover: scroll</string>
     <string name="scroll_service_description">Lets the screen cover follow a scroll exactly. In the apps you chose for the cover, while it is on, it hears only how far a list scrolled (a number of pixels). It does not read the screen, text or pictures, and nothing leaves this phone.</string>
-    <string name="guard_service_description">Covers an app that is not available in Ruwano with a notice. Only With a Guardian, where the Guardian holds the PIN, it also covers the Android screens that can turn the protection off. It also shows a reminder when an app chosen for the screen cover opens while the cover is off, and on Android 12 and later it draws the screen cover\'s blocks, so they hide the faces fully. It reads app and screen names only, never what is on the screen.</string>
+    <string name="guard_service_description">Covers an app that is not available in Ruwano with a notice. Only in “With a Guardian”, where the Guardian holds the PIN, it also covers the Android screens that can turn the protection off. It also shows a reminder when an app chosen for the screen cover opens while the cover is off, and on Android 12 and later it draws the screen cover\'s squares, so they hide the faces fully. It reads app and screen names only, never what is on the screen.</string>
     <string name="strong_title">Stronger protection</string>
     <string name="strong_disclosure">If a hidden or paused app opens anyway, a notice appears over it. Reads only which app is open; stores nothing.</string>
     <string name="strong_guard_disclosure_title">Before you turn on Settings guard</string>
-    <string name="strong_guard_disclosure_guardian" formatted="false">Settings Guard is an Android Accessibility service. When a window changes, it uses only the name of the app and the name of the screen. It does not read the text on the screen or what is typed, and it does not save or send these names.\n\nWith a Guardian (set up by the Guardian, behind the PIN) it uses them on this phone to cover the following with a Ruwano page that says why:\n• apps that are not available (for example not approved, paused, out of daily time, or closed while the website filter is not running), also when opened from inside another app\n• these Android settings screens, which can switch protection off: Accessibility, Device admin apps, VPN and the VPN disconnect dialog, Private DNS, Developer options, Usage access, and the default home app choice\n• screens that install apps from outside Play Store\n• another home app\nIt also turns the website filter back on if it was disconnected in Android settings, and shows a reminder when an app chosen for the screen cover opens while the cover is off. While the screen cover is on, on Android 12 and later, it also draws the cover\'s blocks over what the cover found: Android shows blocks that Ruwano draws by itself only 80% opaque. Touches still reach the app under them.\n\nIt never types or changes a setting and taps nothing; its one action is going to the Home screen if Ruwano\'s page cannot open. It never covers the uninstall screen itself. While uninstall protection is on, it also covers Android\'s screen that turns off Ruwano\'s device admin, which Android opens from Uninstall in App info: to uninstall, turn protection off in Ruwano first. It keeps covering these settings and install screens during the removal wait: turning protection off needs none of them, because Finish turning off in Ruwano removes the device admin itself. It leaves Usage access open while the Guardian allows it with the PIN, and the install screens while the Guardian allows installing.\n\nWhat it cannot do: on some phones a settings screen opened from inside another settings page is not recognised, and other users or guest mode on this phone are not covered unless Ruwano is the device owner. Safe mode starts the phone without Ruwano.</string>
-    <string name="strong_guard_disclosure_self" formatted="false">Settings Guard is an Android Accessibility service. When a window changes, it uses only the name of the app and the name of the screen. It does not read the text on the screen or what is typed, and it does not save or send these names.\n\nWhen you protect yourself, it uses them on this phone only to cover the following with a Ruwano page that says why:\n• apps that are not available (hidden, paused or out of daily time), also when opened from inside another app\nIt also shows a reminder when an app you chose for the screen cover opens while the cover is off. While the screen cover is on, on Android 12 and later, it also draws the cover\'s blocks over what the cover found: Android shows blocks that Ruwano draws by itself only 80% opaque. Touches still reach the app under them.\n\nIt never covers Android settings screens or the uninstall screen, never types or changes a setting, and taps nothing; its one action is going to the Home screen if Ruwano\'s page cannot open. You can turn it off in Android Accessibility settings at any time.</string>
+    <string name="strong_guard_disclosure_guardian" formatted="false">Settings Guard is an Android Accessibility service. When a window changes, it uses only the name of the app and the name of the screen. It does not read the text on the screen or what is typed, and it does not save or send these names.\n\nWith a Guardian (set up by the Guardian, behind the PIN) it uses them on this phone to cover the following with a Ruwano page that says why:\n• apps that are not available (for example not approved, paused, out of daily time, or closed while the website filter is not running), also when opened from inside another app\n• these Android settings screens, which can switch protection off: Accessibility, Device admin apps, VPN and the VPN disconnect dialog, Private DNS, Developer options, Usage access, and the default home app choice\n• screens that install apps from outside Play Store\n• another home app\nIt also turns the website filter back on if it was disconnected in Android settings, and shows a reminder when an app chosen for the screen cover opens while the cover is off. While the screen cover is on, on Android 12 and later, it also draws the cover\'s squares over what the cover found: Android shows squares that Ruwano draws by itself only 80% opaque. Touches still reach the app under them.\n\nIt never types or changes a setting and taps nothing; its one action is going to the Home screen if Ruwano\'s page cannot open. It never covers the uninstall screen itself. While uninstall protection is on, it also covers Android\'s screen that turns off Ruwano\'s device admin, which Android opens from Uninstall in App info: to uninstall, turn protection off in Ruwano first. It keeps covering these settings and install screens during the removal wait: turning protection off needs none of them, because Finish turning off in Ruwano removes the device admin itself. It leaves Usage access open while the Guardian allows it with the PIN, and the install screens while the Guardian allows installing.\n\nWhat it cannot do: on some phones a settings screen opened from inside another settings page is not recognised, and other users or guest mode on this phone are not covered unless Ruwano is the device owner. Safe mode starts the phone without Ruwano.</string>
+    <string name="strong_guard_disclosure_self" formatted="false">Settings Guard is an Android Accessibility service. When a window changes, it uses only the name of the app and the name of the screen. It does not read the text on the screen or what is typed, and it does not save or send these names.\n\nWhen you protect yourself, it uses them on this phone only to cover the following with a Ruwano page that says why:\n• apps that are not available (hidden, paused or out of daily time), also when opened from inside another app\nIt also shows a reminder when an app you chose for the screen cover opens while the cover is off. While the screen cover is on, on Android 12 and later, it also draws the cover\'s squares over what the cover found: Android shows squares that Ruwano draws by itself only 80% opaque. Touches still reach the app under them.\n\nIt never covers Android settings screens or the uninstall screen, never types or changes a setting, and taps nothing; its one action is going to the Home screen if Ruwano\'s page cannot open. You can turn it off in Android Accessibility settings at any time.</string>
     <string name="strong_guard_continue">Continue</string>
     <string name="strong_guard_cancel">Not now</string>
     <string name="usage_disclosure_title">Before you allow usage access</string>
@@ -197,6 +199,7 @@
     <string name="strong_guard">Settings guard</string>
     <string name="strong_on">On</string>
     <string name="strong_off">Off</string>
+    <string name="strong_permission_removed">Stopped: a permission was removed</string>
     <string name="strong_starting">Starting…</string>
     <string name="strong_need_usage">Step 1: Allow usage access</string>
     <string name="strong_need_overlay">Step 2: Allow display over apps</string>
@@ -242,6 +245,7 @@
     <string name="ready_title_todo">Almost ready</string>
     <string name="ready_item_home_off">Ruwano is not your Home app yet</string>
     <string name="ready_item_uninstall_off">Uninstall protection is off</string>
+    <string name="ready_uninstall_required">With a Guardian, turn on uninstall protection to continue. Without it, Ruwano can be stopped, reset or removed from Android\'s settings.</string>
     <string name="ready_item_guard">Settings guard is on</string>
     <string name="ready_item_guard_off">Settings guard is off</string>
     <string name="ready_item_apps_none">No apps approved yet</string>
@@ -315,7 +319,7 @@
     <string name="privacy_h_cover">Screen cover (optional)</string>
     <string name="privacy_p_cover">When you turn on “Cover people on screen”, Android asks for your permission to share the screen, each time. While it is on, Ruwano sees what is shown on the screen. It looks at the picture in memory, on this phone, only to find faces, people and explicit pictures in the apps you chose and draw covers over them. Pictures are never saved, recorded or sent. If you turn on exact scroll tracking, a second Android service hears only how far a list scrolled (a number) in those apps; it reads no text or pictures.</string>
     <string name="privacy_h_guard">Settings guard and app watcher (optional)</string>
-    <string name="privacy_p_guard">Settings guard uses only the name of the app and of the screen that opens, so it can cover hidden and paused apps and, With a Guardian only, the screens that turn protection off. It also reminds you when an app you chose for the screen cover opens while the cover is off, and on Android 12 and later it draws the screen cover\'s blocks. App watcher reads which app is in front and for how long today, for closed apps, daily limits and the screen cover\'s apps. Exact scroll tracking, if you turn it on, uses only how far a list scrolled in the screen cover\'s apps. None of them reads what is on the screen, and nothing of this is saved or sent.</string>
+    <string name="privacy_p_guard">Settings guard uses only the name of the app and of the screen that opens, so it can cover hidden and paused apps and, in “With a Guardian” only, the screens that turn protection off. It also reminds you when an app you chose for the screen cover opens while the cover is off, and on Android 12 and later it draws the screen cover\'s squares. App watcher reads which app is in front and for how long today, for closed apps, daily limits and the screen cover\'s apps. Exact scroll tracking, if you turn it on, uses only how far a list scrolled in the screen cover\'s apps. None of them reads what is on the screen, and nothing of this is saved or sent.</string>
     <string name="privacy_h_permissions">Permissions</string>
     <string name="privacy_p_permissions">Device admin is used only so that Ruwano cannot be uninstalled by accident or by a child. The list of installed apps is used only to show your apps and to suggest apps for the screen cover. Notifications show that protection is running, warn before a daily limit ends, and say when the website filter or the screen cover is off. Quiet notifications, if you turn it on, looks only at which app sent a notification and whether it is a call, never at its text. The microphone is used only while you record a voice note in your journal.</string>
     <string name="privacy_h_child">Children</string>
@@ -394,6 +398,10 @@
     <string name="journal_record_failed">Recording could not start. Another app may be using the microphone.</string>
     <string name="journal_voice_failed">This voice note could not be played.</string>
     <string name="journal_voice_not_saved">The voice note could not be saved. Try recording it again.</string>
+    <string name="journal_not_saved_yet">Your last words could not be saved yet. Ruwano tries again when you save or open the journal, so keep Ruwano open until this note goes away.</string>
+    <string name="journal_voice_remove_confirm">Remove this voice note? Once the entry is saved, it cannot be brought back.</string>
+    <string name="journal_start_new">Start a new journal</string>
+    <string name="journal_start_new_confirm">The old journal stays on this phone, set aside, but Ruwano cannot open it. Start a new, empty journal?</string>
     <string name="mood_calm">Calm</string>
     <string name="mood_okay">Okay</string>
     <string name="mood_low">Low</string>
@@ -403,12 +411,14 @@
     <string name="help_a7">Some phones (Xiaomi, Oppo, Realme, Vivo, Samsung, Huawei, Infinix) stop apps in the background to save battery. Tap Open app info below, then set Battery to \"No restrictions\" or \"Unrestricted\", and turn on Autostart if your phone has it.</string>
     <string name="help_battery_button">Open app info</string>
     <string name="limit_waiting">From tomorrow: %1$s</string>
+    <string name="limit_starts_tomorrow">This change starts tomorrow.</string>
     <string name="menu_guardian_options">Guardian options (asks for the PIN)</string>
     <string name="guardian_options_hint">PIN accepted. These options are for this app only and close when you leave Ruwano.</string>
     <string name="menu_remove_child">Remove approval</string>
     <string name="menu_open_content">Ruwano cannot filter what is shown inside this app. You can hide it or give it a daily time limit.</string>
     <string name="approved_warn_open">Not filtered inside: its search can reach adult content</string>
     <string name="protection_notification">Ruwano protection is on</string>
+    <string name="protection_notification_check">Ruwano protection needs a look. Tap to see.</string>
     <string name="alert_channel">Protection alerts</string>
     <string name="protection_notification_filter_off">Website filter is off. Tap to turn it on.</string>
     <string name="vpn_off_title">The website filter is off</string>
@@ -532,14 +542,17 @@
     <string name="trusted_choose">Choose a contact</string>
     <string name="trusted_call">Call</string>
     <string name="trusted_whatsapp">WhatsApp</string>
+    <string name="trusted_open_failed">This could not be opened on this phone. Try the number from your phone app.</string>
     <string name="trusted_change">Change</string>
     <string name="trusted_remove">Remove</string>
     <string name="journal_lock">Lock the journal</string>
+    <string name="lock_prompt_failed">The phone lock could not be asked right now. Try again.</string>
     <string name="journal_lock_hint_on">Opening it asks for your fingerprint, face or the phone\'s PIN. Android checks it; Ruwano never sees it.</string>
     <string name="journal_lock_hint_off">Anyone holding the phone can open it.</string>
     <string name="protection_group_journal">Journal and day counter</string>
     <string name="journal_lock_title">Open your journal</string>
     <string name="hidden_showing_in">Shows in %1$s</string>
+    <string name="hidden_needs_yes">The wait is over. Say yes under Protection within the hour, or it stays hidden.</string>
     <string name="battery_note">Battery saving may stop protection on this phone. Set Ruwano\'s battery to \"No restrictions\".</string>
     <string name="pending_limits">Longer daily limits in %1$s</string>
     <string name="cover_apps_remove_waits">Taking an app off the list covers less, so it waits. See the cover options for the time and Cancel.</string>
@@ -576,6 +589,7 @@
     <string name="quiet_turn_off">Turn off</string>
     <string name="confirm_quiet_off_title">Turn off quiet notifications?</string>
     <string name="confirm_quiet_off_body">Notifications from apps that are not available will show again.</string>
+    <string name="quiet_off_guardian_body">In “With a Guardian”, the Guardian turns this off on the Protection page, with the PIN.</string>
     <string name="confirm_dns_off_title">Turn off the website filter?</string>
     <string name="confirm_dns_off_body">Websites will not be filtered on this phone until the filter is on again.</string>
     <string name="confirm_watcher_off_title">Turn off the app watcher?</string>
@@ -589,6 +603,7 @@
     <string name="confirm_long_pause_title">Pause %1$s for this long?</string>
     <string name="confirm_hide_title">Hide %1$s?</string>
     <string name="confirm_hide_body">It leaves your list. You can show it again from Settings, under Hidden apps.</string>
+    <string name="confirm_hide_body_wait">It leaves your list. Showing it again from Settings, under Hidden apps, takes a wait and then your yes.</string>
     <string name="licenses_title">Open-source software</string>
     <string name="licenses_body">Ruwano is built with these open-source parts. Their authors share them under the licenses named here.</string>
     <string name="licenses_show">Show licenses</string>

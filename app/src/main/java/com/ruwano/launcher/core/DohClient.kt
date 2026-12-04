@@ -95,6 +95,9 @@ class DohClient(
 
     /** One address: an open connection first; if that one turns out to be dead, once more on a new one. */
     private fun ask(address: String, wire: ByteArray, deadline: Long): ByteArray? {
+        // A dead reused connection (the network changed) spends part of the time; a new one that then runs out of time
+        // says nothing about the address, so it does not rest.
+        var reusedFailed = false
         take(address)?.let { live ->
             try {
                 return exchange(live, wire, deadline)
@@ -103,6 +106,7 @@ class DohClient(
             } catch (expected: IOException) {
                 // The resolver closed a connection that sat unused: normal, a new one is opened below.
                 drop(live)
+                reusedFailed = true
             }
         }
         val left = (deadline - elapsedMs()).toInt()
@@ -116,7 +120,7 @@ class DohClient(
         } catch (expected: IOException) {
             // Unreachable, refused, timed out or a bad answer: this address rests, the next one is tried.
             live?.let { drop(it) }
-            synchronized(lock) { failedAt[address] = elapsedMs() }
+            if (!reusedFailed) synchronized(lock) { failedAt[address] = elapsedMs() }
             null
         }
     }
@@ -192,6 +196,19 @@ class DohClient(
     /** Lets connections be kept again after [close] (the filter started again in the same service). */
     fun reopen() {
         synchronized(lock) { closed = false }
+    }
+
+    /**
+     * The phone moved to another network (Wi-Fi to mobile data): the open connections belong to the old one and every
+     * address gets a fresh try. Remembered answers stay; they do not depend on the network.
+     */
+    fun networkChanged() {
+        val open = synchronized(lock) {
+            failedAt.clear()
+            lastGood = null
+            idle.toList().also { idle.clear() }
+        }
+        open.forEach { close(it) }
     }
 
     /** Closes the open connections and forgets the remembered answers. */

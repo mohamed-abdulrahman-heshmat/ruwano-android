@@ -121,10 +121,14 @@ data class AppPrefs(
 
     fun markSeen(pkgs: Collection<String>) = if (seen.containsAll(pkgs)) this else copy(seen = seen + pkgs)
 
-    /** A pause is capped at 30 days and never in the past. */
+    /**
+     * A pause is capped at 30 days and never in the past. It can only be made longer: pausing a paused app again for
+     * a shorter time keeps the later end, so "a pause cannot be ended early" holds. Only [endPause] ends one.
+     */
     fun pause(pkg: String, durationMs: Long, nowMs: Long): AppPrefs {
         val d = durationMs.coerceIn(1, MAX_PAUSE_MS)
-        return copy(pausedUntil = pausedUntil + (pkg to nowMs + d))
+        val until = maxOf(pausedUntil(pkg, nowMs) ?: 0L, nowMs + d)
+        return copy(pausedUntil = pausedUntil + (pkg to until))
     }
 
     fun endPause(pkg: String) = copy(pausedUntil = pausedUntil - pkg)
@@ -141,9 +145,11 @@ data class AppPrefs(
     /**
      * Counts from a chosen day in the past, for someone who stopped before using the counter. A day in the future
      * is refused (null). Whatever was being won back is dropped: the new start is the whole truth.
+     * Best is left as it is: this corrects the start day, it does not end a run, so a wrong year picked by mistake
+     * and then corrected never stays in Best.
      */
     fun counterFrom(startMs: Long, nowMs: Long): AppPrefs? =
-        if (startMs > nowMs) null else copy(counterStart = startMs, recoverTo = 0, bestDays = bestDays(nowMs))
+        if (startMs > nowMs) null else copy(counterStart = startMs, recoverTo = 0)
 
     /** A slip: stopped at once and learned from it. The counter goes on unchanged. */
     fun slip(): AppPrefs = this

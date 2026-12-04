@@ -60,9 +60,10 @@ class CoverWindows(private val app: Context) {
         return if (guard == null && !Settings.canDrawOverlays(app)) null else wm
     }
 
-    fun show(covers: List<CoverArea>, screenW: Int, screenH: Int, frame: Bitmap, scale: Float, settings: CoverSettings = CoverSettings()) {
-        val wm = ready() ?: return
-        val context = host ?: return
+    /** Draws [covers]. False when they cannot be drawn at all: no guard and no "Display over other apps". */
+    fun show(covers: List<CoverArea>, screenW: Int, screenH: Int, frame: Bitmap, scale: Float, settings: CoverSettings = CoverSettings()): Boolean {
+        val wm = ready() ?: return false
+        val context = host ?: return false
         while (views.size > covers.size) runCatching { wm.removeView(views.removeAt(views.size - 1)) }
         var refused = false
         covers.forEachIndexed { i, d ->
@@ -86,8 +87,11 @@ class CoverWindows(private val app: Context) {
         if (refused && byGuard) {
             Log.w(TAG, "Cover window refused for the settings guard; using Ruwano's own")
             guardRefused = CoverHost.changes
-            show(covers, screenW, screenH, frame, scale, settings)
+            return show(covers, screenW, screenH, frame, scale, settings)
         }
+        // Ruwano's own window refused too (some makers limit drawing over apps): a face is open, which the caller must
+        // know, or the cover would say it is on while it covers nothing.
+        return !refused
     }
 
     /** A window the guard took away with it (it was turned off) is already gone: removing it fails quietly. */

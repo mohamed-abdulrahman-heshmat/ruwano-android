@@ -31,7 +31,7 @@ class RuwanoApp : Application() {
     override fun onCreate() {
         super.onCreate()
         com.ruwano.launcher.data.AppLanguage.init(this)
-        com.ruwano.launcher.data.LatinDigitsContext.applyToDefault()
+        com.ruwano.launcher.data.LatinDigitsContext.applyToDefault(this)
         noticeLocales = baseContext.resources.configuration.locales
         registerActivityLifecycleCallbacks(com.ruwano.launcher.data.screen.OwnScreens)
         AppPrefsStore.init(this)

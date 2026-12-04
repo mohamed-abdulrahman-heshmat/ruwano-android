@@ -341,4 +341,25 @@ class GateAndHealthTest {
         org.junit.Assert.assertTrue(AppPrefsCodec.decode("fav=", legacyDnsOn = true).dnsEnabled)
         org.junit.Assert.assertFalse(AppPrefsCodec.decode("dns=false", legacyDnsOn = true).dnsEnabled)
     }
+
+    @Test fun aGenericSettingsPageIsToldApartByItsTitle() {
+        val titles = mapOf("accessibility" to GuardedPage.Accessibility, "ruwano" to GuardedPage.Accessibility, "vpn" to GuardedPage.Vpn)
+        val sub = "com.android.settings.SubSettings"
+        // Reached from Settings search, or Ruwano's own on/off page: the class is SubSettings, the title says what it is.
+        assertTrue(SettingsGuard.shouldBlock("com.android.settings", sub, true, titlePage = SettingsGuard.pageOf(" Accessibility ", titles)))
+        assertTrue(SettingsGuard.shouldBlock("com.android.settings", sub, true, titlePage = SettingsGuard.pageOf("Ruwano", titles)))
+        // The guardian's own step from Protection stays open.
+        assertFalse(SettingsGuard.shouldBlock("com.android.settings", sub, true, allowAccessibility = true, titlePage = GuardedPage.Accessibility))
+        // Any other page, and Self-lock, stay open.
+        assertFalse(SettingsGuard.shouldBlock("com.android.settings", sub, true, titlePage = SettingsGuard.pageOf("Storage", titles)))
+        assertFalse(SettingsGuard.shouldBlock("com.android.settings", sub, false, titlePage = GuardedPage.Vpn))
+        assertFalse(SettingsGuard.shouldBlock("com.android.settings", sub, true, lookupsBypass = true, titlePage = GuardedPage.PrivateDns))
+    }
+
+    @Test fun usersAndAServicesOwnPageAreGuarded() {
+        assertTrue(SettingsGuard.shouldBlock("com.android.settings", "com.android.settings.Settings\$UserSettingsActivity", true))
+        assertTrue(SettingsGuard.shouldBlock("com.android.settings", "com.android.settings.Settings\$AccessibilityDetailsSettingsActivity", true))
+        // The Settings home itself stays open.
+        assertFalse(SettingsGuard.shouldBlock("com.android.settings", "com.android.settings.Settings", true))
+    }
 }

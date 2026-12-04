@@ -26,4 +26,9 @@ class ConfirmWindowTest {
         // The date was set back: the new wait ends before the old yes.
         assertEquals(State.NeedsConfirm, ConfirmWindow.state(nowMs = 1_000, dueAtMs = 900, confirmedAtMs = 5_000_000, windowMs = w))
     }
+
+    @Test fun aYesFromBeforeTheDateWasSetBackDoesNotConfirmInAdvance() {
+        // Yes given at 1_000; the date set back; a new wait ends at 500 and its window holds 1_000, but now is 600.
+        assertEquals(State.NeedsConfirm, ConfirmWindow.state(nowMs = 600, dueAtMs = 500, confirmedAtMs = 1_000, windowMs = w))
+    }
 }

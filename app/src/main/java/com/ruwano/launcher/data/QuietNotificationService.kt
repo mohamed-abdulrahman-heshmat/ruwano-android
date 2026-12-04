@@ -40,11 +40,15 @@ class QuietNotificationService : NotificationListenerService() {
         runCatching { worker.execute { runCatching { check(sbn) } } }
     }
 
+    @Volatile private var ownList: List<com.ruwano.launcher.core.AppInfo>? = null
+
     private fun check(sbn: StatusBarNotification) {
         AppPrefsStore.init(this)
         val prefs = AppPrefsStore.prefs.value
         if (!prefs.quietNotifications) return
-        val apps = AppCatalog.apps.value.ifEmpty { AppRepository.loadApps(this) }
+        // Loaded once for this service when the app list is not in memory (the listener runs without the UI): a burst of
+        // chat notifications scanned every installed app once per notification.
+        val apps = AppCatalog.apps.value.ifEmpty { ownList ?: AppRepository.loadApps(this).also { ownList = it } }
         val app = apps.firstOrNull { it.packageName == sbn.packageName }
         val mode = LockEngineProvider.get(applicationContext).mode ?: Mode.SelfLock
         val gate = Gate.healthy(prefs.dnsEnabled, VpnStatus.running.value, VpnStatus.lookupsReachFilter.value == false)
@@ -52,13 +56,28 @@ class QuietNotificationService : NotificationListenerService() {
         val now = WaitClock.now(this)
         val limit = prefs.limitFor(sbn.packageName, now)
         val usedUp = limit != null && UsageToday.usedMs(this, sbn.packageName) >= limit * MS_PER_MINUTE
-        if (NotificationQuiet.silence(sbn.packageName, isCall, packageName, app, prefs, mode, gate, now, usedUp)) {
+        if (!NotificationQuiet.silence(sbn.packageName, isCall, packageName, app, prefs, mode, gate, now, usedUp)) return
+        val byGateOnly = !gate && !NotificationQuiet.silence(sbn.packageName, isCall, packageName, app, prefs, mode, true, now, usedUp)
+        if (byGateOnly) {
+            // Closed only because the filter is down. Right after a start the filter is still coming up: a message removed
+            // then was gone for good. And later it is set aside for a while, not removed, so it comes back once the
+            // filter runs again (Android posts it again when the time is over, and it is checked once more).
+            val sinceStart = android.os.SystemClock.elapsedRealtime() - android.os.Process.getStartElapsedRealtime()
+            if (sinceStart < START_GRACE_MS) return
+            runCatching { snoozeNotification(sbn.key, GATE_SNOOZE_MS) }
+        } else {
             runCatching { cancelNotification(sbn.key) }
         }
     }
 
     companion object {
         private const val MS_PER_MINUTE = 60_000L
+
+        /** After the process starts, the filter's own start: notices are not touched for being closed by the gate. */
+        private const val START_GRACE_MS = 30_000L
+
+        /** How long a notice closed by the gate is set aside before Android shows it again (and it is checked again). */
+        private const val GATE_SNOOZE_MS = 10 * 60_000L
 
         /** True when the person allowed Notification access for Ruwano in Android settings. */
         fun hasAccess(c: Context): Boolean {

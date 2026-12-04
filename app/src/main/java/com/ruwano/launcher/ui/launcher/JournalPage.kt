@@ -102,18 +102,31 @@ fun JournalPage(onBack: () -> Unit) {
     LaunchedEffect(Unit) { JournalStore.loadAsync(context) }
     val journal by JournalStore.journal.collectAsStateWithLifecycle()
     val readable by JournalStore.readable.collectAsStateWithLifecycle()
+    val loaded by JournalStore.loadedState.collectAsStateWithLifecycle()
+    val damaged by JournalStore.damaged.collectAsStateWithLifecycle()
+    val unsaved by JournalStore.unsaved.collectAsStateWithLifecycle()
     // -1 = list, 0 = new entry, otherwise the id being edited.
     var editing by rememberSaveable { androidx.compose.runtime.mutableLongStateOf(-1L) }
-    if (editing >= 0) {
+    // An editor brought back after Android closed Ruwano waits for the journal to be read: a journal that cannot be read
+    // takes no new words or notes (they could only wait in memory), and a recording never races the leftover clean-up.
+    if (editing >= 0 && loaded && readable) {
         val existing = journal.entries.firstOrNull { it.id == editing }
         // The id is chosen against the journal as it is when the save runs (after it was read), not the one shown:
         // a save made before the journal was read took id 1 and replaced the oldest entry.
         JournalEditor(existing, onDone = { editing = -1L }, onSave = { e ->
             val id = editing
             JournalStore.updateAsync(context) { j ->
-                // A new entry keeps the id it was given, so a second save (a draft kept on leaving) updates it.
-                val old = j.entries.firstOrNull { it.id == (if (id > 0) id else e.id) }
-                j.save(e.copy(id = old?.id ?: j.nextId(), atMs = old?.atMs ?: e.atMs))
+                // An entry opened from the list is found by its id. A new one is found by the moment it was started,
+                // never by the id it was given: that id was picked when the editor opened and could belong to an entry
+                // not read yet, which a save then replaced. A second save of a new entry (a draft kept on leaving)
+                // finds the first by the same moment and updates it.
+                val old = if (id > 0) j.entries.firstOrNull { it.id == id } else j.entries.firstOrNull { it.atMs == e.atMs }
+                // Nothing left (the only voice note removed, no words): the entry goes, as the confirm said.
+                if (e.text.isBlank() && e.voice == null) {
+                    if (old != null) j.delete(old.id) else j
+                } else {
+                    j.save(e.copy(id = old?.id ?: j.nextId(), atMs = old?.atMs ?: e.atMs))
+                }
             }
         }, onDelete = { id ->
             JournalStore.updateAsync(context) { it.delete(id) }
@@ -122,10 +135,32 @@ fun JournalPage(onBack: () -> Unit) {
     }
     val editLabel = stringResource(R.string.journal_edit)
     PageFrameWithoutScroll(stringResource(R.string.journal_title), onBack) {
+        if (unsaved) com.ruwano.launcher.ui.StatusNote(stringResource(R.string.journal_not_saved_yet), RuwanoAmber)
         if (!readable) {
             com.ruwano.launcher.ui.StatusNote(stringResource(R.string.journal_unreadable), RuwanoAmber)
+            // Only when reading again cannot help: the old journal is moved aside, never deleted.
+            if (damaged) {
+                var confirmNew by rememberSaveable { mutableStateOf(false) }
+                if (confirmNew) {
+                    Text(
+                        stringResource(R.string.journal_start_new_confirm),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = RuwanoLightGray,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                    com.ruwano.launcher.ui.PrimaryButton(stringResource(R.string.journal_start_new), {
+                        JournalStore.startNewAsync(context)
+                        confirmNew = false
+                    }, Modifier.padding(top = 8.dp))
+                    com.ruwano.launcher.ui.TextAction(stringResource(R.string.journal_keep), RuwanoWhite) { confirmNew = false }
+                } else {
+                    com.ruwano.launcher.ui.TextAction(stringResource(R.string.journal_start_new)) { confirmNew = true }
+                }
+            }
             return@PageFrameWithoutScroll
         }
+        // Until the journal is read, an empty list is not "no entries yet", and a new entry could not know its place.
+        if (!loaded) return@PageFrameWithoutScroll
         // The page's one main action stays above the list: inside it, it scrolled away once the journal grew.
         com.ruwano.launcher.ui.PrimaryButton(stringResource(R.string.journal_new), { editing = 0L }, Modifier.padding(bottom = 8.dp))
         // The journal has no size limit (one entry a day is 365 a year), so entries are a lazy list: only the rows
@@ -309,7 +344,10 @@ private fun JournalEditor(
         finishRecording(closing)
         val something = text.isNotBlank() || voice != null
         val unsaved = text != savedText || mood != savedMood || voice != savedVoice
-        if (!deleted && something && unsaved) {
+        // A saved entry emptied on purpose (its only voice note removed, no words) is removed when the editor closes;
+        // before, nothing was saved and the note the person removed was still there.
+        val emptied = closing && !something && savedVoice != null
+        if (!deleted && (something || emptied) && unsaved) {
             onSave(JournalEntry(id, startedAt, mood, text, voice, if (voice != null) voiceMs else 0L))
             savedText = text
             savedMood = mood
@@ -402,6 +440,9 @@ private fun JournalEditor(
             colors = com.ruwano.launcher.ui.ruwanoFieldColors(),
             modifier = Modifier.fillMaxWidth().heightIn(min = 180.dp).focusRequester(focus),
         )
+        if (JournalStore.unsaved.collectAsStateWithLifecycle().value) {
+            com.ruwano.launcher.ui.StatusNote(stringResource(R.string.journal_not_saved_yet), RuwanoAmber)
+        }
         VoiceNote(
             voice = voice,
             voiceMs = voiceMs,
@@ -539,7 +580,22 @@ private fun VoiceNote(
             }
             voice != null -> {
                 VoicePlayerRow(voice, voiceMs)
-                com.ruwano.launcher.ui.TextAction(stringResource(R.string.journal_voice_remove), RuwanoCoral, onClick = onRemove)
+                // Removing a note cannot be undone once the entry is saved, so it is asked first, as deleting an entry is.
+                var confirmRemove by rememberSaveable(voice) { mutableStateOf(false) }
+                if (confirmRemove) {
+                    Text(
+                        stringResource(R.string.journal_voice_remove_confirm),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = RuwanoLightGray,
+                    )
+                    com.ruwano.launcher.ui.DangerButton(stringResource(R.string.journal_voice_remove), {
+                        confirmRemove = false
+                        onRemove()
+                    })
+                    com.ruwano.launcher.ui.TextAction(stringResource(R.string.journal_keep), RuwanoWhite) { confirmRemove = false }
+                } else {
+                    com.ruwano.launcher.ui.TextAction(stringResource(R.string.journal_voice_remove), RuwanoCoral) { confirmRemove = true }
+                }
             }
             else -> com.ruwano.launcher.ui.TonalButton(stringResource(R.string.journal_record), record, icon = MicIcon)
         }

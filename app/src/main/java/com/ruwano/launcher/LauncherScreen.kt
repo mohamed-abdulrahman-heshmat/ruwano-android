@@ -245,7 +245,9 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
     LaunchedEffect(homeSignal) {
         if (homeSignal == homeHandled) return@LaunchedEffect
         homeHandled = homeSignal
-        screen = Screen.Home
+        // Guardian mode without uninstall protection: Home keeps the Ready page until it is turned on.
+        val readyRequired = screen == Screen.Ready && mode == Mode.Guardian && input.guard == UninstallGuard.Off
+        if (!readyRequired) screen = Screen.Home
         menuApp = null
         pausedApp = null
     }
@@ -364,6 +366,8 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
         } else {
             when (screen) {
                 Screen.Ready -> ReadyPage(
+                    onShown = { shown -> com.ruwano.launcher.data.SystemScreenPass.readyOpen = shown },
+                    onLeft = { Onboarding.setReadyDone(context) },
                     items = listOfNotNull(
                         ReadyItem(
                             stringResource(R.string.ready_item_home), stringResource(R.string.ready_item_home_off),
@@ -395,14 +399,27 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                         // No website filter line (owner's choice): it is optional, it lives on Protection with its
                         // notice, and turning it on here opened Android's VPN prompt in the middle of setup.
                     ),
-                    extra = if (mode == Mode.Guardian && input.guardOn == false) {
+                    // Guardian mode needs uninstall protection: without it Android's app page can force-stop Ruwano,
+                    // clear its data (back to first run) or remove it, and the Settings guard cannot tell that page apart.
+                    canContinue = mode != Mode.Guardian || input.guard != UninstallGuard.Off,
+                    extra = if (mode == Mode.Guardian && (input.guardOn == false || input.guard == UninstallGuard.Off)) {
                         {
-                            Text(
-                                stringResource(R.string.lock_partial),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = RuwanoAmber,
-                                modifier = Modifier.padding(top = 12.dp),
-                            )
+                            if (input.guard == UninstallGuard.Off) {
+                                Text(
+                                    stringResource(R.string.ready_uninstall_required),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = RuwanoAmber,
+                                    modifier = Modifier.padding(top = 12.dp),
+                                )
+                            }
+                            if (input.guardOn == false) {
+                                Text(
+                                    stringResource(R.string.lock_partial),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = RuwanoAmber,
+                                    modifier = Modifier.padding(top = 12.dp),
+                                )
+                            }
                         }
                     } else {
                         null
@@ -512,6 +529,8 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
         menuApp?.let { app ->
             val homeOrder = favorites.map { it.packageName }
             AppMenuDialog(
+                showingWaits = mode == Mode.SelfLock,
+                closed = AppVisibility.decide(app, prefs, mode, input.gateHealthy, WaitClock.now(context)) != Decision.Open,
                 app = app,
                 isFavorite = app.packageName in prefs.favorites,
                 favoritesFull = prefs.favorites.size >= AppPrefs.MAX_FAVORITES,
@@ -536,8 +555,16 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                     AppPrefsStore.update {
                         it.setDailyLimit(
                             app.packageName, m, immediate = instant, nowMs = now,
-                            effectiveAtMs = com.ruwano.launcher.data.UsageToday.nextMidnight(context, now),
+                            // Never sooner than the usual loosening wait: set at 23:58, it did not wait two minutes.
+                            effectiveAtMs = maxOf(
+                                com.ruwano.launcher.data.UsageToday.nextMidnight(context, now),
+                                now + com.ruwano.launcher.core.FrictionPolicy.LOOSEN_WAIT_MS,
+                            ),
                         )
+                    }
+                    // A looser limit that waits for tomorrow is said now: the menu closes, so the note in it went unseen.
+                    if (!instant && AppPrefsStore.prefs.value.waitingLimit(app.packageName, now) != null) {
+                        android.widget.Toast.makeText(context, R.string.limit_starts_tomorrow, android.widget.Toast.LENGTH_LONG).show()
                     }
                     menuApp = null
                 },

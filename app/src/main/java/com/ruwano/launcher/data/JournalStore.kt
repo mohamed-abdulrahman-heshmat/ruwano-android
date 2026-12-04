@@ -32,6 +32,22 @@ object JournalStore {
     private val _readable = MutableStateFlow(true)
     val readable: StateFlow<Boolean> = _readable.asStateFlow()
 
+    /** True once the journal was read (or found absent): until then an empty list is not "no entries yet". */
+    private val _loaded = MutableStateFlow(false)
+    val loadedState: StateFlow<Boolean> = _loaded.asStateFlow()
+
+    /** True when the file itself is damaged or its key is gone: reading again will not help, a new journal can start. */
+    private val _damaged = MutableStateFlow(false)
+    val damaged: StateFlow<Boolean> = _damaged.asStateFlow()
+
+    /**
+     * Changes that could not be written yet (the Keystore not ready, the disk full). They are kept in memory, in order,
+     * and written with the next save or open, so going back never quietly loses what was written.
+     */
+    private val failed = mutableListOf<(Journal) -> Journal>()
+    private val _unsaved = MutableStateFlow(false)
+    val unsaved: StateFlow<Boolean> = _unsaved.asStateFlow()
+
     @Volatile private var loaded = false
 
     // Unencrypted sound left by a crash is removed once per run, before the first read: never later, when a recording
@@ -52,8 +68,50 @@ object JournalStore {
 
     fun loadAsync(context: Context) {
         val app = context.applicationContext
-        worker.execute { load(app) }
+        worker.execute {
+            load(app)
+            // Opening the page also writes what could not be saved before.
+            if (_unsaved.value) update(app) { it }
+        }
     }
+
+    /**
+     * For a journal that can never be read again (damaged, or its key gone): the old file and its voice notes are
+     * moved aside, never deleted, and an empty journal starts.
+     */
+    fun startNewAsync(context: Context) {
+        val app = context.applicationContext
+        worker.execute {
+            synchronized(this) {
+                if (!_damaged.value) return@execute
+                val stamp = System.currentTimeMillis()
+                val f = File(app.filesDir, FILE)
+                // Set aside or nothing: a file that could not be moved would be overwritten by the next save, and the
+                // confirm promised it stays on the phone.
+                if (f.exists() && !f.renameTo(File(app.filesDir, "journal-unreadable-$stamp.bin"))) {
+                    Log.e(TAG, "Journal could not be set aside")
+                    return@execute
+                }
+                val voices = File(app.filesDir, "journal_voice")
+                if (voices.exists()) voices.renameTo(File(app.filesDir, "journal_voice-unreadable-$stamp"))
+                // What was written while the journal could not be read starts the new one.
+                val waiting = failed.toList()
+                failed.clear()
+                _unsaved.value = false
+                _journal.value = Journal()
+                _damaged.value = false
+                _readable.value = true
+                failedOpens = 0
+                loaded = true
+                _loaded.value = true
+                if (waiting.isNotEmpty()) waiting.forEach { c -> update(app, c) }
+            }
+        }
+    }
+
+    /** Opens in a row that failed for a reason that may pass (the Keystore not ready). Past [MAX_FAILED_OPENS], damaged. */
+    private var failedOpens = 0
+    private const val MAX_FAILED_OPENS = 3
 
     fun updateAsync(context: Context, change: (Journal) -> Journal) {
         val app = context.applicationContext
@@ -75,44 +133,76 @@ object JournalStore {
                     // gone says so where it is played.
                     _journal.value = JournalCodec.decode(decrypt(f.readBytes()))
                     _readable.value = true
+                    _damaged.value = false
+                    failedOpens = 0
                     // Notes left by an entry deleted while a save failed, or by a crash before one.
                     JournalVoice.removeAllBut(context, _journal.value.voices())
-                } catch (e: javax.crypto.AEADBadTagException) {
-                    // The file itself is damaged. Keep it: never overwrite what could not be read.
+                } catch (e: Exception) {
+                    // Never log the journal's content.
                     Log.e(TAG, "Journal could not be read", e)
                     _readable.value = false
-                } catch (e: Exception) {
-                    // Often the Keystore not ready yet (right after a start or an update): not final, so the next
-                    // open or save tries again instead of refusing every new entry until a restart.
-                    // Never log the journal's content.
-                    Log.e(TAG, "Journal could not be read yet", e)
-                    _readable.value = false
-                    return
+                    // Damaged for good: a wrong tag (the file, or a key that changed), a file too short to hold one, a key
+                    // Android has dropped. Anything else is often the Keystore not ready yet (right after a start or an
+                    // update): tried again by the next open or save, and after a few failures in a row it counts as
+                    // damaged too, so a new journal can start instead of new words waiting in memory for good. Those
+                    // are still tried again: one that reads after all takes the offer back.
+                    if (finalReadError(e)) {
+                        _damaged.value = true
+                    } else {
+                        if (++failedOpens >= MAX_FAILED_OPENS) _damaged.value = true
+                        return
+                    }
                 }
             }
             loaded = true
+            _loaded.value = true
         }
     }
 
     @Synchronized
     fun update(context: Context, change: (Journal) -> Journal) {
         load(context)
-        if (!_readable.value) return // never overwrite a journal that could not be read
+        // Earlier changes that could not be written go first, in the order they were made.
+        val changes = failed.toList() + change
+        if (!_readable.value) {
+            // Never overwrite a journal that could not be read; the change is kept for the next try.
+            keepForLater(change)
+            return
+        }
         // A note that could not be stored is never pointed to (JournalVoiceRules).
-        val next = com.ruwano.launcher.core.JournalVoiceRules.withoutMissingVoices(change(_journal.value), _journal.value) {
+        val changed = changes.fold(_journal.value) { j, c -> c(j) }
+        val next = com.ruwano.launcher.core.JournalVoiceRules.withoutMissingVoices(changed, _journal.value) {
             JournalVoice.exists(context, it)
         }
-        if (next == _journal.value) return
+        if (next == _journal.value) {
+            failed.clear()
+            _unsaved.value = false
+            return
+        }
         val f = File(context.applicationContext.filesDir, FILE)
         try {
             write(f, next)
             _journal.value = next
+            failed.clear()
+            _unsaved.value = false
             // A deleted entry, or a voice note recorded again, leaves a file nothing points to: removed here, after
             // the journal that no longer needs it is safely written.
             JournalVoice.removeAllBut(context, next.voices())
         } catch (e: Exception) {
             Log.e(TAG, "Journal could not be saved", e)
+            keepForLater(change)
         }
+    }
+
+    private fun finalReadError(e: Exception): Boolean =
+        e is javax.crypto.AEADBadTagException ||
+            e is IllegalArgumentException ||
+            e is java.security.UnrecoverableKeyException ||
+            e is java.security.InvalidKeyException
+
+    private fun keepForLater(change: (Journal) -> Journal) {
+        failed += change
+        _unsaved.value = true
     }
 
     private fun write(f: File, j: Journal) {
@@ -128,7 +218,11 @@ object JournalStore {
 
     private fun key(): SecretKey {
         val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-        (ks.getKey(KEY_ALIAS, null) as? SecretKey)?.let { return it }
+        // A key that exists but cannot be had right now (the Keystore not ready) is an error to try again later: making
+        // a new key under the same name would replace it and lose the journal and every voice note for good.
+        if (ks.containsAlias(KEY_ALIAS)) {
+            return ks.getKey(KEY_ALIAS, null) as? SecretKey ?: throw java.security.KeyStoreException("Journal key not ready")
+        }
         val gen = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
         gen.init(
             KeyGenParameterSpec.Builder(KEY_ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)

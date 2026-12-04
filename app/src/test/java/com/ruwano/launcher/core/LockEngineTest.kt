@@ -460,7 +460,7 @@ class LockEngineTest {
         val e = guardian()
         e.startRemoval(forgotPin = true)
         clock.advance(48 * hour)
-        assertEquals(CancelResult.NothingToCancel, e.cancelRemoval("99999999"))
+        assertEquals(CancelResult.PinRejected, e.cancelRemoval("99999999"))
         assertEquals(RemovalStatus.Eligible, e.removalStatus())
         assertEquals(CancelResult.Ok, e.cancelRemoval("12341234"))
         assertEquals(RemovalStatus.NotStarted, e.removalStatus())

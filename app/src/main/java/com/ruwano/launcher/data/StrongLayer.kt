@@ -94,6 +94,7 @@ object StrongLayer {
     private const val FILE = "ruwano_strong"
     private const val KEY_WATCHER = "watcher"
     private const val KEY_WATCHER_OFF_AT = "watcher_off_at"
+    private const val KEY_LOST_NOTICED = "watcher_lost_noticed"
 
     private fun prefs(c: Context) = c.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
@@ -120,14 +121,18 @@ object StrongLayer {
     }
 
     /**
-     * Switched on and really running. Right after the app starts Android needs a moment to connect the
-     * service, so a guard that is switched on counts as working for the first few seconds.
+     * Switched on and really running. Right after the app starts Android needs a moment to connect the service:
+     * for the first few seconds a guard that is switched on but not connected yet is unknown (null), never "on".
      */
-    fun guardWorking(c: Context): Boolean {
+    fun guardWorking(c: Context): Boolean? {
         if (!guardEnabled(c)) return false
         if (GuardState.connected.value) return true
-        return SystemClock.elapsedRealtime() - Process.getStartElapsedRealtime() < CONNECT_GRACE_MS
+        return if (guardGraceLeftMs() > 0) null else false
     }
+
+    /** How long the guard may still take to connect after the app started; 0 once that time is over. */
+    fun guardGraceLeftMs(): Long =
+        (CONNECT_GRACE_MS - (SystemClock.elapsedRealtime() - Process.getStartElapsedRealtime())).coerceAtLeast(0L)
 
     private const val CONNECT_GRACE_MS = 5_000L
 
@@ -180,7 +185,28 @@ object StrongLayer {
     }
 
     /** Start the watcher when it is wanted and Android has granted both special accesses. */
+    /**
+     * Wanted, not being turned off, but a permission it needs was taken away in Android settings: it cannot run, and
+     * it never says so on its own. The person is told once per loss, by a notice and on the Protection page.
+     */
+    fun watcherLost(c: Context): Boolean =
+        watcherWanted(c) && watcherOffAt(c) == null && !(hasUsageAccess(c) && hasOverlay(c))
+
+    /** Posts the lost-watcher notice once per loss, and clears it once the watcher can run again. */
+    fun noticeIfLost(c: Context) {
+        val p = prefs(c)
+        if (watcherLost(c)) {
+            if (p.getBoolean(KEY_LOST_NOTICED, false)) return
+            p.edit().putBoolean(KEY_LOST_NOTICED, true).apply()
+            showWatcherLostNotice(c)
+        } else if (p.getBoolean(KEY_LOST_NOTICED, false)) {
+            p.edit().remove(KEY_LOST_NOTICED).apply()
+            clearWatcherLostNotice(c)
+        }
+    }
+
     fun ensure(c: Context) {
+        noticeIfLost(c)
         // Already running: starting it again only repeated its start on the main thread at every Home press.
         if (ForegroundWatcherService.alive) return
         if (!watcherRunning(c)) return
@@ -293,6 +319,8 @@ class ForegroundWatcherService : Service() {
         StrongLayer.settleWatcherOff(this)
         if (!allowed()) {
             main.post { hideOverlay() }
+            // Stopped by a permission taken away, not by the person: said, never silent.
+            StrongLayer.noticeIfLost(this)
             stopSelf()
             return
         }
@@ -308,9 +336,11 @@ class ForegroundWatcherService : Service() {
             apps = list.associateBy { it.packageName }
             otherHomes = AppRepository.otherHomePackages(this)
         }
-        // Guardian mode: a filter that was disconnected from Android's VPN screens comes back on its own (user test
-        // 2, P11). In Self-lock mode the person sees the "filter is off" notice instead, as with the Settings guard.
-        if (mode == Mode.Guardian) VpnController.ensureThrottled(this)
+        // A filter that was disconnected from Android's VPN screens comes back on its own (user test 2, P11), in every
+        // mode: in Self-lock, turning the filter off waits (and asks again) inside Ruwano, and Disconnect skipped that
+        // wait; the periodic check already restarted it within 15 minutes. This is Ruwano's own app watcher, not the
+        // Settings guard: the guard (accessibility) still acts in Guardian mode only.
+        VpnController.ensureThrottled(this)
         val gate = com.ruwano.launcher.core.Gate.healthy(
             AppPrefsStore.prefs.value.dnsEnabled,
             VpnStatus.running.value,
@@ -548,14 +578,49 @@ class SettingsGuardService : AccessibilityService() {
                 .onFailure { Log.w(TAG, "Cover reminder failed", it) }
         }
         try {
-            handle(pkg, event.className?.toString())
+            handle(pkg, event.className?.toString(), event.text?.firstOrNull()?.toString())
         } catch (e: RuntimeException) {
             // One bad event must not stop the guard: Android would then list it as on while it does nothing.
             Log.w(TAG, "Settings guard could not check a window", e)
         }
     }
 
-    private fun handle(pkg: String, className: String?) {
+    /** Titles of the guarded Settings pages, per Settings package and language. Read once, then from memory. */
+    private var titlesFor: Pair<String, java.util.Locale>? = null
+    private var titles: Map<String, com.ruwano.launcher.core.GuardedPage> = emptyMap()
+
+    private fun guardedTitles(settingsPkg: String): Map<String, com.ruwano.launcher.core.GuardedPage> {
+        val locale = resources.configuration.locales[0]
+        val key = settingsPkg to locale
+        if (titlesFor == key) return titles
+        val found = HashMap<String, com.ruwano.launcher.core.GuardedPage>()
+        runCatching {
+            val res = packageManager.getResourcesForApplication(settingsPkg)
+            for ((page, names) in SettingsGuard.titleResources) {
+                for (name in names) {
+                    @android.annotation.SuppressLint("DiscouragedApi")
+                    val id = res.getIdentifier(name, "string", settingsPkg)
+                    if (id != 0) runCatching { res.getString(id) }.getOrNull()?.trim()?.lowercase()?.let { found[it] = page }
+                }
+            }
+        }.onFailure { Log.w(TAG, "Settings titles could not be read", it) }
+        // A service's own on/off page is titled with the service's name: Ruwano's own services, never others.
+        runCatching {
+            val am = getSystemService(android.view.accessibility.AccessibilityManager::class.java)
+            am?.installedAccessibilityServiceList
+                ?.filter { it.resolveInfo.serviceInfo.packageName == packageName }
+                ?.forEach { found[it.resolveInfo.loadLabel(packageManager).toString().trim().lowercase()] = com.ruwano.launcher.core.GuardedPage.Accessibility }
+        }
+        titles = found
+        titlesFor = key
+        return found
+    }
+
+    /** Guardian mode only, Settings only: the page a window's title names. */
+    private fun titlePageOf(pkg: String, title: String?, guardian: Boolean): com.ruwano.launcher.core.GuardedPage? =
+        if (guardian && pkg.contains("settings", ignoreCase = true)) SettingsGuard.pageOf(title, guardedTitles(pkg)) else null
+
+    private fun handle(pkg: String, className: String?, title: String?) {
         val mode = LockEngineProvider.get(this).mode ?: return
         val guardian = mode == Mode.Guardian
         // Guardian mode: a filter that was disconnected from Android's VPN screens comes back on its own
@@ -577,6 +642,7 @@ class SettingsGuardService : AccessibilityService() {
             allowAccessibility = allowAccessibility,
             adminActive = adminActive,
             lookupsBypass = lookupsBypass,
+            titlePage = titlePageOf(pkg, title, guardian),
         )
         val usageAllowed = pass.active(GuardPass.Kind.UsageAccess)
         val accessibilityAllowed = pass.active(GuardPass.Kind.Accessibility)
@@ -696,11 +762,24 @@ private fun blockKindFor(app: com.ruwano.launcher.core.AppInfo?, gateClosed: Boo
  * itself just opened (see [SystemPass]). Both are read at the moment the foreground app is judged.
  */
 private fun Context.systemPassed(pkg: String?, apps: Map<String, AppInfo>): Boolean {
-    val essential = pkg != null && apps[pkg]?.essential == true
-    if (!essential) return false
+    if (pkg != null) SystemScreenPass.inFront(com.ruwano.launcher.core.SystemPass.isSettingsPackage(pkg), pkg == packageName)
     val mode = getSystemService(android.media.AudioManager::class.java)?.mode
     val call = mode == android.media.AudioManager.MODE_IN_CALL || mode == android.media.AudioManager.MODE_RINGTONE
+    // A call is always answerable: the phone's own call screen, and the default phone app Android rings through, pass
+    // during a call even when that app was downloaded and is not approved. Covering it left a ringing call that could
+    // not be answered.
+    if (call && pkg != null && isCallScreen(pkg)) return true
+    val essential = pkg != null && apps[pkg]?.essential == true
+    if (!essential) return false
     return com.ruwano.launcher.core.SystemPass.covers(pkg, essential, call, SystemScreenPass.active(), call && isCallApp(pkg))
+}
+
+/** Android's call screen, or the phone app Android rings through (the default dialer, wherever it came from). */
+private fun Context.isCallScreen(pkg: String): Boolean {
+    // By name only for the phone's own parts: a downloaded app named "...telecom..." is not a call screen.
+    val named = pkg.contains("incallui", ignoreCase = true) || pkg.contains("telecom", ignoreCase = true)
+    if (named && isSystemPackage(pkg)) return true
+    return pkg == runCatching { getSystemService(android.telecom.TelecomManager::class.java)?.defaultDialerPackage }.getOrNull()
 }
 
 /** The phone app (the default dialer) or Android's call screen, which some phones keep in a package of its own. */
@@ -734,13 +813,20 @@ private fun Context.judge(
 /** Installed by the person (not part of the phone's system) and not a keyboard. Remembered per package. */
 private val unlistedSeen = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
 
-private fun Context.isUnlistedUserApp(pkg: String): Boolean = unlistedSeen.getOrPut(pkg) {
-    val info = runCatching { packageManager.getApplicationInfo(pkg, 0) }.getOrNull() ?: return@getOrPut false
+private fun Context.isUnlistedUserApp(pkg: String): Boolean = unlistedSeen[pkg] ?: run {
+    // Not seen by Android's package visibility: not remembered, so a later look (after an update) can still find it.
+    val info = runCatching { packageManager.getApplicationInfo(pkg, 0) }.getOrNull() ?: return false
     val system = info.flags and (android.content.pm.ApplicationInfo.FLAG_SYSTEM or android.content.pm.ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0
     val keyboard = runCatching {
         getSystemService(android.view.inputmethod.InputMethodManager::class.java)?.inputMethodList?.any { it.packageName == pkg }
     }.getOrNull() == true
-    !system && !keyboard
+    (!system && !keyboard).also { unlistedSeen[pkg] = it }
+}
+
+/** Part of the phone's system (or an update of it). False when the package cannot be seen. */
+private fun Context.isSystemPackage(pkg: String): Boolean {
+    val info = runCatching { packageManager.getApplicationInfo(pkg, 0) }.getOrNull() ?: return false
+    return info.flags and (android.content.pm.ApplicationInfo.FLAG_SYSTEM or android.content.pm.ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0
 }
 
 /** The daily limit that applies to [pkg] now: none during a call or for a step Ruwano opened. */

@@ -65,6 +65,14 @@ object ForegroundPolicy {
  * guard off at once, use the screens it covers, then take the wait back with no trace. The documented way out
  * needs none of these screens: Finish releases the device admin itself, and the uninstall screen is never covered.
  */
+/**
+ * A Settings page told apart by its title, for pages whose class says nothing: Android opens many pages, those reached
+ * from Settings search and an accessibility service's own on/off page among them, as one generic
+ * `com.android.settings.SubSettings` (checked on an Android 9 phone). The titles are Android Settings' own strings, read
+ * from its resources in the phone's language, and Ruwano's own service names: no text is written into Ruwano.
+ */
+enum class GuardedPage { Accessibility, Vpn, PrivateDns, DeviceAdmin, Development, Users, UsageAccess }
+
 object SettingsGuard {
     /** Class-name fragments of the usage-access screens. The guardian needs them once, to turn on the app watcher. */
     private val usageScreens = listOf("UsageAccess")
@@ -73,10 +81,36 @@ object SettingsGuard {
     private val guardedScreens = listOf(
         "DeviceAdminSettings", // the list where the device admin can be removed (the add screen: see shouldBlock)
         "AccessibilitySettings",
+        // One service's own on/off page: its name does not contain "AccessibilitySettings".
+        "AccessibilityDetailsSettings",
         "VpnSettings",
         "PrivateDnsSettings",
         "DevelopmentSettings",
+        // Other users and the guest: a new user has no Ruwano at all.
+        "UserSettings",
+        "UserDetails",
     )
+
+    /**
+     * Android Settings' resource names for the titles of the pages in [GuardedPage]. Names differ between Android
+     * versions and makers, so each page lists the ones known; a name a phone does not have is skipped.
+     */
+    val titleResources: Map<GuardedPage, List<String>> = mapOf(
+        GuardedPage.Accessibility to listOf("accessibility_settings", "accessibility_settings_title"),
+        GuardedPage.Vpn to listOf("vpn_settings_title", "vpn_title"),
+        GuardedPage.PrivateDns to listOf("select_private_dns_configuration_title", "private_dns_title"),
+        GuardedPage.DeviceAdmin to listOf("manage_device_admin", "device_admin_settings_title"),
+        GuardedPage.Development to listOf("development_settings_title"),
+        GuardedPage.Users to listOf("user_settings_title"),
+        GuardedPage.UsageAccess to listOf("usage_access", "usage_access_title"),
+    )
+
+    /** The page a window title names, or null. Compared without case and outer spaces. */
+    fun pageOf(title: String?, titles: Map<String, GuardedPage>): GuardedPage? {
+        val t = title?.trim()?.lowercase() ?: return null
+        if (t.isEmpty()) return null
+        return titles[t]
+    }
 
     /**
      * Android's own screens that can switch protection off. Closed in Guardian mode only: there a parent or
@@ -100,6 +134,8 @@ object SettingsGuard {
         allowAccessibility: Boolean = false,
         adminActive: Boolean = false,
         lookupsBypass: Boolean = false,
+        /** The page the window's title names ([pageOf]), for a class that says nothing. */
+        titlePage: GuardedPage? = null,
     ): Boolean {
         if (!guardian) return false
         if (packageName == null || className == null) return false
@@ -116,8 +152,16 @@ object SettingsGuard {
         if (usageScreens.any { className.contains(it, ignoreCase = true) }) return !allowUsageAccess
         if (isDeviceAdminAdd(className)) return adminActive
         if (lookupsBypass && className.contains("PrivateDns", ignoreCase = true)) return false
-        if (allowAccessibility && className.contains("AccessibilitySettings", ignoreCase = true)) return false
-        return guardedScreens.any { className.contains(it, ignoreCase = true) }
+        if (allowAccessibility && className.contains("Accessibility", ignoreCase = true)) return false
+        if (guardedScreens.any { className.contains(it, ignoreCase = true) }) return true
+        // The class said nothing: the title says which page it is, with the same exceptions as above.
+        return when (titlePage) {
+            null -> false
+            GuardedPage.UsageAccess -> !allowUsageAccess
+            GuardedPage.Accessibility -> !allowAccessibility
+            GuardedPage.PrivateDns -> !lookupsBypass
+            GuardedPage.Vpn, GuardedPage.DeviceAdmin, GuardedPage.Development, GuardedPage.Users -> true
+        }
     }
 
     /**

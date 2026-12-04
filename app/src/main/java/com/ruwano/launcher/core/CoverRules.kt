@@ -265,7 +265,7 @@ object CoverTiles {
  */
 class CoverTracker(private val grid: Int = 16, private val cellDiff: Int = 24) {
     /** [ring] is the screen as it was when the cover went up; -1 marks a cell not seen without a cover yet. */
-    private class Held(val area: CoverArea, val confirmedAt: Long, val ring: IntArray, var movedFrames: Int = 0, var leaving: Int = STAYS)
+    private class Held(val area: CoverArea, var confirmedAt: Long, val ring: IntArray, var movedFrames: Int = 0, var leaving: Int = STAYS)
 
     private var previous: IntArray? = null
     private var held: List<Held> = emptyList()
@@ -301,7 +301,14 @@ class CoverTracker(private val grid: Int = 16, private val cellDiff: Int = 24) {
                 found.any { CoverRules.overlap(it, h.area) > SAME } -> false
                 // The whole screen is held by whoever asked for it, never by a ring (it has none).
                 h.area.area >= WHOLE -> false
-                now - h.confirmedAt > HOLD_MS -> false.also { hold++ }
+                // Held long enough: it goes unless a look now shows the page around it as it was. A face under its own
+                // cover is never found again (it is hidden), so on a still page with something moving elsewhere (a GIF,
+                // an ad) the cover came down every 30 seconds and the face showed until the next look.
+                now - h.confirmedAt > HOLD_MS -> {
+                    val still = looked && h.leaving == STAYS && prev != null && !ringMoved(h.ring, cells, h.area, covered)
+                    if (still) h.confirmedAt = now else hold++
+                    still
+                }
                 !looked -> true
                 // Put up for a screen that is gone: one more look, and it goes unless it was found again.
                 h.leaving != STAYS -> (h.leaving-- > 0).also { if (!it) leave++ }

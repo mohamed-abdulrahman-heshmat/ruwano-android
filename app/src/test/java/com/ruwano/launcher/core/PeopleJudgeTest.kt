@@ -288,11 +288,19 @@ class CoverTrackerTest {
         assertEquals(0, t.update(grid(100), emptyList(), 100).size)
     }
 
-    @Test fun aStillCoverIsLetGoAfterHalfAMinute() {
+    @Test fun aCoverOverAStillPageStaysPastHalfAMinute() {
+        // The face under it is hidden, so it is never found again: on a page that did not change, it stays.
         val t = CoverTracker()
         t.update(grid(100), listOf(face(0.1f, 0.1f, 0.3f, 0.3f)), 0)
         assertEquals(1, t.update(grid(100), emptyList(), 29_000).size)
-        assertEquals(0, t.update(grid(100), emptyList(), 31_000).size)
+        assertEquals(1, t.update(grid(100), emptyList(), 31_000).size)
+        assertEquals(1, t.update(grid(100), emptyList(), 62_000).size)
+    }
+
+    @Test fun aHeldCoverGoesAfterHalfAMinuteOnceThePageAroundItChanged() {
+        val t = CoverTracker()
+        t.update(grid(100), listOf(face(0.1f, 0.1f, 0.3f, 0.3f)), 0)
+        assertEquals(0, t.update(grid(200), emptyList(), 31_000).size)
     }
 }
 
