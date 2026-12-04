@@ -634,19 +634,21 @@ class SettingsGuardService : AccessibilityService() {
         // A binder call: only for the one screen that needs it.
         val adminActive = SettingsGuard.isDeviceAdminAdd(className) && DeviceProtection.status(this) != UninstallGuard.Off
         val lookupsBypass = VpnStatus.lookupsReachFilter.value == false
-        fun settingsBlocked(allowUsageAccess: Boolean, allowAccessibility: Boolean) = SettingsGuard.shouldBlock(
+        fun settingsBlocked(allowUsageAccess: Boolean, allowAccessibility: Boolean, allowOverlay: Boolean) = SettingsGuard.shouldBlock(
             packageName = pkg,
             className = className,
             guardian = guardian,
             allowUsageAccess = allowUsageAccess,
             allowAccessibility = allowAccessibility,
+            allowOverlay = allowOverlay,
             adminActive = adminActive,
             lookupsBypass = lookupsBypass,
             titlePage = titlePageOf(pkg, title, guardian),
         )
         val usageAllowed = pass.active(GuardPass.Kind.UsageAccess)
         val accessibilityAllowed = pass.active(GuardPass.Kind.Accessibility)
-        val blockSettings = settingsBlocked(usageAllowed, accessibilityAllowed)
+        val overlayAllowed = pass.active(GuardPass.Kind.Overlay)
+        val blockSettings = settingsBlocked(usageAllowed, accessibilityAllowed, overlayAllowed)
         // The home-app picker closes only while Ruwano is the home app; otherwise it is needed to fix that.
         val blockHomePicker = SettingsGuard.isHomeSettings(pkg, className) && SettingsGuard.shouldBlockHomePicker(
             pkg, className, guardian, AppRepository.isDefaultHome(this),
@@ -655,8 +657,9 @@ class SettingsGuardService : AccessibilityService() {
             // The screen the PIN holder was heading to: the one whose window would let this one through.
             val heading = when {
                 !blockSettings -> PendingScreen.None
-                !settingsBlocked(true, accessibilityAllowed) -> PendingScreen.UsageAccess
-                !settingsBlocked(usageAllowed, true) -> PendingScreen.Accessibility
+                !settingsBlocked(true, accessibilityAllowed, overlayAllowed) -> PendingScreen.UsageAccess
+                !settingsBlocked(usageAllowed, true, overlayAllowed) -> PendingScreen.Accessibility
+                !settingsBlocked(usageAllowed, accessibilityAllowed, true) -> PendingScreen.Overlay
                 else -> PendingScreen.None
             }
             return block(BlockKind.Settings, guardian, screen = heading)

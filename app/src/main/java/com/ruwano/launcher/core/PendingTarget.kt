@@ -15,6 +15,9 @@ enum class PendingScreen {
     /** Android's usage-access screen. */
     UsageAccess,
 
+    /** Android's "Display over other apps" screen. */
+    Overlay,
+
     /** The approved-apps list (the app that was closed is one to approve). */
     ApprovedApps,
     ;
@@ -24,6 +27,7 @@ enum class PendingScreen {
         get() = when (this) {
             Accessibility -> GuardPass.Kind.Accessibility
             UsageAccess -> GuardPass.Kind.UsageAccess
+            Overlay -> GuardPass.Kind.Overlay
             None, ApprovedApps -> null
         }
 
@@ -31,6 +35,7 @@ enum class PendingScreen {
         get() = when (this) {
             Accessibility -> GuardPass.ACCESSIBILITY_MS
             UsageAccess -> GuardPass.USAGE_MS
+            Overlay -> GuardPass.OVERLAY_MS
             None, ApprovedApps -> 0L
         }
 }

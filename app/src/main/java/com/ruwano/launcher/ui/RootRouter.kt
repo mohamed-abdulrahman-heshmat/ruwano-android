@@ -109,6 +109,7 @@ fun RootRouter(homeSignal: Int, vm: ProtectionViewModel = viewModel()) {
         val intents = when (screen) {
             PendingScreen.Accessibility -> com.ruwano.launcher.data.SystemScreens.accessibility()
             PendingScreen.UsageAccess -> com.ruwano.launcher.data.SystemScreens.usageAccess(context)
+            PendingScreen.Overlay -> com.ruwano.launcher.data.SystemScreens.overlay(context)
             PendingScreen.None, PendingScreen.ApprovedApps -> emptyList()
         }
         if (intents.isEmpty()) return@LaunchedEffect

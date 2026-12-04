@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Guardian: "Display over other apps" is covered (owner's decision, 2026-12-04)
+- Taking "Display over other apps" from Ruwano stops the app watcher, and the Settings guard left that Android
+  screen open. In Guardian mode it is now covered like Usage access: the list, one app's page, and the page found by
+  its title from Settings search. "Allow display over other apps" on Protection, and the screen cover's switch there,
+  give the guardian two minutes on it; Home or leaving Protection ends the window. The "not available" page's PIN
+  button leads back to it.
+- The Settings guard disclosure (English and Arabic) names the screen. The Play Accessibility declaration needs the
+  same sentence.
+
 ### Clearer buttons (owner's review, 2026-12-03)
 - **Support is now "Just for today"** ("لليوم فقط"): the Settings row, the page title and the Quick Settings tile.
 - **One main action per card.** The day counter starts with "Start today" as the main button and "Pick a day" as a

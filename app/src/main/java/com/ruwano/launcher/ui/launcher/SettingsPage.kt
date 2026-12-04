@@ -254,6 +254,12 @@ private fun ScreenCoverRow(
                 needsOverlay -> runCatching {
                     // An Android screen opened from Protection: coming back stays there (P2), no new PIN.
                     onSystemScreen()
+                    // In Guardian mode this row is on the PIN-protected Protection page only, and the Settings guard
+                    // covers "Display over other apps": the guardian gets the same short window as from Protection.
+                    com.ruwano.launcher.data.GuardState.pass.grant(
+                        com.ruwano.launcher.core.GuardPass.Kind.Overlay,
+                        com.ruwano.launcher.core.GuardPass.OVERLAY_MS,
+                    )
                     context.startActivity(
                         android.content.Intent(
                             android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,

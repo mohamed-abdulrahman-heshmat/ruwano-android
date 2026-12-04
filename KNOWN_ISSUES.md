@@ -26,9 +26,6 @@ This is the account's billing, not the code. Run ktlint, detekt, lint and the un
   changed after "Force stop" on Ruwano and followed by a restart is not measured either. In Guardian mode setup now
   requires uninstall protection (device admin), and Android greys out Force stop and Clear storage while it is on
   (checked on an Android 9 phone). Not for the user-facing help: written as steps, it is a way around the limits.
-- The Settings guard does not cover "Display over other apps". Taking that access away stops the app watcher; the
-  Settings guard still covers closed apps, and Ruwano now posts a notice and shows the fault on Protection. Covering
-  the screen itself needs a change to the guardian disclosure text and the Play declaration, so it waits for the owner.
 - Without a device owner (set up with adb), a guest or another user from the quick settings, and safe mode, have no
   Ruwano. The Users page in Settings is covered in Guardian mode; the quick settings switcher cannot be.
 - In Self-lock and Trial, a permission step Ruwano opens lets the Settings app through its own hide, pause and limit
@@ -57,5 +54,8 @@ This is the account's billing, not the code. Run ktlint, detekt, lint and the un
 - Guardian: an app that hid its launcher icon, opened by a dialer code, is covered (package visibility by MAIN).
 - Quiet notifications in Guardian: after Ruwano's process restarts, chat messages stay; with the filter down they
   come back once it runs again.
+- Guardian: Android's "Display over other apps" screen is covered (list and Ruwano's own page, also from Settings
+  search); "Allow display over other apps" on Protection and in the screen cover opens it for two minutes. Check on
+  Android 9 and on Android 12-15 (the list opens instead of Ruwano's page) and on Samsung ("Appear on top").
 - Android 13+: Ruwano in Arabic on an English phone (and the reverse) keeps its language for the Home date after a
   restart.

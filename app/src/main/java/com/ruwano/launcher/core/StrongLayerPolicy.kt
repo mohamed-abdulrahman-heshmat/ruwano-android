@@ -71,11 +71,18 @@ object ForegroundPolicy {
  * `com.android.settings.SubSettings` (checked on an Android 9 phone). The titles are Android Settings' own strings, read
  * from its resources in the phone's language, and Ruwano's own service names: no text is written into Ruwano.
  */
-enum class GuardedPage { Accessibility, Vpn, PrivateDns, DeviceAdmin, Development, Users, UsageAccess }
+enum class GuardedPage { Accessibility, Vpn, PrivateDns, DeviceAdmin, Development, Users, UsageAccess, Overlay }
 
 object SettingsGuard {
     /** Class-name fragments of the usage-access screens. The guardian needs them once, to turn on the app watcher. */
     private val usageScreens = listOf("UsageAccess")
+
+    /**
+     * Class-name fragments of Android's "Display over other apps" screens (the list and one app's page). Taking that
+     * access from Ruwano stops the app watcher, so in Guardian mode the screen is covered like Usage access, and the
+     * guardian gets the same short window from Protection to turn it on.
+     */
+    private val overlayScreens = listOf("OverlaySettings", "DrawOverlay")
 
     /** Class-name fragments of the screens that can switch protection off. */
     private val guardedScreens = listOf(
@@ -103,6 +110,7 @@ object SettingsGuard {
         GuardedPage.Development to listOf("development_settings_title"),
         GuardedPage.Users to listOf("user_settings_title"),
         GuardedPage.UsageAccess to listOf("usage_access", "usage_access_title"),
+        GuardedPage.Overlay to listOf("draw_overlay", "overlay_settings", "system_alert_window_settings"),
     )
 
     /** The page a window title names, or null. Compared without case and outer spaces. */
@@ -133,6 +141,8 @@ object SettingsGuard {
         allowUsageAccess: Boolean = false,
         allowAccessibility: Boolean = false,
         adminActive: Boolean = false,
+        /** The guardian just opened "Display over other apps" from the PIN-protected Protection screen. */
+        allowOverlay: Boolean = false,
         lookupsBypass: Boolean = false,
         /** The page the window's title names ([pageOf]), for a class that says nothing. */
         titlePage: GuardedPage? = null,
@@ -150,6 +160,7 @@ object SettingsGuard {
         }
         if (!packageName.contains("settings", ignoreCase = true)) return false
         if (usageScreens.any { className.contains(it, ignoreCase = true) }) return !allowUsageAccess
+        if (overlayScreens.any { className.contains(it, ignoreCase = true) }) return !allowOverlay
         if (isDeviceAdminAdd(className)) return adminActive
         if (lookupsBypass && className.contains("PrivateDns", ignoreCase = true)) return false
         if (allowAccessibility && className.contains("Accessibility", ignoreCase = true)) return false
@@ -158,6 +169,7 @@ object SettingsGuard {
         return when (titlePage) {
             null -> false
             GuardedPage.UsageAccess -> !allowUsageAccess
+            GuardedPage.Overlay -> !allowOverlay
             GuardedPage.Accessibility -> !allowAccessibility
             GuardedPage.PrivateDns -> !lookupsBypass
             GuardedPage.Vpn, GuardedPage.DeviceAdmin, GuardedPage.Development, GuardedPage.Users -> true

@@ -34,7 +34,7 @@ What the owner fills in on Play Console before release. These notes summarize Go
 | `PACKAGE_USAGE_STATS` (Usage access) | App watcher: which app is on screen | Usage disclosure dialog |
 | `SYSTEM_ALERT_WINDOW` | Covers an app that is not available; draws the screen cover | Step on the Protection page and on the cover page |
 | Device admin | Ruwano can't be uninstalled during a wait | Setup step |
-| Accessibility (Settings guard) | Closes hidden or paused apps opened from inside other apps. In Guardian mode it also covers settings screens that can turn protection off | Settings guard disclosure dialog |
+| Accessibility (Settings guard) | Closes hidden or paused apps opened from inside other apps. In Guardian mode it also covers settings screens that can turn protection off (Accessibility, Device admin apps, VPN, Private DNS, Developer options, Usage access, Display over other apps, Users, default home app) | Settings guard disclosure dialog |
 | Accessibility (exact scroll tracking, optional) | Moves the screen cover's blocks with a scrolling list; uses the scroll distance only | Scroll tracking disclosure dialog (0.6.14) |
 | Notification access (Quiet notifications, optional) | Removes notifications of apps that are not available; reads only the sending app and whether it is a call | Quiet notifications disclosure dialog |
 | `FOREGROUND_SERVICE_MEDIA_PROJECTION` | Screen cover: finds people on screen, on the phone only | Cover disclosure, then Android's own prompt every time |
