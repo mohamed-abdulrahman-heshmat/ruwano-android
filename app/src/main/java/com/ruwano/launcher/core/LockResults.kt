@@ -38,6 +38,9 @@ sealed interface RemovalResult {
 sealed interface CancelResult {
     data object Ok : CancelResult
     data object NothingToCancel : CancelResult
+
+    /** The guardian's PIN was given and is wrong: an attempt was spent, nothing was called off. */
+    data object PinRejected : CancelResult
     data object StoreFailed : CancelResult
 }
 

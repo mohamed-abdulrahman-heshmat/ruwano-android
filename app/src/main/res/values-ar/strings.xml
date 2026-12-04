@@ -551,9 +551,11 @@
     <string name="trusted_choose">اختيار جهة اتصال</string>
     <string name="trusted_call">اتصال</string>
     <string name="trusted_whatsapp">واتساب</string>
+    <string name="trusted_open_failed">تعذّر فتح هذا على هذا الهاتف. جرّب الرقم من تطبيق الهاتف.</string>
     <string name="trusted_change">تغيير</string>
     <string name="trusted_remove">إزالة</string>
     <string name="journal_lock">قفل اليوميات</string>
+    <string name="lock_prompt_failed">تعذّر طلب قفل الهاتف الآن. حاول مرة أخرى.</string>
     <string name="journal_lock_hint_on">لفتحها تحتاج بصمتك أو وجهك أو رمز الهاتف. يتحقق منه أندرويد، ولا يراه روانو.</string>
     <string name="journal_lock_hint_off">يستطيع أي شخص يحمل الهاتف فتحها.</string>
     <string name="protection_group_journal">اليوميات وعدّاد الأيام</string>

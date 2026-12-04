@@ -245,7 +245,9 @@ class LockEngine(
         if (current.mode == null) return@synchronized CancelResult.NothingToCancel
         val removal = current.removal ?: return@synchronized CancelResult.NothingToCancel
         if (removal.creditedMs >= removal.totalMs && current.mode == Mode.Guardian) {
-            if (pin == null || verifyOptional(pin) != PinResult.Ok) return@synchronized CancelResult.NothingToCancel
+            if (pin == null) return@synchronized CancelResult.NothingToCancel
+            // A wrong PIN spent an attempt: said as such, never as "nothing to cancel".
+            if (verifyOptional(pin) != PinResult.Ok) return@synchronized CancelResult.PinRejected
         }
         if (commit(current.copy(removal = null))) CancelResult.Ok else CancelResult.StoreFailed
     }

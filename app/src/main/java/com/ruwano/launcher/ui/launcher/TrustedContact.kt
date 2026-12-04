@@ -114,7 +114,10 @@ internal fun TrustedContactCard() {
         who = t
     }
     fun open(intent: Intent) {
-        runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        // No phone app or WhatsApp to take it: said, so a hard moment's tap never does nothing.
+        runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.onFailure {
+            android.widget.Toast.makeText(context, R.string.trusted_open_failed, android.widget.Toast.LENGTH_LONG).show()
+        }
     }
     RuwanoCard(padded = true) {
         CardTitle(stringResource(R.string.trusted_title))

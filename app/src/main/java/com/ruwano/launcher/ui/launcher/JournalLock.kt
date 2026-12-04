@@ -67,7 +67,7 @@ internal fun rememberJournalOpener(open: () -> Unit): () -> Unit {
                                 open()
                         },
                     )
-                }
+                }.onFailure { sayPromptFailed(context) }
             }
             else -> {
                 @Suppress("DEPRECATION")
@@ -126,7 +126,7 @@ internal fun rememberPhoneLockGate(title: String, locked: (Context) -> Boolean):
                                 action()
                         },
                     )
-                }
+                }.onFailure { sayPromptFailed(context) }
             }
             else -> {
                 @Suppress("DEPRECATION")
@@ -140,4 +140,9 @@ internal fun rememberPhoneLockGate(title: String, locked: (Context) -> Boolean):
             }
         }
     }
+}
+
+/** The phone's own lock could not be asked (Android refused the prompt): said, instead of a tap that does nothing. */
+private fun sayPromptFailed(context: android.content.Context) {
+    android.widget.Toast.makeText(context.applicationContext, com.ruwano.launcher.R.string.lock_prompt_failed, android.widget.Toast.LENGTH_LONG).show()
 }

@@ -541,9 +541,11 @@
     <string name="trusted_choose">Choose a contact</string>
     <string name="trusted_call">Call</string>
     <string name="trusted_whatsapp">WhatsApp</string>
+    <string name="trusted_open_failed">This could not be opened on this phone. Try the number from your phone app.</string>
     <string name="trusted_change">Change</string>
     <string name="trusted_remove">Remove</string>
     <string name="journal_lock">Lock the journal</string>
+    <string name="lock_prompt_failed">The phone lock could not be asked right now. Try again.</string>
     <string name="journal_lock_hint_on">Opening it asks for your fingerprint, face or the phone\'s PIN. Android checks it; Ruwano never sees it.</string>
     <string name="journal_lock_hint_off">Anyone holding the phone can open it.</string>
     <string name="protection_group_journal">Journal and day counter</string>
