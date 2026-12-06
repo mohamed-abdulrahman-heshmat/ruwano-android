@@ -20,7 +20,7 @@ Unlike blocker apps bolted onto an existing launcher, the launcher *is* the prod
 
 ## Operating Context
 
-- Single developer. Builds and checks run locally (Gradle: unit tests, ktlint, detekt, Android lint, debug and release APKs). GitHub Actions (`.github/workflows/build.yml`) exists but cannot start jobs while the account's billing problem lasts (`KNOWN_ISSUES.md`).
+- Single developer. GitHub Actions (`.github/workflows/build.yml`) is the only build: every push and pull request runs detekt, ktlint, Android lint, the unit tests and a debug APK (published as the `debug-latest` pre-release). Pushes to `main` also build the release bundle once the `RUWANO_UPLOAD_*` secrets are set (`KNOWN_ISSUES.md`).
 - minSdk 26 (Base layer); Strong layer features need API 29+. Tested on one phone so far: Infinix Hot 8 (X650C), Android 9. Android 12-15 and Samsung are still untested (`KNOWN_ISSUES.md`).
 - Distribution: Base layer built Play-compliant; Strong layer ships as direct APK first until Play policy is assessed (D-17).
 - A Windows version (v0.12.4, repository `ruwano-windows`) already exists as a **behaviour reference only**, not a dependency; Windows pairing/interop is explicitly out of scope (D-01).
