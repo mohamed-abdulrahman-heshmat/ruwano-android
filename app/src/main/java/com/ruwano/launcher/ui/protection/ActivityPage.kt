@@ -1,11 +1,14 @@
 package com.ruwano.launcher.ui.protection
 
 import android.text.format.DateFormat
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
@@ -43,39 +46,45 @@ fun ActivityPage(onBack: () -> Unit) {
     val context = LocalContext.current
     LaunchedEffect(Unit) { ActivityStore.load(context) }
     val events by ActivityStore.events.collectAsStateWithLifecycle()
-    com.ruwano.launcher.ui.launcher.PageFrame(stringResource(R.string.activity_title), onBack) {
-        Text(stringResource(R.string.activity_intro), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
-        val list = events ?: return@PageFrame
-        if (list.isEmpty()) {
-            Text(
-                stringResource(R.string.activity_none),
-                style = MaterialTheme.typography.bodyLarge,
-                color = RuwanoMuted,
-                modifier = Modifier.padding(top = 24.dp),
-            )
-            return@PageFrame
-        }
-        // Today is the calendar clock's today, like the times in the log.
-        val now = remember(list) { runCatching { com.ruwano.launcher.data.CalendarTime.now(context) }.getOrDefault(System.currentTimeMillis()) }
-        val dateFormat = remember(context) { DateFormat.getMediumDateFormat(context) }
-        val today = stringResource(R.string.journal_today)
-        val yesterday = stringResource(R.string.journal_yesterday)
-        fun dayOf(ms: Long) = when (JournalTime.daysAgo(ms, now)) {
-            0 -> today
-            1 -> yesterday
-            else -> dateFormat.format(Date(ms))
-        }
-        val days = remember(list, now) { ActivityLog.newestFirst(list).groupBy { dayOf(it.atMs) }.toList() }
-        days.forEach { (day, items) ->
-            com.ruwano.launcher.ui.SectionHeader(day)
-            com.ruwano.launcher.ui.RuwanoCard {
-                items.forEachIndexed { j, e ->
-                    if (j > 0) com.ruwano.launcher.ui.CardDivider()
-                    ActivityRow(e)
+    // This route is drawn outside the launcher's frame, so it applies the system-bar insets itself (like
+    // ApprovedAppsRoute); without them the back arrow sat under the status bar (owner's phone test).
+    androidx.compose.foundation.layout.Box(
+        Modifier.fillMaxSize().background(com.ruwano.launcher.ui.RuwanoBlack).safeDrawingPadding(),
+    ) {
+        com.ruwano.launcher.ui.launcher.PageFrame(stringResource(R.string.activity_title), onBack) {
+            Text(stringResource(R.string.activity_intro), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
+            val list = events ?: return@PageFrame
+            if (list.isEmpty()) {
+                Text(
+                    stringResource(R.string.activity_none),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = RuwanoMuted,
+                    modifier = Modifier.padding(top = 24.dp),
+                )
+                return@PageFrame
+            }
+            // Today is the calendar clock's today, like the times in the log.
+            val now = remember(list) { runCatching { com.ruwano.launcher.data.CalendarTime.now(context) }.getOrDefault(System.currentTimeMillis()) }
+            val dateFormat = remember(context) { DateFormat.getMediumDateFormat(context) }
+            val today = stringResource(R.string.journal_today)
+            val yesterday = stringResource(R.string.journal_yesterday)
+            fun dayOf(ms: Long) = when (JournalTime.daysAgo(ms, now)) {
+                0 -> today
+                1 -> yesterday
+                else -> dateFormat.format(Date(ms))
+            }
+            val days = remember(list, now) { ActivityLog.newestFirst(list).groupBy { dayOf(it.atMs) }.toList() }
+            days.forEach { (day, items) ->
+                com.ruwano.launcher.ui.SectionHeader(day)
+                com.ruwano.launcher.ui.RuwanoCard {
+                    items.forEachIndexed { j, e ->
+                        if (j > 0) com.ruwano.launcher.ui.CardDivider()
+                        ActivityRow(e)
+                    }
                 }
             }
+            Spacer(Modifier.height(24.dp))
         }
-        Spacer(Modifier.height(24.dp))
     }
 }
 

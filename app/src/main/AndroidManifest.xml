@@ -106,6 +106,13 @@
             android:launchMode="singleTop"
             android:excludeFromRecents="true" />
 
+        <!-- Turns the screen cover back on from its "off" notices, without the PIN: it only adds protection. -->
+        <activity
+            android:name=".CoverResumeActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity="" />
+
         <service
             android:name=".data.RuwanoVpnService"
             android:exported="false"

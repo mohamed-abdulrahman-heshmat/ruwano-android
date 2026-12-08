@@ -285,7 +285,7 @@ internal fun showCoverOffNotice(context: Context) {
             NotificationChannel(ALERT_CHANNEL, context.getString(com.ruwano.launcher.R.string.alert_channel), NotificationManager.IMPORTANCE_HIGH),
         )
         val open = android.app.PendingIntent.getActivity(
-            context, NoticeIds.COVER_OFF, com.ruwano.launcher.MainActivity.homeIntent(context),
+            context, NoticeIds.COVER_OFF, com.ruwano.launcher.CoverResumeActivity.intent(context),
             android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT,
         )
         nm.notify(
@@ -307,7 +307,7 @@ internal fun showCoverOffNotice(context: Context) {
 
 /**
  * One of the apps chosen for the cover opened while the cover is off ([com.ruwano.launcher.data.screen.CoverReminder]).
- * A tap opens Ruwano, where the cover is turned on (behind the PIN in child mode).
+ * A tap turns the cover back on, without the PIN ([com.ruwano.launcher.CoverResumeActivity]).
  */
 internal fun showCoverRemindNotice(context: Context, appLabel: String) {
     try {
@@ -316,7 +316,7 @@ internal fun showCoverRemindNotice(context: Context, appLabel: String) {
             NotificationChannel(ALERT_CHANNEL, context.getString(com.ruwano.launcher.R.string.alert_channel), NotificationManager.IMPORTANCE_HIGH),
         )
         val open = android.app.PendingIntent.getActivity(
-            context, NoticeIds.COVER_REMIND, com.ruwano.launcher.MainActivity.homeIntent(context),
+            context, NoticeIds.COVER_REMIND, com.ruwano.launcher.CoverResumeActivity.intent(context),
             android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val body = context.getString(com.ruwano.launcher.R.string.cover_remind_body, appLabel)

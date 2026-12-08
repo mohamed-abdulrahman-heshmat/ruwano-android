@@ -666,6 +666,8 @@ class SettingsGuardService : AccessibilityService() {
             return block(BlockKind.Settings, guardian, screen = heading)
         }
 
+        // A system app's overlay (face unlock on the lock screen) is not an app being opened ([ForegroundPolicy.judgesWindow]).
+        if (!ForegroundPolicy.judgesWindow(isSystemPackageCached(pkg), isActivityOf(pkg, className))) return
         if (!refreshApps()) return
         val prefs = AppPrefsStore.prefs.value
         val now = WaitClock.now(this)
@@ -674,7 +676,7 @@ class SettingsGuardService : AccessibilityService() {
         when (judge(pkg, className, apps, homesToCover(this, pkg, otherHomes), mode, gate, now, prefs)) {
             ForegroundVerdict.Ignore -> {
                 // This runs on the main thread: use the last counts and refresh them in the background.
-                val limit = limitOf(pkg, apps, prefs, now)
+                val limit = limitOf(pkg, apps, prefs, now, className)
                 if (limit != null && TimeLimits.state(limit, UsageToday.usedMsCached(this, pkg)) == TimeLimits.State.Used) {
                     block(BlockKind.TimeUp, guardian, app)
                 }
@@ -765,8 +767,11 @@ private fun blockKindFor(app: com.ruwano.launcher.core.AppInfo?, gateClosed: Boo
  * Phone, Camera and Settings are covered like any app, except during a call and for the Android settings screens Ruwano
  * itself just opened (see [SystemPass]). Both are read at the moment the foreground app is judged.
  */
-private fun Context.systemPassed(pkg: String?, apps: Map<String, AppInfo>): Boolean {
+private fun Context.systemPassed(pkg: String?, apps: Map<String, AppInfo>, className: String? = null): Boolean {
     if (pkg != null) SystemScreenPass.inFront(com.ruwano.launcher.core.SystemPass.isSettingsPackage(pkg), pkg == packageName)
+    // Android's "confirm your screen lock" screen, asked for by an app (Ruwano's own Journal lock on Android 9 and
+    // 10): it only checks the lock and opens nothing of Settings.
+    if (com.ruwano.launcher.core.SystemPass.isLockCheck(pkg, className)) return true
     val mode = getSystemService(android.media.AudioManager::class.java)?.mode
     val call = mode == android.media.AudioManager.MODE_IN_CALL || mode == android.media.AudioManager.MODE_RINGTONE
     // A call is always answerable: the phone's own call screen, and the default phone app Android rings through, pass
@@ -805,7 +810,7 @@ private fun Context.judge(
     now: Long,
     prefs: com.ruwano.launcher.core.AppPrefs = AppPrefsStore.prefs.value,
 ): ForegroundVerdict =
-    if (systemPassed(pkg, apps)) {
+    if (systemPassed(pkg, apps, className)) {
         ForegroundVerdict.Ignore
     } else {
         ForegroundPolicy.check(
@@ -853,6 +858,28 @@ private fun Context.isUnlistedUserApp(pkg: String): Boolean = unlistedSeen[pkg] 
     (!system && !keyboard).also { unlistedSeen[pkg] = it }
 }
 
+private val systemSeen = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
+
+/** [isSystemPackage], remembered per package: it is read on every window change, on the main thread. */
+private fun Context.isSystemPackageCached(pkg: String): Boolean = systemSeen[pkg] ?: isSystemPackage(pkg).also { systemSeen[pkg] = it }
+
+private val activitySeen = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
+
+/**
+ * Whether [className] is one of [pkg]'s screens (activities). Null when there is no class, or when the package
+ * cannot be seen: then the window is judged as before. Remembered per package and class.
+ */
+private fun Context.isActivityOf(pkg: String, className: String?): Boolean? {
+    if (className.isNullOrEmpty()) return null
+    val key = "$pkg/$className"
+    activitySeen[key]?.let { return it }
+    val isScreen = runCatching { packageManager.getActivityInfo(android.content.ComponentName(pkg, className), 0) }.isSuccess
+    if (!isScreen && runCatching { packageManager.getApplicationInfo(pkg, 0) }.isFailure) return null
+    val found = isScreen
+    activitySeen[key] = found
+    return found
+}
+
 /** Part of the phone's system (or an update of it). False when the package cannot be seen. */
 private fun Context.isSystemPackage(pkg: String): Boolean {
     val info = runCatching { packageManager.getApplicationInfo(pkg, 0) }.getOrNull() ?: return false
@@ -864,5 +891,11 @@ private fun Context.pausedUntilOf(pkg: String?, prefs: com.ruwano.launcher.core.
     pkg?.let { prefs.pausedUntil(it, now) } ?: prefs.stepAwayUntil?.takeIf { it > now } ?: BedtimeNow.endsAtWait(this)
 
 /** The daily limit that applies to [pkg] now: none during a call or for a step Ruwano opened. */
-private fun Context.limitOf(pkg: String?, apps: Map<String, AppInfo>, prefs: com.ruwano.launcher.core.AppPrefs, now: Long): Int? =
-    if (systemPassed(pkg, apps)) null else TimeLimits.applies(pkg, packageName, prefs, now)
+private fun Context.limitOf(
+    pkg: String?,
+    apps: Map<String, AppInfo>,
+    prefs: com.ruwano.launcher.core.AppPrefs,
+    now: Long,
+    className: String? = null,
+): Int? =
+    if (systemPassed(pkg, apps, className)) null else TimeLimits.applies(pkg, packageName, prefs, now)
