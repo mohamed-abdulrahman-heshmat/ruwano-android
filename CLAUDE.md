@@ -5,7 +5,7 @@ Kotlin + Jetpack Compose, single module `:app`. minSdk 26, target/compile 36. Pr
 ## Build and test
 
 - No local Android SDK on the owner's machine. Do not try to run Gradle locally.
-- GitHub Actions is the only build (`.github/workflows/build.yml`). Every push and PR runs `./gradlew :app:testDebugUnitTest :app:assembleDebug`.
+- GitHub Actions is the only build (`.github/workflows/build.yml`). Every push and PR runs `./gradlew :app:detekt :app:ktlintCheck :app:lintDebug :app:testDebugUnitTest :app:assembleDebug`.
 - Each push publishes the debug APK as the `debug-latest` pre-release. Download it with `gh release download debug-latest -p '*.apk'`. The `ruwano-debug-apk` artifact is a second copy and fails when the artifact quota is full.
 - The emulator step is non-blocking and may fail (the APK is ARM-only).
 - The `release` job runs only on pushes to `main`. It fails until the four `RUWANO_UPLOAD_*` secrets are set. That failure is expected and is not a code defect.
@@ -20,7 +20,7 @@ Kotlin + Jetpack Compose, single module `:app`. minSdk 26, target/compile 36. Pr
 
 ## Known issues
 
-Read `KNOWN_ISSUES.md` before changing waits, the clock, the PIN or the privacy policy. It lists what is still open (the release build needs the upload secrets; GitHub Actions is blocked by billing).
+Read `KNOWN_ISSUES.md` before changing waits, the clock, the PIN or the privacy policy. It lists what is still open (the release build needs the upload secrets).
 
 ## Rules
 

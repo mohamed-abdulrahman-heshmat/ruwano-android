@@ -12,7 +12,7 @@ Two primary users, equal priority: **Guardians** protecting a child's phone (set
 
 ## Product Purpose
 
-Ruwano is a protection product against pornography exposure. On Android it is a minimalist, text-only, calm-friction launcher that *is* the user's Home screen, plus add-ons that close gaps a launcher alone cannot: a local DNS-VPN content filter, a screen cover that hides faces, people and explicit pictures on the phone, a Guardian PIN or delayed Self-lock, delayed app removal, a voluntary pause ("step away"), nightly Bedtime hours, and a private day counter. Success means honest, verified protection status (never a false "Active"), with essentials (phone, emergency, camera, basic system settings) always reachable.
+Ruwano is a protection product against pornography exposure. On Android it is a minimalist, text-only, calm-friction launcher that *is* the user's Home screen, plus add-ons that close gaps a launcher alone cannot: a local DNS-VPN content filter, a screen cover that hides faces, people and explicit pictures on the phone, a Guardian PIN or delayed Self-lock, delayed app removal, a voluntary pause ("step away"), nightly Bedtime hours, and a private day counter. Success means honest, verified protection status (never a false "Active"), with emergency calling and a call in progress always reachable.
 
 ## Positioning
 
@@ -20,10 +20,10 @@ Unlike blocker apps bolted onto an existing launcher, the launcher *is* the prod
 
 ## Operating Context
 
-- Single developer. Builds and checks run locally (Gradle: unit tests, ktlint, detekt, Android lint, debug and release APKs). GitHub Actions (`.github/workflows/build.yml`) exists but cannot start jobs while the account's billing problem lasts (`KNOWN_ISSUES.md`).
+- Single developer, no local Android SDK. GitHub Actions (`.github/workflows/build.yml`) is the only build: every push and PR runs detekt, ktlint, Android lint and the unit tests and assembles the debug APK, published as the `debug-latest` pre-release (`CLAUDE.md`).
 - minSdk 26 (Base layer); Strong layer features need API 29+. Tested on one phone so far: Infinix Hot 8 (X650C), Android 9. Android 12-15 and Samsung are still untested (`KNOWN_ISSUES.md`).
 - Distribution: Base layer built Play-compliant; Strong layer ships as direct APK first until Play policy is assessed (D-17).
-- A Windows version (v0.12.4, repository `ruwano-windows`) already exists as a **behaviour reference only**, not a dependency; Windows pairing/interop is explicitly out of scope (D-01).
+- A Windows version (repository `ruwano-windows`) exists. This app is the source of truth for colours, type, words and design, and Windows follows it (owner, 2026-12-04); Windows pairing/interop is explicitly out of scope (D-01).
 - Decision records: `store/OWNER_DECISIONS.md` and `CHANGELOG.md` in this repo. Product strategy, research and the current state of every platform: the `ruwano-productmap` repository (`.productmap/00_company/product/current-state.md`).
 
 ## Capabilities and Constraints
@@ -38,7 +38,7 @@ Name: **Ruwano**. Hard IP constraint: never copy text, art, icon design, names, 
 
 ## Evidence on Hand
 
-Windows product behaviour (v0.12.4, reference only). No user research, no testimonials, no analytics (none is collected by design, D-21). No performance benchmarks or device-lab results have been produced — future work must not fabricate these; only unit-test results (625 tests), the screen-cover measurements on test sets in `CHANGELOG.md` (FairFace faces on synthetic screens, not real feeds), and manual tests on a single phone (Infinix Hot 8, Android 9) exist so far.
+Windows product behaviour (`ruwano-windows`). No user research, no testimonials, no analytics (none is collected by design, D-21). No performance benchmarks or device-lab results have been produced — future work must not fabricate these; only unit-test results, the screen-cover measurements on test sets in `CHANGELOG.md` (FairFace faces on synthetic screens, not real feeds), and manual tests on a single phone (Infinix Hot 8, Android 9) exist so far.
 
 ## Product Principles
 
@@ -46,7 +46,7 @@ Windows product behaviour (v0.12.4, reference only). No user research, no testim
 - Friction, not surveillance: no screenshots, no browsing history, no content reports to guardians. The guardian's Activity list holds changes to protection only (the filter off, a wrong PIN), never apps or sites.
 - Asymmetric locking: adding protection is instant; reducing it always costs a PIN or a delay.
 - Never lock the user out permanently: a documented, honest way out (delayed removal) always exists.
-- Essentials (phone, emergency, camera, basic system settings) are never hidden, paused, or gated.
+- Emergency calling, a call in progress, and the Android settings screens Ruwano itself opens are never covered. Phone, Camera and Settings are apps like any other: they can be hidden, paused, limited or left off the approved list (owner, 2026-11-25).
 
 ## Accessibility & Inclusion
 
