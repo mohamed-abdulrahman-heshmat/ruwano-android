@@ -22,6 +22,23 @@ class StrongLayerPolicyTest {
         assertEquals(ForegroundVerdict.Ignore, check("keyboard", AppPrefs(), Mode.Guardian))
     }
 
+    @Test fun aBreakAndBedtimeHoldAnAppWithNoIconInEveryMode() {
+        val away = AppPrefs().startStepAway(15, 0)
+        assertEquals(ForegroundVerdict.Paused, check("sideloaded", away, Mode.SelfLock, now = 5, unlisted = true))
+        val night = ForegroundPolicy.check("sideloaded", own, apps, AppPrefs(), Mode.SelfLock, true, 0, unlistedUserApp = true, bedtimeNow = true)
+        assertEquals(ForegroundVerdict.Paused, night)
+        // A keyboard or a part of the phone (not an unlisted app the person installed) is still left alone.
+        assertEquals(ForegroundVerdict.Ignore, check("keyboard", away, Mode.SelfLock, now = 5))
+    }
+
+    @Test fun theHomeAndDefaultAppPickersOfThePermissionControllerAreHomeSettings() {
+        val pc = "com.google.android.permissioncontroller"
+        assertTrue(SettingsGuard.isHomeSettings(pc, "com.android.permissioncontroller.role.ui.HomeSettingsActivity"))
+        assertTrue(SettingsGuard.isHomeSettings(pc, "com.android.permissioncontroller.role.ui.DefaultAppActivity"))
+        assertTrue(SettingsGuard.isHomeSettings(pc, "com.android.permissioncontroller.role.ui.RequestRoleActivity"))
+        assertFalse(SettingsGuard.isHomeSettings(pc, "com.android.permissioncontroller.permission.ui.GrantPermissionsActivity"))
+    }
+
     @Test fun stepAwayPausesEveryAppButTheEssentialOnes() {
         val away = AppPrefs().startStepAway(15, 0)
         assertEquals(ForegroundVerdict.Paused, check("school", away.setAllowed("school", true), Mode.Guardian, now = 5))

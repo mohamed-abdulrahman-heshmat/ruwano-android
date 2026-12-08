@@ -48,6 +48,9 @@ class RuwanoVpnService : VpnService() {
 
     @Volatile private var revoked = false
 
+    /** Which run of the tunnel is current: a reader of an earlier run ends even when a new run set [running] again. */
+    @Volatile private var generation = 0
+
     override fun onCreate() {
         super.onCreate()
         live = this
@@ -145,12 +148,14 @@ class RuwanoVpnService : VpnService() {
             java.util.concurrent.ThreadPoolExecutor.DiscardOldestPolicy(),
         )
         running = true
+        revoked = false
+        val run = ++generation
         VpnStatus.started()
         FilterOffAlert.clear(this)
         ActivityStore.filterUp(this)
         // Again, now that the filter runs: the notice was built before the tunnel was up.
         startForegroundNotice(this)
-        reader = Thread({ readLoop(FileInputStream(fd.fileDescriptor)) }, "ruwano-dns").also { it.start() }
+        reader = Thread({ readLoop(FileInputStream(fd.fileDescriptor), run) }, "ruwano-dns").also { it.start() }
         pool?.execute { probeResolver() }
         watchNetwork()
         VpnStatus.onLookupsChanged = { relabelProtectionNotice(applicationContext) }
@@ -171,7 +176,7 @@ class RuwanoVpnService : VpnService() {
         }, "ruwano-filter-check").apply { isDaemon = true }.start()
     }
 
-    private fun readLoop(input: FileInputStream) {
+    private fun readLoop(input: FileInputStream, run: Int) {
         val buf = ByteArray(32767)
         try {
             // Waits at most POLL_MS for a packet, so the loop sees `running` go false and ends: a read blocked
@@ -180,14 +185,15 @@ class RuwanoVpnService : VpnService() {
                 fd = input.fd
                 events = android.system.OsConstants.POLLIN.toShort()
             }
-            while (running) {
+            // A stop and a new start within one wait left the old reader polling the closed tunnel forever.
+            while (running && run == generation) {
                 val ready = try {
                     android.system.Os.poll(arrayOf(waitFor), POLL_MS)
                 } catch (e: android.system.ErrnoException) {
                     if (e.errno == android.system.OsConstants.EINTR) continue
                     throw IOException(e)
                 }
-                if (ready <= 0 || !running) continue
+                if (ready <= 0 || !current(run)) continue
                 val n = input.read(buf)
                 if (n < 0) break
                 if (n == 0) continue
@@ -201,11 +207,14 @@ class RuwanoVpnService : VpnService() {
             }
         } catch (e: IOException) {
             // Expected when the tunnel is closed; anything else means the filter stopped on its own.
-            if (running) Log.w(TAG, "DNS filter read failed", e)
+            if (current(run)) Log.w(TAG, "DNS filter read failed", e)
         }
-        // Still meant to run, yet the loop ended: the tunnel is gone. The guard and the watcher start it again.
-        if (running) android.os.Handler(android.os.Looper.getMainLooper()).post { if (running) endedByItself() }
+        // Still meant to run, yet the loop ended: the tunnel is gone. The guard and the watcher start it again. A
+        // reader of an earlier run ends quietly: the new run's tunnel is fine.
+        if (current(run)) android.os.Handler(android.os.Looper.getMainLooper()).post { if (current(run)) endedByItself() }
     }
+
+    private fun current(run: Int) = running && run == generation
 
     /** Runs on a pool thread: an exception escaping here would end the whole process, so none does. */
     private fun handle(packet: ByteArray, length: Int) {
@@ -378,9 +387,13 @@ class RuwanoVpnService : VpnService() {
             private var primary: android.net.Network? = null
             private var privateDns: String? = null
 
+            /** Every network up now: a spare one takes over when the one in use goes, or its own loss went unseen. */
+            private val up = LinkedHashSet<android.net.Network>()
+
             // Several networks can be up at once (mobile data kept beside Wi-Fi): only the one in use counts. A second
             // network coming up, or a spare one going away, kept dropping every open connection.
             override fun onAvailable(network: android.net.Network) {
+                up += network
                 if (primary != null) return
                 // The first call is the network already there when the filter started; any later one is a change.
                 if (seen) doh.networkChanged()
@@ -389,8 +402,9 @@ class RuwanoVpnService : VpnService() {
             }
 
             override fun onLost(network: android.net.Network) {
+                up -= network
                 if (network != primary) return
-                primary = null
+                primary = up.firstOrNull()
                 doh.networkChanged()
             }
 

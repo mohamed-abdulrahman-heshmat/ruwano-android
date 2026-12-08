@@ -87,13 +87,19 @@ object JournalStore {
                 val stamp = System.currentTimeMillis()
                 val f = File(app.filesDir, FILE)
                 // Set aside or nothing: a file that could not be moved would be overwritten by the next save, and the
-                // confirm promised it stays on the phone.
-                if (f.exists() && !f.renameTo(File(app.filesDir, "journal-unreadable-$stamp.bin"))) {
-                    Log.e(TAG, "Journal could not be set aside")
+                // confirm promised it stays on the phone. The voice notes first: left in place, the next save of the
+                // new journal removed every one of them as not its own (council review).
+                val voices = File(app.filesDir, "journal_voice")
+                val voicesAside = File(app.filesDir, "journal_voice-unreadable-$stamp")
+                if (voices.exists() && !voices.renameTo(voicesAside)) {
+                    Log.e(TAG, "Journal voice notes could not be set aside")
                     return@execute
                 }
-                val voices = File(app.filesDir, "journal_voice")
-                if (voices.exists()) voices.renameTo(File(app.filesDir, "journal_voice-unreadable-$stamp"))
+                if (f.exists() && !f.renameTo(File(app.filesDir, "journal-unreadable-$stamp.bin"))) {
+                    Log.e(TAG, "Journal could not be set aside")
+                    if (voicesAside.exists()) voicesAside.renameTo(voices)
+                    return@execute
+                }
                 // What was written while the journal could not be read starts the new one.
                 val waiting = failed.toList()
                 failed.clear()
@@ -116,6 +122,17 @@ object JournalStore {
     fun updateAsync(context: Context, change: (Journal) -> Journal) {
         val app = context.applicationContext
         worker.execute { update(app, change) }
+    }
+
+    /**
+     * At the start of the process, when nothing can be recording: a recording cut off by a crash is not kept unlocked
+     * until the journal is opened again, which may be never (council review).
+     */
+    fun removeLeftovers(context: Context) = synchronized(this) {
+        if (!leftoversRemoved) {
+            leftoversRemoved = true
+            JournalVoice.removeLeftoverRecordings(context)
+        }
     }
 
     fun load(context: Context) {

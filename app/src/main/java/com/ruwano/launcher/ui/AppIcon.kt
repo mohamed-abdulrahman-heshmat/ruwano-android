@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -47,7 +48,8 @@ fun AppIcon(packageName: String) {
             catalog.firstOrNull { it.packageName == packageName }?.label?.trim()?.firstOrNull()?.uppercase() ?: ""
         }
         Box(
-            Modifier.size(ROW_ICON).clip(ICON_SHAPE).background(RuwanoSurfaceHigh),
+            // Decorative, like the icon it stands in for: the row already says the app's name.
+            Modifier.size(ROW_ICON).clip(ICON_SHAPE).background(RuwanoSurfaceHigh).clearAndSetSemantics {},
             contentAlignment = Alignment.Center,
         ) {
             Text(letter, style = MaterialTheme.typography.labelLarge, color = RuwanoLightGray)

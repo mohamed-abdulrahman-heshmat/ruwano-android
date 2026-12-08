@@ -2,6 +2,36 @@
 
 ## Unreleased
 
+### Council review fixes (2026-12-09)
+- **An app left open is closed when bedtime, a break or a closed gate begins.** The watcher judged only an app that came
+  to the front in the last 15 seconds, so a browser left on one page stayed usable all night. The app still in front is
+  now judged again on every check.
+- **The filter check can say "goes around" again.** Android answers a second failed lookup of the same name from memory,
+  without the reason, so a phone whose lookups went around the filter (Private DNS set to strict) never read so, and the
+  Guardian gate never closed. Each try now asks a name of its own.
+- **The PIN prompt.** A right PIN still being checked when Home was pressed opened Protection for whoever opened the
+  prompt next. A check from an earlier visit now opens nothing, and the prompt does not open while one runs.
+- **Daily limits after a restart.** An app opened today and left open when the phone died counted until now (up to six
+  hours). It now counts nothing past its last report after a crash, and up to the shutdown after a normal one.
+- **Shortcuts follow the app's rules.** The Home clock and date, Phone and Camera on a break, and the trusted person's
+  WhatsApp opened their apps even when those were paused, hidden or not approved.
+- **Guardian App info** from an app's options opened Android's page and closed it at once (its pass ended first).
+- **Pickers.** On Android 10+ the Home picker, the default-app page and an app's "make me the default" dialog are
+  covered in Guardian mode while Ruwano is Home; a new default phone app passed every screen during a call.
+- **Bedtime and breaks** hold an installed app with no launcher icon in every mode, and the call pass at bedtime is
+  given only to the phone's own call apps, not any app named "dialer".
+- **Settings guard.** Settings page titles are read in the phone's language (Ruwano can have its own on Android 13+),
+  and every window change is seen (Android sent only the last one within 100 ms).
+- **Screen cover.** Two scroll reports at the same moment no longer move the covers off the screen.
+- **Smaller fixes.** The DNS filter's reader of an earlier run ends after a quick restart, a spare network takes over
+  when the one in use goes, the guarded clock saves one mark at a time, unfinished voice recordings are removed at
+  start, voice notes are set aside before a new journal starts, the daily-limit notice comes once a day after a
+  restart, a damaged PIN lock is never longer than the longest real one, Back from the journal list goes where the arrow
+  goes, a break or bedtime closes the page and menus under it, the paused page says when the pause is over, a rotation
+  in the journal editor does not delete an entry, and TalkBack no longer reads an icon's letter.
+- **Search** finds apps typed with Persian ya and kaf, Arabic-Indic digits and a separate hamza mark.
+- **Arabic copy.** The Settings guard description no longer says «يمنع».
+
 ### Phone test fixes (owner, 2026-12-08)
 - **Face unlock works at bedtime.** The phone's face unlock (Infinix `com.transsion.faceid`, a system app with a
   launcher icon) keeps a window on the lock screen and over apps. Bedtime treated that window as the app being opened

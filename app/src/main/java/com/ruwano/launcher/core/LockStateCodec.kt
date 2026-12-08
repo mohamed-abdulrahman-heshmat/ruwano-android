@@ -68,7 +68,8 @@ object LockStateCodec {
         return LockState(
             pinHash = pinHash,
             fails = m["fails"]?.toIntOrNull()?.coerceAtLeast(0) ?: 0,
-            lockRemainingMs = m["lockRemainingMs"]?.toLongOrNull()?.coerceAtLeast(0) ?: 0,
+            // Never longer than the longest lock LockEngine sets: a damaged line must not shut the PIN out for years.
+            lockRemainingMs = m["lockRemainingMs"]?.toLongOrNull()?.coerceIn(0, LockEngine.LOCK_BASE_MS shl 10) ?: 0,
             removal = if (credited != null && total != null && total > 0) RemovalState(credited.coerceIn(0, total), total) else null,
             lastElapsedMs = m["lastElapsedMs"]?.toLongOrNull() ?: 0,
             bootId = m["bootId"] ?: "",

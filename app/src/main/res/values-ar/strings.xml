@@ -227,8 +227,8 @@
     <string name="settings_privacy">سياسة الخصوصية</string>
     <string name="privacy_title">خصوصيتك</string>
     <string name="protection_group_danger">تغيير الوضع أو الإيقاف</string>
-    <string name="strong_guard_desc_guardian">موصى به. يمنع فتح التطبيقات المخفية أو الموقوفة مؤقتًا من داخل تطبيقات أخرى، ويمنع تثبيت تطبيقات من خارج متجر Play‏، ويغلق شاشات إعدادات أندرويد التي تستطيع إيقاف الحماية، ويغطي أي شاشة رئيسية أخرى.</string>
-    <string name="strong_guard_desc_self">يمنع التطبيقات المخفية أو الموقوفة مؤقتًا من الفتح من داخل تطبيقات أخرى. ولا يغلق إعدادات أندرويد أبدًا.</string>
+    <string name="strong_guard_desc_guardian">موصى به. يُبقي التطبيقات المخفية أو الموقوفة مؤقتًا مغلقة داخل التطبيقات الأخرى، ويوقف تثبيت تطبيقات من خارج متجر Play‏، ويغلق شاشات إعدادات أندرويد التي تستطيع إيقاف الحماية، ويغطي أي شاشة رئيسية أخرى.</string>
+    <string name="strong_guard_desc_self">يُبقي التطبيقات المخفية أو الموقوفة مؤقتًا مغلقة داخل التطبيقات الأخرى. ولا يغلق إعدادات أندرويد أبدًا.</string>
     <string name="strong_step_done">تم</string>
     <string name="strong_not_available">هذا الهاتف لا يدعم مراقب التطبيقات. شغّل حارس الإعدادات بدلًا منه، فهو يغطي التطبيقات نفسها.</string>
     <string name="screen_not_available">هذا الهاتف لا يحتوي على شاشة الإعدادات هذه. افتح إعدادات أندرويد وابحث عنها بالاسم.</string>
@@ -246,6 +246,7 @@
     <string name="ready_continue">متابعة</string>
     <string name="paused_body_guardian">أوقف المشرف هذا التطبيق مؤقتًا. يعود بعد %1$s.</string>
     <string name="paused_body_self">أوقفت هذا التطبيق مؤقتًا. يعود بعد %1$s.</string>
+    <string name="paused_body_over">انتهى الإيقاف المؤقت. افتح التطبيق من جديد من الشاشة الرئيسية.</string>
     <string name="paused_back">رجوع</string>
     <plurals name="approved_confirm_all">
         <item quantity="zero">الموافقة على %1$d تطبيق؟</item>

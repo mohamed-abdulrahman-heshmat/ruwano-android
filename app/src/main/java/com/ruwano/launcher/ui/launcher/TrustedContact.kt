@@ -105,7 +105,12 @@ private fun whatsAppDigits(context: Context, number: String): String? {
  * can be made international. There is no SMS button: the dialer is the one main action.
  */
 @Composable
-internal fun TrustedContactCard(callOnly: Boolean = false, beforeCall: () -> Unit = {}) {
+internal fun TrustedContactCard(
+    callOnly: Boolean = false,
+    beforeCall: () -> Unit = {},
+    /** Opens WhatsApp under its own rules (paused, hidden, approved); null opens it directly. */
+    onOpenApp: ((Intent, Int?) -> Unit)? = null,
+) {
     val context = LocalContext.current
     var who by remember { mutableStateOf(load(context)) }
     val pick = rememberLauncherForActivityResult(PickPhone) { uri ->
@@ -145,7 +150,10 @@ internal fun TrustedContactCard(callOnly: Boolean = false, beforeCall: () -> Uni
                     val (pkg, digits) = whatsApp
                     TonalButton(
                         stringResource(R.string.trusted_whatsapp),
-                        { open(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$digits")).setPackage(pkg)) },
+                        {
+                            val chat = Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$digits")).setPackage(pkg)
+                            if (onOpenApp != null) onOpenApp(chat, R.string.trusted_open_failed) else open(chat)
+                        },
                         Modifier.weight(1f),
                         compact = true,
                     )

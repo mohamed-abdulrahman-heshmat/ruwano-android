@@ -166,6 +166,9 @@ class BlockedActivity : ComponentActivity() {
                 val left = remember(tick, r.untilMs) { r.untilMs - WaitClock.now(this) }
                 if (left > 0) {
                     stringResource(if (r.guardian) R.string.paused_body_guardian else R.string.paused_body_self, timeLeftText(left))
+                } else if (r.untilMs > 0L) {
+                    // The pause ended while this page was up: it no longer says the app is paused.
+                    stringResource(R.string.paused_body_over)
                 } else {
                     stringResource(R.string.overlay_paused)
                 }
@@ -244,7 +247,12 @@ class BlockedActivity : ComponentActivity() {
             screen: PendingScreen = PendingScreen.None,
         ): Intent =
             Intent(context, BlockedActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_NO_ANIMATION)
+                // NO_USER_ACTION: the covered app is not told the person left it, which starts picture-in-picture in many
+                // video apps and browsers, and that small window stayed on top of this page (council review).
+                .addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_NO_ANIMATION or
+                        Intent.FLAG_ACTIVITY_NO_USER_ACTION,
+                )
                 .putExtra(EXTRA_KIND, kind.ordinal)
                 .putExtra(EXTRA_GUARDIAN, guardian)
                 .putExtra(EXTRA_PACKAGE, app?.packageName)

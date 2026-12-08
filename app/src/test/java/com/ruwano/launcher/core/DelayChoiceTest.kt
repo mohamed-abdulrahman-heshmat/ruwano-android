@@ -42,6 +42,11 @@ class DelayChoiceTest {
         assertEquals(day, LockStateCodec.decode(LockStateCodec.encode(state)).delayMs)
     }
 
+    @Test fun aDamagedLockIsNeverLongerThanTheLongestOne() {
+        val text = "mode=guardian\nlockRemainingMs=9999999999999\n"
+        assertEquals(LockEngine.LOCK_BASE_MS shl 10, LockStateCodec.decode(text).lockRemainingMs)
+    }
+
     @Test fun badSavedWaitFallsBackToDefault() {
         val text = "mode=selflock\ndelayMs=12345\n"
         assertEquals(LockEngine.REMOVAL_MS, LockStateCodec.decode(text).delayMs)

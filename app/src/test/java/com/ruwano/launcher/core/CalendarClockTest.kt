@@ -254,6 +254,25 @@ class OpenAtMidnightTest {
         assertNull(TimeLimits.usedMs(before, startMs = 1_000, nowMs = 5_000)["a"])
     }
 
+    @Test fun aScreenOpenedTodayAndLeftOpenByACrashIsNotCountedPastTheRestart() {
+        // Opened after midnight, never paused: the phone died. It counted until now (or six hours) before.
+        val e = listOf(ev("a", true, 2_000), TimeLimits.Event(TimeLimits.RESTART, null, false, 30_000), ev("home", true, 30_100))
+        assertNull(TimeLimits.usedMs(e, startMs = 1_000, nowMs = 90_000)["a"])
+    }
+
+    @Test fun aScreenOpenAtAShutdownCountsUntilTheShutdown() {
+        val e = listOf(
+            ev("a", true, 2_000),
+            TimeLimits.Event(TimeLimits.SHUTDOWN, null, false, 5_000),
+            TimeLimits.Event(TimeLimits.RESTART, null, false, 60_000),
+            ev("home", true, 60_100),
+        )
+        assertEquals(3_000L, TimeLimits.usedMs(e, startMs = 1_000, nowMs = 90_000)["a"])
+        // Open since before midnight: from midnight to the shutdown.
+        val carried = listOf(ev("b", true, 500), TimeLimits.Event(TimeLimits.SHUTDOWN, null, false, 4_000))
+        assertEquals(3_000L, TimeLimits.usedMs(carried, startMs = 1_000, nowMs = 90_000)["b"])
+    }
+
     @Test fun anAppOpenAtMidnightCountsUntilAnotherComesToTheFront() {
         // Another app's leftover screen stops after midnight: that is not a new app in front.
         val e = listOf(ev("a", true, 500), ev("b", false, 1_100), ev("home", true, 3_000))

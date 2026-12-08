@@ -14,6 +14,7 @@ object DnsPacket {
     const val TYPE_AAAA = 28
     const val RCODE_SERVFAIL = 2
     const val RCODE_NXDOMAIN = 3
+    const val MAX_LABEL = 63
 
     private fun u16(p: ByteArray, i: Int) = ((p[i].toInt() and 0xFF) shl 8) or (p[i + 1].toInt() and 0xFF)
     private fun u32(p: ByteArray, i: Int) = (u16(p, i).toLong() shl 16) or u16(p, i + 2).toLong()
@@ -97,6 +98,8 @@ object DnsPacket {
         out.write(byteArrayOf(0, 1, 0, 0, 0, 0, 0, 0))
         for (l in name.split('.').filter { it.isNotEmpty() }) {
             val b = l.toByteArray(Charsets.US_ASCII)
+            // A DNS label is 1 to 63 bytes: a longer one wrote its length into the two flag bits of the next byte.
+            require(b.size <= MAX_LABEL) { "DNS label too long" }
             out.write(b.size)
             out.write(b)
         }

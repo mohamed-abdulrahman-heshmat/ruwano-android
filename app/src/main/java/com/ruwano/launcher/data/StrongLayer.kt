@@ -351,7 +351,10 @@ class ForegroundWatcherService : Service() {
         if (fg != null) front = fg.first
         // A chosen app opened while the screen cover is off gets a reminder (only then are the events read twice).
         if (com.ruwano.launcher.data.screen.CoverReminder.wanted(this)) com.ruwano.launcher.data.screen.FrontApp.poll(this)
-        var verdict = judge(fg?.first, fg?.second, apps, homesToCover(this, fg?.first, otherHomes), mode, gate, now)
+        // Nothing came to the front lately: the app still in front is judged again. Otherwise an app left open on one
+        // page stayed usable once bedtime, a break or a closed gate began (council review, 2026-12-09).
+        val judged = fg?.first ?: front
+        var verdict = judge(judged, fg?.second, apps, homesToCover(this, judged, otherHomes), mode, gate, now)
         if (verdict == ForegroundVerdict.Ignore) {
             // Daily limits are checked against the app that is in front, even when nothing changed recently.
             val pkg = front
@@ -540,7 +543,9 @@ class SettingsGuardService : AccessibilityService() {
         serviceInfo = AccessibilityServiceInfo().apply {
             eventTypes = AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
             feedbackType = AccessibilityServiceInfo.FEEDBACK_GENERIC
-            notificationTimeout = 100
+            // Every window change: with 100 ms Android sent only the last one, and a guarded page followed at once by
+            // a dialog or the keyboard was never seen. One event type only, so this costs little.
+            notificationTimeout = 0
             flags = 0
         }
         GuardState.markConnected(this)
@@ -591,12 +596,15 @@ class SettingsGuardService : AccessibilityService() {
     private var titles: Map<String, com.ruwano.launcher.core.GuardedPage> = emptyMap()
 
     private fun guardedTitles(settingsPkg: String): Map<String, com.ruwano.launcher.core.GuardedPage> {
-        val locale = resources.configuration.locales[0]
+        // Settings shows the phone's language, not Ruwano's own (Android 13+ lets Ruwano have another one): read in
+        // Ruwano's, no title matched and the guarded pages opened from Settings search (council review, 2026-12-09).
+        val system = android.content.res.Resources.getSystem().configuration
+        val locale = system.locales[0]
         val key = settingsPkg to locale
         if (titlesFor == key) return titles
         val found = HashMap<String, com.ruwano.launcher.core.GuardedPage>()
         runCatching {
-            val res = packageManager.getResourcesForApplication(settingsPkg)
+            val res = settingsResources(settingsPkg, system)
             for ((page, names) in SettingsGuard.titleResources) {
                 for (name in names) {
                     @android.annotation.SuppressLint("DiscouragedApi")
@@ -615,6 +623,13 @@ class SettingsGuardService : AccessibilityService() {
         titles = found
         titlesFor = key
         return found
+    }
+
+    /** [settingsPkg]'s strings in the phone's language; Android's own lookup gives them in Ruwano's language. */
+    private fun settingsResources(settingsPkg: String, system: android.content.res.Configuration): android.content.res.Resources {
+        val conf = android.content.res.Configuration(resources.configuration).apply { setLocales(system.locales) }
+        return runCatching { createPackageContext(settingsPkg, 0).createConfigurationContext(conf).resources }
+            .getOrElse { packageManager.getResourcesForApplication(settingsPkg) }
     }
 
     /** Guardian mode only, Settings only: the page a window's title names. */
@@ -796,9 +811,12 @@ private fun Context.isCallScreen(pkg: String): Boolean {
 /** The phone app (the default dialer) or Android's call screen, which some phones keep in a package of its own. */
 private fun Context.isCallApp(pkg: String?): Boolean {
     if (pkg == null) return false
-    if (pkg.contains("incallui", ignoreCase = true) || pkg.contains("telecom", ignoreCase = true)) return true
     val dialer = runCatching { getSystemService(android.telecom.TelecomManager::class.java)?.defaultDialerPackage }.getOrNull()
-    return pkg == dialer || pkg.contains("dialer", ignoreCase = true)
+    if (pkg == dialer) return true
+    // By name only for the phone's own parts: a downloaded app named "...dialer..." skipped bedtime during a call pass.
+    val named = pkg.contains("incallui", ignoreCase = true) || pkg.contains("telecom", ignoreCase = true) ||
+        pkg.contains("dialer", ignoreCase = true)
+    return named && isSystemPackageCached(pkg)
 }
 
 /** What the foreground policy says about [pkg]: nothing during a call or for a step Ruwano opened, else the app's rules. */
@@ -817,7 +835,7 @@ private fun Context.judge(
     } else {
         ForegroundPolicy.check(
             pkg, packageName, apps, prefs, mode, gate, now, otherHomes, className,
-            unlistedUserApp = mode == Mode.Guardian && pkg != null && pkg !in apps && isUnlistedUserApp(pkg),
+            unlistedUserApp = pkg != null && pkg !in apps && isUnlistedUserApp(pkg),
             // The phone app opened from the trusted person's Call passes for a short while (see BedtimeNow.grantCall).
             // The phone's own clock app passes too, so a morning alarm set inside bedtime rings and can be stopped.
             bedtimeNow = BedtimeNow.active(this) && !(BedtimeNow.callPassed() && isCallApp(pkg)) && !isAlarmApp(pkg),
@@ -855,7 +873,7 @@ private fun Context.isUnlistedUserApp(pkg: String): Boolean = unlistedSeen[pkg] 
     val info = runCatching { packageManager.getApplicationInfo(pkg, 0) }.getOrNull() ?: return false
     val system = info.flags and (android.content.pm.ApplicationInfo.FLAG_SYSTEM or android.content.pm.ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0
     val keyboard = runCatching {
-        getSystemService(android.view.inputmethod.InputMethodManager::class.java)?.inputMethodList?.any { it.packageName == pkg }
+        getSystemService(android.view.inputmethod.InputMethodManager::class.java)?.enabledInputMethodList?.any { it.packageName == pkg }
     }.getOrNull() == true
     (!system && !keyboard).also { unlistedSeen[pkg] = it }
 }
@@ -887,6 +905,8 @@ private const val ACTIVITY_SEEN_MAX = 512
 
 /** An app was installed, updated or removed: what was remembered about packages may be out of date. */
 private fun forgetPackages() {
+    unlistedSeen.clear()
+    alarmSeen.clear()
     systemSeen.clear()
     systemUiSeen.clear()
     activitySeen.clear()

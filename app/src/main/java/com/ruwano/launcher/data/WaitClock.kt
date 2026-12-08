@@ -19,6 +19,9 @@ object WaitClock {
 
     @Volatile private var loaded = false
 
+    // Synchronized from the read of the mark to its save: two threads (the guard, the filter, the screen) could save an
+    // older mark over a newer one, including the lower one kept after the date was set back (council review).
+    @Synchronized
     fun now(context: Context): Long {
         val app = context.applicationContext
         val boot = boot(app)
@@ -36,6 +39,7 @@ object WaitClock {
     }
 
     /** Saves the mark now. Called by the periodic checkpoint so little is lost when the phone restarts. */
+    @Synchronized
     fun checkpoint(context: Context) {
         val app = context.applicationContext
         val boot = boot(app)

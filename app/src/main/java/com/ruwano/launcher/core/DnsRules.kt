@@ -48,6 +48,9 @@ object DnsRules {
     const val CANARY_NAME = "filter-check.ruwano.invalid"
     val CANARY_ADDRESS: List<Int> = listOf(10, 111, 222, 9)
 
+    /** [CANARY_NAME] under a label of its own ([nonce]), so no lookup is answered from an earlier one. */
+    fun canaryName(nonce: Long): String = "c" + java.lang.Long.toHexString(nonce) + "." + CANARY_NAME
+
     private const val GOOGLE_SAFE = "forcesafesearch.google.com"
     private const val BING_STRICT = "strict.bing.com"
     private const val YOUTUBE_STRICT = "restrict.youtube.com"
@@ -121,7 +124,7 @@ object DnsRules {
         // Order matters: the first rule that fits decides.
         return when {
             host.isEmpty() -> DnsDecision.Allow
-            host == CANARY_NAME -> DnsDecision.Canary
+            host == CANARY_NAME || host.endsWith(".$CANARY_NAME") -> DnsDecision.Canary
             encryptedDns.any { inDomain(host, it) } || encryptedDnsByName(host) -> DnsDecision.Closed
             googleHost.matches(host) -> DnsDecision.Rewrite(GOOGLE_SAFE)
             host in bingHosts -> DnsDecision.Rewrite(BING_STRICT)

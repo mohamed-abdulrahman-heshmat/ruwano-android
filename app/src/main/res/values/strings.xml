@@ -252,6 +252,7 @@
     <string name="ready_continue">Continue</string>
     <string name="paused_body_guardian">Your Guardian paused this app. It opens again in %1$s.</string>
     <string name="paused_body_self">You paused this app. It opens again in %1$s.</string>
+    <string name="paused_body_over">The pause is over. Open the app again from Home.</string>
     <string name="paused_back">Go back</string>
     <plurals name="approved_confirm_all">
         <item quantity="one">Approve %1$d app?</item>

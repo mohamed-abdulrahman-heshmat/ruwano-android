@@ -294,7 +294,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
         input.onDefaultsChanged()
     }
 
-    fun open(app: AppInfo) {
+    fun open(app: AppInfo, launch: () -> Unit = { AppRepository.launch(context, app) }) {
         // The tap decides with the guarded time, so a pause that just ended never shows its screen.
         val now = WaitClock.now(context)
         when (AppVisibility.decide(app, prefs, mode, input.gateHealthy, now)) {
@@ -310,13 +310,24 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                 if (used) {
                     startSafely(context, BlockedActivity.intent(context, BlockKind.TimeUp, mode == Mode.Guardian, app))
                 } else {
-                    AppRepository.launch(context, app)
+                    launch()
                 }
             }
             Decision.ShowPause -> pausedApp = app
             Decision.GateClosed -> gateNotice = true
             Decision.Hidden -> Unit
         }
+    }
+
+    /**
+     * A shortcut into an app (the clock, the date, Phone and Camera on a break, the trusted person's WhatsApp): the
+     * app it lands in follows that app's rules, as from its icon. They opened it without asking (council review,
+     * 2026-12-09). A target that is not one of the listed apps (Android's chooser) opens as before.
+     */
+    fun openShortcut(intent: Intent, missing: Int?) {
+        val pkg = runCatching { intent.resolveActivity(context.packageManager)?.packageName }.getOrNull()
+        val app = pkg?.let { p -> apps.firstOrNull { it.packageName == p } }
+        if (app == null) startSafely(context, intent, missing) else open(app) { startSafely(context, intent, missing) }
     }
 
     /** Remember where we entered each screen from, so Back can return instead of always going to Settings. */
@@ -391,7 +402,19 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
             },
             bedtime = bedtime,
             onTrustedCall = { if (bedtimeEnds != null) com.ruwano.launcher.data.BedtimeNow.grantCall() },
+            onOpenShortcut = ::openShortcut,
         )
+    }
+
+    // A break or bedtime takes over Home: the page under it and its open menus close, so Back cannot move a page no one
+    // sees, the break does not end on that page, and no app menu stays drawn over the countdown (council review).
+    val heldHome = prefs.stepAwayActive(nowMs) || bedtimeEnds != null
+    LaunchedEffect(heldHome) {
+        if (!heldHome) return@LaunchedEffect
+        if (screen != Screen.Journal && screen != Screen.Ready) screen = Screen.Home
+        menuApp = null
+        languageOpen = false
+        input.onAppOptionsDone()
     }
 
     Box(Modifier.fillMaxSize().background(RuwanoBlack).safeDrawingPadding()) {
@@ -402,8 +425,8 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                 StepAwayHeader(
                     untilMs = prefs.stepAwayUntil ?: nowMs,
                     nowMs = nowMs,
-                    onPhone = { openDialer(context) },
-                    onCamera = { openCamera(context) },
+                    onPhone = { openShortcut(dialerIntent(), null) },
+                    onCamera = { openShortcut(cameraIntent(), null) },
                 )
             }
         } else if (bedtimeEnds != null && screen != Screen.Journal) {
@@ -486,10 +509,11 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                 Screen.Home -> HomeScreen(
                     nowMs = wallNow,
                     favorites = favorites,
-                    onOpenApp = ::open,
+                    onOpenApp = { open(it) },
                     onLongPressApp = { menuApp = it },
                     onOpenList = { enterScreen(Screen.List) },
                     onOpenSettings = { enterScreen(Screen.Settings) },
+                    onOpenShortcut = ::openShortcut,
                 )
                 // Drawn below: the list is kept composed so that it opens without being built again.
                 Screen.List -> Unit
@@ -540,7 +564,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                     loading = catalogLoading,
                     loadError = catalogLoadError,
                     mode = mode,
-                    onOpenApp = ::open,
+                    onOpenApp = { open(it) },
                     onLongPressApp = { menuApp = it },
                     onSettings = { enterScreen(Screen.Settings) },
                     onOpenProtection = input.onOpenProtection,
@@ -648,11 +672,12 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                         startSafely(context, Intent(Intent.ACTION_DELETE, Uri.fromParts("package", app.packageName, null)))
                     },
                     onInfo = {
-                        input.onAppOptionsDone()
+                        // Opened before the options close: the page's Settings pass is given only while they are open.
                         startSafely(
                             context,
                             Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", app.packageName, null)),
                         )
+                        input.onAppOptionsDone()
                     },
                     onDismiss = input.onAppOptionsDone,
                 )
@@ -679,7 +704,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                 onDismiss = { gateNotice = false },
             )
         }
-        if (tutorialStep >= 0 && screen == Screen.Home) {
+        if (tutorialStep >= 0 && screen == Screen.Home && !heldHome) {
             TutorialDialog(
                 step = tutorialStep,
                 guardian = mode == Mode.Guardian,
@@ -719,18 +744,14 @@ private fun canUninstall(context: Context, pkg: String): Boolean = try {
     false
 }
 
-private fun openDialer(context: Context) = startSafely(context, Intent(Intent.ACTION_DIAL))
+private fun dialerIntent() = Intent(Intent.ACTION_DIAL)
 
-private fun openCamera(context: Context) = startSafely(context, Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA))
+private fun cameraIntent() = Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)
 
-private fun openAlarms(context: Context) = startSafely(context, Intent(AlarmClock.ACTION_SHOW_ALARMS), R.string.no_clock_app)
+private fun openAlarms(open: (Intent, Int?) -> Unit) = open(Intent(AlarmClock.ACTION_SHOW_ALARMS), R.string.no_clock_app)
 
-private fun openCalendar(context: Context) =
-    startSafely(
-        context,
-        Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALENDAR),
-        R.string.no_calendar_app,
-    )
+private fun openCalendar(open: (Intent, Int?) -> Unit) =
+    open(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALENDAR), R.string.no_calendar_app)
 
 /**
  * G-01: the language is chosen here, not on Android's page for the whole phone. Each language is named in its own
@@ -779,8 +800,11 @@ internal fun HomeScreen(
     onLongPressApp: (AppInfo) -> Unit,
     onOpenList: () -> Unit,
     onOpenSettings: () -> Unit,
+    /** Opens a shortcut (the clock, the date) under the rules of the app it lands in. */
+    onOpenShortcut: ((Intent, Int?) -> Unit)? = null,
 ) {
     val context = LocalContext.current
+    val shortcut: (Intent, Int?) -> Unit = onOpenShortcut ?: { intent, missing -> startSafely(context, intent, missing) }
     val locale = Locale.getDefault()
     val timeFormat = remember(locale) { DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale) }
     // Short and in each locale's own order and words: weekday, day and month, no year ("Mon, Nov 16").
@@ -880,10 +904,10 @@ internal fun HomeScreen(
                     softWrap = false,
                     modifier = Modifier
                         .semantics {
-                            onClick(label = alarmsLabel) { openAlarms(context); true }
+                            onClick(label = alarmsLabel) { openAlarms(shortcut); true }
                             customActions = allAppsAction
                         }
-                        .pointerInput(Unit) { detectTapGestures(onTap = { openAlarms(context) }, onLongPress = { onOpenSettings() }) },
+                        .pointerInput(Unit) { detectTapGestures(onTap = { openAlarms(shortcut) }, onLongPress = { onOpenSettings() }) },
                     onTextLayout = { result ->
                         if (result.didOverflowWidth && clockScale > MIN_CLOCK_SCALE) {
                             clockScale = (clockScale - 0.1f).coerceAtLeast(MIN_CLOCK_SCALE)
@@ -896,8 +920,8 @@ internal fun HomeScreen(
                     color = RuwanoLightGray,
                     modifier = Modifier
                         .padding(start = 4.dp)
-                        .semantics { onClick(label = calendarLabel) { openCalendar(context); true } }
-                        .pointerInput(Unit) { detectTapGestures(onTap = { openCalendar(context) }, onLongPress = { onOpenSettings() }) },
+                        .semantics { onClick(label = calendarLabel) { openCalendar(shortcut); true } }
+                        .pointerInput(Unit) { detectTapGestures(onTap = { openCalendar(shortcut) }, onLongPress = { onOpenSettings() }) },
                 )
             }
             Spacer(Modifier.height(40.dp))

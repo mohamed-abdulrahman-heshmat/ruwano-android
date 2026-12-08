@@ -907,7 +907,8 @@ private fun StrongLayerSection(
                         )
                     }
                 }
-                // No PIN yet: off at once (requestDnsOff reads the mode). A wait left from before can still be cancelled.
+                // Off at once in a trial, after the wait in Self-lock (requestDnsOff reads the mode). A wait left from
+                // before can still be cancelled.
                 offAt == null -> ActionButton(stringResource(R.string.dns_turn_off), true, danger = true, quiet = true) {
                     com.ruwano.launcher.ui.requestDnsOff(context)
                 }
