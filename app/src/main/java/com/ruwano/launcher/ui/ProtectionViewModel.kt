@@ -141,6 +141,9 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
     private val refreshLock = Any()
     private var fullRefresh: kotlinx.coroutines.Job? = null
 
+    /** Counts Home presses: a PIN check that started before one belongs to a visit that has ended. */
+    @Volatile private var visit = 0
+
     init {
         // The short Settings pass of a permission step needs the PIN in Guardian mode (SystemPass.grants).
         viewModelScope.launch {
@@ -393,7 +396,8 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
     fun openProtection() {
         val e = engine ?: return
         _ui.update { cur ->
-            if (cur.route != Route.Launcher) {
+            // A PIN check from an earlier visit still running: its answer must not open this one (council review).
+            if (cur.route != Route.Launcher || cur.saving) {
                 cur
             } else {
                 when (e.mode) {
@@ -416,7 +420,7 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
         val e = engine ?: return
         if (e.mode != Mode.Guardian) return
         _ui.update { cur ->
-            if (cur.route != Route.Launcher) {
+            if (cur.route != Route.Launcher || cur.saving) {
                 cur
             } else {
                 cur.copy(
@@ -453,35 +457,25 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
         val cur = _ui.value
         if (cur.route != Route.PinPrompt || cur.saving || cur.pinEntry.isEmpty() || cur.lockSeconds > 0) return
         val pin = cur.pinEntry
+        // Home while the PIN is checked ends this visit: a right PIN then opens nothing and grants no pass.
+        val visitAtSubmit = visit
         _ui.update { it.copy(saving = true) }
         if (cur.pinAction == PinAction.SwitchToSelfLock) return submitSwitchToSelfLock(e, pin)
         viewModelScope.launch(Dispatchers.Default) {
             val result = e.verifyPin(pin)
             if (result != PinResult.Ok) logActivity(ActivityKind.PinWrong)
-            val fromPage = result == PinResult.Ok && _ui.value.route == Route.PinPrompt && _ui.value.pinForApp == null
+            val sameVisit = visit == visitAtSubmit
+            val fromPage = sameVisit && result == PinResult.Ok && _ui.value.route == Route.PinPrompt && _ui.value.pinForApp == null
             if (fromPage) sessionPin = pin
             // Where the person was heading when the "not available" page sent them here; used once.
             val heading = if (fromPage) GuardState.pending.take() else PendingScreen.None
             heading.passKind?.let { GuardState.pass.grant(it, heading.passMs) }
             _ui.update { s ->
-                if (s.route != Route.PinPrompt) {
+                if (s.route != Route.PinPrompt || visit != visitAtSubmit) {
                     s.copy(saving = false)
                 } else {
                     when (result) {
-                        // Asked from an app's menu: back to the launcher with that app's options, nothing else.
-                        PinResult.Ok -> if (s.pinForApp != null) {
-                            s.copy(
-                                saving = false, pinEntry = "", pinError = null, route = Route.Launcher,
-                                lockSeconds = 0, unlockedApp = s.pinForApp, pinForApp = null,
-                            )
-                        } else {
-                            s.copy(
-                                saving = false, pinEntry = "", pinError = null,
-                                route = if (heading == PendingScreen.ApprovedApps && s.mode == Mode.Guardian) Route.ApprovedApps else Route.Protection,
-                                removal = removalOf(e), lockSeconds = 0,
-                                pendingScreen = heading.takeIf { it.passKind != null },
-                            )
-                        }
+                        PinResult.Ok -> pinAccepted(s, heading, e)
                         PinResult.Wrong -> s.copy(saving = false, pinEntry = "", pinError = PinError.Wrong, lockSeconds = e.lockSecondsLeft())
                         is PinResult.Locked -> s.copy(
                             saving = false, pinEntry = "", pinError = PinError.Locked, lockSeconds = result.secondsLeft,
@@ -491,6 +485,23 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
             }
         }
     }
+
+    /** A right PIN on the prompt: where it leads. */
+    private fun pinAccepted(s: ProtectionUi, heading: PendingScreen, e: LockEngine): ProtectionUi =
+        if (s.pinForApp != null) {
+            // Asked from an app's menu: back to the launcher with that app's options, nothing else.
+            s.copy(
+                saving = false, pinEntry = "", pinError = null, route = Route.Launcher,
+                lockSeconds = 0, unlockedApp = s.pinForApp, pinForApp = null,
+            )
+        } else {
+            s.copy(
+                saving = false, pinEntry = "", pinError = null,
+                route = if (heading == PendingScreen.ApprovedApps && s.mode == Mode.Guardian) Route.ApprovedApps else Route.Protection,
+                removal = removalOf(e), lockSeconds = 0,
+                pendingScreen = heading.takeIf { it.passKind != null },
+            )
+        }
 
     /**
      * The Guardian PIN is asked again to switch to On my own. Nothing changes without it: a wrong PIN counts like
@@ -778,6 +789,7 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
      * An unfinished first-run setup returns to the picker.
      */
     fun onHome() {
+        visit++
         sessionPin = null
         systemScreenUntil = 0L
         // Every pass for a protective Android screen ends with Home: the phone may be handed back now.

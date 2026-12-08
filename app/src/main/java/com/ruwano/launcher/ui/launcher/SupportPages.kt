@@ -74,6 +74,8 @@ fun SupportPage(
     bedtime: (@Composable ColumnScope.() -> Unit)? = null,
     /** Just before the trusted person's number opens in the phone app. */
     onTrustedCall: () -> Unit = {},
+    /** Opens the trusted person's WhatsApp under WhatsApp's own rules (paused, hidden, approved). */
+    onOpenShortcut: ((android.content.Intent, Int?) -> Unit)? = null,
 ) {
     // What was last logged this visit, for one line of encouragement under the count.
     var logged by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<Setback?>(null) }
@@ -114,7 +116,7 @@ fun SupportPage(
         }
         Gap()
         // SU-03: the tip "contact someone you trust" as a button.
-        TrustedContactCard(callOnly = bedtime != null, beforeCall = onTrustedCall)
+        TrustedContactCard(callOnly = bedtime != null, beforeCall = onTrustedCall, onOpenApp = onOpenShortcut)
         if (bedtime == null) {
             Gap()
             RuwanoCard(padded = true) {

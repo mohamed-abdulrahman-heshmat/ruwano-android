@@ -58,8 +58,13 @@ object ForegroundPolicy {
             // A launcher the guardian approved is the guardian's own choice; any other one is covered.
             if (!recents && pkg !in prefs.allowed) return ForegroundVerdict.OtherHome
         }
-        val app = apps[pkg]
-            ?: return if (mode == Mode.Guardian && unlistedUserApp) ForegroundVerdict.NotAvailable else ForegroundVerdict.Ignore
+        val app = apps[pkg] ?: return when {
+            !unlistedUserApp -> ForegroundVerdict.Ignore
+            // A break and bedtime hold every app, in every mode, also one with no icon here (council review).
+            prefs.stepAwayActive(nowMs) || bedtimeNow -> ForegroundVerdict.Paused
+            mode == Mode.Guardian -> ForegroundVerdict.NotAvailable
+            else -> ForegroundVerdict.Ignore
+        }
         // A break (Step away) holds every app but Phone and Camera, wherever it is opened from. Settings is held too
         // (owner, 2026-12-04): Ruwano could be removed from it in the middle of a break.
         if (prefs.stepAwayActive(nowMs) && !AppPrefs.opensDuringBreak(app)) return ForegroundVerdict.Paused
@@ -210,6 +215,14 @@ object SettingsGuard {
      */
     fun isHomeSettings(packageName: String?, className: String?): Boolean {
         if (packageName == null || className == null) return false
+        // From Android 10 the pickers live in the permission controller: its Home picker, the page that sets one
+        // default app (Home, the phone app) reached from Default apps, and the dialog an app opens to make itself one.
+        // A new phone app passes every screen during a call (council review, 2026-12-09).
+        if (packageName.contains("permissioncontroller", ignoreCase = true)) {
+            val simple = className.substringAfterLast('.')
+            return simple.contains("HomeSettings", ignoreCase = true) || simple.startsWith("DefaultAppActivity") ||
+                simple.startsWith("RequestRoleActivity")
+        }
         // Not Samsung's Accessibility screens: those are not the home picker, and shouldBlock covers them already.
         if (!packageName.contains("settings", ignoreCase = true)) return false
         return className.contains("HomeSettings", ignoreCase = true)

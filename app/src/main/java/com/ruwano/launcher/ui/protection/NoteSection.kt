@@ -33,6 +33,9 @@ import com.ruwano.launcher.ui.RuwanoCoral
 import com.ruwano.launcher.ui.RuwanoLightGray
 import com.ruwano.launcher.ui.RuwanoMuted
 import com.ruwano.launcher.ui.RuwanoWhite
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * The note on the "Not available" page, written here (owner's decision, 2026-12-04, from the Windows version). In
@@ -42,6 +45,7 @@ import com.ruwano.launcher.ui.RuwanoWhite
 @Composable
 internal fun NoteSection(guardian: Boolean) {
     val context = LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     NoteStore.init(context) // Reads the saved note once per process; later calls return at once.
     val saved by NoteStore.note.collectAsStateWithLifecycle()
     val savedText = saved?.text.orEmpty()
@@ -104,20 +108,26 @@ internal fun NoteSection(guardian: Boolean) {
                 com.ruwano.launcher.ui.TonalButton(
                     stringResource(R.string.note_save),
                     {
-                        val ok = NoteStore.save(context, draft, byGuardian = guardian)
-                        if (ok) focus.clearFocus()
-                        result = if (!ok) R.string.note_failed else if (PersonalNote.clean(draft).isEmpty()) R.string.note_removed else R.string.note_saved
+                        val text = draft
+                        // Written to disk off the main thread (commit waits for the file).
+                        scope.launch {
+                            val ok = withContext(Dispatchers.IO) { NoteStore.save(context, text, byGuardian = guardian) }
+                            if (ok) focus.clearFocus()
+                            result = if (!ok) R.string.note_failed else if (PersonalNote.clean(text).isEmpty()) R.string.note_removed else R.string.note_saved
+                        }
                     },
                 )
             }
             if (saved != null) {
                 com.ruwano.launcher.ui.TextAction(stringResource(R.string.note_remove), RuwanoCoral) {
-                    val ok = NoteStore.save(context, "", byGuardian = guardian)
-                    if (ok) {
-                        draft = ""
-                        focus.clearFocus()
+                    scope.launch {
+                        val ok = withContext(Dispatchers.IO) { NoteStore.save(context, "", byGuardian = guardian) }
+                        if (ok) {
+                            draft = ""
+                            focus.clearFocus()
+                        }
+                        result = if (ok) R.string.note_removed else R.string.note_failed
                     }
-                    result = if (ok) R.string.note_removed else R.string.note_failed
                 }
             }
         }

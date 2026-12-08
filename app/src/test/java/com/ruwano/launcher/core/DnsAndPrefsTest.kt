@@ -298,4 +298,15 @@ class DnsAndPrefsTest {
         assertTrue(DnsRules.CANARY_NAME.endsWith(".invalid"))
         assertEquals(4, DnsRules.CANARY_ADDRESS.size)
     }
+
+    @Test fun eachCheckAsksANameOfItsOwnThatOnlyTheFilterAnswers() {
+        val first = DnsRules.canaryName(1L)
+        val second = DnsRules.canaryName(2L)
+        assertTrue(first != second)
+        assertEquals(DnsDecision.Canary, DnsRules.decide(first, Mode.SelfLock))
+        assertEquals(DnsDecision.Canary, DnsRules.decide(second.uppercase(), Mode.Guardian))
+        assertTrue(first.endsWith(".invalid"))
+        // Only a name under the check's own: one that merely ends the same way is not it.
+        assertEquals(DnsDecision.Allow, DnsRules.decide("x" + DnsRules.CANARY_NAME, Mode.SelfLock))
+    }
 }

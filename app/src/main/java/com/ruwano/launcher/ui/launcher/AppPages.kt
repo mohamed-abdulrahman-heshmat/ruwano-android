@@ -73,7 +73,7 @@ fun HiddenAppsPage(apps: List<AppInfo>, prefs: AppPrefs, onShow: (AppInfo) -> Un
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.weight(1f).padding(vertical = 12.dp),
                 ) {
-                    AppIcon(app.packageName)
+                    AppIcon(app.packageName, app.label)
                     // The name always shows; the wait sits under it (the name was squeezed out, phone test).
                     androidx.compose.foundation.layout.Column {
                         Text(
@@ -240,7 +240,7 @@ fun ApprovedAppsPage(
                         colors = ruwanoCheckboxColors(),
                     )
                     Spacer(Modifier.width(12.dp))
-                    AppIcon(app.packageName)
+                    AppIcon(app.packageName, app.label)
                     Column(Modifier.weight(1f)) {
                         Text(app.label, style = MaterialTheme.typography.titleMedium, color = RuwanoWhite)
                         if (app.packageName !in prefs.seen) {

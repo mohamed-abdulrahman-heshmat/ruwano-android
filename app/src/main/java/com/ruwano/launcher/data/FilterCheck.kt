@@ -27,7 +27,9 @@ object FilterCheck {
      * dropped while busy says nothing, and must not close the apps (the gate closes on "goes around").
      */
     private fun once(context: Context): Boolean? = try {
-        val answers = InetAddress.getAllByName(DnsRules.CANARY_NAME)
+        // A new name each try: Android keeps a failed lookup for about 10 s and answers the second try from memory,
+        // without the resolver's reason, so a lookup that went around the filter never read as "goes around".
+        val answers = InetAddress.getAllByName(DnsRules.canaryName(System.nanoTime()))
         val reach = answers.any { a ->
             a.address.size == 4 && a.address.indices.all { (a.address[it].toInt() and 0xff) == DnsRules.CANARY_ADDRESS[it] }
         }

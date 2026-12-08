@@ -29,6 +29,20 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
   still be switched off there. Inside Ruwano, turning them off needs the PIN (Protection).
 - A browser set to a custom DNS-over-HTTPS address that is not on the list and not named "doh."/"dot." goes around
   the filter, and nothing on the phone can see it.
+- Limits of Android that code cannot close (council review, 2026-12-09):
+  - The screen cover sees nothing in a window marked secure (incognito tabs, many video apps): screen sharing shows it
+    black, so nothing in it is covered.
+  - Android's own "Stop sharing" control ends the screen cover at any time, also during a Self-lock wait to turn it off.
+    The wait guards Ruwano's own switch only.
+  - A picture-in-picture window, a chat bubble or a freeform window over Ruwano's Home is not looked at by the screen
+    cover, and an app already in picture-in-picture keeps its small window when it is closed. The "not available" page
+    no longer tells the app the person left it, so fewer apps start picture-in-picture when they are closed.
+  - On Android 12+ an app can hide other apps' overlay windows while it is in front (HIDE_OVERLAY_WINDOWS): covers
+    drawn as Ruwano's own overlay (no Settings guard) are then not seen.
+- Guardian without a device owner: USB debugging left on lets adb turn off the Settings guard and the watcher with no
+  Settings screen, and a private space (Android 15) or work profile runs apps Ruwano cannot see. With a device owner,
+  private spaces and profiles cannot be added; adb is not turned off, so the owner can still install test builds.
+  Owner decision needed: turn USB debugging off in Guardian with a device owner, and warn when it is on without one.
 
 ## Needs a phone test (from the council review of 2026-12-03)
 

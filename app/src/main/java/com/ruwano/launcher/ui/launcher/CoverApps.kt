@@ -379,7 +379,7 @@ private fun AppRow(app: AppInfo, checked: Boolean, onToggle: (Boolean) -> Unit) 
             colors = ruwanoCheckboxColors(),
         )
         Spacer(Modifier.width(12.dp))
-        AppIcon(app.packageName)
+        AppIcon(app.packageName, app.label)
         Text(app.label, style = MaterialTheme.typography.titleMedium, color = RuwanoWhite, modifier = Modifier.weight(1f))
     }
 }

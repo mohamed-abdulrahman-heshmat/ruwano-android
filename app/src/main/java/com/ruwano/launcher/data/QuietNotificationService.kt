@@ -27,6 +27,14 @@ class QuietNotificationService : NotificationListenerService() {
         active.forEach(::later)
     }
 
+    override fun onListenerDisconnected() {
+        // Some phones unbind a listener and never bind it again: asked back while the switch is on (council review).
+        if (AppPrefsStore.prefs.value.quietNotifications) {
+            runCatching { requestRebind(android.content.ComponentName(this, QuietNotificationService::class.java)) }
+        }
+        super.onListenerDisconnected()
+    }
+
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
         sbn?.let(::later)
     }

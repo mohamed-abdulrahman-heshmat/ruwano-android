@@ -16,6 +16,13 @@ class ScrollTimeline(private val windowNanos: Long = WINDOW_NANOS) {
     fun add(atNanos: Long, dy: Int) {
         if (dy == 0) return
         val last = points.lastOrNull()
+        // Two reports at almost the same moment (two lists of one app), or one older than the last: summed into the
+        // last point. Kept apart, the pace between them divided by nearly no time, and the page ran off to infinity.
+        if (last != null && atNanos <= last.at + MERGE_NANOS) {
+            points.removeLast()
+            points.addLast(Point(last.at, last.offset + dy))
+            return
+        }
         val base = last?.offset ?: 0
         // The move of a report happened in the stretch before it: where the one before it is further back than that, the
         // page stood still until then, so the move is not spread over the pause.
@@ -69,5 +76,8 @@ class ScrollTimeline(private val windowNanos: Long = WINDOW_NANOS) {
         /** Android sends a list's scroll report at most this often (View.SEND_RECURRENT_SCROLL_EVENT_TIMEOUT). */
         const val WINDOW_NANOS = 100_000_000L
         const val AHEAD_NANOS = 120_000_000L
+
+        /** Reports closer than this to the last one are one report. */
+        const val MERGE_NANOS = 2_000_000L
     }
 }

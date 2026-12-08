@@ -28,6 +28,7 @@ import com.ruwano.launcher.ui.PrimaryButton
 import com.ruwano.launcher.ui.RuwanoCard
 import com.ruwano.launcher.ui.RuwanoLightGray
 import com.ruwano.launcher.ui.TonalButton
+import kotlinx.coroutines.launch
 
 /** One person the user chose to reach in a hard moment. Kept on this phone only; never sent anywhere. */
 private data class Trusted(val name: String, val number: String)
@@ -105,13 +106,23 @@ private fun whatsAppDigits(context: Context, number: String): String? {
  * can be made international. There is no SMS button: the dialer is the one main action.
  */
 @Composable
-internal fun TrustedContactCard(callOnly: Boolean = false, beforeCall: () -> Unit = {}) {
+internal fun TrustedContactCard(
+    callOnly: Boolean = false,
+    beforeCall: () -> Unit = {},
+    /** Opens WhatsApp under its own rules (paused, hidden, approved); null opens it directly. */
+    onOpenApp: ((Intent, Int?) -> Unit)? = null,
+) {
     val context = LocalContext.current
     var who by remember { mutableStateOf(load(context)) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     val pick = rememberLauncherForActivityResult(PickPhone) { uri ->
-        val t = uri?.let { read(context, it) } ?: return@rememberLauncherForActivityResult
-        save(context, t)
-        who = t
+        uri ?: return@rememberLauncherForActivityResult
+        // The contacts app answers in its own process: asked off the main thread.
+        scope.launch {
+            val t = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { read(context, uri) } ?: return@launch
+            save(context, t)
+            who = t
+        }
     }
     fun open(intent: Intent) {
         // No phone app or WhatsApp to take it: said, so a hard moment's tap never does nothing.
@@ -145,7 +156,10 @@ internal fun TrustedContactCard(callOnly: Boolean = false, beforeCall: () -> Uni
                     val (pkg, digits) = whatsApp
                     TonalButton(
                         stringResource(R.string.trusted_whatsapp),
-                        { open(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$digits")).setPackage(pkg)) },
+                        {
+                            val chat = Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$digits")).setPackage(pkg)
+                            if (onOpenApp != null) onOpenApp(chat, R.string.trusted_open_failed) else open(chat)
+                        },
                         Modifier.weight(1f),
                         compact = true,
                     )

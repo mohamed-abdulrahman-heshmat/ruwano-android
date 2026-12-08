@@ -32,6 +32,7 @@ object UsageToday {
 
     @Volatile private var cache: Entry? = null
     private val warned = ConcurrentHashMap<String, Long>()
+    private const val WARNED_FILE = "usage_warned"
     private val refreshing = AtomicBoolean(false)
     private val worker = Executors.newSingleThreadExecutor { Thread(it, "ruwano-usage").apply { isDaemon = true } }
 
@@ -123,7 +124,8 @@ object UsageToday {
                     UsageEvents.Event.ACTIVITY_RESUMED -> list += TimeLimits.Event(e.packageName, e.className, true, e.timeStamp)
                     // ACTIVITY_STOPPED (API 29+) also closes a screen that never reported a pause.
                     UsageEvents.Event.ACTIVITY_PAUSED, STOPPED -> list += TimeLimits.Event(e.packageName, e.className, false, e.timeStamp)
-                    SHUTDOWN, STARTUP -> list += TimeLimits.Event(TimeLimits.RESTART, null, false, e.timeStamp)
+                    SHUTDOWN -> list += TimeLimits.Event(TimeLimits.SHUTDOWN, null, false, e.timeStamp)
+                    STARTUP -> list += TimeLimits.Event(TimeLimits.RESTART, null, false, e.timeStamp)
                 }
             }
             TimeLimits.usedMs(list, start, end, TimeLimits.MAX_SESSION_MS, openUntilMs = mark.wallMs)
@@ -145,6 +147,10 @@ object UsageToday {
     fun warnOnce(context: Context, pkg: String, label: String, leftMs: Long) {
         val day = dayOf(today(context))
         if (warned.put(pkg, day) == day) return
+        // Kept on disk too: the process is often stopped in the background, and the notice came again the same day.
+        val sent = context.getSharedPreferences(WARNED_FILE, Context.MODE_PRIVATE)
+        if (sent.getLong(pkg, -1L) == day) return
+        sent.edit().putLong(pkg, day).apply()
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL, context.getString(R.string.limit_channel), NotificationManager.IMPORTANCE_DEFAULT),

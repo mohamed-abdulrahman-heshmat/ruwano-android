@@ -134,6 +134,8 @@ fun JournalPage(onBack: () -> Unit) {
         return
     }
     val editLabel = stringResource(R.string.journal_edit)
+    // System Back goes where the arrow goes; it fell through to the launcher's own Back and skipped this page's way out.
+    BackHandler(onBack = onBack)
     PageFrameWithoutScroll(stringResource(R.string.journal_title), onBack) {
         if (unsaved) com.ruwano.launcher.ui.StatusNote(stringResource(R.string.journal_not_saved_yet), RuwanoAmber)
         if (!readable) {
@@ -359,9 +361,11 @@ private fun JournalEditor(
         onDone()
     }
     androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) { keep(false) }
+    val activity = androidx.activity.compose.LocalActivity.current
     androidx.compose.runtime.DisposableEffect(Unit) {
         onDispose {
-            keep(true)
+            // A rotation is not the editor closing: an entry emptied of its only voice note is not removed then.
+            keep(activity?.isChangingConfigurations != true)
             editorOpen.set(false)
             recorder.release()
         }

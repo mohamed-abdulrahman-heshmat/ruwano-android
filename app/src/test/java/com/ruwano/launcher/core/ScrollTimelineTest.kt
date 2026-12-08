@@ -7,6 +7,16 @@ import org.junit.Test
 class ScrollTimelineTest {
     private val ms = 1_000_000L
 
+    @Test fun reportsAtTheSameMomentDoNotRunOffToInfinity() {
+        val t = ScrollTimeline()
+        t.add(1000 * ms, 100)
+        t.add(1000 * ms, 50)
+        t.add(1000 * ms - 1, 10)
+        val ahead = t.moved(1000 * ms, 1050 * ms)!!
+        assertEquals(true, ahead.isFinite())
+        assertEquals(160.0, t.moved(900 * ms, 1000 * ms)!!, 1e-6)
+    }
+
     @Test fun reportsAreSummedIntoAPosition() {
         val t = ScrollTimeline()
         t.add(1000 * ms, 100)

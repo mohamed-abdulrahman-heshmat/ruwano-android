@@ -31,8 +31,17 @@ object TimeLimits {
     /** One screen of an app coming to the front ([resumed]) or leaving it, as Android reports it. */
     data class Event(val pkg: String, val screen: String?, val resumed: Boolean, val atMs: Long)
 
-    /** [Event.pkg] of an event that says the phone started or shut down: every screen was closed then. */
+    /**
+     * [Event.pkg] of an event that says the phone started: every screen was closed by then, at a moment not known (a
+     * crash or a flat battery reports no shutdown). A screen still open counts nothing after its last report.
+     */
     const val RESTART = ""
+
+    /**
+     * [Event.pkg] of an event that says the phone shut down: every screen open then was in front until that moment. No
+     * package name has a "#".
+     */
+    const val SHUTDOWN = "#shutdown"
 
     /**
      * The app in front at [startMs]: the last one that came to the front before it and did not leave, with no
@@ -43,7 +52,7 @@ object TimeLimits {
         var last: String? = null
         for (e in events) {
             if (e.atMs >= startMs) break
-            if (e.pkg == RESTART) {
+            if (e.pkg == RESTART || e.pkg == SHUTDOWN) {
                 open.clear()
                 last = null
                 continue
@@ -82,7 +91,13 @@ object TimeLimits {
         for (e in events) {
             if (e.atMs < startMs || e.atMs > nowMs) continue
             t.endCarried(e)
-            if (e.pkg != RESTART) t.take(e)
+            when (e.pkg) {
+                // Every screen closed: one open since a resume today stayed open in these events forever (council
+                // review, 2026-12-09), and counted until now, or six hours, against its daily limit.
+                RESTART -> t.closeAll(e.atMs, count = false)
+                SHUTDOWN -> t.closeAll(e.atMs, count = true)
+                else -> t.take(e)
+            }
         }
         for ((pkg, s) in t.since) t.add(pkg, s, openUntilMs)
         return t.total
@@ -110,6 +125,14 @@ object TimeLimits {
             if (!restart && !(e.resumed && e.pkg != c)) return
             since.remove(c)
             if (!restart) add(c, startMs, e.atMs)
+            carried = null
+        }
+
+        /** The phone restarted or shut down at [atMs]: every stay ends, counted up to then when [count]. */
+        fun closeAll(atMs: Long, count: Boolean) {
+            if (count) for ((pkg, s) in since) add(pkg, s, atMs)
+            since.clear()
+            open.clear()
             carried = null
         }
 

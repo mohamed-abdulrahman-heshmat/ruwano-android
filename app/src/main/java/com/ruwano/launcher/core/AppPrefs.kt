@@ -4,10 +4,10 @@ package com.ruwano.launcher.core
 data class PendingLimit(val minutes: Int, val atMs: Long)
 
 /**
- * Everything the person chose about apps and support features. Times are wall-clock epoch milliseconds,
- * because a pause can last 30 days and the monotonic clock restarts at every reboot. (Changing the phone's
- * date can therefore end a pause early; ending a pause early is not a protected change in Self-lock mode,
- * and in Guardian mode only the guardian can set pauses.)
+ * Everything the person chose about apps and support features. Times are epoch milliseconds on the guarded clock
+ * (WaitClock: wall-clock time that a date set back or forward does not move), because a pause can last 30 days and the
+ * monotonic clock restarts at every reboot. The guarded clock does not count the time the phone was off, so a pause
+ * runs that much longer in real time. Bedtime and daily limits read the calendar clock instead.
  */
 data class AppPrefs(
     val favorites: List<String> = emptyList(),

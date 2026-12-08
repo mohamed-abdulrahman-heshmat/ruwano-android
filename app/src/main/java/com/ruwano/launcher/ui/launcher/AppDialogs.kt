@@ -216,7 +216,7 @@ fun AppMenuDialog(
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.menu_close)) } },
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                AppIcon(app.packageName)
+                AppIcon(app.packageName, app.label)
                 Text(app.label)
             }
         },
@@ -322,7 +322,7 @@ fun GuardianAppOptionsDialog(
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.menu_close)) } },
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                AppIcon(app.packageName)
+                AppIcon(app.packageName, app.label)
                 Text(app.label)
             }
         },
