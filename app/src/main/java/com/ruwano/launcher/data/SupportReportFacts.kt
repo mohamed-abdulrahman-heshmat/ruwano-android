@@ -16,7 +16,8 @@ object SupportReportFacts {
     private fun read(c: Context): ReportFacts {
         val engine = runCatching { LockEngineProvider.get(c) }.getOrNull()
         val prefs = AppPrefsStore.prefs.value
-        val now = System.currentTimeMillis()
+        // Paused apps end on the guarded clock, so a date changed in settings does not count them as ended.
+        val now = runCatching { WaitClock.now(c) }.getOrDefault(System.currentTimeMillis())
         val removal = when (val r = engine?.removalStatus()) {
             null, RemovalStatus.NotStarted -> "not started"
             is RemovalStatus.Counting -> "waiting, ${(r.remainingMs + 3_599_999L) / 3_600_000L} h left"
