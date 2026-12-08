@@ -20,7 +20,7 @@ Kotlin + Jetpack Compose, single module `:app`. minSdk 26, target/compile 36. Pr
 
 ## Known issues
 
-Read `KNOWN_ISSUES.md` before changing waits, the clock, the PIN or the privacy policy. It lists what is still open (the release build needs the upload secrets; GitHub Actions is blocked by billing).
+Read `KNOWN_ISSUES.md` before changing waits, the clock, the PIN or the privacy policy. It lists what is still open (the release build needs the upload secrets).
 
 ## Rules
 
