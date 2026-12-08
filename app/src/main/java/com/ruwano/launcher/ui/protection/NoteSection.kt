@@ -1,11 +1,13 @@
 package com.ruwano.launcher.ui.protection
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -15,10 +17,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ruwano.launcher.R
@@ -45,6 +50,9 @@ internal fun NoteSection(guardian: Boolean) {
     // The result of the last Save or Remove: R.string.note_saved, R.string.note_removed or R.string.note_failed.
     var result by remember { mutableStateOf<Int?>(null) }
     val changed = PersonalNote.clean(draft) != savedText
+    // Saving ends the editing: the cursor and the keyboard go away, so "Saved" is not contradicted by a blinking
+    // cursor (owner's phone test, 2026-12-08).
+    val focus = LocalFocusManager.current
 
     com.ruwano.launcher.ui.SectionHeader(stringResource(R.string.note_section))
     com.ruwano.launcher.ui.RuwanoCard(padded = true) {
@@ -63,17 +71,31 @@ internal fun NoteSection(guardian: Boolean) {
             placeholder = { Text(stringResource(R.string.note_placeholder)) },
             shape = MaterialTheme.shapes.small,
             colors = com.ruwano.launcher.ui.ruwanoFieldColors(onCard = true),
+            // The note keeps its own direction: Arabic starts on the right even on an English page, like on the
+            // "Not available" page.
+            textStyle = LocalTextStyle.current.copy(textDirection = TextDirection.Content),
             modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp),
         )
-        // The count shows once there is something to count. Latin digits in every language, like every number in Ruwano.
-        if (draft.isNotEmpty()) {
-            Text(
-                "${draft.length} / ${PersonalNote.MAX_CHARS}",
-                style = MaterialTheme.typography.labelMedium,
-                color = RuwanoMuted,
-                textAlign = TextAlign.End,
-                modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
-            )
+        // Right under the field: the result of the last Save or Remove, and the count once there is something to
+        // count. "Saved" sat under Remove before, far from the words it was about.
+        if (result != null || draft.isNotEmpty()) {
+            Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.Top) {
+                Column(Modifier.weight(1f)) {
+                    result?.let {
+                        com.ruwano.launcher.ui.StatusNote(stringResource(it), if (it == R.string.note_failed) RuwanoCoral else RuwanoLightGray)
+                    }
+                }
+                // Latin digits in every language, like every number in Ruwano.
+                if (draft.isNotEmpty()) {
+                    Text(
+                        "${draft.length} / ${PersonalNote.MAX_CHARS}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = RuwanoMuted,
+                        textAlign = TextAlign.End,
+                        modifier = Modifier.padding(start = 12.dp),
+                    )
+                }
+            }
         }
         Column(Modifier.padding(top = 8.dp)) {
             // Save shows only when there is a change to save. A disabled tonal button inside a card is the card's
@@ -83,6 +105,7 @@ internal fun NoteSection(guardian: Boolean) {
                     stringResource(R.string.note_save),
                     {
                         val ok = NoteStore.save(context, draft, byGuardian = guardian)
+                        if (ok) focus.clearFocus()
                         result = if (!ok) R.string.note_failed else if (PersonalNote.clean(draft).isEmpty()) R.string.note_removed else R.string.note_saved
                     },
                 )
@@ -90,16 +113,12 @@ internal fun NoteSection(guardian: Boolean) {
             if (saved != null) {
                 com.ruwano.launcher.ui.TextAction(stringResource(R.string.note_remove), RuwanoCoral) {
                     val ok = NoteStore.save(context, "", byGuardian = guardian)
-                    if (ok) draft = ""
+                    if (ok) {
+                        draft = ""
+                        focus.clearFocus()
+                    }
                     result = if (ok) R.string.note_removed else R.string.note_failed
                 }
-            }
-            result?.let {
-                com.ruwano.launcher.ui.StatusNote(
-                    stringResource(it),
-                    if (it == R.string.note_failed) RuwanoCoral else RuwanoLightGray,
-                    Modifier.padding(top = 8.dp),
-                )
             }
         }
     }

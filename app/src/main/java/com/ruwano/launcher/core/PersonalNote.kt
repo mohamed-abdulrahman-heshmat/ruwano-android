@@ -11,7 +11,11 @@ data class PersonalNote(val text: String, val byGuardian: Boolean) {
         const val MAX_CHARS = 280
 
         /** What the field keeps while typing: at most [MAX_CHARS], with no more than two line breaks in a row. */
-        fun limit(text: String): String = text.replace(Regex("\n{3,}"), "\n\n").take(MAX_CHARS)
+        fun limit(text: String): String {
+            val kept = text.replace(Regex("\n{3,}"), "\n\n").take(MAX_CHARS)
+            // Never half of an emoji: a pair cut at the limit left a broken mark at the end of the note.
+            return if (kept.isNotEmpty() && kept.last().isHighSurrogate()) kept.dropLast(1) else kept
+        }
 
         /** What is saved: [limit], without blank lines around it. Blank means no note. */
         fun clean(text: String): String = limit(text).trim()

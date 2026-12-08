@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+### Phone test fixes (owner, 2026-12-08)
+- **Face unlock works at bedtime.** The phone's face unlock (Infinix `com.transsion.faceid`, a system app with a
+  launcher icon) keeps a window on the lock screen and over apps. Bedtime treated that window as the app being opened
+  and covered it, so the phone could not be unlocked by face. A system app's window that is not one of its screens is
+  no longer judged; its own screens, Settings and every installed app are covered as before.
+- **The Journal opens at bedtime.** On Android 9 and 10 the Journal lock asks for the screen lock through Android's
+  "confirm your screen lock" screen, which lives in Settings; bedtime covered it as Settings ("Settings is paused").
+  That check screen now passes, for any app that asks for it; the rest of Settings stays covered.
+- **The screen cover comes back without the PIN.** Android forgets the screen-sharing permission at every restart of
+  the phone, and in Guardian mode the cover's switch is behind the PIN, so the child had to ask the guardian after every
+  restart. Tapping the "screen cover is off" notice (or the reminder in a cover app) now shows the cover's notice and
+  Android's prompt, and starts the cover with the choices already saved. It only turns the cover on; nothing there can
+  change the choices or turn anything off. Without "Display over other apps" Ruwano opens as before.
+- **Note card.** Save and Remove end the editing (the cursor and the keyboard go away), so "Saved" is not contradicted
+  by a blinking cursor. "Saved" sits right under the text box, beside the count, instead of under Remove. The text box
+  follows the note's own direction: an Arabic note starts on the right on an English page.
+- **Activity page.** It sat under the status bar (the back arrow touched the clock) and had no background of its own;
+  it now keeps clear of the system bars like every other page.
+
 ### Protection page fixes (owner's review on the phone, 2026-12-04)
 - **Bedtime time picker.** The hour and minute digits were drawn at the Home clock's 88sp and were cut off (the minutes
   showed as one clipped "0"); they now use the 56sp step, so both digits fit. AM/PM, the dial hand and the chosen field

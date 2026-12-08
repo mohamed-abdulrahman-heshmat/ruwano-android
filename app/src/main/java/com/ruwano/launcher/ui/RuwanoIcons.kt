@@ -27,7 +27,7 @@ import com.ruwano.launcher.R
  * icon set so it auto-mirrors in RTL instead of needing hand-coded direction logic.
  */
 @Composable
-fun BackButton(onClick: () -> Unit, enabled: Boolean = true, modifier: Modifier = Modifier) {
+fun BackButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     IconButton(onClick = onClick, enabled = enabled, modifier = modifier) {
         Icon(
             Icons.AutoMirrored.Filled.ArrowBack,

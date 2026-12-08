@@ -348,6 +348,7 @@
     <string name="cover_disclosure_continue">متابعة</string>
     <string name="cover_subtitle">يغطي الوجوه والأشخاص في الصور والفيديو، في التطبيقات التي تختارها. يُفحص على الهاتف، ولا يُرسَل شيء.</string>
     <string name="cover_needs_overlay">اسمح أولًا بـ«الظهور فوق التطبيقات الأخرى». اضغط المفتاح.</string>
+    <string name="cover_resume_needs_overlay">تحتاج التغطية أولًا إلى إذن «الظهور فوق التطبيقات الأخرى». اسمح به من صفحة الحماية في روانو.</string>
     <string name="closed_ai">مواقع الذكاء الاصطناعي للمحادثة والصور الجنسية</string>
     <string name="closed_group">أغلق أيضًا</string>
     <string name="closed_sharing_hint">يُغلق تيليجرام وديسكورد وريديت وX وتمبلر وسناب شات ومواقعها. لا يمكن ترشيح القنوات والمجموعات والبوتات للبالغين داخل هذه التطبيقات، لذلك تبقى التطبيقات مغلقة.</string>
@@ -452,7 +453,7 @@
     <string name="cover_remind">ذكّرني عندما تكون التغطية متوقفة</string>
     <string name="cover_remind_hint">يظهر إشعار إذا فتحت أحد تطبيقات التغطية والتغطية متوقفة.</string>
     <string name="cover_remind_needs">التذكير يعمل ما دام حارس الإعدادات أو مراقب التطبيقات يعمل.</string>
-    <string name="cover_remind_body">فتحت %1$s والتغطية متوقفة. افتح روانو لتشغيلها.</string>
+    <string name="cover_remind_body">فتحت %1$s والتغطية متوقفة. اضغط هنا لتشغيلها.</string>
     <string name="cover_style">شكل التغطية</string>
     <string name="cover_style_pixelate">مربعات</string>
     <string name="cover_style_blur">تمويه</string>
@@ -482,7 +483,7 @@
     <string name="state_expanded">موسّع</string>
     <string name="state_collapsed">مطوي</string>
     <string name="cover_off_title">تغطية الشاشة متوقفة</string>
-    <string name="cover_off_body">يطلب أندرويد الإذن في كل مرة تبدأ فيها. افتح روانو لتشغيلها من جديد؛ ومع مشرف يفعل ذلك المشرف من صفحة الحماية.</string>
+    <string name="cover_off_body">يطلب أندرويد الإذن في كل مرة تبدأ فيها، وبعد كل إعادة تشغيل للهاتف. اضغط هنا لتشغيلها من جديد.</string>
     <string name="cover_adult">الصور الفاضحة</string>
     <string name="cover_adult_hint">تُغطّى في كل الأحوال، أيًّا كان اختيارك في الأعلى.</string>
     <string name="cover_sens_hint">الأعلى يغطي أكثر، وقد يغطي أحيانًا بالخطأ.</string>

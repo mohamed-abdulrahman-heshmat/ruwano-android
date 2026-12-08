@@ -51,6 +51,30 @@ class StrongLayerPolicyTest {
         assertEquals(ForegroundVerdict.NotAvailable, check("game", AppPrefs(), Mode.Guardian))
     }
 
+    @Test fun aSystemInterfaceOverlayIsNotAnAppBeingOpened() {
+        // Face unlock's window on the lock screen and over apps: the system interface, not one of its screens.
+        assertFalse(ForegroundPolicy.judgesWindow(systemUi = true, isActivity = false))
+        // Its own screens (the face settings page behind its launcher icon) are still judged.
+        assertTrue(ForegroundPolicy.judgesWindow(systemUi = true, isActivity = true))
+        // Unknown class: judged as before.
+        assertTrue(ForegroundPolicy.judgesWindow(systemUi = true, isActivity = null))
+        // Any other app (installed, or a preinstalled browser) is always judged, overlay or not.
+        assertTrue(ForegroundPolicy.judgesWindow(systemUi = false, isActivity = false))
+    }
+
+    @Test fun theScreenLockCheckPassesButNotTheRestOfSettings() {
+        // Opened by the Journal lock on Android 9 and 10.
+        assertTrue(SystemPass.isLockCheck("com.android.settings", "com.android.settings.password.ConfirmDeviceCredentialActivity"))
+        assertTrue(SystemPass.isLockCheck("com.android.settings", "com.android.settings.password.ConfirmLockPassword\$InternalActivity"))
+        assertTrue(SystemPass.isLockCheck("com.android.settings", "com.android.settings.password.ConfirmLockPattern"))
+        // Choosing a new lock, and Settings itself, are not a check.
+        assertFalse(SystemPass.isLockCheck("com.android.settings", "com.android.settings.password.ChooseLockGeneric"))
+        assertFalse(SystemPass.isLockCheck("com.android.settings", "com.android.settings.Settings"))
+        // Only in Settings: an app's own screen with the same name is judged like the app.
+        assertFalse(SystemPass.isLockCheck("com.example.game", "com.example.game.ConfirmLockActivity"))
+        assertFalse(SystemPass.isLockCheck("com.android.settings", null))
+    }
+
     @Test fun guardianCoversUnapprovedAppsAndClosedGate() {
         assertEquals(ForegroundVerdict.NotAvailable, check("game", AppPrefs(), Mode.Guardian))
         val approved = AppPrefs().setAllowed("school", true)

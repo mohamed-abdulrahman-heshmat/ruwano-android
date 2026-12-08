@@ -31,6 +31,14 @@ class AgreedFeaturesTest {
         assertEquals("hello", PersonalNote.clean("\n  hello  \n"))
     }
 
+    @Test fun noteNeverEndsInHalfAnEmoji() {
+        // 279 letters and an emoji (two chars): the emoji does not fit, and none of it is kept.
+        val cut = PersonalNote.limit("a".repeat(PersonalNote.MAX_CHARS - 1) + "😀")
+        assertEquals("a".repeat(PersonalNote.MAX_CHARS - 1), cut)
+        // One that fits whole stays whole.
+        assertEquals("ab😀", PersonalNote.limit("ab😀"))
+    }
+
     @Test fun damagedNoteReadsAsNone() {
         assertNull(PersonalNote.decode("x\nhello"))
         assertNull(PersonalNote.decode("hello"))

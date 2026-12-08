@@ -346,6 +346,7 @@
     <string name="cover_disclosure_continue">Continue</string>
     <string name="cover_subtitle">Covers faces and people in photos and videos, in the apps you choose. Checked on the phone; nothing is sent.</string>
     <string name="cover_needs_overlay">First allow \"Display over other apps\". Tap the switch.</string>
+    <string name="cover_resume_needs_overlay">The screen cover first needs \"Display over other apps\". Allow it on Ruwano\'s Protection page.</string>
     <string name="closed_ai">Sexual AI chat and image sites</string>
     <string name="closed_group">Also close</string>
     <string name="closed_sharing_hint">Closes Telegram, Discord, Reddit, X, Tumblr and Snapchat, and their sites. Adult channels, groups and bots inside these apps cannot be filtered, so the apps stay closed.</string>
@@ -446,7 +447,7 @@
     <string name="cover_remind">Remind me when the cover is off</string>
     <string name="cover_remind_hint">A notice appears if you open one of your cover apps while the cover is off.</string>
     <string name="cover_remind_needs">Reminders work while Settings guard or the app watcher is on.</string>
-    <string name="cover_remind_body">You opened %1$s while the screen cover is off. Open Ruwano to turn it on.</string>
+    <string name="cover_remind_body">You opened %1$s while the screen cover is off. Tap here to turn it on.</string>
     <string name="cover_style">Style</string>
     <string name="cover_style_pixelate">Pixelate</string>
     <string name="cover_style_blur">Blur</string>
@@ -476,7 +477,7 @@
     <string name="state_expanded">Expanded</string>
     <string name="state_collapsed">Collapsed</string>
     <string name="cover_off_title">The screen cover is off</string>
-    <string name="cover_off_body">Android asks for permission every time it starts. Open Ruwano to turn it on again; with a Guardian, the Guardian does this on the Protection page.</string>
+    <string name="cover_off_body">Android asks for permission every time it starts, and after every restart of the phone. Tap here to turn it on again.</string>
     <string name="cover_adult">Explicit pictures</string>
     <string name="cover_adult_hint">Covered in every case, whatever you chose above.</string>
     <string name="cover_sens_hint">Higher covers more, and sometimes covers by mistake.</string>

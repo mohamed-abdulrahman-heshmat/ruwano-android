@@ -48,12 +48,16 @@ object CoverReminder {
         // Notifications switched off (or not allowed yet on Android 13 and later): nothing would show, so this
         // opening does not count against the next reminder.
         if (!androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled()) return
+        // The name first: right after a restart the app list may not be loaded yet, and a reminder that could not be
+        // shown used up the slot, so none came for the whole wait (review, 2026-12-08).
+        val label = AppCatalog.apps.value.firstOrNull { it.packageName == pkg }?.label
+            ?: runCatching { context.packageManager.run { getApplicationLabel(getApplicationInfo(pkg, 0)).toString() } }.getOrNull()
+            ?: return
         val now = SystemClock.elapsedRealtime()
         synchronized(reminded) {
             if (!CoverPlaces.remindDue(reminded[pkg], now)) return
             reminded[pkg] = now
         }
-        val label = AppCatalog.apps.value.firstOrNull { it.packageName == pkg }?.label ?: return
         showCoverRemindNotice(context.applicationContext, label)
     }
 

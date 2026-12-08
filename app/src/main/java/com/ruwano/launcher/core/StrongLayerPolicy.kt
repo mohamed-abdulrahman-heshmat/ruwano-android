@@ -18,6 +18,19 @@ enum class ForegroundVerdict {
  */
 object ForegroundPolicy {
     /**
+     * Whether a window is judged as an app being opened. A window of the phone's own system interface that is not one of
+     * its screens (an overlay drawn by one of its services) is not: the phone's face unlock keeps such a window on the
+     * lock screen and over apps, and bedtime covered it, so the phone could not be unlocked by face (owner's phone test,
+     * Infinix `com.transsion.faceid`, which runs as the system interface and also has a launcher icon). Only the system
+     * interface's own packages pass: a preinstalled browser or video app is a system app too, and its floating windows
+     * are still judged. Every screen (activity) is judged, whoever draws it.
+     *
+     * @param systemUi the package runs as Android itself or as the system interface (it shares their user id).
+     * @param isActivity the window's class is one of the package's screens; null when that cannot be told.
+     */
+    fun judgesWindow(systemUi: Boolean, isActivity: Boolean?): Boolean = !systemUi || isActivity != false
+
+    /**
      * @param otherHomes packages of other home apps (never Ruwano, never an essential such as Settings).
      * @param className the screen in front, when known. The system launcher also draws the Recents screen,
      * which must stay usable, so a screen whose name says "Recents" is never treated as a home screen.
@@ -269,6 +282,19 @@ object SystemPass {
     /** Packages of Android's Settings app and its permission screens, by name like the rest of the guard. */
     fun isSettingsPackage(pkg: String?): Boolean =
         pkg != null && (pkg.contains("settings", ignoreCase = true) || pkg.contains("permissioncontroller", ignoreCase = true))
+
+    /**
+     * Android's "confirm your screen lock" screens (PIN, pattern, password), which apps open to check the person (on
+     * Android 9 and 10, Ruwano's own Journal lock). They live in Settings, so bedtime covered them as Settings and the
+     * Journal could not be opened (owner's phone test, 2026-12-08). They only check the lock: the Settings pages behind
+     * such a check (choosing a new screen lock) are other screens and stay covered. The caller also checks that [pkg] is
+     * part of the phone: a downloaded app named "...settings..." with a screen called "ConfirmLock..." is not one.
+     */
+    fun isLockCheck(pkg: String?, className: String?): Boolean {
+        if (!isSettingsPackage(pkg) || className == null) return false
+        val simple = className.substringAfterLast('.')
+        return simple.startsWith("ConfirmDeviceCredential") || simple.startsWith("ConfirmLock")
+    }
 
     /**
      * @param essential the app is Phone, Camera or Settings ([AppInfo.essential]).
