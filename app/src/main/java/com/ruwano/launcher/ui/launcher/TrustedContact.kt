@@ -28,6 +28,7 @@ import com.ruwano.launcher.ui.PrimaryButton
 import com.ruwano.launcher.ui.RuwanoCard
 import com.ruwano.launcher.ui.RuwanoLightGray
 import com.ruwano.launcher.ui.TonalButton
+import kotlinx.coroutines.launch
 
 /** One person the user chose to reach in a hard moment. Kept on this phone only; never sent anywhere. */
 private data class Trusted(val name: String, val number: String)
@@ -113,10 +114,15 @@ internal fun TrustedContactCard(
 ) {
     val context = LocalContext.current
     var who by remember { mutableStateOf(load(context)) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     val pick = rememberLauncherForActivityResult(PickPhone) { uri ->
-        val t = uri?.let { read(context, it) } ?: return@rememberLauncherForActivityResult
-        save(context, t)
-        who = t
+        uri ?: return@rememberLauncherForActivityResult
+        // The contacts app answers in its own process: asked off the main thread.
+        scope.launch {
+            val t = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { read(context, uri) } ?: return@launch
+            save(context, t)
+            who = t
+        }
     }
     fun open(intent: Intent) {
         // No phone app or WhatsApp to take it: said, so a hard moment's tap never does nothing.

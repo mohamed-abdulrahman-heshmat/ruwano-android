@@ -941,7 +941,7 @@ internal fun HomeScreen(
                         .semantics { customActions = allAppsAction }
                         .padding(vertical = 9.dp),
                 ) {
-                    AppIcon(app.packageName)
+                    AppIcon(app.packageName, app.label)
                     Text(app.label, style = HomeAppStyle, color = RuwanoWhite)
                 }
             }
@@ -1299,7 +1299,7 @@ private fun AppRow(app: AppInfo, onOpen: (AppInfo) -> Unit, onLongPress: (AppInf
             // No side inset: names (or icons) start on the search field's edge, one column down the page.
             .padding(vertical = 10.dp),
     ) {
-        AppIcon(app.packageName)
+        AppIcon(app.packageName, app.label)
         Text(app.label, style = ListAppStyle, color = RuwanoWhite)
     }
 }

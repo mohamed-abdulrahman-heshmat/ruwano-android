@@ -537,7 +537,9 @@ class SettingsGuardService : AccessibilityService() {
     // Cache only the app catalog: non-launchable system surfaces (including keyboards) are never gated.
     private var appsSource: List<AppInfo>? = null
     private var apps: Map<String, AppInfo> = emptyMap()
-    private var otherHomes: Set<String> = emptySet()
+
+    /** Written by the guard's own thread (see refreshApps), read on the main one. */
+    @Volatile private var otherHomes: Set<String> = emptySet()
 
     override fun onServiceConnected() {
         serviceInfo = AccessibilityServiceInfo().apply {
@@ -724,7 +726,9 @@ class SettingsGuardService : AccessibilityService() {
             if (appsSource != null) forgetPackages()
             appsSource = currentApps
             apps = currentApps.associateBy { it.packageName }
-            otherHomes = AppRepository.otherHomePackages(this)
+            // Three package queries: on the guard's own thread, not the main one that handles every window change.
+            val context = this
+            reminders.execute { runCatching { otherHomes = AppRepository.otherHomePackages(context) } }
         }
         return true
     }

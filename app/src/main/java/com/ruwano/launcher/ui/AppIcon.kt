@@ -11,6 +11,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -20,7 +21,6 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ruwano.launcher.data.AppPrefsStore
 import com.ruwano.launcher.data.rememberAppIcon
 
@@ -33,8 +33,9 @@ import com.ruwano.launcher.data.rememberAppIcon
 
 /** Before an app's name in a row or a dialog title: 32dp, then a 12dp gap. */
 @Composable
-fun AppIcon(packageName: String) {
-    val on by AppPrefsStore.showIcons.collectAsStateWithLifecycle()
+fun AppIcon(packageName: String, label: String? = null) {
+    // In-memory state: one lifecycle observer per row of a long list cost more than it saved (Compose performance audit).
+    val on by AppPrefsStore.showIcons.collectAsState()
     if (!on) return
     // An app whose icon is still loading, or cannot be drawn, keeps an empty tile in the icon's place: its name
     // started at the icon's edge and broke the list's column (phone test: CloudVeil Messenger).
@@ -43,9 +44,14 @@ fun AppIcon(packageName: String) {
         IconImage(icon, ROW_ICON)
     } else {
         // I-02: the app's first letter in the same soft square, never an empty or dark tile.
-        val catalog by com.ruwano.launcher.data.AppCatalog.apps.collectAsStateWithLifecycle()
-        val letter = remember(packageName, catalog) {
-            catalog.firstOrNull { it.packageName == packageName }?.label?.trim()?.firstOrNull()?.uppercase() ?: ""
+        // The row's own label when it has one: each row searched the whole app list for its name.
+        val letter = if (label != null) {
+            remember(label) { label.trim().firstOrNull()?.uppercase() ?: "" }
+        } else {
+            val catalog by com.ruwano.launcher.data.AppCatalog.apps.collectAsState()
+            remember(packageName, catalog) {
+                catalog.firstOrNull { it.packageName == packageName }?.label?.trim()?.firstOrNull()?.uppercase() ?: ""
+            }
         }
         Box(
             // Decorative, like the icon it stands in for: the row already says the app's name.
@@ -68,7 +74,7 @@ fun CoverAppIcon(packageName: String) {
 
 @Composable
 private fun shownIcon(packageName: String): ImageBitmap? {
-    val on by AppPrefsStore.showIcons.collectAsStateWithLifecycle()
+    val on by AppPrefsStore.showIcons.collectAsState()
     return if (on) rememberAppIcon(packageName) else null
 }
 
