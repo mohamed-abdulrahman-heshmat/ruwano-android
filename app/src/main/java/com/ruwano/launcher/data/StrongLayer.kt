@@ -666,8 +666,8 @@ class SettingsGuardService : AccessibilityService() {
             return block(BlockKind.Settings, guardian, screen = heading)
         }
 
-        // A system app's overlay (face unlock on the lock screen) is not an app being opened ([ForegroundPolicy.judgesWindow]).
-        if (!ForegroundPolicy.judgesWindow(isSystemPackageCached(pkg), isActivityOf(pkg, className))) return
+        // An overlay of the system interface (face unlock on the lock screen) is not an app being opened ([ForegroundPolicy.judgesWindow]).
+        if (!ForegroundPolicy.judgesWindow(isSystemUiCached(pkg), isActivityOf(pkg, className))) return
         if (!refreshApps()) return
         val prefs = AppPrefsStore.prefs.value
         val now = WaitClock.now(this)
@@ -705,6 +705,8 @@ class SettingsGuardService : AccessibilityService() {
             return false
         }
         if (currentApps !== appsSource) {
+            // A new list follows an install, an update or a removal.
+            if (appsSource != null) forgetPackages()
             appsSource = currentApps
             apps = currentApps.associateBy { it.packageName }
             otherHomes = AppRepository.otherHomePackages(this)
@@ -771,7 +773,7 @@ private fun Context.systemPassed(pkg: String?, apps: Map<String, AppInfo>, class
     if (pkg != null) SystemScreenPass.inFront(com.ruwano.launcher.core.SystemPass.isSettingsPackage(pkg), pkg == packageName)
     // Android's "confirm your screen lock" screen, asked for by an app (Ruwano's own Journal lock on Android 9 and
     // 10): it only checks the lock and opens nothing of Settings.
-    if (com.ruwano.launcher.core.SystemPass.isLockCheck(pkg, className)) return true
+    if (pkg != null && com.ruwano.launcher.core.SystemPass.isLockCheck(pkg, className) && isSystemPackageCached(pkg)) return true
     val mode = getSystemService(android.media.AudioManager::class.java)?.mode
     val call = mode == android.media.AudioManager.MODE_IN_CALL || mode == android.media.AudioManager.MODE_RINGTONE
     // A call is always answerable: the phone's own call screen, and the default phone app Android rings through, pass
@@ -863,7 +865,32 @@ private val systemSeen = java.util.concurrent.ConcurrentHashMap<String, Boolean>
 /** [isSystemPackage], remembered per package: it is read on every window change, on the main thread. */
 private fun Context.isSystemPackageCached(pkg: String): Boolean = systemSeen[pkg] ?: isSystemPackage(pkg).also { systemSeen[pkg] = it }
 
+private val systemUiSeen = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
+
+/**
+ * Whether [pkg] runs as Android itself or as the system interface: it shares their user id, like the phone's face unlock
+ * (`com.transsion.faceid` shares `android.uid.systemui` on Infinix). A preinstalled browser or video app does not.
+ * Remembered per package. False when the package cannot be seen.
+ */
+private fun Context.isSystemUiCached(pkg: String): Boolean = systemUiSeen[pkg] ?: run {
+    val uid = runCatching { packageManager.getApplicationInfo(pkg, 0).uid }.getOrNull()
+    val systemUi = runCatching { packageManager.getApplicationInfo(SYSTEM_UI_PACKAGE, 0).uid }.getOrNull()
+    (uid != null && (uid == android.os.Process.SYSTEM_UID || uid == systemUi)).also { systemUiSeen[pkg] = it }
+}
+
+private const val SYSTEM_UI_PACKAGE = "com.android.systemui"
+
 private val activitySeen = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
+
+/** Dialog and popup class names add keys over the service's life; past this the memory starts again. */
+private const val ACTIVITY_SEEN_MAX = 512
+
+/** An app was installed, updated or removed: what was remembered about packages may be out of date. */
+private fun forgetPackages() {
+    systemSeen.clear()
+    systemUiSeen.clear()
+    activitySeen.clear()
+}
 
 /**
  * Whether [className] is one of [pkg]'s screens (activities). Null when there is no class, or when the package
@@ -875,9 +902,9 @@ private fun Context.isActivityOf(pkg: String, className: String?): Boolean? {
     activitySeen[key]?.let { return it }
     val isScreen = runCatching { packageManager.getActivityInfo(android.content.ComponentName(pkg, className), 0) }.isSuccess
     if (!isScreen && runCatching { packageManager.getApplicationInfo(pkg, 0) }.isFailure) return null
-    val found = isScreen
-    activitySeen[key] = found
-    return found
+    if (activitySeen.size >= ACTIVITY_SEEN_MAX) activitySeen.clear()
+    activitySeen[key] = isScreen
+    return isScreen
 }
 
 /** Part of the phone's system (or an update of it). False when the package cannot be seen. */

@@ -346,6 +346,7 @@
     <string name="cover_disclosure_continue">Continue</string>
     <string name="cover_subtitle">Covers faces and people in photos and videos, in the apps you choose. Checked on the phone; nothing is sent.</string>
     <string name="cover_needs_overlay">First allow \"Display over other apps\". Tap the switch.</string>
+    <string name="cover_resume_needs_overlay">The screen cover first needs \"Display over other apps\". Allow it on Ruwano\'s Protection page.</string>
     <string name="closed_ai">Sexual AI chat and image sites</string>
     <string name="closed_group">Also close</string>
     <string name="closed_sharing_hint">Closes Telegram, Discord, Reddit, X, Tumblr and Snapchat, and their sites. Adult channels, groups and bots inside these apps cannot be filtered, so the apps stay closed.</string>

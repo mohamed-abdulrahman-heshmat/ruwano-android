@@ -43,6 +43,8 @@ class CoverResumeActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         if (ScreenCoverService.running.value) return finish()
         if (!android.provider.Settings.canDrawOverlays(this)) {
+            // Said, not only Home: the tap seemed to do nothing.
+            android.widget.Toast.makeText(this, R.string.cover_resume_needs_overlay, android.widget.Toast.LENGTH_LONG).show()
             runCatching { startActivity(MainActivity.homeIntent(this)) }
             return finish()
         }

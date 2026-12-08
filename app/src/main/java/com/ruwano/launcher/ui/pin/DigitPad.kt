@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
@@ -82,7 +83,8 @@ private fun RowScope.Key(text: String?, description: String, enabled: Boolean, o
         Box(
             Modifier
                 .alpha(if (enabled) 1f else DISABLED_ALPHA)
-                .size(KEY_SIZE)
+                // A floor, not a fixed size: at a large font the digit grew past 70dp and was cut.
+                .sizeIn(minWidth = KEY_SIZE, minHeight = KEY_SIZE)
                 .clip(com.ruwano.launcher.ui.RuwanoButtonShape)
                 .background(RuwanoSurface)
                 .semantics { contentDescription = description }

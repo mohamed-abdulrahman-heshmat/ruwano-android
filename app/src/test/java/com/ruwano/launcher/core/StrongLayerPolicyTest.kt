@@ -51,15 +51,15 @@ class StrongLayerPolicyTest {
         assertEquals(ForegroundVerdict.NotAvailable, check("game", AppPrefs(), Mode.Guardian))
     }
 
-    @Test fun aSystemAppsOverlayIsNotAnAppBeingOpened() {
-        // Face unlock's window on the lock screen and over apps: a system app, not one of its screens.
-        assertFalse(ForegroundPolicy.judgesWindow(systemApp = true, isActivity = false))
+    @Test fun aSystemInterfaceOverlayIsNotAnAppBeingOpened() {
+        // Face unlock's window on the lock screen and over apps: the system interface, not one of its screens.
+        assertFalse(ForegroundPolicy.judgesWindow(systemUi = true, isActivity = false))
         // Its own screens (the face settings page behind its launcher icon) are still judged.
-        assertTrue(ForegroundPolicy.judgesWindow(systemApp = true, isActivity = true))
+        assertTrue(ForegroundPolicy.judgesWindow(systemUi = true, isActivity = true))
         // Unknown class: judged as before.
-        assertTrue(ForegroundPolicy.judgesWindow(systemApp = true, isActivity = null))
-        // An installed app is always judged, overlay or not.
-        assertTrue(ForegroundPolicy.judgesWindow(systemApp = false, isActivity = false))
+        assertTrue(ForegroundPolicy.judgesWindow(systemUi = true, isActivity = null))
+        // Any other app (installed, or a preinstalled browser) is always judged, overlay or not.
+        assertTrue(ForegroundPolicy.judgesWindow(systemUi = false, isActivity = false))
     }
 
     @Test fun theScreenLockCheckPassesButNotTheRestOfSettings() {
