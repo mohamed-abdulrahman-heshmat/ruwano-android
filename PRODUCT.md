@@ -20,7 +20,7 @@ Unlike blocker apps bolted onto an existing launcher, the launcher *is* the prod
 
 ## Operating Context
 
-- Single developer, no local Android SDK. GitHub Actions (`.github/workflows/build.yml`) is the only build: every push and PR runs the unit tests and assembles the debug APK, published as the `debug-latest` pre-release (`CLAUDE.md`).
+- Single developer, no local Android SDK. GitHub Actions (`.github/workflows/build.yml`) is the only build: every push and PR runs detekt, ktlint, Android lint and the unit tests and assembles the debug APK, published as the `debug-latest` pre-release (`CLAUDE.md`).
 - minSdk 26 (Base layer); Strong layer features need API 29+. Tested on one phone so far: Infinix Hot 8 (X650C), Android 9. Android 12-15 and Samsung are still untested (`KNOWN_ISSUES.md`).
 - Distribution: Base layer built Play-compliant; Strong layer ships as direct APK first until Play policy is assessed (D-17).
 - A Windows version (repository `ruwano-windows`) exists. This app is the source of truth for colours, type, words and design, and Windows follows it (owner, 2026-12-04); Windows pairing/interop is explicitly out of scope (D-01).
