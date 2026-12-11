@@ -102,6 +102,9 @@ separated by 12dp; groups by 28dp. Depth comes from surface steps, never from sh
 - **SwitchRow** — whole row toggles; violet track when on.
 - **PrimaryButton** — full width, 52dp, brand violet, 12dp corners. One per screen.
 - **TonalButton** — the secondary action: surface-high fill, white text. Replaces outlined buttons.
+- **QuietLink** — a centred text action in the accent with a 48dp touch target, for a way out that must not compete
+  with the page's one action: "Guardian unlock" under the main button of every cover page, and at the end of the
+  bedtime page (Guardian mode; the trial gets "Bedtime settings", Self-lock gets none).
 - **DangerButton** — a step that turns protection down: filled coral, dark text, same size as PrimaryButton.
   Inside a feature card, turning one feature off is the quieter form: coral text on a 12% coral tint.
 - **FooterButtons** — the bottom of every full screen with a way back and a way on (setup, PIN, Forgot PIN, turning

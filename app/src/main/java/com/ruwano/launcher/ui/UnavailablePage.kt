@@ -71,12 +71,13 @@ fun UnavailablePage(
 }
 
 /**
- * A small grey link, centred across the page, with a full 48 dp touch target. It is for a way out that the person
- * should be able to find but that should not compete with the page's main action, like the guardian's PIN.
+ * A small text link, centred across the page, with a full 48 dp touch target. It is for a way out that the person
+ * should be able to find but that should not compete with the page's main action, like the guardian's PIN. It is in
+ * the accent like every text action (DESIGN.md, Affordance): a gray line is never the only form of an action.
  */
 @Composable
 fun QuietLink(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     androidx.compose.material3.TextButton(onClick = onClick, modifier = modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-        Text(text, style = MaterialTheme.typography.bodyMedium, color = RuwanoMuted)
+        Text(text, style = MaterialTheme.typography.labelLarge, color = RuwanoAccent)
     }
 }
