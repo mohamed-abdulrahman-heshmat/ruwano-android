@@ -60,10 +60,18 @@ fun SupportPage(
      * a new break is not offered, and the trusted person can be called but not messaged (WhatsApp is closed meanwhile).
      */
     bedtime: (@Composable ColumnScope.() -> Unit)? = null,
-    /** During bedtime only: the way to the hours, last on the page and quiet, so breathing stays the clear first step. */
+    /**
+     * During a break or bedtime only: the mode's quiet way out (the guardian's PIN, or the trial's settings or end of the
+     * break), last on the page, so breathing stays the clear first step.
+     */
     bedtimeLink: String? = null,
-    /** Opens Protection (behind the PIN in Guardian mode) from [bedtimeLink]. */
+    /** What [bedtimeLink] does: opens Protection (behind the PIN in Guardian mode), or ends the trial's break. */
     onBedtimeLink: () -> Unit = {},
+    /**
+     * During a break or bedtime: opens the emergency dialer. The phone app is closed then, and a phone with no screen
+     * lock has no Emergency call on its lock screen (council review).
+     */
+    onEmergency: (() -> Unit)? = null,
     /** Just before the trusted person's number opens in the phone app. */
     onTrustedCall: () -> Unit = {},
     /** Opens the trusted person's WhatsApp under WhatsApp's own rules (paused, hidden, approved). */
@@ -218,8 +226,12 @@ fun SupportPage(
         }
         // No "Just for today" card (owner's choice): a promise that changed nothing and was gone at midnight. The day
         // counter and the journal carry the same idea and keep it. The page itself is now called "Just for today".
-        if (bedtime != null && bedtimeLink != null) {
+        if (bedtime != null && onEmergency != null) {
             Spacer(Modifier.height(16.dp))
+            com.ruwano.launcher.ui.QuietLink(stringResource(R.string.emergency_call), onEmergency)
+        }
+        if (bedtime != null && bedtimeLink != null) {
+            Spacer(Modifier.height(if (onEmergency != null) 0.dp else 16.dp))
             com.ruwano.launcher.ui.QuietLink(bedtimeLink, onBedtimeLink)
         }
         Spacer(Modifier.height(24.dp))

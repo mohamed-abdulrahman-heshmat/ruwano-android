@@ -78,6 +78,18 @@ class QuietNotificationService : NotificationListenerService() {
             val sinceStart = android.os.SystemClock.elapsedRealtime() - android.os.Process.getStartElapsedRealtime()
             if (sinceStart < START_GRACE_MS) return
             runCatching { snoozeNotification(sbn.key, GATE_SNOOZE_MS) }
+            return
+        }
+        // Closed only because a break or bedtime holds every app: set aside until it ends, not removed, so a missed call
+        // or a reminder is there afterwards (council review). Android posts it again then, and it is checked once more.
+        val heldLeft = maxOf(
+            if (prefs.stepAwayActive(now)) (prefs.stepAwayUntil ?: now) - now else 0L,
+            if (bedtime) (BedtimeNow.endsAtWait(this) ?: now) - now else 0L,
+        )
+        val byHoldOnly = heldLeft > 0 &&
+            !NotificationQuiet.silence(sbn.packageName, isCall, packageName, app, prefs.endStepAway(), mode, gate, now, usedUp, false, isAlarm)
+        if (byHoldOnly) {
+            runCatching { snoozeNotification(sbn.key, heldLeft) }
         } else {
             runCatching { cancelNotification(sbn.key) }
         }

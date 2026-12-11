@@ -80,6 +80,11 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
 - Changing the time zone moves Bedtime's hours with it (they are local hours); not guarded yet.
 - Delay your decision (a break, 2026-12-11) closes every app like Bedtime, Phone and Camera too: check the trusted
   person's Call opens the phone app, an alarm rings and its notification stays, and an incoming call can be answered.
+- "Emergency call" on the break and bedtime pages (2026-12-11): check it opens Android's emergency screen (or the keypad)
+  on Samsung, Xiaomi and Pixel and is not covered. A notification set aside in a break comes back when it ends.
+- The alarm pass is wider than "while it rings": the phone's own clock app, and an app holding the next alarm, open at
+  any time during Bedtime and a break. Narrowing it needs the ringing state, read on a phone (council review, open).
+- Picture-in-picture video started before a break or Bedtime may keep playing over the page (council review, open).
 
 ## Needs a phone test (note, activity, report, 2026-12-04)
 

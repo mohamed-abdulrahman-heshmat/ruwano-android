@@ -14,6 +14,17 @@
   page: the same header, the same activities, the read-only counter. Both pages show one encouraging line, a new one
   on each visit.
 
+### Council review of the UX round (2026-12-11)
+- **Emergency call** is a quiet link at the end of the break and bedtime pages, in every mode. Phone is closed then,
+  and a phone with no screen lock has no Emergency call on its lock screen.
+- **Ending a break.** The guardian ends it from Protection, behind the PIN ("Guardian unlock" on a break's pages now
+  leads somewhere). The trial ends it from the break page at once. Self-lock still cannot end it early.
+- **Notifications in a break or at bedtime are set aside until it ends**, not removed: a missed call or a reminder is
+  there afterwards. An alarm's notice stays, but a hidden or paused app's "alarm" is still quiet, as by day.
+- **An alarm app with no icon** passes a break as it passes bedtime. AlarmManager is asked only while apps are held.
+- **The bedtime read-back** survives a rotation, and its Self-lock note says what is true (part of the current bedtime
+  is left open) instead of "shorter". The encouraging line no longer changes on a rotation.
+
 ### Council review fixes (2026-12-09)
 - **An app left open is closed when bedtime, a break or a closed gate begins.** The watcher judged only an app that came
   to the front in the last 15 seconds, so a browser left on one page stayed usable all night. The app still in front is

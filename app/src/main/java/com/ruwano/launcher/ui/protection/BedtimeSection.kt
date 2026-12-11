@@ -227,3 +227,36 @@ private val bedtimeSaver = androidx.compose.runtime.saveable.listSaver<Bedtime?,
     save = { b -> if (b == null) emptyList() else listOf(if (b.on) 1 else 0, b.startMin, b.endMin) },
     restore = { l -> if (l.size == 3) Bedtime(on = l[0] == 1, startMin = l[1], endMin = l[2]) else null },
 )
+
+/**
+ * A break running now, on Protection: the guardian (this page is behind the PIN) and the trial can end it here. The
+ * "Guardian unlock" link on a break's pages leads here. Self-lock gets nothing: a break there cannot end early.
+ */
+@Composable
+internal fun BreakSection(mode: Mode?) {
+    if (mode != Mode.Guardian && mode != Mode.Test) return
+    val context = LocalContext.current
+    val prefs by AppPrefsStore.prefs.collectAsStateWithLifecycle()
+    val until = prefs.stepAwayUntil ?: return
+    val now by androidx.compose.runtime.produceState(com.ruwano.launcher.data.WaitClock.now(context), until) {
+        while (true) {
+            value = com.ruwano.launcher.data.WaitClock.now(context)
+            kotlinx.coroutines.delay(BREAK_TICK_MS)
+        }
+    }
+    if (until <= now) return
+    com.ruwano.launcher.ui.SectionHeader(stringResource(R.string.away_title))
+    com.ruwano.launcher.ui.RuwanoCard(Modifier.padding(top = 12.dp), padded = true) {
+        com.ruwano.launcher.ui.StatusNote(
+            stringResource(R.string.away_running, com.ruwano.launcher.ui.durationText(DurationParts.waitLeft(until - now))),
+            RuwanoAmber,
+        )
+        com.ruwano.launcher.ui.TonalButton(
+            stringResource(R.string.away_end),
+            { AppPrefsStore.update { it.endStepAway() } },
+            Modifier.padding(top = 8.dp),
+        )
+    }
+}
+
+private const val BREAK_TICK_MS = 30_000L

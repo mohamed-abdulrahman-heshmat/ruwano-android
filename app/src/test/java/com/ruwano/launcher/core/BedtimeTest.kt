@@ -123,6 +123,12 @@ class BedtimeTest {
         assertEquals(ForegroundVerdict.Ignore, check("com.android.dialer", AppPrefs(), bedtime = true, pass = true))
     }
 
+    @Test fun endingABreakOpensTheAppsAgain() {
+        val ended = AppPrefs().startStepAway(15, 0).endStepAway()
+        assertFalse(ended.stepAwayActive(1))
+        assertEquals(ForegroundVerdict.Ignore, check("game", ended, bedtime = false))
+    }
+
     @Test fun anAlarmAppWithNoIconPassesABreakLikeBedtime() {
         val away = AppPrefs().startStepAway(15, 0)
         fun noIcon(prefs: AppPrefs, bedtime: Boolean, pass: Boolean) = ForegroundPolicy.check(

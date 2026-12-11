@@ -521,6 +521,9 @@
     <string name="away_confirm_title">بدء استراحة لمدة %1$s؟</string>
     <string name="away_confirm_body">تُغلق كل التطبيقات حتى تنتهي، ومنها الهاتف والكاميرا. المكالمات الواردة ومكالمات الطوارئ تبقى تعمل. ولا يمكن إنهاؤها مبكرًا.</string>
     <string name="away_confirm_start">بدء الاستراحة</string>
+    <string name="away_end">إنهاء الاستراحة</string>
+    <string name="away_running">استراحة تعمل الآن. كل التطبيقات مغلقة لمدة %1$s أخرى.</string>
+    <string name="emergency_call">مكالمة طوارئ</string>
     <!-- وقت النوم -->
     <string name="bedtime_title">وقت النوم</string>
     <string name="bedtime_desc">بين هاتين الساعتين تُغلق كل التطبيقات، ومنها الهاتف والكاميرا والإعدادات. المكالمات الواردة ومكالمات الطوارئ تبقى تعمل.</string>

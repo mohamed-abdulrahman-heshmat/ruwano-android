@@ -148,6 +148,9 @@ data class AppPrefs(
 
     fun stepAwayActive(nowMs: Long): Boolean = (stepAwayUntil ?: 0L) > nowMs
 
+    /** Ends a break before its time: only the guardian (behind the PIN) or the trial can, never Self-lock (council review). */
+    fun endStepAway(): AppPrefs = copy(stepAwayUntil = null)
+
     /** Bedtime is running at [calendarMs] (the phone's date without jumps made in settings) in [zone]. */
     fun bedtimeActive(calendarMs: Long, zone: java.time.ZoneId): Boolean = BedtimeRules.active(bedtime, calendarMs, zone)
 

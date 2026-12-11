@@ -515,6 +515,9 @@
     <string name="away_confirm_title">Start a break for %1$s?</string>
     <string name="away_confirm_body">Every app closes until it ends, Phone and Camera too. Incoming and emergency calls still work. It cannot be ended early.</string>
     <string name="away_confirm_start">Start the break</string>
+    <string name="away_end">End the break</string>
+    <string name="away_running">A break is running. Every app is closed for %1$s more.</string>
+    <string name="emergency_call">Emergency call</string>
     <!-- Bedtime -->
     <string name="bedtime_title">Bedtime</string>
     <string name="bedtime_desc">Between these hours every app closes, Phone, Camera and Settings too. Incoming and emergency calls still work.</string>

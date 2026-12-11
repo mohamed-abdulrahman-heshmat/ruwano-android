@@ -372,11 +372,13 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
     @Composable
     fun SupportScreen(
         bedtimeLink: Int? = null,
+        onBedtimeLink: () -> Unit = input.onOpenProtection,
         bedtime: (@Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit)?,
     ) {
         SupportPage(
             bedtimeLink = bedtimeLink?.let { stringResource(it) },
-            onBedtimeLink = input.onOpenProtection,
+            onBedtimeLink = onBedtimeLink,
+            onEmergency = if (bedtime != null) ({ openEmergencyDialer(context) }) else null,
             prefs = prefs,
             nowMs = calendarNow,
             onStepAway = { m -> AppPrefsStore.update { it.startStepAway(m, WaitClock.now(context)) } },
@@ -428,7 +430,17 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
         if (prefs.stepAwayActive(nowMs) && screen != Screen.Journal) {
             // A break: Home is the Just for today page under the countdown, the same page as bedtime (owner, 2026-12-11).
             // Every app is closed, Phone and Camera too. The journal opens from it and comes back to it.
-            SupportScreen {
+            // The way out, by mode (council review): the guardian ends it from Protection behind the PIN, the trial ends it
+            // here at once (a test must never close Phone and Camera for an hour), Self-lock waits it out as promised.
+            val awayLink = when (mode) {
+                Mode.Guardian -> R.string.paused_ask
+                Mode.SelfLock -> null
+                Mode.Test -> R.string.away_end
+            }
+            SupportScreen(
+                bedtimeLink = awayLink,
+                onBedtimeLink = if (mode == Mode.Test) ({ AppPrefsStore.update { it.endStepAway() } }) else input.onOpenProtection,
+            ) {
                 StepAwayHeader(untilMs = prefs.stepAwayUntil ?: nowMs, nowMs = nowMs)
             }
         } else if (bedtimeEnds != null && screen != Screen.Journal) {
@@ -1332,3 +1344,15 @@ private fun Modifier.shownWhen(visible: Boolean): Modifier = this.then(
         layout(placeable.width, placeable.height) { if (visible) placeable.place(0, 0) }
     },
 )
+
+/**
+ * The emergency dialer, from the break and bedtime pages: Android's own emergency screen where the phone has one, else
+ * the phone app's keypad. The phone app is let through for the trusted call's short while first ([BedtimeNow.grantCall]),
+ * since on some phones the emergency screen is part of it.
+ */
+private fun openEmergencyDialer(context: Context) {
+    com.ruwano.launcher.data.BedtimeNow.grantCall()
+    val emergency = Intent("com.android.phone.EmergencyDialer.DIAL").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    val keypad = Intent(Intent.ACTION_DIAL).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    runCatching { context.startActivity(emergency) }.onFailure { runCatching { context.startActivity(keypad) } }
+}
