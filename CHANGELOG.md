@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### UX review (2026-12-11)
+- **Cover pages.** The guardian's PIN is a small "Guardian unlock" link under the main button, in the same place on every
+  cover page. The "Need this app now?" line that repeated it is gone.
+- **Bedtime page.** No "Bedtime settings" link under "Rest now". At the end of the page: "Guardian unlock" with a
+  guardian, nothing in Self-lock, and a small settings link in the trial so a test at the wrong hours never traps anyone.
+  The day counter is read-only at night (no "Log a setback" or "Change day"). Choosing bedtime hours reads them back
+  with their length before saving, and warns when saving starts bedtime at once.
+- **Delay your decision** (was "Step away"). A break now closes every app like bedtime, Phone and Camera too; the
+  trusted person's Call, a ringing alarm and incoming and emergency calls still pass. The break page is the bedtime
+  page: the same header, the same activities, the read-only counter. Both pages show one encouraging line, a new one
+  on each visit.
+
 ### Council review fixes (2026-12-09)
 - **An app left open is closed when bedtime, a break or a closed gate begins.** The watcher judged only an app that came
   to the front in the last 15 seconds, so a browser left on one page stayed usable all night. The app still in front is

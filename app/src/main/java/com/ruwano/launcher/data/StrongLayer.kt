@@ -823,6 +823,9 @@ private fun Context.isCallApp(pkg: String?): Boolean {
     return named && isSystemPackageCached(pkg)
 }
 
+/** [pkg] passes bedtime and a break: the phone app just after the trusted person's Call, or the clock app's alarm. */
+private fun Context.heldPass(pkg: String?): Boolean = (BedtimeNow.callPassed() && isCallApp(pkg)) || isAlarmApp(pkg)
+
 /** What the foreground policy says about [pkg]: nothing during a call or for a step Ruwano opened, else the app's rules. */
 private fun Context.judge(
     pkg: String?,
@@ -837,12 +840,15 @@ private fun Context.judge(
     if (systemPassed(pkg, apps, className)) {
         ForegroundVerdict.Ignore
     } else {
+        val pass = heldPass(pkg)
         ForegroundPolicy.check(
             pkg, packageName, apps, prefs, mode, gate, now, otherHomes, className,
             unlistedUserApp = pkg != null && pkg !in apps && isUnlistedUserApp(pkg),
             // The phone app opened from the trusted person's Call passes for a short while (see BedtimeNow.grantCall).
             // The phone's own clock app passes too, so a morning alarm set inside bedtime rings and can be stopped.
-            bedtimeNow = BedtimeNow.active(this) && !(BedtimeNow.callPassed() && isCallApp(pkg)) && !isAlarmApp(pkg),
+            // A break passes the same two (owner, 2026-12-11).
+            bedtimeNow = BedtimeNow.active(this) && !pass,
+            heldPass = pass,
         )
     }
 

@@ -186,7 +186,7 @@ class DesignShots {
     }
 
     @Test fun stepAway() = shot("10-step-away") {
-        androidx.compose.foundation.layout.Column { StepAwayHeader(untilMs = now + 25 * 60_000L, nowMs = now, onPhone = {}, onCamera = {}) }
+        androidx.compose.foundation.layout.Column { StepAwayHeader(untilMs = now + 25 * 60_000L, nowMs = now) }
     }
 
     private fun actions() = ProtectionActions(

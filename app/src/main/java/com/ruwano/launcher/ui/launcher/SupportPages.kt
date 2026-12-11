@@ -1,10 +1,7 @@
 package com.ruwano.launcher.ui.launcher
 
 import android.text.format.DateFormat
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -13,13 +10,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,12 +23,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -43,12 +32,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ruwano.launcher.R
 import com.ruwano.launcher.core.AppPrefs
-import com.ruwano.launcher.ui.CameraOutlined
 import com.ruwano.launcher.ui.PrimaryButton
 import com.ruwano.launcher.ui.RuwanoCard
 import com.ruwano.launcher.ui.RuwanoLightGray
 import com.ruwano.launcher.ui.RuwanoMuted
-import com.ruwano.launcher.ui.RuwanoSurfaceHigh
 import com.ruwano.launcher.ui.RuwanoWhite
 import com.ruwano.launcher.ui.TextAction
 import com.ruwano.launcher.ui.TonalButton
@@ -306,79 +293,50 @@ internal fun CardTitle(text: String) {
 private fun Gap() = Spacer(Modifier.height(12.dp))
 
 /**
- * The top of the Just for today page while a step-away runs (user test 2, P8; owner's review, 2026-12-04). One message:
- * you are away from the phone, and for how long. The time left is the large element; the end time is one short line
- * that cannot break between the time and AM/PM. Phone and Camera stay, because a call or a photo may be needed in the
- * day, as real icon buttons with labels. Settings is no longer offered (it could remove Ruwano during the break); the
- * activities under this header are what the break offers instead: an urge peaks and passes, and breathing, someone you
- * trust and writing it down help it pass.
+ * The top of the Just for today page while a break ("Delay your decision") runs. It is the bedtime page exactly
+ * (owner, 2026-12-11): every app is closed until the break ends, Phone and Camera too, and the activities under this
+ * header are what the break offers: breathing, the trusted person's Call, the journal and the day count. A call that
+ * comes in can be answered, and the lock screen's emergency call is Android's own and never covered.
+ *
+ * [untilMs] and [nowMs] are on the guarded clock: the end time shown is the phone's own clock plus what is left, so it
+ * agrees with the countdown.
  */
 @Composable
-fun StepAwayHeader(untilMs: Long, nowMs: Long, onPhone: () -> Unit, onCamera: () -> Unit) {
+fun StepAwayHeader(untilMs: Long, nowMs: Long) {
     val context = LocalContext.current
-    // A no-break space keeps "4:12 AM" together on one line. untilMs is on the guarded clock: the end time shown is the
-    // phone's own clock plus what is left, so it agrees with the countdown.
     val endsAt = System.currentTimeMillis() + (untilMs - nowMs)
-    val time = DateFormat.getTimeFormat(context).format(Date(endsAt)).replace(' ', NO_BREAK_SPACE)
-    Column(Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(
-            stringResource(R.string.away_heading),
-            fontSize = 20.sp,
-            lineHeight = 26.sp,
-            color = RuwanoWhite,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.semantics { heading() },
-        )
-        Spacer(Modifier.height(16.dp))
-        Text(
-            timeLeftText(untilMs - nowMs, standalone = true),
-            style = MaterialTheme.typography.displayMedium.copy(fontSize = 52.sp, lineHeight = 60.sp),
-            // White like the day count: a big violet number read as something to tap.
-            color = RuwanoWhite,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.height(4.dp))
-        Text(
-            stringResource(R.string.away_until, time),
-            style = MaterialTheme.typography.bodyLarge,
-            color = RuwanoMuted,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.height(12.dp))
-        Text(
-            stringResource(R.string.away_tip_1),
-            fontSize = 17.sp,
-            lineHeight = 24.sp,
-            color = RuwanoLightGray,
-            textAlign = TextAlign.Center,
-        )
-        Text(
-            stringResource(R.string.away_still_available),
-            style = MaterialTheme.typography.bodyMedium,
-            color = RuwanoMuted,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 16.dp, bottom = 8.dp),
-        )
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterHorizontally)) {
-            AwayShortcut(Icons.Outlined.Call, stringResource(R.string.home_phone), onPhone)
-            AwayShortcut(CameraOutlined, stringResource(R.string.home_camera), onCamera)
-        }
-    }
+    HeldHeader(
+        title = stringResource(R.string.away_heading),
+        leftMs = untilMs - nowMs,
+        endText = DateFormat.getTimeFormat(context).format(Date(endsAt)),
+    )
 }
 
 /**
- * The top of the Just for today page while bedtime runs: one calm message, the time left as the large element, and the
- * time Ruwano opens again. Every app is closed until then (owner, 2026-12-04), Phone, Camera and Settings too: the
- * activities under it are what the night offers, and the trusted person's Call is the way to reach someone. A call
- * that comes in can be answered, and the lock screen's emergency call is Android's own and never covered.
+ * The top of the Just for today page while bedtime runs. Every app is closed until then (owner, 2026-12-04), Phone,
+ * Camera and Settings too: the activities under it are what the night offers, and the trusted person's Call is the
+ * way to reach someone. A call that comes in can be answered, and the lock screen's emergency call is never covered.
+ * No way to the hours up here: a link to loosen bedtime under "rest now" invited it at the weakest moment (owner's
+ * review, 2026-12-11). The page's footer has the quiet way out where one is needed (LauncherScreen).
  *
  * @param endsAtMs and [nowMs] are on the calendar clock; [endText] is the plan's end time, already formatted.
  */
 @Composable
 fun BedtimeHeader(endsAtMs: Long, nowMs: Long, endText: String) {
+    HeldHeader(title = stringResource(R.string.bedtime_heading), leftMs = endsAtMs - nowMs, endText = endText)
+}
+
+/**
+ * What a break and bedtime both show at the top, so the two pages are the same page: what is happening, the time left
+ * as the large element, when Ruwano opens again (one line that cannot break between the time and AM/PM), and one
+ * line that encourages the person to keep going, a new one on each visit.
+ */
+@Composable
+private fun HeldHeader(title: String, leftMs: Long, endText: String) {
+    val line = remember { keepGoingLineIds.random() }
     Column(Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
-            stringResource(R.string.bedtime_heading),
+            title,
             fontSize = 20.sp,
             lineHeight = 26.sp,
             color = RuwanoWhite,
@@ -387,9 +345,9 @@ fun BedtimeHeader(endsAtMs: Long, nowMs: Long, endText: String) {
         )
         Spacer(Modifier.height(16.dp))
         Text(
-            timeLeftText(endsAtMs - nowMs, standalone = true),
+            timeLeftText(leftMs, standalone = true),
             style = MaterialTheme.typography.displayMedium.copy(fontSize = 52.sp, lineHeight = 60.sp),
-            // White like the break's countdown: a big violet number read as something to tap.
+            // White like the day count: a big violet number read as something to tap.
             color = RuwanoWhite,
             textAlign = TextAlign.Center,
         )
@@ -400,41 +358,25 @@ fun BedtimeHeader(endsAtMs: Long, nowMs: Long, endText: String) {
             color = RuwanoMuted,
             textAlign = TextAlign.Center,
         )
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(16.dp))
         Text(
-            stringResource(R.string.bedtime_closed_note),
-            style = MaterialTheme.typography.bodyMedium,
+            stringResource(line),
+            fontSize = 17.sp,
+            lineHeight = 24.sp,
             color = RuwanoLightGray,
             textAlign = TextAlign.Center,
         )
-        // No way to the hours up here: a link to loosen bedtime right under "rest now" invites it at the weakest moment
-        // (owner's review, 2026-12-11). The page's footer has the quiet way out where one is needed (LauncherScreen).
     }
 }
+
+/**
+ * The lines that encourage the person to keep going, on the break and bedtime pages. Never shaming, and none says
+ * "you chose this": in Guardian mode the person did not set the break's rules or the night's hours.
+ */
+private val keepGoingLineIds = listOf(R.string.keep_going_1, R.string.keep_going_2, R.string.keep_going_3, R.string.keep_going_4)
 
 /** U+00A0, written as a number so no invisible character sits in the source. */
 private val NO_BREAK_SPACE: Char = 0x00A0.toChar()
-
-/** A rounded-square icon button with its label underneath; the whole column is the touch target. */
-@Composable
-private fun AwayShortcut(icon: ImageVector, label: String, onClick: () -> Unit) {
-    Column(
-        Modifier
-            .clip(com.ruwano.launcher.ui.RuwanoButtonShape)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Box(
-            Modifier.size(64.dp).clip(com.ruwano.launcher.ui.RuwanoButtonShape).background(RuwanoSurfaceHigh),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(icon, contentDescription = null, tint = RuwanoWhite, modifier = Modifier.size(26.dp))
-        }
-        Spacer(Modifier.height(6.dp))
-        Text(label, style = MaterialTheme.typography.bodyMedium, color = RuwanoWhite)
-    }
-}
 
 /** "2 h 5 min", "3 d 4 h" or "12 min", rounded up so a running pause never reads zero. */
 @Composable

@@ -71,9 +71,6 @@ data class AppPrefs(
         const val MAX_PAUSE_MS = 30L * 24 * 3600 * 1000
         val STEP_AWAY_MINUTES = listOf(15, 30, 60)
 
-        /** Phone and Camera open during a break: the essential apps that are not Android's Settings ([SystemPass]). */
-        fun opensDuringBreak(app: AppInfo): Boolean = app.essential && !SystemPass.isSettingsPackage(app.packageName)
-
         /** Days a relapse takes to win back the count it had (see [AppPrefs.recoverTo]). */
         const val RECOVER_DAYS = 10L
         val LIMIT_MINUTES = listOf(15, 30, 60, 120, 180)

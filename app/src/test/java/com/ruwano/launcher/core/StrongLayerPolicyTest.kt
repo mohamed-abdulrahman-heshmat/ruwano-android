@@ -39,8 +39,9 @@ class StrongLayerPolicyTest {
         assertFalse(SettingsGuard.isHomeSettings(pc, "com.android.permissioncontroller.permission.ui.GrantPermissionsActivity"))
     }
 
-    @Test fun stepAwayPausesEveryAppButTheEssentialOnes() {
+    @Test fun stepAwayPausesEveryAppEvenTheEssentialOnes() {
         val away = AppPrefs().startStepAway(15, 0)
+        assertEquals(ForegroundVerdict.Paused, check("phone", away, Mode.SelfLock, now = 5))
         assertEquals(ForegroundVerdict.Paused, check("school", away.setAllowed("school", true), Mode.Guardian, now = 5))
         assertEquals(ForegroundVerdict.Paused, check("game", away, Mode.SelfLock, now = 5))
         assertEquals(ForegroundVerdict.Ignore, check("game", away, Mode.SelfLock, now = 15 * 60_000L + 1))

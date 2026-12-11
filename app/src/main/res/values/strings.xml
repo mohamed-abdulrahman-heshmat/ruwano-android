@@ -120,8 +120,6 @@
     <string name="settings_help">Help &amp; FAQ</string>
     <string name="settings_replay_tutorial">Replay tutorial</string>
     <string name="home_settings">Settings</string>
-    <string name="home_phone">Phone</string>
-    <string name="home_camera">Camera</string>
     <string name="fix_vpn">Turn on filter</string>
     <string name="vpn_disclosure_title">Before you turn this on</string>
     <string name="vpn_disclosure_body">Android will ask you to allow a VPN. Ruwano uses it only to check site names, never pages, photos or messages. Site names are sent encrypted to Cloudflare for Families, which checks them instead of your internet provider.</string>
@@ -147,7 +145,7 @@
     <string name="hidden_empty">Hidden apps don\'t show on Home or in the app list. To hide one, press and hold it in the app list and choose Hide.</string>
     <string name="hidden_show">Show</string>
     <string name="away_title">Delay your decision</string>
-    <string name="away_body">Urges pass within minutes. Take a break from the phone. Only Phone and Camera open until it ends. You cannot end it early.</string>
+    <string name="away_body">Urges pass within minutes. Take a break from the phone. Every app closes until it ends and calls still come in. You cannot end it early.</string>
     <string name="counter_title">Day counter</string>
     <string name="counter_none">Not started.</string>
     <string name="counter_start">Start today</string>
@@ -305,8 +303,10 @@
     <!-- Step away -->
     <string name="away_heading">You are taking a break from the phone</string>
     <string name="away_until">Ruwano opens again at %1$s</string>
-    <string name="away_tip_1">Urges pass like a wave.</string>
-    <string name="away_still_available">Phone and camera still work.</string>
+    <string name="keep_going_1">Urges pass like a wave. This one will pass too.</string>
+    <string name="keep_going_2">Every time you wait it out, the next time gets easier.</string>
+    <string name="keep_going_3">You only have to get through today.</string>
+    <string name="keep_going_4">One breath at a time. You are doing well.</string>
 
     <!-- Privacy policy, shown inside the app. Keep every sentence true to what the code does. -->
     <string name="privacy_intro">Ruwano works on this phone only. It has no account, no ads and no analytics, and it sends nothing about you or the person you protect to Ruwano.</string>
@@ -513,7 +513,7 @@
     <string name="pending_cancel">Keep it on</string>
     <string name="cover_auto_added">Added %1$s to the screen cover.</string>
     <string name="away_confirm_title">Start a break for %1$s?</string>
-    <string name="away_confirm_body">Only Phone and Camera will open. It cannot be ended early.</string>
+    <string name="away_confirm_body">Every app closes until it ends, Phone and Camera too. Incoming and emergency calls still work. It cannot be ended early.</string>
     <string name="away_confirm_start">Start the break</string>
     <!-- Bedtime -->
     <string name="bedtime_title">Bedtime</string>
@@ -531,7 +531,6 @@
     <string name="bedtime_confirm_now">Bedtime starts right away: apps close as soon as you save.</string>
     <string name="bedtime_confirm_save">Save</string>
     <string name="bedtime_heading">It is bedtime</string>
-    <string name="bedtime_closed_note">Apps are closed until morning. Rest now; what is below is here if you need it.</string>
     <string name="bedtime_change">Bedtime settings</string>
     <string name="pending_bedtime">Bedtime change in %1$s</string>
     <string name="help_q_modes">Try it first, on my own, or with a Guardian?</string>

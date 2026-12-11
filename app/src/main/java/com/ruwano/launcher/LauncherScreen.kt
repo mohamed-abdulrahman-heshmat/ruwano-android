@@ -12,7 +12,6 @@ import android.content.IntentFilter
 import android.net.Uri
 import android.os.Build
 import android.provider.AlarmClock
-import android.provider.MediaStore
 import android.provider.Settings
 import android.util.Log
 import androidx.activity.compose.BackHandler
@@ -405,7 +404,10 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                 AppPrefsStore.update { it.counterFrom(start, now) ?: it }
             },
             bedtime = bedtime,
-            onTrustedCall = { if (bedtimeEnds != null) com.ruwano.launcher.data.BedtimeNow.grantCall() },
+            // The trusted person's Call opens the phone app past a break as past bedtime (StrongLayer.heldPass).
+            onTrustedCall = {
+                if (bedtimeEnds != null || prefs.stepAwayActive(nowMs)) com.ruwano.launcher.data.BedtimeNow.grantCall()
+            },
             onOpenShortcut = ::openShortcut,
         )
     }
@@ -423,15 +425,10 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
 
     Box(Modifier.fillMaxSize().background(RuwanoBlack).safeDrawingPadding()) {
         if (prefs.stepAwayActive(nowMs) && screen != Screen.Journal) {
-            // A break: Home is the Just for today page under the countdown, with Phone and Camera. The journal opens from
-            // it and comes back to it.
+            // A break: Home is the Just for today page under the countdown, the same page as bedtime (owner, 2026-12-11).
+            // Every app is closed, Phone and Camera too. The journal opens from it and comes back to it.
             SupportScreen {
-                StepAwayHeader(
-                    untilMs = prefs.stepAwayUntil ?: nowMs,
-                    nowMs = nowMs,
-                    onPhone = { openShortcut(dialerIntent(), null) },
-                    onCamera = { openShortcut(cameraIntent(), null) },
-                )
+                StepAwayHeader(untilMs = prefs.stepAwayUntil ?: nowMs, nowMs = nowMs)
             }
         } else if (bedtimeEnds != null && screen != Screen.Journal) {
             // Bedtime: every app is closed (StrongLayer) and Home is the Just for today page. The journal opens from it
@@ -755,10 +752,6 @@ private fun canUninstall(context: Context, pkg: String): Boolean = try {
 } catch (expected: android.content.pm.PackageManager.NameNotFoundException) {
     false
 }
-
-private fun dialerIntent() = Intent(Intent.ACTION_DIAL)
-
-private fun cameraIntent() = Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)
 
 private fun openAlarms(open: (Intent, Int?) -> Unit) = open(Intent(AlarmClock.ACTION_SHOW_ALARMS), R.string.no_clock_app)
 

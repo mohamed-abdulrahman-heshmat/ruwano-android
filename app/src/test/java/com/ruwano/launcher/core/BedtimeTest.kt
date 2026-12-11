@@ -104,8 +104,8 @@ class BedtimeTest {
         "com.android.settings" to AppInfo("Settings", "com.android.settings", essential = true),
     )
 
-    private fun check(pkg: String, prefs: AppPrefs, bedtime: Boolean) =
-        ForegroundPolicy.check(pkg, "com.ruwano.launcher", apps, prefs, Mode.SelfLock, true, 5, bedtimeNow = bedtime)
+    private fun check(pkg: String, prefs: AppPrefs, bedtime: Boolean, pass: Boolean = false) =
+        ForegroundPolicy.check(pkg, "com.ruwano.launcher", apps, prefs, Mode.SelfLock, true, 5, bedtimeNow = bedtime, heldPass = pass)
 
     @Test fun bedtimeClosesEveryAppPhoneCameraAndSettingsToo() {
         for (pkg in apps.keys) assertEquals(pkg, ForegroundVerdict.Paused, check(pkg, AppPrefs(), bedtime = true))
@@ -113,12 +113,11 @@ class BedtimeTest {
         assertEquals(ForegroundVerdict.Ignore, check("com.ruwano.launcher", AppPrefs(), bedtime = true))
     }
 
-    @Test fun aBreakKeepsPhoneAndCameraButNotSettings() {
+    @Test fun aBreakClosesEveryAppLikeBedtimeButLetsTheTrustedCallAndAlarmPass() {
         val away = AppPrefs().startStepAway(15, 0)
-        assertEquals(ForegroundVerdict.Ignore, check("com.android.dialer", away, bedtime = false))
-        assertEquals(ForegroundVerdict.Ignore, check("com.android.camera", away, bedtime = false))
-        assertEquals(ForegroundVerdict.Paused, check("com.android.settings", away, bedtime = false))
-        assertEquals(ForegroundVerdict.Paused, check("game", away, bedtime = false))
+        for (pkg in apps.keys) assertEquals(pkg, ForegroundVerdict.Paused, check(pkg, away, bedtime = false))
+        // The phone app just after the trusted person's Call, or the clock app's alarm.
+        assertEquals(ForegroundVerdict.Ignore, check("com.android.dialer", away, bedtime = false, pass = true))
     }
 
     @Test fun bedtimeQuietsNotificationsButNeverACall() {

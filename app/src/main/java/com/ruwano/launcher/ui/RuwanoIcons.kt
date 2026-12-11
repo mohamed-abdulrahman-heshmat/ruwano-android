@@ -130,26 +130,6 @@ fun titleScrolledAway(scroll: androidx.compose.foundation.ScrollState): Boolean 
 private val TITLE_PADDING = 24.dp
 
 /**
- * Material's outlined "camera_alt" (Apache 2.0), for the Camera button on Step Away. Copied here because it is the
- * only icon Ruwano used from material-icons-extended, a very large library that made every debug build and APK
- * bigger and slower to build. Every other icon comes from material-icons-core.
- */
-internal val CameraOutlined: ImageVector by lazy {
-    ImageVector.Builder(
-        name = "Outlined.CameraAlt",
-        defaultWidth = 24.dp,
-        defaultHeight = 24.dp,
-        viewportWidth = 24f,
-        viewportHeight = 24f,
-    ).addPath(pathData = addPathNodes(CAMERA_PATH), fill = SolidColor(RuwanoBlack)).build()
-}
-
-private const val CAMERA_PATH =
-    "M14.12,4l1.83,2L20,6v12L4,18L4,6h4.05l1.83,-2h4.24M15,2L9,2L7.17,4L4,4c-1.1,0 -2,0.9 -2,2v12c0,1.1 0.9,2 2,2h16" +
-        "c1.1,0 2,-0.9 2,-2L22,6c0,-1.1 -0.9,-2 -2,-2h-3.17L15,2zM12,9c1.65,0 3,1.35 3,3s-1.35,3 -3,3 -3,-1.35 -3,-3" +
-        " 1.35,-3 3,-3m0,-2c-2.76,0 -5,2.24 -5,5s2.24,5 5,5 5,-2.24 5,-5 -2.24,-5 -5,-5z"
-
-/**
  * Material's outlined "backspace" (Apache 2.0), for the PIN pad's delete key. A drawn icon instead of the "⌫"
  * character, whose shape and weight changed with the phone's fonts.
  */

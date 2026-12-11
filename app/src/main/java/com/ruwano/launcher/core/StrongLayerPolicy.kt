@@ -35,6 +35,8 @@ object ForegroundPolicy {
      * @param className the screen in front, when known. The system launcher also draws the Recents screen,
      * which must stay usable, so a screen whose name says "Recents" is never treated as a home screen.
      * @param bedtimeNow bedtime is running ([AppPrefs.bedtimeActive]), read by the caller on the calendar clock.
+     * @param heldPass [pkg] passes a break the way it passes bedtime: the phone app just after the trusted person's
+     * Call, or the clock app ringing an alarm. The caller already leaves it out of [bedtimeNow].
      * @param unlistedUserApp [pkg] is an app the person installed that has no icon in the launcher (so it is not in
      * [apps]): in Guardian mode it is not available, or a "hidden icon" app would open past the approved list.
      */
@@ -51,6 +53,7 @@ object ForegroundPolicy {
         className: String? = null,
         unlistedUserApp: Boolean = false,
         bedtimeNow: Boolean = false,
+        heldPass: Boolean = false,
     ): ForegroundVerdict {
         if (pkg == null || pkg == ownPackage) return ForegroundVerdict.Ignore
         if (mode == Mode.Guardian && pkg in otherHomes && apps[pkg]?.essential != true) {
@@ -65,9 +68,9 @@ object ForegroundPolicy {
             mode == Mode.Guardian -> ForegroundVerdict.NotAvailable
             else -> ForegroundVerdict.Ignore
         }
-        // A break (Step away) holds every app but Phone and Camera, wherever it is opened from. Settings is held too
-        // (owner, 2026-12-04): Ruwano could be removed from it in the middle of a break.
-        if (prefs.stepAwayActive(nowMs) && !AppPrefs.opensDuringBreak(app)) return ForegroundVerdict.Paused
+        // A break ("Delay your decision") holds every app, Phone, Camera and Settings too, exactly like bedtime
+        // (owner, 2026-12-11): the trusted person's Call and a ringing alarm pass, and a call itself passes in the caller.
+        if (prefs.stepAwayActive(nowMs) && !heldPass) return ForegroundVerdict.Paused
         // Bedtime holds every app, Phone, Camera and Settings too ([Bedtime]). A call and a screen Ruwano opened pass
         // before this, in the caller.
         if (bedtimeNow) return ForegroundVerdict.Paused
