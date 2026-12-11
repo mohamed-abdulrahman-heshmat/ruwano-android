@@ -146,8 +146,8 @@
     <string name="hidden_title">Hidden apps</string>
     <string name="hidden_empty">Hidden apps don\'t show on Home or in the app list. To hide one, press and hold it in the app list and choose Hide.</string>
     <string name="hidden_show">Show</string>
-    <string name="away_title">Step away</string>
-    <string name="away_body">A break from the phone: until it ends only Phone and Camera open, with breathing, your trusted person and your journal on the screen. It cannot be ended early. Protection stays on.</string>
+    <string name="away_title">Delay your decision</string>
+    <string name="away_body">Urges pass within minutes. Take a break from the phone: only Phone and Camera open, and the break cannot be ended early.</string>
     <string name="counter_title">Day counter</string>
     <string name="counter_none">Not started.</string>
     <string name="counter_start">Start today</string>
