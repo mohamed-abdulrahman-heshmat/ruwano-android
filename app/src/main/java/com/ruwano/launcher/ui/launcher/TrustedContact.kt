@@ -35,6 +35,9 @@ private data class Trusted(val name: String, val number: String)
 
 private const val FILE = "ruwano_trusted"
 
+/** True when a trusted person is chosen, so the break's confirm can say when there is no one to call. */
+internal fun trustedChosen(context: Context): Boolean = load(context) != null
+
 private fun load(context: Context): Trusted? {
     val p = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
     val number = p.getString("number", null) ?: return null
@@ -111,6 +114,8 @@ internal fun TrustedContactCard(
     beforeCall: () -> Unit = {},
     /** Opens WhatsApp under its own rules (paused, hidden, approved); null opens it directly. */
     onOpenApp: ((Intent, Int?) -> Unit)? = null,
+    /** A new value opens the contact picker, asked from elsewhere on the page (the break's confirm dialog). */
+    pickRequest: Int = 0,
 ) {
     val context = LocalContext.current
     var who by remember { mutableStateOf(load(context)) }
@@ -124,6 +129,7 @@ internal fun TrustedContactCard(
             who = t
         }
     }
+    androidx.compose.runtime.LaunchedEffect(pickRequest) { if (pickRequest > 0 && !callOnly) runCatching { pick.launch(Unit) } }
     fun open(intent: Intent) {
         // No phone app or WhatsApp to take it: said, so a hard moment's tap never does nothing.
         runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.onFailure {

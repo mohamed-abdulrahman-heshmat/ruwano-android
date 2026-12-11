@@ -91,6 +91,8 @@ fun SupportPage(
     if (breathing) com.ruwano.launcher.ui.BreathingDialog(onDismiss = { breathing = false })
     // SU-04: a break cannot be ended early, so it is confirmed first, with its length and what still opens.
     var awayAsk by remember { mutableStateOf<Int?>(null) }
+    // Asks the trusted card to open the contact picker, from the break's confirm dialog.
+    var pickTrusted by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     awayAsk?.let { m ->
         com.ruwano.launcher.ui.DecisionDialog(
             title = stringResource(R.string.away_confirm_title, quantityString(R.plurals.away_minutes, m.toLong())),
@@ -101,7 +103,24 @@ fun SupportPage(
             },
             dismissLabel = stringResource(R.string.cancel),
             onDismiss = { awayAsk = null },
-        ) { com.ruwano.launcher.ui.DialogText(stringResource(R.string.away_confirm_body)) }
+        ) {
+            androidx.compose.foundation.layout.Column {
+                com.ruwano.launcher.ui.DialogText(stringResource(R.string.away_confirm_body))
+                // No one to call yet: said before the break, not found out inside it, where contacts are closed too.
+                // The person may choose now or start anyway (owner, 2026-12-11).
+                if (!trustedChosen(androidx.compose.ui.platform.LocalContext.current)) {
+                    com.ruwano.launcher.ui.StatusNote(
+                        stringResource(R.string.away_no_trusted),
+                        com.ruwano.launcher.ui.RuwanoAmber,
+                        Modifier.padding(top = 12.dp),
+                    )
+                    com.ruwano.launcher.ui.TextAction(stringResource(R.string.away_choose_trusted)) {
+                        awayAsk = null
+                        pickTrusted++
+                    }
+                }
+            }
+        }
     }
     val body: @Composable ColumnScope.() -> Unit = {
         bedtime?.invoke(this)
@@ -116,7 +135,7 @@ fun SupportPage(
         }
         Gap()
         // SU-03: the tip "contact someone you trust" as a button.
-        TrustedContactCard(callOnly = bedtime != null, beforeCall = onTrustedCall, onOpenApp = onOpenShortcut)
+        TrustedContactCard(callOnly = bedtime != null, beforeCall = onTrustedCall, onOpenApp = onOpenShortcut, pickRequest = pickTrusted)
         if (bedtime == null) {
             Gap()
             RuwanoCard(padded = true) {

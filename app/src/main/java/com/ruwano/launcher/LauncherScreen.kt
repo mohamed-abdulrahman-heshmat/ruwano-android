@@ -426,6 +426,29 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
         input.onAppOptionsDone()
     }
 
+    // A break that ran to its end says so once, with how long the person held on, and offers the journal (owner,
+    // 2026-12-11). It stays until closed, so a phone left asleep through the end still shows it on return.
+    prefs.stepAwayDone(nowMs)?.let { minutes ->
+        val openJournal = com.ruwano.launcher.ui.launcher.rememberJournalOpener {
+            com.ruwano.launcher.ui.launcher.JournalLock.opened = true
+            screen = Screen.Journal
+        }
+        com.ruwano.launcher.ui.DecisionDialog(
+            title = stringResource(R.string.away_done_title),
+            confirmLabel = stringResource(R.string.journal_open),
+            onConfirm = {
+                AppPrefsStore.update { it.endStepAway() }
+                openJournal()
+            },
+            dismissLabel = stringResource(R.string.menu_close),
+            onDismiss = { AppPrefsStore.update { it.endStepAway() } },
+        ) {
+            com.ruwano.launcher.ui.DialogText(
+                stringResource(R.string.away_done_body, com.ruwano.launcher.ui.quantityString(R.plurals.away_minutes, minutes.toLong())),
+            )
+        }
+    }
+
     Box(Modifier.fillMaxSize().background(RuwanoBlack).safeDrawingPadding()) {
         if (prefs.stepAwayActive(nowMs) && screen != Screen.Journal) {
             // A break: Home is the Just for today page under the countdown, the same page as bedtime (owner, 2026-12-11).

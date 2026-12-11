@@ -14,6 +14,12 @@
   page: the same header, the same activities, the read-only counter. Both pages show one encouraging line, a new one
   on each visit.
 
+### Two additions to Delay your decision (2026-12-11)
+- **"Your break is over."** A break that runs to its end says so once, with how long the person held on, and offers
+  the journal. It waits until closed, so a phone asleep through the end still shows it.
+- **No one to call.** Starting a break with no trusted person chosen says so in the confirm dialog, with "Choose
+  someone now"; the person may also start anyway.
+
 ### Council review of the UX round (2026-12-11)
 - **Emergency call** is a quiet link at the end of the break and bedtime pages, in every mode. Phone is closed then,
   and a phone with no screen lock has no Emergency call on its lock screen.

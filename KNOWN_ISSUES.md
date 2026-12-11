@@ -82,6 +82,8 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
   person's Call opens the phone app, an alarm rings and its notification stays, and an incoming call can be answered.
 - "Emergency call" on the break and bedtime pages (2026-12-11): check it opens Android's emergency screen (or the keypad)
   on Samsung, Xiaomi and Pixel and is not covered. A notification set aside in a break comes back when it ends.
+- "Your break is over" shows once after a break that ran to its end; "Choose someone now" in the break's confirm opens
+  the contact picker.
 - The alarm pass is wider than "while it rings": the phone's own clock app, and an app holding the next alarm, open at
   any time during Bedtime and a break. Narrowing it needs the ringing state, read on a phone (council review, open).
 - Picture-in-picture video started before a break or Bedtime may keep playing over the page (council review, open).

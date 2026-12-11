@@ -524,6 +524,10 @@
     <string name="away_end">إنهاء الاستراحة</string>
     <string name="away_running">استراحة تعمل الآن. كل التطبيقات مغلقة لمدة %1$s أخرى.</string>
     <string name="emergency_call">مكالمة طوارئ</string>
+    <string name="away_done_title">انتهت استراحتك</string>
+    <string name="away_done_body">صبرت %1$s. أحسنت.</string>
+    <string name="away_no_trusted">لم تختر أحدًا تتصل به أثناء الاستراحة.</string>
+    <string name="away_choose_trusted">اختر شخصًا الآن</string>
     <!-- وقت النوم -->
     <string name="bedtime_title">وقت النوم</string>
     <string name="bedtime_desc">بين هاتين الساعتين تُغلق كل التطبيقات، ومنها الهاتف والكاميرا والإعدادات. المكالمات الواردة ومكالمات الطوارئ تبقى تعمل.</string>

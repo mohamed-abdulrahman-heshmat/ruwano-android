@@ -123,6 +123,16 @@ class BedtimeTest {
         assertEquals(ForegroundVerdict.Ignore, check("com.android.dialer", AppPrefs(), bedtime = true, pass = true))
     }
 
+    @Test fun aBreakThatRanToItsEndSaysSoOnceWithItsLength() {
+        val away = AppPrefs().startStepAway(30, 0)
+        assertNull(away.stepAwayDone(1))
+        assertEquals(30, away.stepAwayDone(30 * 60_000L))
+        // Closed by the person, or ended early by the guardian or the trial: nothing more to say.
+        assertNull(away.endStepAway().stepAwayDone(30 * 60_000L))
+        // Kept across a restart.
+        assertEquals(30, AppPrefsCodec.decode(AppPrefsCodec.encode(away)).stepAwayDone(30 * 60_000L))
+    }
+
     @Test fun endingABreakOpensTheAppsAgain() {
         val ended = AppPrefs().startStepAway(15, 0).endStepAway()
         assertFalse(ended.stepAwayActive(1))
