@@ -12,6 +12,7 @@ import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -48,10 +49,15 @@ internal fun BedtimeSection(mode: Mode?) {
     val plan = prefs.bedtime
     var picking by rememberSaveable { mutableStateOf<String?>(null) }
     var tooLong by rememberSaveable { mutableStateOf(false) }
+    // Hours that close every app are read back in words before they are saved: a slip between AM and PM would
+    // otherwise close the phone for hours, and in Self-lock making it shorter again waits (owner, 2026-12-11).
+    var confirming by remember { mutableStateOf<Bedtime?>(null) }
 
     fun ask(next: Bedtime) {
         tooLong = !BedtimeRules.valid(next)
-        if (!tooLong) BedtimeNow.request(context, next)
+        if (tooLong) return
+        // Turning bedtime off closes nothing, so it needs no read-back.
+        if (next.on && next != plan) confirming = next else BedtimeNow.request(context, next)
     }
 
     com.ruwano.launcher.ui.SectionHeader(stringResource(R.string.bedtime_title))
@@ -94,6 +100,40 @@ internal fun BedtimeSection(mode: Mode?) {
                 color = RuwanoMuted,
                 modifier = Modifier.padding(top = 8.dp),
             )
+        }
+    }
+
+    confirming?.let { next ->
+        val now = com.ruwano.launcher.data.CalendarTime.now(context)
+        val zone = java.time.ZoneId.systemDefault()
+        // Saving these hours starts bedtime at once: say so, since every app closes the moment the person taps Save.
+        val startsNow = BedtimeRules.active(next, now, zone) && !BedtimeRules.active(plan, now, zone)
+        com.ruwano.launcher.ui.DecisionDialog(
+            title = stringResource(R.string.bedtime_confirm_title),
+            confirmLabel = stringResource(R.string.bedtime_confirm_save),
+            onConfirm = {
+                confirming = null
+                BedtimeNow.request(context, next)
+            },
+            dismissLabel = stringResource(R.string.cancel),
+            onDismiss = { confirming = null },
+        ) {
+            androidx.compose.foundation.layout.Column {
+                com.ruwano.launcher.ui.DialogText(
+                    stringResource(
+                        R.string.bedtime_confirm_body,
+                        timeText(context, next.startMin),
+                        timeText(context, next.endMin),
+                        com.ruwano.launcher.ui.durationText(
+                            DurationParts.waitLeft(BedtimeRules.lengthMin(next) * 60_000L),
+                            standalone = true,
+                        ),
+                    ),
+                )
+                if (startsNow) {
+                    com.ruwano.launcher.ui.StatusNote(stringResource(R.string.bedtime_confirm_now), RuwanoAmber, Modifier.padding(top = 8.dp))
+                }
+            }
         }
     }
 

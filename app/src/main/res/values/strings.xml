@@ -526,6 +526,10 @@
     <string name="bedtime_ends_pick">Bedtime ends at</string>
     <string name="bedtime_length_rule">Bedtime can last from 30 minutes to 12 hours.</string>
     <string name="bedtime_self_note">More bedtime applies at once. A shorter bedtime, or turning it off, waits like every change that lowers protection.</string>
+    <string name="bedtime_confirm_title">Check bedtime</string>
+    <string name="bedtime_confirm_body">Every night from %1$s to %2$s, every app closes, Phone, Camera and Settings too. That is %3$s.</string>
+    <string name="bedtime_confirm_now">Bedtime starts right away: apps close as soon as you save.</string>
+    <string name="bedtime_confirm_save">Save</string>
     <string name="bedtime_heading">It is bedtime</string>
     <string name="bedtime_closed_note">Apps are closed until morning. Rest now; what is below is here if you need it.</string>
     <string name="bedtime_change">Bedtime settings</string>
