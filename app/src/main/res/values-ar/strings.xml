@@ -141,7 +141,7 @@
     <string name="hidden_empty">التطبيقات المخفية لا تظهر في الشاشة الرئيسية ولا في قائمة التطبيقات. لإخفاء تطبيق، اضغط عليه مطولًا في قائمة التطبيقات واختر «إخفاء».</string>
     <string name="hidden_show">إظهار</string>
     <string name="away_title">أجّل قرارك</string>
-    <string name="away_body">الرغبة تمرّ خلال دقائق. خذ استراحة من الهاتف: لا يفتح إلا الهاتف والكاميرا، ولا يمكن إنهاء الاستراحة قبل موعدها.</string>
+    <string name="away_body">الرغبة تمرّ خلال دقائق. خذ استراحة من الهاتف. لا يفتح إلا الهاتف والكاميرا حتى تنتهي. لا يمكنك إنهاؤها قبل موعدها.</string>
     <string name="counter_title">عدّاد الأيام</string>
     <string name="counter_none">لم يبدأ.</string>
     <string name="counter_start">العدّ من اليوم</string>

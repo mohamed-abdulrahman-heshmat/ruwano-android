@@ -147,7 +147,7 @@
     <string name="hidden_empty">Hidden apps don\'t show on Home or in the app list. To hide one, press and hold it in the app list and choose Hide.</string>
     <string name="hidden_show">Show</string>
     <string name="away_title">Delay your decision</string>
-    <string name="away_body">Urges pass within minutes. Take a break from the phone: only Phone and Camera open, and the break cannot be ended early.</string>
+    <string name="away_body">Urges pass within minutes. Take a break from the phone. Only Phone and Camera open until it ends. You cannot end it early.</string>
     <string name="counter_title">Day counter</string>
     <string name="counter_none">Not started.</string>
     <string name="counter_start">Start today</string>
