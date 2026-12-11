@@ -275,8 +275,7 @@
     <string name="dns_filter_running">يعمل</string>
     <string name="dns_filter_unchecked">مفعّل. لم يُفحص بعد.</string>
     <string name="dns_filter_not_running">لا يعمل بعد</string>
-    <string name="paused_ask">المشرف: أدخل الرمز</string>
-    <string name="paused_ask_hint">تحتاج هذا التطبيق الآن؟ أعطِ الهاتف للمشرف.</string>
+    <string name="paused_ask">فتح المشرف</string>
     <string name="approved_resume">استئناف الآن</string>
     <string name="install_blocked_owner">مغلقة من أندرويد (مالك الجهاز)</string>
 

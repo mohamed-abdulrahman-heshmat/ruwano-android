@@ -65,12 +65,7 @@ fun PausedCover(
             ),
             primaryLabel = stringResource(R.string.paused_back),
             onPrimary = onDismiss,
-            pinned = {
-                if (guardian && onAskParent != null) {
-                    Text(stringResource(R.string.paused_ask_hint), style = MaterialTheme.typography.bodyMedium, color = RuwanoMuted)
-                    com.ruwano.launcher.ui.TonalButton(stringResource(R.string.paused_ask), onAskParent, Modifier.padding(vertical = 8.dp))
-                }
-            },
+            onGuardian = if (guardian) onAskParent else null,
         )
     }
 }

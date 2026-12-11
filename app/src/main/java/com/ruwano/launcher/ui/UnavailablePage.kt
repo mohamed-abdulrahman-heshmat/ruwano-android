@@ -6,7 +6,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
@@ -35,6 +37,12 @@ fun UnavailablePage(
     modifier: Modifier = Modifier,
     inScroll: @Composable ColumnScope.() -> Unit = {},
     pinned: @Composable ColumnScope.() -> Unit = {},
+    /**
+     * Guardian mode: a quiet text link under the primary button that opens the PIN screen. It stays small so it does
+     * not pull the person's eye away from the primary button, and it keeps a full 48 dp touch target. It sits in the
+     * same place on every such page, so the guardian finds it without searching.
+     */
+    onGuardian: (() -> Unit)? = null,
 ) {
     Column(
         modifier
@@ -56,5 +64,17 @@ fun UnavailablePage(
         }
         pinned()
         PrimaryButton(primaryLabel, onPrimary)
+        if (onGuardian != null) {
+            androidx.compose.material3.TextButton(
+                onClick = onGuardian,
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp).heightIn(min = 48.dp),
+            ) {
+                Text(
+                    androidx.compose.ui.res.stringResource(com.ruwano.launcher.R.string.paused_ask),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = RuwanoMuted,
+                )
+            }
+        }
     }
 }
