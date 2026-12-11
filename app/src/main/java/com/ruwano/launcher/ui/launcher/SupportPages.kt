@@ -167,15 +167,19 @@ fun SupportPage(
                 color = RuwanoMuted,
                 modifier = Modifier.padding(top = 6.dp),
             )
-            Spacer(Modifier.height(12.dp))
+            // During bedtime the count is to read, not to change (owner's review, 2026-12-11): a setback or another
+            // start day can be logged in the morning, and a "Log a setback" button under the count at night is a cue
+            // to the very thing the night is guarding against. Only starting the count stays: it is a commitment.
+            if (days == null || bedtime == null) Spacer(Modifier.height(12.dp))
             when {
                 // One main way to start, and the rarer one under it (owner's review, 2026-12-03): two equal buttons
                 // side by side said both mattered the same. The violet button and the text action, as in the
                 // trusted-person card, so the second still reads as something to tap.
                 days == null -> {
                     PrimaryButton(stringResource(R.string.counter_start), onStartCounter)
-                    TextAction(stringResource(R.string.counter_from_past)) { guarded { pickDay = true } }
+                    if (bedtime == null) TextAction(stringResource(R.string.counter_from_past)) { guarded { pickDay = true } }
                 }
+                bedtime != null -> Unit
                 confirmReversal -> {
                     Text(stringResource(R.string.counter_reset_confirm), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
                     // As in every decision dialog: the way on as the button, the way out as text under it.
