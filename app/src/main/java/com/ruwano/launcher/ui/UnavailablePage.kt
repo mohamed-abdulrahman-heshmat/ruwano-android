@@ -65,16 +65,18 @@ fun UnavailablePage(
         pinned()
         PrimaryButton(primaryLabel, onPrimary)
         if (onGuardian != null) {
-            androidx.compose.material3.TextButton(
-                onClick = onGuardian,
-                modifier = Modifier.fillMaxWidth().padding(top = 4.dp).heightIn(min = 48.dp),
-            ) {
-                Text(
-                    androidx.compose.ui.res.stringResource(com.ruwano.launcher.R.string.paused_ask),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = RuwanoMuted,
-                )
-            }
+            QuietLink(androidx.compose.ui.res.stringResource(com.ruwano.launcher.R.string.paused_ask), onGuardian, Modifier.padding(top = 4.dp))
         }
+    }
+}
+
+/**
+ * A small grey link, centred across the page, with a full 48 dp touch target. It is for a way out that the person
+ * should be able to find but that should not compete with the page's main action, like the guardian's PIN.
+ */
+@Composable
+fun QuietLink(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    androidx.compose.material3.TextButton(onClick = onClick, modifier = modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = RuwanoMuted)
     }
 }

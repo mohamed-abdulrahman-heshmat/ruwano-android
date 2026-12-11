@@ -72,6 +72,8 @@ fun SupportPage(
      * a new break is not offered, and the trusted person can be called but not messaged (WhatsApp is closed meanwhile).
      */
     bedtime: (@Composable ColumnScope.() -> Unit)? = null,
+    /** During bedtime only: the way to the hours, last on the page and quiet, so breathing stays the clear first step. */
+    bedtimeFooter: (@Composable ColumnScope.() -> Unit)? = null,
     /** Just before the trusted person's number opens in the phone app. */
     onTrustedCall: () -> Unit = {},
     /** Opens the trusted person's WhatsApp under WhatsApp's own rules (paused, hidden, approved). */
@@ -222,6 +224,7 @@ fun SupportPage(
         }
         // No "Just for today" card (owner's choice): a promise that changed nothing and was gone at midnight. The day
         // counter and the journal carry the same idea and keep it. The page itself is now called "Just for today".
+        if (bedtime != null) bedtimeFooter?.let { Spacer(Modifier.height(16.dp)); it() }
         Spacer(Modifier.height(24.dp))
     }
     if (bedtime == null) {
@@ -368,7 +371,7 @@ fun StepAwayHeader(untilMs: Long, nowMs: Long, onPhone: () -> Unit, onCamera: ()
  * @param endsAtMs and [nowMs] are on the calendar clock; [endText] is the plan's end time, already formatted.
  */
 @Composable
-fun BedtimeHeader(endsAtMs: Long, nowMs: Long, endText: String, onSettings: () -> Unit) {
+fun BedtimeHeader(endsAtMs: Long, nowMs: Long, endText: String) {
     Column(Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             stringResource(R.string.bedtime_heading),
@@ -400,8 +403,8 @@ fun BedtimeHeader(endsAtMs: Long, nowMs: Long, endText: String, onSettings: () -
             color = RuwanoLightGray,
             textAlign = TextAlign.Center,
         )
-        // The way to the hours themselves: Protection, behind the PIN with a guardian; shorter hours wait in Self-lock.
-        TextAction(stringResource(R.string.bedtime_change)) { onSettings() }
+        // No way to the hours up here: a link to loosen bedtime right under "rest now" invites it at the weakest moment
+        // (owner's review, 2026-12-11). The page's footer has the quiet way out where one is needed (LauncherScreen).
     }
 }
 

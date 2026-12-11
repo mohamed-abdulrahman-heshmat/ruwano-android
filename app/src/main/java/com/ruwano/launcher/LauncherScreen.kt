@@ -371,8 +371,12 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
 
     /** Just for today; with [bedtime], the page Ruwano shows all night instead of Home. */
     @Composable
-    fun SupportScreen(bedtime: (@Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit)?) {
+    fun SupportScreen(
+        bedtimeFooter: (@Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit)? = null,
+        bedtime: (@Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit)?,
+    ) {
         SupportPage(
+            bedtimeFooter = bedtimeFooter,
             prefs = prefs,
             nowMs = calendarNow,
             onStepAway = { m -> AppPrefsStore.update { it.startStepAway(m, WaitClock.now(context)) } },
@@ -432,12 +436,20 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
         } else if (bedtimeEnds != null && screen != Screen.Journal) {
             // Bedtime: every app is closed (StrongLayer) and Home is the Just for today page. The journal opens from it
             // and comes back to it.
-            SupportScreen {
+            // The way to the hours, by mode (owner's review, 2026-12-11). Guardian: the same quiet "Guardian unlock" as
+            // the cover pages, to the PIN. Self-lock: none at night; a shorter bedtime waits anyway, so the link only
+            // invited loosening at the weakest moment, and the hours change from Protection in the day. Trial: a quiet
+            // link stays, since a test set at the wrong hours must never close the phone until morning.
+            val bedtimeFooter: (@Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit)? = when (mode) {
+                Mode.Guardian -> { { com.ruwano.launcher.ui.QuietLink(stringResource(R.string.paused_ask), input.onOpenProtection) } }
+                Mode.SelfLock -> null
+                Mode.Test -> { { com.ruwano.launcher.ui.QuietLink(stringResource(R.string.bedtime_change), input.onOpenProtection) } }
+            }
+            SupportScreen(bedtimeFooter) {
                 com.ruwano.launcher.ui.launcher.BedtimeHeader(
                     endsAtMs = bedtimeEnds,
                     nowMs = calendarNow,
                     endText = android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(bedtimeEnds)),
-                    onSettings = input.onOpenProtection,
                 )
             }
         } else {
@@ -537,7 +549,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                     )
                 }
                 Screen.Privacy -> PrivacyPage(onBack = { screen = Screen.Settings })
-                Screen.Support -> SupportScreen(null)
+                Screen.Support -> SupportScreen(bedtime = null)
                 // A restored screen (the app was recreated) never skips the lock: it must have been opened through it.
                 Screen.Journal -> if (com.ruwano.launcher.ui.launcher.JournalLock.mayShow(context)) {
                     com.ruwano.launcher.ui.launcher.JournalPage(onBack = {
