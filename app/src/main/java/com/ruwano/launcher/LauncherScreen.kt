@@ -371,11 +371,12 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
     /** Just for today; with [bedtime], the page Ruwano shows all night instead of Home. */
     @Composable
     fun SupportScreen(
-        bedtimeFooter: (@Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit)? = null,
+        bedtimeLink: Int? = null,
         bedtime: (@Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit)?,
     ) {
         SupportPage(
-            bedtimeFooter = bedtimeFooter,
+            bedtimeLink = bedtimeLink?.let { stringResource(it) },
+            onBedtimeLink = input.onOpenProtection,
             prefs = prefs,
             nowMs = calendarNow,
             onStepAway = { m -> AppPrefsStore.update { it.startStepAway(m, WaitClock.now(context)) } },
@@ -437,12 +438,12 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
             // the cover pages, to the PIN. Self-lock: none at night; a shorter bedtime waits anyway, so the link only
             // invited loosening at the weakest moment, and the hours change from Protection in the day. Trial: a quiet
             // link stays, since a test set at the wrong hours must never close the phone until morning.
-            val bedtimeFooter: (@Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit)? = when (mode) {
-                Mode.Guardian -> { { com.ruwano.launcher.ui.QuietLink(stringResource(R.string.paused_ask), input.onOpenProtection) } }
+            val bedtimeLink = when (mode) {
+                Mode.Guardian -> R.string.paused_ask
                 Mode.SelfLock -> null
-                Mode.Test -> { { com.ruwano.launcher.ui.QuietLink(stringResource(R.string.bedtime_change), input.onOpenProtection) } }
+                Mode.Test -> R.string.bedtime_change
             }
-            SupportScreen(bedtimeFooter) {
+            SupportScreen(bedtimeLink) {
                 com.ruwano.launcher.ui.launcher.BedtimeHeader(
                     endsAtMs = bedtimeEnds,
                     nowMs = calendarNow,

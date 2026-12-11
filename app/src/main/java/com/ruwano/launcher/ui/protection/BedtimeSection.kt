@@ -107,7 +107,9 @@ internal fun BedtimeSection(mode: Mode?) {
         val now = com.ruwano.launcher.data.CalendarTime.now(context)
         val zone = java.time.ZoneId.systemDefault()
         // Saving these hours starts bedtime at once: say so, since every app closes the moment the person taps Save.
-        val startsNow = BedtimeRules.active(next, now, zone) && !BedtimeRules.active(plan, now, zone)
+        // In Self-lock a plan that covers less of the night waits ([BedtimeNow.request]): say so before Save.
+        val waits = mode == Mode.SelfLock && !BedtimeRules.covers(next, plan)
+        val startsNow = !waits && BedtimeRules.active(next, now, zone) && !BedtimeRules.active(plan, now, zone)
         com.ruwano.launcher.ui.DecisionDialog(
             title = stringResource(R.string.bedtime_confirm_title),
             confirmLabel = stringResource(R.string.bedtime_confirm_save),
@@ -130,6 +132,9 @@ internal fun BedtimeSection(mode: Mode?) {
                         ),
                     ),
                 )
+                if (waits) {
+                    com.ruwano.launcher.ui.StatusNote(stringResource(R.string.bedtime_confirm_waits), RuwanoAmber, Modifier.padding(top = 8.dp))
+                }
                 if (startsNow) {
                     com.ruwano.launcher.ui.StatusNote(stringResource(R.string.bedtime_confirm_now), RuwanoAmber, Modifier.padding(top = 8.dp))
                 }

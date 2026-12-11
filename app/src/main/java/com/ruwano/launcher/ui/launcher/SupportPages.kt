@@ -60,7 +60,9 @@ fun SupportPage(
      */
     bedtime: (@Composable ColumnScope.() -> Unit)? = null,
     /** During bedtime only: the way to the hours, last on the page and quiet, so breathing stays the clear first step. */
-    bedtimeFooter: (@Composable ColumnScope.() -> Unit)? = null,
+    bedtimeLink: String? = null,
+    /** Opens Protection (behind the PIN in Guardian mode) from [bedtimeLink]. */
+    onBedtimeLink: () -> Unit = {},
     /** Just before the trusted person's number opens in the phone app. */
     onTrustedCall: () -> Unit = {},
     /** Opens the trusted person's WhatsApp under WhatsApp's own rules (paused, hidden, approved). */
@@ -215,7 +217,10 @@ fun SupportPage(
         }
         // No "Just for today" card (owner's choice): a promise that changed nothing and was gone at midnight. The day
         // counter and the journal carry the same idea and keep it. The page itself is now called "Just for today".
-        if (bedtime != null) bedtimeFooter?.let { Spacer(Modifier.height(16.dp)); it() }
+        if (bedtime != null && bedtimeLink != null) {
+            Spacer(Modifier.height(16.dp))
+            com.ruwano.launcher.ui.QuietLink(bedtimeLink, onBedtimeLink)
+        }
         Spacer(Modifier.height(24.dp))
     }
     if (bedtime == null) {

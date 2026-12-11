@@ -78,6 +78,8 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
 - A morning alarm set in the phone's own clock app rings and can be stopped during Bedtime (Samsung, Xiaomi, Pixel). An
   alarm app downloaded from the store passes only while it holds the next alarm.
 - Changing the time zone moves Bedtime's hours with it (they are local hours); not guarded yet.
+- Delay your decision (a break, 2026-12-11) closes every app like Bedtime, Phone and Camera too: check the trusted
+  person's Call opens the phone app, an alarm rings and its notification stays, and an incoming call can be answered.
 
 ## Needs a phone test (note, activity, report, 2026-12-04)
 

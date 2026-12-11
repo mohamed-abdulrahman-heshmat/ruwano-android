@@ -64,8 +64,9 @@ class QuietNotificationService : NotificationListenerService() {
         val now = WaitClock.now(this)
         val limit = prefs.limitFor(sbn.packageName, now)
         val usedUp = limit != null && UsageToday.usedMs(this, sbn.packageName) >= limit * MS_PER_MINUTE
-        // An alarm's notification is never taken away for the night: it is how the alarm is stopped.
-        val bedtime = BedtimeNow.active(this) && sbn.notification?.category != Notification.CATEGORY_ALARM
+        // An alarm's notification is never taken away, at night or in a break: it is how the alarm is stopped.
+        if (sbn.notification?.category == Notification.CATEGORY_ALARM && (BedtimeNow.active(this) || prefs.stepAwayActive(now))) return
+        val bedtime = BedtimeNow.active(this)
         if (!NotificationQuiet.silence(sbn.packageName, isCall, packageName, app, prefs, mode, gate, now, usedUp, bedtime)) return
         val byGateOnly = !gate && !NotificationQuiet.silence(sbn.packageName, isCall, packageName, app, prefs, mode, true, now, usedUp, bedtime)
         if (byGateOnly) {

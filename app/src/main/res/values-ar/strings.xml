@@ -535,6 +535,7 @@
     <string name="bedtime_confirm_title">راجع وقت النوم</string>
     <string name="bedtime_confirm_body">كل ليلة من %1$s إلى %2$s تُغلق كل التطبيقات، ومنها الهاتف والكاميرا والإعدادات. المدة %3$s.</string>
     <string name="bedtime_confirm_now">يبدأ وقت النوم فورًا: تُغلق التطبيقات بمجرد الحفظ.</string>
+    <string name="bedtime_confirm_waits">هذا يقصّر وقت النوم، لذلك ينتظر مثل كل تغيير يخفّف الحماية.</string>
     <string name="bedtime_confirm_save">حفظ</string>
     <string name="bedtime_heading">حان وقت النوم</string>
     <string name="bedtime_change">إعدادات وقت النوم</string>
