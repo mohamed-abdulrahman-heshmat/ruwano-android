@@ -12,7 +12,6 @@ import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -51,7 +50,8 @@ internal fun BedtimeSection(mode: Mode?) {
     var tooLong by rememberSaveable { mutableStateOf(false) }
     // Hours that close every app are read back in words before they are saved: a slip between AM and PM would
     // otherwise close the phone for hours, and in Self-lock making it shorter again waits (owner, 2026-12-11).
-    var confirming by remember { mutableStateOf<Bedtime?>(null) }
+    // Saved through a rotation: the dialog stays open on the hours picked, and nothing is dropped without a word.
+    var confirming by rememberSaveable(stateSaver = bedtimeSaver) { mutableStateOf<Bedtime?>(null) }
 
     fun ask(next: Bedtime) {
         tooLong = !BedtimeRules.valid(next)
@@ -220,4 +220,10 @@ private fun bedtimePickerColors() = TimePickerDefaults.colors(
     timeSelectorUnselectedContainerColor = RuwanoSurfaceHigh,
     timeSelectorSelectedContentColor = RuwanoWhite,
     timeSelectorUnselectedContentColor = RuwanoWhite,
+)
+
+/** Keeps the hours waiting for their read-back through a rotation or the process being stopped. */
+private val bedtimeSaver = androidx.compose.runtime.saveable.listSaver<Bedtime?, Int>(
+    save = { b -> if (b == null) emptyList() else listOf(if (b.on) 1 else 0, b.startMin, b.endMin) },
+    restore = { l -> if (l.size == 3) Bedtime(on = l[0] == 1, startMin = l[1], endMin = l[2]) else null },
 )

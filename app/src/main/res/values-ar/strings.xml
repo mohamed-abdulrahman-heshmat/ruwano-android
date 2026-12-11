@@ -139,7 +139,7 @@
     <string name="hidden_empty">التطبيقات المخفية لا تظهر في الشاشة الرئيسية ولا في قائمة التطبيقات. لإخفاء تطبيق، اضغط عليه مطولًا في قائمة التطبيقات واختر «إخفاء».</string>
     <string name="hidden_show">إظهار</string>
     <string name="away_title">أجّل قرارك</string>
-    <string name="away_body">الرغبة تمرّ خلال دقائق. خذ استراحة من الهاتف. تُغلق كل التطبيقات حتى تنتهي وتبقى المكالمات الواردة تعمل. لا يمكنك إنهاؤها قبل موعدها.</string>
+    <string name="away_body">الرغبة تمرّ خلال دقائق. خذ استراحة من الهاتف. تُغلق كل التطبيقات حتى تنتهي. المكالمات الواردة تبقى تعمل. لا يمكنك إنهاؤها قبل موعدها.</string>
     <string name="counter_title">عدّاد الأيام</string>
     <string name="counter_none">لم يبدأ.</string>
     <string name="counter_start">العدّ من اليوم</string>
@@ -307,7 +307,7 @@
     <string name="away_until">يعود روانو للعمل الساعة %1$s</string>
     <string name="keep_going_1">الرغبة تمرّ مثل موجة. وهذه ستمرّ أيضًا.</string>
     <string name="keep_going_2">كل مرة تصبر فيها، تصبح المرة التالية أسهل.</string>
-    <string name="keep_going_3">يكفي أن تعبر اليوم فقط.</string>
+    <string name="keep_going_3">يكفي أن تتجاوز اليوم.</string>
     <string name="keep_going_4">نَفَس بعد نَفَس. أنت تُحسن صنعًا.</string>
 
     <!-- Privacy policy, shown inside the app. Keep every sentence true to what the code does. -->
@@ -535,7 +535,7 @@
     <string name="bedtime_confirm_title">راجع وقت النوم</string>
     <string name="bedtime_confirm_body">كل ليلة من %1$s إلى %2$s تُغلق كل التطبيقات، ومنها الهاتف والكاميرا والإعدادات. المدة %3$s.</string>
     <string name="bedtime_confirm_now">يبدأ وقت النوم فورًا: تُغلق التطبيقات بمجرد الحفظ.</string>
-    <string name="bedtime_confirm_waits">هذا يقصّر وقت النوم، لذلك ينتظر مثل كل تغيير يخفّف الحماية.</string>
+    <string name="bedtime_confirm_waits">هذا يترك جزءًا من وقت النوم الحالي مفتوحًا، لذلك ينتظر مثل كل تغيير يخفّف الحماية.</string>
     <string name="bedtime_confirm_save">حفظ</string>
     <string name="bedtime_heading">حان وقت النوم</string>
     <string name="bedtime_change">إعدادات وقت النوم</string>

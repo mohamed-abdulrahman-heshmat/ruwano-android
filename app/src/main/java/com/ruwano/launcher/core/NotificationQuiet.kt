@@ -13,6 +13,8 @@ object NotificationQuiet {
      * during a break ([AppPrefs.stepAwayActive]), are quiet too (audit U18).
      *
      * @param timeUsedUp today's time of [pkg] is used up.
+     * @param isAlarm the notification is an alarm's: a break and bedtime leave it, so the alarm can be stopped; the
+     * app's own rules (hidden, paused, time used up) still apply.
      */
     @Suppress("LongParameterList")
     fun silence(
@@ -26,13 +28,13 @@ object NotificationQuiet {
         nowMs: Long,
         timeUsedUp: Boolean = false,
         bedtimeNow: Boolean = false,
+        isAlarm: Boolean = false,
     ): Boolean {
         if (!prefs.quietNotifications || isCall || pkg == ownPackage) return false
         if (app == null) return false
         if (timeUsedUp) return true
         // A break quiets every app like bedtime, Phone and Camera too (owner, 2026-12-11); a call is never quieted.
-        if (prefs.stepAwayActive(nowMs)) return true
-        if (bedtimeNow) return true
+        if ((prefs.stepAwayActive(nowMs) || bedtimeNow) && !isAlarm) return true
         return AppVisibility.decide(app, prefs, mode, gateHealthy, nowMs) != Decision.Open
     }
 }

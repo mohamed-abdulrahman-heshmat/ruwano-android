@@ -20,6 +20,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -307,13 +308,14 @@ private fun Gap() = Spacer(Modifier.height(12.dp))
  * agrees with the countdown.
  */
 @Composable
-fun StepAwayHeader(untilMs: Long, nowMs: Long) {
+fun StepAwayHeader(untilMs: Long, nowMs: Long, lineIndex: Int? = null) {
     val context = LocalContext.current
     val endsAt = System.currentTimeMillis() + (untilMs - nowMs)
     HeldHeader(
         title = stringResource(R.string.away_heading),
         leftMs = untilMs - nowMs,
         endText = DateFormat.getTimeFormat(context).format(Date(endsAt)),
+        lineIndex = lineIndex,
     )
 }
 
@@ -337,8 +339,11 @@ fun BedtimeHeader(endsAtMs: Long, nowMs: Long, endText: String) {
  * line that encourages the person to keep going, a new one on each visit.
  */
 @Composable
-private fun HeldHeader(title: String, leftMs: Long, endText: String) {
-    val line = remember { keepGoingLineIds.random() }
+private fun HeldHeader(title: String, leftMs: Long, endText: String, lineIndex: Int? = null) {
+    // One line per visit: kept through a rotation or a theme change, so it does not change while it is read. A design
+    // shot passes [lineIndex] so its picture is the same each run.
+    val picked = rememberSaveable { keepGoingLineIds.indices.random() }
+    val line = keepGoingLineIds[(lineIndex ?: picked).coerceIn(keepGoingLineIds.indices)]
     Column(Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             title,

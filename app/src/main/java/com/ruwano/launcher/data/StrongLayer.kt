@@ -840,14 +840,16 @@ private fun Context.judge(
     if (systemPassed(pkg, apps, className)) {
         ForegroundVerdict.Ignore
     } else {
-        val pass = heldPass(pkg)
+        val bedtime = BedtimeNow.active(this)
+        // Asked only while something holds the apps: isAlarmApp asks AlarmManager, on every window change otherwise.
+        val pass = (bedtime || prefs.stepAwayActive(now)) && heldPass(pkg)
         ForegroundPolicy.check(
             pkg, packageName, apps, prefs, mode, gate, now, otherHomes, className,
             unlistedUserApp = pkg != null && pkg !in apps && isUnlistedUserApp(pkg),
             // The phone app opened from the trusted person's Call passes for a short while (see BedtimeNow.grantCall).
             // The phone's own clock app passes too, so a morning alarm set inside bedtime rings and can be stopped.
             // A break passes the same two (owner, 2026-12-11).
-            bedtimeNow = BedtimeNow.active(this) && !pass,
+            bedtimeNow = bedtime,
             heldPass = pass,
         )
     }

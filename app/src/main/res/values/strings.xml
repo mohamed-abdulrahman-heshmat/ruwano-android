@@ -145,7 +145,7 @@
     <string name="hidden_empty">Hidden apps don\'t show on Home or in the app list. To hide one, press and hold it in the app list and choose Hide.</string>
     <string name="hidden_show">Show</string>
     <string name="away_title">Delay your decision</string>
-    <string name="away_body">Urges pass within minutes. Take a break from the phone. Every app closes until it ends and calls still come in. You cannot end it early.</string>
+    <string name="away_body">Urges pass within minutes. Take a break from the phone. Every app closes until it ends. Incoming calls still work. You cannot end it early.</string>
     <string name="counter_title">Day counter</string>
     <string name="counter_none">Not started.</string>
     <string name="counter_start">Start today</string>
@@ -529,7 +529,7 @@
     <string name="bedtime_confirm_title">Check bedtime</string>
     <string name="bedtime_confirm_body">Every night from %1$s to %2$s, every app closes, Phone, Camera and Settings too. That is %3$s.</string>
     <string name="bedtime_confirm_now">Bedtime starts right away: apps close as soon as you save.</string>
-    <string name="bedtime_confirm_waits">This makes bedtime shorter, so it waits like every change that lowers protection.</string>
+    <string name="bedtime_confirm_waits">This leaves part of your current bedtime open, so it waits like every change that lowers protection.</string>
     <string name="bedtime_confirm_save">Save</string>
     <string name="bedtime_heading">It is bedtime</string>
     <string name="bedtime_change">Bedtime settings</string>

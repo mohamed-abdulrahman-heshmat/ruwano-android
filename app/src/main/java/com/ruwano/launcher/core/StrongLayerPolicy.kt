@@ -61,19 +61,19 @@ object ForegroundPolicy {
             // A launcher the guardian approved is the guardian's own choice; any other one is covered.
             if (!recents && pkg !in prefs.allowed) return ForegroundVerdict.OtherHome
         }
+        // A break and bedtime hold every app alike; the trusted person's Call and the alarm app pass both.
+        val held = prefs.stepAwayActive(nowMs) || bedtimeNow
         val app = apps[pkg] ?: return when {
             !unlistedUserApp -> ForegroundVerdict.Ignore
             // A break and bedtime hold every app, in every mode, also one with no icon here (council review).
-            prefs.stepAwayActive(nowMs) || bedtimeNow -> ForegroundVerdict.Paused
+            held && !heldPass -> ForegroundVerdict.Paused
             mode == Mode.Guardian -> ForegroundVerdict.NotAvailable
             else -> ForegroundVerdict.Ignore
         }
         // A break ("Delay your decision") holds every app, Phone, Camera and Settings too, exactly like bedtime
         // (owner, 2026-12-11): the trusted person's Call and a ringing alarm pass, and a call itself passes in the caller.
-        if (prefs.stepAwayActive(nowMs) && !heldPass) return ForegroundVerdict.Paused
-        // Bedtime holds every app, Phone, Camera and Settings too ([Bedtime]). A call and a screen Ruwano opened pass
-        // before this, in the caller.
-        if (bedtimeNow) return ForegroundVerdict.Paused
+        // Bedtime holds every app the same way ([Bedtime]). A call and a screen Ruwano opened pass before this, in the caller.
+        if (held && !heldPass) return ForegroundVerdict.Paused
         return when (AppVisibility.decide(app, prefs, mode, gateHealthy, nowMs)) {
             Decision.Open -> ForegroundVerdict.Ignore
             Decision.ShowPause -> ForegroundVerdict.Paused
