@@ -33,6 +33,7 @@ object CoverBubble {
     private const val SIZE_DP = 52
     private const val EDGE_DP = 12
     private const val TOP_DP = 160
+    private const val NAV_DP = 56
 
     private val main = Handler(Looper.getMainLooper())
     private var view: View? = null
@@ -56,20 +57,28 @@ object CoverBubble {
         val size = (SIZE_DP * density).roundToInt()
         val lp = WindowManager.LayoutParams(
             size, size, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            // Not FLAG_LAYOUT_IN_SCREEN: placed below the status bar, where a drag to the top could not hide it under
+            // a bar that takes the touches (design audit, 2026-12-13).
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
             PixelFormat.TRANSLUCENT,
         ).apply {
             // RIGHT, not END: a window's END follows no layout direction here, and the place stays the same in Arabic.
             gravity = Gravity.TOP or Gravity.RIGHT
             x = (EDGE_DP * density).roundToInt()
             // Kept inside the screen: a place dragged to in portrait can be past the bottom in landscape.
-            val maxY = (app.resources.displayMetrics.heightPixels - size).coerceAtLeast(0)
+            val maxY = maxY(app, size)
             y = (if (placedY >= 0) placedY else (TOP_DP * density).roundToInt()).coerceIn(0, maxY)
         }
         val v = BubbleView(app, wm, lp)
         runCatching { wm.addView(v, lp) }
             .onSuccess { view = v }
             .onFailure { Log.w(TAG, "Cover button could not be shown", it) }
+    }
+
+    /** The lowest place: above the navigation bar's height, so the button never goes under it. */
+    private fun maxY(app: Context, size: Int): Int {
+        val m = app.resources.displayMetrics
+        return (m.heightPixels - size - (NAV_DP * m.density).roundToInt()).coerceAtLeast(0)
     }
 
     private fun remove() {
@@ -140,8 +149,7 @@ object CoverBubble {
                     val dy = event.rawY - downRawY
                     if (!dragged && abs(dy) > slop) dragged = true
                     if (dragged) {
-                        val maxY = (app.resources.displayMetrics.heightPixels - height).coerceAtLeast(0)
-                        lp.y = (downY + dy.roundToInt()).coerceIn(0, maxY)
+                        lp.y = (downY + dy.roundToInt()).coerceIn(0, maxY(app, height))
                         placedY = lp.y
                         runCatching { wm.updateViewLayout(this, lp) }
                     }
