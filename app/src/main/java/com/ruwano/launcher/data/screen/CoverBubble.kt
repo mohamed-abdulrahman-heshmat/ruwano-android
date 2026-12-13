@@ -45,6 +45,7 @@ object CoverBubble {
     private const val NAV_DP = 56
 
     private val main = Handler(Looper.getMainLooper())
+
     @Volatile private var view: BubbleView? = null
 
     /** The last answer [on] was given, so the service's watch (four times a second) posts only on a change. */
