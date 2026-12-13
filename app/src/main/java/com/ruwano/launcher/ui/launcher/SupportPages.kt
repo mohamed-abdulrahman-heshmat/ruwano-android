@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Call
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -245,12 +247,15 @@ fun SupportPage(
         }
         // No "Just for today" card (owner's choice): a promise that changed nothing and was gone at midnight. The day
         // counter and the journal carry the same idea and keep it. The page itself is now called "Just for today".
+        // Three ranks, not two equal violet links (owner's review, 2026-12-13): breathing is the one filled button, an
+        // emergency call is a real button with a phone mark (found at once, never a line of text), and the guardian's
+        // unlock stays the quiet way out under it.
         if (bedtime != null && onEmergency != null) {
-            Spacer(Modifier.height(16.dp))
-            com.ruwano.launcher.ui.QuietLink(stringResource(R.string.emergency_call), onEmergency)
+            Spacer(Modifier.height(24.dp))
+            TonalButton(stringResource(R.string.emergency_call), onEmergency, icon = Icons.Filled.Call)
         }
         if (bedtime != null && bedtimeLink != null) {
-            Spacer(Modifier.height(if (onEmergency != null) 0.dp else 16.dp))
+            Spacer(Modifier.height(if (onEmergency != null) 8.dp else 16.dp))
             com.ruwano.launcher.ui.QuietLink(bedtimeLink, onBedtimeLink)
         }
         Spacer(Modifier.height(24.dp))
