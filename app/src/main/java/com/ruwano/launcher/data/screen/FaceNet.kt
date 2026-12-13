@@ -56,7 +56,8 @@ class FaceNet(context: Context) {
         val padW = FaceFinder.padded(sw)
         val padH = FaceFinder.padded(sh)
         val piece = Bitmap.createBitmap(frame, region.x, region.y, w, h)
-        val scaled = if (sw == w && sh == h) piece else Bitmap.createScaledBitmap(piece, sw, sh, true)
+        // The piece is freed if scaling fails (short on memory), not left for the collector (council review).
+        val scaled = if (sw == w && sh == h) piece else runCatching { Bitmap.createScaledBitmap(piece, sw, sh, true) }.getOrElse { piece.recycle(); throw it }
         if (scaled !== piece) piece.recycle()
         try {
             fill(scaled, sw, sh, padW, padH)

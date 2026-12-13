@@ -103,7 +103,7 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
 - Performance: while a chosen app is not in front, every tick still copies a full frame (`ScreenCoverService`
   `ownScreen()`/`newest()`); cover pictures are cut and scaled on the main thread (`CoverWindows`, `CoverBlur`).
 - Memory: with Women or Men chosen, the large CLIP model loads with no low-RAM check and is not freed under pressure.
-- Front app: a package that is also a keyboard is never seen in front (`CoverPlaces.next`); any class named like
+- Front app: any class named like
   "Recents" keeps the app before it; Gboard's GIF search over Ruwano's own screens is not looked at; an app shown over
   the lock screen is not looked at (`LookRunner`).
 - Covers can stay up stale after a quick switch away and back within one tick, or right after a rotation; the system's

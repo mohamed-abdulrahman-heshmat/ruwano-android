@@ -25,7 +25,8 @@ object CoverPlaces {
      * @param isKeyboard [pkg] is a keyboard.
      */
     fun next(current: String?, pkg: String, className: String?, isApp: Boolean, isKeyboard: Boolean, chosen: Set<String>): String? = when {
-        isKeyboard || !isApp -> current
+        // A chosen app that also brings a keyboard (some browsers do) is still an app: it is covered when in front.
+        (isKeyboard && pkg !in chosen) || !isApp -> current
         // The phone's own Recents screen (in its launcher, or in the system UI on older phones).
         className != null && className.substringAfterLast('.').contains("Recents", ignoreCase = true) -> current
         // A link a chosen app opens inside itself (Custom Tab) shows that app's content: it stays covered.

@@ -82,6 +82,8 @@ class CoverPlacesTest {
     @Test
     fun theKeyboardAndSystemSurfacesKeepTheAppUnderThem() {
         assertEquals(social, next(social, "com.example.keyboard", keyboard = true))
+        // A chosen browser that also registers a keyboard is still seen in front, so it is covered.
+        assertEquals(browser, next("com.other", browser, keyboard = true))
         // The notification shade, a permission dialog, the share sheet: not apps one can open.
         assertEquals(social, next(social, "com.android.systemui", app = false))
         assertEquals(social, next(social, "android", className = "com.android.internal.app.ChooserActivity", app = false))
