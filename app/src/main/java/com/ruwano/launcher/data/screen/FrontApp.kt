@@ -133,7 +133,9 @@ object FrontApp {
     }
 
     /** Whether [p] is an app one can open (or a home app), for the cover-on button ([CoverReminder.opened]). */
-    fun isAppNow(context: Context, p: String): Boolean = synchronized(lock) { isApp(context, p) }
+    /** Not before the app list has loaded: then every package would count, the shade too, and take the button down. */
+    fun isAppNow(context: Context, p: String): Boolean =
+        AppCatalog.apps.value.isNotEmpty() && synchronized(lock) { isApp(context, p) } && !isKeyboard(context, p)
 
     private fun isApp(context: Context, p: String): Boolean {
         if (p == context.packageName) return true
@@ -147,6 +149,8 @@ object FrontApp {
         }
         return p in apps || p in homes
     }
+
+    fun isKeyboardNow(context: Context, p: String): Boolean = synchronized(lock) { isKeyboard(context, p) }
 
     private fun isKeyboard(context: Context, p: String): Boolean {
         val now = SystemClock.elapsedRealtime()

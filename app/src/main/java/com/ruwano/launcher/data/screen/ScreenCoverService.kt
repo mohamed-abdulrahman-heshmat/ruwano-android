@@ -794,7 +794,11 @@ class ScreenCoverService : Service() {
                 val next = CoverPlaces.covers(settings, front)
                 if (next != here && diagnostics()) Log.i(DIAG_TAG, "chosen apps: covers=$next known=${front != null}")
                 // Ahead of covers still waiting to be drawn: those are dropped when their turn comes ([show]).
-                if (here && !next) main.postAtFrontOfQueue { if (!here && !stopped) windows?.clear() }
+                // The loop is told too: back in the app within one tick, it would take the covers as still shown.
+                if (here && !next) {
+                    main.postAtFrontOfQueue { if (!here && !stopped) windows?.clear() }
+                    loop.post { shown = emptyList() }
+                }
                 here = next
             }
             frontLoop.postDelayed(this, if (limited && awake) FRONT_READ_MS else FRONT_IDLE_MS)
@@ -873,9 +877,10 @@ class ScreenCoverService : Service() {
                 } else if (now - undrawnSince > UNDRAWN_MS) {
                     endBroken("covers cannot be drawn")
                 }
-            } else if (!stopped && turn != turns.get()) {
-                // Dropped by a change of the screen (a turn, dark mode, the font size): what was meant to be drawn
-                // is not on screen, so the next step must draw again instead of taking it as shown.
+            } else if (!stopped) {
+                // Not drawn: dropped by a change of the screen (a turn, dark mode, the font size), or the chosen app
+                // left the front. What was meant to be drawn is not on screen, so the next step must draw again
+                // instead of taking it as shown (council review, 2026-12-13: back within one tick left faces open).
                 loop.post { shown = emptyList() }
             }
             frame.release()

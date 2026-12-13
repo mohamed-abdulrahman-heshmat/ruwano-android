@@ -28,7 +28,10 @@ class CoverTileService : TileService() {
     override fun onClick() {
         super.onClick()
         // Already on: nothing to do, and nothing here can turn it off.
-        if (ScreenCoverService.running.value) return refresh()
+        if (ScreenCoverService.running.value) {
+            android.widget.Toast.makeText(this, R.string.cover_tile_already, android.widget.Toast.LENGTH_SHORT).show()
+            return refresh()
+        }
         // Android's prompt does not show over the lock screen: unlock first.
         if (isLocked) unlockAndRun { open() } else open()
     }

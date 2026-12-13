@@ -343,11 +343,12 @@
     <string name="cover_tile_label">Screen cover</string>
     <string name="cover_tile_on">On</string>
     <string name="cover_tile_off">Tap to turn on</string>
+    <string name="cover_tile_already">The screen cover is already on.</string>
     <string name="cover_title">Cover people on screen</string>
     <string name="cover_disclosure_title">Before you turn on the screen cover</string>
     <string name="cover_disclosure_body">Android will ask you to share your screen with Ruwano. While the cover is on, Ruwano sees everything shown on the screen, in every app, including messages and notifications. It uses this on this phone only, to find faces, people and explicit pictures and draw a cover over them. On the phone it also estimates whether a face is a woman, a man or a child, only to choose what to cover. The screen is checked in memory: nothing is saved, recorded or sent. To stop, turn the screen cover off in Ruwano or stop the sharing from Android.</string>
     <string name="cover_disclosure_continue">Continue</string>
-    <string name="cover_prompt_help">Next, Android asks to share your screen. Tap \"Start now\". Android\'s message says passwords and messages can be seen: Ruwano looks on this phone only, to cover faces and people.</string>
+    <string name="cover_prompt_help">Next, Android asks to share your screen. Tap \"Start now\" (or \"Start\"). Android\'s message says passwords and messages can be seen: Ruwano looks on this phone only, to cover faces and people.</string>
     <string name="cover_prompt_remember">On this phone, Android\'s question has a \"Don\'t show again\" box. Tick it before \"Start now\", and the cover can start later without the question.</string>
     <string name="cover_subtitle">Covers faces and people in photos and videos, in the apps you choose. Checked on the phone; nothing is sent.</string>
     <string name="cover_needs_overlay">First allow \"Display over other apps\". Tap the switch.</string>

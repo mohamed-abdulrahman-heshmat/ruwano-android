@@ -106,8 +106,8 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
 - Front app: any class named like
   "Recents" keeps the app before it; Gboard's GIF search over Ruwano's own screens is not looked at; an app shown over
   the lock screen is not looked at (`LookRunner`).
-- Covers can stay up stale after a quick switch away and back within one tick, or right after a rotation; the system's
-  scroll report is matched to the time a frame is read, not drawn.
+- Right after a rotation an old-orientation cover can show until the next frame; the system's scroll report is
+  matched to the time a frame is read, not drawn.
 - A new consent given just as the cover is stopping can be dropped.
 
 ## Needs a phone test (cover button, 2026-12-13)

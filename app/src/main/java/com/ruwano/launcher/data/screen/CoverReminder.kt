@@ -46,6 +46,9 @@ object CoverReminder {
      */
     fun opened(context: Context, pkg: String) {
         if (ScreenCoverService.running.value) return
+        // A keyboard window is not an app coming up, even when its app is chosen (some browsers bring a keyboard):
+        // otherwise typing in any app showed the button and "You opened" the browser.
+        if (FrontApp.isKeyboardNow(context, pkg)) return
         when (CoverPlaces.bubbleFor(CoverSettingsStore.loaded(context).value, pkg, FrontApp.isAppNow(context, pkg))) {
             null -> return
             // Another app came up: the button goes, and so does the notice, which named the app left behind
