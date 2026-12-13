@@ -100,15 +100,29 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
 
 ## Screen cover: open from the council review (2026-12-13, not fixed yet)
 
-- Performance: while a chosen app is not in front, every tick still copies a full frame (`ScreenCoverService`
-  `ownScreen()`/`newest()`); cover pictures are cut and scaled on the main thread (`CoverWindows`, `CoverBlur`).
-- Memory: with Women or Men chosen, the large CLIP model loads with no low-RAM check and is not freed under pressure.
+- Performance: cover pictures are cut and scaled on the main thread (`CoverWindows`, `CoverBlur`). (The full-frame copy
+  on every tick while the cover rests is fixed: the raw frame is parked, 2026-12-13.)
+- Memory: with Women or Men chosen, the large CLIP model is not freed under memory pressure. (Low-RAM phones no longer
+  load it, 2026-12-13.)
 - Front app: any class named like
   "Recents" keeps the app before it; Gboard's GIF search over Ruwano's own screens is not looked at; an app shown over
   the lock screen is not looked at (`LookRunner`).
 - Right after a rotation an old-orientation cover can show until the next frame; the system's scroll report is
   matched to the time a frame is read, not drawn.
 - A new consent given just as the cover is stopping can be dropped.
+
+## Needs a phone test (cover on and off from the button, 2026-12-13)
+
+- Turn the cover on from the button: it stays, filled, and fades after 3 seconds. A tap says "Touch and hold..."; a
+  touch and hold turns it off (Test: at once, and the button turns back to the outline over a chosen app; Self-lock: a
+  message with the time left, the cover stays on; Guardian: the Protection page asks for the PIN). Drag still works.
+- With covering in every app, the button shows over every app while the cover runs, never over Ruwano's screens or the
+  lock screen.
+- The Quick Settings tile while the cover runs: "On. Tap to turn off", same prices as the button.
+- Pull the shade: the protection notice shows "Turn cover off" while the cover runs, and not after it stops.
+- TalkBack on the button while the cover runs: "Screen cover is on..." and a "Turn the screen cover off" action.
+- A face cover drawn over the button: the button comes back on top.
+- Battery: with covering in chosen apps, the cover stays quick when coming back to a chosen app from another app.
 
 ## Needs a phone test (cover button, 2026-12-13)
 

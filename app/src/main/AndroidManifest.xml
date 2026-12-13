@@ -113,6 +113,15 @@
             android:excludeFromRecents="true"
             android:taskAffinity="" />
 
+        <!-- Turns the screen cover off from its button, tile or notice, at the switch's price (wait or PIN). Invisible. -->
+        <activity
+            android:name=".CoverOffActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
         <service
             android:name=".data.RuwanoVpnService"
             android:exported="false"

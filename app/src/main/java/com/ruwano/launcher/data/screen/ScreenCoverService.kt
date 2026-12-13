@@ -197,6 +197,9 @@ class ScreenCoverService : Service() {
     /** Whether Android's lock screen is showing. */
     private val lock = LockWatch(this)
 
+    /** The same, for [frontWatch] on its own thread (a LockWatch is not shared between threads). */
+    private val frontLock = LockWatch(this)
+
     @Volatile private var stopped = false
 
     @Volatile private var screenW = 0
@@ -314,6 +317,8 @@ class ScreenCoverService : Service() {
         if (Build.VERSION.SDK_INT >= 29) thermalWatch = ThermalWatch(power) { thermal = it }.also { it.start() }
         _running.value = true
         com.ruwano.launcher.data.CoverTileService.changed(this)
+        // The shared notice gets its "Turn cover off" action.
+        com.ruwano.launcher.data.relabelProtectionNotice(this)
         if (diagnostics()) watchMainThread(DIAG_TAG)
         CoverReminder.started(this)
         com.ruwano.launcher.data.clearCoverOffNotice(this)
@@ -338,6 +343,7 @@ class ScreenCoverService : Service() {
                 d.resize(w, h, m.densityDpi)
                 d.surface = next.surface
                 reader = next
+                dropParked()
                 old?.close()
                 screenW = m.widthPixels
                 screenH = m.heightPixels
@@ -372,7 +378,8 @@ class ScreenCoverService : Service() {
             ownScreen()
             return
         }
-        val fresh = newest()
+        // Back from Ruwano's screen or another app: the last frame Android sent meanwhile, if no newer one came.
+        val fresh = newest() ?: unpark()
         if (fresh != null) {
             held?.release()
             held = Frame(fresh.bitmap, bitmaps::give)
@@ -760,11 +767,9 @@ class ScreenCoverService : Service() {
                 ghosts.applied(change, System.nanoTime())
             }
         }
-        // Frames are still taken, and the newest is kept for the first look after this (see [away]).
-        newest()?.let { g ->
-            held?.release()
-            held = Frame(g.bitmap, bitmaps::give)
-        }
+        // The newest frame is still kept for the first look after this (see [away]), but not copied: a tick here
+        // copied a whole frame eight times a second while nothing was looked at (council review, 2026-12-13).
+        park()
         away = true
     }
 
@@ -801,6 +806,8 @@ class ScreenCoverService : Service() {
                 }
                 here = next
             }
+            // The cover button stays while the cover works here, to turn it off (owner's phone test, 2026-12-13).
+            CoverBubble.on(this@ScreenCoverService, awake && here && !OwnScreens.showing && !frontLock.locked())
             frontLoop.postDelayed(this, if (limited && awake) FRONT_READ_MS else FRONT_IDLE_MS)
         }
     }
@@ -1039,6 +1046,36 @@ class ScreenCoverService : Service() {
     }
 
     /**
+     * Android's newest frame while nothing is looked at ([ownScreen]), held as it came, not copied. The reader holds
+     * two: one parked leaves one for [grabLocked]. Under [readerLock].
+     */
+    private var parked: android.media.Image? = null
+
+    /** Keeps Android's newest frame in [parked], the one before it given back; a frame a look left goes too. */
+    private fun park() {
+        pending?.bitmap?.let(bitmaps::give)
+        pending = null
+        synchronized(readerLock) {
+            val image = runCatching { reader?.acquireLatestImage() }.onFailure { failed(it) }.getOrNull() ?: return
+            parked?.close()
+            parked = image
+        }
+    }
+
+    /** The [parked] frame, copied now, or null when none came while away. */
+    private fun unpark(): Grabbed? = synchronized(readerLock) {
+        val image = parked ?: return null
+        parked = null
+        copyOut(image)
+    }
+
+    /** Drops the [parked] frame (a new reader, or the end). Under [readerLock]. */
+    private fun dropParked() {
+        parked?.close()
+        parked = null
+    }
+
+    /**
      * Frames in a row that could not be read. Past [MAX_FAILED_FRAMES] the cover ends and says so (audit R15): before,
      * it kept capturing, covered nothing and used the battery without a word.
      */
@@ -1056,6 +1093,13 @@ class ScreenCoverService : Service() {
 
     private fun grabLocked(): Grabbed? {
         val image = runCatching { reader?.acquireLatestImage() }.onFailure { failed(it) }.getOrNull() ?: return null
+        // A newer frame came: the one parked while away is old now.
+        dropParked()
+        return copyOut(image)
+    }
+
+    /** Copies [image] into a pooled bitmap and closes it. Under [readerLock]. */
+    private fun copyOut(image: android.media.Image): Grabbed? {
         return try {
             val plane = image.planes[0]
             val padding = plane.rowStride - plane.pixelStride * image.width
@@ -1122,6 +1166,7 @@ class ScreenCoverService : Service() {
         main.post { windows?.clear() }
         display?.release()
         synchronized(readerLock) {
+            dropParked()
             reader?.close()
             reader = null
         }
@@ -1143,6 +1188,13 @@ class ScreenCoverService : Service() {
         if (_running.value) CoverReminder.stopped(this, byAndroid = endedByAndroid)
         _running.value = false
         com.ruwano.launcher.data.CoverTileService.changed(this)
+        com.ruwano.launcher.data.relabelProtectionNotice(this)
+        CoverBubble.on(this, false)
+        // Turned off from its button over a chosen app: the button stays there, now to turn it on again (a switch).
+        val front = FrontApp.pkg
+        if (!endedByAndroid && !OwnScreens.showing && front != null && CoverPlaces.bubbleFor(CoverSettingsStore.settings.value, front, true) == true) {
+            CoverBubble.show(this)
+        }
         super.onDestroy()
     }
 

@@ -343,9 +343,13 @@
     <string name="tile_on">فلتر المواقع يعمل</string>
     <string name="tile_off">فلتر المواقع متوقف</string>
     <string name="cover_tile_label">تغطية الشاشة</string>
-    <string name="cover_tile_on">تعمل</string>
     <string name="cover_tile_off">اضغط للتشغيل</string>
-    <string name="cover_tile_already">تغطية الشاشة تعمل بالفعل.</string>
+    <string name="cover_tile_on_hint">تعمل. اضغط للإيقاف</string>
+    <string name="cover_off_now">توقفت تغطية الشاشة.</string>
+    <string name="cover_off_waits">تتوقف تغطية الشاشة بعد %1$s، ويسألك روانو للتأكيد وقتها.</string>
+    <string name="cover_off_already">تغطية الشاشة متوقفة بالفعل.</string>
+    <string name="cover_off_guardian">إيقاف تغطية الشاشة لصاحب الرمز فقط.</string>
+    <string name="cover_off_action">أوقف التغطية</string>
     <string name="cover_title">تغطية الأشخاص على الشاشة</string>
     <string name="cover_disclosure_title">قبل تشغيل تغطية الشاشة</string>
     <string name="cover_disclosure_body">ما دامت التغطية تعمل، يرى روانو كل ما يظهر على الشاشة في كل التطبيقات، ومنه الرسائل والإشعارات. يستخدم ذلك على هذا الهاتف فقط ليجد الوجوه والأشخاص والصور الفاضحة ويضع غطاءً فوقها. ويقدّر على الهاتف أيضًا هل الوجه لامرأة أو رجل أو طفل، فقط ليختار ما يغطيه. تُفحص الشاشة في الذاكرة، ولا يُحفظ أو يُسجَّل أو يُرسَل شيء. للإيقاف، أطفئ تغطية الشاشة في روانو أو أوقف المشاركة من أندرويد.</string>
@@ -460,6 +464,9 @@
     <string name="cover_remind">ذكّرني عندما تكون التغطية متوقفة</string>
     <string name="cover_remind_hint">يظهر زر وإشعار إذا فتحت أحد تطبيقات التغطية والتغطية متوقفة. اضغط الزر لتشغيل التغطية.</string>
     <string name="cover_bubble">شغّل تغطية الشاشة</string>
+    <string name="cover_bubble_on">تغطية الشاشة تعمل. المس مطولًا للإيقاف</string>
+    <string name="cover_bubble_hold">المس الزر مطولًا لإيقاف تغطية الشاشة.</string>
+    <string name="cover_bubble_off_action">أوقف تغطية الشاشة</string>
     <string name="cover_remind_needs">التذكير يعمل ما دام حارس الإعدادات أو مراقب التطبيقات يعمل.</string>
     <string name="cover_remind_body">فتحت %1$s والتغطية متوقفة. اضغط هنا لتشغيلها.</string>
     <string name="cover_style">شكل التغطية</string>

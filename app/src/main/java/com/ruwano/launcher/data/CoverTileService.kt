@@ -7,14 +7,16 @@ import android.content.Context
 import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
+import com.ruwano.launcher.CoverOffActivity
 import com.ruwano.launcher.CoverResumeActivity
 import com.ruwano.launcher.R
 import com.ruwano.launcher.data.screen.ScreenCoverService
 
 /**
- * Quick Settings button for the screen cover: one tap turns it on ([CoverResumeActivity]: Ruwano's notice, then
- * Android's prompt), with the choices already saved. It never turns the cover off, so it needs no PIN in any mode,
- * like the cover's "off" notices (owner, 2026-12-13). "On" only from [ScreenCoverService.running], a real check.
+ * Quick Settings button for the screen cover, a switch: a tap turns it on ([CoverResumeActivity]: Ruwano's notice, then
+ * Android's prompt), with the choices already saved, and needs no PIN (owner, 2026-12-13). A tap while it runs turns
+ * it off at the switch's price ([CoverOffActivity]: the Self-lock wait, the PIN in Guardian mode; owner, 2026-12-13,
+ * "close it from where I opened it"). "On" only from [ScreenCoverService.running], a real check.
  */
 class CoverTileService : TileService() {
     private val latinDigits = LatinDigitsContext.Cache()
@@ -27,18 +29,13 @@ class CoverTileService : TileService() {
 
     override fun onClick() {
         super.onClick()
-        // Already on: nothing to do, and nothing here can turn it off.
-        if (ScreenCoverService.running.value) {
-            android.widget.Toast.makeText(this, R.string.cover_tile_already, android.widget.Toast.LENGTH_SHORT).show()
-            return refresh()
-        }
-        // Android's prompt does not show over the lock screen: unlock first.
-        if (isLocked) unlockAndRun { open() } else open()
+        val intent = if (ScreenCoverService.running.value) CoverOffActivity.intent(this) else CoverResumeActivity.intent(this)
+        // Android's prompt does not show over the lock screen, and turning off is not done from it either: unlock first.
+        if (isLocked) unlockAndRun { open(intent) } else open(intent)
     }
 
     @SuppressLint("StartActivityAndCollapseDeprecated")
-    private fun open() {
-        val intent = CoverResumeActivity.intent(this)
+    private fun open(intent: android.content.Intent) {
         if (Build.VERSION.SDK_INT >= 34) {
             startActivityAndCollapse(
                 PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT),
@@ -54,7 +51,7 @@ class CoverTileService : TileService() {
         val on = ScreenCoverService.running.value
         tile.state = if (on) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
         tile.label = getString(R.string.cover_tile_label)
-        if (Build.VERSION.SDK_INT >= 29) tile.subtitle = getString(if (on) R.string.cover_tile_on else R.string.cover_tile_off)
+        if (Build.VERSION.SDK_INT >= 29) tile.subtitle = getString(if (on) R.string.cover_tile_on_hint else R.string.cover_tile_off)
         tile.updateTile()
     }
 

@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+### Screen cover on and off from the same place (2026-12-13)
+- **The cover button stays while the cover runs.** Before, it went away once the cover started, and the cover could not
+  be turned off from it. Now it stays, filled to show the cover is on, and fades after 3 seconds; it still answers
+  while faded. Touch and hold turns the cover off; a plain tap only says so, so a touch by mistake while scrolling does
+  not take the cover away. Turning it off costs what the switch in settings costs: off now in the trial, the 90-minute
+  wait in Self-lock, the Protection page and its PIN in Guardian mode. Once off, the button stays over a chosen app,
+  ready to turn the cover on again.
+- **The Quick Settings button is a switch now.** A tap while the cover runs turns it off, at the same price.
+- **The protection notice has "Turn cover off"** while the cover runs: a way out if the button is out of reach.
+- The button goes back on top when a cover is drawn over it.
+- **Less battery while the cover rests.** On Ruwano's screens, the lock screen and apps not chosen, each tick copied a
+  whole frame eight times a second for nothing; the newest frame is now only kept as Android sent it, and copied once
+  when the cover looks again.
+- **Low-memory phones** no longer load the large CLIP model for the women / men choice. The face judge stands in, or
+  everyone is covered.
+
 ### Screen cover council review (2026-12-13)
 - **Quick Settings button "Screen cover".** One tap turns the cover on with the saved choices; it never turns it off,
   so it needs no PIN. It shows "On" only while the cover really runs.

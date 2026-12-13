@@ -73,12 +73,27 @@ internal fun protectionNotice(context: Context): Notification {
         goesAround -> com.ruwano.launcher.R.string.protection_notification_check
         else -> com.ruwano.launcher.R.string.protection_notification
     }
-    return Notification.Builder(context, PROTECTION_CHANNEL)
+    val builder = Notification.Builder(context, PROTECTION_CHANNEL)
         .setContentTitle(context.getString(title))
         .setSmallIcon(com.ruwano.launcher.R.drawable.ic_notification)
         .setContentIntent(open)
         .setOngoing(true)
-        .build()
+    // A way out of the screen cover besides its button and the tile, at the switch's price (wait or PIN). The notice
+    // is written again when the cover starts and stops ([relabelProtectionNotice]), so the action is there only then.
+    if (com.ruwano.launcher.data.screen.ScreenCoverService.running.value) {
+        val off = android.app.PendingIntent.getActivity(
+            context, NoticeIds.PROTECTION + 1, com.ruwano.launcher.CoverOffActivity.intent(context),
+            android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        builder.addAction(
+            Notification.Action.Builder(
+                android.graphics.drawable.Icon.createWithResource(context, com.ruwano.launcher.R.drawable.ic_notification),
+                context.getString(com.ruwano.launcher.R.string.cover_off_action),
+                off,
+            ).build(),
+        )
+    }
+    return builder.build()
 }
 
 /**
