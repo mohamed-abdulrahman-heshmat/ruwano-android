@@ -12,7 +12,6 @@ import android.content.IntentFilter
 import android.net.Uri
 import android.os.Build
 import android.provider.AlarmClock
-import android.provider.MediaStore
 import android.provider.Settings
 import android.util.Log
 import androidx.activity.compose.BackHandler
@@ -371,8 +370,15 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
 
     /** Just for today; with [bedtime], the page Ruwano shows all night instead of Home. */
     @Composable
-    fun SupportScreen(bedtime: (@Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit)?) {
+    fun SupportScreen(
+        bedtimeLink: Int? = null,
+        onBedtimeLink: () -> Unit = input.onOpenProtection,
+        bedtime: (@Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit)?,
+    ) {
         SupportPage(
+            bedtimeLink = bedtimeLink?.let { stringResource(it) },
+            onBedtimeLink = onBedtimeLink,
+            onEmergency = if (bedtime != null) ({ openEmergencyDialer(context) }) else null,
             prefs = prefs,
             nowMs = calendarNow,
             onStepAway = { m -> AppPrefsStore.update { it.startStepAway(m, WaitClock.now(context)) } },
@@ -401,7 +407,10 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                 AppPrefsStore.update { it.counterFrom(start, now) ?: it }
             },
             bedtime = bedtime,
-            onTrustedCall = { if (bedtimeEnds != null) com.ruwano.launcher.data.BedtimeNow.grantCall() },
+            // The trusted person's Call opens the phone app past a break as past bedtime (StrongLayer.heldPass).
+            onTrustedCall = {
+                if (bedtimeEnds != null || prefs.stepAwayActive(nowMs)) com.ruwano.launcher.data.BedtimeNow.grantCall()
+            },
             onOpenShortcut = ::openShortcut,
         )
     }
@@ -417,27 +426,63 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
         input.onAppOptionsDone()
     }
 
+    // A break that ran to its end says so once, with how long the person held on, and offers the journal (owner,
+    // 2026-12-11). It stays until closed, so a phone left asleep through the end still shows it on return.
+    prefs.stepAwayDone(nowMs)?.let { minutes ->
+        val openJournal = com.ruwano.launcher.ui.launcher.rememberJournalOpener {
+            com.ruwano.launcher.ui.launcher.JournalLock.opened = true
+            screen = Screen.Journal
+        }
+        com.ruwano.launcher.ui.DecisionDialog(
+            title = stringResource(R.string.away_done_title),
+            confirmLabel = stringResource(R.string.journal_open),
+            onConfirm = {
+                AppPrefsStore.update { it.endStepAway() }
+                openJournal()
+            },
+            dismissLabel = stringResource(R.string.menu_close),
+            onDismiss = { AppPrefsStore.update { it.endStepAway() } },
+        ) {
+            com.ruwano.launcher.ui.DialogText(
+                stringResource(R.string.away_done_body, com.ruwano.launcher.ui.quantityString(R.plurals.away_minutes, minutes.toLong())),
+            )
+        }
+    }
+
     Box(Modifier.fillMaxSize().background(RuwanoBlack).safeDrawingPadding()) {
         if (prefs.stepAwayActive(nowMs) && screen != Screen.Journal) {
-            // A break: Home is the Just for today page under the countdown, with Phone and Camera. The journal opens from
-            // it and comes back to it.
-            SupportScreen {
-                StepAwayHeader(
-                    untilMs = prefs.stepAwayUntil ?: nowMs,
-                    nowMs = nowMs,
-                    onPhone = { openShortcut(dialerIntent(), null) },
-                    onCamera = { openShortcut(cameraIntent(), null) },
-                )
+            // A break: Home is the Just for today page under the countdown, the same page as bedtime (owner, 2026-12-11).
+            // Every app is closed, Phone and Camera too. The journal opens from it and comes back to it.
+            // The way out, by mode (council review): the guardian ends it from Protection behind the PIN, the trial ends it
+            // here at once (a test must never close Phone and Camera for an hour), Self-lock waits it out as promised.
+            val awayLink = when (mode) {
+                Mode.Guardian -> R.string.paused_ask
+                Mode.SelfLock -> null
+                Mode.Test -> R.string.away_end
+            }
+            SupportScreen(
+                bedtimeLink = awayLink,
+                onBedtimeLink = if (mode == Mode.Test) ({ AppPrefsStore.update { it.endStepAway() } }) else input.onOpenProtection,
+            ) {
+                StepAwayHeader(untilMs = prefs.stepAwayUntil ?: nowMs, nowMs = nowMs)
             }
         } else if (bedtimeEnds != null && screen != Screen.Journal) {
             // Bedtime: every app is closed (StrongLayer) and Home is the Just for today page. The journal opens from it
             // and comes back to it.
-            SupportScreen {
+            // The way to the hours, by mode (owner's review, 2026-12-11). Guardian: the same quiet "Guardian unlock" as
+            // the cover pages, to the PIN. Self-lock: none at night; a shorter bedtime waits anyway, so the link only
+            // invited loosening at the weakest moment, and the hours change from Protection in the day. Trial: a quiet
+            // link stays, since a test set at the wrong hours must never close the phone until morning.
+            val bedtimeLink = when (mode) {
+                Mode.Guardian -> R.string.paused_ask
+                Mode.SelfLock -> null
+                Mode.Test -> R.string.bedtime_change
+            }
+            SupportScreen(bedtimeLink) {
                 com.ruwano.launcher.ui.launcher.BedtimeHeader(
                     endsAtMs = bedtimeEnds,
                     nowMs = calendarNow,
                     endText = android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(bedtimeEnds)),
-                    onSettings = input.onOpenProtection,
                 )
             }
         } else {
@@ -537,7 +582,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                     )
                 }
                 Screen.Privacy -> PrivacyPage(onBack = { screen = Screen.Settings })
-                Screen.Support -> SupportScreen(null)
+                Screen.Support -> SupportScreen(bedtime = null)
                 // A restored screen (the app was recreated) never skips the lock: it must have been opened through it.
                 Screen.Journal -> if (com.ruwano.launcher.ui.launcher.JournalLock.mayShow(context)) {
                     com.ruwano.launcher.ui.launcher.JournalPage(onBack = {
@@ -743,10 +788,6 @@ private fun canUninstall(context: Context, pkg: String): Boolean = try {
 } catch (expected: android.content.pm.PackageManager.NameNotFoundException) {
     false
 }
-
-private fun dialerIntent() = Intent(Intent.ACTION_DIAL)
-
-private fun cameraIntent() = Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)
 
 private fun openAlarms(open: (Intent, Int?) -> Unit) = open(Intent(AlarmClock.ACTION_SHOW_ALARMS), R.string.no_clock_app)
 
@@ -1326,3 +1367,15 @@ private fun Modifier.shownWhen(visible: Boolean): Modifier = this.then(
         layout(placeable.width, placeable.height) { if (visible) placeable.place(0, 0) }
     },
 )
+
+/**
+ * The emergency dialer, from the break and bedtime pages: Android's own emergency screen where the phone has one, else
+ * the phone app's keypad. The phone app is let through for the trusted call's short while first ([BedtimeNow.grantCall]),
+ * since on some phones the emergency screen is part of it.
+ */
+private fun openEmergencyDialer(context: Context) {
+    com.ruwano.launcher.data.BedtimeNow.grantCall()
+    val emergency = Intent("com.android.phone.EmergencyDialer.DIAL").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    val keypad = Intent(Intent.ACTION_DIAL).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    runCatching { context.startActivity(emergency) }.onFailure { runCatching { context.startActivity(keypad) } }
+}

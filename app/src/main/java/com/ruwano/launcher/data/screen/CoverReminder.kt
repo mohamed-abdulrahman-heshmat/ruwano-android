@@ -15,7 +15,8 @@ import com.ruwano.launcher.data.showCoverRemindNotice
  *
  * With covering in chosen apps only, opening one of them while the cover is off brings a notice too, at most
  * once in [CoverPlaces.REMIND_GAP_MS] per app ([CoverPlaces.remindFor]). Only a source that sees apps open
- * while the cover is off can tell: the settings guard, or the app watcher.
+ * while the cover is off can tell: the settings guard, or the app watcher. A button over the chosen app turns the cover
+ * on with one tap ([CoverBubble]); it and the notice go when another app comes up.
  */
 object CoverReminder {
     private const val FILE = "ruwano_cover"
@@ -29,6 +30,7 @@ object CoverReminder {
     fun started(context: Context) {
         prefs(context).edit().putBoolean(KEY, true).apply()
         clearCoverRemindNotice(context.applicationContext)
+        CoverBubble.hide()
     }
 
     /** Whether a reminder can be due now: the app watcher reads app changes for it only then. */
@@ -44,7 +46,21 @@ object CoverReminder {
      */
     fun opened(context: Context, pkg: String) {
         if (ScreenCoverService.running.value) return
-        if (!CoverPlaces.remindFor(CoverSettingsStore.loaded(context).value, pkg)) return
+        // A keyboard window is not an app coming up, even when its app is chosen (some browsers bring a keyboard):
+        // otherwise typing in any app showed the button and "You opened" the browser.
+        if (FrontApp.isKeyboardNow(context, pkg)) return
+        when (CoverPlaces.bubbleFor(CoverSettingsStore.loaded(context).value, pkg, FrontApp.isAppNow(context, pkg))) {
+            null -> return
+            // Another app came up: the button goes, and so does the notice, which named the app left behind
+            // (owner's phone test, 2026-12-13: it still named CloudVeil Messenger while WhatsApp was open).
+            false -> {
+                CoverBubble.hide()
+                clearCoverRemindNotice(context.applicationContext)
+                return
+            }
+            // Each time a chosen app comes up; the notice below stays at most one per app in a while.
+            true -> CoverBubble.show(context)
+        }
         // Notifications switched off (or not allowed yet on Android 13 and later): nothing would show, so this
         // opening does not count against the next reminder.
         if (!androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled()) return

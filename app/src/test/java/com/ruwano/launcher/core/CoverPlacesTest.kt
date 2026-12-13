@@ -82,6 +82,8 @@ class CoverPlacesTest {
     @Test
     fun theKeyboardAndSystemSurfacesKeepTheAppUnderThem() {
         assertEquals(social, next(social, "com.example.keyboard", keyboard = true))
+        // A chosen browser that also registers a keyboard is still seen in front, so it is covered.
+        assertEquals(browser, next("com.other", browser, keyboard = true))
         // The notification shade, a permission dialog, the share sheet: not apps one can open.
         assertEquals(social, next(social, "com.android.systemui", app = false))
         assertEquals(social, next(social, "android", className = "com.android.internal.app.ChooserActivity", app = false))
@@ -111,6 +113,30 @@ class CoverPlacesTest {
         assertFalse(CoverPlaces.remindFor(chosen, null))
         assertFalse(CoverPlaces.remindFor(chosen.copy(remind = false), social))
         assertFalse(CoverPlaces.remindFor(CoverSettings(), social))
+    }
+
+    @Test
+    fun anEmptiedListIsNotAFreshSetup() {
+        val emptied = chosen.copy(apps = emptySet())
+        // Chosen {social, browser}, the list emptied, then only a calculator chosen: that covers less, so it waits.
+        assertTrue(CoverPlaces.weighedAgainst(emptied, chosen.apps).loosenedBy(emptied.copy(apps = setOf("calc"))))
+        // Choosing them all again, or more, covers no less.
+        assertFalse(CoverPlaces.weighedAgainst(emptied, chosen.apps).loosenedBy(emptied.copy(apps = chosen.apps + "calc")))
+        // A real first choice (no earlier list) is setup, as before.
+        assertFalse(CoverPlaces.weighedAgainst(emptied, emptySet()).loosenedBy(emptied.copy(apps = setOf("calc"))))
+        // A list that is not empty is weighed as it is.
+        assertSame(chosen, CoverPlaces.weighedAgainst(chosen, setOf("old")))
+    }
+
+    @Test
+    fun theCoverButtonShowsOverAChosenAppAndGoesWhenAnotherAppComesUp() {
+        assertEquals(true, CoverPlaces.bubbleFor(chosen, social, isApp = true))
+        // Another app or a home app: the button goes, and the notice that named the chosen app with it.
+        assertEquals(false, CoverPlaces.bubbleFor(chosen, "com.other", isApp = true))
+        // The keyboard, the shade or a system dialog over the chosen app: left as it is.
+        assertNull(CoverPlaces.bubbleFor(chosen, "com.android.systemui", isApp = false))
+        // Reminders switched off: no button either.
+        assertEquals(false, CoverPlaces.bubbleFor(chosen.copy(remind = false), social, isApp = true))
     }
 
     @Test

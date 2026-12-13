@@ -78,6 +78,15 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
 - A morning alarm set in the phone's own clock app rings and can be stopped during Bedtime (Samsung, Xiaomi, Pixel). An
   alarm app downloaded from the store passes only while it holds the next alarm.
 - Changing the time zone moves Bedtime's hours with it (they are local hours); not guarded yet.
+- Delay your decision (a break, 2026-12-11) closes every app like Bedtime, Phone and Camera too: check the trusted
+  person's Call opens the phone app, an alarm rings and its notification stays, and an incoming call can be answered.
+- "Emergency call" on the break and bedtime pages (2026-12-11): check it opens Android's emergency screen (or the keypad)
+  on Samsung, Xiaomi and Pixel and is not covered. A notification set aside in a break comes back when it ends.
+- "Your break is over" shows once after a break that ran to its end; "Choose someone now" in the break's confirm opens
+  the contact picker.
+- The alarm pass is wider than "while it rings": the phone's own clock app, and an app holding the next alarm, open at
+  any time during Bedtime and a break. Narrowing it needs the ringing state, read on a phone (council review, open).
+- Picture-in-picture video started before a break or Bedtime may keep playing over the page (council review, open).
 
 ## Needs a phone test (note, activity, report, 2026-12-04)
 
@@ -88,3 +97,25 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
   hour. Switching to On my own empties the log.
 - Copy report on Help pastes into a chat app; on Android 13+ Android shows its own "Copied" bubble as well.
 
+
+## Screen cover: open from the council review (2026-12-13, not fixed yet)
+
+- Performance: while a chosen app is not in front, every tick still copies a full frame (`ScreenCoverService`
+  `ownScreen()`/`newest()`); cover pictures are cut and scaled on the main thread (`CoverWindows`, `CoverBlur`).
+- Memory: with Women or Men chosen, the large CLIP model loads with no low-RAM check and is not freed under pressure.
+- Front app: any class named like
+  "Recents" keeps the app before it; Gboard's GIF search over Ruwano's own screens is not looked at; an app shown over
+  the lock screen is not looked at (`LookRunner`).
+- Right after a rotation an old-orientation cover can show until the next frame; the system's scroll report is
+  matched to the time a frame is read, not drawn.
+- A new consent given just as the cover is stopping can be dropped.
+
+## Needs a phone test (cover button, 2026-12-13)
+
+- With covering in chosen apps and the cover off, opening a chosen app shows a round button at the right edge (needs
+  "Display over other apps"). One tap shows the cover's notice, then Android's prompt; the button can be dragged up and
+  down. Opening another app takes the button and the "screen cover is off" notice away; the keyboard or the shade over
+  the chosen app leaves them. Ruwano's Home in front also takes the button away.
+- The "Screen cover" Quick Settings button: on a locked phone it asks to unlock first; it shows On only while the
+  cover runs. On Android 9, the notice mentions "Don't show again"; ticking it lets a later start skip the prompt.
+- Self-lock: choose apps, remove them all, then choose another app: the change waits.

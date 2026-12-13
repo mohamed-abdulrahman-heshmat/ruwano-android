@@ -6,7 +6,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
@@ -35,6 +37,12 @@ fun UnavailablePage(
     modifier: Modifier = Modifier,
     inScroll: @Composable ColumnScope.() -> Unit = {},
     pinned: @Composable ColumnScope.() -> Unit = {},
+    /**
+     * Guardian mode: a quiet text link under the primary button that opens the PIN screen. It stays small so it does
+     * not pull the person's eye away from the primary button, and it keeps a full 48 dp touch target. It sits in the
+     * same place on every such page, so the guardian finds it without searching.
+     */
+    onGuardian: (() -> Unit)? = null,
 ) {
     Column(
         modifier
@@ -56,5 +64,20 @@ fun UnavailablePage(
         }
         pinned()
         PrimaryButton(primaryLabel, onPrimary)
+        if (onGuardian != null) {
+            QuietLink(androidx.compose.ui.res.stringResource(com.ruwano.launcher.R.string.paused_ask), onGuardian, Modifier.padding(top = 4.dp))
+        }
+    }
+}
+
+/**
+ * A small text link, centred across the page, with a full 48 dp touch target. It is for a way out that the person
+ * should be able to find but that should not compete with the page's main action, like the guardian's PIN. It is in
+ * the accent like every text action (DESIGN.md, Affordance): a gray line is never the only form of an action.
+ */
+@Composable
+fun QuietLink(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    androidx.compose.material3.TextButton(onClick = onClick, modifier = modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+        Text(text, style = MaterialTheme.typography.labelLarge, color = RuwanoAccent)
     }
 }

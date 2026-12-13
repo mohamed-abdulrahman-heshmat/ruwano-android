@@ -120,8 +120,6 @@
     <string name="settings_help">Help &amp; FAQ</string>
     <string name="settings_replay_tutorial">Replay tutorial</string>
     <string name="home_settings">Settings</string>
-    <string name="home_phone">Phone</string>
-    <string name="home_camera">Camera</string>
     <string name="fix_vpn">Turn on filter</string>
     <string name="vpn_disclosure_title">Before you turn this on</string>
     <string name="vpn_disclosure_body">Android will ask you to allow a VPN. Ruwano uses it only to check site names, never pages, photos or messages. Site names are sent encrypted to Cloudflare for Families, which checks them instead of your internet provider.</string>
@@ -146,8 +144,8 @@
     <string name="hidden_title">Hidden apps</string>
     <string name="hidden_empty">Hidden apps don\'t show on Home or in the app list. To hide one, press and hold it in the app list and choose Hide.</string>
     <string name="hidden_show">Show</string>
-    <string name="away_title">Step away</string>
-    <string name="away_body">A break from the phone: until it ends only Phone and Camera open, with breathing, your trusted person and your journal on the screen. It cannot be ended early. Protection stays on.</string>
+    <string name="away_title">Delay your decision</string>
+    <string name="away_body">Urges pass within minutes. Take a break from the phone. Every app closes until it ends. Incoming calls still work. You cannot end it early.</string>
     <string name="counter_title">Day counter</string>
     <string name="counter_none">Not started.</string>
     <string name="counter_start">Start today</string>
@@ -273,8 +271,7 @@
     <string name="dns_filter_running">Running</string>
     <string name="dns_filter_unchecked">On. Not checked yet.</string>
     <string name="dns_filter_not_running">Not running yet</string>
-    <string name="paused_ask">Guardian: enter PIN</string>
-    <string name="paused_ask_hint">Need this app now? Hand the phone to your Guardian.</string>
+    <string name="paused_ask">Guardian unlock</string>
     <string name="approved_resume">Resume now</string>
     <string name="install_blocked_owner">Closed by Android (device owner)</string>
 
@@ -306,8 +303,10 @@
     <!-- Step away -->
     <string name="away_heading">You are taking a break from the phone</string>
     <string name="away_until">Ruwano opens again at %1$s</string>
-    <string name="away_tip_1">Urges pass like a wave.</string>
-    <string name="away_still_available">Phone and camera still work.</string>
+    <string name="keep_going_1">Urges pass like a wave. This one will pass too.</string>
+    <string name="keep_going_2">Every time you wait it out, the next time gets easier.</string>
+    <string name="keep_going_3">You only have to get through today.</string>
+    <string name="keep_going_4">One breath at a time. You are doing well.</string>
 
     <!-- Privacy policy, shown inside the app. Keep every sentence true to what the code does. -->
     <string name="privacy_intro">Ruwano works on this phone only. It has no account, no ads and no analytics, and it sends nothing about you or the person you protect to Ruwano.</string>
@@ -341,13 +340,20 @@
     <string name="tile_label">Ruwano</string>
     <string name="tile_on">Website filter on</string>
     <string name="tile_off">Website filter off</string>
+    <string name="cover_tile_label">Screen cover</string>
+    <string name="cover_tile_on">On</string>
+    <string name="cover_tile_off">Tap to turn on</string>
+    <string name="cover_tile_already">The screen cover is already on.</string>
     <string name="cover_title">Cover people on screen</string>
     <string name="cover_disclosure_title">Before you turn on the screen cover</string>
-    <string name="cover_disclosure_body">Android will ask you to share your screen with Ruwano. While the cover is on, Ruwano sees everything shown on the screen, in every app, including messages and notifications. It uses this on this phone only, to find faces, people and explicit pictures and draw a cover over them. On the phone it also estimates whether a face is a woman, a man or a child, only to choose what to cover. The screen is checked in memory: nothing is saved, recorded or sent. To stop, turn this switch off or stop the sharing from Android.</string>
+    <string name="cover_disclosure_body">While the cover is on, Ruwano sees everything shown on the screen, in every app, including messages and notifications. It uses this on this phone only, to find faces, people and explicit pictures and draw a cover over them. On the phone it also estimates whether a face is a woman, a man or a child, only to choose what to cover. The screen is checked in memory: nothing is saved, recorded or sent. To stop, turn the screen cover off in Ruwano or stop the sharing from Android.</string>
     <string name="cover_disclosure_continue">Continue</string>
+    <string name="cover_prompt_help">Next, Android asks to share your screen. Tap \"Start now\" (or \"Start\"). Android\'s message says passwords and messages can be seen: Ruwano looks on this phone only, to cover faces and people.</string>
+    <string name="cover_prompt_remember">On this phone, Android\'s question has a \"Don\'t show again\" box. Tick it before \"Start now\", and the cover can start later without the question.</string>
     <string name="cover_subtitle">Covers faces and people in photos and videos, in the apps you choose. Checked on the phone; nothing is sent.</string>
     <string name="cover_needs_overlay">First allow \"Display over other apps\". Tap the switch.</string>
     <string name="cover_resume_needs_overlay">The screen cover first needs \"Display over other apps\". Allow it on Ruwano\'s Protection page.</string>
+    <string name="cover_resume_needs_overlay_guardian">The screen cover first needs \"Display over other apps\". Ask the person who holds the PIN to allow it.</string>
     <string name="closed_ai">Sexual AI chat and image sites</string>
     <string name="closed_group">Also close</string>
     <string name="closed_sharing_hint">Closes Telegram, Discord, Reddit, X, Tumblr and Snapchat, and their sites. Adult channels, groups and bots inside these apps cannot be filtered, so the apps stay closed.</string>
@@ -446,7 +452,8 @@
     <string name="cover_front_unknown">To tell which app is on the screen, Ruwano needs usage access. Until you allow it, the cover works in every app.</string>
     <string name="cover_front_allow">Allow usage access</string>
     <string name="cover_remind">Remind me when the cover is off</string>
-    <string name="cover_remind_hint">A notice appears if you open one of your cover apps while the cover is off.</string>
+    <string name="cover_remind_hint">A button and a notice appear if you open one of your cover apps while the cover is off. Tap the button to turn the cover on.</string>
+    <string name="cover_bubble">Turn the screen cover on</string>
     <string name="cover_remind_needs">Reminders work while Settings guard or the app watcher is on.</string>
     <string name="cover_remind_body">You opened %1$s while the screen cover is off. Tap here to turn it on.</string>
     <string name="cover_style">Style</string>
@@ -478,7 +485,7 @@
     <string name="state_expanded">Expanded</string>
     <string name="state_collapsed">Collapsed</string>
     <string name="cover_off_title">The screen cover is off</string>
-    <string name="cover_off_body">Android asks for permission every time it starts, and after every restart of the phone. Tap here to turn it on again.</string>
+    <string name="cover_off_body">Android asks for permission every time the cover starts, and after every restart of the phone. Tap here to turn it on again.</string>
     <string name="cover_adult">Explicit pictures</string>
     <string name="cover_adult_hint">Covered in every case, whatever you chose above.</string>
     <string name="cover_sens_hint">Higher covers more, and sometimes covers by mistake.</string>
@@ -514,8 +521,15 @@
     <string name="pending_cancel">Keep it on</string>
     <string name="cover_auto_added">Added %1$s to the screen cover.</string>
     <string name="away_confirm_title">Start a break for %1$s?</string>
-    <string name="away_confirm_body">Only Phone and Camera will open. It cannot be ended early.</string>
+    <string name="away_confirm_body">Every app closes until it ends, Phone and Camera too. Incoming and emergency calls still work. It cannot be ended early.</string>
     <string name="away_confirm_start">Start the break</string>
+    <string name="away_end">End the break</string>
+    <string name="away_running">A break is running. Every app is closed for %1$s more.</string>
+    <string name="emergency_call">Emergency call</string>
+    <string name="away_done_title">Your break is over</string>
+    <string name="away_done_body">You held on for %1$s. Well done.</string>
+    <string name="away_no_trusted">You have not chosen anyone to call during the break.</string>
+    <string name="away_choose_trusted">Choose someone now</string>
     <!-- Bedtime -->
     <string name="bedtime_title">Bedtime</string>
     <string name="bedtime_desc">Between these hours every app closes, Phone, Camera and Settings too. Incoming and emergency calls still work.</string>
@@ -527,8 +541,12 @@
     <string name="bedtime_ends_pick">Bedtime ends at</string>
     <string name="bedtime_length_rule">Bedtime can last from 30 minutes to 12 hours.</string>
     <string name="bedtime_self_note">More bedtime applies at once. A shorter bedtime, or turning it off, waits like every change that lowers protection.</string>
+    <string name="bedtime_confirm_title">Check bedtime</string>
+    <string name="bedtime_confirm_body">Every night from %1$s to %2$s, every app closes, Phone, Camera and Settings too. That is %3$s.</string>
+    <string name="bedtime_confirm_now">Bedtime starts right away: apps close as soon as you save.</string>
+    <string name="bedtime_confirm_waits">This leaves part of your current bedtime open, so it waits like every change that lowers protection.</string>
+    <string name="bedtime_confirm_save">Save</string>
     <string name="bedtime_heading">It is bedtime</string>
-    <string name="bedtime_closed_note">Apps are closed until morning. Rest now; what is below is here if you need it.</string>
     <string name="bedtime_change">Bedtime settings</string>
     <string name="pending_bedtime">Bedtime change in %1$s</string>
     <string name="help_q_modes">Try it first, on my own, or with a Guardian?</string>

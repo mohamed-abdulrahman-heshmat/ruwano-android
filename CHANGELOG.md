@@ -2,6 +2,53 @@
 
 ## Unreleased
 
+### Screen cover council review (2026-12-13)
+- **Quick Settings button "Screen cover".** One tap turns the cover on with the saved choices; it never turns it off,
+  so it needs no PIN. It shows "On" only while the cover really runs.
+- **Help before Android's prompt.** The notice now starts with what to tap ("Start now") and why Android's message
+  mentions passwords. On Android 9 and lower it also tells about the "Don't show again" box. The last line no longer
+  says "this switch", which was wrong when the notice opened from the button or a notification.
+- **An emptied app list no longer skips the wait.** Removing the last chosen app (from the list or the phone) and then
+  choosing other apps counted as a first setup and applied at once. It now waits like every change that covers less.
+- **The cover button** goes when Ruwano's Home opens and when its app or reminders are changed; a refused start leaves
+  it there; TalkBack reads it as a button. The reminder sounds once.
+- Guardian mode: the "Display over other apps" message says to ask the person with the PIN.
+
+### Screen cover button (2026-12-13)
+- **One tap to turn the cover on.** When a chosen app opens while the screen cover is off, a small round button shows
+  over it at the right edge. A tap turns the cover on; the notice alone was easy to miss. It can be dragged up and down.
+- **The "cover is off" notice no longer outlives the app.** Opening another app takes the button and the notice away, so
+  it never names an app that is not in front.
+
+### UX review (2026-12-11)
+- **Cover pages.** The guardian's PIN is a small "Guardian unlock" link under the main button, in the same place on every
+  cover page. The "Need this app now?" line that repeated it is gone.
+- **Bedtime page.** No "Bedtime settings" link under "Rest now". At the end of the page: "Guardian unlock" with a
+  guardian, nothing in Self-lock, and a small settings link in the trial so a test at the wrong hours never traps anyone.
+  The day counter is read-only at night (no "Log a setback" or "Change day"). Choosing bedtime hours reads them back
+  with their length before saving, and warns when saving starts bedtime at once.
+- **Delay your decision** (was "Step away"). A break now closes every app like bedtime, Phone and Camera too; the
+  trusted person's Call, a ringing alarm and incoming and emergency calls still pass. The break page is the bedtime
+  page: the same header, the same activities, the read-only counter. Both pages show one encouraging line, a new one
+  on each visit.
+
+### Two additions to Delay your decision (2026-12-11)
+- **"Your break is over."** A break that runs to its end says so once, with how long the person held on, and offers
+  the journal. It waits until closed, so a phone asleep through the end still shows it.
+- **No one to call.** Starting a break with no trusted person chosen says so in the confirm dialog, with "Choose
+  someone now"; the person may also start anyway.
+
+### Council review of the UX round (2026-12-11)
+- **Emergency call** is a quiet link at the end of the break and bedtime pages, in every mode. Phone is closed then,
+  and a phone with no screen lock has no Emergency call on its lock screen.
+- **Ending a break.** The guardian ends it from Protection, behind the PIN ("Guardian unlock" on a break's pages now
+  leads somewhere). The trial ends it from the break page at once. Self-lock still cannot end it early.
+- **Notifications in a break or at bedtime are set aside until it ends**, not removed: a missed call or a reminder is
+  there afterwards. An alarm's notice stays, but a hidden or paused app's "alarm" is still quiet, as by day.
+- **An alarm app with no icon** passes a break as it passes bedtime. AlarmManager is asked only while apps are held.
+- **The bedtime read-back** survives a rotation, and its Self-lock note says what is true (part of the current bedtime
+  is left open) instead of "shorter". The encouraging line no longer changes on a rotation.
+
 ### Council review fixes (2026-12-09)
 - **An app left open is closed when bedtime, a break or a closed gate begins.** The watcher judged only an app that came
   to the front in the last 15 seconds, so a browser left on one page stayed usable all night. The app still in front is

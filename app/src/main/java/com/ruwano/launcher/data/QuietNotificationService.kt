@@ -64,10 +64,13 @@ class QuietNotificationService : NotificationListenerService() {
         val now = WaitClock.now(this)
         val limit = prefs.limitFor(sbn.packageName, now)
         val usedUp = limit != null && UsageToday.usedMs(this, sbn.packageName) >= limit * MS_PER_MINUTE
-        // An alarm's notification is never taken away for the night: it is how the alarm is stopped.
-        val bedtime = BedtimeNow.active(this) && sbn.notification?.category != Notification.CATEGORY_ALARM
-        if (!NotificationQuiet.silence(sbn.packageName, isCall, packageName, app, prefs, mode, gate, now, usedUp, bedtime)) return
-        val byGateOnly = !gate && !NotificationQuiet.silence(sbn.packageName, isCall, packageName, app, prefs, mode, true, now, usedUp, bedtime)
+        // An alarm's notification stays at night and in a break (it is how the alarm is stopped), but a hidden or
+        // paused app's "alarm" is still quiet, as by day (council review).
+        val isAlarm = sbn.notification?.category == Notification.CATEGORY_ALARM
+        val bedtime = BedtimeNow.active(this)
+        if (!NotificationQuiet.silence(sbn.packageName, isCall, packageName, app, prefs, mode, gate, now, usedUp, bedtime, isAlarm)) return
+        val byGateOnly = !gate &&
+            !NotificationQuiet.silence(sbn.packageName, isCall, packageName, app, prefs, mode, true, now, usedUp, bedtime, isAlarm)
         if (byGateOnly) {
             // Closed only because the filter is down. Right after a start the filter is still coming up: a message removed
             // then was gone for good. And later it is set aside for a while, not removed, so it comes back once the
@@ -75,6 +78,18 @@ class QuietNotificationService : NotificationListenerService() {
             val sinceStart = android.os.SystemClock.elapsedRealtime() - android.os.Process.getStartElapsedRealtime()
             if (sinceStart < START_GRACE_MS) return
             runCatching { snoozeNotification(sbn.key, GATE_SNOOZE_MS) }
+            return
+        }
+        // Closed only because a break or bedtime holds every app: set aside until it ends, not removed, so a missed call
+        // or a reminder is there afterwards (council review). Android posts it again then, and it is checked once more.
+        val heldLeft = maxOf(
+            if (prefs.stepAwayActive(now)) (prefs.stepAwayUntil ?: now) - now else 0L,
+            if (bedtime) (BedtimeNow.endsAtWait(this) ?: now) - now else 0L,
+        )
+        val byHoldOnly = heldLeft > 0 &&
+            !NotificationQuiet.silence(sbn.packageName, isCall, packageName, app, prefs.endStepAway(), mode, gate, now, usedUp, false, isAlarm)
+        if (byHoldOnly) {
+            runCatching { snoozeNotification(sbn.key, heldLeft) }
         } else {
             runCatching { cancelNotification(sbn.key) }
         }

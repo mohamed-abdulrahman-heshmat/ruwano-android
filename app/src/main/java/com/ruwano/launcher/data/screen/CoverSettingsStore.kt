@@ -37,10 +37,25 @@ object CoverSettingsStore {
         init(context)
         val next = change(_settings.value)
         // Nothing changed (a slider dragged over the same step): no disk write.
-        if (next == _settings.value) return
+        val before = _settings.value
+        if (next == before) return
         _settings.value = next
-        prefs(context).edit { putString(KEY, next.encode()) }
+        prefs(context).edit {
+            putString(KEY, next.encode())
+            // The list it came from, while it is empty (see CoverPlaces.weighedAgainst).
+            when {
+                next.apps.isNotEmpty() -> remove(EARLIER)
+                before.apps.isNotEmpty() -> putString(EARLIER, before.apps.joinToString("|"))
+            }
+        }
+        // The cover-on button belongs to a chosen app with reminders on: a change can take that away.
+        if (!next.remind || next.apps != before.apps) CoverBubble.hide()
     }
+
+    private const val EARLIER = "earlier_apps"
+
+    private fun earlier(context: Context): Set<String> =
+        prefs(context).getString(EARLIER, null)?.split('|')?.filterTo(HashSet()) { it.isNotBlank() }.orEmpty()
 
     private const val PENDING = "pending"
     private const val PENDING_AT = "pending_at"
@@ -63,7 +78,7 @@ object CoverSettingsStore {
         // A stricter choice (or any choice, when loosening costs nothing) applies now, even while another one waits;
         // the waiting one gets the same choice, and ends when it no longer covers less than now.
         val direct = change(now)
-        if (!now.loosenedBy(direct) || wait == 0L) {
+        if (!com.ruwano.launcher.core.CoverPlaces.weighedAgainst(now, earlier(context)).loosenedBy(direct) || wait == 0L) {
             update(context) { direct }
             val rest = waiting?.let(change)
             if (rest == null || wait == 0L || !direct.loosenedBy(rest)) {

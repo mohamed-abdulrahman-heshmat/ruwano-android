@@ -44,7 +44,10 @@ class CoverResumeActivity : ComponentActivity() {
         if (ScreenCoverService.running.value) return finish()
         if (!android.provider.Settings.canDrawOverlays(this)) {
             // Said, not only Home: the tap seemed to do nothing.
-            android.widget.Toast.makeText(this, R.string.cover_resume_needs_overlay, android.widget.Toast.LENGTH_LONG).show()
+            // In Guardian mode only the guardian can open the Protection page, so the person is told whom to ask.
+            val guardian = com.ruwano.launcher.data.LockEngineProvider.get(this).mode == com.ruwano.launcher.core.Mode.Guardian
+            val said = if (guardian) R.string.cover_resume_needs_overlay_guardian else R.string.cover_resume_needs_overlay
+            android.widget.Toast.makeText(this, said, android.widget.Toast.LENGTH_LONG).show()
             runCatching { startActivity(MainActivity.homeIntent(this)) }
             return finish()
         }
@@ -65,7 +68,7 @@ class CoverResumeActivity : ComponentActivity() {
                     if (!asked) {
                         DisclosureDialog(
                             title = stringResource(R.string.cover_disclosure_title),
-                            body = stringResource(R.string.cover_disclosure_body),
+                            body = com.ruwano.launcher.ui.launcher.coverDisclosureBody(),
                             continueLabel = stringResource(R.string.cover_disclosure_continue),
                             onContinue = {
                                 asked = true

@@ -114,8 +114,6 @@
     <string name="settings_help">المساعدة والأسئلة الشائعة</string>
     <string name="settings_replay_tutorial">إعادة الجولة التعليمية</string>
     <string name="home_settings">الإعدادات</string>
-    <string name="home_phone">الهاتف</string>
-    <string name="home_camera">الكاميرا</string>
     <string name="fix_vpn">تشغيل الفلتر</string>
     <string name="vpn_disclosure_title">قبل التشغيل</string>
     <string name="vpn_disclosure_body">سيطلب أندرويد السماح بشبكة VPN‏. يستخدمها روانو لفحص أسماء المواقع فقط، ولا يقرأ الصفحات أو الصور أو الرسائل أبدًا. تُرسَل أسماء المواقع مشفّرة إلى Cloudflare for Families لتفحصها بدل مزوّد الإنترنت.</string>
@@ -140,8 +138,8 @@
     <string name="hidden_title">التطبيقات المخفية</string>
     <string name="hidden_empty">التطبيقات المخفية لا تظهر في الشاشة الرئيسية ولا في قائمة التطبيقات. لإخفاء تطبيق، اضغط عليه مطولًا في قائمة التطبيقات واختر «إخفاء».</string>
     <string name="hidden_show">إظهار</string>
-    <string name="away_title">ابتعد قليلًا</string>
-    <string name="away_body">استراحة من الهاتف: حتى تنتهي لا يفتح إلا الهاتف والكاميرا، ويبقى على الشاشة التنفّس والشخص الذي تثق به ويومياتك. ولا يمكن إنهاؤها قبل موعدها. الحماية تبقى تعمل.</string>
+    <string name="away_title">أجّل قرارك</string>
+    <string name="away_body">الرغبة تمرّ خلال دقائق. خذ استراحة من الهاتف. تُغلق كل التطبيقات حتى تنتهي. المكالمات الواردة تبقى تعمل. لا يمكنك إنهاؤها قبل موعدها.</string>
     <string name="counter_title">عدّاد الأيام</string>
     <string name="counter_none">لم يبدأ.</string>
     <string name="counter_start">العدّ من اليوم</string>
@@ -275,8 +273,7 @@
     <string name="dns_filter_running">يعمل</string>
     <string name="dns_filter_unchecked">مفعّل. لم يُفحص بعد.</string>
     <string name="dns_filter_not_running">لا يعمل بعد</string>
-    <string name="paused_ask">المشرف: أدخل الرمز</string>
-    <string name="paused_ask_hint">تحتاج هذا التطبيق الآن؟ أعطِ الهاتف للمشرف.</string>
+    <string name="paused_ask">فتح المشرف</string>
     <string name="approved_resume">استئناف الآن</string>
     <string name="install_blocked_owner">مغلقة من أندرويد (مالك الجهاز)</string>
 
@@ -308,8 +305,10 @@
     <!-- Step away -->
     <string name="away_heading">أنت في استراحة من الهاتف</string>
     <string name="away_until">يعود روانو للعمل الساعة %1$s</string>
-    <string name="away_tip_1">الرغبة تمرّ مثل موجة.</string>
-    <string name="away_still_available">الهاتف والكاميرا ما زالا يعملان.</string>
+    <string name="keep_going_1">الرغبة تمرّ مثل موجة. وهذه ستمرّ أيضًا.</string>
+    <string name="keep_going_2">كل مرة تصبر فيها، تصبح المرة التالية أسهل.</string>
+    <string name="keep_going_3">يكفي أن تتجاوز اليوم.</string>
+    <string name="keep_going_4">نَفَس بعد نَفَس. أنت تُحسن صنعًا.</string>
 
     <!-- Privacy policy, shown inside the app. Keep every sentence true to what the code does. -->
     <string name="privacy_intro">يعمل روانو على هذا الهاتف فقط. لا حساب فيه ولا إعلانات ولا أدوات تحليل، ولا يرسل أي شيء عنك أو عمّن تحميه إلى روانو.</string>
@@ -343,13 +342,20 @@
     <string name="tile_label">روانو</string>
     <string name="tile_on">فلتر المواقع يعمل</string>
     <string name="tile_off">فلتر المواقع متوقف</string>
+    <string name="cover_tile_label">تغطية الشاشة</string>
+    <string name="cover_tile_on">تعمل</string>
+    <string name="cover_tile_off">اضغط للتشغيل</string>
+    <string name="cover_tile_already">تغطية الشاشة تعمل بالفعل.</string>
     <string name="cover_title">تغطية الأشخاص على الشاشة</string>
     <string name="cover_disclosure_title">قبل تشغيل تغطية الشاشة</string>
-    <string name="cover_disclosure_body">سيطلب أندرويد مشاركة شاشتك مع روانو. ما دامت التغطية تعمل، يرى روانو كل ما يظهر على الشاشة في كل التطبيقات، ومنه الرسائل والإشعارات. يستخدم ذلك على هذا الهاتف فقط ليجد الوجوه والأشخاص والصور الفاضحة ويضع غطاءً فوقها. ويقدّر على الهاتف أيضًا هل الوجه لامرأة أو رجل أو طفل، فقط ليختار ما يغطيه. تُفحص الشاشة في الذاكرة، ولا يُحفظ أو يُسجَّل أو يُرسَل شيء. للإيقاف، أطفئ هذا المفتاح أو أوقف المشاركة من أندرويد.</string>
+    <string name="cover_disclosure_body">ما دامت التغطية تعمل، يرى روانو كل ما يظهر على الشاشة في كل التطبيقات، ومنه الرسائل والإشعارات. يستخدم ذلك على هذا الهاتف فقط ليجد الوجوه والأشخاص والصور الفاضحة ويضع غطاءً فوقها. ويقدّر على الهاتف أيضًا هل الوجه لامرأة أو رجل أو طفل، فقط ليختار ما يغطيه. تُفحص الشاشة في الذاكرة، ولا يُحفظ أو يُسجَّل أو يُرسَل شيء. للإيقاف، أطفئ تغطية الشاشة في روانو أو أوقف المشاركة من أندرويد.</string>
     <string name="cover_disclosure_continue">متابعة</string>
+    <string name="cover_prompt_help">بعد ذلك يسأل أندرويد عن مشاركة شاشتك. اضغط «البدء الآن» (أو «بدء»). تقول رسالة أندرويد إن كلمات المرور والرسائل قد تُرى: روانو ينظر على هذا الهاتف فقط، ليغطي الوجوه والأشخاص.</string>
+    <string name="cover_prompt_remember">في هذا الهاتف، في سؤال أندرويد مربع «عدم الإظهار مرة أخرى». ضع علامة فيه قبل «البدء الآن»، فتبدأ التغطية بعد ذلك دون سؤال.</string>
     <string name="cover_subtitle">يغطي الوجوه والأشخاص في الصور والفيديو، في التطبيقات التي تختارها. يُفحص على الهاتف، ولا يُرسَل شيء.</string>
     <string name="cover_needs_overlay">اسمح أولًا بـ«الظهور فوق التطبيقات الأخرى». اضغط المفتاح.</string>
     <string name="cover_resume_needs_overlay">تحتاج التغطية أولًا إلى إذن «الظهور فوق التطبيقات الأخرى». اسمح به من صفحة الحماية في روانو.</string>
+    <string name="cover_resume_needs_overlay_guardian">تحتاج التغطية أولًا إلى إذن «الظهور فوق التطبيقات الأخرى». اطلب من صاحب الرمز السماح به.</string>
     <string name="closed_ai">مواقع الذكاء الاصطناعي للمحادثة والصور الجنسية</string>
     <string name="closed_group">أغلق أيضًا</string>
     <string name="closed_sharing_hint">يُغلق تيليجرام وديسكورد وريديت وX وتمبلر وسناب شات ومواقعها. لا يمكن ترشيح القنوات والمجموعات والبوتات للبالغين داخل هذه التطبيقات، لذلك تبقى التطبيقات مغلقة.</string>
@@ -452,7 +458,8 @@
     <string name="cover_front_unknown">ليعرف روانو أي تطبيق على الشاشة يحتاج إذن الوصول إلى بيانات الاستخدام. إلى أن تسمح به، تعمل التغطية في كل التطبيقات.</string>
     <string name="cover_front_allow">السماح بالوصول إلى بيانات الاستخدام</string>
     <string name="cover_remind">ذكّرني عندما تكون التغطية متوقفة</string>
-    <string name="cover_remind_hint">يظهر إشعار إذا فتحت أحد تطبيقات التغطية والتغطية متوقفة.</string>
+    <string name="cover_remind_hint">يظهر زر وإشعار إذا فتحت أحد تطبيقات التغطية والتغطية متوقفة. اضغط الزر لتشغيل التغطية.</string>
+    <string name="cover_bubble">شغّل تغطية الشاشة</string>
     <string name="cover_remind_needs">التذكير يعمل ما دام حارس الإعدادات أو مراقب التطبيقات يعمل.</string>
     <string name="cover_remind_body">فتحت %1$s والتغطية متوقفة. اضغط هنا لتشغيلها.</string>
     <string name="cover_style">شكل التغطية</string>
@@ -520,8 +527,15 @@
     <string name="pending_cancel">إبقاؤه يعمل</string>
     <string name="cover_auto_added">أُضيف %1$s إلى تغطية الشاشة.</string>
     <string name="away_confirm_title">بدء استراحة لمدة %1$s؟</string>
-    <string name="away_confirm_body">لن يفتح إلا الهاتف والكاميرا. ولا يمكن إنهاؤها مبكرًا.</string>
+    <string name="away_confirm_body">تُغلق كل التطبيقات حتى تنتهي، ومنها الهاتف والكاميرا. المكالمات الواردة ومكالمات الطوارئ تبقى تعمل. ولا يمكن إنهاؤها مبكرًا.</string>
     <string name="away_confirm_start">بدء الاستراحة</string>
+    <string name="away_end">إنهاء الاستراحة</string>
+    <string name="away_running">استراحة تعمل الآن. كل التطبيقات مغلقة لمدة %1$s أخرى.</string>
+    <string name="emergency_call">مكالمة طوارئ</string>
+    <string name="away_done_title">انتهت استراحتك</string>
+    <string name="away_done_body">صبرت %1$s. أحسنت.</string>
+    <string name="away_no_trusted">لم تختر أحدًا تتصل به أثناء الاستراحة.</string>
+    <string name="away_choose_trusted">اختر شخصًا الآن</string>
     <!-- وقت النوم -->
     <string name="bedtime_title">وقت النوم</string>
     <string name="bedtime_desc">بين هاتين الساعتين تُغلق كل التطبيقات، ومنها الهاتف والكاميرا والإعدادات. المكالمات الواردة ومكالمات الطوارئ تبقى تعمل.</string>
@@ -533,8 +547,12 @@
     <string name="bedtime_ends_pick">ينتهي وقت النوم الساعة</string>
     <string name="bedtime_length_rule">يمكن أن يستمر وقت النوم من 30 دقيقة إلى 12 ساعة.</string>
     <string name="bedtime_self_note">زيادة وقت النوم تُطبَّق فورًا. أما تقصيره أو إيقافه فينتظر مثل كل تغيير يخفّف الحماية.</string>
+    <string name="bedtime_confirm_title">راجع وقت النوم</string>
+    <string name="bedtime_confirm_body">كل ليلة من %1$s إلى %2$s تُغلق كل التطبيقات، ومنها الهاتف والكاميرا والإعدادات. المدة %3$s.</string>
+    <string name="bedtime_confirm_now">يبدأ وقت النوم فورًا: تُغلق التطبيقات بمجرد الحفظ.</string>
+    <string name="bedtime_confirm_waits">هذا يترك جزءًا من وقت النوم الحالي مفتوحًا، لذلك ينتظر مثل كل تغيير يخفّف الحماية.</string>
+    <string name="bedtime_confirm_save">حفظ</string>
     <string name="bedtime_heading">حان وقت النوم</string>
-    <string name="bedtime_closed_note">التطبيقات مغلقة حتى الصباح. ارتح الآن، وما بالأسفل موجود إن احتجت إليه.</string>
     <string name="bedtime_change">إعدادات وقت النوم</string>
     <string name="pending_bedtime">تغيير وقت النوم بعد %1$s</string>
     <string name="help_q_modes">جرّبه أولًا أم بمفردي أم مع مشرف؟</string>

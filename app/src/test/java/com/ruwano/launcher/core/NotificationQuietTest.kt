@@ -51,7 +51,8 @@ class NotificationQuietTest {
         assertTrue(silence(on, usedUp = true))
         val away = on.startStepAway(15, now - 1_000)
         assertTrue(silence(away))
-        assertFalse(silence(away, a = AppInfo("Phone", "com.dialer", essential = true), pkg = "com.dialer"))
+        // Phone's own notifications are quiet in a break too, like bedtime; a call itself is never quieted.
+        assertTrue(silence(away, a = AppInfo("Phone", "com.dialer", essential = true), pkg = "com.dialer"))
     }
 
     @Test

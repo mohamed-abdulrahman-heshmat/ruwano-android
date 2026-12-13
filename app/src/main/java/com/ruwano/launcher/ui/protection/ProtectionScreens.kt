@@ -378,6 +378,8 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
                 },
             )
 
+            BreakSection(ui.mode)
+
             BedtimeSection(ui.mode)
 
             NoteSection(guardian)

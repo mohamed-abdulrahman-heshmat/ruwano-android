@@ -25,7 +25,8 @@ object CoverPlaces {
      * @param isKeyboard [pkg] is a keyboard.
      */
     fun next(current: String?, pkg: String, className: String?, isApp: Boolean, isKeyboard: Boolean, chosen: Set<String>): String? = when {
-        isKeyboard || !isApp -> current
+        // A chosen app that also brings a keyboard (some browsers do) is still an app: it is covered when in front.
+        (isKeyboard && pkg !in chosen) || !isApp -> current
         // The phone's own Recents screen (in its launcher, or in the system UI on older phones).
         className != null && className.substringAfterLast('.').contains("Recents", ignoreCase = true) -> current
         // A link a chosen app opens inside itself (Custom Tab) shows that app's content: it stays covered.
@@ -45,6 +46,27 @@ object CoverPlaces {
     /** Whether opening [pkg] while the cover is off gets a reminder (see [CoverSettings.remind]). */
     fun remindFor(settings: CoverSettings, pkg: String?): Boolean =
         pkg != null && settings.remind && pkg in settings.apps
+
+    /**
+     * The cover-on button while the cover is off ([pkg] came to the front): true shows it over a chosen app, false takes
+     * it down when another app (or a home app) came up, null leaves it as it is (the keyboard, the notification shade
+     * or a system dialog over the chosen app).
+     */
+    fun bubbleFor(settings: CoverSettings, pkg: String, isApp: Boolean): Boolean? = when {
+        remindFor(settings, pkg) -> true
+        isApp -> false
+        else -> null
+    }
+
+    /**
+     * What a new choice is weighed against for a wait ([CoverSettings.loosenedBy]). With no apps chosen the cover
+     * works everywhere, and choosing apps from there is setup. But a list that became empty (its last app removed
+     * from the phone or from the list) and is then filled with other apps skipped the wait: chosen {chat}, remove
+     * chat, choose {calculator}, put chat back, and chat was never covered (council review, 2026-12-13). So an
+     * empty list is weighed as the [earlier] list it came from.
+     */
+    fun weighedAgainst(now: CoverSettings, earlier: Set<String>): CoverSettings =
+        if (now.apps.isEmpty() && earlier.isNotEmpty()) now.copy(apps = earlier) else now
 
     /** At most one reminder per app in this time, however often it is opened. */
     const val REMIND_GAP_MS = 15L * 60 * 1000

@@ -18,6 +18,8 @@ data class AppPrefs(
     val seen: Set<String> = emptySet(),
     val pausedUntil: Map<String, Long> = emptyMap(),
     val stepAwayUntil: Long? = null,
+    /** The length of the break in [stepAwayUntil], for the line that says it is over and how long the person held on. */
+    val stepAwayMinutes: Int? = null,
     val counterStart: Long? = null,
     /**
      * DNS filtering is opt-in (finding P5): off until the guardian or the person switches it on. Installs that
@@ -71,9 +73,6 @@ data class AppPrefs(
         const val MAX_PAUSE_MS = 30L * 24 * 3600 * 1000
         val STEP_AWAY_MINUTES = listOf(15, 30, 60)
 
-        /** Phone and Camera open during a break: the essential apps that are not Android's Settings ([SystemPass]). */
-        fun opensDuringBreak(app: AppInfo): Boolean = app.essential && !SystemPass.isSettingsPackage(app.packageName)
-
         /** Days a relapse takes to win back the count it had (see [AppPrefs.recoverTo]). */
         const val RECOVER_DAYS = 10L
         val LIMIT_MINUTES = listOf(15, 30, 60, 120, 180)
@@ -114,6 +113,7 @@ data class AppPrefs(
         allowed = emptySet(),
         pausedUntil = emptyMap(),
         stepAwayUntil = null,
+        stepAwayMinutes = null,
         dnsEnabled = false,
         dnsOffAtMs = null,
         closeSharingOffAtMs = null,
@@ -147,9 +147,18 @@ data class AppPrefs(
     fun pausedUntil(pkg: String, nowMs: Long): Long? = pausedUntil[pkg]?.takeIf { it > nowMs }
 
     fun startStepAway(minutes: Int, nowMs: Long): AppPrefs =
-        if (minutes in STEP_AWAY_MINUTES) copy(stepAwayUntil = nowMs + minutes * 60_000L) else this
+        if (minutes in STEP_AWAY_MINUTES) copy(stepAwayUntil = nowMs + minutes * 60_000L, stepAwayMinutes = minutes) else this
 
     fun stepAwayActive(nowMs: Long): Boolean = (stepAwayUntil ?: 0L) > nowMs
+
+    /** Ends a break before its time: only the guardian (behind the PIN) or the trial can, never Self-lock (council review). */
+    fun endStepAway(): AppPrefs = copy(stepAwayUntil = null, stepAwayMinutes = null)
+
+    /**
+     * A break that ran to its end and was not yet seen: its length in minutes, for "Your break is over" (owner,
+     * 2026-12-11). Null while it runs, after it was ended early, and once the person closed the line ([endStepAway]).
+     */
+    fun stepAwayDone(nowMs: Long): Int? = stepAwayMinutes?.takeIf { stepAwayUntil != null && !stepAwayActive(nowMs) }
 
     /** Bedtime is running at [calendarMs] (the phone's date without jumps made in settings) in [zone]. */
     fun bedtimeActive(calendarMs: Long, zone: java.time.ZoneId): Boolean = BedtimeRules.active(bedtime, calendarMs, zone)
@@ -329,6 +338,7 @@ object AppPrefsCodec {
         appendLine("seen=" + p.seen.sorted().joinToString(","))
         appendLine("pause=" + p.pausedUntil.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value}" })
         appendLine("away=" + (p.stepAwayUntil ?: ""))
+        appendLine("awayMin=" + (p.stepAwayMinutes ?: ""))
         appendLine("counter=" + (p.counterStart ?: ""))
         appendLine("dns=" + p.dnsEnabled)
         appendLine("dnsoff=" + (p.dnsOffAtMs ?: ""))
@@ -392,6 +402,7 @@ object AppPrefsCodec {
                 if (t == null) null else it.substring(0, i) to t
             }.toMap(),
             stepAwayUntil = map["away"]?.toLongOrNull(),
+            stepAwayMinutes = map["awayMin"]?.toIntOrNull(),
             counterStart = map["counter"]?.toLongOrNull(),
             dnsEnabled = flag("dns", legacyDnsOn),
             dnsOffAtMs = map["dnsoff"]?.toLongOrNull(),

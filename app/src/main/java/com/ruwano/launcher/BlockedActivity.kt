@@ -8,7 +8,6 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,7 +28,6 @@ import com.ruwano.launcher.data.GuardState
 import com.ruwano.launcher.data.LockEngineProvider
 import com.ruwano.launcher.data.WaitClock
 import com.ruwano.launcher.ui.RuwanoAccent
-import com.ruwano.launcher.ui.RuwanoMuted
 import com.ruwano.launcher.ui.RuwanoTheme
 import com.ruwano.launcher.ui.blackSystemBars
 import com.ruwano.launcher.ui.launcher.timeLeftText
@@ -187,7 +185,6 @@ class BlockedActivity : ComponentActivity() {
         }
         // A parent holding the phone can go straight to the PIN from here, as from the paused cover in the launcher.
         val askParent = r.guardian
-        val ask = r.kind == BlockKind.App || r.kind == BlockKind.Paused || r.kind == BlockKind.TimeUp || r.kind == BlockKind.Closed
         com.ruwano.launcher.ui.UnavailablePage(
             packageName = r.pkg,
             title = title,
@@ -214,11 +211,8 @@ class BlockedActivity : ComponentActivity() {
                     com.ruwano.launcher.ui.TonalButton(stringResource(R.string.breathe_open), { breathing = true })
                     Spacer(Modifier.height(10.dp))
                 }
-                if (askParent) {
-                    if (ask) Text(stringResource(R.string.paused_ask_hint), style = MaterialTheme.typography.bodyMedium, color = RuwanoMuted)
-                    com.ruwano.launcher.ui.TonalButton(stringResource(R.string.paused_ask), ::askForPin, Modifier.padding(vertical = 8.dp))
-                }
             },
+            onGuardian = if (askParent) ::askForPin else null,
         )
     }
 

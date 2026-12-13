@@ -329,6 +329,8 @@ internal fun showCoverRemindNotice(context: Context, appLabel: String) {
                 .setSmallIcon(com.ruwano.launcher.R.drawable.ic_notification)
                 .setContentIntent(open)
                 .setAutoCancel(true)
+                // The button over the app says it as well: one sound for the notice, never again on an update.
+                .setOnlyAlertOnce(true)
                 // The app's name stays off the lock screen: there only "Ruwano" shows.
                 .setVisibility(Notification.VISIBILITY_PRIVATE)
                 .setPublicVersion(

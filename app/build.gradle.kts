@@ -203,7 +203,7 @@ dependencies {
     implementation(composeBom)
     implementation("androidx.activity:activity-compose:1.10.1")
     implementation("androidx.compose.material3:material3")
-    // Material icons-core only: back arrow, Settings, Call. The one camera icon is copied into RuwanoIcons.kt.
+    // Material icons-core only: back arrow, Settings, Call. The few other icons are drawn in RuwanoIcons.kt.
     implementation("androidx.compose.material:material-icons-core")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.foundation:foundation")
