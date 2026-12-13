@@ -98,9 +98,24 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
 - Copy report on Help pastes into a chat app; on Android 13+ Android shows its own "Copied" bubble as well.
 
 
+## Screen cover: open from the council review (2026-12-13, not fixed yet)
+
+- Performance: while a chosen app is not in front, every tick still copies a full frame (`ScreenCoverService`
+  `ownScreen()`/`newest()`); cover pictures are cut and scaled on the main thread (`CoverWindows`, `CoverBlur`).
+- Memory: with Women or Men chosen, the large CLIP model loads with no low-RAM check and is not freed under pressure.
+- Front app: a package that is also a keyboard is never seen in front (`CoverPlaces.next`); any class named like
+  "Recents" keeps the app before it; Gboard's GIF search over Ruwano's own screens is not looked at; an app shown over
+  the lock screen is not looked at (`LookRunner`).
+- Covers can stay up stale after a quick switch away and back within one tick, or right after a rotation; the system's
+  scroll report is matched to the time a frame is read, not drawn.
+- A new consent given just as the cover is stopping can be dropped.
+
 ## Needs a phone test (cover button, 2026-12-13)
 
 - With covering in chosen apps and the cover off, opening a chosen app shows a round button at the right edge (needs
   "Display over other apps"). One tap shows the cover's notice, then Android's prompt; the button can be dragged up and
   down. Opening another app takes the button and the "screen cover is off" notice away; the keyboard or the shade over
-  the chosen app leaves them.
+  the chosen app leaves them. Ruwano's Home in front also takes the button away.
+- The "Screen cover" Quick Settings button: on a locked phone it asks to unlock first; it shows On only while the
+  cover runs. On Android 9, the notice mentions "Don't show again"; ticking it lets a later start skip the prompt.
+- Self-lock: choose apps, remove them all, then choose another app: the change waits.

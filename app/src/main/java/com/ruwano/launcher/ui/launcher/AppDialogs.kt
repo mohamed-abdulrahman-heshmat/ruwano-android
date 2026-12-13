@@ -350,3 +350,17 @@ fun GuardianAppOptionsDialog(
 }
 
 private const val DAY_MS = 24 * 3_600_000L
+
+/**
+ * The screen cover's notice before Android's prompt: first what to tap on Android's own screen (it is in the phone's
+ * language and warns about passwords and messages, which scared people off), then the full disclosure Play asks for.
+ * On Android 9 and lower the prompt has a "Don't show again" box, and ticking it lets the cover start later without
+ * the prompt (owner, 2026-12-13).
+ */
+@androidx.compose.runtime.Composable
+fun coverDisclosureBody(): String {
+    val help = androidx.compose.ui.res.stringResource(com.ruwano.launcher.R.string.cover_prompt_help)
+    val body = androidx.compose.ui.res.stringResource(com.ruwano.launcher.R.string.cover_disclosure_body)
+    val remember = androidx.compose.ui.res.stringResource(com.ruwano.launcher.R.string.cover_prompt_remember)
+    return if (android.os.Build.VERSION.SDK_INT <= 28) "$help\n\n$remember\n\n$body" else "$help\n\n$body"
+}

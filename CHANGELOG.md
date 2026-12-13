@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Screen cover council review (2026-12-13)
+- **Quick Settings button "Screen cover".** One tap turns the cover on with the saved choices; it never turns it off,
+  so it needs no PIN. It shows "On" only while the cover really runs.
+- **Help before Android's prompt.** The notice now starts with what to tap ("Start now") and why Android's message
+  mentions passwords. On Android 9 and lower it also tells about the "Don't show again" box. The last line no longer
+  says "this switch", which was wrong when the notice opened from the button or a notification.
+- **An emptied app list no longer skips the wait.** Removing the last chosen app (from the list or the phone) and then
+  choosing other apps counted as a first setup and applied at once. It now waits like every change that covers less.
+- **The cover button** goes when Ruwano's Home opens and when its app or reminders are changed; a refused start leaves
+  it there; TalkBack reads it as a button. The reminder sounds once.
+- Guardian mode: the "Display over other apps" message says to ask the person with the PIN.
+
 ### Screen cover button (2026-12-13)
 - **One tap to turn the cover on.** When a chosen app opens while the screen cover is off, a small round button shows
   over it at the right edge. A tap turns the cover on; the notice alone was easy to miss. It can be dragged up and down.

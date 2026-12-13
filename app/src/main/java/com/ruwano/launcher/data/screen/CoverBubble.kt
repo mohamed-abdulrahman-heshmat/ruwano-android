@@ -62,7 +62,9 @@ object CoverBubble {
             // RIGHT, not END: a window's END follows no layout direction here, and the place stays the same in Arabic.
             gravity = Gravity.TOP or Gravity.RIGHT
             x = (EDGE_DP * density).roundToInt()
-            y = if (placedY >= 0) placedY else (TOP_DP * density).roundToInt()
+            // Kept inside the screen: a place dragged to in portrait can be past the bottom in landscape.
+            val maxY = (app.resources.displayMetrics.heightPixels - size).coerceAtLeast(0)
+            y = (if (placedY >= 0) placedY else (TOP_DP * density).roundToInt()).coerceIn(0, maxY)
         }
         val v = BubbleView(app, wm, lp)
         runCatching { wm.addView(v, lp) }
@@ -76,9 +78,10 @@ object CoverBubble {
         runCatching { v.context.getSystemService(WindowManager::class.java)?.removeView(v) }
     }
 
+    /** Starts first and goes only then: a start Android refused leaves the button there to try again. */
     private fun open(app: Context) {
-        remove()
         runCatching { app.startActivity(CoverResumeActivity.intent(app)) }
+            .onSuccess { remove() }
             .onFailure { Log.w(TAG, "Cover could not be turned on from the button", it) }
     }
 
@@ -104,6 +107,13 @@ object CoverBubble {
         init {
             contentDescription = app.getString(R.string.cover_bubble)
             isClickable = true
+            // TalkBack says "button", as for every other control (a plain View says nothing of what it is).
+            accessibilityDelegate = object : AccessibilityDelegate() {
+                override fun onInitializeAccessibilityNodeInfo(host: View, info: android.view.accessibility.AccessibilityNodeInfo) {
+                    super.onInitializeAccessibilityNodeInfo(host, info)
+                    info.className = android.widget.Button::class.java.name
+                }
+            }
         }
 
         override fun onDraw(canvas: Canvas) {
@@ -137,6 +147,7 @@ object CoverBubble {
                     }
                 }
                 MotionEvent.ACTION_UP -> if (!dragged) performClick()
+                MotionEvent.ACTION_CANCEL -> dragged = false
             }
             return true
         }

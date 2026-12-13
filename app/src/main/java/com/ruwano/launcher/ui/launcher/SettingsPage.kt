@@ -228,7 +228,7 @@ private fun ScreenCoverRow(
     if (disclose) {
         DisclosureDialog(
             title = stringResource(R.string.cover_disclosure_title),
-            body = stringResource(R.string.cover_disclosure_body),
+            body = coverDisclosureBody(),
             continueLabel = stringResource(R.string.cover_disclosure_continue),
             onContinue = {
                 onDisclose(false)

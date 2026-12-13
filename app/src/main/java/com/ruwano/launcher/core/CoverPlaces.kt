@@ -57,6 +57,16 @@ object CoverPlaces {
         else -> null
     }
 
+    /**
+     * What a new choice is weighed against for a wait ([CoverSettings.loosenedBy]). With no apps chosen the cover
+     * works everywhere, and choosing apps from there is setup. But a list that became empty (its last app removed
+     * from the phone or from the list) and is then filled with other apps skipped the wait: chosen {chat}, remove
+     * chat, choose {calculator}, put chat back, and chat was never covered (council review, 2026-12-13). So an
+     * empty list is weighed as the [earlier] list it came from.
+     */
+    fun weighedAgainst(now: CoverSettings, earlier: Set<String>): CoverSettings =
+        if (now.apps.isEmpty() && earlier.isNotEmpty()) now.copy(apps = earlier) else now
+
     /** At most one reminder per app in this time, however often it is opened. */
     const val REMIND_GAP_MS = 15L * 60 * 1000
 

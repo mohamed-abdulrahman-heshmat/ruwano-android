@@ -24,6 +24,8 @@ object OwnScreens : Application.ActivityLifecycleCallbacks {
 
     override fun onActivityResumed(activity: Activity) {
         if (alone(activity) && counted.add(activity)) inFront.incrementAndGet()
+        // The cover-on button is for a chosen app: Ruwano's Home in front means the person left it.
+        if (alone(activity)) CoverBubble.hide()
     }
 
     override fun onActivityPaused(activity: Activity) {

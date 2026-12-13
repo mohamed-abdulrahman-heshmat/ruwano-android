@@ -313,6 +313,7 @@ class ScreenCoverService : Service() {
         judge = PeopleJudgeWorker(applicationContext)
         if (Build.VERSION.SDK_INT >= 29) thermalWatch = ThermalWatch(power) { thermal = it }.also { it.start() }
         _running.value = true
+        com.ruwano.launcher.data.CoverTileService.changed(this)
         if (diagnostics()) watchMainThread(DIAG_TAG)
         CoverReminder.started(this)
         com.ruwano.launcher.data.clearCoverOffNotice(this)
@@ -1136,6 +1137,7 @@ class ScreenCoverService : Service() {
         looks.close { detector?.close() }
         if (_running.value) CoverReminder.stopped(this, byAndroid = endedByAndroid)
         _running.value = false
+        com.ruwano.launcher.data.CoverTileService.changed(this)
         super.onDestroy()
     }
 

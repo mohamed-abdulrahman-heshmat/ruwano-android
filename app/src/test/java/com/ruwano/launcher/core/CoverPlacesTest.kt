@@ -114,6 +114,19 @@ class CoverPlacesTest {
     }
 
     @Test
+    fun anEmptiedListIsNotAFreshSetup() {
+        val emptied = chosen.copy(apps = emptySet())
+        // Chosen {social, browser}, the list emptied, then only a calculator chosen: that covers less, so it waits.
+        assertTrue(CoverPlaces.weighedAgainst(emptied, chosen.apps).loosenedBy(emptied.copy(apps = setOf("calc"))))
+        // Choosing them all again, or more, covers no less.
+        assertFalse(CoverPlaces.weighedAgainst(emptied, chosen.apps).loosenedBy(emptied.copy(apps = chosen.apps + "calc")))
+        // A real first choice (no earlier list) is setup, as before.
+        assertFalse(CoverPlaces.weighedAgainst(emptied, emptySet()).loosenedBy(emptied.copy(apps = setOf("calc"))))
+        // A list that is not empty is weighed as it is.
+        assertSame(chosen, CoverPlaces.weighedAgainst(chosen, setOf("old")))
+    }
+
+    @Test
     fun theCoverButtonShowsOverAChosenAppAndGoesWhenAnotherAppComesUp() {
         assertEquals(true, CoverPlaces.bubbleFor(chosen, social, isApp = true))
         // Another app or a home app: the button goes, and the notice that named the chosen app with it.
