@@ -114,6 +114,17 @@ class CoverPlacesTest {
     }
 
     @Test
+    fun theCoverButtonShowsOverAChosenAppAndGoesWhenAnotherAppComesUp() {
+        assertEquals(true, CoverPlaces.bubbleFor(chosen, social, isApp = true))
+        // Another app or a home app: the button goes, and the notice that named the chosen app with it.
+        assertEquals(false, CoverPlaces.bubbleFor(chosen, "com.other", isApp = true))
+        // The keyboard, the shade or a system dialog over the chosen app: left as it is.
+        assertNull(CoverPlaces.bubbleFor(chosen, "com.android.systemui", isApp = false))
+        // Reminders switched off: no button either.
+        assertEquals(false, CoverPlaces.bubbleFor(chosen.copy(remind = false), social, isApp = true))
+    }
+
+    @Test
     fun aReminderComesAtMostOnceInAQuarterHourPerApp() {
         val t = 1_000_000L
         assertTrue(CoverPlaces.remindDue(null, t))

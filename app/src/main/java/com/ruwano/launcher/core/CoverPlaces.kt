@@ -46,6 +46,17 @@ object CoverPlaces {
     fun remindFor(settings: CoverSettings, pkg: String?): Boolean =
         pkg != null && settings.remind && pkg in settings.apps
 
+    /**
+     * The cover-on button while the cover is off ([pkg] came to the front): true shows it over a chosen app, false takes
+     * it down when another app (or a home app) came up, null leaves it as it is (the keyboard, the notification shade
+     * or a system dialog over the chosen app).
+     */
+    fun bubbleFor(settings: CoverSettings, pkg: String, isApp: Boolean): Boolean? = when {
+        remindFor(settings, pkg) -> true
+        isApp -> false
+        else -> null
+    }
+
     /** At most one reminder per app in this time, however often it is opened. */
     const val REMIND_GAP_MS = 15L * 60 * 1000
 

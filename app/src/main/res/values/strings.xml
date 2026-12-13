@@ -445,7 +445,8 @@
     <string name="cover_front_unknown">To tell which app is on the screen, Ruwano needs usage access. Until you allow it, the cover works in every app.</string>
     <string name="cover_front_allow">Allow usage access</string>
     <string name="cover_remind">Remind me when the cover is off</string>
-    <string name="cover_remind_hint">A notice appears if you open one of your cover apps while the cover is off.</string>
+    <string name="cover_remind_hint">A button and a notice appear if you open one of your cover apps while the cover is off. Tap the button to turn the cover on.</string>
+    <string name="cover_bubble">Turn the screen cover on</string>
     <string name="cover_remind_needs">Reminders work while Settings guard or the app watcher is on.</string>
     <string name="cover_remind_body">You opened %1$s while the screen cover is off. Tap here to turn it on.</string>
     <string name="cover_style">Style</string>

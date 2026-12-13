@@ -98,12 +98,9 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
 - Copy report on Help pastes into a chat app; on Android 13+ Android shows its own "Copied" bubble as well.
 
 
-## Improvements for later (owner: build at the end, not now)
+## Needs a phone test (cover button, 2026-12-13)
 
-- Cover reminder is easy to miss (owner, 2026-12-13, high). A chosen app opened while the screen cover is off gets a
-  notification only (`CoverReminder.opened`, `showCoverRemindNotice`); the person must see it, pull the shade and tap
-  it, and the "Ruwano protection is on" line under it reads as if all is fine. Idea: a small floating button over the
-  app that turns the cover on with one tap.
-- The same reminder names the app it was shown for and stays in the shade after the person left that app (it clears
-  only when the cover starts, `CoverReminder.started`). Seen: "CloudVeil Messenger" while WhatsApp was in front.
-  Clear it when the app leaves the front, or word it without the app's name.
+- With covering in chosen apps and the cover off, opening a chosen app shows a round button at the right edge (needs
+  "Display over other apps"). One tap shows the cover's notice, then Android's prompt; the button can be dragged up and
+  down. Opening another app takes the button and the "screen cover is off" notice away; the keyboard or the shade over
+  the chosen app leaves them.

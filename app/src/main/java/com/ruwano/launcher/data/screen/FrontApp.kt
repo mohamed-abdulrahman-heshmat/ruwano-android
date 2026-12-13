@@ -132,6 +132,9 @@ object FrontApp {
         return next.takeIf { System.currentTimeMillis() - atMs < RECENT_MS }
     }
 
+    /** Whether [p] is an app one can open (or a home app), for the cover-on button ([CoverReminder.opened]). */
+    fun isAppNow(context: Context, p: String): Boolean = synchronized(lock) { isApp(context, p) }
+
     private fun isApp(context: Context, p: String): Boolean {
         if (p == context.packageName) return true
         val list = AppCatalog.apps.value

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Screen cover button (2026-12-13)
+- **One tap to turn the cover on.** When a chosen app opens while the screen cover is off, a small round button shows
+  over it at the right edge. A tap turns the cover on; the notice alone was easy to miss. It can be dragged up and down.
+- **The "cover is off" notice no longer outlives the app.** Opening another app takes the button and the notice away, so
+  it never names an app that is not in front.
+
 ### UX review (2026-12-11)
 - **Cover pages.** The guardian's PIN is a small "Guardian unlock" link under the main button, in the same place on every
   cover page. The "Need this app now?" line that repeated it is gone.
