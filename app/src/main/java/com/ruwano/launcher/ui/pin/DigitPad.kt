@@ -3,6 +3,7 @@ package com.ruwano.launcher.ui.pin
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.view.Window
 import android.view.WindowManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -42,6 +43,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ruwano.launcher.R
+import com.ruwano.launcher.core.WindowHolds
 import com.ruwano.launcher.ui.BackspaceOutlined
 import com.ruwano.launcher.ui.RuwanoAccent
 import com.ruwano.launcher.ui.RuwanoMuted
@@ -142,15 +144,22 @@ fun PinDots(count: Int, modifier: Modifier = Modifier) {
     }
 }
 
-/** While this is in the composition, screenshots and the recents thumbnail of the window are blocked. */
+/**
+ * While this is in the composition, screenshots and the recents thumbnail of the window are blocked. Holds are counted
+ * per window, so when two of these overlap (one screen leaving while the next arrives) the flag stays until both are gone.
+ */
 @Composable
 fun SecureWindow() {
-    val activity = LocalContext.current.findActivity()
-    DisposableEffect(activity) {
-        activity?.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        onDispose { activity?.window?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) }
+    val window = LocalContext.current.findActivity()?.window
+    DisposableEffect(window) {
+        if (window != null && secureHolds.take(window)) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        onDispose {
+            if (window != null && secureHolds.give(window)) window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        }
     }
 }
+
+private val secureHolds = WindowHolds<Window>()
 
 private tailrec fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this
