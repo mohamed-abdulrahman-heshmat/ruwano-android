@@ -195,6 +195,8 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
     var screenEnteredFrom by rememberSaveable { mutableStateOf<Screen?>(null) }
     // Home's "Hard moment?" link: Just for today opens with the breathing minute already running.
     var breatheOnOpen by rememberSaveable { mutableStateOf(false) }
+    // The Ready page's bedtime line asks to turn bedtime on with its usual hours.
+    var bedtimeAsk by rememberSaveable { mutableStateOf(false) }
     var menuApp by remember { mutableStateOf<AppInfo?>(null) }
     var languageOpen by remember { mutableStateOf(false) }
     var pausedApp by remember { mutableStateOf<AppInfo?>(null) }
@@ -523,6 +525,24 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                         } else {
                             null
                         },
+                        // A protected night (benchmark, 2026-12-14): late night, 11 PM to 1 AM, is when urges peak, so
+                        // bedtime is offered here, optional. Turning it on is a tightening and applies at once; the
+                        // usual hours (10 PM to 6 AM) are read back first. A bedtime that leaves part of the window
+                        // open is changed on Protection, where its hours are. Not in the trial, which stays light.
+                        if (mode != Mode.Test) {
+                            val from = com.ruwano.launcher.ui.protection.timeText(context, com.ruwano.launcher.core.NightWindow.START_MIN)
+                            val to = com.ruwano.launcher.ui.protection.timeText(context, com.ruwano.launcher.core.NightWindow.END_MIN)
+                            ReadyItem(
+                                stringResource(R.string.ready_item_night, from, to),
+                                stringResource(R.string.ready_item_night_off, from, to),
+                                com.ruwano.launcher.core.NightWindow.coveredBy(prefs.bedtime),
+                                if (prefs.bedtime.on) input.onOpenProtection else ({ bedtimeAsk = true }),
+                                optional = true,
+                                fixLabel = R.string.ready_turn_on,
+                            )
+                        } else {
+                            null
+                        },
                         // No website filter line (owner's choice): it is optional, it lives on Protection with its
                         // notice, and turning it on here opened Android's VPN prompt in the middle of setup.
                     ),
@@ -629,6 +649,14 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
         }
 
         if (languageOpen) LanguageDialog(onDismiss = { languageOpen = false })
+        if (bedtimeAsk) {
+            com.ruwano.launcher.ui.protection.BedtimeConfirmDialog(
+                next = prefs.bedtime.copy(on = true),
+                plan = prefs.bedtime,
+                mode = mode,
+                onDone = { bedtimeAsk = false },
+            )
+        }
 
         menuApp?.let { app ->
             val homeOrder = favorites.map { it.packageName }

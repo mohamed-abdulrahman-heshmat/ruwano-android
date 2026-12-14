@@ -249,6 +249,9 @@
     <string name="ready_item_guard_off">Settings guard is off</string>
     <string name="ready_item_apps_none">No apps approved yet</string>
     <string name="ready_continue">Continue</string>
+    <string name="ready_item_night">Bedtime covers %1$s to %2$s</string>
+    <string name="ready_item_night_off">Bedtime is off. Late night, %1$s to %2$s, is the hardest time for many.</string>
+    <string name="ready_turn_on">Turn on</string>
     <string name="paused_body_guardian">Your Guardian paused this app. It opens again in %1$s.</string>
     <string name="paused_body_self">You paused this app. It opens again in %1$s.</string>
     <string name="paused_body_over">The pause is over. Open the app again from Home.</string>
