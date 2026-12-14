@@ -73,6 +73,8 @@ class SettingsPageTest {
     fun guardianModeDoesNotOfferHiddenApps() {
         show(Mode.Guardian)
         compose.onNodeWithText(string(R.string.settings_hidden)).assertDoesNotExist()
+        // Quiet notifications is on Protection only, behind the PIN: no switch here that asks for the PIN.
+        compose.onNodeWithText(string(R.string.settings_quiet)).assertDoesNotExist()
         // The Protection row names the mode in use.
         compose.onNodeWithText(string(R.string.protection_mode_guardian)).assertExists()
     }

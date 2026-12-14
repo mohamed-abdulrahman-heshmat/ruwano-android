@@ -83,9 +83,12 @@ fun SettingsPage(
         RuwanoCard {
             ShowIconsRow(showIcons, onShowIcons)
             CardDivider()
-            // Guardian mode: turning it off is the guardian's, on Protection behind the PIN.
-            QuietNotificationsRow(offNeedsPin = mode == Mode.Guardian, onProtection = onProtection)
-            CardDivider()
+            // Guardian mode: the switch lives on Protection only, behind the PIN, with the other protections. Here it
+            // was a switch the child could not use: tapping it asked for the PIN (owner's UX review, 2026-12-15).
+            if (mode != Mode.Guardian) {
+                QuietNotificationsRow(onProtection = onProtection)
+                CardDivider()
+            }
             if (mode != Mode.Guardian) {
                 MenuRow(stringResource(R.string.settings_hidden), onHidden)
                 CardDivider()
