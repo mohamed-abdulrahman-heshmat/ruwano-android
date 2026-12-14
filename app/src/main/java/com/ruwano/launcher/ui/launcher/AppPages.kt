@@ -144,6 +144,8 @@ fun ApprovedAppsPage(
     onResume: (AppInfo) -> Unit,
     onBack: () -> Unit,
     onLimit: (AppInfo, Int?) -> Unit = { _, _ -> },
+    /** The packages that answer the phone's own roles here (dialer, messages, contacts, clock), for the Calls pick. */
+    roles: Set<String> = emptySet(),
 ) {
     // Read again every 30 seconds too, so a pause or limit that ended while the page is open is not shown as still on.
     val tick = com.ruwano.launcher.ui.rememberTick()
@@ -185,6 +187,42 @@ fun ApprovedAppsPage(
             )
         }
     }
+    // A quick pick names the apps it would approve, and approves them only on the guardian's yes (benchmark, 2026-12-14).
+    var pack by remember { mutableStateOf<com.ruwano.launcher.core.AppPacks.Pack?>(null) }
+    pack?.let { p ->
+        val adding = com.ruwano.launcher.core.AppPacks.members(p, candidates, roles).filter { it.packageName !in prefs.allowed }
+        if (adding.isEmpty()) {
+            // Nothing to decide: one way out, as in a picker.
+            androidx.compose.material3.AlertDialog(
+                onDismissRequest = { pack = null },
+                containerColor = com.ruwano.launcher.ui.RuwanoSurface,
+                title = { Text(stringResource(packLabel(p)), color = RuwanoWhite) },
+                text = { com.ruwano.launcher.ui.DialogText(stringResource(R.string.approved_pack_none)) },
+                confirmButton = {
+                    TextButton(onClick = { pack = null }, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.menu_close), color = com.ruwano.launcher.ui.RuwanoAccent)
+                    }
+                },
+            )
+        } else {
+            com.ruwano.launcher.ui.DecisionDialog(
+                title = com.ruwano.launcher.ui.quantityString(R.plurals.approved_confirm_all, adding.size.toLong()),
+                confirmLabel = stringResource(R.string.approved_confirm_approve),
+                onConfirm = {
+                    onSetAll(adding, true)
+                    pack = null
+                },
+                dismissLabel = stringResource(R.string.cancel),
+                onDismiss = { pack = null },
+            ) {
+                Column {
+                    com.ruwano.launcher.ui.DialogText(adding.joinToString("\n") { it.label })
+                    Spacer(Modifier.height(12.dp))
+                    com.ruwano.launcher.ui.DialogText(stringResource(R.string.approved_confirm_all_hint))
+                }
+            }
+        }
+    }
     PageFrameWithoutScroll(stringResource(R.string.approved_title), onBack) {
         Text(stringResource(R.string.approved_hint), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
         Spacer(Modifier.height(12.dp))
@@ -193,6 +231,7 @@ fun ApprovedAppsPage(
             onValueChange = { query = it },
             placeholder = { Text(stringResource(R.string.search_apps)) },
             singleLine = true,
+            textStyle = androidx.compose.material3.LocalTextStyle.current.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Content),
             shape = androidx.compose.material3.MaterialTheme.shapes.small,
             colors = com.ruwano.launcher.ui.ruwanoFieldColors(),
             modifier = Modifier.fillMaxWidth(),
@@ -213,6 +252,18 @@ fun ApprovedAppsPage(
             }
             TextButton(onClick = { if (shown.any { it.packageName in prefs.allowed }) bulk = false }, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.approved_none), color = RuwanoAccent)
+            }
+        }
+        // Quick picks: a whole group in one step, instead of finding each app (Opal approves categories at once).
+        Text(
+            stringResource(R.string.approved_packs),
+            style = MaterialTheme.typography.labelMedium,
+            color = RuwanoLightGray,
+            modifier = Modifier.padding(top = 4.dp, bottom = 6.dp),
+        )
+        Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            com.ruwano.launcher.core.AppPacks.Pack.entries.forEach { p ->
+                com.ruwano.launcher.ui.TonalButton(stringResource(packLabel(p)), { pack = p }, Modifier.weight(1f), compact = true)
             }
         }
         LazyColumn(Modifier.fillMaxSize()) {
@@ -278,6 +329,29 @@ fun ApprovedAppsPage(
     }
 }
 
+private fun packLabel(p: com.ruwano.launcher.core.AppPacks.Pack): Int = when (p) {
+    com.ruwano.launcher.core.AppPacks.Pack.Calls -> R.string.approved_pack_calls
+    com.ruwano.launcher.core.AppPacks.Pack.Study -> R.string.approved_pack_study
+    com.ruwano.launcher.core.AppPacks.Pack.Money -> R.string.approved_pack_money
+}
+
+/**
+ * The packages that answer the phone's own roles here: the dialer, the messages app, contacts and the clock. Each
+ * phone maker ships its own, so they are asked from Android, not listed by name.
+ */
+private fun phoneRoles(context: android.content.Context): Set<String> {
+    val pm = context.packageManager
+    fun answers(intent: android.content.Intent): String? =
+        runCatching { pm.resolveActivity(intent, 0)?.activityInfo?.packageName }.getOrNull()?.takeIf { it != "android" }
+    return setOfNotNull(
+        runCatching { context.getSystemService(android.telecom.TelecomManager::class.java)?.defaultDialerPackage }.getOrNull(),
+        runCatching { android.provider.Telephony.Sms.getDefaultSmsPackage(context) }.getOrNull(),
+        answers(android.content.Intent(android.content.Intent.ACTION_DIAL)),
+        answers(android.content.Intent(android.content.Intent.ACTION_VIEW, android.provider.ContactsContract.Contacts.CONTENT_URI)),
+        answers(android.content.Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS)),
+    )
+}
+
 /** Loads the installed apps and the saved choices for [ApprovedAppsPage]. */
 @Composable
 fun ApprovedAppsRoute(onBack: () -> Unit) {
@@ -312,6 +386,7 @@ fun ApprovedAppsRoute(onBack: () -> Unit) {
             com.ruwano.launcher.data.AppPrefsStore.update { it.setDailyLimit(app.packageName, m, immediate = true, nowMs = now) }
         },
         onBack = reviewedThenBack,
+        roles = remember(apps) { phoneRoles(context) },
     )
     }
 }

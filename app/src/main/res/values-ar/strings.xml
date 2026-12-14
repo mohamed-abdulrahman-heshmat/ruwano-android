@@ -40,6 +40,7 @@
     <!-- PIN prompt. Draft Arabic: needs native review. -->
     <string name="a11y_all_apps">عرض كل التطبيقات</string>
     <string name="home_all_apps">كل التطبيقات</string>
+    <string name="home_hard_moment">لحظة صعبة؟ تنفّس الآن</string>
     <string name="a11y_open_alarms">فتح المنبهات</string>
     <string name="a11y_open_app">فتح</string>
     <string name="a11y_action_for">%1$s: %2$s</string>
@@ -124,6 +125,20 @@
     <string name="menu_favorites_full">تتسع الشاشة الرئيسية لـ %1$d تطبيقات مفضلة. أزل واحدًا لتضيف هذا التطبيق.</string>
     <string name="menu_move_up">تحريك لأعلى في الشاشة الرئيسية</string>
     <string name="menu_pause">إيقاف مؤقت</string>
+    <string name="menu_breathe_first">تنفّس قبل أن يفتح</string>
+    <string name="menu_breathe_first_off">افتحه بدون التنفّس</string>
+    <string name="breathe_first_title">نفَس قبل %1$s</string>
+    <string name="breathe_first_body">طلبت لحظة قبل أن يفتح هذا التطبيق. خذ نفَسًا بطيئًا، ثم قرّر.</string>
+    <plurals name="breathe_first_wait">
+        <item quantity="zero">%1$d ثانية</item>
+        <item quantity="one">ثانية واحدة</item>
+        <item quantity="two">ثانيتان</item>
+        <item quantity="few">%1$d ثوانٍ</item>
+        <item quantity="many">%1$d ثانية</item>
+        <item quantity="other">%1$d ثانية</item>
+    </plurals>
+    <string name="breathe_first_ready">جاهز وقتما تريد.</string>
+    <string name="breathe_first_open">افتح %1$s</string>
     <string name="menu_hide">إخفاء</string>
     <string name="menu_uninstall">حذف</string>
     <string name="menu_info">معلومات التطبيق</string>
@@ -242,6 +257,11 @@
     <string name="ready_item_guard_off">حارس الإعدادات متوقف</string>
     <string name="ready_item_apps_none">لم توافق على أي تطبيق بعد</string>
     <string name="ready_continue">متابعة</string>
+    <string name="ready_item_night">وقت النوم يشمل من %1$s إلى %2$s</string>
+    <string name="ready_item_night_off">وقت النوم متوقف. آخر الليل، من %1$s إلى %2$s، أصعب وقت عند كثيرين.</string>
+    <string name="ready_item_night_part">وقت النوم يعمل، لكنه يترك جزءًا من %1$s إلى %2$s مفتوحًا.</string>
+    <string name="ready_change">تغيير</string>
+    <string name="ready_turn_on">تشغيل</string>
     <string name="paused_body_guardian">أوقف المشرف هذا التطبيق مؤقتًا. يعود بعد %1$s.</string>
     <string name="paused_body_self">أوقفت هذا التطبيق مؤقتًا. يعود بعد %1$s.</string>
     <string name="paused_body_over">انتهى الإيقاف المؤقت. افتح التطبيق من جديد من الشاشة الرئيسية.</string>
@@ -267,6 +287,11 @@
     <string name="approved_count">%1$d من %2$d معتمدة</string>
     <string name="approved_all">اعتماد الكل</string>
     <string name="approved_none">إلغاء الكل</string>
+    <string name="approved_packs">اختيارات سريعة</string>
+    <string name="approved_pack_calls">المكالمات والرسائل</string>
+    <string name="approved_pack_study">الدراسة</string>
+    <string name="approved_pack_money">البنوك والدفع</string>
+    <string name="approved_pack_none">لا شيء لإضافته. هذه التطبيقات موافق عليها بالفعل، أو غير موجودة على هذا الهاتف.</string>
     <string name="approved_confirm_approve">موافقة</string>
     <string name="approved_confirm_hide">إخفاء</string>
     <string name="clear_search">مسح البحث</string>
@@ -670,6 +695,22 @@
     <string name="activity_row_hint">ما تغيّر في الحماية، ومتى.</string>
     <string name="activity_intro">التغييرات على الحماية في هذا الهاتف، الأحدث أولًا. لا يُسجَّل أبدًا أي تطبيق أو موقع فتحه أحد، ولا يخرج شيء من الهاتف.</string>
     <string name="activity_none">لم يُسجَّل شيء بعد.</string>
+    <plurals name="activity_new">
+        <item quantity="zero">%1$d جديد منذ آخر مرة نظرت</item>
+        <item quantity="one">شيء واحد جديد منذ آخر مرة نظرت</item>
+        <item quantity="two">شيئان جديدان منذ آخر مرة نظرت</item>
+        <item quantity="few">%1$d أشياء جديدة منذ آخر مرة نظرت</item>
+        <item quantity="many">%1$d شيئًا جديدًا منذ آخر مرة نظرت</item>
+        <item quantity="other">%1$d شيء جديد منذ آخر مرة نظرت</item>
+    </plurals>
+    <plurals name="activity_needs_look">
+        <item quantity="zero">%1$d يحتاج نظرة</item>
+        <item quantity="one">واحد يحتاج نظرة</item>
+        <item quantity="two">اثنان يحتاجان نظرة</item>
+        <item quantity="few">%1$d تحتاج نظرة</item>
+        <item quantity="many">%1$d تحتاج نظرة</item>
+        <item quantity="other">%1$d تحتاج نظرة</item>
+    </plurals>
     <string name="activity_filter_off">توقف فلتر المواقع وكان يجب أن يعمل</string>
     <string name="activity_filter_back">عاد فلتر المواقع إلى العمل</string>
     <string name="activity_filter_back_since">عاد فلتر المواقع إلى العمل. كان متوقفًا منذ %1$s</string>

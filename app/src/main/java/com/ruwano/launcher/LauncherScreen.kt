@@ -34,7 +34,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -193,9 +192,15 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
     var screen by rememberSaveable { mutableStateOf(Screen.Home) }
     var isHome by remember { mutableStateOf(true) }
     var screenEnteredFrom by rememberSaveable { mutableStateOf<Screen?>(null) }
+    // Home's "Hard moment?" link: Just for today opens with the breathing minute already running.
+    var breatheOnOpen by rememberSaveable { mutableStateOf(false) }
+    // The Ready page's bedtime line asks to turn bedtime on with its usual hours.
+    var bedtimeAsk by rememberSaveable { mutableStateOf(false) }
     var menuApp by remember { mutableStateOf<AppInfo?>(null) }
     var languageOpen by remember { mutableStateOf(false) }
     var pausedApp by remember { mutableStateOf<AppInfo?>(null) }
+    // An app marked "Breathe before it opens", with how it opens once the breath is over.
+    var breatheApp by remember { mutableStateOf<Pair<AppInfo, () -> Unit>?>(null) }
     var gateNotice by remember { mutableStateOf(false) }
     // Saveable: a rotation in the middle of the first-run tips started them again at the first one.
     var tutorialStep by rememberSaveable { mutableIntStateOf(if (Onboarding.tutorialDone(context)) -1 else 0) }
@@ -250,6 +255,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
         if (!readyRequired) screen = Screen.Home
         menuApp = null
         pausedApp = null
+        breatheApp = null
     }
     // A locked journal closes when Ruwano leaves the screen (Recents, screen off): coming back asks for the lock again
     // (audit G20). What was typed is kept by the editor itself.
@@ -293,7 +299,11 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
         input.onDefaultsChanged()
     }
 
-    fun open(app: AppInfo, launch: () -> Unit = { AppRepository.launch(context, app) }) {
+    /**
+     * [breathe] false: the breath before an app (BreatheFirst) is skipped. Shortcuts skip it, so the trusted person's
+     * chat or Phone on a break is never held back; the open after the breath skips it so it is not asked twice.
+     */
+    fun open(app: AppInfo, breathe: Boolean = true, launch: () -> Unit = { AppRepository.launch(context, app) }) {
         // The tap decides with the guarded time, so a pause that just ended never shows its screen.
         val now = WaitClock.now(context)
         when (AppVisibility.decide(app, prefs, mode, input.gateHealthy, now)) {
@@ -308,6 +318,8 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                 ) == com.ruwano.launcher.core.TimeLimits.State.Used
                 if (used) {
                     startSafely(context, BlockedActivity.intent(context, BlockKind.TimeUp, mode == Mode.Guardian, app))
+                } else if (breathe && com.ruwano.launcher.core.BreatheFirst.asks(prefs, app.packageName)) {
+                    breatheApp = app to launch
                 } else {
                     launch()
                 }
@@ -326,7 +338,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
     fun openShortcut(intent: Intent, missing: Int?) {
         val pkg = runCatching { intent.resolveActivity(context.packageManager)?.packageName }.getOrNull()
         val app = pkg?.let { p -> apps.firstOrNull { it.packageName == p } }
-        if (app == null) startSafely(context, intent, missing) else open(app) { startSafely(context, intent, missing) }
+        if (app == null) startSafely(context, intent, missing) else open(app, breathe = false) { startSafely(context, intent, missing) }
     }
 
     /** Remember where we entered each screen from, so Back can return instead of always going to Settings. */
@@ -383,7 +395,10 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
             nowMs = calendarNow,
             onStepAway = { m -> AppPrefsStore.update { it.startStepAway(m, WaitClock.now(context)) } },
             onStartCounter = { AppPrefsStore.update { it.startCounter(CalendarTime.now(context)) } },
-            onBack = { screen = Screen.Settings },
+            // Opened from Home's link, Back goes back Home, as the system Back does.
+            onBack = { screen = if (screenEnteredFrom == Screen.Home) Screen.Home else Screen.Settings },
+            breatheNow = breatheOnOpen && bedtime == null,
+            onBreatheShown = { breatheOnOpen = false },
             onJournal = {
                 com.ruwano.launcher.ui.launcher.JournalLock.opened = true
                 screen = Screen.Journal
@@ -518,6 +533,25 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                         } else {
                             null
                         },
+                        // A protected night (benchmark, 2026-12-14): late night, 11 PM to 1 AM, is when urges peak, so
+                        // bedtime is offered here, optional. Turning it on is a tightening and applies at once; the
+                        // usual hours (10 PM to 6 AM) are read back first. A bedtime that leaves part of the window
+                        // open is changed on Protection, where its hours are. Not in the trial, which stays light.
+                        if (mode != Mode.Test) {
+                            val from = com.ruwano.launcher.ui.protection.timeText(context, com.ruwano.launcher.core.NightWindow.START_MIN)
+                            val to = com.ruwano.launcher.ui.protection.timeText(context, com.ruwano.launcher.core.NightWindow.END_MIN)
+                            // On but not covering all of it is said as such, with Change; off says off, with Turn on.
+                            ReadyItem(
+                                stringResource(R.string.ready_item_night, from, to),
+                                stringResource(if (prefs.bedtime.on) R.string.ready_item_night_part else R.string.ready_item_night_off, from, to),
+                                com.ruwano.launcher.core.NightWindow.coveredBy(prefs.bedtime),
+                                if (prefs.bedtime.on) input.onOpenProtection else ({ bedtimeAsk = true }),
+                                optional = true,
+                                fixLabel = if (prefs.bedtime.on) R.string.ready_change else R.string.ready_turn_on,
+                            )
+                        } else {
+                            null
+                        },
                         // No website filter line (owner's choice): it is optional, it lives on Protection with its
                         // notice, and turning it on here opened Android's VPN prompt in the middle of setup.
                     ),
@@ -559,6 +593,10 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                     onOpenList = { enterScreen(Screen.List) },
                     onOpenSettings = { enterScreen(Screen.Settings) },
                     onOpenShortcut = ::openShortcut,
+                    onHardMoment = {
+                        breatheOnOpen = true
+                        enterScreen(Screen.Support)
+                    },
                 )
                 // Drawn below: the list is kept composed so that it opens without being built again.
                 Screen.List -> Unit
@@ -620,6 +658,14 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
         }
 
         if (languageOpen) LanguageDialog(onDismiss = { languageOpen = false })
+        if (bedtimeAsk) {
+            com.ruwano.launcher.ui.protection.BedtimeConfirmDialog(
+                next = prefs.bedtime.copy(on = true),
+                plan = prefs.bedtime,
+                mode = mode,
+                onDone = { bedtimeAsk = false },
+            )
+        }
 
         menuApp?.let { app ->
             val homeOrder = favorites.map { it.packageName }
@@ -669,6 +715,11 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                 },
                 onPause = { d ->
                     AppPrefsStore.update { it.pause(app.packageName, d, WaitClock.now(context)) }
+                    menuApp = null
+                },
+                breatheFirst = com.ruwano.launcher.core.BreatheFirst.asks(prefs, app.packageName),
+                onBreatheFirst = {
+                    AppPrefsStore.update { it.setBreatheFirst(app.packageName, !com.ruwano.launcher.core.BreatheFirst.asks(it, app.packageName)) }
                     menuApp = null
                 },
                 onHide = {
@@ -727,6 +778,22 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                     onDismiss = input.onAppOptionsDone,
                 )
             }
+        }
+        breatheApp?.let { (app, launch) ->
+            // The calendar clock, like bedtime: moving the phone's time does not shorten the night breath.
+            val minute = remember(app.packageName) {
+                com.ruwano.launcher.core.BedtimeRules.minuteOfDay(CalendarTime.now(context), java.time.ZoneId.systemDefault())
+            }
+            com.ruwano.launcher.ui.launcher.BreatheFirstDialog(
+                app = app,
+                seconds = com.ruwano.launcher.core.BreatheFirst.seconds(minute),
+                onOpen = {
+                    breatheApp = null
+                    // Decided again: a pause, a used-up limit or bedtime may have started during the breath.
+                    open(app, breathe = false, launch = launch)
+                },
+                onDismiss = { breatheApp = null },
+            )
         }
         pausedApp?.let { app ->
             PausedCover(
@@ -843,6 +910,8 @@ internal fun HomeScreen(
     onOpenSettings: () -> Unit,
     /** Opens a shortcut (the clock, the date) under the rules of the app it lands in. */
     onOpenShortcut: ((Intent, Int?) -> Unit)? = null,
+    /** Home's "Hard moment?" link: Just for today, with the breathing minute started. Null hides the link. */
+    onHardMoment: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val shortcut: (Intent, Int?) -> Unit = onOpenShortcut ?: { intent, missing -> startSafely(context, intent, missing) }
@@ -992,6 +1061,13 @@ internal fun HomeScreen(
             }
         }
 
+        // One tap from Home to help in a hard moment (benchmark, 2026-12-14): the UX board says an urge lasts minutes and
+        // help has seconds, and 95% of use is on the phone. It opens Just for today with the breathing minute running;
+        // a break ("Delay your decision") and the trusted person are on the same page. A quiet accent link, not a
+        // button, so Home stays calm and the clock and favorites stay the page.
+        if (onHardMoment != null) {
+            com.ruwano.launcher.ui.QuietLink(stringResource(R.string.home_hard_moment), onHardMoment)
+        }
         // A quiet handle at the bottom: the swipe still works anywhere, but the page now shows that there is more
         // below and where. Without it, a Home with no favorites was a clock and nothing else (affordance review of
         // 0.6.14). One tap opens the list too, for people who never swipe.
@@ -1233,7 +1309,9 @@ internal fun AppListScreen(
                         }
                     }
                 },
-                textStyle = MaterialTheme.typography.bodyLarge,
+                // Each line takes its direction from its own first letters: Arabic with English words, or the other
+                // way round, stays on its own side (owner's user test, 2026-12-15).
+                textStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Content),
                 singleLine = true,
                 // The keyboard's action key opens the first app found, so a search ends in one tap.
                 keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Go),
@@ -1243,10 +1321,16 @@ internal fun AppListScreen(
                 colors = com.ruwano.launcher.ui.ruwanoFieldColors(),
                 modifier = Modifier.weight(1f),
             )
-            // A bare icon, not a second filled shape: the search bar leads, Settings stays quiet beside it.
-            // Not inside the bar, where an icon reads as part of the search (owner's review).
-            // Nudged by its inner padding so the gear's edge, not its touch area, sits on the page margin.
-            IconButton(onClick = onSettings, modifier = Modifier.padding(start = 4.dp).offset(x = 12.dp).size(48.dp)) {
+            // A square of the bar's own fill, height and corner (owner's UX review, 2026-12-15): the bare gear floated
+            // beside a 56dp bar and its edge did not line up with anything. Still outside the bar, where an icon would
+            // read as part of the search, and narrow, so search still leads.
+            IconButton(
+                onClick = onSettings,
+                modifier = Modifier
+                    .padding(start = 8.dp)
+                    .size(56.dp)
+                    .background(com.ruwano.launcher.ui.RuwanoSurface, MaterialTheme.shapes.small),
+            ) {
                 Icon(Icons.Outlined.Settings, contentDescription = stringResource(R.string.home_settings), tint = RuwanoLightGray)
             }
         }

@@ -41,6 +41,7 @@
     <!-- TalkBack only: actions on Home and app rows (the app list otherwise opens by swiping up). -->
     <string name="a11y_all_apps">Show all apps</string>
     <string name="home_all_apps">All apps</string>
+    <string name="home_hard_moment">Hard moment? Breathe now</string>
     <string name="a11y_open_alarms">Open alarms</string>
     <string name="a11y_open_app">Open</string>
     <!-- TalkBack label of a button that repeats on every row: the action, then the item it acts on. -->
@@ -130,6 +131,16 @@
     <string name="menu_favorites_full">Home has room for %1$d favorites. Remove one to add this app.</string>
     <string name="menu_move_up">Move up on Home</string>
     <string name="menu_pause">Pause</string>
+    <string name="menu_breathe_first">Breathe before it opens</string>
+    <string name="menu_breathe_first_off">Open without the breath</string>
+    <string name="breathe_first_title">A breath before %1$s</string>
+    <string name="breathe_first_body">You asked for a moment before this app opens. Breathe in slowly, then decide.</string>
+    <plurals name="breathe_first_wait">
+        <item quantity="one">%1$d second</item>
+        <item quantity="other">%1$d seconds</item>
+    </plurals>
+    <string name="breathe_first_ready">Ready when you are.</string>
+    <string name="breathe_first_open">Open %1$s</string>
     <string name="menu_hide">Hide</string>
     <string name="menu_uninstall">Uninstall</string>
     <string name="menu_info">App info</string>
@@ -248,6 +259,11 @@
     <string name="ready_item_guard_off">Settings guard is off</string>
     <string name="ready_item_apps_none">No apps approved yet</string>
     <string name="ready_continue">Continue</string>
+    <string name="ready_item_night">Bedtime covers %1$s to %2$s</string>
+    <string name="ready_item_night_off">Bedtime is off. Late night, %1$s to %2$s, is the hardest time for many.</string>
+    <string name="ready_item_night_part">Bedtime is on, but it leaves part of %1$s to %2$s open.</string>
+    <string name="ready_change">Change</string>
+    <string name="ready_turn_on">Turn on</string>
     <string name="paused_body_guardian">Your Guardian paused this app. It opens again in %1$s.</string>
     <string name="paused_body_self">You paused this app. It opens again in %1$s.</string>
     <string name="paused_body_over">The pause is over. Open the app again from Home.</string>
@@ -265,6 +281,11 @@
     <string name="approved_count">%1$d of %2$d approved</string>
     <string name="approved_all">Approve all</string>
     <string name="approved_none">Clear all</string>
+    <string name="approved_packs">Quick picks</string>
+    <string name="approved_pack_calls">Calls and messages</string>
+    <string name="approved_pack_study">Study</string>
+    <string name="approved_pack_money">Banks and payments</string>
+    <string name="approved_pack_none">Nothing to add. These apps are approved already, or not on this phone.</string>
     <string name="approved_confirm_approve">Approve</string>
     <string name="approved_confirm_hide">Hide</string>
     <string name="clear_search">Clear search</string>
@@ -660,6 +681,14 @@
     <string name="activity_row_hint">What changed in protection, and when.</string>
     <string name="activity_intro">Changes to protection on this phone, newest first. It never records which apps or sites anyone opened, and nothing leaves the phone.</string>
     <string name="activity_none">Nothing recorded yet.</string>
+    <plurals name="activity_new">
+        <item quantity="one">%1$d new since you last looked</item>
+        <item quantity="other">%1$d new since you last looked</item>
+    </plurals>
+    <plurals name="activity_needs_look">
+        <item quantity="one">%1$d needs a look</item>
+        <item quantity="other">%1$d need a look</item>
+    </plurals>
     <string name="activity_filter_off">The website filter stopped while it should be on</string>
     <string name="activity_filter_back">The website filter is on again</string>
     <string name="activity_filter_back_since">The website filter is on again. It was off since %1$s</string>

@@ -46,6 +46,16 @@ fun ActivityPage(onBack: () -> Unit) {
     val context = LocalContext.current
     LaunchedEffect(Unit) { ActivityStore.load(context) }
     val events by ActivityStore.events.collectAsStateWithLifecycle()
+    val unseen by ActivityStore.unseen.collectAsStateWithLifecycle()
+    // What was new when the page opened stays said while it is open; leaving the page marks it read.
+    val sinceAtOpen = remember(events != null) { events?.let { ActivityLog.sinceLastLook(it, unseen) } }
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose {
+            // A rotation rebuilds the page: that is not leaving it.
+            val rotating = (context as? android.app.Activity)?.isChangingConfigurations == true
+            if (!rotating) ActivityStore.markLooked(context)
+        }
+    }
     // This route is drawn outside the launcher's frame, so it applies the system-bar insets itself (like
     // ApprovedAppsRoute); without them the back arrow sat under the status bar (owner's phone test).
     androidx.compose.foundation.layout.Box(
@@ -53,6 +63,11 @@ fun ActivityPage(onBack: () -> Unit) {
     ) {
         com.ruwano.launcher.ui.launcher.PageFrame(stringResource(R.string.activity_title), onBack) {
             Text(stringResource(R.string.activity_intro), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
+            sinceAtOpen?.let { since ->
+                activitySinceText(since)?.let {
+                    com.ruwano.launcher.ui.StatusNote(it, if (since.needsLook > 0) RuwanoAmber else RuwanoLightGray, Modifier.padding(top = 12.dp))
+                }
+            }
             val list = events ?: return@PageFrame
             if (list.isEmpty()) {
                 Text(

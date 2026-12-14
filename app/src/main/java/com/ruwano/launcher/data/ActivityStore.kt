@@ -27,7 +27,15 @@ object ActivityStore {
         Thread(r, "ruwano-activity").apply { isDaemon = true }
     }
 
+    /** Events ever written, and how many of them the guardian had when they last opened the log. */
+    private const val KEY_WRITTEN = "written"
+    private const val KEY_LOOKED = "looked"
+
     private val _events = MutableStateFlow<List<ActivityEvent>?>(null)
+    private val _unseen = MutableStateFlow(0)
+
+    /** How many of the newest events came in since the guardian last opened the log ([ActivityLog.sinceLastLook]). */
+    val unseen: StateFlow<Int> = _unseen.asStateFlow()
 
     /** Oldest first; null until [load] has read it. */
     val events: StateFlow<List<ActivityEvent>?> = _events.asStateFlow()
@@ -58,10 +66,22 @@ object ActivityStore {
     /** Must run on [worker]. */
     private fun append(c: Context, event: ActivityEvent) {
         val sp = prefs(c)
-        val next = ActivityLog.append(ActivityLog.decode(sp.getString(KEY_LOG, null)), event)
-        sp.edit().putString(KEY_LOG, ActivityLog.encode(next)).apply()
+        val before = ActivityLog.decode(sp.getString(KEY_LOG, null))
+        // A log from before the count began: its lines are not new (see load).
+        if (!sp.contains(KEY_WRITTEN)) sp.edit().putLong(KEY_LOOKED, before.size.toLong()).apply()
+        val next = ActivityLog.append(before, event)
+        val written = written(sp, before.size) + 1
+        sp.edit().putString(KEY_LOG, ActivityLog.encode(next)).putLong(KEY_WRITTEN, written).apply()
+        _unseen.value = unseen(sp, written)
         _events.value = next
     }
+
+    /** A log from before the count was kept counts its own lines. */
+    private fun written(sp: android.content.SharedPreferences, logSize: Int): Long = sp.getLong(KEY_WRITTEN, logSize.toLong())
+
+    /** Lines written since the guardian last opened the log. */
+    private fun unseen(sp: android.content.SharedPreferences, written: Long): Int =
+        (written - sp.getLong(KEY_LOOKED, 0L)).coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
 
     /** Logs [kind] now, in Guardian mode. [atMs] when the caller already read the calendar clock. */
     fun record(context: Context, kind: ActivityKind, atMs: Long? = null) = submit(context) { c ->
@@ -106,12 +126,31 @@ object ActivityStore {
     }
 
     /** Reads the log for the page. */
-    fun load(context: Context) = submit(context) { c -> _events.value = ActivityLog.decode(prefs(c).getString(KEY_LOG, null)) }
+    fun load(context: Context) = submit(context) { c ->
+        val sp = prefs(c)
+        val list = ActivityLog.decode(sp.getString(KEY_LOG, null))
+        // First load after the count began: the lines already there were on the page before, so they are not new.
+        if (!sp.contains(KEY_WRITTEN)) {
+            sp.edit().putLong(KEY_WRITTEN, list.size.toLong()).putLong(KEY_LOOKED, list.size.toLong()).apply()
+        }
+        // The count first: the page reads both when the list arrives.
+        _unseen.value = unseen(sp, written(sp, list.size))
+        _events.value = list
+    }
+
+    /** The guardian has read the log: what is in it now is no longer new. */
+    fun markLooked(context: Context) = submit(context) { c ->
+        val sp = prefs(c)
+        val written = written(sp, ActivityLog.decode(sp.getString(KEY_LOG, null)).size)
+        sp.edit().putLong(KEY_WRITTEN, written).putLong(KEY_LOOKED, written).apply()
+        _unseen.value = 0
+    }
 
     /** Guardian mode ended: the log was the guardian's, and the person now holding the phone does not get it. */
     fun clear(context: Context) = submit(context) { c ->
         prefs(c).edit().clear().apply()
         filterOffOpen = false
         _events.value = emptyList()
+        _unseen.value = 0
     }
 }
