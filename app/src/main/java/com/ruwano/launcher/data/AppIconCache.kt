@@ -20,6 +20,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -63,11 +65,15 @@ object AppIconCache {
     /** Atomic: icons are added on the loading thread while a package change drops one on the main thread. */
     private fun bump() = _version.update { it + 1 }
 
-    /** Loads the icons not loaded yet. Blocking: called on [scope]'s thread only. */
-    fun preload(context: Context, packageNames: Collection<String>) {
+    /**
+     * Loads the icons not loaded yet, on [scope]'s thread only. It stops between icons when cancelled: turning icons off
+     * or a new list of apps then takes effect at once, not after every icon of the phone was drawn for nothing.
+     */
+    private suspend fun preload(context: Context, packageNames: Collection<String>) {
         val pm = context.packageManager
         var added = 0
         for (pkg in packageNames) {
+            currentCoroutineContext().ensureActive()
             if (memoryCache.containsKey(pkg)) continue
             try {
                 val bitmap = runCatching { drawableToBitmap(pm.getApplicationIcon(pkg)) }
