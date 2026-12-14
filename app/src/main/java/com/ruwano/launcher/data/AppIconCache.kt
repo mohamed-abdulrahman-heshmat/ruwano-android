@@ -72,24 +72,28 @@ object AppIconCache {
     private suspend fun preload(context: Context, packageNames: Collection<String>) {
         val pm = context.packageManager
         var added = 0
-        for (pkg in packageNames) {
-            currentCoroutineContext().ensureActive()
-            if (memoryCache.containsKey(pkg)) continue
-            try {
-                val bitmap = runCatching { drawableToBitmap(pm.getApplicationIcon(pkg)) }
-                    // Some apps' own icon cannot be drawn into a bitmap; their launcher activity's icon usually can.
-                    .recoverCatching { drawableToBitmap(launcherIcon(pm, pkg) ?: throw it) }
-                    .getOrThrow()
-                memoryCache[pkg] = bitmap.asImageBitmap()
-                // The first screenful shows early instead of after every icon of the phone was loaded.
-                if (++added % SHOW_EVERY == 0) bump()
-            } catch (e: Exception) {
-                // I-02: no icon (removed meanwhile, or a broken drawable). The row shows the app's first letter in
-                // the same circle. Logged on the phone only, with the kind of failure and no package name.
-                Log.w("AppIconCache", "Icon could not be drawn: ${e.javaClass.simpleName}")
+        try {
+            for (pkg in packageNames) {
+                currentCoroutineContext().ensureActive()
+                if (memoryCache.containsKey(pkg)) continue
+                try {
+                    val bitmap = runCatching { drawableToBitmap(pm.getApplicationIcon(pkg)) }
+                        // Some apps' own icon cannot be drawn into a bitmap; their launcher activity's icon usually can.
+                        .recoverCatching { drawableToBitmap(launcherIcon(pm, pkg) ?: throw it) }
+                        .getOrThrow()
+                    memoryCache[pkg] = bitmap.asImageBitmap()
+                    // The first screenful shows early instead of after every icon of the phone was loaded.
+                    if (++added % SHOW_EVERY == 0) bump()
+                } catch (e: Exception) {
+                    // I-02: no icon (removed meanwhile, or a broken drawable). The row shows the app's first letter in
+                    // the same circle. Logged on the phone only, with the kind of failure and no package name.
+                    Log.w("AppIconCache", "Icon could not be drawn: ${e.javaClass.simpleName}")
+                }
             }
+        } finally {
+            // Also when the load was stopped partway: icons added since the last bump must still show.
+            if (added % SHOW_EVERY != 0) bump()
         }
-        if (added % SHOW_EVERY != 0) bump()
     }
 
     /** One app changed (installed, updated, removed): only its icon is loaded again. */
@@ -99,7 +103,11 @@ object AppIconCache {
         // else would load it, so the row kept the first letter for good (phone test: Files, CloudVeil Messenger).
         if (AppPrefsStore.showIcons.value) {
             val app = context.applicationContext
-            scope.launch { preload(app, listOf(packageName)) }
+            scope.launch {
+                preload(app, listOf(packageName))
+                // Icons turned off while it loaded (the cache was cleared meanwhile): drop what this put back.
+                if (!AppPrefsStore.showIcons.value && memoryCache.remove(packageName) != null) bump()
+            }
         }
     }
 
