@@ -60,7 +60,11 @@ class ScrollTimeline(private val windowNanos: Long = WINDOW_NANOS) {
         return null
     }
 
-    /** How far the page moved between [fromNanos] and [toNanos] (pixels, up positive); null when not known for both. */
+    /**
+     * How far the page moved between [fromNanos] and [toNanos] (pixels, up positive); null when not known for both.
+     * Both moments are read under one lock, so a report or a clear in between cannot mix two timelines.
+     */
+    @Synchronized
     fun moved(fromNanos: Long, toNanos: Long): Double? {
         val a = offsetAt(fromNanos) ?: return null
         val b = offsetAt(toNanos) ?: return null
