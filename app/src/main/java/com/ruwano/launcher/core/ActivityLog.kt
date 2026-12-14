@@ -63,6 +63,15 @@ object ActivityLog {
     /** Newest first, in the order the events were written: after a clock change, time alone would mix them up. */
     fun newestFirst(events: List<ActivityEvent>): List<ActivityEvent> = events.asReversed()
 
+    /**
+     * What came in since the guardian last opened the log (benchmark, 2026-12-14: a short "since last time" summary):
+     * the newest [newCount] events, how many, and how many of them need a look. Never more than the log holds.
+     */
+    fun sinceLastLook(events: List<ActivityEvent>, newCount: Int): SinceLastLook {
+        val fresh = events.takeLast(newCount.coerceIn(0, events.size))
+        return SinceLastLook(fresh.size, fresh.count { it.kind.needsLook })
+    }
+
     /** One event per line: time, code, and the start of a stretch when there is one. */
     fun encode(events: List<ActivityEvent>): String =
         events.joinToString("\n") { e -> listOfNotNull(e.atMs.toString(), e.kind.code, e.fromMs?.toString()).joinToString("\t") }
@@ -80,3 +89,6 @@ object ActivityLog {
         }.toList()
     }
 }
+
+/** [total] events since the last look, [needsLook] of them worth the guardian's look. */
+data class SinceLastLook(val total: Int, val needsLook: Int)

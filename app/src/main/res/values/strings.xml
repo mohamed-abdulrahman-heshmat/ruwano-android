@@ -679,6 +679,14 @@
     <string name="activity_row_hint">What changed in protection, and when.</string>
     <string name="activity_intro">Changes to protection on this phone, newest first. It never records which apps or sites anyone opened, and nothing leaves the phone.</string>
     <string name="activity_none">Nothing recorded yet.</string>
+    <plurals name="activity_new">
+        <item quantity="one">%1$d new since you last looked</item>
+        <item quantity="other">%1$d new since you last looked</item>
+    </plurals>
+    <plurals name="activity_needs_look">
+        <item quantity="one">%1$d needs a look</item>
+        <item quantity="other">%1$d need a look</item>
+    </plurals>
     <string name="activity_filter_off">The website filter stopped while it should be on</string>
     <string name="activity_filter_back">The website filter is on again</string>
     <string name="activity_filter_back_since">The website filter is on again. It was off since %1$s</string>

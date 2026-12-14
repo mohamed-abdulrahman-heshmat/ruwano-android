@@ -1310,6 +1310,14 @@
         "watcher_lost_title": "App watcher stopped"
       },
       "plurals": {
+        "activity_needs_look": {
+          "one": "%1$d needs a look",
+          "other": "%1$d need a look"
+        },
+        "activity_new": {
+          "one": "%1$d new since you last looked",
+          "other": "%1$d new since you last looked"
+        },
         "approved_confirm_all": {
           "one": "Approve %1$d app?",
           "other": "Approve %1$d apps?"
@@ -2025,6 +2033,22 @@
         "watcher_lost_title": "مراقب التطبيقات متوقف"
       },
       "plurals": {
+        "activity_needs_look": {
+          "zero": "%1$d يحتاج نظرة",
+          "one": "واحد يحتاج نظرة",
+          "two": "اثنان يحتاجان نظرة",
+          "few": "%1$d تحتاج نظرة",
+          "many": "%1$d تحتاج نظرة",
+          "other": "%1$d تحتاج نظرة"
+        },
+        "activity_new": {
+          "zero": "%1$d جديد منذ آخر مرة نظرت",
+          "one": "شيء واحد جديد منذ آخر مرة نظرت",
+          "two": "شيئان جديدان منذ آخر مرة نظرت",
+          "few": "%1$d أشياء جديدة منذ آخر مرة نظرت",
+          "many": "%1$d شيئًا جديدًا منذ آخر مرة نظرت",
+          "other": "%1$d شيء جديد منذ آخر مرة نظرت"
+        },
         "approved_confirm_all": {
           "zero": "الموافقة على %1$d تطبيق؟",
           "one": "الموافقة على تطبيق واحد؟",

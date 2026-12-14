@@ -693,6 +693,22 @@
     <string name="activity_row_hint">ما تغيّر في الحماية، ومتى.</string>
     <string name="activity_intro">التغييرات على الحماية في هذا الهاتف، الأحدث أولًا. لا يُسجَّل أبدًا أي تطبيق أو موقع فتحه أحد، ولا يخرج شيء من الهاتف.</string>
     <string name="activity_none">لم يُسجَّل شيء بعد.</string>
+    <plurals name="activity_new">
+        <item quantity="zero">%1$d جديد منذ آخر مرة نظرت</item>
+        <item quantity="one">شيء واحد جديد منذ آخر مرة نظرت</item>
+        <item quantity="two">شيئان جديدان منذ آخر مرة نظرت</item>
+        <item quantity="few">%1$d أشياء جديدة منذ آخر مرة نظرت</item>
+        <item quantity="many">%1$d شيئًا جديدًا منذ آخر مرة نظرت</item>
+        <item quantity="other">%1$d شيء جديد منذ آخر مرة نظرت</item>
+    </plurals>
+    <plurals name="activity_needs_look">
+        <item quantity="zero">%1$d يحتاج نظرة</item>
+        <item quantity="one">واحد يحتاج نظرة</item>
+        <item quantity="two">اثنان يحتاجان نظرة</item>
+        <item quantity="few">%1$d تحتاج نظرة</item>
+        <item quantity="many">%1$d تحتاج نظرة</item>
+        <item quantity="other">%1$d تحتاج نظرة</item>
+    </plurals>
     <string name="activity_filter_off">توقف فلتر المواقع وكان يجب أن يعمل</string>
     <string name="activity_filter_back">عاد فلتر المواقع إلى العمل</string>
     <string name="activity_filter_back_since">عاد فلتر المواقع إلى العمل. كان متوقفًا منذ %1$s</string>

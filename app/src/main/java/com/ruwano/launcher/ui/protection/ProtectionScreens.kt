@@ -355,7 +355,18 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
             if (guardian) {
                 ListRow(stringResource(R.string.protection_approved), stringResource(R.string.protection_approved_hint), actions.onApproved)
                 // What happened to protection while the guardian was away: the filter going off, a wrong PIN.
-                ListRow(stringResource(R.string.activity_title), stringResource(R.string.activity_row_hint), actions.onActivity)
+                // Since the guardian last opened it: how many new lines, and how many need a look (benchmark, 2026-12-14).
+                val activityContext = LocalContext.current
+                LaunchedEffect(Unit) { com.ruwano.launcher.data.ActivityStore.load(activityContext) }
+                val activityEvents by com.ruwano.launcher.data.ActivityStore.events.collectAsStateWithLifecycle()
+                val activityUnseen by com.ruwano.launcher.data.ActivityStore.unseen.collectAsStateWithLifecycle()
+                val since = com.ruwano.launcher.core.ActivityLog.sinceLastLook(activityEvents.orEmpty(), activityUnseen)
+                ListRow(
+                    stringResource(R.string.activity_title),
+                    activitySinceText(since) ?: stringResource(R.string.activity_row_hint),
+                    actions.onActivity,
+                    summaryColor = if (since.needsLook > 0) RuwanoAmber else RuwanoMuted,
+                )
             }
 
             StrongLayerSection(
@@ -1157,7 +1168,7 @@ private fun StepButton(text: String, done: Boolean, onClick: () -> Unit) {
 
 /** P-07: the list as one row that opens it, with what it holds underneath. */
 @Composable
-private fun ListRow(title: String, summary: String, onOpen: () -> Unit) {
+private fun ListRow(title: String, summary: String, onOpen: () -> Unit, summaryColor: androidx.compose.ui.graphics.Color = RuwanoMuted) {
     com.ruwano.launcher.ui.RuwanoCard(Modifier.padding(top = 12.dp)) {
         Row(
             Modifier
@@ -1169,7 +1180,7 @@ private fun ListRow(title: String, summary: String, onOpen: () -> Unit) {
         ) {
             Column(Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.titleMedium, color = RuwanoWhite)
-                Text(summary, style = MaterialTheme.typography.bodyMedium, color = RuwanoMuted)
+                Text(summary, style = MaterialTheme.typography.bodyMedium, color = summaryColor)
             }
             com.ruwano.launcher.ui.RowChevron()
         }
@@ -1264,3 +1275,12 @@ private val BIDI_MARKS = setOf('\u200E', '\u200F', '\u061C', '\u202A', '\u202B',
 
 private const val SECONDS_PER_MINUTE = 60L
 private const val MS_PER_SECOND = 1000L
+
+/** "3 new since you last looked. 1 needs a look", or null when nothing is new. */
+@Composable
+internal fun activitySinceText(since: com.ruwano.launcher.core.SinceLastLook): String? {
+    if (since.total == 0) return null
+    val new = androidx.compose.ui.res.pluralStringResource(R.plurals.activity_new, since.total, since.total)
+    if (since.needsLook == 0) return new
+    return new + ". " + androidx.compose.ui.res.pluralStringResource(R.plurals.activity_needs_look, since.needsLook, since.needsLook)
+}
