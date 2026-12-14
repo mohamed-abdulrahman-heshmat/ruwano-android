@@ -234,10 +234,15 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
             if (vpn != VpnState.Running) return@launch
             // A blocking lookup on its own IO thread, bounded: a resolver that hangs must not leave every later check
             // cancelled before it publishes (a newer check cancels this one every 15 seconds).
-            val asked = viewModelScope.async(Dispatchers.IO) { com.ruwano.launcher.data.FilterCheck.lookupsReachFilter(app) }
+            // Any error is kept in the result: thrown out of await, it would end the whole app (nothing handles it here).
+            val asked = viewModelScope.async(Dispatchers.IO) { runCatching { com.ruwano.launcher.data.FilterCheck.lookupsReachFilter(app) } }
             // Out of time: nothing new is known, and the last answer stays as it was.
-            val answered = kotlinx.coroutines.withTimeoutOrNull(LOOKUPS_CHECK_MS) { Result.success(asked.await()) } ?: return@launch
-            val lookups = answered.getOrNull()
+            val answered = kotlinx.coroutines.withTimeoutOrNull(LOOKUPS_CHECK_MS) { asked.await() } ?: return@launch
+            // A check that failed tells nothing new either: the last answer stays.
+            val lookups = answered.getOrElse {
+                Log.w(TAG, "Filter check failed: ${it.javaClass.simpleName}")
+                return@launch
+            }
             // Published only after ensureActive: a check that was cancelled meanwhile (a newer one runs, or the filter
             // stopped) must not leave its answer behind. The Settings guard opens the Private DNS screen while it says "false".
             ensureActive()
