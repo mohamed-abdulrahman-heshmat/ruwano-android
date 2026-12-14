@@ -131,6 +131,16 @@
     <string name="menu_favorites_full">Home has room for %1$d favorites. Remove one to add this app.</string>
     <string name="menu_move_up">Move up on Home</string>
     <string name="menu_pause">Pause</string>
+    <string name="menu_breathe_first">Breathe before it opens</string>
+    <string name="menu_breathe_first_off">Open without the breath</string>
+    <string name="breathe_first_title">A breath before %1$s</string>
+    <string name="breathe_first_body">You asked for a moment before this app opens. Breathe in slowly, then decide.</string>
+    <plurals name="breathe_first_wait">
+        <item quantity="one">%1$d second</item>
+        <item quantity="other">%1$d seconds</item>
+    </plurals>
+    <string name="breathe_first_ready">Ready when you are.</string>
+    <string name="breathe_first_open">Open %1$s</string>
     <string name="menu_hide">Hide</string>
     <string name="menu_uninstall">Uninstall</string>
     <string name="menu_info">App info</string>

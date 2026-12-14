@@ -200,6 +200,8 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
     var menuApp by remember { mutableStateOf<AppInfo?>(null) }
     var languageOpen by remember { mutableStateOf(false) }
     var pausedApp by remember { mutableStateOf<AppInfo?>(null) }
+    // An app marked "Breathe before it opens", with how it opens once the breath is over.
+    var breatheApp by remember { mutableStateOf<Pair<AppInfo, () -> Unit>?>(null) }
     var gateNotice by remember { mutableStateOf(false) }
     // Saveable: a rotation in the middle of the first-run tips started them again at the first one.
     var tutorialStep by rememberSaveable { mutableIntStateOf(if (Onboarding.tutorialDone(context)) -1 else 0) }
@@ -254,6 +256,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
         if (!readyRequired) screen = Screen.Home
         menuApp = null
         pausedApp = null
+        breatheApp = null
     }
     // A locked journal closes when Ruwano leaves the screen (Recents, screen off): coming back asks for the lock again
     // (audit G20). What was typed is kept by the editor itself.
@@ -312,6 +315,8 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                 ) == com.ruwano.launcher.core.TimeLimits.State.Used
                 if (used) {
                     startSafely(context, BlockedActivity.intent(context, BlockKind.TimeUp, mode == Mode.Guardian, app))
+                } else if (com.ruwano.launcher.core.BreatheFirst.asks(prefs, app.packageName)) {
+                    breatheApp = app to launch
                 } else {
                     launch()
                 }
@@ -708,6 +713,11 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                     AppPrefsStore.update { it.pause(app.packageName, d, WaitClock.now(context)) }
                     menuApp = null
                 },
+                breatheFirst = com.ruwano.launcher.core.BreatheFirst.asks(prefs, app.packageName),
+                onBreatheFirst = {
+                    AppPrefsStore.update { it.setBreatheFirst(app.packageName, !com.ruwano.launcher.core.BreatheFirst.asks(it, app.packageName)) }
+                    menuApp = null
+                },
                 onHide = {
                     AppPrefsStore.update { it.hide(app.packageName) }
                     menuApp = null
@@ -764,6 +774,20 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                     onDismiss = input.onAppOptionsDone,
                 )
             }
+        }
+        breatheApp?.let { (app, launch) ->
+            val minute = remember(app.packageName) {
+                java.util.Calendar.getInstance().let { it.get(java.util.Calendar.HOUR_OF_DAY) * 60 + it.get(java.util.Calendar.MINUTE) }
+            }
+            com.ruwano.launcher.ui.launcher.BreatheFirstDialog(
+                app = app,
+                seconds = com.ruwano.launcher.core.BreatheFirst.seconds(minute),
+                onOpen = {
+                    breatheApp = null
+                    launch()
+                },
+                onDismiss = { breatheApp = null },
+            )
         }
         pausedApp?.let { app ->
             PausedCover(

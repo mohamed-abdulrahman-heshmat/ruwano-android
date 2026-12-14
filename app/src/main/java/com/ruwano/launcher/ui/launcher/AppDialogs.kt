@@ -174,6 +174,9 @@ fun AppMenuDialog(
     showingWaits: Boolean = false,
     /** Paused or out of time: Android's app page is not offered, its Open button would go around the pause. */
     closed: Boolean = false,
+    /** The app opens after a short breath when tapped in Ruwano. Without [onBreatheFirst] the row is not offered. */
+    breatheFirst: Boolean = false,
+    onBreatheFirst: (() -> Unit)? = null,
     /** A longer limit waits until midnight (Delay lock). Test mode applies it at once, so the note is not shown. */
 ) {
     var pausing by remember { mutableStateOf(false) }
@@ -242,6 +245,9 @@ fun AppMenuDialog(
                     if (canMoveUp) MenuRow(stringResource(R.string.menu_move_up), onMoveUp)
                     if (!guardian) {
                         MenuRow(stringResource(R.string.menu_pause)) { pausing = true }
+                        if (onBreatheFirst != null) {
+                            MenuRow(stringResource(if (breatheFirst) R.string.menu_breathe_first_off else R.string.menu_breathe_first), onBreatheFirst)
+                        }
                         MenuRow(stringResource(R.string.menu_hide)) { hiding = true }
                         MenuRow(
                             if (limitMin == null) {
@@ -363,4 +369,39 @@ fun coverDisclosureBody(): String {
     val body = androidx.compose.ui.res.stringResource(com.ruwano.launcher.R.string.cover_disclosure_body)
     val remember = androidx.compose.ui.res.stringResource(com.ruwano.launcher.R.string.cover_prompt_remember)
     return if (android.os.Build.VERSION.SDK_INT <= 28) "$help\n\n$remember\n\n$body" else "$help\n\n$body"
+}
+
+/**
+ * A short breath before an app the person marked "Breathe before it opens" ([com.ruwano.launcher.core.BreatheFirst]).
+ * Open waits until the seconds are over, longer late at night; Not now goes back. The app is never closed by this.
+ */
+@Composable
+fun BreatheFirstDialog(app: AppInfo, seconds: Int, onOpen: () -> Unit, onDismiss: () -> Unit) {
+    var left by remember { androidx.compose.runtime.mutableIntStateOf(seconds) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        while (left > 0) {
+            kotlinx.coroutines.delay(1000)
+            left--
+        }
+    }
+    com.ruwano.launcher.ui.DecisionDialog(
+        title = stringResource(R.string.breathe_first_title, app.label),
+        confirmLabel = stringResource(R.string.breathe_first_open, app.label),
+        onConfirm = onOpen,
+        dismissLabel = stringResource(R.string.finish_not_now),
+        onDismiss = onDismiss,
+        confirmEnabled = left == 0,
+    ) {
+        com.ruwano.launcher.ui.DialogText(stringResource(R.string.breathe_first_body))
+        Spacer(Modifier.height(12.dp))
+        Text(
+            if (left > 0) {
+                androidx.compose.ui.res.pluralStringResource(R.plurals.breathe_first_wait, left, left)
+            } else {
+                stringResource(R.string.breathe_first_ready)
+            },
+            style = MaterialTheme.typography.headlineSmall,
+            color = com.ruwano.launcher.ui.RuwanoWhite,
+        )
+    }
 }

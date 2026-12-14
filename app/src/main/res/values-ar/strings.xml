@@ -125,6 +125,20 @@
     <string name="menu_favorites_full">تتسع الشاشة الرئيسية لـ %1$d تطبيقات مفضلة. أزل واحدًا لتضيف هذا التطبيق.</string>
     <string name="menu_move_up">تحريك لأعلى في الشاشة الرئيسية</string>
     <string name="menu_pause">إيقاف مؤقت</string>
+    <string name="menu_breathe_first">تنفّس قبل أن يفتح</string>
+    <string name="menu_breathe_first_off">افتحه بدون التنفّس</string>
+    <string name="breathe_first_title">نفَس قبل %1$s</string>
+    <string name="breathe_first_body">طلبت لحظة قبل أن يفتح هذا التطبيق. خذ نفَسًا بطيئًا، ثم قرّر.</string>
+    <plurals name="breathe_first_wait">
+        <item quantity="zero">%1$d ثانية</item>
+        <item quantity="one">ثانية واحدة</item>
+        <item quantity="two">ثانيتان</item>
+        <item quantity="few">%1$d ثوانٍ</item>
+        <item quantity="many">%1$d ثانية</item>
+        <item quantity="other">%1$d ثانية</item>
+    </plurals>
+    <string name="breathe_first_ready">جاهز وقتما تريد.</string>
+    <string name="breathe_first_open">افتح %1$s</string>
     <string name="menu_hide">إخفاء</string>
     <string name="menu_uninstall">حذف</string>
     <string name="menu_info">معلومات التطبيق</string>

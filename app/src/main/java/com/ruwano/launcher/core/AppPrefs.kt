@@ -67,6 +67,11 @@ data class AppPrefs(
     /** Self-lock: a plan that covers less of the night waits, and replaces [bedtime] at [bedtimePendingAtMs]. */
     val bedtimePending: Bedtime? = null,
     val bedtimePendingAtMs: Long? = null,
+    /**
+     * Apps that open after a short breath when tapped in Ruwano ([BreatheFirst]): the person's own choice, a support
+     * like breathing, not a rule that closes anything.
+     */
+    val breatheFirst: Set<String> = emptySet(),
 ) {
     companion object {
         const val MAX_FAVORITES = 8
@@ -321,8 +326,12 @@ data class AppPrefs(
      * Android settings, must not clear them without the wait. They are a few bytes each.
      * Approval is dropped: a reinstalled app is new to the guardian, the safe direction.
      */
+    /** Asks for a breath before [pkg] opens from Ruwano, or stops asking. */
+    fun setBreatheFirst(pkg: String, on: Boolean): AppPrefs = copy(breatheFirst = if (on) breatheFirst + pkg else breatheFirst - pkg)
+
     fun prune(installed: Set<String>, nowMs: Long): AppPrefs = copy(
         favorites = favorites.filter { it in installed },
+        breatheFirst = breatheFirst.filter { it in installed }.toSet(),
         allowed = allowed.filter { it in installed }.toSet(),
         seen = seen.filter { it in installed }.toSet(),
         pausedUntil = pausedUntil.filter { it.value > nowMs },
@@ -355,6 +364,7 @@ object AppPrefsCodec {
         appendLine("bed=" + bedtimeText(p.bedtime))
         appendLine("bedwait=" + (p.bedtimePending?.let { bedtimeText(it) + ":" + (p.bedtimePendingAtMs ?: 0L) } ?: ""))
         appendLine("plimit=" + p.pendingLimit.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value.minutes}:${it.value.atMs}" })
+        appendLine("breathe=" + p.breatheFirst.sorted().joinToString(","))
         appendLine("limit=" + p.dailyLimitMin.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value}" })
     }
 
@@ -419,6 +429,7 @@ object AppPrefsCodec {
             bedtime = bedtimeOf(map["bed"]) ?: Bedtime(),
             bedtimePending = bedtimeWaitOf(map["bedwait"])?.first,
             bedtimePendingAtMs = bedtimeWaitOf(map["bedwait"])?.second,
+            breatheFirst = list("breathe").toSet(),
             pendingLimit = list("plimit").mapNotNull {
                 val parts = it.split(':')
                 val m = parts.getOrNull(parts.size - 2)?.toIntOrNull()

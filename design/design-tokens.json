@@ -767,6 +767,10 @@
         "blocked_settings_title": "This page is closed",
         "breathe_done": "Done",
         "breathe_finished": "Well done",
+        "breathe_first_body": "You asked for a moment before this app opens. Breathe in slowly, then decide.",
+        "breathe_first_open": "Open %1$s",
+        "breathe_first_ready": "Ready when you are.",
+        "breathe_first_title": "A breath before %1$s",
         "breathe_hint": "Follow the words. Stop any time.",
         "breathe_hold": "Hold",
         "breathe_in": "Breathe in",
@@ -1041,6 +1045,8 @@
         "loading_apps": "Loading apps…",
         "lock_partial": "Without Settings guard, new apps can still be installed from outside Play Store, an app that is not available may still open from inside another app (for example a link in WhatsApp), and another Home app can show every app.",
         "lock_prompt_failed": "The phone lock could not be asked right now. Try again.",
+        "menu_breathe_first": "Breathe before it opens",
+        "menu_breathe_first_off": "Open without the breath",
         "menu_close": "Close",
         "menu_favorite": "Add to favorites",
         "menu_favorites_full": "Home has room for %1$d favorites. Remove one to add this app.",
@@ -1320,6 +1326,10 @@
           "one": "%1$d min",
           "other": "%1$d min"
         },
+        "breathe_first_wait": {
+          "one": "%1$d second",
+          "other": "%1$d seconds"
+        },
         "closed_ai_hint": {
           "one": "Closes AI companion and role-play chat sites and picture makers widely used for explicit images, such as Character.AI, JanitorAI, Replika and Civitai (%1$d name). General assistants like ChatGPT stay open.",
           "other": "Closes AI companion and role-play chat sites and picture makers widely used for explicit images, such as Character.AI, JanitorAI, Replika and Civitai (%1$d names). General assistants like ChatGPT stay open."
@@ -1472,6 +1482,10 @@
         "blocked_settings_title": "هذه الصفحة مغلقة",
         "breathe_done": "تم",
         "breathe_finished": "أحسنت",
+        "breathe_first_body": "طلبت لحظة قبل أن يفتح هذا التطبيق. خذ نفَسًا بطيئًا، ثم قرّر.",
+        "breathe_first_open": "افتح %1$s",
+        "breathe_first_ready": "جاهز وقتما تريد.",
+        "breathe_first_title": "نفَس قبل %1$s",
         "breathe_hint": "اتبع الكلمات. توقف متى شئت.",
         "breathe_hold": "احبس النفس",
         "breathe_in": "شهيق",
@@ -1746,6 +1760,8 @@
         "loading_apps": "جارٍ تحميل التطبيقات…",
         "lock_partial": "بدون حارس الإعدادات، ما زال يمكن تثبيت تطبيقات جديدة من خارج متجر Play‏، وقد يُفتح تطبيق غير متاح من داخل تطبيق آخر (مثل رابط في واتساب)، وقد تعرض شاشة رئيسية أخرى كل التطبيقات.",
         "lock_prompt_failed": "تعذّر طلب قفل الهاتف الآن. حاول مرة أخرى.",
+        "menu_breathe_first": "تنفّس قبل أن يفتح",
+        "menu_breathe_first_off": "افتحه بدون التنفّس",
         "menu_close": "إغلاق",
         "menu_favorite": "إضافة إلى المفضلة",
         "menu_favorites_full": "تتسع الشاشة الرئيسية لـ %1$d تطبيقات مفضلة. أزل واحدًا لتضيف هذا التطبيق.",
@@ -2040,6 +2056,14 @@
           "few": "%1$d د",
           "many": "%1$d دقيقة",
           "other": "%1$d دقيقة"
+        },
+        "breathe_first_wait": {
+          "zero": "%1$d ثانية",
+          "one": "ثانية واحدة",
+          "two": "ثانيتان",
+          "few": "%1$d ثوانٍ",
+          "many": "%1$d ثانية",
+          "other": "%1$d ثانية"
         },
         "closed_ai_hint": {
           "zero": "تُغلق مواقع رفقاء الذكاء الاصطناعي ولعب الأدوار ومولّدات الصور الشائع استخدامها للصور الصريحة، مثل Character.AI و JanitorAI و Replika و Civitai (%1$d اسم). المساعدات العامة مثل ChatGPT تبقى مفتوحة.",
