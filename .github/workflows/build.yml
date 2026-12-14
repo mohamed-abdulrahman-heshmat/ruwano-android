@@ -9,6 +9,12 @@ on:
 permissions:
   contents: read
 
+# A newer push to the same branch or pull request cancels the older run. Runs on main are never cancelled, so the
+# "debug-latest" test APK is always replaced in full.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 # Actions are pinned to the commit of an exact release, so a moved tag cannot change what runs.
 jobs:
   build:
