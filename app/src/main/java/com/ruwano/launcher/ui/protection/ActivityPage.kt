@@ -107,6 +107,7 @@ private fun ActivityRow(e: ActivityEvent) {
         ActivityKind.RemovalStarted -> stringResource(R.string.activity_removal_started)
         ActivityKind.RemovalCancelled -> stringResource(R.string.activity_removal_cancelled)
         ActivityKind.DateChanged -> stringResource(R.string.activity_date_changed)
+        ActivityKind.ListsReset -> stringResource(R.string.activity_lists_reset)
     }
     // One line for TalkBack: the time, then the words.
     Row(

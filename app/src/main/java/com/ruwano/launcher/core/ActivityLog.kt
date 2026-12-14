@@ -34,6 +34,9 @@ enum class ActivityKind(val code: String, val needsLook: Boolean) {
 
     /** The phone's date or time was changed by more than [ActivityLog.DATE_JUMP_MS]. */
     DateChanged("date-changed", true),
+
+    /** The saved app choices could not be read and began again (the filter kept its own on/off record). */
+    ListsReset("lists-reset", true),
     ;
 
     companion object {
