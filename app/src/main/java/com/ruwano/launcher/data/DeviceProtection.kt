@@ -98,8 +98,9 @@ object DeviceProtection {
             for (r in guardianRestrictions()) {
                 if (guardian) d.addUserRestriction(a, r) else d.clearUserRestriction(a, r)
             }
-        } catch (e: SecurityException) {
-            // Not allowed to change policy right now; the status stays as it was.
+        } catch (e: RuntimeException) {
+            // Not allowed to change policy right now, or a restriction this phone does not know: the status stays as it
+            // was. Called after every save of the lock state, off the main thread, where an error would end the app.
             Log.w(TAG, "Could not apply device-owner restrictions", e)
         }
         if (AppPrefsStore.prefs.value.dnsEnabled) lockVpn(context, on = true)
