@@ -80,28 +80,27 @@ object DeviceProtection {
      * call repeatedly.
      */
     fun harden(context: Context, guardian: Boolean) {
-        try {
-            val d = dpm(context)
-            if (!d.isDeviceOwnerApp(context.packageName)) return
-            val a = admin(context)
-            d.setUninstallBlocked(a, context.packageName, true)
-            d.addUserRestriction(a, UserManager.DISALLOW_APPS_CONTROL)
-            d.addUserRestriction(a, UserManager.DISALLOW_SAFE_BOOT)
-            // Android keeps Ruwano as the home app; choosing another launcher in settings has no effect
-            // (user test 2, P9). Only a device owner can do this.
-            val home = android.content.IntentFilter(Intent.ACTION_MAIN).apply {
-                addCategory(Intent.CATEGORY_HOME)
-                addCategory(Intent.CATEGORY_DEFAULT)
-            }
+        // Each step is tried on its own: a restriction this phone does not know, or a refusal right now, leaves the
+        // others in place. Called after every save of the lock state, off the main thread, where an error would end
+        // the app.
+        val d = dpm(context)
+        if (step("check device owner") { d.isDeviceOwnerApp(context.packageName) } != true) return
+        val a = admin(context)
+        step("block uninstall") { d.setUninstallBlocked(a, context.packageName, true) }
+        step("block app control") { d.addUserRestriction(a, UserManager.DISALLOW_APPS_CONTROL) }
+        step("block safe boot") { d.addUserRestriction(a, UserManager.DISALLOW_SAFE_BOOT) }
+        // Android keeps Ruwano as the home app; choosing another launcher in settings has no effect
+        // (user test 2, P9). Only a device owner can do this.
+        val home = android.content.IntentFilter(Intent.ACTION_MAIN).apply {
+            addCategory(Intent.CATEGORY_HOME)
+            addCategory(Intent.CATEGORY_DEFAULT)
+        }
+        step("keep the home app") {
             d.clearPackagePersistentPreferredActivities(a, context.packageName) // harden() runs often: no duplicates
             d.addPersistentPreferredActivity(a, home, ComponentName(context, com.ruwano.launcher.MainActivity::class.java))
-            for (r in guardianRestrictions()) {
-                if (guardian) d.addUserRestriction(a, r) else d.clearUserRestriction(a, r)
-            }
-        } catch (e: RuntimeException) {
-            // Not allowed to change policy right now, or a restriction this phone does not know: the status stays as it
-            // was. Called after every save of the lock state, off the main thread, where an error would end the app.
-            Log.w(TAG, "Could not apply device-owner restrictions", e)
+        }
+        for (r in guardianRestrictions()) {
+            step("set $r") { if (guardian) d.addUserRestriction(a, r) else d.clearUserRestriction(a, r) }
         }
         if (AppPrefsStore.prefs.value.dnsEnabled) lockVpn(context, on = true)
     }
@@ -156,11 +155,11 @@ object DeviceProtection {
         }
     }
 
-    /** Runs one release step. A refusal is logged and the next step still runs; the person can finish in settings. */
+    /** Runs one device-owner step. A refusal is logged and the next step still runs. */
     private inline fun <T> step(what: String, block: () -> T): T? = try {
         block()
     } catch (e: RuntimeException) {
-        Log.w(TAG, "Could not release device protection: $what", e)
+        Log.w(TAG, "Device protection step failed: $what", e)
         null
     }
 }
