@@ -196,7 +196,8 @@ fun JournalPage(onBack: () -> Unit) {
                         // tapped: the date in violet read as a link of its own.
                         Text(
                             e.text.ifBlank { stringResource(R.string.journal_voice_note) },
-                            style = MaterialTheme.typography.bodyLarge,
+                            // Shown on the side it was written on, as in the editor.
+                            style = MaterialTheme.typography.bodyLarge.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Content),
                             color = RuwanoWhite,
                             maxLines = 3,
                             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
@@ -440,6 +441,8 @@ private fun JournalEditor(
             value = text,
             onValueChange = { text = it.take(com.ruwano.launcher.core.Journal.MAX_TEXT) },
             placeholder = { Text(stringResource(R.string.journal_placeholder)) },
+            // Arabic and English in one entry: each paragraph follows its own first letters (owner's user test).
+            textStyle = androidx.compose.material3.LocalTextStyle.current.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Content),
             shape = androidx.compose.material3.MaterialTheme.shapes.small,
             colors = com.ruwano.launcher.ui.ruwanoFieldColors(),
             modifier = Modifier.fillMaxWidth().heightIn(min = 180.dp).focusRequester(focus),

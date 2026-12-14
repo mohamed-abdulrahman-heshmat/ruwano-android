@@ -34,7 +34,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -1310,7 +1309,9 @@ internal fun AppListScreen(
                         }
                     }
                 },
-                textStyle = MaterialTheme.typography.bodyLarge,
+                // Each line takes its direction from its own first letters: Arabic with English words, or the other
+                // way round, stays on its own side (owner's user test, 2026-12-15).
+                textStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Content),
                 singleLine = true,
                 // The keyboard's action key opens the first app found, so a search ends in one tap.
                 keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Go),
@@ -1320,10 +1321,16 @@ internal fun AppListScreen(
                 colors = com.ruwano.launcher.ui.ruwanoFieldColors(),
                 modifier = Modifier.weight(1f),
             )
-            // A bare icon, not a second filled shape: the search bar leads, Settings stays quiet beside it.
-            // Not inside the bar, where an icon reads as part of the search (owner's review).
-            // Nudged by its inner padding so the gear's edge, not its touch area, sits on the page margin.
-            IconButton(onClick = onSettings, modifier = Modifier.padding(start = 4.dp).offset(x = 12.dp).size(48.dp)) {
+            // A square of the bar's own fill, height and corner (owner's UX review, 2026-12-15): the bare gear floated
+            // beside a 56dp bar and its edge did not line up with anything. Still outside the bar, where an icon would
+            // read as part of the search, and narrow, so search still leads.
+            IconButton(
+                onClick = onSettings,
+                modifier = Modifier
+                    .padding(start = 8.dp)
+                    .size(56.dp)
+                    .background(com.ruwano.launcher.ui.RuwanoSurface, MaterialTheme.shapes.small),
+            ) {
                 Icon(Icons.Outlined.Settings, contentDescription = stringResource(R.string.home_settings), tint = RuwanoLightGray)
             }
         }
