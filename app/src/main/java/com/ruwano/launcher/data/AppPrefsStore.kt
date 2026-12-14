@@ -22,6 +22,7 @@ object AppPrefsStore {
      */
     private const val FILE_SAVED = "ruwano_apps_saved"
     private const val KEY_SAVED = "saved"
+
     @Volatile private var markedSaved = false
 
     /** True when this start found the saved choices lost and began again from [PrefsRecovery.fresh]. */
