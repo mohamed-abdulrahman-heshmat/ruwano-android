@@ -271,6 +271,11 @@
     <string name="approved_count">%1$d من %2$d معتمدة</string>
     <string name="approved_all">اعتماد الكل</string>
     <string name="approved_none">إلغاء الكل</string>
+    <string name="approved_packs">اختيارات سريعة</string>
+    <string name="approved_pack_calls">المكالمات والرسائل</string>
+    <string name="approved_pack_study">الدراسة</string>
+    <string name="approved_pack_money">البنوك والدفع</string>
+    <string name="approved_pack_none">لا شيء لإضافته. هذه التطبيقات موافق عليها بالفعل، أو غير موجودة على هذا الهاتف.</string>
     <string name="approved_confirm_approve">موافقة</string>
     <string name="approved_confirm_hide">إخفاء</string>
     <string name="clear_search">مسح البحث</string>

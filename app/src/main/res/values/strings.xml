@@ -269,6 +269,11 @@
     <string name="approved_count">%1$d of %2$d approved</string>
     <string name="approved_all">Approve all</string>
     <string name="approved_none">Clear all</string>
+    <string name="approved_packs">Quick picks</string>
+    <string name="approved_pack_calls">Calls and messages</string>
+    <string name="approved_pack_study">Study</string>
+    <string name="approved_pack_money">Banks and payments</string>
+    <string name="approved_pack_none">Nothing to add. These apps are approved already, or not on this phone.</string>
     <string name="approved_confirm_approve">Approve</string>
     <string name="approved_confirm_hide">Hide</string>
     <string name="clear_search">Clear search</string>
