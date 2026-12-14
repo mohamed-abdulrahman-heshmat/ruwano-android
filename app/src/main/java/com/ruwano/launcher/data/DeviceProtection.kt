@@ -132,28 +132,35 @@ object DeviceProtection {
         }
     }
 
-    /** Protection was turned off for good: give Android back its normal control over the app. */
+    /**
+     * Protection was turned off for good: give Android back its normal control over the app. Each step is tried on its
+     * own, so one that a phone refuses does not leave the rest (above all stepping down as device owner) undone.
+     */
     fun release(context: Context) {
-        try {
-            val d = dpm(context)
-            val a = admin(context)
-            if (d.isDeviceOwnerApp(context.packageName)) {
-                lockVpn(context, on = false)
-                d.clearUserRestriction(a, UserManager.DISALLOW_APPS_CONTROL)
-                d.clearUserRestriction(a, UserManager.DISALLOW_SAFE_BOOT)
-                guardianRestrictions().forEach { d.clearUserRestriction(a, it) }
-                d.clearPackagePersistentPreferredActivities(a, context.packageName)
-                d.setUninstallBlocked(a, context.packageName, false)
-                // Deprecated, but still the only way for a device owner to step down without a factory reset,
-                // which is what the documented removal path needs.
-                @Suppress("DEPRECATION")
-                d.clearDeviceOwnerApp(context.packageName)
-            } else if (d.isAdminActive(a)) {
-                d.removeActiveAdmin(a)
-            }
-        } catch (e: SecurityException) {
-            // Leave it as it is; the person can remove it in Android settings.
-            Log.w(TAG, "Could not release device protection", e)
+        val d = dpm(context)
+        val a = admin(context)
+        val owner = step("check device owner") { d.isDeviceOwnerApp(context.packageName) } == true
+        if (owner) {
+            step("unlock the filter") { lockVpn(context, on = false) }
+            step("allow app control") { d.clearUserRestriction(a, UserManager.DISALLOW_APPS_CONTROL) }
+            step("allow safe boot") { d.clearUserRestriction(a, UserManager.DISALLOW_SAFE_BOOT) }
+            guardianRestrictions().forEach { r -> step("clear $r") { d.clearUserRestriction(a, r) } }
+            step("clear the home choice") { d.clearPackagePersistentPreferredActivities(a, context.packageName) }
+            step("allow uninstall") { d.setUninstallBlocked(a, context.packageName, false) }
+            // Deprecated, but still the only way for a device owner to step down without a factory reset,
+            // which is what the documented removal path needs.
+            @Suppress("DEPRECATION")
+            step("step down as device owner") { d.clearDeviceOwnerApp(context.packageName) }
+        } else if (step("check admin") { d.isAdminActive(a) } == true) {
+            step("remove admin") { d.removeActiveAdmin(a) }
         }
+    }
+
+    /** Runs one release step. A refusal is logged and the next step still runs; the person can finish in settings. */
+    private inline fun <T> step(what: String, block: () -> T): T? = try {
+        block()
+    } catch (e: RuntimeException) {
+        Log.w(TAG, "Could not release device protection: $what", e)
+        null
     }
 }
