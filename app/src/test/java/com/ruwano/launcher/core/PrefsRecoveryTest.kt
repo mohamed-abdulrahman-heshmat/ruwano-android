@@ -30,7 +30,8 @@ class PrefsRecoveryTest {
     @Test fun theFilterComesBackAsItsOwnRecordSays() {
         assertTrue(PrefsRecovery.fresh(filterWanted = true).dnsEnabled)
         assertFalse(PrefsRecovery.fresh(filterWanted = false).dnsEnabled)
-        // Everything else starts from the defaults.
-        assertEquals(AppPrefs(dnsEnabled = true), PrefsRecovery.fresh(filterWanted = true))
+        // Everything else starts from the defaults, and Phone, Camera and Settings are not approved by themselves.
+        assertEquals(AppPrefs(dnsEnabled = true, essentialsKept = true), PrefsRecovery.fresh(filterWanted = true))
+        assertTrue(PrefsRecovery.fresh(filterWanted = true).allowed.isEmpty())
     }
 }

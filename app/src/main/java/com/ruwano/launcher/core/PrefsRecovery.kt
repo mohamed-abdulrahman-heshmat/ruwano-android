@@ -12,6 +12,10 @@ object PrefsRecovery {
      */
     fun lost(readFailed: Boolean, hasSave: Boolean, savedBefore: Boolean): Boolean = readFailed || (!hasSave && savedBefore)
 
-    /** The choices to start again from: the defaults, with the website filter as its own record says. */
-    fun fresh(filterWanted: Boolean): AppPrefs = AppPrefs(dnsEnabled = filterWanted)
+    /**
+     * The choices to start again from: the defaults, with the website filter as its own record says. Phone, Camera and
+     * Settings are not approved by themselves ([AppPrefs.essentialsKept] already true): they are apps like any other,
+     * and the guardian, told by the activity log, chooses again.
+     */
+    fun fresh(filterWanted: Boolean): AppPrefs = AppPrefs(dnsEnabled = filterWanted, essentialsKept = true)
 }
