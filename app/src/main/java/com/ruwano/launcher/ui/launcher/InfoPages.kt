@@ -197,11 +197,11 @@ private fun SupportReportCard() {
             stringResource(R.string.report_copy),
             {
                 scope.launch {
-                    val text = runCatching {
-                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                            com.ruwano.launcher.data.SupportReportFacts.text(context)
-                        }
-                    }.getOrNull()
+                    // The catch is inside withContext, so it catches a failed read only: leaving the page while the
+                    // report is read ends this coroutine, instead of the cancellation being taken for a failed read.
+                    val text = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        runCatching { com.ruwano.launcher.data.SupportReportFacts.text(context) }.getOrNull()
+                    }
                     copied = text != null && runCatching {
                         val clipboard = checkNotNull(context.getSystemService(android.content.ClipboardManager::class.java))
                         clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Ruwano", text))

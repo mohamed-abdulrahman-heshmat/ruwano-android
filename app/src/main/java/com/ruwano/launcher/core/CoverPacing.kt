@@ -600,7 +600,7 @@ object ScrollShift {
                     }
                     x += 2
                 }
-                if (n >= blockW / 2 * MIN_OPEN) out[r * BLOCKS + k] = sum.toFloat() / n
+                if (n > 0 && n >= blockW / 2 * MIN_OPEN) out[r * BLOCKS + k] = sum.toFloat() / n
             }
         }
         return out

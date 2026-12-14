@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.net.VpnService
+import kotlinx.coroutines.flow.update
 
 /** Starts and stops the DNS-VPN and remembers that the person wants it on, so it comes back after a restart. */
 object VpnController {
@@ -130,8 +131,9 @@ object FilterFix {
     private val _asked = kotlinx.coroutines.flow.MutableStateFlow(0)
     val asked: kotlinx.coroutines.flow.StateFlow<Int> = _asked
 
+    /** Called from the notice's tap and the launcher at once: counted with [update], so no tap is lost between them. */
     fun ask() {
-        _asked.value++
+        _asked.update { it + 1 }
     }
 
     fun done() {

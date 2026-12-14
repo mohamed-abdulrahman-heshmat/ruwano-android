@@ -12,6 +12,7 @@ import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -84,7 +85,9 @@ internal fun BedtimeSection(mode: Mode?) {
         val waiting = prefs.bedtimePending
         val at = prefs.bedtimePendingAtMs
         if (waiting != null && at != null) {
-            val left = at - com.ruwano.launcher.data.WaitClock.now(context)
+            // Read so the time left counts down while the page is open, instead of standing still.
+            val tick = com.ruwano.launcher.ui.rememberTick()
+            val left = remember(tick, at) { at - com.ruwano.launcher.data.WaitClock.now(context) }
             if (left > 0) {
                 com.ruwano.launcher.ui.StatusNote(
                     stringResource(R.string.pending_bedtime, com.ruwano.launcher.ui.durationText(DurationParts.waitLeft(left))),

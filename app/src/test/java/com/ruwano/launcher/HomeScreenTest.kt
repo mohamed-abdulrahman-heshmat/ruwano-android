@@ -1,0 +1,85 @@
+package com.ruwano.launcher
+
+import android.app.Application
+import android.content.Intent
+import android.provider.AlarmClock
+import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import com.ruwano.launcher.ui.RuwanoTheme
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/**
+ * Home's clock and date are tapped through gesture handlers that are set up once. A tap must reach the callbacks of
+ * the newest drawing: the shortcut carries the app rules of that moment (the mode, the Guardian gate).
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = Application::class, qualifiers = "w411dp-h891dp-xxhdpi")
+class HomeScreenTest {
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private val calls = mutableListOf<String>()
+    private var version by mutableStateOf(1)
+
+    private fun show() {
+        compose.setContent {
+            val v = version
+            RuwanoTheme {
+                HomeScreen(
+                    nowMs = 0L,
+                    favorites = emptyList(),
+                    onOpenApp = {},
+                    onLongPressApp = {},
+                    onOpenList = { calls += "list$v" },
+                    onOpenSettings = { calls += "settings$v" },
+                    onOpenShortcut = { intent: Intent, _: Int? ->
+                        calls += (if (intent.action == AlarmClock.ACTION_SHOW_ALARMS) "alarms$v" else "calendar$v")
+                    },
+                )
+            }
+        }
+    }
+
+    private fun hasClickLabel(label: String) =
+        SemanticsMatcher("click label $label") { it.config.getOrNull(SemanticsActions.OnClick)?.label == label }
+
+    private fun clock() = compose.onNode(hasClickLabel(compose.activity.getString(R.string.a11y_open_alarms)))
+
+    private fun date() = compose.onNode(hasClickLabel(compose.activity.getString(R.string.a11y_open_calendar)))
+
+    @Test
+    fun clockAndDateTapsUseTheNewestShortcut() {
+        show()
+        clock().performClick()
+        version = 2
+        compose.waitForIdle()
+        clock().performClick()
+        date().performClick()
+        assertEquals(listOf("alarms1", "alarms2", "calendar2"), calls)
+    }
+
+    @Test
+    fun longPressOnTheClockUsesTheNewestSettingsCallback() {
+        show()
+        version = 2
+        compose.waitForIdle()
+        clock().performTouchInput { longClick() }
+        // The clock takes its own press; however many handlers answer it, each is the newest.
+        assertTrue(calls.isNotEmpty() && calls.all { it == "settings2" })
+    }
+}

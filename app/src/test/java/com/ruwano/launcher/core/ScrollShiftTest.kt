@@ -132,4 +132,13 @@ class ScrollShiftTest {
         memory.shift(0.6f)
         assertNull(memory.annotate(listOf(moved), now = 200).single().female)
     }
+
+    @Test fun aNarrowFullyCoveredRowHasNoNumber() {
+        // 10 px wide: each block is one pixel and the sampled one sits under the cover. It must read as unknown (-1),
+        // not as 0/0 (NaN), which would make every comparison with it fail quietly.
+        val narrow = IntArray(10 * 4) { 0xFF808080.toInt() }
+        val cover = CoverArea(0f, 0f, 1f, 1f, 1f, CoverKind.Face)
+        val sig = ScrollShift.signatureAt(narrow, 10, 4, listOf(cover), 1)
+        assertTrue(sig.none { it.isNaN() })
+    }
 }

@@ -865,6 +865,10 @@ internal fun HomeScreen(
     // that has nothing left to scroll opens the app list, as a swipe anywhere else on the page does.
     // Kept for the page's life (a new one mid-swipe would start counting again); it calls the newest onOpenList.
     val openList by rememberUpdatedState(onOpenList)
+    // The gesture handlers below are set up once (pointerInput keys), so they call the newest callbacks through
+    // these: a captured shortcut kept the app rules of when Home was first drawn (mode, the Guardian gate).
+    val openSettings by rememberUpdatedState(onOpenSettings)
+    val openShortcut by rememberUpdatedState(shortcut)
     val upToList = remember(openAtEnd, openAtOnce) { SwipeUpToList(openAtEnd, openAtOnce) { openList() } }
     // The page sits inside the system bars, but its glow starts behind the status bar: drawn from the page's top
     // only, it ended in a hard line under the bar (phone test of the Nocturne build).
@@ -888,12 +892,12 @@ internal fun HomeScreen(
                 )
             }
             // H-04: a long press on any empty spot opens Settings. The clock, date and apps take their own presses.
-            .pointerInput(Unit) { detectTapGestures(onLongPress = { onOpenSettings() }) }
+            .pointerInput(Unit) { detectTapGestures(onLongPress = { openSettings() }) }
             .pointerInput(openAtEnd, openAtOnce) {
                 detectVerticalDragGestures(
                     onDragStart = { dragAccumulated = 0f },
                     onDragEnd = {
-                        if (dragAccumulated < -openAtEnd) onOpenList()
+                        if (dragAccumulated < -openAtEnd) openList()
                         dragAccumulated = 0f
                     },
                     onDragCancel = { dragAccumulated = 0f },
@@ -901,7 +905,7 @@ internal fun HomeScreen(
                     dragAccumulated += dragAmount
                     if (dragAccumulated < -openAtOnce) {
                         dragAccumulated = 0f
-                        onOpenList()
+                        openList()
                     }
                 }
             }
@@ -921,7 +925,7 @@ internal fun HomeScreen(
             val allAppsAction = remember(allAppsLabel, settingsLabel) {
                 listOf(
                     CustomAccessibilityAction(allAppsLabel) { openList(); true },
-                    CustomAccessibilityAction(settingsLabel) { onOpenSettings(); true },
+                    CustomAccessibilityAction(settingsLabel) { openSettings(); true },
                 )
             }
             val openLabel = stringResource(R.string.a11y_open_app)
@@ -948,7 +952,7 @@ internal fun HomeScreen(
                             onClick(label = alarmsLabel) { openAlarms(shortcut); true }
                             customActions = allAppsAction
                         }
-                        .pointerInput(Unit) { detectTapGestures(onTap = { openAlarms(shortcut) }, onLongPress = { onOpenSettings() }) },
+                        .pointerInput(Unit) { detectTapGestures(onTap = { openAlarms(openShortcut) }, onLongPress = { openSettings() }) },
                     onTextLayout = { result ->
                         if (result.didOverflowWidth && clockScale > MIN_CLOCK_SCALE) {
                             clockScale = (clockScale - 0.1f).coerceAtLeast(MIN_CLOCK_SCALE)
@@ -962,7 +966,7 @@ internal fun HomeScreen(
                     modifier = Modifier
                         .padding(start = 4.dp)
                         .semantics { onClick(label = calendarLabel) { openCalendar(shortcut); true } }
-                        .pointerInput(Unit) { detectTapGestures(onTap = { openCalendar(shortcut) }, onLongPress = { onOpenSettings() }) },
+                        .pointerInput(Unit) { detectTapGestures(onTap = { openCalendar(openShortcut) }, onLongPress = { openSettings() }) },
                 )
             }
             Spacer(Modifier.height(40.dp))

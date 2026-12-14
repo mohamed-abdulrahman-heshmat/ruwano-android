@@ -683,6 +683,7 @@
     <string name="activity_removal_started">بدأ انتظار إيقاف الحماية</string>
     <string name="activity_removal_cancelled">أُلغي انتظار إيقاف الحماية</string>
     <string name="activity_date_changed">تغيّر تاريخ الهاتف أو وقته</string>
+    <string name="activity_lists_reset">تعذّر على روانو قراءة اختيارات التطبيقات المحفوظة فبدأها من جديد. راجع التطبيقات المعتمدة والمخفية والمتوقفة مؤقتًا والحدود اليومية ووقت النوم.</string>
 
     <!-- المساعدة: تقرير الدعم (المالك، 2026-12-04). -->
     <string name="report_title">تقرير للدعم</string>

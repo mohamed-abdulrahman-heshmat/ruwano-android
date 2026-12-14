@@ -673,6 +673,7 @@
     <string name="activity_removal_started">The wait to turn protection off started</string>
     <string name="activity_removal_cancelled">The wait to turn protection off was cancelled</string>
     <string name="activity_date_changed">The phone’s date or time was changed</string>
+    <string name="activity_lists_reset">Ruwano could not read its saved app choices and started them again. Check the approved, hidden and paused apps, daily limits and bedtime.</string>
 
     <!-- Help: the support report (owner, 2026-12-04). -->
     <string name="report_title">Report for support</string>

@@ -80,27 +80,27 @@ object DeviceProtection {
      * call repeatedly.
      */
     fun harden(context: Context, guardian: Boolean) {
-        try {
-            val d = dpm(context)
-            if (!d.isDeviceOwnerApp(context.packageName)) return
-            val a = admin(context)
-            d.setUninstallBlocked(a, context.packageName, true)
-            d.addUserRestriction(a, UserManager.DISALLOW_APPS_CONTROL)
-            d.addUserRestriction(a, UserManager.DISALLOW_SAFE_BOOT)
-            // Android keeps Ruwano as the home app; choosing another launcher in settings has no effect
-            // (user test 2, P9). Only a device owner can do this.
-            val home = android.content.IntentFilter(Intent.ACTION_MAIN).apply {
-                addCategory(Intent.CATEGORY_HOME)
-                addCategory(Intent.CATEGORY_DEFAULT)
-            }
+        // Each step is tried on its own: a restriction this phone does not know, or a refusal right now, leaves the
+        // others in place. Called after every save of the lock state, off the main thread, where an error would end
+        // the app.
+        val d = dpm(context)
+        if (step("check device owner") { d.isDeviceOwnerApp(context.packageName) } != true) return
+        val a = admin(context)
+        step("block uninstall") { d.setUninstallBlocked(a, context.packageName, true) }
+        step("block app control") { d.addUserRestriction(a, UserManager.DISALLOW_APPS_CONTROL) }
+        step("block safe boot") { d.addUserRestriction(a, UserManager.DISALLOW_SAFE_BOOT) }
+        // Android keeps Ruwano as the home app; choosing another launcher in settings has no effect
+        // (user test 2, P9). Only a device owner can do this.
+        val home = android.content.IntentFilter(Intent.ACTION_MAIN).apply {
+            addCategory(Intent.CATEGORY_HOME)
+            addCategory(Intent.CATEGORY_DEFAULT)
+        }
+        step("keep the home app") {
             d.clearPackagePersistentPreferredActivities(a, context.packageName) // harden() runs often: no duplicates
             d.addPersistentPreferredActivity(a, home, ComponentName(context, com.ruwano.launcher.MainActivity::class.java))
-            for (r in guardianRestrictions()) {
-                if (guardian) d.addUserRestriction(a, r) else d.clearUserRestriction(a, r)
-            }
-        } catch (e: SecurityException) {
-            // Not allowed to change policy right now; the status stays as it was.
-            Log.w(TAG, "Could not apply device-owner restrictions", e)
+        }
+        for (r in guardianRestrictions()) {
+            step("set $r") { if (guardian) d.addUserRestriction(a, r) else d.clearUserRestriction(a, r) }
         }
         if (AppPrefsStore.prefs.value.dnsEnabled) lockVpn(context, on = true)
     }
@@ -131,28 +131,35 @@ object DeviceProtection {
         }
     }
 
-    /** Protection was turned off for good: give Android back its normal control over the app. */
+    /**
+     * Protection was turned off for good: give Android back its normal control over the app. Each step is tried on its
+     * own, so one that a phone refuses does not leave the rest (above all stepping down as device owner) undone.
+     */
     fun release(context: Context) {
-        try {
-            val d = dpm(context)
-            val a = admin(context)
-            if (d.isDeviceOwnerApp(context.packageName)) {
-                lockVpn(context, on = false)
-                d.clearUserRestriction(a, UserManager.DISALLOW_APPS_CONTROL)
-                d.clearUserRestriction(a, UserManager.DISALLOW_SAFE_BOOT)
-                guardianRestrictions().forEach { d.clearUserRestriction(a, it) }
-                d.clearPackagePersistentPreferredActivities(a, context.packageName)
-                d.setUninstallBlocked(a, context.packageName, false)
-                // Deprecated, but still the only way for a device owner to step down without a factory reset,
-                // which is what the documented removal path needs.
-                @Suppress("DEPRECATION")
-                d.clearDeviceOwnerApp(context.packageName)
-            } else if (d.isAdminActive(a)) {
-                d.removeActiveAdmin(a)
-            }
-        } catch (e: SecurityException) {
-            // Leave it as it is; the person can remove it in Android settings.
-            Log.w(TAG, "Could not release device protection", e)
+        val d = dpm(context)
+        val a = admin(context)
+        val owner = step("check device owner") { d.isDeviceOwnerApp(context.packageName) } == true
+        if (owner) {
+            step("unlock the filter") { lockVpn(context, on = false) }
+            step("allow app control") { d.clearUserRestriction(a, UserManager.DISALLOW_APPS_CONTROL) }
+            step("allow safe boot") { d.clearUserRestriction(a, UserManager.DISALLOW_SAFE_BOOT) }
+            guardianRestrictions().forEach { r -> step("clear $r") { d.clearUserRestriction(a, r) } }
+            step("clear the home choice") { d.clearPackagePersistentPreferredActivities(a, context.packageName) }
+            step("allow uninstall") { d.setUninstallBlocked(a, context.packageName, false) }
+            // Deprecated, but still the only way for a device owner to step down without a factory reset,
+            // which is what the documented removal path needs.
+            @Suppress("DEPRECATION")
+            step("step down as device owner") { d.clearDeviceOwnerApp(context.packageName) }
+        } else if (step("check admin") { d.isAdminActive(a) } == true) {
+            step("remove admin") { d.removeActiveAdmin(a) }
         }
+    }
+
+    /** Runs one device-owner step. A refusal is logged and the next step still runs. */
+    private inline fun <T> step(what: String, block: () -> T): T? = try {
+        block()
+    } catch (e: RuntimeException) {
+        Log.w(TAG, "Device protection step failed: $what", e)
+        null
     }
 }

@@ -332,7 +332,10 @@ private fun CoverOptions() {
     if (!open) return
     val s by remember(context) { com.ruwano.launcher.data.screen.CoverSettingsStore.loaded(context) }.collectAsStateWithLifecycle()
     // C-02: a choice that covers less waits in Delay lock (X-01); the rest apply at once.
-    var pendingAt by remember { mutableStateOf(com.ruwano.launcher.data.screen.CoverSettingsStore.pendingAt(context)) }
+    // Read again when the choices change (a waiting change applied) and every half minute (cancelled or missed
+    // elsewhere), so a change that no longer waits does not stay on this screen.
+    val tick = com.ruwano.launcher.ui.rememberTick()
+    var pendingAt by remember(s, tick) { mutableStateOf(com.ruwano.launcher.data.screen.CoverSettingsStore.pendingAt(context)) }
     fun change(f: (com.ruwano.launcher.core.CoverSettings) -> com.ruwano.launcher.core.CoverSettings) {
         pendingAt = com.ruwano.launcher.data.screen.CoverSettingsStore.request(context, f)
     }

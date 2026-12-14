@@ -200,7 +200,8 @@ class PeopleDetector(private val context: Context) {
                     runCatching { net?.close() }
                     net = null
                     netFailed = true
-                    return
+                    // The faces already found in earlier bands still get merged and their photos below.
+                    break
                 }
             } else {
                 netRunFailures = 0
