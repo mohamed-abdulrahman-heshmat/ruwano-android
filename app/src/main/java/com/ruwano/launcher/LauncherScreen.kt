@@ -300,7 +300,11 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
         input.onDefaultsChanged()
     }
 
-    fun open(app: AppInfo, launch: () -> Unit = { AppRepository.launch(context, app) }) {
+    /**
+     * [breathe] false: the breath before an app (BreatheFirst) is skipped. Shortcuts skip it, so the trusted person's
+     * chat or Phone on a break is never held back; the open after the breath skips it so it is not asked twice.
+     */
+    fun open(app: AppInfo, breathe: Boolean = true, launch: () -> Unit = { AppRepository.launch(context, app) }) {
         // The tap decides with the guarded time, so a pause that just ended never shows its screen.
         val now = WaitClock.now(context)
         when (AppVisibility.decide(app, prefs, mode, input.gateHealthy, now)) {
@@ -315,7 +319,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                 ) == com.ruwano.launcher.core.TimeLimits.State.Used
                 if (used) {
                     startSafely(context, BlockedActivity.intent(context, BlockKind.TimeUp, mode == Mode.Guardian, app))
-                } else if (com.ruwano.launcher.core.BreatheFirst.asks(prefs, app.packageName)) {
+                } else if (breathe && com.ruwano.launcher.core.BreatheFirst.asks(prefs, app.packageName)) {
                     breatheApp = app to launch
                 } else {
                     launch()
@@ -335,7 +339,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
     fun openShortcut(intent: Intent, missing: Int?) {
         val pkg = runCatching { intent.resolveActivity(context.packageManager)?.packageName }.getOrNull()
         val app = pkg?.let { p -> apps.firstOrNull { it.packageName == p } }
-        if (app == null) startSafely(context, intent, missing) else open(app) { startSafely(context, intent, missing) }
+        if (app == null) startSafely(context, intent, missing) else open(app, breathe = false) { startSafely(context, intent, missing) }
     }
 
     /** Remember where we entered each screen from, so Back can return instead of always going to Settings. */
@@ -537,13 +541,14 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                         if (mode != Mode.Test) {
                             val from = com.ruwano.launcher.ui.protection.timeText(context, com.ruwano.launcher.core.NightWindow.START_MIN)
                             val to = com.ruwano.launcher.ui.protection.timeText(context, com.ruwano.launcher.core.NightWindow.END_MIN)
+                            // On but not covering all of it is said as such, with Change; off says off, with Turn on.
                             ReadyItem(
                                 stringResource(R.string.ready_item_night, from, to),
-                                stringResource(R.string.ready_item_night_off, from, to),
+                                stringResource(if (prefs.bedtime.on) R.string.ready_item_night_part else R.string.ready_item_night_off, from, to),
                                 com.ruwano.launcher.core.NightWindow.coveredBy(prefs.bedtime),
                                 if (prefs.bedtime.on) input.onOpenProtection else ({ bedtimeAsk = true }),
                                 optional = true,
-                                fixLabel = R.string.ready_turn_on,
+                                fixLabel = if (prefs.bedtime.on) R.string.ready_change else R.string.ready_turn_on,
                             )
                         } else {
                             null
@@ -776,15 +781,17 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
             }
         }
         breatheApp?.let { (app, launch) ->
+            // The calendar clock, like bedtime: moving the phone's time does not shorten the night breath.
             val minute = remember(app.packageName) {
-                java.util.Calendar.getInstance().let { it.get(java.util.Calendar.HOUR_OF_DAY) * 60 + it.get(java.util.Calendar.MINUTE) }
+                com.ruwano.launcher.core.BedtimeRules.minuteOfDay(CalendarTime.now(context), java.time.ZoneId.systemDefault())
             }
             com.ruwano.launcher.ui.launcher.BreatheFirstDialog(
                 app = app,
                 seconds = com.ruwano.launcher.core.BreatheFirst.seconds(minute),
                 onOpen = {
                     breatheApp = null
-                    launch()
+                    // Decided again: a pause, a used-up limit or bedtime may have started during the breath.
+                    open(app, breathe = false, launch = launch)
                 },
                 onDismiss = { breatheApp = null },
             )

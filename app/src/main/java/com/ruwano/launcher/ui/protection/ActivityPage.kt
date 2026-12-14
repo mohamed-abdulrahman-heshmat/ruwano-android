@@ -49,7 +49,13 @@ fun ActivityPage(onBack: () -> Unit) {
     val unseen by ActivityStore.unseen.collectAsStateWithLifecycle()
     // What was new when the page opened stays said while it is open; leaving the page marks it read.
     val sinceAtOpen = remember(events != null) { events?.let { ActivityLog.sinceLastLook(it, unseen) } }
-    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { ActivityStore.markLooked(context) } }
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose {
+            // A rotation rebuilds the page: that is not leaving it.
+            val rotating = (context as? android.app.Activity)?.isChangingConfigurations == true
+            if (!rotating) ActivityStore.markLooked(context)
+        }
+    }
     // This route is drawn outside the launcher's frame, so it applies the system-bar insets itself (like
     // ApprovedAppsRoute); without them the back arrow sat under the status bar (owner's phone test).
     androidx.compose.foundation.layout.Box(

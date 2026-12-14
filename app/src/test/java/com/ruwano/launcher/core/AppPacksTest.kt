@@ -24,6 +24,8 @@ class AppPacksTest {
         app("Display settings", "com.example.display"),
         app("Play Store", "com.android.vending"),
         app("YouTube", "com.google.android.youtube"),
+        app("Cash Frenzy Casino", "com.example.slots"),
+        app("My موبايل", "com.example.carrier"),
     )
 
     private fun names(pack: Pack, roles: Set<String> = emptySet()) = AppPacks.members(pack, phone, roles).map { it.label }
@@ -56,5 +58,11 @@ class AppPacksTest {
     fun moneyDoesNotTakeWordsThatOnlyContainPay() {
         val money = names(Pack.Money)
         assertTrue("Display settings" !in money && "Play Store" !in money && "YouTube" !in money)
+    }
+
+    @Test
+    fun moneyLeavesOutGamesAndArabicWordsThatOnlyContainAMoneyWord() {
+        val money = names(Pack.Money)
+        assertTrue("Cash Frenzy Casino" !in money && "My موبايل" !in money)
     }
 }

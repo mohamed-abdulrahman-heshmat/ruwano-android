@@ -320,15 +320,15 @@ data class AppPrefs(
 
     fun cancelDnsOff(): AppPrefs = copy(dnsOffAtMs = null)
 
+    /** Asks for a breath before [pkg] opens from Ruwano, or stops asking. */
+    fun setBreatheFirst(pkg: String, on: Boolean): AppPrefs = copy(breatheFirst = if (on) breatheFirst + pkg else breatheFirst - pkg)
+
     /**
      * Drop what only made sense for an installed app (favorites, seen, approval), and expired pauses. Hide, pause and
      * daily limits stay for an app that is gone: removing and reinstalling an app, or turning it off and on in
      * Android settings, must not clear them without the wait. They are a few bytes each.
      * Approval is dropped: a reinstalled app is new to the guardian, the safe direction.
      */
-    /** Asks for a breath before [pkg] opens from Ruwano, or stops asking. */
-    fun setBreatheFirst(pkg: String, on: Boolean): AppPrefs = copy(breatheFirst = if (on) breatheFirst + pkg else breatheFirst - pkg)
-
     fun prune(installed: Set<String>, nowMs: Long): AppPrefs = copy(
         favorites = favorites.filter { it in installed },
         breatheFirst = breatheFirst.filter { it in installed }.toSet(),

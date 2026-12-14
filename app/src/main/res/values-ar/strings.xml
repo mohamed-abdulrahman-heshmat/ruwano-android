@@ -259,6 +259,8 @@
     <string name="ready_continue">متابعة</string>
     <string name="ready_item_night">وقت النوم يشمل من %1$s إلى %2$s</string>
     <string name="ready_item_night_off">وقت النوم متوقف. آخر الليل، من %1$s إلى %2$s، أصعب وقت عند كثيرين.</string>
+    <string name="ready_item_night_part">وقت النوم يعمل، لكنه يترك جزءًا من %1$s إلى %2$s مفتوحًا.</string>
+    <string name="ready_change">تغيير</string>
     <string name="ready_turn_on">تشغيل</string>
     <string name="paused_body_guardian">أوقف المشرف هذا التطبيق مؤقتًا. يعود بعد %1$s.</string>
     <string name="paused_body_self">أوقفت هذا التطبيق مؤقتًا. يعود بعد %1$s.</string>

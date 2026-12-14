@@ -67,6 +67,8 @@ object ActivityStore {
     private fun append(c: Context, event: ActivityEvent) {
         val sp = prefs(c)
         val before = ActivityLog.decode(sp.getString(KEY_LOG, null))
+        // A log from before the count began: its lines are not new (see load).
+        if (!sp.contains(KEY_WRITTEN)) sp.edit().putLong(KEY_LOOKED, before.size.toLong()).apply()
         val next = ActivityLog.append(before, event)
         val written = written(sp, before.size) + 1
         sp.edit().putString(KEY_LOG, ActivityLog.encode(next)).putLong(KEY_WRITTEN, written).apply()
@@ -77,7 +79,7 @@ object ActivityStore {
     /** A log from before the count was kept counts its own lines. */
     private fun written(sp: android.content.SharedPreferences, logSize: Int): Long = sp.getLong(KEY_WRITTEN, logSize.toLong())
 
-    /** A log the guardian never opened since this count began shows all its lines as new: none is left out. */
+    /** Lines written since the guardian last opened the log. */
     private fun unseen(sp: android.content.SharedPreferences, written: Long): Int =
         (written - sp.getLong(KEY_LOOKED, 0L)).coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
 
@@ -127,6 +129,10 @@ object ActivityStore {
     fun load(context: Context) = submit(context) { c ->
         val sp = prefs(c)
         val list = ActivityLog.decode(sp.getString(KEY_LOG, null))
+        // First load after the count began: the lines already there were on the page before, so they are not new.
+        if (!sp.contains(KEY_WRITTEN)) {
+            sp.edit().putLong(KEY_WRITTEN, list.size.toLong()).putLong(KEY_LOOKED, list.size.toLong()).apply()
+        }
         // The count first: the page reads both when the list arrives.
         _unseen.value = unseen(sp, written(sp, list.size))
         _events.value = list

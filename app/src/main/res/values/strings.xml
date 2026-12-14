@@ -261,6 +261,8 @@
     <string name="ready_continue">Continue</string>
     <string name="ready_item_night">Bedtime covers %1$s to %2$s</string>
     <string name="ready_item_night_off">Bedtime is off. Late night, %1$s to %2$s, is the hardest time for many.</string>
+    <string name="ready_item_night_part">Bedtime is on, but it leaves part of %1$s to %2$s open.</string>
+    <string name="ready_change">Change</string>
     <string name="ready_turn_on">Turn on</string>
     <string name="paused_body_guardian">Your Guardian paused this app. It opens again in %1$s.</string>
     <string name="paused_body_self">You paused this app. It opens again in %1$s.</string>

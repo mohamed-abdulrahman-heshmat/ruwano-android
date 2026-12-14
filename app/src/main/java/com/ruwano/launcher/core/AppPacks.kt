@@ -30,8 +30,14 @@ object AppPacks {
      */
     private val moneyWords = listOf("bank", "banque", "wallet", "pay", "cash", "fawry", "cib", "nbe", "qnb", "hsbc")
 
-    /** Arabic words are found inside a word too: "البنك" holds "بنك". */
-    private val moneyWordsArabic = listOf("بنك", "مصرف", "محفظه", "فوري", "كاش", "باي")
+    /**
+     * Arabic words, matched as whole words or with "ال" in front: "البنك" is a bank, but "موبايل" holds "باي" and is
+     * not (code review, 2026-12-15).
+     */
+    private val moneyWordsArabic = listOf("بنك", "مصرف", "محفظه", "فوري", "كاش")
+
+    /** A name with one of these is a game, whatever money word it has ("Cash Frenzy Casino"): never in a pick. */
+    private val gameWords = listOf("casino", "slot", "slots", "frenzy", "game", "games", "poker", "bet", "bingo", "jackpot", "lotto")
 
     /**
      * The apps of [pack] among [apps]. [roles] holds the packages that answer the phone's own roles (dialer, messages,
@@ -45,10 +51,13 @@ object AppPacks {
         Pack.Study -> app.packageName in study
         Pack.Money -> {
             val label = ArabicSearch.normalize(app.label.lowercase())
-            // A Latin word starts a word of the name: "PayPal" and "Google Pay", but not "Display".
-            val words = label.split(Regex("[^\\p{L}\\p{N}]+"))
-            words.any { w -> moneyWords.any { w.startsWith(it) } || w.endsWith("pay") } ||
-                moneyWordsArabic.any { label.contains(ArabicSearch.normalize(it)) }
+            val words = label.split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }
+            val arabic = moneyWordsArabic.map { ArabicSearch.normalize(it) }
+            words.none { it in gameWords } && words.any { w ->
+                // A Latin word starts a word of the name: "PayPal" and "Google Pay", but not "Display".
+                moneyWords.any { w.startsWith(it) } || w.endsWith("pay") ||
+                    arabic.any { a -> w == a || w == "ال$a" }
+            }
         }
     }
 }

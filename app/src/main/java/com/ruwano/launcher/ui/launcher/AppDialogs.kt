@@ -268,6 +268,8 @@ fun AppMenuDialog(
                         }
                     }
                     if (guardian) {
+                        // A breath the person chose before Guardian mode can still be removed: it is their own choice.
+                        if (breatheFirst && onBreatheFirst != null) MenuRow(stringResource(R.string.menu_breathe_first_off), onBreatheFirst)
                         MenuRow(stringResource(R.string.menu_guardian_options), onGuardianOptions)
                     } else {
                         if (app.packageName in openContentPackages) {
