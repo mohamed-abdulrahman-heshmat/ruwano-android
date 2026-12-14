@@ -35,6 +35,7 @@ class HomeScreenTest {
 
     private val calls = mutableListOf<String>()
     private var version by mutableStateOf(1)
+    private var hardMoment = true
 
     private fun show() {
         compose.setContent {
@@ -50,6 +51,7 @@ class HomeScreenTest {
                     onOpenShortcut = { intent: Intent, _: Int? ->
                         calls += (if (intent.action == AlarmClock.ACTION_SHOW_ALARMS) "alarms$v" else "calendar$v")
                     },
+                    onHardMoment = if (hardMoment) ({ calls += "hard$v" }) else null,
                 )
             }
         }
@@ -81,5 +83,19 @@ class HomeScreenTest {
         clock().performTouchInput { longClick() }
         // The clock takes its own press; however many handlers answer it, each is the newest.
         assertTrue(calls.isNotEmpty() && calls.all { it == "settings2" })
+    }
+
+    @Test
+    fun hardMomentLinkOpensHelpInOneTap() {
+        show()
+        compose.onNode(androidx.compose.ui.test.hasText(compose.activity.getString(R.string.home_hard_moment))).performClick()
+        assertEquals(listOf("hard1"), calls)
+    }
+
+    @Test
+    fun noHardMomentLinkWithoutItsAction() {
+        hardMoment = false
+        show()
+        compose.onNode(androidx.compose.ui.test.hasText(compose.activity.getString(R.string.home_hard_moment))).assertDoesNotExist()
     }
 }

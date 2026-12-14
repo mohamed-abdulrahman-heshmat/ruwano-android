@@ -193,6 +193,8 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
     var screen by rememberSaveable { mutableStateOf(Screen.Home) }
     var isHome by remember { mutableStateOf(true) }
     var screenEnteredFrom by rememberSaveable { mutableStateOf<Screen?>(null) }
+    // Home's "Hard moment?" link: Just for today opens with the breathing minute already running.
+    var breatheOnOpen by rememberSaveable { mutableStateOf(false) }
     var menuApp by remember { mutableStateOf<AppInfo?>(null) }
     var languageOpen by remember { mutableStateOf(false) }
     var pausedApp by remember { mutableStateOf<AppInfo?>(null) }
@@ -383,7 +385,10 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
             nowMs = calendarNow,
             onStepAway = { m -> AppPrefsStore.update { it.startStepAway(m, WaitClock.now(context)) } },
             onStartCounter = { AppPrefsStore.update { it.startCounter(CalendarTime.now(context)) } },
-            onBack = { screen = Screen.Settings },
+            // Opened from Home's link, Back goes back Home, as the system Back does.
+            onBack = { screen = if (screenEnteredFrom == Screen.Home) Screen.Home else Screen.Settings },
+            breatheNow = breatheOnOpen && bedtime == null,
+            onBreatheShown = { breatheOnOpen = false },
             onJournal = {
                 com.ruwano.launcher.ui.launcher.JournalLock.opened = true
                 screen = Screen.Journal
@@ -559,6 +564,10 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                     onOpenList = { enterScreen(Screen.List) },
                     onOpenSettings = { enterScreen(Screen.Settings) },
                     onOpenShortcut = ::openShortcut,
+                    onHardMoment = {
+                        breatheOnOpen = true
+                        enterScreen(Screen.Support)
+                    },
                 )
                 // Drawn below: the list is kept composed so that it opens without being built again.
                 Screen.List -> Unit
@@ -843,6 +852,8 @@ internal fun HomeScreen(
     onOpenSettings: () -> Unit,
     /** Opens a shortcut (the clock, the date) under the rules of the app it lands in. */
     onOpenShortcut: ((Intent, Int?) -> Unit)? = null,
+    /** Home's "Hard moment?" link: Just for today, with the breathing minute started. Null hides the link. */
+    onHardMoment: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val shortcut: (Intent, Int?) -> Unit = onOpenShortcut ?: { intent, missing -> startSafely(context, intent, missing) }
@@ -992,6 +1003,13 @@ internal fun HomeScreen(
             }
         }
 
+        // One tap from Home to help in a hard moment (benchmark, 2026-12-14): the UX board says an urge lasts minutes and
+        // help has seconds, and 95% of use is on the phone. It opens Just for today with the breathing minute running;
+        // a break ("Delay your decision") and the trusted person are on the same page. A quiet accent link, not a
+        // button, so Home stays calm and the clock and favorites stay the page.
+        if (onHardMoment != null) {
+            com.ruwano.launcher.ui.QuietLink(stringResource(R.string.home_hard_moment), onHardMoment)
+        }
         // A quiet handle at the bottom: the swipe still works anywhere, but the page now shows that there is more
         // below and where. Without it, a Home with no favorites was a clock and nothing else (affordance review of
         // 0.6.14). One tap opens the list too, for people who never swipe.
