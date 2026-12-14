@@ -925,7 +925,7 @@ internal fun HomeScreen(
             val allAppsAction = remember(allAppsLabel, settingsLabel) {
                 listOf(
                     CustomAccessibilityAction(allAppsLabel) { openList(); true },
-                    CustomAccessibilityAction(settingsLabel) { onOpenSettings(); true },
+                    CustomAccessibilityAction(settingsLabel) { openSettings(); true },
                 )
             }
             val openLabel = stringResource(R.string.a11y_open_app)
