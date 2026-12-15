@@ -57,6 +57,9 @@ object DeviceProtection {
         add(UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES)
         add(UserManager.DISALLOW_ADD_USER)
         add(UserManager.DISALLOW_ADD_MANAGED_PROFILE)
+        // Erasing the phone takes every protection with it (owner, 2026-12-16). A guardian who wants to erase it first
+        // turns protection off with the PIN, which clears this.
+        add(UserManager.DISALLOW_FACTORY_RESET)
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
             add(UserManager.DISALLOW_USER_SWITCH)
             add(UserManager.DISALLOW_CONFIG_DATE_TIME)

@@ -429,4 +429,17 @@ class GateAndHealthTest {
         // The Settings home itself stays open.
         assertFalse(SettingsGuard.shouldBlock("com.android.settings", "com.android.settings.Settings", true))
     }
+
+    @Test
+    fun guardianModeCoversErasingThePhone() {
+        for (screen in listOf(
+            "com.android.settings.Settings\$FactoryResetActivity",
+            "com.android.settings.MasterClearConfirm",
+            "com.android.settings.Settings\$ResetDashboardActivity",
+            "com.android.settings.ResetAppPrefDialog",
+        )) {
+            assertTrue(screen, SettingsGuard.shouldBlock("com.android.settings", screen, true))
+            org.junit.Assert.assertFalse(screen, SettingsGuard.shouldBlock("com.android.settings", screen, false))
+        }
+    }
 }
