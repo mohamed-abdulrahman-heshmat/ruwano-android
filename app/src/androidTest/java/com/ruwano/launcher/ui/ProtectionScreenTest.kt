@@ -26,7 +26,6 @@ class ProtectionScreenTest {
         val ui = ProtectionUi(mode = Mode.Guardian, removal = RemovalStatus.NotStarted, guard = UninstallGuard.Off)
         val actions = ProtectionActions(
             onSwitchToGuardian = {},
-            onSwitchToSelfLock = {},
             onChangePin = {},
             onTurnOff = onTurnOff,
             onCancelTurnOff = {},
