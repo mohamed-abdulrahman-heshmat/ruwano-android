@@ -8,6 +8,7 @@ import android.graphics.PixelFormat
 import android.graphics.Rect
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
 import android.view.Gravity
@@ -40,6 +41,10 @@ import kotlin.math.roundToInt
 object CoverBubble {
     private const val TAG = "Ruwano"
     private const val SIZE_DP = 52
+    private const val RETRY_MS = 5_000L
+
+    /** Main thread only: when adding the button last failed. */
+    private var addFailedAt = Long.MIN_VALUE / 2
     private const val EDGE_DP = 12
     private const val TOP_DP = 160
     private const val NAV_DP = 56
@@ -102,7 +107,12 @@ object CoverBubble {
             it.setOn(on)
             return
         }
-        if (!Settings.canDrawOverlays(app)) return
+        // A refused add is tried again at most every few seconds: the cover's watch asks 4 times a second (council review).
+        if (SystemClock.elapsedRealtime() - addFailedAt < RETRY_MS) return
+        if (!Settings.canDrawOverlays(app)) {
+            addFailedAt = SystemClock.elapsedRealtime()
+            return
+        }
         val wm = app.getSystemService(WindowManager::class.java) ?: return
         val density = app.resources.displayMetrics.density
         val size = (SIZE_DP * density).roundToInt()
@@ -124,7 +134,10 @@ object CoverBubble {
         v.setOn(on)
         runCatching { wm.addView(v, lp) }
             .onSuccess { view = v }
-            .onFailure { Log.w(TAG, "Cover button could not be shown", it) }
+            .onFailure {
+                addFailedAt = SystemClock.elapsedRealtime()
+                Log.w(TAG, "Cover button could not be shown", it)
+            }
     }
 
     /** The lowest place: above the navigation bar's height, so the button never goes under it. */

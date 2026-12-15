@@ -116,8 +116,9 @@ object StrongLayer {
     /** Switched on in Android's Accessibility settings. This alone does not mean it is running. */
     fun guardEnabled(c: Context): Boolean {
         val flat = Settings.Secure.getString(c.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: return false
-        val me = ComponentName(c, SettingsGuardService::class.java).flattenToString()
-        return flat.split(':').any { it.equals(me, ignoreCase = true) }
+        val me = ComponentName(c, SettingsGuardService::class.java)
+        // The full or the short form ("pkg/.Class"): some phones and adb write the short one (council review).
+        return flat.split(':').any { ComponentName.unflattenFromString(it.trim()) == me }
     }
 
     /**
@@ -880,7 +881,7 @@ private val alarmSeen = java.util.concurrent.ConcurrentHashMap<String, Boolean>(
 /** Installed by the person (not part of the phone's system) and not a keyboard. Remembered per package. */
 private val unlistedSeen = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
 
-private fun Context.isUnlistedUserApp(pkg: String): Boolean = unlistedSeen[pkg] ?: run {
+internal fun Context.isUnlistedUserApp(pkg: String): Boolean = unlistedSeen[pkg] ?: run {
     // Not seen by Android's package visibility: not remembered, so a later look (after an update) can still find it.
     val info = runCatching { packageManager.getApplicationInfo(pkg, 0) }.getOrNull() ?: return false
     val system = info.flags and (android.content.pm.ApplicationInfo.FLAG_SYSTEM or android.content.pm.ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0

@@ -438,16 +438,22 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
         if (screen != Screen.Journal && screen != Screen.Ready) screen = Screen.Home
         menuApp = null
         languageOpen = false
+        breatheApp = null
+        pausedApp = null
+        gateNotice = false
         input.onAppOptionsDone()
     }
 
     // A break that ran to its end says so once, with how long the person held on, and offers the journal (owner,
     // 2026-12-11). It stays until closed, so a phone left asleep through the end still shows it on return.
+    // Outside the dialog: the dialog leaves as soon as the break is closed, and on Android 9 the phone-lock screen's
+    // answer then came back to no one, so the journal never opened (council review, 2026-12-15).
+    val openJournalAfterBreak = com.ruwano.launcher.ui.launcher.rememberJournalOpener {
+        com.ruwano.launcher.ui.launcher.JournalLock.opened = true
+        screen = Screen.Journal
+    }
     prefs.stepAwayDone(nowMs)?.let { minutes ->
-        val openJournal = com.ruwano.launcher.ui.launcher.rememberJournalOpener {
-            com.ruwano.launcher.ui.launcher.JournalLock.opened = true
-            screen = Screen.Journal
-        }
+        val openJournal = openJournalAfterBreak
         com.ruwano.launcher.ui.DecisionDialog(
             title = stringResource(R.string.away_done_title),
             confirmLabel = stringResource(R.string.journal_open),
@@ -789,6 +795,8 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                 seconds = com.ruwano.launcher.core.BreatheFirst.seconds(minute),
                 onOpen = {
                     breatheApp = null
+                    // A break or bedtime that began during the breath holds every app (council review, 2026-12-15).
+                    if (prefs.stepAwayActive(WaitClock.now(context)) || com.ruwano.launcher.data.BedtimeNow.active(context)) return@BreatheFirstDialog
                     // Decided again: a pause, a used-up limit or bedtime may have started during the breath.
                     open(app, breathe = false, launch = launch)
                 },

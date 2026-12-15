@@ -304,12 +304,14 @@ class CoverTracker(private val grid: Int = 16, private val cellDiff: Int = 24) {
                 // Held long enough: it goes unless a look now shows the page around it as it was. A face under its own
                 // cover is never found again (it is hidden), so on a still page with something moving elsewhere (a GIF,
                 // an ad) the cover came down every 30 seconds and the face showed until the next look.
+                // A tick without a look decides nothing: looks run on their own thread, so most ticks have none, and
+                // the 30-second check below took the cover down before any look could keep it (council review, 2026-12-15).
+                !looked -> true
                 now - h.confirmedAt > HOLD_MS -> {
-                    val still = looked && h.leaving == STAYS && prev != null && !ringMoved(h.ring, cells, h.area, covered)
+                    val still = h.leaving == STAYS && prev != null && !ringMoved(h.ring, cells, h.area, covered)
                     if (still) h.confirmedAt = now else hold++
                     still
                 }
-                !looked -> true
                 // Put up for a screen that is gone: one more look, and it goes unless it was found again.
                 h.leaving != STAYS -> (h.leaving-- > 0).also { if (!it) leave++ }
                 else -> {

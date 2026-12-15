@@ -60,4 +60,16 @@ class NotificationQuietTest {
         assertTrue(silence(on, mode = Mode.Guardian))
         assertFalse(silence(on.copy(allowed = setOf("com.game")), mode = Mode.Guardian))
     }
+
+    @Test
+    fun anUnlistedUserAppIsQuietWhenTheWatcherClosesIt() {
+        fun q(prefs: AppPrefs, mode: Mode, unlisted: Boolean = true, bedtime: Boolean = false) =
+            NotificationQuiet.silence("com.vault", false, "com.ruwano.launcher", null, prefs, mode, true, now, bedtimeNow = bedtime, unlistedUserApp = unlisted)
+        assertTrue(q(on, Mode.Guardian))
+        assertTrue(q(on.startStepAway(15, now), Mode.SelfLock))
+        assertTrue(q(on, Mode.SelfLock, bedtime = true))
+        assertFalse(q(on, Mode.SelfLock))
+        // A system part with no icon is never quieted for that reason.
+        assertFalse(q(on, Mode.Guardian, unlisted = false))
+    }
 }
