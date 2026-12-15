@@ -6,7 +6,7 @@
 
     <!-- Setup. Draft Arabic: needs native review (Egyptian or Modern Standard) before release. -->
     <string name="setup_title">كيف تريد أن تبدأ؟</string>
-    <string name="setup_handover">اختر شخصًا تثق به يحمل رمز PIN‏، أو احمِ نفسك بالانتظار، أو جرّب أولًا وقرّر لاحقًا.</string>
+    <string name="setup_handover">اختر شخصًا تثق به يحمل رمز PIN‏، أو جرّب أولًا وقرّر لاحقًا.</string>
     <string name="setup_child">مع مشرف</string>
     <string name="setup_child_desc">شخص تثق به يحمل رمز PIN‏ (من 8 إلى 16 رقمًا). هو وحده يستطيع تخفيف الحماية. ولا يعرض الهاتف إلا التطبيقات التي يوافق عليها.</string>
     <string name="setup_next">التالي</string>

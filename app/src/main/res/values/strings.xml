@@ -6,7 +6,7 @@
 
     <!-- Setup. Proposed copy; Arabic needs native review before release. -->
     <string name="setup_title">How do you want to start?</string>
-    <string name="setup_handover">Choose a person you trust to hold a PIN, or protect yourself with waiting times. Or try it first and decide later.</string>
+    <string name="setup_handover">Choose a person you trust to hold a PIN. Or try it first and decide later.</string>
     <string name="setup_child">With a Guardian</string>
     <string name="setup_child_desc">A person you trust holds the PIN (8 to 16 digits). Only they can loosen protection. The phone shows only the apps they approve.</string>
     <string name="setup_next">Next</string>
