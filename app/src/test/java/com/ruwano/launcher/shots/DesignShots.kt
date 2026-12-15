@@ -26,7 +26,6 @@ import com.ruwano.launcher.ui.RuwanoBlack
 import com.ruwano.launcher.ui.RuwanoTheme
 import com.ruwano.launcher.ui.launcher.ReadyItem
 import com.ruwano.launcher.ui.launcher.ReadyPage
-import com.ruwano.launcher.ui.launcher.SettingsPage
 import com.ruwano.launcher.ui.launcher.StepAwayHeader
 import com.ruwano.launcher.ui.launcher.SupportPage
 import com.ruwano.launcher.ui.protection.FinishRemovalScreen
@@ -99,34 +98,8 @@ class DesignShots {
     @Test
     fun homeArabic() = shot("03-home-ar") { Home() }
 
-    @Test fun appList() = shot("04-app-list") {
-        com.ruwano.launcher.AppListScreen(
-            apps = favorites.sortedBy { it.label } + listOf(AppInfo("Settings", "com.android.settings"), AppInfo("YouTube", "y")),
-            recent = listOf(AppInfo("Notes", "notes")),
-            loading = false,
-            loadError = null,
-            mode = Mode.SelfLock,
-            onOpenApp = {},
-            onLongPressApp = {},
-            onSettings = {},
-            onOpenProtection = {},
-        )
-    }
-
-    @Test fun settings() = shot("05-settings") {
-        SettingsPage(
-            mode = Mode.SelfLock,
-            showIcons = false, onShowIcons = {}, onSupport = {}, onHidden = {}, onHelp = {},
-            onLanguage = {}, onPrivacy = {}, onProtection = {}, onReplayTutorial = {}, onBack = {},
-        )
-    }
-
     @Test fun support() = shot("06-support") {
         SupportPage(prefs = AppPrefs(), nowMs = now, onStepAway = {}, onStartCounter = {}, onBack = {})
-    }
-
-    @Test fun setup() = shot("07-setup") {
-        SetupScreen(ProtectionUi(setup = SetupFlow.initial().copy(mode = Mode.SelfLock)), onEvent = {})
     }
 
     @Config(qualifiers = "ar-$PHONE")
@@ -149,57 +122,23 @@ class DesignShots {
         )
     }
 
-    @Test fun protection() = shot("12-protection") {
-        ProtectionScreen(
-            ProtectionUi(mode = Mode.SelfLock),
-            ProtectionActions(
-                onSwitchToGuardian = {}, onSwitchToSelfLock = {}, onChangePin = {}, onTurnOff = {}, onCancelTurnOff = {},
-                onFinish = {}, onApproved = {}, onBack = {}, guard = UninstallGuard.Admin, onEnableGuard = {},
-            ),
-        )
-    }
-
     @Test fun setupTest() = shot("13-setup-test") {
         SetupScreen(ProtectionUi(setup = SetupFlow.initial().copy(mode = Mode.Test)), onEvent = {})
     }
 
-    @Test fun protectionTest() = shot("14-protection-test") {
-        ProtectionScreen(
-            ProtectionUi(mode = Mode.Test),
-            ProtectionActions(
-                onSwitchToGuardian = {}, onSwitchToSelfLock = {}, onChangePin = {}, onTurnOff = {}, onCancelTurnOff = {},
-                onFinish = {}, onApproved = {}, onBack = {}, guard = UninstallGuard.Admin, onEnableGuard = {},
-            ),
-        )
-    }
-
     @Config(qualifiers = "ar-$PHONE")
     @Test
-    fun protectionTestArabic() = shot("15-protection-test-ar") {
-        ProtectionScreen(
-            ProtectionUi(mode = Mode.Test),
-            ProtectionActions(
-                onSwitchToGuardian = {}, onSwitchToSelfLock = {}, onChangePin = {}, onTurnOff = {}, onCancelTurnOff = {},
-                onFinish = {}, onApproved = {}, onBack = {}, guard = UninstallGuard.Admin, onEnableGuard = {},
-            ),
-        )
-    }
-
-    @Test fun stepAway() = shot("10-step-away") {
+    fun stepAway() = shot("10-step-away") {
         androidx.compose.foundation.layout.Column { StepAwayHeader(untilMs = now + 25 * 60_000L, nowMs = now, lineIndex = 0) }
     }
 
     private fun actions() = ProtectionActions(
-        onSwitchToGuardian = {}, onSwitchToSelfLock = {}, onChangePin = {}, onTurnOff = {}, onCancelTurnOff = {},
+        onSwitchToGuardian = {}, onChangePin = {}, onTurnOff = {}, onCancelTurnOff = {},
         onFinish = {}, onApproved = {}, onBack = {}, guard = UninstallGuard.Admin, onEnableGuard = {},
     )
 
     @Test fun setupRecapChild() = shot("20-setup-recap-child") {
         SetupScreen(ProtectionUi(setup = SetupFlow.initial().copy(step = SetupStep.Recap, mode = Mode.Guardian)), onEvent = {})
-    }
-
-    @Test fun setupRecapMe() = shot("21-setup-recap-me") {
-        SetupScreen(ProtectionUi(setup = SetupFlow.initial().copy(step = SetupStep.Recap, mode = Mode.SelfLock)), onEvent = {})
     }
 
     @Test fun setupCreatePin() = shot("22-setup-create-pin") {

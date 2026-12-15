@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -122,16 +121,6 @@ fun PinPromptScreen(
                     Modifier.fillMaxWidth(),
                     androidx.compose.ui.text.style.TextAlign.Center,
                 )
-                if (ui.pinAction != null) {
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        stringResource(R.string.prompt_switch_hint),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = RuwanoLightGray,
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
                 Spacer(Modifier.height(20.dp))
                 PinDots(count = ui.pinEntry.length)
                 val message = when {
@@ -164,17 +153,14 @@ fun PinPromptScreen(
                 Spacer(Modifier.height(8.dp))
                 DigitPad(onDigit = onDigit, onDelete = onDelete, enabled = !locked)
                 // Under the pad, on its own line: beside Back and OK it was squeezed at a large font and in Arabic.
-                // Not while a switch asks for the PIN: Forgot PIN starts a wait, it is no way past this check.
-                if (ui.pinAction == null) {
-                    // Accent, like every other text action: in light gray it read as a caption under the pad.
-                    TextButton(
-                        shape = com.ruwano.launcher.ui.RuwanoButtonShape,
-                        onClick = onForgot,
-                        enabled = !ui.saving,
-                        modifier = Modifier.align(Alignment.CenterHorizontally).heightIn(min = 48.dp),
-                    ) {
-                        Text(stringResource(R.string.prompt_forgot), style = MaterialTheme.typography.labelLarge, color = RuwanoAccent)
-                    }
+                // Accent, like every other text action: in light gray it read as a caption under the pad.
+                TextButton(
+                    shape = com.ruwano.launcher.ui.RuwanoButtonShape,
+                    onClick = onForgot,
+                    enabled = !ui.saving,
+                    modifier = Modifier.align(Alignment.CenterHorizontally).heightIn(min = 48.dp),
+                ) {
+                    Text(stringResource(R.string.prompt_forgot), style = MaterialTheme.typography.labelLarge, color = RuwanoAccent)
                 }
             }
         }
@@ -272,13 +258,10 @@ fun FinishRemovalScreen(ui: ProtectionUi, onFinish: () -> Unit, onBack: () -> Un
     }
 }
 
-private enum class Pending { SelfLock, TurnOff, Guardian, Finish }
+private enum class Pending { TurnOff, Guardian, Finish }
 
 class ProtectionActions(
     val onSwitchToGuardian: () -> Unit,
-    val onSwitchToSelfLock: () -> Unit,
-    /** From the trial to On my own, with the wait picked in hours (audit U5). */
-    val onTestToSelfLock: (Int) -> Unit = {},
     val onChangePin: () -> Unit,
     val onTurnOff: () -> Unit,
     val onCancelTurnOff: () -> Unit,
@@ -391,7 +374,7 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
 
             BreakSection(ui.mode)
 
-            BedtimeSection(ui.mode)
+            BedtimeSection()
 
             NoteSection(guardian)
 
@@ -399,11 +382,6 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
 
             if (removalFree) {
                 SectionTitle(stringResource(R.string.protection_group_danger))
-                if (guardian) {
-                    ActionButton(stringResource(R.string.protection_to_self), enabled = !ui.saving, danger = true) { pending = Pending.SelfLock }
-                } else if (!test) {
-                    ActionButton(stringResource(R.string.protection_to_guardian), enabled = !ui.saving) { pending = Pending.Guardian }
-                }
                 // The button says what it does in this mode: at once in the trial, otherwise after the wait set at setup.
                 val turnOffLabel = if (test) {
                     stringResource(R.string.protection_turn_off)
@@ -422,13 +400,11 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
     }
 
     pending?.let { which ->
-        val toSelf = which == Pending.SelfLock
         val toGuardian = which == Pending.Guardian
         val finish = which == Pending.Finish
         com.ruwano.launcher.ui.DecisionDialog(
             title = stringResource(
                 when {
-                    toSelf -> R.string.protection_to_self
                     toGuardian -> R.string.protection_to_guardian
                     else -> R.string.finish_title
                 },
@@ -436,7 +412,6 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
             confirmLabel = stringResource(
                 when {
                     finish -> R.string.finish_confirm
-                    toSelf -> R.string.confirm_switch
                     toGuardian -> R.string.confirm_to_guardian_go
                     test -> R.string.confirm_turn_off_now
                     else -> R.string.confirm_start_wait
@@ -446,12 +421,11 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
                 pending = null
                 when {
                     finish -> actions.onFinish()
-                    toSelf -> actions.onSwitchToSelfLock()
                     toGuardian -> actions.onSwitchToGuardian()
                     else -> actions.onTurnOff()
                 }
             },
-            dismissLabel = stringResource(if (toSelf || toGuardian) R.string.confirm_dont_switch else R.string.confirm_keep_on),
+            dismissLabel = stringResource(if (toGuardian) R.string.confirm_dont_switch else R.string.confirm_keep_on),
             onDismiss = { pending = null },
             danger = true,
             confirmEnabled = !ui.saving,
@@ -459,11 +433,10 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
             com.ruwano.launcher.ui.DialogText(
                 when {
                     finish -> stringResource(R.string.finish_body)
-                    toSelf -> stringResource(R.string.confirm_to_self)
                     // The new PIN is chosen on the next screen; waits that were running are called off.
                     toGuardian -> stringResource(R.string.confirm_to_guardian)
                     test -> stringResource(R.string.confirm_turn_off_test)
-                    // On my own and with a Guardian: the full stop waits for the time fixed at setup.
+                    // With a Guardian: the full stop waits.
                     else -> stringResource(
                         R.string.confirm_turn_off,
                         com.ruwano.launcher.ui.durationText(DurationParts.waitLeft(ui.delayMs)),
@@ -482,8 +455,7 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
 private fun ModeCard(ui: ProtectionUi, actions: ProtectionActions) {
     val (name, meaning) = when (ui.mode) {
         Mode.Guardian -> R.string.protection_mode_guardian to R.string.limits_short
-        Mode.Test -> R.string.protection_mode_test to R.string.test_mode_note
-        else -> R.string.protection_mode_self to R.string.mode_self_explain
+        else -> R.string.protection_mode_test to R.string.test_mode_note
     }
     com.ruwano.launcher.ui.RuwanoCard(padded = true) {
         Text(
@@ -593,8 +565,7 @@ private fun PendingChanges() {
 }
 
 /**
- * MD-02: the way out of Test mode. A PIN that someone else holds is the real lock; a waiting period is the
- * second choice for a person with no one to ask (MD-04). Both are stricter, so both are instant.
+ * MD-02: the way out of Test mode: a PIN that someone else holds. Stricter, so instant.
  */
 @Composable
 private fun MakeItReal(ui: ProtectionUi, actions: ProtectionActions) {
@@ -602,40 +573,6 @@ private fun MakeItReal(ui: ProtectionUi, actions: ProtectionActions) {
     Text(stringResource(R.string.test_make_real_body), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
     Spacer(Modifier.height(8.dp))
     ActionButton(stringResource(R.string.test_make_real_pin), enabled = !ui.saving, primary = true, onClick = actions.onSwitchToGuardian)
-    var choosing by rememberSaveable { mutableStateOf(false) }
-    ActionButton(
-        stringResource(R.string.test_make_real_delay),
-        enabled = !ui.saving,
-        onClick = { choosing = true },
-    )
-    // The wait is chosen here, as setup asks for it; the trial's 48 hours were kept in silence before (audit U5).
-    if (choosing) {
-        TestToSelfDialog(saving = ui.saving, onDismiss = { choosing = false }) { hours ->
-            choosing = false
-            actions.onTestToSelfLock(hours)
-        }
-    }
-}
-
-@Composable
-private fun TestToSelfDialog(saving: Boolean, onDismiss: () -> Unit, onConfirm: (Int) -> Unit) {
-    var hours by rememberSaveable { mutableIntStateOf(48) }
-    com.ruwano.launcher.ui.DecisionDialog(
-        title = stringResource(R.string.setup_delay_title),
-        confirmLabel = stringResource(R.string.confirm_switch),
-        onConfirm = { onConfirm(hours) },
-        dismissLabel = stringResource(R.string.confirm_dont_switch),
-        onDismiss = onDismiss,
-        confirmEnabled = !saving,
-    ) {
-        Column(Modifier.selectableGroup()) {
-            Text(stringResource(R.string.setup_delay_hint), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
-            Spacer(Modifier.height(8.dp))
-            for ((h, label) in listOf(24 to R.string.setup_delay_24, 48 to R.string.setup_delay_48, 168 to R.string.setup_delay_168)) {
-                com.ruwano.launcher.ui.ChoiceRow(stringResource(label), hours == h) { hours = h }
-            }
-        }
-    }
 }
 
 /** "Turning off in 11h 5m": the state of a feature whose turn-off wait runs (P-02). */
@@ -1130,7 +1067,7 @@ private fun ClosedChoices() {
                 if (on) {
                     AppPrefsStore.update { it.setCloseSharing(true) }
                 } else {
-                    com.ruwano.launcher.data.CloseWaits.requestOff(context, com.ruwano.launcher.data.CloseWaits.Which.Sharing)
+                    com.ruwano.launcher.data.CloseWaits.requestOff(com.ruwano.launcher.data.CloseWaits.Which.Sharing)
                 }
             },
             hint = stringResource(R.string.closed_sharing_hint),
@@ -1143,7 +1080,7 @@ private fun ClosedChoices() {
                 if (on) {
                     AppPrefsStore.update { it.setCloseAi(true) }
                 } else {
-                    com.ruwano.launcher.data.CloseWaits.requestOff(context, com.ruwano.launcher.data.CloseWaits.Which.Ai)
+                    com.ruwano.launcher.data.CloseWaits.requestOff(com.ruwano.launcher.data.CloseWaits.Which.Ai)
                 }
             },
             hint = quantityString(R.plurals.closed_ai_hint, com.ruwano.launcher.core.AiSites.domains.size.toLong()),

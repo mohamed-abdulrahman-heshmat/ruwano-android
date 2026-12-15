@@ -59,21 +59,6 @@ class PinAndCodecTest {
         assertEquals(s, LockStateCodec.decode(LockStateCodec.encode(s)))
     }
 
-    @Test fun codecRoundTripsEachMode() {
-        for (mode in listOf(Mode.Guardian, Mode.SelfLock)) {
-            val s = LockState(pinHash = if (mode == Mode.Guardian) hasher.hash("1234") else null, mode = mode)
-            assertEquals(s, LockStateCodec.decode(LockStateCodec.encode(s)))
-        }
-        val firstRun = LockState(bootId = "bc1", lastElapsedMs = 7)
-        assertEquals(firstRun, LockStateCodec.decode(LockStateCodec.encode(firstRun)))
-    }
-
-    @Test fun encodeAlwaysWritesAModeLine() {
-        assertTrue(LockStateCodec.encode(LockState()).contains("mode=unset\n"))
-        assertTrue(LockStateCodec.encode(LockState(mode = Mode.Guardian)).contains("mode=guardian\n"))
-        assertTrue(LockStateCodec.encode(LockState(mode = Mode.SelfLock)).contains("mode=selflock\n"))
-    }
-
     @Test fun codecHandlesEmptyAndGarbage() {
         assertEquals(LockState(), LockStateCodec.decode(null))
         assertEquals(LockState(), LockStateCodec.decode(""))
@@ -102,11 +87,6 @@ class PinAndCodecTest {
         assertEquals(Mode.Guardian, LockStateCodec.decode("mode=unset\npinHash=1:a:b\n").mode)
     }
 
-    @Test fun namedModesLoadAsThatMode() {
-        assertEquals(Mode.Guardian, LockStateCodec.decode("mode=guardian\n").mode)
-        assertEquals(Mode.SelfLock, LockStateCodec.decode("mode=selflock\n").mode)
-    }
-
     @Test fun noModeLineWithAPinHashIsGuardian() {
         assertEquals(Mode.Guardian, LockStateCodec.decode("pinHash=1:a:b\nfails=1\n").mode)
     }
@@ -119,12 +99,6 @@ class PinAndCodecTest {
     @Test fun textWithNoReadableLineIsGuardian() {
         assertEquals(Mode.Guardian, LockStateCodec.decode("garbage without equals").mode)
         assertEquals(Mode.Guardian, LockStateCodec.decode("=x\n").mode)
-    }
-
-    @Test fun everySavedStateLoadsBackAsItsMode() {
-        for (mode in listOf(null, Mode.Guardian, Mode.SelfLock, Mode.Test)) {
-            assertEquals(mode, LockStateCodec.decode(LockStateCodec.encode(LockState(mode = mode))).mode)
-        }
     }
 
     @Test fun unreadableModeValueIsGuardian() {
@@ -144,5 +118,11 @@ class PinAndCodecTest {
     @Test fun unreadableModeNeverLooksLikeFirstRun() {
         // First run (setup) is shown only when no mode is saved; an unreadable one is not "none".
         assertNotNull(LockStateCodec.decode("mode=banana\n").mode)
+    }
+
+    @Test fun aPhoneSavedInTheRemovedSelfLockReadsBackAsTheTrial() {
+        for (name in listOf("selflock", "self", "me")) {
+            assertEquals(Mode.Test, LockStateCodec.decode("mode=$name\nfails=0").mode)
+        }
     }
 }

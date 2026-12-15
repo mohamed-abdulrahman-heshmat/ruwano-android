@@ -227,7 +227,10 @@ class DohClientTest {
         // A malformed query answered with 400, again and again, must not take every lookup down for a while.
         val r = FakeResolver { _, wire -> answerTo(wire) }.apply { status = 400 }
         val c = client(r)
-        assertNull(c.resolve(query("bad.example")))
+        // Answered with a failure for this one name, never null: null means "the resolver cannot be reached".
+        val refused = c.resolve(query("bad.example"))
+        assertNotNull(refused)
+        assertEquals(DnsPacket.RCODE_SERVFAIL, refused!![3].toInt() and 0x0F)
         assertEquals(1, r.requests.size)
         r.status = 200
         assertNotNull(c.resolve(query("good.example")))

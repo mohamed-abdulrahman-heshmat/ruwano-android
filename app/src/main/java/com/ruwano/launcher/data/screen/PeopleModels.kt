@@ -321,6 +321,9 @@ class PeopleJudgeWorker(private val context: Context) {
             if (known) continue
             // Cut on the capture thread, while the frame is still alive. Too small or no memory: not judged.
             val forFace = a.kind == com.ruwano.launcher.core.CoverKind.Face && faceWanted()
+            // No CLIP and none coming: a person cut out would be dropped unjudged and asked again every tick, which kept
+            // the loop from resting at 8 a second (council review, 2026-12-15).
+            if (!forFace && clip == null && clipFailed) continue
             val crop = (
                 if (forFace) {
                     faceCrop(frame, a, FaceJudgeModel.SIZE, FaceJudgeModel.MARGIN)

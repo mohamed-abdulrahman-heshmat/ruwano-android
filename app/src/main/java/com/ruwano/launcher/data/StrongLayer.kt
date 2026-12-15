@@ -116,8 +116,9 @@ object StrongLayer {
     /** Switched on in Android's Accessibility settings. This alone does not mean it is running. */
     fun guardEnabled(c: Context): Boolean {
         val flat = Settings.Secure.getString(c.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: return false
-        val me = ComponentName(c, SettingsGuardService::class.java).flattenToString()
-        return flat.split(':').any { it.equals(me, ignoreCase = true) }
+        val me = ComponentName(c, SettingsGuardService::class.java)
+        // The full or the short form ("pkg/.Class"): some phones and adb write the short one (council review).
+        return flat.split(':').any { ComponentName.unflattenFromString(it.trim()) == me }
     }
 
     /**
@@ -148,11 +149,8 @@ object StrongLayer {
 
     /** Starts the wait. A second request does not restart or shorten it. */
     fun requestWatcherOff(c: Context) {
-        if (!watcherWanted(c) || watcherOffAt(c) != null) return
-        val mode = LockEngineProvider.get(c).mode
-        val wait = com.ruwano.launcher.core.FrictionPolicy.waitMs(com.ruwano.launcher.core.Change.Loosen, mode)
-        if (wait == 0L) return stopWatcher(c) // Test mode: at once
-        prefs(c).edit().putLong(KEY_WATCHER_OFF_AT, WaitClock.now(c) + wait).apply()
+        if (!watcherWanted(c)) return
+        stopWatcher(c)
     }
 
     fun cancelWatcherOff(c: Context) {
@@ -163,7 +161,7 @@ object StrongLayer {
     fun settleWatcherOff(c: Context): Boolean {
         val at = watcherOffAt(c) ?: return false
         // A Self-lock wait left over in Guardian mode is called off, never carried out ([LooseningWaits]).
-        if (LooseningWaits.dropInGuardian(c)) return false
+        if (LooseningWaits.dropLeftovers(c)) return false
         when (LooseningConfirm.state(c, at)) {
             LooseningConfirm.State.Waiting, LooseningConfirm.State.NeedsConfirm -> return false
             // Not confirmed in time: the watcher stays on.
@@ -248,6 +246,9 @@ class ForegroundWatcherService : Service() {
 
     /** The app in front, remembered between polls (Android reports only changes). */
     @Volatile private var front: String? = null
+
+    /** The first poll after a start looked back [LONG_LOOK_MS]; later ones only [SHORT_LOOK_MS]. Worker thread only. */
+    private var lookedBack = false
     private var overlayKind: ForegroundVerdict? = null
     private var lastPageKey: String? = null
     private var lastPageAt = 0L
@@ -326,7 +327,7 @@ class ForegroundWatcherService : Service() {
             return
         }
         val engine = LockEngineProvider.get(applicationContext)
-        val mode = engine.mode ?: Mode.SelfLock
+        val mode = engine.mode ?: Mode.Test
         val now = WaitClock.now(applicationContext)
         // The shared catalog is kept current by package broadcasts; rebuild the lookup only when it changes.
         var list = AppCatalog.apps.value
@@ -347,6 +348,8 @@ class ForegroundWatcherService : Service() {
             VpnStatus.running.value,
             VpnStatus.lookupsReachFilter.value == false,
         )
+        // After a restart nothing is remembered: look further back once, so an app left open before the restart (a
+        // video playing) is still judged when bedtime or a limit begins (council review).
         val fg = foregroundScreen()
         if (fg != null) front = fg.first
         // A chosen app opened while the screen cover is off gets a reminder (only then are the events read twice).
@@ -394,14 +397,20 @@ class ForegroundWatcherService : Service() {
 
     /** The package and screen class that came to the front last, or null when nothing changed recently. */
     private fun foregroundScreen(): Pair<String, String?>? {
+        val lookMs = if (lookedBack) SHORT_LOOK_MS else LONG_LOOK_MS
+        lookedBack = true
         val usm = getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
         val end = System.currentTimeMillis()
-        val events = usm.queryEvents(end - 15_000, end)
+        val events = usm.queryEvents(end - lookMs, end)
         val e = UsageEvents.Event()
         var last: Pair<String, String?>? = null
         while (events.hasNextEvent()) {
             events.getNextEvent(e)
-            if (e.eventType == UsageEvents.Event.ACTIVITY_RESUMED) last = e.packageName to e.className
+            when (e.eventType) {
+                UsageEvents.Event.ACTIVITY_RESUMED -> last = e.packageName to e.className
+                // On the long look, a screen that was left since is not the one in front.
+                UsageEvents.Event.ACTIVITY_PAUSED -> if (lookMs > SHORT_LOOK_MS && last?.first == e.packageName && last.second == e.className) last = null
+            }
         }
         return last
     }
@@ -492,6 +501,8 @@ class ForegroundWatcherService : Service() {
     companion object {
         private const val POLL_MS = 1000L
         private const val POLL_OFF_MS = 5000L
+        private const val SHORT_LOOK_MS = 15_000L
+        private const val LONG_LOOK_MS = 3L * 3600 * 1000
 
         /**
          * Usage access and "display over other apps" are asked of Android this often, not on every poll: two
@@ -565,7 +576,41 @@ class SettingsGuardService : AccessibilityService() {
         GuardState.markDisconnected(this)
         com.ruwano.launcher.data.screen.CoverHost.guardDown(this)
         reminders.shutdownNow()
+        forgetJudged()
         super.onDestroy()
+    }
+
+    /**
+     * The app window judged last, judged again every [RECHECK_MS] while the screen is on. Full-screen playback sends no
+     * new window event, so an app opened a minute before bedtime, a break or the end of its daily time stayed usable;
+     * the app watcher re-judges, but it is optional and missing on Go phones (council review). Ruwano's own main
+     * screen clears it. Main thread only.
+     */
+    private var lastJudged: Pair<String, String?>? = null
+    private val recheckHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val recheck = object : Runnable {
+        override fun run() {
+            val (pkg, cls) = lastJudged ?: return
+            if (getSystemService(android.os.PowerManager::class.java)?.isInteractive == true) {
+                try {
+                    handle(pkg, cls, null)
+                } catch (e: RuntimeException) {
+                    Log.w(TAG, "Settings guard could not check the open app again", e)
+                }
+            }
+            if (lastJudged != null) recheckHandler.postDelayed(this, RECHECK_MS)
+        }
+    }
+
+    private fun rememberJudged(pkg: String, cls: String?) {
+        val was = lastJudged
+        lastJudged = pkg to cls
+        if (was == null) recheckHandler.postDelayed(recheck, RECHECK_MS)
+    }
+
+    private fun forgetJudged() {
+        lastJudged = null
+        recheckHandler.removeCallbacks(recheck)
     }
 
     /** Cover reminders run here, off the main thread that handles window events. */
@@ -578,7 +623,15 @@ class SettingsGuardService : AccessibilityService() {
         if (!GuardState.connected.value) GuardState.markConnected(this)
         if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val pkg = event.packageName?.toString() ?: return
-        if (pkg == packageName) return
+        if (pkg == packageName) {
+            // Back in Ruwano's own screen ends a Settings pass whose step was taken, as the watcher does; without the
+            // watcher this line was never reached (council review). Ruwano's covers are other classes and do not count.
+            if (event.className?.toString() == MainActivity::class.java.name) {
+                SystemScreenPass.inFront(false, true)
+                forgetJudged()
+            }
+            return
+        }
         // An app chosen for the screen cover opened while the cover is off: a reminder (see CoverReminder).
         val appContext = applicationContext
         reminders.execute {
@@ -685,6 +738,7 @@ class SettingsGuardService : AccessibilityService() {
 
         // An overlay of the system interface (face unlock on the lock screen) is not an app being opened ([ForegroundPolicy.judgesWindow]).
         if (!ForegroundPolicy.judgesWindow(isSystemUiCached(pkg), isActivityOf(pkg, className))) return
+        rememberJudged(pkg, className)
         if (!refreshApps()) return
         val prefs = AppPrefsStore.prefs.value
         val now = WaitClock.now(this)
@@ -880,7 +934,7 @@ private val alarmSeen = java.util.concurrent.ConcurrentHashMap<String, Boolean>(
 /** Installed by the person (not part of the phone's system) and not a keyboard. Remembered per package. */
 private val unlistedSeen = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
 
-private fun Context.isUnlistedUserApp(pkg: String): Boolean = unlistedSeen[pkg] ?: run {
+internal fun Context.isUnlistedUserApp(pkg: String): Boolean = unlistedSeen[pkg] ?: run {
     // Not seen by Android's package visibility: not remembered, so a later look (after an update) can still find it.
     val info = runCatching { packageManager.getApplicationInfo(pkg, 0) }.getOrNull() ?: return false
     val system = info.flags and (android.content.pm.ApplicationInfo.FLAG_SYSTEM or android.content.pm.ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0
@@ -958,3 +1012,6 @@ private fun Context.limitOf(
     className: String? = null,
 ): Int? =
     if (systemPassed(pkg, apps, className)) null else TimeLimits.applies(pkg, packageName, prefs, now)
+
+/** How often the settings guard judges the open app again while the screen is on. */
+private const val RECHECK_MS = 2_000L

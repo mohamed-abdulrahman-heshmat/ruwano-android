@@ -304,12 +304,14 @@ class CoverTracker(private val grid: Int = 16, private val cellDiff: Int = 24) {
                 // Held long enough: it goes unless a look now shows the page around it as it was. A face under its own
                 // cover is never found again (it is hidden), so on a still page with something moving elsewhere (a GIF,
                 // an ad) the cover came down every 30 seconds and the face showed until the next look.
+                // A tick without a look decides nothing: looks run on their own thread, so most ticks have none, and
+                // the 30-second check below took the cover down before any look could keep it (council review, 2026-12-15).
+                !looked -> true
                 now - h.confirmedAt > HOLD_MS -> {
-                    val still = looked && h.leaving == STAYS && prev != null && !ringMoved(h.ring, cells, h.area, covered)
+                    val still = h.leaving == STAYS && prev != null && !ringMoved(h.ring, cells, h.area, covered)
                     if (still) h.confirmedAt = now else hold++
                     still
                 }
-                !looked -> true
                 // Put up for a screen that is gone: one more look, and it goes unless it was found again.
                 h.leaving != STAYS -> (h.leaving-- > 0).also { if (!it) leave++ }
                 else -> {
@@ -355,23 +357,27 @@ class CoverTracker(private val grid: Int = 16, private val cellDiff: Int = 24) {
      * because their move was not known; the whole-screen cover is not counted (it does not move).
      */
     fun follow(move: (CoverArea) -> Pair<Float, Float>?): Int {
-        var unknown = 0
-        held = held.mapNotNull { h ->
-            if (h.area.area >= WHOLE) return@mapNotNull h
-            val by = move(h.area)
-            if (by == null) {
-                unknown++
-                return@mapNotNull h
+        // All or nothing: the first cover that cannot be followed stops the search and leaves every cover where it
+        // was. Before, the covers searched until then had already moved, and the rest were still searched for a
+        // result that was already "unknown" (council review).
+        val moves = ArrayList<Pair<Float, Float>>(held.size)
+        for (h in held) {
+            if (h.area.area >= WHOLE) {
+                moves += 0f to 0f
+                continue
             }
+            moves += move(h.area) ?: return 1
+        }
+        held = held.zip(moves).mapNotNull { (h, by) ->
             if (by.first == 0f && by.second == 0f) return@mapNotNull h
             val moved = CoverRules.moveBy(h.area, by.first, by.second) ?: return@mapNotNull null
             Held(moved, h.confirmedAt, IntArray(h.ring.size) { UNKNOWN }, 0, h.leaving)
         }
-        return unknown
+        return 0
     }
 
-    /** True when a cover that is not the whole screen is up. */
-    val hasMovable: Boolean get() = held.any { it.area.area < WHOLE }
+    /** How many covers could move with the page (not the whole screen). */
+    val movableCount: Int get() = held.count { it.area.area < WHOLE }
 
     /** Takes down covers that [gone] says are no longer needed. */
     fun drop(gone: (CoverArea) -> Boolean) {

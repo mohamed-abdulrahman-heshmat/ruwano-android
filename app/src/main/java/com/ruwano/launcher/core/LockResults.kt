@@ -9,7 +9,6 @@ sealed interface PinResult {
 sealed interface SetupResult {
     data object Ok : SetupResult
     data object InvalidPin : SetupResult
-    data object InvalidDelay : SetupResult
     data object AlreadySetUp : SetupResult
     data object StoreFailed : SetupResult
 }

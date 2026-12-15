@@ -4,7 +4,6 @@ import android.content.Context
 import android.os.SystemClock
 import com.ruwano.launcher.core.Bedtime
 import com.ruwano.launcher.core.BedtimeRules
-import com.ruwano.launcher.core.Change
 import com.ruwano.launcher.core.FrictionPolicy
 import java.time.ZoneId
 
@@ -43,10 +42,7 @@ object BedtimeNow {
      * already behind the guardian's PIN.
      */
     fun request(context: Context, next: Bedtime) {
-        val mode = LockEngineProvider.get(context).mode
-        val wait = FrictionPolicy.waitMs(Change.Loosen, mode)
-        val at = WaitClock.now(context) + wait
-        AppPrefsStore.update { it.setBedtime(next, immediate = wait == 0L, effectiveAtMs = at) }
+        AppPrefsStore.update { it.setBedtime(next, immediate = true, effectiveAtMs = WaitClock.now(context)) }
     }
 
     /** Carries out a wait that is over and confirmed, or drops one that was missed ([LooseningConfirm]). */
@@ -55,7 +51,7 @@ object BedtimeNow {
         val state = LooseningConfirm.state(context, at)
         if (state != LooseningConfirm.State.Confirmed && state != LooseningConfirm.State.Missed) return
         // A Self-lock wait left over in Guardian mode is called off, never carried out.
-        if (LooseningWaits.dropInGuardian(context)) return
+        if (LooseningWaits.dropLeftovers(context)) return
         AppPrefsStore.update { it.resolveBedtimePending(state == LooseningConfirm.State.Confirmed, state == LooseningConfirm.State.Missed) }
     }
 }

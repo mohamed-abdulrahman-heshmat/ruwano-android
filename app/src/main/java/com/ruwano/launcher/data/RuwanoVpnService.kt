@@ -231,7 +231,7 @@ class RuwanoVpnService : VpnService() {
         if (udp.dstPort != 53) return
         val query = packet.copyOfRange(udp.payloadOffset, udp.payloadOffset + udp.payloadLength)
         val q = DnsPacket.parseQuestion(query) ?: return
-        val mode = LockEngineProvider.get(applicationContext).mode ?: Mode.SelfLock
+        val mode = LockEngineProvider.get(applicationContext).mode ?: Mode.Test
         val response = try {
             respond(query, q, mode)
         } catch (e: RuntimeException) {
@@ -267,7 +267,7 @@ class RuwanoVpnService : VpnService() {
             query,
             q,
             if (q.type == DnsPacket.TYPE_A) {
-                listOf(DnsAddress(DnsPacket.TYPE_A, 0, ByteArray(4) { DnsRules.CANARY_ADDRESS[it].toByte() }))
+                listOf(DnsAddress(DnsPacket.TYPE_A, 0, DnsRules.canaryAddress(q.name, CanarySecret.get(applicationContext))))
             } else {
                 emptyList()
             },

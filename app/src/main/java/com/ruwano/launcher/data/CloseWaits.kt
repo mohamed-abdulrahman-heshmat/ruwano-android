@@ -1,7 +1,6 @@
 package com.ruwano.launcher.data
 
 import android.content.Context
-import com.ruwano.launcher.core.Change
 import com.ruwano.launcher.core.FrictionPolicy
 
 /**
@@ -12,15 +11,8 @@ import com.ruwano.launcher.core.FrictionPolicy
 object CloseWaits {
     enum class Which { Sharing, Ai }
 
-    fun requestOff(context: Context, which: Which) {
-        val mode = LockEngineProvider.get(context).mode
-        val wait = FrictionPolicy.waitMs(Change.Loosen, mode)
-        if (wait == 0L) {
-            AppPrefsStore.update { if (which == Which.Sharing) it.setCloseSharing(false) else it.setCloseAi(false) }
-            return
-        }
-        val at = WaitClock.now(context) + wait
-        AppPrefsStore.update { if (which == Which.Sharing) it.requestCloseSharingOff(at) else it.requestCloseAiOff(at) }
+    fun requestOff(which: Which) {
+        AppPrefsStore.update { if (which == Which.Sharing) it.setCloseSharing(false) else it.setCloseAi(false) }
     }
 
     /** Carries out a wait that is over. Called while Ruwano's screens are open, like the filter's wait. */
@@ -33,7 +25,7 @@ object CloseWaits {
         val missed = LooseningConfirm.State.Missed
         if (share != confirmed && ai != confirmed && share != missed && ai != missed) return
         // A Self-lock wait left over in Guardian mode is called off, never carried out.
-        if (LooseningWaits.dropInGuardian(context)) return
+        if (LooseningWaits.dropLeftovers(context)) return
         AppPrefsStore.update { it.resolveCloseOffs(share == confirmed, share == missed, ai == confirmed, ai == missed) }
     }
 }

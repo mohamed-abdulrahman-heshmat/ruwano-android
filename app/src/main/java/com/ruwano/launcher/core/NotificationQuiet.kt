@@ -15,6 +15,7 @@ object NotificationQuiet {
      * @param timeUsedUp today's time of [pkg] is used up.
      * @param isAlarm the notification is an alarm's: a break and bedtime leave it, so the alarm can be stopped; the
      * app's own rules (hidden, paused, time used up) still apply.
+     * @param unlistedUserApp [pkg] has no icon in the launcher and was installed by the person (not a system part).
      */
     @Suppress("LongParameterList")
     fun silence(
@@ -29,9 +30,12 @@ object NotificationQuiet {
         timeUsedUp: Boolean = false,
         bedtimeNow: Boolean = false,
         isAlarm: Boolean = false,
+        unlistedUserApp: Boolean = false,
     ): Boolean {
         if (!prefs.quietNotifications || isCall || pkg == ownPackage) return false
-        if (app == null) return false
+        // An app the person installed with no icon here: quiet when the app watcher closes it too (a break, bedtime,
+        // Guardian mode), so a hidden-icon chat app cannot be used from the shade (council review, 2026-12-15).
+        if (app == null) return unlistedUserApp && (((prefs.stepAwayActive(nowMs) || bedtimeNow) && !isAlarm) || mode == Mode.Guardian)
         if (timeUsedUp) return true
         // A break quiets every app like bedtime, Phone and Camera too (owner, 2026-12-11); a call is never quieted.
         if ((prefs.stepAwayActive(nowMs) || bedtimeNow) && !isAlarm) return true

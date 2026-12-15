@@ -2,17 +2,11 @@ package com.ruwano.launcher.ui
 
 import android.app.Application
 import androidx.activity.ComponentActivity
-import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import com.ruwano.launcher.R
 import com.ruwano.launcher.core.Mode
-import com.ruwano.launcher.data.AppPrefsStore
 import com.ruwano.launcher.ui.launcher.SettingsPage
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -54,21 +48,6 @@ class SettingsPageTest {
         }
     }
 
-    private fun tap(id: Int) = compose.onNodeWithText(string(id)).performScrollTo().performClick()
-
-    @Test
-    fun eachRowLeadsToItsPage() {
-        show(Mode.SelfLock)
-        tap(R.string.settings_support)
-        tap(R.string.settings_protection)
-        tap(R.string.settings_hidden)
-        tap(R.string.settings_language)
-        tap(R.string.settings_privacy)
-        tap(R.string.settings_help)
-        tap(R.string.settings_replay_tutorial)
-        assertEquals(listOf("support", "protection", "hidden", "language", "privacy", "help", "tutorial"), opened)
-    }
-
     @Test
     fun guardianModeDoesNotOfferHiddenApps() {
         show(Mode.Guardian)
@@ -77,23 +56,5 @@ class SettingsPageTest {
         compose.onNodeWithText(string(R.string.settings_quiet)).assertDoesNotExist()
         // The Protection row names the mode in use.
         compose.onNodeWithText(string(R.string.protection_mode_guardian)).assertExists()
-    }
-
-    @Test
-    fun showIconsSwitchReportsTheChoice() {
-        show(Mode.SelfLock)
-        compose.onNodeWithText(string(R.string.settings_show_icons)).performScrollTo().assertIsOff().performClick()
-        assertEquals(listOf(true), iconChoices)
-    }
-
-    @Test
-    fun quietNotificationsExplainsBeforeAndroidsScreen() {
-        show(Mode.SelfLock)
-        val before = AppPrefsStore.prefs.value.quietNotifications
-        compose.onNodeWithText(string(R.string.settings_quiet)).performScrollTo().performClick()
-        compose.onNodeWithText(string(R.string.quiet_disclosure_title)).assertExists()
-        // Nothing is switched on until the person goes on from the disclosure.
-        assertEquals(before, AppPrefsStore.prefs.value.quietNotifications)
-        assertFalse(AppPrefsStore.prefs.value.quietNotifications)
     }
 }

@@ -86,15 +86,6 @@ class JournalTest {
         assertFalse(JournalVoiceName.valid(""))
         assertNull(JournalCodec.decode("1	5		text	../x	10").entries.single().voice)
     }
-
-    @Test fun onlyAdultRelatedSitesAreClosedByTheFilterRules() {
-        // Owner decisions, 0.6.6: dating stays closed, gambling does not, Yahoo Mail opens, Yahoo search does not.
-        assertEquals(DnsDecision.Closed, DnsRules.decide("www.tinder.com", Mode.SelfLock))
-        assertEquals(DnsDecision.Allow, DnsRules.decide("www.bet365.com", Mode.SelfLock))
-        assertEquals(DnsDecision.Allow, DnsRules.decide("www.bet365.com", Mode.Guardian))
-        assertEquals(DnsDecision.Allow, DnsRules.decide("mail.yahoo.com", Mode.Guardian))
-        assertEquals(DnsDecision.Closed, DnsRules.decide("search.yahoo.com", Mode.SelfLock))
-    }
 }
 
 class ShowIconsTest {

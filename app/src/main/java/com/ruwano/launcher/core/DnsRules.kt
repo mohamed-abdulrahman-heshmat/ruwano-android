@@ -51,6 +51,19 @@ object DnsRules {
     /** [CANARY_NAME] under a label of its own ([nonce]), so no lookup is answered from an earlier one. */
     fun canaryName(nonce: Long): String = "c" + java.lang.Long.toHexString(nonce) + "." + CANARY_NAME
 
+    /**
+     * The address this filter answers for [host], a canary name: 10.x.y.z, with x.y.z from an HMAC of the name's first
+     * label under this install's own [secret]. A resolver someone runs to fake the check cannot know the secret (it
+     * stays in Ruwano's private storage), so the fixed [CANARY_ADDRESS] it could copy no longer passes (council review).
+     */
+    fun canaryAddress(host: String, secret: ByteArray): ByteArray {
+        val label = host.lowercase().removeSuffix(".").substringBefore('.')
+        val mac = javax.crypto.Mac.getInstance("HmacSHA256")
+        mac.init(javax.crypto.spec.SecretKeySpec(secret, "HmacSHA256"))
+        val h = mac.doFinal(label.toByteArray(Charsets.US_ASCII))
+        return byteArrayOf(CANARY_ADDRESS[0].toByte(), h[0], h[1], h[2])
+    }
+
     private const val GOOGLE_SAFE = "forcesafesearch.google.com"
     private const val BING_STRICT = "strict.bing.com"
     private const val YOUTUBE_STRICT = "restrict.youtube.com"

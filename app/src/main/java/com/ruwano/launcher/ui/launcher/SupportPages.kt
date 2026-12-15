@@ -91,7 +91,7 @@ fun SupportPage(
     var choosing by remember { mutableStateOf(false) }
     var confirmReversal by remember { mutableStateOf(false) }
     var pickDay by remember { mutableStateOf(false) }
-    var breathing by remember { mutableStateOf(false) }
+    var breathing by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     val breatheShown by androidx.compose.runtime.rememberUpdatedState(onBreatheShown)
     LaunchedEffect(breatheNow) {
         if (breatheNow) {
@@ -360,7 +360,8 @@ private fun Gap() = Spacer(Modifier.height(12.dp))
 @Composable
 fun StepAwayHeader(untilMs: Long, nowMs: Long, lineIndex: Int? = null) {
     val context = LocalContext.current
-    val endsAt = System.currentTimeMillis() + (untilMs - nowMs)
+    // Both clocks read now: [nowMs] can be up to a minute old, which put the end time a minute late (council review).
+    val endsAt = System.currentTimeMillis() + (untilMs - com.ruwano.launcher.data.WaitClock.now(context))
     HeldHeader(
         title = stringResource(R.string.away_heading),
         leftMs = untilMs - nowMs,

@@ -45,7 +45,6 @@ object SupportReport {
         fun known(b: Boolean?) = b?.let(::yes) ?: "unknown"
         val mode = when (f.mode) {
             Mode.Guardian -> "guardian"
-            Mode.SelfLock -> "on my own"
             Mode.Test -> "trial"
             null -> "not set up"
         }

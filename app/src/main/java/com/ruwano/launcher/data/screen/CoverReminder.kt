@@ -33,6 +33,9 @@ object CoverReminder {
         CoverBubble.hide()
     }
 
+    /** The button or the notice may be up since [opened] last showed one; false once both were cleared. */
+    @Volatile private var shown = false
+
     /** Whether a reminder can be due now: the app watcher reads app changes for it only then. */
     fun wanted(context: Context): Boolean {
         if (ScreenCoverService.running.value) return false
@@ -54,12 +57,19 @@ object CoverReminder {
             // Another app came up: the button goes, and so does the notice, which named the app left behind
             // (owner's phone test, 2026-12-13: it still named CloudVeil Messenger while WhatsApp was open).
             false -> {
+                // Nothing shown from here since the last clear: no main-thread post, no binder call. Every window
+                // change in every app reaches this line while the settings guard runs (council review).
+                if (!shown) return
+                shown = false
                 CoverBubble.hide()
                 clearCoverRemindNotice(context.applicationContext)
                 return
             }
             // Each time a chosen app comes up; the notice below stays at most one per app in a while.
-            true -> CoverBubble.show(context)
+            true -> {
+                shown = true
+                CoverBubble.show(context)
+            }
         }
         // Notifications switched off (or not allowed yet on Android 13 and later): nothing would show, so this
         // opening does not count against the next reminder.

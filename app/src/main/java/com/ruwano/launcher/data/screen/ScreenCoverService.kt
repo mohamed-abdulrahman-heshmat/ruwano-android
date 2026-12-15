@@ -675,13 +675,14 @@ class ScreenCoverService : Service() {
      * when there is a cover to move and every one of them was found; false leaves every cover where it is.
      */
     private fun followCovers(w: Int, h: Int, covered: List<CoverArea>): Boolean {
-        if (!tracker.hasMovable) return false
+        // More covers than the budget can never all be followed: skip the searches (10-40 ms each) instead of running
+        // four of them on every changed frame and then giving up (council review).
+        val movable = tracker.movableCount
+        if (movable == 0 || movable > FOLLOW_MAX) return false
         val t0 = android.os.SystemClock.elapsedRealtime()
-        var budget = FOLLOW_MAX
         val maxX = w / 4
         val maxY = h / 6
         val unknown = tracker.follow { a ->
-            if (budget-- <= 0) return@follow null
             val box = CoverRules.cover(a)
             val by = CoverFollow.track(prevPixels, pixels, w, h, box, covered, maxX, maxY) ?: return@follow null
             by.dx.toFloat() / w to by.dy.toFloat() / h
@@ -853,46 +854,70 @@ class ScreenCoverService : Service() {
     /** Counts screen turns; see [show]. */
     private val turns = java.util.concurrent.atomic.AtomicInteger(0)
 
+    /** One draw waiting for the main thread; a newer one replaces it ([show]). */
+    private class PendingDraw(
+        val frame: Frame?,
+        val covers: List<CoverArea>,
+        val sw: Int,
+        val sh: Int,
+        val settings: CoverSettings,
+        val change: Int,
+        val turn: Int,
+    )
+
+    /**
+     * At most one draw waits for the main thread. During a scroll the covers change every tick; each step used to post
+     * its own draw holding a whole frame, and on a slow main thread they queued up, drawn later and later behind the
+     * page (council review). A newer draw replaces a waiting one, whose frame is given back; its change number is
+     * covered by the newer one ([CoverGhosts.applied] keeps the last).
+     */
+    private val pendingDraw = java.util.concurrent.atomic.AtomicReference<PendingDraw?>(null)
+
     private fun show(frame: Frame, covers: List<CoverArea>, settings: CoverSettings) {
         if (CoverRules.uncovers(shown, covers)) revealed = true
         val change = ghosts.changing(shown, covers)
         shown = covers
         lately.addLast(covers)
         if (lately.size > LATELY) lately.removeFirst()
-        if (covers.isEmpty()) {
-            main.post {
-                if (!stopped) windows?.clear()
-                ghosts.applied(change, System.nanoTime())
-            }
-            return
+        val kept = if (covers.isEmpty()) null else frame.also { it.retain() }
+        val next = PendingDraw(kept, covers, screenW, screenH, settings, change, turns.get())
+        val replaced = pendingDraw.getAndSet(next)
+        if (replaced != null) {
+            replaced.frame?.release()
+        } else if (!main.post(drawLatest)) {
+            pendingDraw.getAndSet(null)?.frame?.release()
         }
-        val sw = screenW
-        val sh = screenH
-        frame.retain()
-        val turn = turns.get()
-        main.post {
-            // The covers copy the parts they need; the frame is given back as soon as nobody uses it. A chosen
-            // app that left the front meanwhile gets none ([frontWatch]).
-            if (!stopped && turn == turns.get() && (here || !CoverPlaces.limited(settings))) {
-                val drew = windows?.show(covers, sw, sh, frame.bitmap, SCALE, settings) != false
-                // "Display over other apps" was taken away and the guard is not there to draw them: faces stay open.
-                val now = android.os.SystemClock.uptimeMillis()
-                if (drew) {
-                    undrawnSince = 0L
-                } else if (undrawnSince == 0L) {
-                    undrawnSince = now
-                } else if (now - undrawnSince > UNDRAWN_MS) {
-                    endBroken("covers cannot be drawn")
-                }
-            } else if (!stopped) {
-                // Not drawn: dropped by a change of the screen (a turn, dark mode, the font size), or the chosen app
-                // left the front. What was meant to be drawn is not on screen, so the next step must draw again
-                // instead of taking it as shown (council review, 2026-12-13: back within one tick left faces open).
-                loop.post { shown = emptyList() }
-            }
-            frame.release()
-            ghosts.applied(change, System.nanoTime())
+    }
+
+    private val drawLatest = Runnable {
+        val d = pendingDraw.getAndSet(null) ?: return@Runnable
+        if (d.covers.isEmpty()) {
+            if (!stopped) windows?.clear()
+            ghosts.applied(d.change, System.nanoTime())
+            return@Runnable
         }
+        val frame = d.frame ?: return@Runnable
+        // The covers copy the parts they need; the frame is given back as soon as nobody uses it. A chosen
+        // app that left the front meanwhile gets none ([frontWatch]).
+        if (!stopped && d.turn == turns.get() && (here || !CoverPlaces.limited(d.settings))) {
+            val drew = windows?.show(d.covers, d.sw, d.sh, frame.bitmap, SCALE, d.settings) != false
+            // "Display over other apps" was taken away and the guard is not there to draw them: faces stay open.
+            val now = android.os.SystemClock.uptimeMillis()
+            if (drew) {
+                undrawnSince = 0L
+            } else if (undrawnSince == 0L) {
+                undrawnSince = now
+            } else if (now - undrawnSince > UNDRAWN_MS) {
+                endBroken("covers cannot be drawn")
+            }
+        } else if (!stopped) {
+            // Not drawn: dropped by a change of the screen (a turn, dark mode, the font size), or the chosen app
+            // left the front. What was meant to be drawn is not on screen, so the next step must draw again
+            // instead of taking it as shown (council review, 2026-12-13: back within one tick left faces open).
+            loop.post { shown = emptyList() }
+        }
+        frame.release()
+        ghosts.applied(d.change, System.nanoTime())
     }
 
     /**

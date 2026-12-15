@@ -145,7 +145,6 @@ import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -272,6 +271,8 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
     LaunchedEffect(supportAsked, homeSignal) {
         if (!supportAsked) return@LaunchedEffect
         com.ruwano.launcher.data.SupportRequest.asked.value = false
+        // From the tile, Back returns Home, not to a page left open earlier (council review).
+        screenEnteredFrom = Screen.Home
         screen = Screen.Support
     }
     // Re-check on every Home press and every screen change: the person may have just changed the default.
@@ -438,16 +439,22 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
         if (screen != Screen.Journal && screen != Screen.Ready) screen = Screen.Home
         menuApp = null
         languageOpen = false
+        breatheApp = null
+        pausedApp = null
+        gateNotice = false
         input.onAppOptionsDone()
     }
 
     // A break that ran to its end says so once, with how long the person held on, and offers the journal (owner,
     // 2026-12-11). It stays until closed, so a phone left asleep through the end still shows it on return.
+    // Outside the dialog: the dialog leaves as soon as the break is closed, and on Android 9 the phone-lock screen's
+    // answer then came back to no one, so the journal never opened (council review, 2026-12-15).
+    val openJournalAfterBreak = com.ruwano.launcher.ui.launcher.rememberJournalOpener {
+        com.ruwano.launcher.ui.launcher.JournalLock.opened = true
+        screen = Screen.Journal
+    }
     prefs.stepAwayDone(nowMs)?.let { minutes ->
-        val openJournal = com.ruwano.launcher.ui.launcher.rememberJournalOpener {
-            com.ruwano.launcher.ui.launcher.JournalLock.opened = true
-            screen = Screen.Journal
-        }
+        val openJournal = openJournalAfterBreak
         com.ruwano.launcher.ui.DecisionDialog(
             title = stringResource(R.string.away_done_title),
             confirmLabel = stringResource(R.string.journal_open),
@@ -469,10 +476,9 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
             // A break: Home is the Just for today page under the countdown, the same page as bedtime (owner, 2026-12-11).
             // Every app is closed, Phone and Camera too. The journal opens from it and comes back to it.
             // The way out, by mode (council review): the guardian ends it from Protection behind the PIN, the trial ends it
-            // here at once (a test must never close Phone and Camera for an hour), Self-lock waits it out as promised.
+            // here at once (a test must never close Phone and Camera for an hour).
             val awayLink = when (mode) {
                 Mode.Guardian -> R.string.paused_ask
-                Mode.SelfLock -> null
                 Mode.Test -> R.string.away_end
             }
             SupportScreen(
@@ -490,7 +496,6 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
             // link stays, since a test set at the wrong hours must never close the phone until morning.
             val bedtimeLink = when (mode) {
                 Mode.Guardian -> R.string.paused_ask
-                Mode.SelfLock -> null
                 Mode.Test -> R.string.bedtime_change
             }
             SupportScreen(bedtimeLink) {
@@ -503,7 +508,12 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
         } else {
             when (screen) {
                 Screen.Ready -> ReadyPage(
-                    onShown = { shown -> com.ruwano.launcher.data.SystemScreenPass.readyOpen = shown },
+                    onShown = { shown ->
+                        val pass = com.ruwano.launcher.data.SystemScreenPass
+                        // The Ready page left: its steps' Settings pass ends with it (council review).
+                        if (pass.readyOpen && !shown) pass.end()
+                        pass.readyOpen = shown
+                    },
                     onLeft = { Onboarding.setReadyDone(context) },
                     items = listOfNotNull(
                         ReadyItem(
@@ -662,7 +672,6 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
             com.ruwano.launcher.ui.protection.BedtimeConfirmDialog(
                 next = prefs.bedtime.copy(on = true),
                 plan = prefs.bedtime,
-                mode = mode,
                 onDone = { bedtimeAsk = false },
             )
         }
@@ -670,7 +679,6 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
         menuApp?.let { app ->
             val homeOrder = favorites.map { it.packageName }
             AppMenuDialog(
-                showingWaits = mode == Mode.SelfLock,
                 closed = AppVisibility.decide(app, prefs, mode, input.gateHealthy, WaitClock.now(context)) != Decision.Open,
                 app = app,
                 isFavorite = app.packageName in prefs.favorites,
@@ -689,18 +697,16 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                 limitMin = prefs.limitFor(app.packageName, nowMs),
                 limitWaiting = prefs.waitingLimit(app.packageName, nowMs),
                 onLimit = { m ->
-                    // Self-lock: a longer limit, or none, starts tomorrow (asymmetric locking). Test mode: at once (X-01).
+                    // Guardian mode (from Home, without the PIN): a longer limit, or none, starts tomorrow (asymmetric
+                    // locking). Test mode: at once (X-01).
                     val now = WaitClock.now(context)
                     val instant = com.ruwano.launcher.core.FrictionPolicy.of(com.ruwano.launcher.core.Change.Loosen, mode) ==
                         com.ruwano.launcher.core.Friction.Instant
                     AppPrefsStore.update {
                         it.setDailyLimit(
                             app.packageName, m, immediate = instant, nowMs = now,
-                            // Never sooner than the usual loosening wait: set at 23:58, it did not wait two minutes.
-                            effectiveAtMs = maxOf(
-                                com.ruwano.launcher.data.UsageToday.nextMidnight(context, now),
-                                now + com.ruwano.launcher.core.FrictionPolicy.LOOSEN_WAIT_MS,
-                            ),
+                            // Never sooner than 90 minutes: set at 23:58, it did not wait two minutes.
+                            effectiveAtMs = maxOf(com.ruwano.launcher.data.UsageToday.nextMidnight(context, now), now + LIMIT_MIN_WAIT_MS),
                         )
                     }
                     // A looser limit that waits for tomorrow is said now: the menu closes, so the note in it went unseen.
@@ -789,6 +795,8 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                 seconds = com.ruwano.launcher.core.BreatheFirst.seconds(minute),
                 onOpen = {
                     breatheApp = null
+                    // A break or bedtime that began during the breath holds every app (council review, 2026-12-15).
+                    if (prefs.stepAwayActive(WaitClock.now(context)) || com.ruwano.launcher.data.BedtimeNow.active(context)) return@BreatheFirstDialog
                     // Decided again: a pause, a used-up limit or bedtime may have started during the breath.
                     open(app, breathe = false, launch = launch)
                 },
@@ -796,9 +804,12 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
             )
         }
         pausedApp?.let { app ->
+            // A pause that ended while this was open closes it: it said "1 minute left" and never let the app open.
+            val until = prefs.pausedUntil(app.packageName, nowMs)
+            if (until == null) LaunchedEffect(app.packageName) { pausedApp = null }
             PausedCover(
                 app = app,
-                untilMs = prefs.pausedUntil(app.packageName, nowMs) ?: nowMs,
+                untilMs = until ?: nowMs,
                 nowMs = nowMs,
                 guardian = mode == Mode.Guardian,
                 onAskParent = {
@@ -916,7 +927,12 @@ internal fun HomeScreen(
     val context = LocalContext.current
     val shortcut: (Intent, Int?) -> Unit = onOpenShortcut ?: { intent, missing -> startSafely(context, intent, missing) }
     val locale = Locale.getDefault()
-    val timeFormat = remember(locale) { DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale) }
+    // The phone's own 24-hour choice, read again each minute (Android sends a time change when it is switched): the
+    // locale's short style ignored it, so Home said "9:41 PM" while Bedtime said "21:41" (council review).
+    val is24 = remember(nowMs) { android.text.format.DateFormat.is24HourFormat(context) }
+    val timeFormat = remember(locale, is24) {
+        DateTimeFormatter.ofPattern(android.text.format.DateFormat.getBestDateTimePattern(locale, if (is24) "Hm" else "hm"), locale)
+    }
     // Short and in each locale's own order and words: weekday, day and month, no year ("Mon, Nov 16").
     val dateFormat = remember(locale) {
         DateTimeFormatter.ofPattern(android.text.format.DateFormat.getBestDateTimePattern(locale, "EEEMMMd"), locale)
@@ -1467,3 +1483,6 @@ private fun openEmergencyDialer(context: Context) {
     val keypad = Intent(Intent.ACTION_DIAL).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     runCatching { context.startActivity(emergency) }.onFailure { runCatching { context.startActivity(keypad) } }
 }
+
+/** A looser daily limit set from Home in Guardian mode never starts sooner than this, even just before midnight. */
+private const val LIMIT_MIN_WAIT_MS = 90L * 60 * 1000

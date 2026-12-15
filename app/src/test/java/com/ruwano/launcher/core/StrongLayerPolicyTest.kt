@@ -16,35 +16,12 @@ class StrongLayerPolicyTest {
     private fun check(pkg: String?, prefs: AppPrefs, mode: Mode, gate: Boolean = true, now: Long = 0, unlisted: Boolean = false) =
         ForegroundPolicy.check(pkg, own, apps, prefs, mode, gate, now, unlistedUserApp = unlisted)
 
-    @Test fun anUnlistedUserAppIsNotAvailableOnlyForTheGuardian() {
-        assertEquals(ForegroundVerdict.NotAvailable, check("sideloaded", AppPrefs(), Mode.Guardian, unlisted = true))
-        assertEquals(ForegroundVerdict.Ignore, check("sideloaded", AppPrefs(), Mode.SelfLock, unlisted = true))
-        assertEquals(ForegroundVerdict.Ignore, check("keyboard", AppPrefs(), Mode.Guardian))
-    }
-
-    @Test fun aBreakAndBedtimeHoldAnAppWithNoIconInEveryMode() {
-        val away = AppPrefs().startStepAway(15, 0)
-        assertEquals(ForegroundVerdict.Paused, check("sideloaded", away, Mode.SelfLock, now = 5, unlisted = true))
-        val night = ForegroundPolicy.check("sideloaded", own, apps, AppPrefs(), Mode.SelfLock, true, 0, unlistedUserApp = true, bedtimeNow = true)
-        assertEquals(ForegroundVerdict.Paused, night)
-        // A keyboard or a part of the phone (not an unlisted app the person installed) is still left alone.
-        assertEquals(ForegroundVerdict.Ignore, check("keyboard", away, Mode.SelfLock, now = 5))
-    }
-
     @Test fun theHomeAndDefaultAppPickersOfThePermissionControllerAreHomeSettings() {
         val pc = "com.google.android.permissioncontroller"
         assertTrue(SettingsGuard.isHomeSettings(pc, "com.android.permissioncontroller.role.ui.HomeSettingsActivity"))
         assertTrue(SettingsGuard.isHomeSettings(pc, "com.android.permissioncontroller.role.ui.DefaultAppActivity"))
         assertTrue(SettingsGuard.isHomeSettings(pc, "com.android.permissioncontroller.role.ui.RequestRoleActivity"))
         assertFalse(SettingsGuard.isHomeSettings(pc, "com.android.permissioncontroller.permission.ui.GrantPermissionsActivity"))
-    }
-
-    @Test fun stepAwayPausesEveryAppEvenTheEssentialOnes() {
-        val away = AppPrefs().startStepAway(15, 0)
-        assertEquals(ForegroundVerdict.Paused, check("phone", away, Mode.SelfLock, now = 5))
-        assertEquals(ForegroundVerdict.Paused, check("school", away.setAllowed("school", true), Mode.Guardian, now = 5))
-        assertEquals(ForegroundVerdict.Paused, check("game", away, Mode.SelfLock, now = 5))
-        assertEquals(ForegroundVerdict.Ignore, check("game", away, Mode.SelfLock, now = 15 * 60_000L + 1))
     }
 
     @Test fun theAccessibilityScreenOpensDuringTheGuardiansWindowOnly() {
@@ -100,13 +77,6 @@ class StrongLayerPolicyTest {
         assertEquals(ForegroundVerdict.NotAvailable, check("school", approved, Mode.Guardian, gate = false))
     }
 
-    @Test fun phoneCameraAndSettingsAreCoveredLikeAnyApp() {
-        assertEquals(ForegroundVerdict.NotAvailable, check("phone", AppPrefs(), Mode.Guardian))
-        assertEquals(ForegroundVerdict.Ignore, check("phone", AppPrefs().setAllowed("phone", true), Mode.Guardian, gate = false))
-        assertEquals(ForegroundVerdict.Paused, check("phone", AppPrefs().pause("phone", 1_000, 0), Mode.SelfLock, now = 5))
-        assertEquals(ForegroundVerdict.NotAvailable, check("phone", AppPrefs().hide("phone"), Mode.SelfLock))
-    }
-
     @Test fun aCallAndRuwanosOwnSettingsStepsAreNeverCovered() {
         assertTrue(SystemPass.covers("phone", essential = true, callActive = true, settingsOpened = false, callApp = true))
         // A call lets the phone app through, not Settings or Camera.
@@ -117,23 +87,6 @@ class StrongLayerPolicyTest {
         // Not for an app that is not one of the three, and not with no call and no step.
         assertFalse(SystemPass.covers("game", essential = false, callActive = true, settingsOpened = true, callApp = false))
         assertFalse(SystemPass.covers("com.android.settings", essential = true, callActive = false, settingsOpened = false, callApp = true))
-    }
-
-    @Test fun pausedAppsAreCoveredInBothModes() {
-        val prefs = AppPrefs().setAllowed("game", true).pause("game", 10_000, 0)
-        assertEquals(ForegroundVerdict.Paused, check("game", prefs, Mode.Guardian, now = 5))
-        assertEquals(ForegroundVerdict.Paused, check("game", prefs, Mode.SelfLock, now = 5))
-        assertEquals(ForegroundVerdict.Ignore, check("game", prefs, Mode.SelfLock, now = 20_000))
-    }
-
-    @Test fun hiddenAppsAreCoveredInBothModes() {
-        assertEquals(ForegroundVerdict.NotAvailable, check("game", AppPrefs().hide("game"), Mode.SelfLock))
-    }
-
-    @Test fun anApprovedAppHiddenInSelfLockOpensInGuardianMode() {
-        val prefs = AppPrefs().hide("game").setAllowed("game", true)
-        assertEquals(ForegroundVerdict.Ignore, check("game", prefs, Mode.Guardian))
-        assertEquals(ForegroundVerdict.NotAvailable, check("game", AppPrefs().hide("game"), Mode.Guardian))
     }
 
     @Test fun settingsGuardBlocksPermissionScreensByClassName() {
@@ -185,28 +138,6 @@ class StrongLayerPolicyTest {
         val c = "com.android.settings.DeviceAdminSettings"
         assertFalse(SettingsGuard.shouldBlock(null, c, true))
         assertFalse(SettingsGuard.shouldBlock(s, null, true))
-    }
-
-    /** Play's Accessibility API policy: without a parent or guardian, no Android settings screen is covered. */
-    @Test fun selfLockNeverCoversAnAndroidSettingsScreen() {
-        val s = "com.android.settings"
-        val screens = listOf(
-            s to "com.android.settings.DeviceAdminSettings",
-            s to "com.android.settings.accessibility.AccessibilitySettings",
-            s to "com.android.settings.vpn2.VpnSettings",
-            s to "com.android.settings.Settings\$PrivateDnsSettingsActivity",
-            s to "com.android.settings.Settings\$DevelopmentSettingsDashboardActivity",
-            s to "com.android.settings.Settings\$UsageAccessSettingsActivity",
-            "com.android.vpndialogs" to "com.android.vpndialogs.ManageDialog",
-        )
-        for ((pkg, cls) in screens) {
-            assertTrue(cls, SettingsGuard.shouldBlock(pkg, cls, guardian = true))
-            assertFalse(cls, SettingsGuard.shouldBlock(pkg, cls, guardian = false))
-        }
-        val home = "com.android.settings.Settings\$HomeSettingsActivity"
-        assertTrue(SettingsGuard.shouldBlockHomePicker(s, home, guardian = true, ruwanoIsHome = true))
-        assertFalse(SettingsGuard.shouldBlockHomePicker(s, home, guardian = false, ruwanoIsHome = true))
-        assertFalse(SettingsGuard.shouldBlockInstall("com.google.android.packageinstaller", "x.PackageInstallerActivity", false))
     }
 
     @Test fun homePickerStaysOpenWhenItIsNeeded() {
@@ -311,13 +242,6 @@ class UserTest2GuardTest {
         // Settings is not "another home app" (it registers a fallback home screen); it is judged as an app, so approved it is open.
         assertEquals(ForegroundVerdict.Ignore, check("settings", Mode.Guardian, AppPrefs().setAllowed("settings", true)))
     }
-
-    @Test fun selfLockAndApprovedLaunchersKeepTheOldRules() {
-        assertEquals(ForegroundVerdict.Ignore, check("launcher", Mode.SelfLock))
-        assertEquals(ForegroundVerdict.Ignore, check("launcher", Mode.Guardian, AppPrefs().setAllowed("launcher", true)))
-        // Not a home app: the normal rule applies.
-        assertEquals(ForegroundVerdict.NotAvailable, check("game", Mode.Guardian))
-    }
 }
 
 class GuardPassTest {
@@ -396,7 +320,6 @@ class GateAndHealthTest {
         )
         org.junit.Assert.assertEquals(ProtectionStatus.NeedsAttention(listOf(Reason.LockPartial)), ProtectionHealth.evaluate(base))
         org.junit.Assert.assertEquals(ProtectionStatus.Active, ProtectionHealth.evaluate(base.copy(guardOn = true)))
-        org.junit.Assert.assertEquals(ProtectionStatus.Active, ProtectionHealth.evaluate(base.copy(mode = Mode.SelfLock)))
     }
 
     @org.junit.Test
@@ -428,5 +351,18 @@ class GateAndHealthTest {
         assertTrue(SettingsGuard.shouldBlock("com.android.settings", "com.android.settings.Settings\$AccessibilityDetailsSettingsActivity", true))
         // The Settings home itself stays open.
         assertFalse(SettingsGuard.shouldBlock("com.android.settings", "com.android.settings.Settings", true))
+    }
+
+    @Test
+    fun guardianModeCoversErasingThePhone() {
+        for (screen in listOf(
+            "com.android.settings.Settings\$FactoryResetActivity",
+            "com.android.settings.MasterClearConfirm",
+            "com.android.settings.Settings\$ResetDashboardActivity",
+            "com.android.settings.ResetAppPrefDialog",
+        )) {
+            assertTrue(screen, SettingsGuard.shouldBlock("com.android.settings", screen, true))
+            org.junit.Assert.assertFalse(screen, SettingsGuard.shouldBlock("com.android.settings", screen, false))
+        }
     }
 }

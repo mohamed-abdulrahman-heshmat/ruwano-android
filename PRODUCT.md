@@ -8,11 +8,11 @@ android
 
 ## Users
 
-Two primary users, equal priority: **Guardians** protecting a child's phone (set PIN, approve new apps, authorize protected changes) and **adult self-lockers** committing to a delay-gated lock on their own phone. Founder writes in Egyptian Arabic; product language is Arabic (RTL) + English.
+Primary user: **Guardians** protecting a child's phone (set PIN, approve new apps, authorize protected changes). An adult who wants a real lock on their own phone hands the PIN to someone they trust. The delay-gated Self-lock ("On my own") was removed on 2026-12-16 (owner): Android's own Settings could switch it off at once, so it promised more than it held. Two modes remain: Try it first (Test) and Guardian. Founder writes in Egyptian Arabic; product language is Arabic (RTL) + English.
 
 ## Product Purpose
 
-Ruwano is a protection product against pornography exposure. On Android it is a minimalist, text-only, calm-friction launcher that *is* the user's Home screen, plus add-ons that close gaps a launcher alone cannot: a local DNS-VPN content filter, a screen cover that hides faces, people and explicit pictures on the phone, a Guardian PIN or delayed Self-lock, delayed app removal, a voluntary pause ("step away"), nightly Bedtime hours, and a private day counter. Success means honest, verified protection status (never a false "Active"), with emergency calling and a call in progress always reachable.
+Ruwano is a protection product against pornography exposure. On Android it is a minimalist, text-only, calm-friction launcher that *is* the user's Home screen, plus add-ons that close gaps a launcher alone cannot: a local DNS-VPN content filter, a screen cover that hides faces, people and explicit pictures on the phone, a Guardian PIN, delayed app removal, a voluntary pause ("step away"), nightly Bedtime hours, and a private day counter. Success means honest, verified protection status (never a false "Active"), with emergency calling and a call in progress always reachable.
 
 ## Positioning
 
@@ -28,7 +28,7 @@ Unlike blocker apps bolted onto an existing launcher, the launcher *is* the prod
 
 ## Capabilities and Constraints
 
-**Built:** app list (PackageManager-backed, search, favorites, hide, pause up to 30 days), Guardian/Self-lock setup flow with PIN, Lock engine (delay 24h/48h/7d for Self-lock, always 48h for Guardian, delayed removal state machine), DeviceAdmin/DeviceOwner uninstall hardening, DNS-VPN (`RuwanoVpnService`, SafeSearch/Bing-strict/YouTube-restrict rewrites, domain packs, routes only to Cloudflare for Families via a protected socket), Guardian gate (non-essential apps open only while VPN is healthy, D-09), Strong layer (foreground-app watcher + settings guard over permission screens only, D-14), the screen cover ("Cover people on screen": MediaProjection and on-device models, nothing leaves the phone), Arabic RTL + full six-form Arabic plurals.
+**Built:** app list (PackageManager-backed, search, favorites, hide, pause up to 30 days), Try it first/Guardian setup flow with PIN, Lock engine (always 48h for Guardian, delayed removal state machine), DeviceAdmin/DeviceOwner uninstall hardening, DNS-VPN (`RuwanoVpnService`, SafeSearch/Bing-strict/YouTube-restrict rewrites, domain packs, routes only to Cloudflare for Families via a protected socket), Guardian gate (non-essential apps open only while VPN is healthy, D-09), Strong layer (foreground-app watcher + settings guard over permission screens only, D-14), the screen cover ("Cover people on screen": MediaProjection and on-device models, nothing leaves the phone), Arabic RTL + full six-form Arabic plurals.
 **Not built / explicit gaps:** trusted-person key sharing, usage schedules, Device Owner "Advanced" layer. Icons, folders, widgets, wallpapers and work profiles are explicitly outside this text-only design.
 **Open (not decided):** business model (D-15 only fixes that safety itself is never paywalled); PIN attempt-limit exact policy beyond what's implemented; OEM battery/keep-alive matrix beyond Infinix XOS observations.
 

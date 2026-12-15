@@ -152,7 +152,15 @@ data class AppPrefs(
     fun pausedUntil(pkg: String, nowMs: Long): Long? = pausedUntil[pkg]?.takeIf { it > nowMs }
 
     fun startStepAway(minutes: Int, nowMs: Long): AppPrefs =
-        if (minutes in STEP_AWAY_MINUTES) copy(stepAwayUntil = nowMs + minutes * 60_000L, stepAwayMinutes = minutes) else this
+        if (minutes !in STEP_AWAY_MINUTES) {
+            this
+        } else if (stepAwayActive(nowMs)) {
+            // A shorter break started during a longer one must not end it early (council review, 2026-12-15).
+            val until = maxOf(stepAwayUntil ?: 0L, nowMs + minutes * 60_000L)
+            copy(stepAwayUntil = until, stepAwayMinutes = maxOf(stepAwayMinutes ?: 0, minutes))
+        } else {
+            copy(stepAwayUntil = nowMs + minutes * 60_000L, stepAwayMinutes = minutes)
+        }
 
     fun stepAwayActive(nowMs: Long): Boolean = (stepAwayUntil ?: 0L) > nowMs
 

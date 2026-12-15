@@ -215,7 +215,7 @@
             </intent-filter>
         </service>
 
-        <!-- Quick Settings button: turns the screen cover on (never off). -->
+        <!-- Quick Settings button for the screen cover, a switch: on with no PIN, off at the switch's price (CoverOffActivity). -->
         <service
             android:name=".data.CoverTileService"
             android:exported="true"

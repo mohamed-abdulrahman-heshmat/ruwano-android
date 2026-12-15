@@ -11,9 +11,11 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
 
 ## Decisions that are known and open (not bugs)
 
-- Guardian -> On my own needs the Guardian PIN. A person who holds their own PIN as "Guardian" can still loosen at once
-  behind it. This is a limit of the product, not a code fault.
-- In Self-lock and Trial modes Android's own screens (Accessibility, Settings) stay open (`store/OWNER_DECISIONS.md`).
+- Self-lock ("On my own") was removed (owner, 2026-12-16). A phone saved in it opens in Try it first after the update,
+  and any wait it had running is dropped. To protect it again, choose Make it real on the Protection page.
+- A person who holds their own PIN as "Guardian" can still loosen at once behind it. This is a limit of the product,
+  not a code fault.
+- In Trial mode Android's own screens (Accessibility, Settings) stay open (`store/OWNER_DECISIONS.md`).
 - If the phone's boot count is unavailable, a date change looks like a restart and `CalendarTime` cannot measure it.
 - `CalendarTime` measures a date change when Android announces it (`TimeSetReceiver`), whatever its size. After a lost
   clock (the date went back across a restart, a flat battery) the next jump is taken as the date being set right, so
@@ -23,7 +25,7 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
   (checked on an Android 9 phone). Not for the user-facing help: written as steps, it is a way around the limits.
 - Without a device owner (set up with adb), a guest or another user from the quick settings, and safe mode, have no
   Ruwano. The Users page in Settings is covered in Guardian mode; the quick settings switcher cannot be.
-- In Self-lock and Trial, a permission step Ruwano opens lets the Settings app through its own hide, pause and limit
+- In Trial, a permission step Ruwano opens lets the Settings app through its own hide, pause and limit
   rules until the person is back in Ruwano (at most 2 minutes). Covering it would close the step itself.
 - Guardian: Android's own Notification access page is not covered by the Settings guard, so quiet notifications can
   still be switched off there. Inside Ruwano, turning them off needs the PIN (Protection).
@@ -32,7 +34,7 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
 - Limits of Android that code cannot close (council review, 2026-12-09):
   - The screen cover sees nothing in a window marked secure (incognito tabs, many video apps): screen sharing shows it
     black, so nothing in it is covered.
-  - Android's own "Stop sharing" control ends the screen cover at any time, also during a Self-lock wait to turn it off.
+  - Android's own "Stop sharing" control ends the screen cover at any time.
     The wait guards Ruwano's own switch only.
   - A picture-in-picture window, a chat bubble or a freeform window over Ruwano's Home is not looked at by the screen
     cover, and an app already in picture-in-picture keeps its small window when it is closed. The "not available" page
@@ -94,7 +96,7 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
   settings screen; an Arabic note on an English phone reads right to left.
 - Guardian Activity: disconnect Ruwano's VPN in Android settings and reconnect it (one "stopped" line, then one "on
   again" line with the time it stopped); turn uninstall protection off and on; enter a wrong PIN; change the date by an
-  hour. Switching to On my own empties the log.
+  hour.
 - Copy report on Help pastes into a chat app; on Android 13+ Android shows its own "Copied" bubble as well.
 
 
@@ -114,8 +116,7 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
 ## Needs a phone test (cover on and off from the button, 2026-12-13)
 
 - Turn the cover on from the button: it stays, filled, and fades after 3 seconds. A tap says "Touch and hold..."; a
-  touch and hold turns it off (Test: at once, and the button turns back to the outline over a chosen app; Self-lock: a
-  message with the time left, the cover stays on; Guardian: the Protection page asks for the PIN). Drag still works.
+  touch and hold turns it off (Test: at once, and the button turns back to the outline over a chosen app; Guardian: the Protection page asks for the PIN). Drag still works.
 - With covering in every app, the button shows over every app while the cover runs, never over Ruwano's screens or the
   lock screen.
 - The Quick Settings tile while the cover runs: "On. Tap to turn off", same prices as the button.
@@ -132,4 +133,3 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
   the chosen app leaves them. Ruwano's Home in front also takes the button away.
 - The "Screen cover" Quick Settings button: on a locked phone it asks to unlock first; it shows On only while the
   cover runs. On Android 9, the notice mentions "Don't show again"; ticking it lets a later start skip the prompt.
-- Self-lock: choose apps, remove them all, then choose another app: the change waits.

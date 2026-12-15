@@ -14,7 +14,7 @@ class NotificationQuietTest {
         a: AppInfo? = app,
         call: Boolean = false,
         pkg: String = "com.game",
-        mode: Mode = Mode.SelfLock,
+        mode: Mode = Mode.Test,
         usedUp: Boolean = false,
     ) = NotificationQuiet.silence(pkg, call, "com.ruwano.launcher", a, prefs, mode, true, now, usedUp)
 

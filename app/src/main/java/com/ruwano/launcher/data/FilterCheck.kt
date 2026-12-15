@@ -29,11 +29,11 @@ object FilterCheck {
     private fun once(context: Context): Boolean? = try {
         // A new name each try: Android keeps a failed lookup for about 10 s and answers the second try from memory,
         // without the resolver's reason, so a lookup that went around the filter never read as "goes around".
-        val answers = InetAddress.getAllByName(DnsRules.canaryName(System.nanoTime()))
-        val reach = answers.any { a ->
-            a.address.size == 4 && a.address.indices.all { (a.address[it].toInt() and 0xff) == DnsRules.CANARY_ADDRESS[it] }
-        }
-        reach
+        val name = DnsRules.canaryName(System.nanoTime())
+        val answers = InetAddress.getAllByName(name)
+        // Only the address this install's filter derives for this very name counts (see DnsRules.canaryAddress).
+        val expected = DnsRules.canaryAddress(name, CanarySecret.get(context))
+        answers.any { a -> a.address.contentEquals(expected) }
     } catch (expected: UnknownHostException) {
         // Some other resolver answered "no such name": only this filter knows the name.
         Log.w(TAG, "Filter check: no answer (" + expected.message + ")")

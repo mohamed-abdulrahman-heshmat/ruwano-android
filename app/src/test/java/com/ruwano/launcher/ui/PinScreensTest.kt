@@ -115,14 +115,6 @@ class PinScreensTest {
         assertEquals(1, calls.forgot)
     }
 
-    /** A switch to On my own asks for the PIN: Forgot PIN starts a wait, it is no way past this check. */
-    @Test
-    fun promptHidesForgotPinDuringASwitch() {
-        prompt(ProtectionUi(mode = Mode.Guardian, pinAction = PinAction.SwitchToSelfLock))
-        compose.onNodeWithText(string(R.string.prompt_forgot)).assertDoesNotExist()
-        compose.onNodeWithText(string(R.string.prompt_switch_hint)).assertExists()
-    }
-
     @Test
     fun promptBlocksScreenshots() {
         prompt(ProtectionUi(mode = Mode.Guardian))

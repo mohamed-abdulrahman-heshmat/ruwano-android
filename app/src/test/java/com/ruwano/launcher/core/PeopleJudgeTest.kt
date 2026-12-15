@@ -302,6 +302,14 @@ class CoverTrackerTest {
         t.update(grid(100), listOf(face(0.1f, 0.1f, 0.3f, 0.3f)), 0)
         assertEquals(0, t.update(grid(200), emptyList(), 31_000).size)
     }
+
+    @Test fun aTickWithoutALookNeverTakesAHeldCoverDown() {
+        // Looks run on their own thread, so most ticks have none: those must leave a held cover where it is.
+        val t = CoverTracker()
+        t.update(grid(100), listOf(face(0.1f, 0.1f, 0.3f, 0.3f)), 0)
+        assertEquals(1, t.update(grid(100), emptyList(), 31_000, looked = false).size)
+        assertEquals(1, t.update(grid(100), emptyList(), 31_100).size)
+    }
 }
 
 class CoverTilesTest {

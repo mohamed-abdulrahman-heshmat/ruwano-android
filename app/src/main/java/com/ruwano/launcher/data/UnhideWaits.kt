@@ -38,15 +38,7 @@ object UnhideWaits {
         // Guardian mode has no Hidden apps page; a page left open from before a mode change, or restored, never shows an
         // app at once there: a wait of 0 also means "needs the PIN", which this path does not ask for.
         if (FrictionPolicy.of(Change.ShowHidden, mode) == com.ruwano.launcher.core.Friction.Pin) return
-        val wait = FrictionPolicy.waitMs(Change.ShowHidden, mode)
-        if (wait == 0L) {
-            AppPrefsStore.update { it.unhide(pkg) }
-            return
-        }
-        if (pkg in _due.value) return
-        val at = WaitClock.now(c) + wait
-        prefs(c).edit { putLong(pkg, at) }
-        _due.value = _due.value + (pkg to at)
+        AppPrefsStore.update { it.unhide(pkg) }
     }
 
     @Synchronized
@@ -85,7 +77,7 @@ object UnhideWaits {
         }
         if (ready.isEmpty()) return
         // A Self-lock wait left over in Guardian mode is called off, never carried out.
-        if (LooseningWaits.dropInGuardian(c)) return
+        if (LooseningWaits.dropLeftovers(c)) return
         AppPrefsStore.update { p -> ready.fold(p) { acc, pkg -> acc.unhide(pkg) } }
         prefs(c).edit { ready.forEach { remove(it) } }
         _due.value = _due.value - ready

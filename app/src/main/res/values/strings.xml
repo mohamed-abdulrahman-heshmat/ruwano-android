@@ -9,19 +9,11 @@
     <string name="setup_handover">Choose a person you trust to hold a PIN, or protect yourself with waiting times. Or try it first and decide later.</string>
     <string name="setup_child">With a Guardian</string>
     <string name="setup_child_desc">A person you trust holds the PIN (8 to 16 digits). Only they can loosen protection. The phone shows only the apps they approve.</string>
-    <string name="setup_me">On my own</string>
-    <string name="setup_me_desc">No PIN. Loosening protection waits 90 minutes, then needs your confirmation. Turning it off completely waits 24 hours to 7 days, as you choose.</string>
     <string name="setup_next">Next</string>
     <string name="setup_back">Back</string>
     <string name="setup_finish">Finish</string>
     <string name="setup_recap_title">Ready to start</string>
     <string name="setup_recap_child">The Guardian chooses a PIN.</string>
-    <string name="setup_recap_me">You are protecting yourself, with no PIN. Turning off a protection waits 90 minutes, then asks you to confirm within an hour. Turning protection off completely waits as long as you choose below, from 24 hours to 7 days.</string>
-    <string name="setup_delay_title">How long should turning protection off completely wait?</string>
-    <string name="setup_delay_hint">Once you start turning protection off, this time is fixed and cannot be shortened.</string>
-    <string name="setup_delay_24">24 hours</string>
-    <string name="setup_delay_48">48 hours</string>
-    <string name="setup_delay_168">7 days</string>
 
     <!-- PIN -->
     <string name="pin_create">Choose a PIN (8 to 16 digits)</string>
@@ -50,7 +42,6 @@
     <string name="prompt_title">Enter the PIN</string>
     <string name="prompt_ok">Continue</string>
     <string name="prompt_wrong">Wrong PIN.</string>
-    <string name="prompt_switch_hint">Enter the Guardian PIN to switch to On my own. Without it, nothing changes.</string>
     <string name="prompt_forgot">Forgot PIN</string>
 
     <!-- Forgot PIN -->
@@ -63,21 +54,17 @@
     <!-- Protection screen -->
     <string name="protection_title">Protection</string>
     <string name="protection_mode_guardian">With a Guardian</string>
-    <string name="protection_mode_self">On my own</string>
     <string name="protection_to_guardian">Switch to “With a Guardian”</string>
-    <string name="protection_to_self">Switch to “On my own”</string>
     <string name="protection_change_pin">Change PIN</string>
     <string name="protection_turn_off">Turn off protection now</string>
     <string name="protection_turn_off_after">Turn off protection after %1$s</string>
     <string name="protection_cancel_off">Cancel turning off</string>
     <string name="protection_counting">Protection turns off in %1$s.</string>
     <string name="protection_eligible">The wait is over. You can finish turning off protection.</string>
-    <string name="confirm_to_self">All apps will then show, and there will be no PIN. You will enter the Guardian PIN to confirm. Switch?</string>
     <string name="confirm_turn_off">This starts a wait of %1$s. Protection stays on until it ends, and you can cancel before then. Start?</string>
     <string name="confirm_start_wait">Start the wait</string>
     <string name="confirm_turn_off_now">Turn off</string>
     <string name="confirm_keep_on">Keep protection on</string>
-    <string name="confirm_switch">Switch</string>
     <string name="confirm_to_guardian">A Guardian will hold a PIN, chosen on the next screen. Any wait you started to turn something off is cancelled, and from then on only the Guardian can loosen protection.</string>
     <string name="confirm_to_guardian_go">Choose a PIN</string>
     <string name="confirm_dont_switch">Keep this mode</string>
@@ -173,7 +160,7 @@
     <string name="help_q4">I forgot the PIN.</string>
     <string name="help_a4">Choose Forgot PIN on the PIN screen. Protection can be turned off after a wait, with the phone on. Until then, choose Forgot PIN again and tap “Keep protection on” to cancel the wait, without the PIN. When the wait ends, Forgot PIN opens “Finish turning off”.</string>
     <string name="help_q5">How do I uninstall Ruwano?</string>
-    <string name="help_a5">Turn off protection on the Protection page. On my own, it starts a wait. With a Guardian, the Guardian does it with the PIN. Then choose “Finish turning off”. Android then lets you uninstall Ruwano.</string>
+    <string name="help_a5">Turn off protection on the Protection page. In the trial it is off at once. With a Guardian, the Guardian does it with the PIN, and a wait starts. Then choose “Finish turning off”. Android then lets you uninstall Ruwano.</string>
     <string name="help_q6">An app will not open.</string>
     <string name="help_a6">It may be paused or not approved. If the website filter is turned on but not running, apps stay closed until it runs again. Turn it on again on the Protection page.</string>
     <string name="approved_title">Approved apps</string>
@@ -365,7 +352,6 @@
     <string name="cover_tile_off">Tap to turn on</string>
     <string name="cover_tile_on_hint">On. Tap to turn off</string>
     <string name="cover_off_now">The screen cover is off.</string>
-    <string name="cover_off_waits">The screen cover goes off in %1$s. Ruwano asks you to confirm then.</string>
     <string name="cover_off_already">The screen cover is already off.</string>
     <string name="cover_off_guardian">Only the person who holds the PIN can turn the screen cover off.</string>
     <string name="cover_off_action">Turn cover off</string>
@@ -522,11 +508,9 @@
     <string name="setup_recap_test">Protection works for real, but you can turn anything off instantly. When you are ready, choose Make it real on the Protection page.</string>
     <string name="protection_mode_test">Try it first</string>
     <string name="test_mode_note">Protection can be turned off instantly.</string>
-    <string name="mode_self_explain">No PIN. Loosening protection waits 90 minutes, then needs your confirmation.</string>
     <string name="test_make_real">Make it real</string>
     <string name="test_make_real_body">Real protection needs a PIN that someone else holds. Hand the phone to that person. They choose the PIN, and you should not see it.</string>
     <string name="test_make_real_pin">Continue with a Guardian</string>
-    <string name="test_make_real_delay">Continue on my own</string>
     <string name="test_reminder_title">You are still trying it first</string>
     <string name="test_reminder_body">Protection can be turned off instantly. Make it real when you are ready.</string>
     <string name="test_reminder_channel">Try it first reminders</string>
@@ -568,17 +552,15 @@
     <string name="bedtime_starts_pick">Bedtime starts at</string>
     <string name="bedtime_ends_pick">Bedtime ends at</string>
     <string name="bedtime_length_rule">Bedtime can last from 30 minutes to 12 hours.</string>
-    <string name="bedtime_self_note">More bedtime applies at once. A shorter bedtime, or turning it off, waits like every change that lowers protection.</string>
     <string name="bedtime_confirm_title">Check bedtime</string>
     <string name="bedtime_confirm_body">Every night from %1$s to %2$s, every app closes, Phone, Camera and Settings too. That is %3$s.</string>
     <string name="bedtime_confirm_now">Bedtime starts right away: apps close as soon as you save.</string>
-    <string name="bedtime_confirm_waits">This leaves part of your current bedtime open, so it waits like every change that lowers protection.</string>
     <string name="bedtime_confirm_save">Save</string>
     <string name="bedtime_heading">It is bedtime</string>
     <string name="bedtime_change">Bedtime settings</string>
     <string name="pending_bedtime">Bedtime change in %1$s</string>
-    <string name="help_q_modes">Try it first, on my own, or with a Guardian?</string>
-    <string name="help_a_modes">Try it first: protection works and you can turn it off right away. On my own: no PIN; loosening protection waits 90 minutes and then needs your confirmation, and turning it off completely waits 24 hours to 7 days, as you chose. With a Guardian: someone else holds the PIN, and only they can loosen protection. Make it real, on the Protection page, moves you from Try it first to one of the other two.</string>
+    <string name="help_q_modes">Try it first, or with a Guardian?</string>
+    <string name="help_a_modes">Try it first: protection works and you can turn it off right away. With a Guardian: someone else holds the PIN, and only they can loosen protection. Make it real, on the Protection page, moves you from Try it first to With a Guardian.</string>
     <string name="no_clock_app">No clock app on this phone.</string>
     <string name="no_calendar_app">No calendar app on this phone.</string>
     <string name="blocked_app_body_test">You hid this app in Ruwano. You can show it again now, in Settings, under Hidden apps.</string>
@@ -658,7 +640,6 @@
     <string name="confirm_watcher_off_body">Apps that are not available will not be closed when they are opened from outside Ruwano.</string>
     <string name="confirm_remove_child_title">Remove %1$s from approved apps?</string>
     <string name="confirm_remove_child_body">It will not open on this phone until you approve it again.</string>
-    <string name="blocked_app_body_self">You hid this app in Ruwano. To show it again, go to Settings, Hidden apps: it shows again after a wait, and Ruwano asks you to confirm.</string>
     <string name="gate_open_protection">Open Protection</string>
     <string name="forgot_ready">The wait is over. Continue to finish turning protection off.</string>
     <string name="forgot_ready_continue">Continue</string>

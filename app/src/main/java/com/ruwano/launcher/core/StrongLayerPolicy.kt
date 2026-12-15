@@ -123,6 +123,12 @@ object SettingsGuard {
         // Other users and the guest: a new user has no Ruwano at all.
         "UserSettings",
         "UserDetails",
+        // Erase all data, and the Reset options page that leads to it and to "Reset app preferences" (which takes
+        // usage access, display over other apps and the home choice from Ruwano). Owner, 2026-12-16.
+        "MasterClear",
+        "ResetDashboard",
+        "FactoryReset",
+        "ResetAppPref",
     )
 
     /**
