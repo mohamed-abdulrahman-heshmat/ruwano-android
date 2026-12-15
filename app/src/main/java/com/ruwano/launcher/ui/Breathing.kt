@@ -16,7 +16,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,7 +35,8 @@ import kotlinx.coroutines.delay
 /** One minute of slow breathing, in words only (DESIGN.md: text, no art). Stop any time. */
 @Composable
 fun BreathingDialog(onDismiss: () -> Unit) {
-    var second by remember { mutableIntStateOf(0) }
+    // Saved, so turning the phone mid-breath carries on instead of starting over (council review).
+    var second by androidx.compose.runtime.saveable.rememberSaveable { mutableIntStateOf(0) }
     LaunchedEffect(Unit) {
         while (second < Breathing.TOTAL_SECONDS) {
             delay(1000)

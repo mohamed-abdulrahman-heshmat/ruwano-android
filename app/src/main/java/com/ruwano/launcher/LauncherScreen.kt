@@ -145,7 +145,6 @@ import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -272,6 +271,8 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
     LaunchedEffect(supportAsked, homeSignal) {
         if (!supportAsked) return@LaunchedEffect
         com.ruwano.launcher.data.SupportRequest.asked.value = false
+        // From the tile, Back returns Home, not to a page left open earlier (council review).
+        screenEnteredFrom = Screen.Home
         screen = Screen.Support
     }
     // Re-check on every Home press and every screen change: the person may have just changed the default.
@@ -507,7 +508,12 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
         } else {
             when (screen) {
                 Screen.Ready -> ReadyPage(
-                    onShown = { shown -> com.ruwano.launcher.data.SystemScreenPass.readyOpen = shown },
+                    onShown = { shown ->
+                        val pass = com.ruwano.launcher.data.SystemScreenPass
+                        // The Ready page left: its steps' Settings pass ends with it (council review).
+                        if (pass.readyOpen && !shown) pass.end()
+                        pass.readyOpen = shown
+                    },
                     onLeft = { Onboarding.setReadyDone(context) },
                     items = listOfNotNull(
                         ReadyItem(
@@ -798,9 +804,12 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
             )
         }
         pausedApp?.let { app ->
+            // A pause that ended while this was open closes it: it said "1 minute left" and never let the app open.
+            val until = prefs.pausedUntil(app.packageName, nowMs)
+            if (until == null) LaunchedEffect(app.packageName) { pausedApp = null }
             PausedCover(
                 app = app,
-                untilMs = prefs.pausedUntil(app.packageName, nowMs) ?: nowMs,
+                untilMs = until ?: nowMs,
                 nowMs = nowMs,
                 guardian = mode == Mode.Guardian,
                 onAskParent = {
@@ -918,7 +927,12 @@ internal fun HomeScreen(
     val context = LocalContext.current
     val shortcut: (Intent, Int?) -> Unit = onOpenShortcut ?: { intent, missing -> startSafely(context, intent, missing) }
     val locale = Locale.getDefault()
-    val timeFormat = remember(locale) { DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale) }
+    // The phone's own 24-hour choice, read again each minute (Android sends a time change when it is switched): the
+    // locale's short style ignored it, so Home said "9:41 PM" while Bedtime said "21:41" (council review).
+    val is24 = remember(nowMs) { android.text.format.DateFormat.is24HourFormat(context) }
+    val timeFormat = remember(locale, is24) {
+        DateTimeFormatter.ofPattern(android.text.format.DateFormat.getBestDateTimePattern(locale, if (is24) "Hm" else "hm"), locale)
+    }
     // Short and in each locale's own order and words: weekday, day and month, no year ("Mon, Nov 16").
     val dateFormat = remember(locale) {
         DateTimeFormatter.ofPattern(android.text.format.DateFormat.getBestDateTimePattern(locale, "EEEMMMd"), locale)

@@ -357,23 +357,27 @@ class CoverTracker(private val grid: Int = 16, private val cellDiff: Int = 24) {
      * because their move was not known; the whole-screen cover is not counted (it does not move).
      */
     fun follow(move: (CoverArea) -> Pair<Float, Float>?): Int {
-        var unknown = 0
-        held = held.mapNotNull { h ->
-            if (h.area.area >= WHOLE) return@mapNotNull h
-            val by = move(h.area)
-            if (by == null) {
-                unknown++
-                return@mapNotNull h
+        // All or nothing: the first cover that cannot be followed stops the search and leaves every cover where it
+        // was. Before, the covers searched until then had already moved, and the rest were still searched for a
+        // result that was already "unknown" (council review).
+        val moves = ArrayList<Pair<Float, Float>>(held.size)
+        for (h in held) {
+            if (h.area.area >= WHOLE) {
+                moves += 0f to 0f
+                continue
             }
+            moves += move(h.area) ?: return 1
+        }
+        held = held.zip(moves).mapNotNull { (h, by) ->
             if (by.first == 0f && by.second == 0f) return@mapNotNull h
             val moved = CoverRules.moveBy(h.area, by.first, by.second) ?: return@mapNotNull null
             Held(moved, h.confirmedAt, IntArray(h.ring.size) { UNKNOWN }, 0, h.leaving)
         }
-        return unknown
+        return 0
     }
 
-    /** True when a cover that is not the whole screen is up. */
-    val hasMovable: Boolean get() = held.any { it.area.area < WHOLE }
+    /** How many covers could move with the page (not the whole screen). */
+    val movableCount: Int get() = held.count { it.area.area < WHOLE }
 
     /** Takes down covers that [gone] says are no longer needed. */
     fun drop(gone: (CoverArea) -> Boolean) {

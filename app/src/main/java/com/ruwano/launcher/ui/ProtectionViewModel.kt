@@ -144,7 +144,12 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
         viewModelScope.launch {
             _ui.collect {
                 SystemScreenPassOpen.set(it.route)
-                com.ruwano.launcher.data.SystemScreenPass.appOptionsOpen = it.unlockedApp != null
+                val pass = com.ruwano.launcher.data.SystemScreenPass
+                val optionsOpen = it.unlockedApp != null
+                // An app's options closed: the Android app page it opened loses its pass now, not 2 minutes later
+                // (council review: a child handed the phone could open other Settings pages from Recents).
+                if (pass.appOptionsOpen && !optionsOpen) pass.end()
+                pass.appOptionsOpen = optionsOpen
             }
         }
         viewModelScope.launch(Dispatchers.Default) {

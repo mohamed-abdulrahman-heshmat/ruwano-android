@@ -43,6 +43,7 @@ internal object JournalLock {
 @Composable
 internal fun rememberJournalOpener(open: () -> Unit): () -> Unit {
     val context = LocalContext.current
+    val newSignal = rememberPromptSignal()
     val title = stringResource(R.string.journal_lock_title)
     val legacy = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         if (r.resultCode == android.app.Activity.RESULT_OK) open()
@@ -60,7 +61,7 @@ internal fun rememberJournalOpener(open: () -> Unit): () -> Unit {
                     .build()
                 runCatching {
                     prompt.authenticate(
-                        CancellationSignal(),
+                        newSignal(),
                         context.mainExecutor,
                         object : android.hardware.biometrics.BiometricPrompt.AuthenticationCallback() {
                             override fun onAuthenticationSucceeded(result: android.hardware.biometrics.BiometricPrompt.AuthenticationResult?) =
@@ -100,6 +101,7 @@ internal object CounterLock {
 @Composable
 internal fun rememberPhoneLockGate(title: String, locked: (Context) -> Boolean): (() -> Unit) -> Unit {
     val context = LocalContext.current
+    val newSignal = rememberPromptSignal()
     val pending = androidx.compose.runtime.remember { arrayOfNulls<() -> Unit>(1) }
     val legacy = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         val run = pending[0]
@@ -119,7 +121,7 @@ internal fun rememberPhoneLockGate(title: String, locked: (Context) -> Boolean):
                     .build()
                 runCatching {
                     prompt.authenticate(
-                        CancellationSignal(),
+                        newSignal(),
                         context.mainExecutor,
                         object : android.hardware.biometrics.BiometricPrompt.AuthenticationCallback() {
                             override fun onAuthenticationSucceeded(result: android.hardware.biometrics.BiometricPrompt.AuthenticationResult?) =
@@ -145,4 +147,23 @@ internal fun rememberPhoneLockGate(title: String, locked: (Context) -> Boolean):
 /** The phone's own lock could not be asked (Android refused the prompt): said, instead of a tap that does nothing. */
 private fun sayPromptFailed(context: android.content.Context) {
     android.widget.Toast.makeText(context.applicationContext, com.ruwano.launcher.R.string.lock_prompt_failed, android.widget.Toast.LENGTH_LONG).show()
+}
+
+/**
+ * The phone-lock prompt in flight, cancelled when the screen that asked leaves composition: a check passed after the
+ * person pressed Home used to run its action on a page that was gone (council review).
+ */
+@Composable
+private fun rememberPromptSignal(): () -> CancellationSignal {
+    val held = androidx.compose.runtime.remember { arrayOfNulls<CancellationSignal>(1) }
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose {
+            held[0]?.cancel()
+            held[0] = null
+        }
+    }
+    return {
+        held[0]?.cancel()
+        CancellationSignal().also { held[0] = it }
+    }
 }

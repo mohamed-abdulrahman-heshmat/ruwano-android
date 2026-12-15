@@ -78,8 +78,10 @@ class DohClient(
             val answer = try {
                 ask(address, wire, deadline)
             } catch (expected: QueryRejected) {
-                // The resolver refused this one query (4xx): the address is fine and another would refuse it too.
-                return null
+                // The resolver refused this one query (4xx): the address is fine and another would refuse it too. An
+                // answer, not null: null reads as "resolver unreachable" and the filter showed as not working
+                // (council review).
+                return DnsPacket.refuse(query, q, DnsPacket.RCODE_SERVFAIL)
             }
             if (answer != null) {
                 remember(key, answer)
