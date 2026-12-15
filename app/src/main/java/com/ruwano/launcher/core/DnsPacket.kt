@@ -35,7 +35,13 @@ object DnsPacket {
             }
             if (l and 0xC0 != 0 || i + 1 + l > len) return null
             if (name.isNotEmpty()) name.append('.')
-            for (k in 0 until l) name.append((p[i + 1 + k].toInt() and 0xFF).toChar().lowercaseChar())
+            for (k in 0 until l) {
+                val b = p[i + 1 + k].toInt() and 0xFF
+                // A dot inside a label, or a byte past ASCII, reads like another name ("bank.com" as one label):
+                // its answer would be cached for the real name (council review, 2026-12-15). Real names never have them.
+                if (b == 0x2E || b >= 0x80) return null
+                name.append(b.toChar().lowercaseChar())
+            }
             i += 1 + l
         }
         if (i + 4 > len) return null

@@ -290,7 +290,8 @@ internal object DohHttp {
                 while (line(input).isNotEmpty()) Unit
                 return out.toByteArray()
             }
-            if (size < 0 || out.size() + size > MAX_BODY) bad("answer too long")
+            // Subtracted, not added: a huge size wrapped the sum past MAX_BODY and allocated ~2 GB (council review, 2026-12-15).
+            if (size < 0 || size > MAX_BODY - out.size()) bad("answer too long")
             out.write(exactly(input, size))
             if (line(input).isNotEmpty()) bad("bad chunk end")
         }
