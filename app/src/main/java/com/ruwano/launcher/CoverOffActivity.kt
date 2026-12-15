@@ -39,6 +39,10 @@ class CoverOffActivity : ComponentActivity() {
                 val at = CoverSettingsStore.requestOff(this)
                 if (at == null) {
                     getString(R.string.cover_off_now)
+                } else if (at <= WaitClock.now(this)) {
+                    // The wait is already over and only needs the yes, which is given on the Protection page.
+                    runCatching { startActivity(MainActivity.protectionIntent(this)) }
+                    getString(R.string.confirm_ready_body)
                 } else {
                     val left = DurationParts.waitLeft(at - WaitClock.now(this))
                     getString(R.string.cover_off_waits, durationText(resources, left))

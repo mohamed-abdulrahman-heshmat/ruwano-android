@@ -132,8 +132,10 @@ object FrontApp {
         return next.takeIf { System.currentTimeMillis() - atMs < RECENT_MS }
     }
 
-    /** Whether [p] is an app one can open (or a home app), for the cover-on button ([CoverReminder.opened]). */
-    /** Not before the app list has loaded: then every package would count, the shade too, and take the button down. */
+    /**
+     * Whether [p] is an app one can open (or a home app), for the cover-on button ([CoverReminder.opened]). Not before
+     * the app list has loaded: then every package would count, the shade too, and take the button down.
+     */
     fun isAppNow(context: Context, p: String): Boolean =
         // Both under the lock: the keyboard list is also refreshed by [poll] on the cover's thread.
         AppCatalog.apps.value.isNotEmpty() && synchronized(lock) { isApp(context, p) && !isKeyboard(context, p) }

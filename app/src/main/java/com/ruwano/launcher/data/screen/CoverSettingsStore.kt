@@ -122,6 +122,13 @@ object CoverSettingsStore {
             return null
         }
         val p = prefs(context)
+        // A wait whose confirm window was missed is over for good: a new ask starts a new wait. Reused, it said "goes off
+        // in 1 minute" and the next settle called it off (code review, 2026-12-15).
+        offAt(context)?.let {
+            if (com.ruwano.launcher.data.LooseningConfirm.state(context, it) == com.ruwano.launcher.data.LooseningConfirm.State.Missed) {
+                cancelOff(context)
+            }
+        }
         val at = p.getLong(OFF_AT, 0L).takeIf { it > 0 } ?: (com.ruwano.launcher.data.WaitClock.now(context) + wait)
         p.edit { putLong(OFF_AT, at) }
         return at

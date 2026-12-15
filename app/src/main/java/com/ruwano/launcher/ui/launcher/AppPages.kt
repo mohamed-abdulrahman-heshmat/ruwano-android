@@ -386,7 +386,10 @@ fun ApprovedAppsRoute(onBack: () -> Unit) {
             com.ruwano.launcher.data.AppPrefsStore.update { it.setDailyLimit(app.packageName, m, immediate = true, nowMs = now) }
         },
         onBack = reviewedThenBack,
-        roles = remember(apps) { phoneRoles(context) },
+        // Five package lookups: off the main thread (code review, 2026-12-15). Empty for the moment it takes.
+        roles = androidx.compose.runtime.produceState(emptySet<String>(), apps) {
+            value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { phoneRoles(context) }
+        }.value,
     )
     }
 }
