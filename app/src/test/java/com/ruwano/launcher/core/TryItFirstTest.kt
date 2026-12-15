@@ -34,18 +34,6 @@ class TryItFirstTest {
         assertEquals(SetupStep.Recap, after.step)
     }
 
-    @Test fun theWaitChoiceDoesNotApplyToIt() {
-        var s = reduce(SetupFlow.initial(), SetupEvent.Choose(Mode.Test)).first
-        s = reduce(s, SetupEvent.Next).first
-        assertEquals(48, reduce(s, SetupEvent.ChooseDelay(168)).first.delayHours)
-    }
-
-    @Test fun choosingAnotherCardChangesTheMode() {
-        var s = reduce(SetupFlow.initial(), SetupEvent.Choose(Mode.Test)).first
-        s = reduce(s, SetupEvent.Choose(Mode.SelfLock)).first
-        assertEquals(Mode.SelfLock, s.mode)
-    }
-
     // ---- what the engine does with it ----
     @Test fun itIsSetUpWithoutAPinAndRefusesOne() {
         val e = LockEngine(Clock0(), hasher, null)
@@ -67,17 +55,6 @@ class TryItFirstTest {
 
     @Test fun everyChangeIsInstant() {
         for (c in Change.entries) assertEquals("$c", Friction.Instant, FrictionPolicy.of(c, Mode.Test))
-    }
-
-    @Test fun itCanBecomeARealMode() {
-        val e = LockEngine(Clock0(), hasher, null)
-        assertEquals(SetupResult.Ok, e.completeSetup(Mode.Test, null))
-        assertEquals(SwitchResult.Ok, e.switchMode(Mode.SelfLock))
-        assertEquals(Mode.SelfLock, e.mode)
-        val g = LockEngine(Clock0(), hasher, null)
-        assertEquals(SetupResult.Ok, g.completeSetup(Mode.Test, null))
-        assertEquals(SwitchResult.Ok, g.switchMode(Mode.Guardian, newPin = "12345678"))
-        assertEquals(Mode.Guardian, g.mode)
     }
 
     @Test fun itSurvivesSaveAndLoad() {
@@ -105,9 +82,12 @@ class TryItFirstTest {
         assertTrue(strings("values-ar").contains(">جرّبه أولًا<"))
     }
 
-    @Test fun theHelpAnswerStillCoversAllThreeModes() {
+    @Test fun theHelpAnswerCoversBothModes() {
         val en = strings("values")
-        assertTrue(en.contains("name=\"help_q_modes\">Try it first, on my own, or with a Guardian?"))
-        assertTrue(strings("values-ar").contains("name=\"help_q_modes\">جرّبه أولًا أم بمفردي أم مع مشرف؟"))
+        assertTrue(en.contains("name=\"help_q_modes\">Try it first, or with a Guardian?"))
+        assertTrue(strings("values-ar").contains("name=\"help_q_modes\">جرّبه أولًا أم مع مشرف؟"))
+        // "On my own" was removed (owner, 2026-12-16): no screen names it any more.
+        assertFalse(en.contains(">On my own<"))
+        assertFalse(strings("values-ar").contains("بمفردي"))
     }
 }

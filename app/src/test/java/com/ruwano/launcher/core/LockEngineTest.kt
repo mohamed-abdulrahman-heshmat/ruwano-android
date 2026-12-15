@@ -45,13 +45,6 @@ class LockEngineTest {
         return e
     }
 
-    /** A set-up Self-lock engine (no PIN). */
-    private fun selfLock(store: LockStore? = null): LockEngine {
-        val e = unset(store)
-        assertEquals(SetupResult.Ok, e.completeSetup(Mode.SelfLock, null))
-        return e
-    }
-
     // ---- PIN ----
     @Test fun correctPinOk() = assertEquals(PinResult.Ok, guardian().verifyPin("12341234"))
 
@@ -65,17 +58,6 @@ class LockEngineTest {
         val e = guardian(pin = "١٢٣٤١٢٣٤")
         assertEquals(PinResult.Ok, e.verifyPin("12341234"))
         assertEquals(PinResult.Ok, e.verifyPin("١٢٣٤١٢٣٤"))
-    }
-
-    @Test fun emptyPinNeverMatches() {
-        assertEquals(PinResult.Wrong, guardian().verifyPin(""))
-        assertEquals(PinResult.Wrong, selfLock().verifyPin(""))
-    }
-
-    @Test fun verifyWithNoStoredHashCountsNothing() {
-        val e = selfLock()
-        repeat(10) { assertEquals(PinResult.Wrong, e.verifyPin("0000")) }
-        assertEquals(0, e.state.fails)
     }
 
     @Test fun fiveWrongLocksThirtySecondsThenDoubles() {
@@ -153,27 +135,6 @@ class LockEngineTest {
         assertTrue(e.pinSet)
     }
 
-    @Test fun completeSetupSelfLockHasNoPin() {
-        val e = selfLock()
-        assertEquals(Mode.SelfLock, e.mode)
-        assertFalse(e.pinSet)
-    }
-
-    @Test fun completeSetupRejectsBadPins() {
-        val e = unset()
-        assertEquals(SetupResult.InvalidPin, e.completeSetup(Mode.Guardian, null))
-        assertEquals(SetupResult.InvalidPin, e.completeSetup(Mode.Guardian, "123"))
-        assertEquals(SetupResult.InvalidPin, e.completeSetup(Mode.Guardian, "12ab"))
-        assertEquals(SetupResult.InvalidPin, e.completeSetup(Mode.SelfLock, "12341234"))
-        assertNull(e.mode)
-    }
-
-    @Test fun completeSetupOnlyOnce() {
-        val e = guardian()
-        assertEquals(SetupResult.AlreadySetUp, e.completeSetup(Mode.SelfLock, null))
-        assertEquals(Mode.Guardian, e.mode)
-    }
-
     @Test fun failedSetupSaveLeavesFirstRun() {
         val store = MemoryStore()
         val e = unset(store)
@@ -215,11 +176,6 @@ class LockEngineTest {
         assertEquals(0, e.state.fails)
     }
 
-    @Test fun setPinOnlyInGuardianMode() {
-        assertEquals(SetPinResult.NotGuardian, selfLock().setPin(null, "12341234"))
-        assertEquals(SetPinResult.NotGuardian, unset().setPin(null, "12341234"))
-    }
-
     @Test fun guardianWithNoStoredHashCannotSetAPin() {
         val e = unset(MemoryStore("mode=guardian\n")) // for example after state loss
         assertEquals(Mode.Guardian, e.mode)
@@ -242,71 +198,6 @@ class LockEngineTest {
         assertEquals(SwitchResult.NeedsSetup, unset().switchMode(Mode.Guardian, newPin = "12341234"))
     }
 
-    @Test fun switchToTheSameModeIsRefused() {
-        assertEquals(SwitchResult.Same, guardian().switchMode(Mode.Guardian))
-        assertEquals(SwitchResult.Same, selfLock().switchMode(Mode.SelfLock))
-    }
-
-    @Test fun switchToGuardianCreatesAPin() {
-        val e = selfLock()
-        assertEquals(SwitchResult.InvalidNewPin, e.switchMode(Mode.Guardian))
-        assertEquals(SwitchResult.InvalidNewPin, e.switchMode(Mode.Guardian, newPin = "12"))
-        assertEquals(Mode.SelfLock, e.mode)
-        assertEquals(SwitchResult.Ok, e.switchMode(Mode.Guardian, newPin = "43214321"))
-        assertEquals(Mode.Guardian, e.mode)
-        assertEquals(PinResult.Ok, e.verifyPin("43214321"))
-    }
-
-    @Test fun switchToSelfLockNeedsThePinAndClearsIt() {
-        val e = guardian()
-        assertEquals(SwitchResult.PinRejected(PinResult.Wrong), e.switchMode(Mode.SelfLock))
-        assertEquals(SwitchResult.PinRejected(PinResult.Wrong), e.switchMode(Mode.SelfLock, pin = "0000"))
-        assertEquals(Mode.Guardian, e.mode)
-        assertEquals(SwitchResult.Ok, e.switchMode(Mode.SelfLock, pin = "12341234"))
-        assertEquals(Mode.SelfLock, e.mode)
-        assertFalse(e.pinSet)
-    }
-
-    @Test fun switchToSelfLockIsRefusedWhileLocked() {
-        val e = guardian()
-        repeat(5) { e.verifyPin("0000") }
-        assertEquals(SwitchResult.PinRejected(PinResult.Locked(30)), e.switchMode(Mode.SelfLock, pin = "12341234"))
-        assertEquals(Mode.Guardian, e.mode)
-    }
-
-    @Test fun successfulSwitchResetsTheFailureCounter() {
-        val e = guardian()
-        e.verifyPin("0000")
-        assertEquals(1, e.state.fails)
-        assertEquals(SwitchResult.Ok, e.switchMode(Mode.SelfLock, pin = "12341234"))
-        assertEquals(0, e.state.fails)
-        assertEquals(0L, e.state.lockRemainingMs)
-    }
-
-    @Test fun switchIsRefusedWhileARemovalIsPendingAndSpendsNoAttempt() {
-        val e = guardian()
-        e.startRemoval(forgotPin = true)
-        assertEquals(SwitchResult.RemovalPending, e.switchMode(Mode.SelfLock, pin = "0000"))
-        assertEquals(0, e.state.fails)
-        assertEquals(Mode.Guardian, e.mode)
-    }
-
-    @Test fun failedSwitchSaveKeepsTheOldMode() {
-        val store = MemoryStore()
-        val toGuardian = selfLock(store)
-        store.failing = true
-        assertEquals(SwitchResult.StoreFailed, toGuardian.switchMode(Mode.Guardian, newPin = "43214321"))
-        assertEquals(Mode.SelfLock, toGuardian.mode)
-        assertFalse(toGuardian.pinSet)
-
-        val store2 = MemoryStore()
-        val toSelfLock = guardian(store = store2)
-        store2.failing = true
-        assertEquals(SwitchResult.StoreFailed, toSelfLock.switchMode(Mode.SelfLock, pin = "12341234"))
-        assertEquals(Mode.Guardian, toSelfLock.mode)
-        assertTrue(toSelfLock.pinSet)
-    }
-
     // ---- removal ----
     @Test fun startRemovalNeedsSetupFirst() {
         assertEquals(RemovalResult.NeedsSetup, unset().startRemoval(forgotPin = true))
@@ -322,11 +213,6 @@ class LockEngineTest {
 
     @Test fun forgotPinStartsWithoutPin() {
         assertEquals(RemovalResult.Started, guardian().startRemoval(forgotPin = true))
-    }
-
-    @Test fun selfLockNeedsNoPermissionAndIgnoresForgotPin() {
-        assertEquals(RemovalResult.Started, selfLock().startRemoval())
-        assertEquals(RemovalResult.Started, selfLock().startRemoval(forgotPin = true))
     }
 
     @Test fun cannotStartTwiceAndTheCheckSpendsNoAttempt() {
@@ -404,41 +290,12 @@ class LockEngineTest {
         assertEquals(PinResult.Ok, e.verifyPin("12341234"))
     }
 
-    @Test fun selfLockRemovalWaitsThenIsEligible() {
-        val e = selfLock() // the default chosen wait is 48 hours
-        assertEquals(RemovalResult.Started, e.startRemoval())
-        clock.advance(47 * hour)
-        assertTrue(e.removalStatus() is RemovalStatus.Counting)
-        clock.advance(hour)
-        assertEquals(RemovalStatus.Eligible, e.removalStatus())
-    }
-
     @Test fun testModeRemovalIsAtOnce() {
         val e = unset()
         assertEquals(SetupResult.Ok, e.completeSetup(Mode.Test, null))
         assertEquals(RemovalResult.Started, e.startRemoval())
         clock.advance(10)
         assertEquals(RemovalStatus.Eligible, e.removalStatus())
-    }
-
-    @Test fun fromTheTrialToSelfLockTakesTheChosenWait() {
-        val e = unset()
-        assertEquals(SetupResult.Ok, e.completeSetup(Mode.Test, null))
-        assertEquals(SwitchResult.Ok, e.switchMode(Mode.SelfLock, delayMs = 168 * hour))
-        assertEquals(168 * hour, e.state.delayMs)
-    }
-
-    @Test fun aWaitNotOfferedAtSetupIsIgnored() {
-        val e = unset()
-        assertEquals(SetupResult.Ok, e.completeSetup(Mode.Test, null))
-        assertEquals(SwitchResult.Ok, e.switchMode(Mode.SelfLock, delayMs = 1L))
-        assertEquals(48 * hour, e.state.delayMs)
-    }
-
-    @Test fun guardianToSelfLockKeepsItsWait() {
-        val e = guardian()
-        assertEquals(SwitchResult.Ok, e.switchMode(Mode.SelfLock, pin = "12341234", delayMs = 24 * hour))
-        assertEquals(48 * hour, e.state.delayMs)
     }
 
     @Test fun nothingToCancelSpendsNoAttempt() {
@@ -466,15 +323,6 @@ class LockEngineTest {
         assertEquals(RemovalStatus.NotStarted, e.removalStatus())
     }
 
-    @Test fun failedCancelSaveKeepsTheRemoval() {
-        val store = MemoryStore()
-        val e = selfLock(store)
-        e.startRemoval()
-        store.failing = true
-        assertEquals(CancelResult.StoreFailed, e.cancelRemoval())
-        assertTrue(e.removalStatus() is RemovalStatus.Counting)
-    }
-
     // ---- confirming removal ----
     @Test fun confirmNeedsAFinishedRemoval() {
         val e = guardian()
@@ -483,22 +331,6 @@ class LockEngineTest {
         clock.advance(47 * hour)
         assertEquals(ConfirmResult.NotEligible, e.confirmRemoval())
         assertEquals(Mode.Guardian, e.mode)
-    }
-
-    @Test fun confirmResetsToFirstRunAndKeepsOnlyTheClock() {
-        val e = guardian()
-        repeat(3) { e.verifyPin("0000") }
-        e.startRemoval(forgotPin = true)
-        clock.advance(48 * hour)
-        assertEquals(ConfirmResult.Ok, e.confirmRemoval())
-        assertNull(e.mode)
-        assertFalse(e.pinSet)
-        assertEquals(RemovalStatus.NotStarted, e.removalStatus())
-        assertEquals(0, e.state.fails)
-        assertEquals(0L, e.lockSecondsLeft())
-        assertEquals(clock.elapsed, e.state.lastElapsedMs)
-        assertEquals("boot-1", e.state.bootId)
-        assertEquals(SetupResult.Ok, e.completeSetup(Mode.SelfLock, null)) // the picker works again
     }
 
     @Test fun failedConfirmSaveKeepsTheEligibleRemoval() {

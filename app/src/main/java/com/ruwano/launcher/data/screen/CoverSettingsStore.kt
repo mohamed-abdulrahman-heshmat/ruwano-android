@@ -42,11 +42,8 @@ object CoverSettingsStore {
         _settings.value = next
         prefs(context).edit {
             putString(KEY, next.encode())
-            // The list it came from, while it is empty (see CoverPlaces.weighedAgainst).
-            when {
-                next.apps.isNotEmpty() -> remove(EARLIER)
-                before.apps.isNotEmpty() -> putString(EARLIER, before.apps.joinToString("|"))
-            }
+            // Only the old Self-lock wait read the list a change came from; it is no longer kept.
+            remove(EARLIER)
         }
         // The cover-on button belongs to a chosen app with reminders on: a change can take that away.
         if (!next.remind || next.apps != before.apps) CoverBubble.hide()
@@ -54,48 +51,22 @@ object CoverSettingsStore {
 
     private const val EARLIER = "earlier_apps"
 
-    private fun earlier(context: Context): Set<String> =
-        prefs(context).getString(EARLIER, null)?.split('|')?.filterTo(HashSet()) { it.isNotBlank() }.orEmpty()
-
     private const val PENDING = "pending"
     private const val PENDING_AT = "pending_at"
     private const val OFF_AT = "off_at"
 
     /**
-     * C-02, X-01: a change that covers less waits in Delay lock, like every other loosening. Stricter changes and
-     * looks apply at once. A new choice while one waits builds on the waiting one, and one that no longer covers
-     * less than now applies at once and ends the wait. In Supervised mode these choices sit behind the PIN already.
-     * Returns the time the change takes effect, or null when it took effect now.
+     * C-02, X-01: a change applies at once. In Supervised mode these choices sit behind the PIN already.
+     * Returns null (the change took effect now); a wait left from the old Self-lock mode is dropped.
      */
     @Synchronized
     fun request(context: Context, change: (CoverSettings) -> CoverSettings): Long? {
         init(context)
         val p = prefs(context)
-        val now = _settings.value
-        val waiting = p.getString(PENDING, null)?.let { CoverSettings.decode(it) }
-        val mode = com.ruwano.launcher.data.LockEngineProvider.get(context).mode
-        val wait = com.ruwano.launcher.core.FrictionPolicy.waitMs(com.ruwano.launcher.core.Change.Loosen, mode)
-        // A stricter choice (or any choice, when loosening costs nothing) applies now, even while another one waits;
-        // the waiting one gets the same choice, and ends when it no longer covers less than now.
-        val direct = change(now)
-        if (!com.ruwano.launcher.core.CoverPlaces.weighedAgainst(now, earlier(context)).loosenedBy(direct) || wait == 0L) {
-            update(context) { direct }
-            val rest = waiting?.let(change)
-            if (rest == null || wait == 0L || !direct.loosenedBy(rest)) {
-                p.edit { remove(PENDING).remove(PENDING_AT) }
-                return null
-            }
-            p.edit { putString(PENDING, rest.encode()) }
-            return pendingAt(context)
-        }
-        // A choice that covers less waits. A second one joins the first and keeps its time only if it loosens
-        // nothing more; one that covers less again starts a full wait, so a change asked a minute before the
-        // first applies never skips the wait (code review).
-        val next = change(waiting ?: now)
-        val kept = p.getLong(PENDING_AT, 0L).takeIf { it > 0 && (waiting == null || !waiting.loosenedBy(next)) }
-        val at = kept ?: (com.ruwano.launcher.data.WaitClock.now(context) + wait)
-        p.edit { putString(PENDING, next.encode()).putLong(PENDING_AT, at) }
-        return at
+        // Every choice applies now: no mode waits before loosening any more (Self-lock was removed, 2026-12-16).
+        update(context) { change(_settings.value) }
+        p.edit { remove(PENDING).remove(PENDING_AT) }
+        return null
     }
 
     /** The choices as they will be once a waiting change applies: the waiting ones, else the current ones. */
@@ -110,28 +81,12 @@ object CoverSettingsStore {
     fun cancelPending(context: Context) = prefs(context).edit { remove(PENDING).remove(PENDING_AT) }
 
     /**
-     * Turning the cover off. Instant in Test mode; Delay lock keeps it running for the wait. Android ends screen
-     * capture on restart anyway, so this guards the moment, not the phone. Returns the time it goes off, or null.
+     * Turning the cover off: now. In Guardian mode the switch is behind the PIN already. Returns null (no wait any more).
      */
     @Synchronized
     fun requestOff(context: Context): Long? {
-        val mode = com.ruwano.launcher.data.LockEngineProvider.get(context).mode
-        val wait = com.ruwano.launcher.core.FrictionPolicy.waitMs(com.ruwano.launcher.core.Change.Loosen, mode)
-        if (wait == 0L) {
-            ScreenCoverService.stop(context)
-            return null
-        }
-        val p = prefs(context)
-        // A wait whose confirm window was missed is over for good: a new ask starts a new wait. Reused, it said "goes off
-        // in 1 minute" and the next settle called it off (code review, 2026-12-15).
-        offAt(context)?.let {
-            if (com.ruwano.launcher.data.LooseningConfirm.state(context, it) == com.ruwano.launcher.data.LooseningConfirm.State.Missed) {
-                cancelOff(context)
-            }
-        }
-        val at = p.getLong(OFF_AT, 0L).takeIf { it > 0 } ?: (com.ruwano.launcher.data.WaitClock.now(context) + wait)
-        p.edit { putLong(OFF_AT, at) }
-        return at
+        ScreenCoverService.stop(context)
+        return null
     }
 
     fun offAt(context: Context): Long? = prefs(context).getLong(OFF_AT, 0L).takeIf { it > 0 }
@@ -152,7 +107,7 @@ object CoverSettingsStore {
         val applyOff = off == com.ruwano.launcher.data.LooseningConfirm.State.Confirmed
         if (!applyPending && !applyOff) return
         // A Self-lock wait left over in Guardian mode is called off, never carried out.
-        if (com.ruwano.launcher.data.LooseningWaits.dropInGuardian(context)) return
+        if (com.ruwano.launcher.data.LooseningWaits.dropLeftovers(context)) return
         if (applyPending) {
             val next = CoverSettings.decode(p.getString(PENDING, null))
             cancelPending(context)

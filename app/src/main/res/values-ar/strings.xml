@@ -9,19 +9,11 @@
     <string name="setup_handover">اختر شخصًا تثق به يحمل رمز PIN‏، أو احمِ نفسك بالانتظار، أو جرّب أولًا وقرّر لاحقًا.</string>
     <string name="setup_child">مع مشرف</string>
     <string name="setup_child_desc">شخص تثق به يحمل رمز PIN‏ (من 8 إلى 16 رقمًا). هو وحده يستطيع تخفيف الحماية. ولا يعرض الهاتف إلا التطبيقات التي يوافق عليها.</string>
-    <string name="setup_me">بمفردي</string>
-    <string name="setup_me_desc">بلا رمز PIN‏. تخفيف الحماية ينتظر 90 دقيقة ثم يحتاج تأكيدك، وإيقافها تمامًا ينتظر من 24 ساعة إلى 7 أيام حسب اختيارك.</string>
     <string name="setup_next">التالي</string>
     <string name="setup_back">رجوع</string>
     <string name="setup_finish">إنهاء</string>
     <string name="setup_recap_title">جاهز للبدء</string>
     <string name="setup_recap_child">المشرف يختار رمز PIN‏.</string>
-    <string name="setup_recap_me">أنت تحمي نفسك، بلا رمز PIN‏. إيقاف أي حماية ينتظر 90 دقيقة، ثم يطلب منك التأكيد خلال ساعة. أما إيقاف الحماية تمامًا فينتظر المدة التي تختارها أدناه، من 24 ساعة إلى 7 أيام.</string>
-    <string name="setup_delay_title">كم تريد أن يدوم الانتظار قبل إيقاف الحماية تمامًا؟</string>
-    <string name="setup_delay_hint">بعد أن تبدأ إيقاف الحماية، تثبت هذه المدة ولا يمكن تقصيرها.</string>
-    <string name="setup_delay_24">24 ساعة</string>
-    <string name="setup_delay_48">48 ساعة</string>
-    <string name="setup_delay_168">7 أيام</string>
 
     <!-- PIN -->
     <string name="pin_create">اختر رمز PIN (من 8 إلى 16 رقمًا)</string>
@@ -48,7 +40,6 @@
     <string name="prompt_title">أدخل رمز PIN</string>
     <string name="prompt_ok">متابعة</string>
     <string name="prompt_wrong">الرمز غير صحيح.</string>
-    <string name="prompt_switch_hint">أدخل رمز PIN‏ الخاص بالمشرف للتحويل إلى «بمفردي». بدونه لن يتغير شيء.</string>
     <string name="prompt_forgot">نسيت الرمز</string>
 
     <string name="forgot_title">نسيت الرمز؟</string>
@@ -59,21 +50,17 @@
 
     <string name="protection_title">الحماية</string>
     <string name="protection_mode_guardian">مع مشرف</string>
-    <string name="protection_mode_self">بمفردي</string>
     <string name="protection_to_guardian">التحويل إلى «مع مشرف»</string>
-    <string name="protection_to_self">التحويل إلى «بمفردي»</string>
     <string name="protection_change_pin">تغيير الرمز</string>
     <string name="protection_turn_off">إيقاف الحماية الآن</string>
     <string name="protection_turn_off_after">إيقاف الحماية بعد %1$s</string>
     <string name="protection_cancel_off">إلغاء الإيقاف</string>
     <string name="protection_counting">تتوقف الحماية بعد %1$s.</string>
     <string name="protection_eligible">انتهى الانتظار. يمكنك إتمام إيقاف الحماية.</string>
-    <string name="confirm_to_self">ستظهر كل التطبيقات بعد ذلك، ولن يكون هناك رمز PIN‏. ستُدخل رمز المشرف للتأكيد. هل تحوّل؟</string>
     <string name="confirm_turn_off">يبدأ هذا انتظارًا لمدة %1$s. تبقى الحماية تعمل حتى ينتهي، ويمكنك الإلغاء قبل ذلك. هل تبدأ؟</string>
     <string name="confirm_start_wait">ابدأ الانتظار</string>
     <string name="confirm_turn_off_now">إيقاف</string>
     <string name="confirm_keep_on">إبقاء الحماية تعمل</string>
-    <string name="confirm_switch">تحويل</string>
     <string name="confirm_to_guardian">سيحمل المشرف رمز PIN‏ يُختار في الشاشة التالية. وأي انتظار بدأته لإيقاف شيء يُلغى، وبعد ذلك لا يستطيع تخفيف الحماية إلا المشرف.</string>
     <string name="confirm_to_guardian_go">اختيار الرمز</string>
     <string name="confirm_dont_switch">إبقاء الوضع</string>
@@ -171,7 +158,7 @@
     <string name="help_q4">نسيت رمز PIN‏.</string>
     <string name="help_a4">اختر «نسيت الرمز» في شاشة الرمز. يمكن إيقاف الحماية بعد انتظار والهاتف يعمل. وحتى ذلك الحين، اختر «نسيت الرمز» مرة أخرى واضغط «إبقاء الحماية تعمل» لإلغاء الانتظار دون الرمز. وعند انتهاء الانتظار، يفتح «نسيت الرمز» «إتمام الإيقاف».</string>
     <string name="help_q5">كيف أحذف روانو؟</string>
-    <string name="help_a5">أوقف الحماية من صفحة الحماية. في «بمفردي» يبدأ انتظار، ومع مشرف يتم ذلك برمز PIN‏ الخاص به. ثم اختر «إتمام الإيقاف». بعدها يسمح أندرويد بحذف روانو.</string>
+    <string name="help_a5">أوقف الحماية من صفحة الحماية. في «جرّبه أولًا» تتوقف فورًا. ومع مشرف يتم ذلك برمز PIN‏ الخاص به ويبدأ انتظار. ثم اختر «إتمام الإيقاف». بعدها يسمح أندرويد بحذف روانو.</string>
     <string name="help_q6">تطبيق لا يفتح.</string>
     <string name="help_a6">قد يكون متوقفًا مؤقتًا أو غير معتمد. وإذا كان فلتر المواقع مفعّلًا لكنه متوقف، تُغلق التطبيقات حتى يعمل من جديد. شغّله من صفحة الحماية.</string>
     <string name="approved_title">التطبيقات المعتمدة</string>
@@ -371,7 +358,6 @@
     <string name="cover_tile_off">اضغط للتشغيل</string>
     <string name="cover_tile_on_hint">تعمل. اضغط للإيقاف</string>
     <string name="cover_off_now">توقفت تغطية الشاشة.</string>
-    <string name="cover_off_waits">تتوقف تغطية الشاشة بعد %1$s، ويسألك روانو للتأكيد وقتها.</string>
     <string name="cover_off_already">تغطية الشاشة متوقفة بالفعل.</string>
     <string name="cover_off_guardian">إيقاف تغطية الشاشة لصاحب الرمز فقط.</string>
     <string name="cover_off_action">أوقف التغطية</string>
@@ -532,11 +518,9 @@
     <string name="setup_recap_test">الحماية تعمل فعلًا، لكن يمكنك إيقاف أي شيء فورًا. وعندما تكون مستعدًا، اختر «اجعلها حقيقية» في صفحة الحماية.</string>
     <string name="protection_mode_test">جرّبه أولًا</string>
     <string name="test_mode_note">يمكن إيقاف الحماية فورًا.</string>
-    <string name="mode_self_explain">بلا رمز PIN‏. تخفيف الحماية ينتظر 90 دقيقة ثم يحتاج تأكيدك.</string>
     <string name="test_make_real">اجعلها حقيقية</string>
     <string name="test_make_real_body">الحماية الحقيقية تحتاج رمز PIN‏ يحمله شخص آخر. أعطِ الهاتف لهذا الشخص. هو يختار الرمز، ولا يجب أن تراه أنت.</string>
     <string name="test_make_real_pin">المتابعة مع مشرف</string>
-    <string name="test_make_real_delay">المتابعة بمفردي</string>
     <string name="test_reminder_title">ما زلت في وضع «جرّبه أولًا»</string>
     <string name="test_reminder_body">يمكن إيقاف الحماية فورًا. اجعلها حقيقية عندما تكون مستعدًا.</string>
     <string name="test_reminder_channel">تذكيرات «جرّبه أولًا»</string>
@@ -578,17 +562,15 @@
     <string name="bedtime_starts_pick">يبدأ وقت النوم الساعة</string>
     <string name="bedtime_ends_pick">ينتهي وقت النوم الساعة</string>
     <string name="bedtime_length_rule">يمكن أن يستمر وقت النوم من 30 دقيقة إلى 12 ساعة.</string>
-    <string name="bedtime_self_note">زيادة وقت النوم تُطبَّق فورًا. أما تقصيره أو إيقافه فينتظر مثل كل تغيير يخفّف الحماية.</string>
     <string name="bedtime_confirm_title">راجع وقت النوم</string>
     <string name="bedtime_confirm_body">كل ليلة من %1$s إلى %2$s تُغلق كل التطبيقات، ومنها الهاتف والكاميرا والإعدادات. المدة %3$s.</string>
     <string name="bedtime_confirm_now">يبدأ وقت النوم فورًا: تُغلق التطبيقات بمجرد الحفظ.</string>
-    <string name="bedtime_confirm_waits">هذا يترك جزءًا من وقت النوم الحالي مفتوحًا، لذلك ينتظر مثل كل تغيير يخفّف الحماية.</string>
     <string name="bedtime_confirm_save">حفظ</string>
     <string name="bedtime_heading">حان وقت النوم</string>
     <string name="bedtime_change">إعدادات وقت النوم</string>
     <string name="pending_bedtime">تغيير وقت النوم بعد %1$s</string>
-    <string name="help_q_modes">جرّبه أولًا أم بمفردي أم مع مشرف؟</string>
-    <string name="help_a_modes">جرّبه أولًا: الحماية تعمل ويمكنك إيقافها فورًا. بمفردي: بلا رمز PIN‏؛ تخفيف الحماية ينتظر 90 دقيقة ثم يحتاج تأكيدك، وإيقافها تمامًا ينتظر من 24 ساعة إلى 7 أيام حسب اختيارك. مع مشرف: شخص آخر يحمل رمز PIN‏، وهو وحده يستطيع تخفيف الحماية. و«اجعلها حقيقية» في صفحة الحماية تنقلك من «جرّبه أولًا» إلى أحد الوضعين الآخرين.</string>
+    <string name="help_q_modes">جرّبه أولًا أم مع مشرف؟</string>
+    <string name="help_a_modes">جرّبه أولًا: الحماية تعمل ويمكنك إيقافها فورًا. مع مشرف: شخص آخر يحمل رمز PIN‏، وهو وحده يستطيع تخفيف الحماية. و«اجعلها حقيقية» في صفحة الحماية تنقلك من «جرّبه أولًا» إلى «مع مشرف».</string>
     <string name="no_clock_app">لا يوجد تطبيق ساعة على هذا الهاتف.</string>
     <string name="no_calendar_app">لا يوجد تطبيق تقويم على هذا الهاتف.</string>
     <string name="blocked_app_body_test">أخفيت هذا التطبيق في روانو. يمكنك إظهاره الآن من الإعدادات، ضمن «التطبيقات المخفية».</string>
@@ -672,7 +654,6 @@
     <string name="confirm_watcher_off_body">لن تُغلق التطبيقات غير المتاحة إذا فُتحت من خارج روانو.</string>
     <string name="confirm_remove_child_title">إزالة %1$s من التطبيقات المعتمدة؟</string>
     <string name="confirm_remove_child_body">لن يفتح على هذا الهاتف حتى توافق عليه من جديد.</string>
-    <string name="blocked_app_body_self">أخفيت هذا التطبيق في روانو. لإظهاره من جديد، افتح الإعدادات ثم «التطبيقات المخفية»: يظهر بعد انتظار، ثم يطلب روانو تأكيدك.</string>
     <string name="gate_open_protection">فتح «الحماية»</string>
     <string name="forgot_ready">انتهى الانتظار. تابع لإتمام إيقاف الحماية.</string>
     <string name="forgot_ready_continue">متابعة</string>

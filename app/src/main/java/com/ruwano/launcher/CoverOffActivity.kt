@@ -6,17 +6,14 @@ import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import com.ruwano.launcher.core.CoverOffRoute
-import com.ruwano.launcher.core.DurationParts
 import com.ruwano.launcher.data.LockEngineProvider
-import com.ruwano.launcher.data.WaitClock
 import com.ruwano.launcher.data.screen.CoverSettingsStore
 import com.ruwano.launcher.data.screen.ScreenCoverService
-import com.ruwano.launcher.ui.durationText
 
 /**
  * Turns the screen cover off from outside Ruwano's settings: a long press on the cover button, the Quick Settings
  * tile, the notice's action. Each asks the same price as the switch ([CoverOffRoute]): off now in the trial, the
- * Self-lock wait, the Protection page and its PIN in Guardian mode. An activity, not a receiver, so that Guardian
+ * Protection page and its PIN in Guardian mode. An activity, not a receiver, so that Guardian
  * mode can open the Protection page (Android 12 and later refuse an activity started from a notice's receiver).
  *
  * Invisible, and done in onCreate: it finishes before it is resumed, so it never counts as one of Ruwano's screens
@@ -34,19 +31,6 @@ class CoverOffActivity : ComponentActivity() {
             CoverOffRoute.Now -> {
                 CoverSettingsStore.requestOff(this)
                 getString(R.string.cover_off_now)
-            }
-            CoverOffRoute.Wait -> {
-                val at = CoverSettingsStore.requestOff(this)
-                if (at == null) {
-                    getString(R.string.cover_off_now)
-                } else if (at <= WaitClock.now(this)) {
-                    // The wait is already over and only needs the yes, which is given on the Protection page.
-                    runCatching { startActivity(MainActivity.protectionIntent(this)) }
-                    getString(R.string.confirm_ready_body)
-                } else {
-                    val left = DurationParts.waitLeft(at - WaitClock.now(this))
-                    getString(R.string.cover_off_waits, durationText(resources, left))
-                }
             }
             CoverOffRoute.Guardian -> {
                 runCatching { startActivity(MainActivity.protectionIntent(this)) }

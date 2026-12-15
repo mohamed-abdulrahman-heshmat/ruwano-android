@@ -78,11 +78,7 @@ fun turnOffDnsFilter(context: Context) {
  * ([com.ruwano.launcher.data.WaitClock]): changing the phone's date does not end it.
  */
 fun requestDnsOff(context: Context) {
-    val mode = com.ruwano.launcher.data.LockEngineProvider.get(context).mode
-    val wait = com.ruwano.launcher.core.FrictionPolicy.waitMs(com.ruwano.launcher.core.Change.Loosen, mode)
-    if (wait == 0L) return turnOffDnsFilter(context)
-    val now = com.ruwano.launcher.data.WaitClock.now(context)
-    AppPrefsStore.update { it.requestDnsOff(now + wait) }
+    turnOffDnsFilter(context)
 }
 
 /** Ends a wait that is over. Called while Ruwano's screens are open. */
@@ -97,6 +93,6 @@ fun settleDnsOff(context: Context) {
         com.ruwano.launcher.data.LooseningConfirm.State.Confirmed -> Unit
     }
     // A Self-lock wait left over in Guardian mode is called off, never carried out.
-    if (com.ruwano.launcher.data.LooseningWaits.dropInGuardian(context)) return
+    if (com.ruwano.launcher.data.LooseningWaits.dropLeftovers(context)) return
     turnOffDnsFilter(context)
 }

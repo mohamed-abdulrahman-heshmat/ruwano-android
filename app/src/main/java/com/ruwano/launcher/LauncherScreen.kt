@@ -475,10 +475,9 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
             // A break: Home is the Just for today page under the countdown, the same page as bedtime (owner, 2026-12-11).
             // Every app is closed, Phone and Camera too. The journal opens from it and comes back to it.
             // The way out, by mode (council review): the guardian ends it from Protection behind the PIN, the trial ends it
-            // here at once (a test must never close Phone and Camera for an hour), Self-lock waits it out as promised.
+            // here at once (a test must never close Phone and Camera for an hour).
             val awayLink = when (mode) {
                 Mode.Guardian -> R.string.paused_ask
-                Mode.SelfLock -> null
                 Mode.Test -> R.string.away_end
             }
             SupportScreen(
@@ -496,7 +495,6 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
             // link stays, since a test set at the wrong hours must never close the phone until morning.
             val bedtimeLink = when (mode) {
                 Mode.Guardian -> R.string.paused_ask
-                Mode.SelfLock -> null
                 Mode.Test -> R.string.bedtime_change
             }
             SupportScreen(bedtimeLink) {
@@ -668,7 +666,6 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
             com.ruwano.launcher.ui.protection.BedtimeConfirmDialog(
                 next = prefs.bedtime.copy(on = true),
                 plan = prefs.bedtime,
-                mode = mode,
                 onDone = { bedtimeAsk = false },
             )
         }
@@ -676,7 +673,6 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
         menuApp?.let { app ->
             val homeOrder = favorites.map { it.packageName }
             AppMenuDialog(
-                showingWaits = mode == Mode.SelfLock,
                 closed = AppVisibility.decide(app, prefs, mode, input.gateHealthy, WaitClock.now(context)) != Decision.Open,
                 app = app,
                 isFavorite = app.packageName in prefs.favorites,
@@ -695,18 +691,16 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                 limitMin = prefs.limitFor(app.packageName, nowMs),
                 limitWaiting = prefs.waitingLimit(app.packageName, nowMs),
                 onLimit = { m ->
-                    // Self-lock: a longer limit, or none, starts tomorrow (asymmetric locking). Test mode: at once (X-01).
+                    // Guardian mode (from Home, without the PIN): a longer limit, or none, starts tomorrow (asymmetric
+                    // locking). Test mode: at once (X-01).
                     val now = WaitClock.now(context)
                     val instant = com.ruwano.launcher.core.FrictionPolicy.of(com.ruwano.launcher.core.Change.Loosen, mode) ==
                         com.ruwano.launcher.core.Friction.Instant
                     AppPrefsStore.update {
                         it.setDailyLimit(
                             app.packageName, m, immediate = instant, nowMs = now,
-                            // Never sooner than the usual loosening wait: set at 23:58, it did not wait two minutes.
-                            effectiveAtMs = maxOf(
-                                com.ruwano.launcher.data.UsageToday.nextMidnight(context, now),
-                                now + com.ruwano.launcher.core.FrictionPolicy.LOOSEN_WAIT_MS,
-                            ),
+                            // Never sooner than 90 minutes: set at 23:58, it did not wait two minutes.
+                            effectiveAtMs = maxOf(com.ruwano.launcher.data.UsageToday.nextMidnight(context, now), now + LIMIT_MIN_WAIT_MS),
                         )
                     }
                     // A looser limit that waits for tomorrow is said now: the menu closes, so the note in it went unseen.
@@ -1475,3 +1469,6 @@ private fun openEmergencyDialer(context: Context) {
     val keypad = Intent(Intent.ACTION_DIAL).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     runCatching { context.startActivity(emergency) }.onFailure { runCatching { context.startActivity(keypad) } }
 }
+
+/** A looser daily limit set from Home in Guardian mode never starts sooner than this, even just before midnight. */
+private const val LIMIT_MIN_WAIT_MS = 90L * 60 * 1000

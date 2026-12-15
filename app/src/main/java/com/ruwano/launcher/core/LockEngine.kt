@@ -2,7 +2,7 @@ package com.ruwano.launcher.core
 
 data class RemovalState(val creditedMs: Long, val totalMs: Long)
 
-/** How long turning protection off waits, as the screens name it. Self-lock chose one at setup; Guardian is 48 hours. */
+/** How long turning protection off waits, as the screens name it. Guardian is 48 hours; a longer wait kept from the old Self-lock stays. */
 enum class RemovalWait {
     Day,
     TwoDays,
@@ -27,7 +27,7 @@ data class LockState(
     val lastElapsedMs: Long = 0,
     val bootId: String = "",
     val mode: Mode? = null,
-    /** How long a removal wait lasts. Chosen at Self-lock setup (24 hours, 48 hours or 7 days); Guardian mode uses 48 hours. */
+    /** How long a removal wait lasts. Guardian mode uses at least 48 hours (a longer one chosen in the old Self-lock stays). */
     val delayMs: Long = 48L * 3600 * 1000,
 )
 
@@ -145,10 +145,10 @@ class LockEngine(
     private fun verifyOptional(pin: String?): PinResult = if (pin == null) PinResult.Wrong else verifyLocked(pin)
 
     /**
-     * Finish first-run setup in one save. Guardian needs a valid [pin]; SelfLock needs none.
+     * Finish first-run setup in one save. Guardian needs a valid [pin]; the trial needs none.
      * Only valid while the mode is unset.
      */
-    fun completeSetup(mode: Mode, pin: String? = null, delayMs: Long = REMOVAL_MS): SetupResult = synchronized(lock) {
+    fun completeSetup(mode: Mode, pin: String? = null): SetupResult = synchronized(lock) {
         tick()
         if (current.mode != null) return@synchronized SetupResult.AlreadySetUp
         val hash: String? = when (mode) {
@@ -156,25 +156,21 @@ class LockEngine(
                 if (pin == null || !hasher.isValid(pin)) return@synchronized SetupResult.InvalidPin
                 hasher.hash(pin)
             }
-            Mode.SelfLock, Mode.Test -> {
+            Mode.Test -> {
                 if (pin != null) return@synchronized SetupResult.InvalidPin
                 null
             }
         }
-        if (mode == Mode.SelfLock && delayMs !in ALLOWED_DELAYS_MS) return@synchronized SetupResult.InvalidDelay
-        val chosen = if (mode == Mode.SelfLock) delayMs else REMOVAL_MS
-        val next = current.copy(mode = mode, pinHash = hash, fails = 0, lockRemainingMs = 0, delayMs = chosen)
+        val next = current.copy(mode = mode, pinHash = hash, fails = 0, lockRemainingMs = 0, delayMs = REMOVAL_MS)
         if (commit(next)) SetupResult.Ok else SetupResult.StoreFailed
     }
 
     /**
-     * Switch mode in one save. To Guardian: [newPin] is the new Guardian PIN ([pin] is unused).
-     * To SelfLock: [pin] is the current Guardian PIN ([newPin] is unused) and the PIN hash is cleared.
+     * Switch mode in one save. The only switch left is the trial to Guardian: [newPin] is the new Guardian PIN.
      * Refused while a removal is pending, and always refused back to Test. The wait for the full stop only ever gets
-     * longer across switches: To Guardian keeps the longer of the chosen wait and 48 hours; To SelfLock keeps the wait as it is.
-     * From the trial to SelfLock the person picks the wait ([delayMs], one of setup's choices), as setup asks (audit U5).
+     * longer: Guardian keeps the longer of the saved wait and 48 hours.
      */
-    fun switchMode(to: Mode, pin: String? = null, newPin: String? = null, delayMs: Long? = null): SwitchResult = synchronized(lock) {
+    fun switchMode(to: Mode, newPin: String? = null): SwitchResult = synchronized(lock) {
         tick()
         val from = current.mode ?: return@synchronized SwitchResult.NeedsSetup
         if (from == to) return@synchronized SwitchResult.Same
@@ -189,17 +185,7 @@ class LockEngine(
                 val delay = maxOf(current.delayMs, REMOVAL_MS)
                 current.copy(mode = to, pinHash = hasher.hash(newPin), fails = 0, lockRemainingMs = 0, delayMs = delay)
             }
-            Mode.SelfLock, Mode.Test -> {
-                // Leaving child mode needs the PIN. Between the modes without a PIN there is nothing to ask.
-                if (from == Mode.Guardian) {
-                    val r = verifyOptional(pin)
-                    if (r != PinResult.Ok) return@synchronized SwitchResult.PinRejected(r)
-                }
-                // The trial's wait was never chosen by the person; a real one is chosen here, from setup's choices.
-                val chosen = delayMs?.takeIf { from == Mode.Test && to == Mode.SelfLock && it in ALLOWED_DELAYS_MS }
-                val delay = chosen ?: current.delayMs
-                current.copy(mode = to, pinHash = null, fails = 0, lockRemainingMs = 0, delayMs = delay)
-            }
+            Mode.Test -> return@synchronized SwitchResult.NotAllowed
         }
         if (commit(next)) SwitchResult.Ok else SwitchResult.StoreFailed
     }
@@ -216,7 +202,7 @@ class LockEngine(
 
     /**
      * Guardian mode: starting needs [pin], unless [forgotPin] (same countdown, no PIN; an honest limit).
-     * Self-lock mode: needs no one's permission; [forgotPin] has no effect.
+     * The trial: needs no one's permission; [forgotPin] has no effect.
      */
     fun startRemoval(pin: String? = null, forgotPin: Boolean = false): RemovalResult = synchronized(lock) {
         tick()
@@ -226,9 +212,9 @@ class LockEngine(
             val r = verifyOptional(pin)
             if (r != PinResult.Ok) return@synchronized RemovalResult.PinRejected(r)
         }
-        // Only the trial comes off at once (a 1 ms wait, so the saved state still reads back). Self-lock waits for the
-        // time its owner chose. Guardian mode waits too: the PIN alone does not shorten it (product decision). This is
-        // the only place that sets the length of the full stop; FrictionPolicy covers the smaller loosenings.
+        // Only the trial comes off at once (a 1 ms wait, so the saved state still reads back). Guardian mode waits: the
+        // PIN alone does not shorten it (product decision). This is the only place that sets the length of the full
+        // stop; FrictionPolicy covers the smaller loosenings.
         val total = if (mode == Mode.Test) 1L else current.delayMs
         if (commit(current.copy(removal = RemovalState(0, total)))) RemovalResult.Started else RemovalResult.StoreFailed
     }

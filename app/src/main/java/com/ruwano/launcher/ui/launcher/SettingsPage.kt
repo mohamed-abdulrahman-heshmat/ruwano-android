@@ -68,8 +68,7 @@ fun SettingsPage(
         val modeName = stringResource(
             when (mode) {
                 Mode.Guardian -> R.string.protection_mode_guardian
-                Mode.Test -> R.string.protection_mode_test
-                else -> R.string.protection_mode_self
+                else -> R.string.protection_mode_test
             },
         )
         // First: the page that helps in a hard moment is the one to find fastest (and not on Home, where others see it).

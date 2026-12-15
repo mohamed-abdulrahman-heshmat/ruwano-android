@@ -29,7 +29,6 @@ object LockStateCodec {
             when (s.mode) {
                 null -> "unset"
                 Mode.Guardian -> "guardian"
-                Mode.SelfLock -> "selflock"
                 Mode.Test -> "test"
             },
         )
@@ -60,7 +59,8 @@ object LockStateCodec {
             "unset" -> if (pinHash != null) Mode.Guardian else null
             null -> Mode.Guardian
             "guardian" -> Mode.Guardian
-            "selflock", "self", "me" -> Mode.SelfLock
+            // Self-lock was removed (owner, 2026-12-16). It had no PIN, so the trial is the only mode it can become.
+            "selflock", "self", "me" -> Mode.Test
             "test" -> Mode.Test
             "child", "supervised" -> Mode.Guardian
             else -> Mode.Guardian

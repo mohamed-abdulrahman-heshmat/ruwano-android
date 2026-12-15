@@ -112,7 +112,7 @@ object ProtectionStarter {
         val app = context.applicationContext
         worker.execute {
             try {
-                LooseningWaits.dropInGuardian(app)
+                LooseningWaits.dropLeftovers(app)
             } catch (e: RuntimeException) {
                 android.util.Log.w(TAG, "Could not check the loosening waits", e)
             }

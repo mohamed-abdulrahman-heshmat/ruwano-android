@@ -231,7 +231,7 @@ class RuwanoVpnService : VpnService() {
         if (udp.dstPort != 53) return
         val query = packet.copyOfRange(udp.payloadOffset, udp.payloadOffset + udp.payloadLength)
         val q = DnsPacket.parseQuestion(query) ?: return
-        val mode = LockEngineProvider.get(applicationContext).mode ?: Mode.SelfLock
+        val mode = LockEngineProvider.get(applicationContext).mode ?: Mode.Test
         val response = try {
             respond(query, q, mode)
         } catch (e: RuntimeException) {

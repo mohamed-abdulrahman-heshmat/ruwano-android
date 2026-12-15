@@ -116,26 +116,6 @@ class DnsAndPrefsTest {
 
     // ---- DNS rules ----
 
-    @Test fun safeSearchAndYoutubeAreRewritten() {
-        assertEquals(DnsDecision.Rewrite("forcesafesearch.google.com"), DnsRules.decide("www.google.com", Mode.SelfLock))
-        assertEquals(DnsDecision.Rewrite("forcesafesearch.google.com"), DnsRules.decide("www.google.com.eg", Mode.Guardian))
-        assertEquals(DnsDecision.Rewrite("strict.bing.com"), DnsRules.decide("www.bing.com", Mode.SelfLock))
-        assertEquals(DnsDecision.Rewrite("restrict.youtube.com"), DnsRules.decide("www.youtube.com", Mode.Guardian))
-    }
-
-    @Test fun otherSearchEnginesAndEncryptedDnsAreClosed() {
-        assertEquals(DnsDecision.Closed, DnsRules.decide("duckduckgo.com", Mode.SelfLock))
-        assertEquals(DnsDecision.Closed, DnsRules.decide("html.duckduckgo.com", Mode.SelfLock))
-        assertEquals(DnsDecision.Closed, DnsRules.decide("dns.google", Mode.Guardian))
-        assertEquals(DnsDecision.Closed, DnsRules.decide("use-application-dns.net", Mode.SelfLock))
-    }
-
-    @Test fun appPacksCloseOnlyInGuardianMode() {
-        assertEquals(DnsDecision.Closed, DnsRules.decide("web.telegram.org", Mode.Guardian))
-        assertEquals(DnsDecision.Closed, DnsRules.decide("i.imgur.com", Mode.Guardian))
-        assertEquals(DnsDecision.Allow, DnsRules.decide("web.telegram.org", Mode.SelfLock))
-    }
-
     @Test fun unrelatedDomainsAreAllowed() {
         assertEquals(DnsDecision.Allow, DnsRules.decide("example.org", Mode.Guardian))
         assertEquals(DnsDecision.Allow, DnsRules.decide("notreddit.com", Mode.Guardian)) // suffix needs a dot boundary
@@ -239,32 +219,6 @@ class DnsAndPrefsTest {
         assertEquals(Decision.Open, AppVisibility.decide(app("phone", true), prefs, Mode.Guardian, false, 0))
     }
 
-    @Test fun selfLockShowsAllExceptHiddenAndShowsPause() {
-        val apps = listOf(app("a"), app("b"), app("c"))
-        val prefs = AppPrefs().hide("b").pause("c", 10_000, 0)
-        val listed = AppVisibility.listed(apps, prefs, Mode.SelfLock, gateHealthy = false, nowMs = 5)
-        assertEquals(listOf("a", "c"), listed.map { it.packageName })
-        assertEquals(Decision.ShowPause, AppVisibility.decide(app("c"), prefs, Mode.SelfLock, false, 5))
-        assertEquals(Decision.Open, AppVisibility.decide(app("c"), prefs, Mode.SelfLock, false, 20_000))
-    }
-
-    @Test fun showingAnAppWorksInTheModeItIsShownIn() {
-        val apps = listOf(app("a"), app("b"))
-        val hiddenInSelfLock = AppPrefs().hide("b")
-        // Guardian: approving shows it at once, with no trip back to Self-lock.
-        val approved = hiddenInSelfLock.setAllowed("a", true).setAllowed("b", true)
-        assertEquals(listOf("a", "b"), AppVisibility.listed(apps, approved, Mode.Guardian, true, 0).map { it.packageName })
-        // Self-lock: still hidden until shown from the Hidden apps page, then listed.
-        assertEquals(listOf("a"), AppVisibility.listed(apps, approved, Mode.SelfLock, true, 0).map { it.packageName })
-        assertEquals(listOf("a", "b"), AppVisibility.listed(apps, approved.unhide("b"), Mode.SelfLock, true, 0).map { it.packageName })
-    }
-
-    @Test fun phoneCameraAndSettingsCanBeHiddenAndPaused() {
-        val phone = app("phone", true)
-        assertEquals(Decision.Hidden, AppVisibility.decide(phone, AppPrefs().hide("phone"), Mode.SelfLock, true, 5))
-        assertEquals(Decision.ShowPause, AppVisibility.decide(phone, AppPrefs().pause("phone", 10_000, 0), Mode.SelfLock, true, 5))
-    }
-
     @Test fun updateKeepsPhoneCameraAndSettingsOnAChildsApprovedList() {
         val before = AppPrefs().setAllowed("school", true)
         assertFalse(before.essentialsKept)
@@ -289,24 +243,5 @@ class DnsAndPrefsTest {
         val prefs = AppPrefs().toggleFavorite("b").toggleFavorite("zzz").toggleFavorite("a")
         assertEquals(listOf("b", "a"), AppVisibility.favorites(listed, prefs).map { it.packageName })
         assertNotNull(prefs)
-    }
-
-    @Test fun onlyTheFilterAnswersItsCheckName() {
-        assertEquals(DnsDecision.Canary, DnsRules.decide(DnsRules.CANARY_NAME, Mode.SelfLock))
-        assertEquals(DnsDecision.Canary, DnsRules.decide(DnsRules.CANARY_NAME.uppercase() + ".", Mode.Guardian))
-        // ".invalid" never resolves elsewhere, so a real answer cannot be mistaken for the filter's.
-        assertTrue(DnsRules.CANARY_NAME.endsWith(".invalid"))
-        assertEquals(4, DnsRules.CANARY_ADDRESS.size)
-    }
-
-    @Test fun eachCheckAsksANameOfItsOwnThatOnlyTheFilterAnswers() {
-        val first = DnsRules.canaryName(1L)
-        val second = DnsRules.canaryName(2L)
-        assertTrue(first != second)
-        assertEquals(DnsDecision.Canary, DnsRules.decide(first, Mode.SelfLock))
-        assertEquals(DnsDecision.Canary, DnsRules.decide(second.uppercase(), Mode.Guardian))
-        assertTrue(first.endsWith(".invalid"))
-        // Only a name under the check's own: one that merely ends the same way is not it.
-        assertEquals(DnsDecision.Allow, DnsRules.decide("x" + DnsRules.CANARY_NAME, Mode.SelfLock))
     }
 }

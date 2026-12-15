@@ -43,28 +43,6 @@ class SetupFlowTest {
         assertEquals(Mode.Guardian, s.mode)
     }
 
-    @Test fun choiceCanBeChangedBeforeNext() {
-        val (s, _) = run(SetupFlow.initial(), SetupEvent.Choose(Mode.Guardian), SetupEvent.Choose(Mode.SelfLock))
-        assertEquals(Mode.SelfLock, s.mode)
-    }
-
-    @Test fun chooseIsIgnoredAfterThePicker() {
-        val (s, _) = run(SetupFlow.initial(), SetupEvent.Choose(Mode.SelfLock), SetupEvent.Next, SetupEvent.Choose(Mode.Guardian))
-        assertEquals(Mode.SelfLock, s.mode)
-    }
-
-    // ---- self-lock ----
-    @Test fun selfLockSkipsThePinStepsAndCommitsWithoutAPin() {
-        val (s, effect) = run(
-            SetupFlow.initial(),
-            SetupEvent.Choose(Mode.SelfLock),
-            SetupEvent.Next,
-            SetupEvent.Next,
-        )
-        assertEquals(SetupStep.Recap, s.step)
-        assertEquals(SetupEffect.Commit(Mode.SelfLock, null), effect)
-    }
-
     // ---- guardian ----
     @Test fun guardianCommitsOnlyAfterTwoMatchingEntries() {
         val (s, effect) = run(

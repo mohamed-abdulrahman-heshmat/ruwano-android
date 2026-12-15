@@ -56,19 +56,6 @@ class LimitLooseningTest {
         assertNull(shorter.waitingLimit(pkg, 20))
     }
 
-    @Test fun longerOrNoLimitWaitsForTomorrowInSelfLock() {
-        val p = AppPrefs().setDailyLimit(pkg, 30)
-        val longer = p.setDailyLimit(pkg, 120, immediate = false, nowMs = 10, effectiveAtMs = midnight)
-        assertEquals(30, longer.limitFor(pkg, midnight - 1))
-        assertEquals(PendingLimit(120, midnight), longer.waitingLimit(pkg, 10))
-        assertEquals(120, longer.limitFor(pkg, midnight))
-        val none = p.setDailyLimit(pkg, null, immediate = false, nowMs = 10, effectiveAtMs = midnight)
-        assertEquals(30, none.limitFor(pkg, midnight - 1))
-        assertNull(none.limitFor(pkg, midnight))
-        // Once the day has come, the change is settled for good.
-        assertEquals(emptyMap<String, Int>(), none.settleLimits(midnight).dailyLimitMin)
-    }
-
     @Test fun makingItStricterCancelsAWaitingLooserLimit() {
         val p = AppPrefs().setDailyLimit(pkg, 60)
             .setDailyLimit(pkg, null, immediate = false, nowMs = 10, effectiveAtMs = midnight)

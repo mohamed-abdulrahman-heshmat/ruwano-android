@@ -30,7 +30,6 @@ import com.ruwano.launcher.data.BedtimeNow
 import com.ruwano.launcher.ui.RuwanoAmber
 import com.ruwano.launcher.ui.RuwanoBrand
 import com.ruwano.launcher.ui.RuwanoLightGray
-import com.ruwano.launcher.ui.RuwanoMuted
 import com.ruwano.launcher.ui.RuwanoOutline
 import com.ruwano.launcher.ui.RuwanoSurface
 import com.ruwano.launcher.ui.RuwanoSurfaceHigh
@@ -39,11 +38,10 @@ import java.util.Calendar
 
 /**
  * Bedtime's hours, on Protection: in Guardian mode only the guardian sets them, behind the PIN. Covering more of the
- * night (on, earlier, later) is at once in every mode; covering less waits in Self-lock like every loosening
- * ([BedtimeNow.request]), and the waiting change shows here and at the top of the page with its Cancel.
+ * night or less is at once ([BedtimeNow.request]).
  */
 @Composable
-internal fun BedtimeSection(mode: Mode?) {
+internal fun BedtimeSection() {
     val context = LocalContext.current
     val prefs by AppPrefsStore.prefs.collectAsStateWithLifecycle()
     val plan = prefs.bedtime
@@ -96,18 +94,10 @@ internal fun BedtimeSection(mode: Mode?) {
                 )
             }
         }
-        if (mode == Mode.SelfLock) {
-            Text(
-                stringResource(R.string.bedtime_self_note),
-                style = MaterialTheme.typography.bodySmall,
-                color = RuwanoMuted,
-                modifier = Modifier.padding(top = 8.dp),
-            )
-        }
     }
 
     confirming?.let { next ->
-        BedtimeConfirmDialog(next, plan, mode, onDone = { confirming = null })
+        BedtimeConfirmDialog(next, plan, onDone = { confirming = null })
     }
 
     picking?.let { which ->
@@ -231,18 +221,16 @@ private const val BREAK_TICK_MS = 30_000L
 
 /**
  * "Check bedtime": reads [next] back with its hours and length before it is saved, says when saving starts bedtime at
- * once and when, in Self-lock, a plan that covers less of the night than [plan] waits. Save goes through
+ * once. Save goes through
  * [BedtimeNow.request]. Used by the Bedtime section and by the Ready page's bedtime line.
  */
 @Composable
-internal fun BedtimeConfirmDialog(next: Bedtime, plan: Bedtime, mode: Mode?, onDone: () -> Unit) {
+internal fun BedtimeConfirmDialog(next: Bedtime, plan: Bedtime, onDone: () -> Unit) {
     val context = LocalContext.current
     val now = com.ruwano.launcher.data.CalendarTime.now(context)
     val zone = java.time.ZoneId.systemDefault()
     // Saving these hours starts bedtime at once: say so, since every app closes the moment the person taps Save.
-    // In Self-lock a plan that covers less of the night waits ([BedtimeNow.request]): say so before Save.
-    val waits = mode == Mode.SelfLock && !BedtimeRules.covers(next, plan)
-    val startsNow = !waits && BedtimeRules.active(next, now, zone) && !BedtimeRules.active(plan, now, zone)
+    val startsNow = BedtimeRules.active(next, now, zone) && !BedtimeRules.active(plan, now, zone)
     com.ruwano.launcher.ui.DecisionDialog(
         title = stringResource(R.string.bedtime_confirm_title),
         confirmLabel = stringResource(R.string.bedtime_confirm_save),
@@ -265,9 +253,6 @@ internal fun BedtimeConfirmDialog(next: Bedtime, plan: Bedtime, mode: Mode?, onD
                     ),
                 ),
             )
-            if (waits) {
-                com.ruwano.launcher.ui.StatusNote(stringResource(R.string.bedtime_confirm_waits), RuwanoAmber, Modifier.padding(top = 8.dp))
-            }
             if (startsNow) {
                 com.ruwano.launcher.ui.StatusNote(stringResource(R.string.bedtime_confirm_now), RuwanoAmber, Modifier.padding(top = 8.dp))
             }

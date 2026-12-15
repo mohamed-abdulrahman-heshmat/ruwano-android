@@ -1,19 +1,17 @@
 package com.ruwano.launcher.data
 
 import android.content.Context
-import com.ruwano.launcher.core.Mode
 
 /**
- * Self-lock's waits before loosening: the website filter off, the app watcher off, an entry off the person's
- * list. Guardian mode has none, because the guardian loosens at once behind the PIN. A wait started in
- * Self-lock kept running after a switch to Guardian, where those pages show no countdown, so it could turn
- * the protection off a day later with nobody seeing it coming. Switching to Guardian drops them, and so does
- * every start of the app and every settling of a wait while in Guardian mode.
+ * The waits before loosening that the old Self-lock mode started: the website filter off, the app watcher off, an
+ * entry off the person's list. Self-lock was removed (owner, 2026-12-16), and no mode starts these waits now; a
+ * wait left from it would turn protection off later with nobody seeing it coming. Every start of the app and
+ * every settling of a wait drops them, in both modes.
  */
 object LooseningWaits {
-    /** Drops every wait when the phone is in Guardian mode. Returns true when it is. */
-    fun dropInGuardian(context: Context): Boolean {
-        if (LockEngineProvider.get(context).mode != Mode.Guardian) return false
+    /** Drops every wait once setup is done (either mode). Returns true when it did. */
+    fun dropLeftovers(context: Context): Boolean {
+        if (LockEngineProvider.get(context).mode == null) return false
         drop(context)
         return true
     }

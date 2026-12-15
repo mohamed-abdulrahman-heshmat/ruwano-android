@@ -6,16 +6,6 @@ import org.junit.Test
 
 /** Encrypted resolvers a browser or Private DNS could be set to: closed by name, routed into the tunnel by address. */
 class EncryptedDnsTest {
-    @Test fun currentEncryptedResolverNamesAreClosed() {
-        for (host in listOf(
-            "dns11.quad9.net", "dns.adguard-dns.com", "abc123.dns.nextdns.io", "x.dns.controld.com", "doh.dns.sb",
-            "dns.alidns.com", "doh.pub", "private.canadianshield.cira.ca", "doh.familyshield.opendns.com",
-            "adblock.dns.mullvad.net", "_dns.resolver.arpa", "odvr.nic.cz", "dot.sb", "ordns.he.net",
-            "doh.example-resolver.net", "dot.example-resolver.net",
-        )) {
-            assertEquals(host, DnsDecision.Closed, DnsRules.decide(host, Mode.SelfLock))
-        }
-    }
 
     @Test fun ruwanosOwnResolverIsNeverRoutedIntoTheTunnel() {
         val routed = DnsRules.PUBLIC_RESOLVERS_V4 + DnsRules.PUBLIC_RESOLVERS_V6

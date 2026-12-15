@@ -58,7 +58,7 @@ class QuietNotificationService : NotificationListenerService() {
         // chat notifications scanned every installed app once per notification.
         val apps = AppCatalog.apps.value.ifEmpty { ownList ?: AppRepository.loadApps(this).also { ownList = it } }
         val app = apps.firstOrNull { it.packageName == sbn.packageName }
-        val mode = LockEngineProvider.get(applicationContext).mode ?: Mode.SelfLock
+        val mode = LockEngineProvider.get(applicationContext).mode ?: Mode.Test
         val gate = Gate.healthy(prefs.dnsEnabled, VpnStatus.running.value, VpnStatus.lookupsReachFilter.value == false)
         val isCall = sbn.notification?.category == Notification.CATEGORY_CALL
         val now = WaitClock.now(this)

@@ -149,11 +149,8 @@ object StrongLayer {
 
     /** Starts the wait. A second request does not restart or shorten it. */
     fun requestWatcherOff(c: Context) {
-        if (!watcherWanted(c) || watcherOffAt(c) != null) return
-        val mode = LockEngineProvider.get(c).mode
-        val wait = com.ruwano.launcher.core.FrictionPolicy.waitMs(com.ruwano.launcher.core.Change.Loosen, mode)
-        if (wait == 0L) return stopWatcher(c) // Test mode: at once
-        prefs(c).edit().putLong(KEY_WATCHER_OFF_AT, WaitClock.now(c) + wait).apply()
+        if (!watcherWanted(c)) return
+        stopWatcher(c)
     }
 
     fun cancelWatcherOff(c: Context) {
@@ -164,7 +161,7 @@ object StrongLayer {
     fun settleWatcherOff(c: Context): Boolean {
         val at = watcherOffAt(c) ?: return false
         // A Self-lock wait left over in Guardian mode is called off, never carried out ([LooseningWaits]).
-        if (LooseningWaits.dropInGuardian(c)) return false
+        if (LooseningWaits.dropLeftovers(c)) return false
         when (LooseningConfirm.state(c, at)) {
             LooseningConfirm.State.Waiting, LooseningConfirm.State.NeedsConfirm -> return false
             // Not confirmed in time: the watcher stays on.
@@ -327,7 +324,7 @@ class ForegroundWatcherService : Service() {
             return
         }
         val engine = LockEngineProvider.get(applicationContext)
-        val mode = engine.mode ?: Mode.SelfLock
+        val mode = engine.mode ?: Mode.Test
         val now = WaitClock.now(applicationContext)
         // The shared catalog is kept current by package broadcasts; rebuild the lookup only when it changes.
         var list = AppCatalog.apps.value

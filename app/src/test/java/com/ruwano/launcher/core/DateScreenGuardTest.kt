@@ -15,8 +15,4 @@ class DateScreenGuardTest {
             assertFalse(c, SettingsGuard.shouldBlock(pkg, c, guardian = true))
         }
     }
-
-    @Test fun selfLockLeavesItOpen() {
-        assertFalse(SettingsGuard.shouldBlock(pkg, "com.android.settings.datetime.DateTimeSettings", guardian = false))
-    }
 }

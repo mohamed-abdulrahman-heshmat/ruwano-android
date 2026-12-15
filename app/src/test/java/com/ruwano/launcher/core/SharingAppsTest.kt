@@ -1,6 +1,5 @@
 package com.ruwano.launcher.core
 
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -22,24 +21,6 @@ class SharingAppsTest {
         assertFalse(SharingApps.closes("example.com"))
         assertFalse(SharingApps.closes("notreddit.com"))
         assertFalse(SharingApps.closes("fakex.com"))
-    }
-
-    @Test fun anApprovedAppStaysClosedInChildMode() {
-        val app = AppInfo("Telegram", "org.telegram.messenger")
-        val approved = AppPrefs(allowed = setOf(app.packageName))
-        assertEquals(Decision.Hidden, AppVisibility.decide(app, approved, Mode.Guardian, true, 0))
-        assertEquals(Decision.Hidden, AppVisibility.decide(app, AppPrefs(), Mode.SelfLock, true, 0))
-    }
-
-    @Test fun turningTheSwitchOffOpensThemAgain() {
-        val app = AppInfo("Discord", "com.discord")
-        val off = AppPrefs(allowed = setOf(app.packageName)).setCloseSharing(false)
-        assertEquals(Decision.Open, AppVisibility.decide(app, off, Mode.Guardian, true, 0))
-        assertEquals(Decision.Open, AppVisibility.decide(app, off, Mode.SelfLock, true, 0))
-    }
-
-    @Test fun otherAppsAreNotTouched() {
-        assertEquals(Decision.Open, AppVisibility.decide(AppInfo("Notes", "com.notes"), AppPrefs(), Mode.SelfLock, true, 0))
     }
 
     @Test fun theSwitchIsOnByDefaultAndSurvivesSaving() {

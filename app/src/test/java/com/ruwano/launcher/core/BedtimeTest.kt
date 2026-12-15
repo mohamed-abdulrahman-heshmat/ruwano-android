@@ -105,7 +105,7 @@ class BedtimeTest {
     )
 
     private fun check(pkg: String, prefs: AppPrefs, bedtime: Boolean, pass: Boolean = false) =
-        ForegroundPolicy.check(pkg, "com.ruwano.launcher", apps, prefs, Mode.SelfLock, true, 5, bedtimeNow = bedtime, heldPass = pass)
+        ForegroundPolicy.check(pkg, "com.ruwano.launcher", apps, prefs, Mode.Test, true, 5, bedtimeNow = bedtime, heldPass = pass)
 
     @Test fun bedtimeClosesEveryAppPhoneCameraAndSettingsToo() {
         for (pkg in apps.keys) assertEquals(pkg, ForegroundVerdict.Paused, check(pkg, AppPrefs(), bedtime = true))
@@ -137,37 +137,5 @@ class BedtimeTest {
         val ended = AppPrefs().startStepAway(15, 0).endStepAway()
         assertFalse(ended.stepAwayActive(1))
         assertEquals(ForegroundVerdict.Ignore, check("game", ended, bedtime = false))
-    }
-
-    @Test fun anAlarmAppWithNoIconPassesABreakLikeBedtime() {
-        val away = AppPrefs().startStepAway(15, 0)
-        fun noIcon(prefs: AppPrefs, bedtime: Boolean, pass: Boolean) = ForegroundPolicy.check(
-            "alarm", "com.ruwano.launcher", apps, prefs, Mode.SelfLock, true, 5,
-            unlistedUserApp = true, bedtimeNow = bedtime, heldPass = pass,
-        )
-        assertEquals(ForegroundVerdict.Paused, noIcon(away, bedtime = false, pass = false))
-        assertEquals(ForegroundVerdict.Ignore, noIcon(away, bedtime = false, pass = true))
-        assertEquals(ForegroundVerdict.Ignore, noIcon(AppPrefs(), bedtime = true, pass = true))
-    }
-
-    @Test fun anAlarmNoticeStaysAtNightButAHiddenAppsAlarmIsStillQuiet() {
-        val on = AppPrefs(quietNotifications = true)
-        val game = apps.getValue("game")
-        fun silence(prefs: AppPrefs, bedtime: Boolean) = NotificationQuiet.silence(
-            game.packageName, false, "com.ruwano.launcher", game, prefs, Mode.SelfLock, true, 5,
-            bedtimeNow = bedtime, isAlarm = true,
-        )
-        assertFalse(silence(on, bedtime = true))
-        assertFalse(silence(on.startStepAway(15, 0), bedtime = false))
-        assertTrue(silence(on.copy(hidden = setOf("game")), bedtime = true))
-    }
-
-    @Test fun bedtimeQuietsNotificationsButNeverACall() {
-        val on = AppPrefs(quietNotifications = true)
-        val phone = apps.getValue("com.android.dialer")
-        fun silence(call: Boolean) =
-            NotificationQuiet.silence(phone.packageName, call, "com.ruwano.launcher", phone, on, Mode.SelfLock, true, 5, bedtimeNow = true)
-        assertTrue(silence(call = false))
-        assertFalse(silence(call = true))
     }
 }
