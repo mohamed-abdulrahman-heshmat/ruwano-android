@@ -12,6 +12,7 @@ import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -84,7 +85,9 @@ internal fun BedtimeSection(mode: Mode?) {
         val waiting = prefs.bedtimePending
         val at = prefs.bedtimePendingAtMs
         if (waiting != null && at != null) {
-            val left = at - com.ruwano.launcher.data.WaitClock.now(context)
+            // Read so the time left counts down while the page is open, instead of standing still.
+            val tick = com.ruwano.launcher.ui.rememberTick()
+            val left = remember(tick, at) { at - com.ruwano.launcher.data.WaitClock.now(context) }
             if (left > 0) {
                 com.ruwano.launcher.ui.StatusNote(
                     stringResource(R.string.pending_bedtime, com.ruwano.launcher.ui.durationText(DurationParts.waitLeft(left))),
@@ -104,42 +107,7 @@ internal fun BedtimeSection(mode: Mode?) {
     }
 
     confirming?.let { next ->
-        val now = com.ruwano.launcher.data.CalendarTime.now(context)
-        val zone = java.time.ZoneId.systemDefault()
-        // Saving these hours starts bedtime at once: say so, since every app closes the moment the person taps Save.
-        // In Self-lock a plan that covers less of the night waits ([BedtimeNow.request]): say so before Save.
-        val waits = mode == Mode.SelfLock && !BedtimeRules.covers(next, plan)
-        val startsNow = !waits && BedtimeRules.active(next, now, zone) && !BedtimeRules.active(plan, now, zone)
-        com.ruwano.launcher.ui.DecisionDialog(
-            title = stringResource(R.string.bedtime_confirm_title),
-            confirmLabel = stringResource(R.string.bedtime_confirm_save),
-            onConfirm = {
-                confirming = null
-                BedtimeNow.request(context, next)
-            },
-            dismissLabel = stringResource(R.string.cancel),
-            onDismiss = { confirming = null },
-        ) {
-            androidx.compose.foundation.layout.Column {
-                com.ruwano.launcher.ui.DialogText(
-                    stringResource(
-                        R.string.bedtime_confirm_body,
-                        timeText(context, next.startMin),
-                        timeText(context, next.endMin),
-                        com.ruwano.launcher.ui.durationText(
-                            DurationParts.waitLeft(BedtimeRules.lengthMin(next) * 60_000L),
-                            standalone = true,
-                        ),
-                    ),
-                )
-                if (waits) {
-                    com.ruwano.launcher.ui.StatusNote(stringResource(R.string.bedtime_confirm_waits), RuwanoAmber, Modifier.padding(top = 8.dp))
-                }
-                if (startsNow) {
-                    com.ruwano.launcher.ui.StatusNote(stringResource(R.string.bedtime_confirm_now), RuwanoAmber, Modifier.padding(top = 8.dp))
-                }
-            }
-        }
+        BedtimeConfirmDialog(next, plan, mode, onDone = { confirming = null })
     }
 
     picking?.let { which ->
@@ -161,7 +129,7 @@ private const val START = "start"
 private const val END = "end"
 
 /** A time of day in the phone's own format (12 or 24 hours). */
-private fun timeText(context: android.content.Context, minuteOfDay: Int): String {
+internal fun timeText(context: android.content.Context, minuteOfDay: Int): String {
     val c = Calendar.getInstance().apply {
         set(Calendar.HOUR_OF_DAY, minuteOfDay / 60)
         set(Calendar.MINUTE, minuteOfDay % 60)
@@ -260,3 +228,49 @@ internal fun BreakSection(mode: Mode?) {
 }
 
 private const val BREAK_TICK_MS = 30_000L
+
+/**
+ * "Check bedtime": reads [next] back with its hours and length before it is saved, says when saving starts bedtime at
+ * once and when, in Self-lock, a plan that covers less of the night than [plan] waits. Save goes through
+ * [BedtimeNow.request]. Used by the Bedtime section and by the Ready page's bedtime line.
+ */
+@Composable
+internal fun BedtimeConfirmDialog(next: Bedtime, plan: Bedtime, mode: Mode?, onDone: () -> Unit) {
+    val context = LocalContext.current
+    val now = com.ruwano.launcher.data.CalendarTime.now(context)
+    val zone = java.time.ZoneId.systemDefault()
+    // Saving these hours starts bedtime at once: say so, since every app closes the moment the person taps Save.
+    // In Self-lock a plan that covers less of the night waits ([BedtimeNow.request]): say so before Save.
+    val waits = mode == Mode.SelfLock && !BedtimeRules.covers(next, plan)
+    val startsNow = !waits && BedtimeRules.active(next, now, zone) && !BedtimeRules.active(plan, now, zone)
+    com.ruwano.launcher.ui.DecisionDialog(
+        title = stringResource(R.string.bedtime_confirm_title),
+        confirmLabel = stringResource(R.string.bedtime_confirm_save),
+        onConfirm = {
+            onDone()
+            BedtimeNow.request(context, next)
+        },
+        dismissLabel = stringResource(R.string.cancel),
+        onDismiss = onDone,
+    ) {
+        androidx.compose.foundation.layout.Column {
+            com.ruwano.launcher.ui.DialogText(
+                stringResource(
+                    R.string.bedtime_confirm_body,
+                    timeText(context, next.startMin),
+                    timeText(context, next.endMin),
+                    com.ruwano.launcher.ui.durationText(
+                        DurationParts.waitLeft(BedtimeRules.lengthMin(next) * 60_000L),
+                        standalone = true,
+                    ),
+                ),
+            )
+            if (waits) {
+                com.ruwano.launcher.ui.StatusNote(stringResource(R.string.bedtime_confirm_waits), RuwanoAmber, Modifier.padding(top = 8.dp))
+            }
+            if (startsNow) {
+                com.ruwano.launcher.ui.StatusNote(stringResource(R.string.bedtime_confirm_now), RuwanoAmber, Modifier.padding(top = 8.dp))
+            }
+        }
+    }
+}

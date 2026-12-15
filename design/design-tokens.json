@@ -685,6 +685,7 @@
         "activity_guard_off": "Uninstall protection was turned off in Android settings",
         "activity_guard_on": "Uninstall protection is on again",
         "activity_intro": "Changes to protection on this phone, newest first. It never records which apps or sites anyone opened, and nothing leaves the phone.",
+        "activity_lists_reset": "Ruwano could not read its saved app choices and started them again. Check the approved, hidden and paused apps, daily limits and bedtime.",
         "activity_none": "Nothing recorded yet.",
         "activity_pin_wrong": "A wrong PIN was entered",
         "activity_removal_cancelled": "The wait to turn protection off was cancelled",
@@ -705,6 +706,11 @@
         "approved_hint": "Checked apps show on this phone. Unchecked apps are hidden, including Phone, Camera and Settings.",
         "approved_new": "New",
         "approved_none": "Clear all",
+        "approved_pack_calls": "Calls and messages",
+        "approved_pack_money": "Banks and payments",
+        "approved_pack_none": "Nothing to add. These apps are approved already, or not on this phone.",
+        "approved_pack_study": "Study",
+        "approved_packs": "Quick picks",
         "approved_resume": "Resume now",
         "approved_title": "Approved apps",
         "approved_warn_open": "Not filtered inside: its search can reach adult content",
@@ -761,6 +767,10 @@
         "blocked_settings_title": "This page is closed",
         "breathe_done": "Done",
         "breathe_finished": "Well done",
+        "breathe_first_body": "You asked for a moment before this app opens. Breathe in slowly, then decide.",
+        "breathe_first_open": "Open %1$s",
+        "breathe_first_ready": "Ready when you are.",
+        "breathe_first_title": "A breath before %1$s",
         "breathe_hint": "Follow the words. Stop any time.",
         "breathe_hold": "Hold",
         "breathe_in": "Breathe in",
@@ -969,6 +979,7 @@
         "hidden_showing_in": "Shows in %1$s",
         "hidden_title": "Hidden apps",
         "home_all_apps": "All apps",
+        "home_hard_moment": "Hard moment? Breathe now",
         "home_ok": "Ruwano is your Home app.",
         "home_settings": "Settings",
         "install_allow": "Allow for 10 minutes",
@@ -1041,6 +1052,8 @@
         "loading_apps": "Loading apps…",
         "lock_partial": "Without Settings guard, new apps can still be installed from outside Play Store, an app that is not available may still open from inside another app (for example a link in WhatsApp), and another Home app can show every app.",
         "lock_prompt_failed": "The phone lock could not be asked right now. Try again.",
+        "menu_breathe_first": "Breathe before it opens",
+        "menu_breathe_first_off": "Open without the breath",
         "menu_close": "Close",
         "menu_favorite": "Add to favorites",
         "menu_favorites_full": "Home has room for %1$d favorites. Remove one to add this app.",
@@ -1157,6 +1170,7 @@
         "quiet_disclosure_title": "Before you allow notification access",
         "quiet_off_guardian_body": "In “With a Guardian”, the Guardian turns this off on the Protection page, with the PIN.",
         "quiet_turn_off": "Turn off",
+        "ready_change": "Change",
         "ready_continue": "Continue",
         "ready_done": "Done",
         "ready_fix": "Fix",
@@ -1166,10 +1180,14 @@
         "ready_item_guard_off": "Settings guard is off",
         "ready_item_home": "Ruwano is your Home app",
         "ready_item_home_off": "Ruwano is not your Home app yet",
+        "ready_item_night": "Bedtime covers %1$s to %2$s",
+        "ready_item_night_off": "Bedtime is off. Late night, %1$s to %2$s, is the hardest time for many.",
+        "ready_item_night_part": "Bedtime is on, but it leaves part of %1$s to %2$s open.",
         "ready_item_uninstall": "Uninstall protection is on",
         "ready_item_uninstall_off": "Uninstall protection is off",
         "ready_title": "All set",
         "ready_title_todo": "Almost ready",
+        "ready_turn_on": "Turn on",
         "ready_uninstall_required": "With a Guardian, turn on uninstall protection to continue. Without it, Ruwano can be stopped, reset or removed from Android's settings.",
         "recent_title": "Recently installed",
         "report_body": "Copies how protection is set up on this phone, so you can paste it to whoever is helping you. No apps, no sites, no PIN, and nothing is sent.",
@@ -1301,6 +1319,14 @@
         "watcher_lost_title": "App watcher stopped"
       },
       "plurals": {
+        "activity_needs_look": {
+          "one": "%1$d needs a look",
+          "other": "%1$d need a look"
+        },
+        "activity_new": {
+          "one": "%1$d new since you last looked",
+          "other": "%1$d new since you last looked"
+        },
         "approved_confirm_all": {
           "one": "Approve %1$d app?",
           "other": "Approve %1$d apps?"
@@ -1316,6 +1342,10 @@
         "away_minutes_short": {
           "one": "%1$d min",
           "other": "%1$d min"
+        },
+        "breathe_first_wait": {
+          "one": "%1$d second",
+          "other": "%1$d seconds"
         },
         "closed_ai_hint": {
           "one": "Closes AI companion and role-play chat sites and picture makers widely used for explicit images, such as Character.AI, JanitorAI, Replika and Civitai (%1$d name). General assistants like ChatGPT stay open.",
@@ -1387,6 +1417,7 @@
         "activity_guard_off": "أُوقفت حماية الحذف من إعدادات أندرويد",
         "activity_guard_on": "عادت حماية الحذف إلى العمل",
         "activity_intro": "التغييرات على الحماية في هذا الهاتف، الأحدث أولًا. لا يُسجَّل أبدًا أي تطبيق أو موقع فتحه أحد، ولا يخرج شيء من الهاتف.",
+        "activity_lists_reset": "تعذّر على روانو قراءة اختيارات التطبيقات المحفوظة فبدأها من جديد. راجع التطبيقات المعتمدة والمخفية والمتوقفة مؤقتًا والحدود اليومية ووقت النوم.",
         "activity_none": "لم يُسجَّل شيء بعد.",
         "activity_pin_wrong": "أُدخل رمز PIN‏ خاطئ",
         "activity_removal_cancelled": "أُلغي انتظار إيقاف الحماية",
@@ -1407,6 +1438,11 @@
         "approved_hint": "التطبيقات المحددة تظهر على هذا الهاتف، وغير المحددة تُخفى، ومنها الهاتف والكاميرا والإعدادات.",
         "approved_new": "جديد",
         "approved_none": "إلغاء الكل",
+        "approved_pack_calls": "المكالمات والرسائل",
+        "approved_pack_money": "البنوك والدفع",
+        "approved_pack_none": "لا شيء لإضافته. هذه التطبيقات موافق عليها بالفعل، أو غير موجودة على هذا الهاتف.",
+        "approved_pack_study": "الدراسة",
+        "approved_packs": "اختيارات سريعة",
         "approved_resume": "استئناف الآن",
         "approved_title": "التطبيقات المعتمدة",
         "approved_warn_open": "غير مرشَّح من الداخل: البحث فيه قد يصل إلى محتوى للبالغين",
@@ -1463,6 +1499,10 @@
         "blocked_settings_title": "هذه الصفحة مغلقة",
         "breathe_done": "تم",
         "breathe_finished": "أحسنت",
+        "breathe_first_body": "طلبت لحظة قبل أن يفتح هذا التطبيق. خذ نفَسًا بطيئًا، ثم قرّر.",
+        "breathe_first_open": "افتح %1$s",
+        "breathe_first_ready": "جاهز وقتما تريد.",
+        "breathe_first_title": "نفَس قبل %1$s",
         "breathe_hint": "اتبع الكلمات. توقف متى شئت.",
         "breathe_hold": "احبس النفس",
         "breathe_in": "شهيق",
@@ -1671,6 +1711,7 @@
         "hidden_showing_in": "يظهر بعد %1$s",
         "hidden_title": "التطبيقات المخفية",
         "home_all_apps": "كل التطبيقات",
+        "home_hard_moment": "لحظة صعبة؟ تنفّس الآن",
         "home_ok": "روانو هو الشاشة الرئيسية لديك.",
         "home_settings": "الإعدادات",
         "install_allow": "السماح لمدة 10 دقائق",
@@ -1743,6 +1784,8 @@
         "loading_apps": "جارٍ تحميل التطبيقات…",
         "lock_partial": "بدون حارس الإعدادات، ما زال يمكن تثبيت تطبيقات جديدة من خارج متجر Play‏، وقد يُفتح تطبيق غير متاح من داخل تطبيق آخر (مثل رابط في واتساب)، وقد تعرض شاشة رئيسية أخرى كل التطبيقات.",
         "lock_prompt_failed": "تعذّر طلب قفل الهاتف الآن. حاول مرة أخرى.",
+        "menu_breathe_first": "تنفّس قبل أن يفتح",
+        "menu_breathe_first_off": "افتحه بدون التنفّس",
         "menu_close": "إغلاق",
         "menu_favorite": "إضافة إلى المفضلة",
         "menu_favorites_full": "تتسع الشاشة الرئيسية لـ %1$d تطبيقات مفضلة. أزل واحدًا لتضيف هذا التطبيق.",
@@ -1859,6 +1902,7 @@
         "quiet_disclosure_title": "قبل أن تسمح بالوصول إلى الإشعارات",
         "quiet_off_guardian_body": "في وضع «مع مشرف» يوقفها المشرف من صفحة الحماية برمز PIN‏.",
         "quiet_turn_off": "إيقاف",
+        "ready_change": "تغيير",
         "ready_continue": "متابعة",
         "ready_done": "تم",
         "ready_fix": "إصلاح",
@@ -1868,10 +1912,14 @@
         "ready_item_guard_off": "حارس الإعدادات متوقف",
         "ready_item_home": "روانو هو الشاشة الرئيسية",
         "ready_item_home_off": "روانو ليس الشاشة الرئيسية بعد",
+        "ready_item_night": "وقت النوم يشمل من %1$s إلى %2$s",
+        "ready_item_night_off": "وقت النوم متوقف. آخر الليل، من %1$s إلى %2$s، أصعب وقت عند كثيرين.",
+        "ready_item_night_part": "وقت النوم يعمل، لكنه يترك جزءًا من %1$s إلى %2$s مفتوحًا.",
         "ready_item_uninstall": "حماية الحذف تعمل",
         "ready_item_uninstall_off": "حماية الحذف متوقفة",
         "ready_title": "كل شيء جاهز",
         "ready_title_todo": "جاهز تقريبًا",
+        "ready_turn_on": "تشغيل",
         "ready_uninstall_required": "مع مشرف، شغّل حماية الحذف لتتابع. من دونها يمكن إيقاف روانو أو إعادة ضبطه أو حذفه من إعدادات أندرويد.",
         "recent_title": "المثبّتة حديثًا",
         "report_body": "ينسخ إعدادات الحماية في هذا الهاتف لتلصقها لمن يساعدك. بلا تطبيقات ولا مواقع ولا رمز PIN‏، ولا يُرسَل شيء.",
@@ -2003,6 +2051,22 @@
         "watcher_lost_title": "مراقب التطبيقات متوقف"
       },
       "plurals": {
+        "activity_needs_look": {
+          "zero": "%1$d يحتاج نظرة",
+          "one": "واحد يحتاج نظرة",
+          "two": "اثنان يحتاجان نظرة",
+          "few": "%1$d تحتاج نظرة",
+          "many": "%1$d تحتاج نظرة",
+          "other": "%1$d تحتاج نظرة"
+        },
+        "activity_new": {
+          "zero": "%1$d جديد منذ آخر مرة نظرت",
+          "one": "شيء واحد جديد منذ آخر مرة نظرت",
+          "two": "شيئان جديدان منذ آخر مرة نظرت",
+          "few": "%1$d أشياء جديدة منذ آخر مرة نظرت",
+          "many": "%1$d شيئًا جديدًا منذ آخر مرة نظرت",
+          "other": "%1$d شيء جديد منذ آخر مرة نظرت"
+        },
         "approved_confirm_all": {
           "zero": "الموافقة على %1$d تطبيق؟",
           "one": "الموافقة على تطبيق واحد؟",
@@ -2034,6 +2098,14 @@
           "few": "%1$d د",
           "many": "%1$d دقيقة",
           "other": "%1$d دقيقة"
+        },
+        "breathe_first_wait": {
+          "zero": "%1$d ثانية",
+          "one": "ثانية واحدة",
+          "two": "ثانيتان",
+          "few": "%1$d ثوانٍ",
+          "many": "%1$d ثانية",
+          "other": "%1$d ثانية"
         },
         "closed_ai_hint": {
           "zero": "تُغلق مواقع رفقاء الذكاء الاصطناعي ولعب الأدوار ومولّدات الصور الشائع استخدامها للصور الصريحة، مثل Character.AI و JanitorAI و Replika و Civitai (%1$d اسم). المساعدات العامة مثل ChatGPT تبقى مفتوحة.",

@@ -78,6 +78,13 @@ fun SupportPage(
     onTrustedCall: () -> Unit = {},
     /** Opens the trusted person's WhatsApp under WhatsApp's own rules (paused, hidden, approved). */
     onOpenShortcut: ((android.content.Intent, Int?) -> Unit)? = null,
+    /**
+     * The page was opened from Home's "Hard moment?" link: the minute of breathing starts at once, with no second tap
+     * (benchmark, 2026-12-14: in the hard moment help has seconds, not minutes). [onBreatheShown] marks it used, so
+     * coming back to the page later does not start it again.
+     */
+    breatheNow: Boolean = false,
+    onBreatheShown: () -> Unit = {},
 ) {
     // What was last logged this visit, for one line of encouragement under the count.
     var logged by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<Setback?>(null) }
@@ -85,6 +92,13 @@ fun SupportPage(
     var confirmReversal by remember { mutableStateOf(false) }
     var pickDay by remember { mutableStateOf(false) }
     var breathing by remember { mutableStateOf(false) }
+    val breatheShown by androidx.compose.runtime.rememberUpdatedState(onBreatheShown)
+    LaunchedEffect(breatheNow) {
+        if (breatheNow) {
+            breathing = true
+            breatheShown()
+        }
+    }
     // Changes to the count go through the phone's own lock when the counter lock is on (like the journal's).
     val guarded = rememberPhoneLockGate(stringResource(R.string.counter_lock_title)) { CounterLock.on(it) }
     // The daily line moved out of the app (owner, 2026-12-02): a reminder still on from an older version is stopped.

@@ -52,13 +52,16 @@ fun ReadyPage(
 ) {
     val activity = androidx.activity.compose.LocalActivity.current
     val canLeave by androidx.compose.runtime.rememberUpdatedState(canContinue)
+    // The effect lives as long as the page: it calls the callbacks of the latest composition, not of the first one.
+    val shown by androidx.compose.runtime.rememberUpdatedState(onShown)
+    val left by androidx.compose.runtime.rememberUpdatedState(onLeft)
     androidx.compose.runtime.DisposableEffect(Unit) {
-        onShown(true)
+        shown(true)
         onDispose {
-            onShown(false)
+            shown(false)
             // It shows once: left by Home it came back after every restart, with its steps still trusted. A required
             // step not done yet keeps it: it comes back until the step is done.
-            if (activity?.isChangingConfigurations != true && canLeave) onLeft()
+            if (activity?.isChangingConfigurations != true && canLeave) left()
         }
     }
     // A required step not done: Back does not leave the page either (the global Back moved to Home).

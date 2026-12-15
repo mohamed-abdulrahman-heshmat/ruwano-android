@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Protection apps benchmark, mobile (2026-12-14)
+- **"Hard moment? Breathe now" on Home.** A quiet link above All apps opens Just for today with the breathing minute
+  already running: one tap in the hard moment.
+- **Late night on the Ready page.** A line says whether bedtime covers 11 PM to 1 AM, the hardest hours for many. With
+  bedtime off, "Turn on" asks to check the hours, then saves them.
+- **Quick picks on Approved apps.** Calls and messages, Study, and Banks and payments approve a group in one step,
+  after a list of the apps to confirm. Only apps on the phone; sharing apps are never in a pick.
+- **A breath before chosen apps.** Long-press an app, "Breathe before it opens": tapping it in Ruwano waits 5 seconds
+  (15 from 11 PM to 1 AM) before Open. It closes nothing.
+- **Since you last looked.** Guardian: Protection's Activity row and page say how many lines are new and how many need a
+  look. Opening the page marks them read.
+
 ### Screen cover on and off from the same place (2026-12-13)
 - **The cover button stays while the cover runs.** Before, it went away once the cover started, and the cover could not
   be turned off from it. Now it stays, filled to show the cover is on, and fades after 3 seconds; it still answers
