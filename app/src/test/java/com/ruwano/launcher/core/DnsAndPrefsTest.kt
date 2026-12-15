@@ -244,4 +244,16 @@ class DnsAndPrefsTest {
         assertEquals(listOf("b", "a"), AppVisibility.favorites(listed, prefs).map { it.packageName })
         assertNotNull(prefs)
     }
+
+    @Test fun theFilterCheckAnswerDependsOnTheNameAndThisInstallsKey() {
+        val key = ByteArray(32) { it.toByte() }
+        val other = ByteArray(32) { (it + 1).toByte() }
+        val name = DnsRules.canaryName(0x1234L)
+        val a = DnsRules.canaryAddress(name, key)
+        assertEquals(4, a.size)
+        assertEquals(10, a[0].toInt())
+        assertTrue(a.contentEquals(DnsRules.canaryAddress(name.uppercase() + ".", key)))
+        assertFalse(a.contentEquals(DnsRules.canaryAddress(DnsRules.canaryName(0x1235L), key)))
+        assertFalse(a.contentEquals(DnsRules.canaryAddress(name, other)))
+    }
 }

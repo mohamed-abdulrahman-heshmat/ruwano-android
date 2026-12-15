@@ -267,7 +267,7 @@ class RuwanoVpnService : VpnService() {
             query,
             q,
             if (q.type == DnsPacket.TYPE_A) {
-                listOf(DnsAddress(DnsPacket.TYPE_A, 0, ByteArray(4) { DnsRules.CANARY_ADDRESS[it].toByte() }))
+                listOf(DnsAddress(DnsPacket.TYPE_A, 0, DnsRules.canaryAddress(q.name, CanarySecret.get(applicationContext))))
             } else {
                 emptyList()
             },
