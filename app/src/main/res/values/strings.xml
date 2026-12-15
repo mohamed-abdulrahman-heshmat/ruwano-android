@@ -362,9 +362,13 @@
     <string name="tile_on">Website filter on</string>
     <string name="tile_off">Website filter off</string>
     <string name="cover_tile_label">Screen cover</string>
-    <string name="cover_tile_on">On</string>
     <string name="cover_tile_off">Tap to turn on</string>
-    <string name="cover_tile_already">The screen cover is already on.</string>
+    <string name="cover_tile_on_hint">On. Tap to turn off</string>
+    <string name="cover_off_now">The screen cover is off.</string>
+    <string name="cover_off_waits">The screen cover goes off in %1$s. Ruwano asks you to confirm then.</string>
+    <string name="cover_off_already">The screen cover is already off.</string>
+    <string name="cover_off_guardian">Only the person who holds the PIN can turn the screen cover off.</string>
+    <string name="cover_off_action">Turn cover off</string>
     <string name="cover_title">Cover people on screen</string>
     <string name="cover_disclosure_title">Before you turn on the screen cover</string>
     <string name="cover_disclosure_body">While the cover is on, Ruwano sees everything shown on the screen, in every app, including messages and notifications. It uses this on this phone only, to find faces, people and explicit pictures and draw a cover over them. On the phone it also estimates whether a face is a woman, a man or a child, only to choose what to cover. The screen is checked in memory: nothing is saved, recorded or sent. To stop, turn the screen cover off in Ruwano or stop the sharing from Android.</string>
@@ -475,6 +479,9 @@
     <string name="cover_remind">Remind me when the cover is off</string>
     <string name="cover_remind_hint">A button and a notice appear if you open one of your cover apps while the cover is off. Tap the button to turn the cover on.</string>
     <string name="cover_bubble">Turn the screen cover on</string>
+    <string name="cover_bubble_on">Screen cover is on. Touch and hold to turn it off</string>
+    <string name="cover_bubble_hold">Touch and hold to turn the screen cover off.</string>
+    <string name="cover_bubble_off_action">Turn the screen cover off</string>
     <string name="cover_remind_needs">Reminders work while Settings guard or the app watcher is on.</string>
     <string name="cover_remind_body">You opened %1$s while the screen cover is off. Tap here to turn it on.</string>
     <string name="cover_style">Style</string>

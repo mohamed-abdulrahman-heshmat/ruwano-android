@@ -229,7 +229,12 @@ class PeopleJudgeWorker(private val context: Context) {
     @Volatile private var adultWanted = false
 
     // Set on the judge thread, read by the capture loop too. A model that failed to load is not tried again.
-    @Volatile private var clipFailed = false
+    // On Android's low-memory phones CLIP is not tried at all: it is the largest model by far, and loading it there
+    // could end the process that also runs the home screen and the filter (council review, 2026-12-13). The face
+    // judge stands in, or everyone is covered.
+    @Volatile private var clipFailed = runCatching {
+        context.getSystemService(android.app.ActivityManager::class.java)?.isLowRamDevice == true
+    }.getOrDefault(false)
     private var adultFailed = false
 
     /** CLIP is wanted and can be loaded: faces cut out now will be judged (once it has loaded, if it is loading). */

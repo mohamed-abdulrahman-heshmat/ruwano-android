@@ -74,7 +74,14 @@ class CoverWindows(private val app: Context) {
             val lp = params(x, y, w, h)
             val old = views.getOrNull(i)
             val view = old ?: CoverView(context).also { v ->
-                runCatching { wm.addView(v, lp) }.onSuccess { views += v }.onFailure { refused = true }
+                runCatching { wm.addView(v, lp) }
+                    .onSuccess {
+                        views += v
+                        // Drawn above the cover button: the button goes back on top (the guard's windows are above
+                        // it whatever is done, and touches pass through covers to it anyway).
+                        if (!byGuard) CoverBubble.raiseOver(android.graphics.Rect(x, y, x + w, y + h))
+                    }
+                    .onFailure { refused = true }
             }
             view.set(RectF(x.toFloat(), y.toFloat(), (x + w).toFloat(), (y + h).toFloat()), frame, scale, settings)
             // Moving a window asks Android to lay it out again, which took up to 0.17 s a frame for a few covers on
