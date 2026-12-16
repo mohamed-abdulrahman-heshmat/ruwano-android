@@ -6,14 +6,14 @@
 
     <!-- Setup. Draft Arabic: needs native review (Egyptian or Modern Standard) before release. -->
     <string name="setup_title">كيف تريد أن تبدأ؟</string>
-    <string name="setup_handover">اختر شخصًا تثق به يحمل رمز PIN‏، أو جرّب أولًا وقرّر لاحقًا.</string>
+    <string name="setup_handover">جرّبه أولًا وقرّر لاحقًا، أو اجعل شخصًا تثق به يحمل رمز PIN‏.</string>
     <string name="setup_child">مع مشرف</string>
-    <string name="setup_child_desc">شخص تثق به يحمل رمز PIN‏ (من 8 إلى 16 رقمًا). هو وحده يستطيع تخفيف الحماية. ولا يعرض الهاتف إلا التطبيقات التي يوافق عليها.</string>
+    <string name="setup_child_desc">شخص تثق به يحمل رمز PIN‏ (من 8 إلى 16 رقمًا). هو وحده يستطيع تخفيف الحماية، ولا يعرض الهاتف إلا التطبيقات التي يوافق عليها. لا يمكن الرجوع بعدها إلى «جرّبه أولًا».</string>
     <string name="setup_next">التالي</string>
     <string name="setup_back">رجوع</string>
     <string name="setup_finish">إنهاء</string>
     <string name="setup_recap_title">جاهز للبدء</string>
-    <string name="setup_recap_child">المشرف يختار رمز PIN‏.</string>
+    <string name="setup_recap_child">أعطِ الهاتف للمشرف الآن. هو يختار رمز PIN‏، ولا يجب أن تراه أنت.</string>
 
     <!-- PIN -->
     <string name="pin_create">اختر رمز PIN (من 8 إلى 16 رقمًا)</string>
@@ -514,7 +514,7 @@
     <string name="cover_adult_hint">تُغطّى في كل الأحوال، أيًّا كان اختيارك في الأعلى.</string>
     <string name="cover_sens_hint">الأعلى يغطي أكثر، وقد يغطي أحيانًا بالخطأ.</string>
     <string name="setup_test">جرّبه أولًا</string>
-    <string name="setup_test_desc">الحماية تعمل، ويمكنك إيقافها فورًا. يمكنك التحوّل إلى وضع حقيقي في أي وقت.</string>
+    <string name="setup_test_desc">الحماية تعمل، ويمكنك إيقافها فورًا. أضف مشرفًا لاحقًا، عندما تكون مستعدًا.</string>
     <string name="setup_recap_test">الحماية تعمل فعلًا، لكن يمكنك إيقاف أي شيء فورًا. وعندما تكون مستعدًا، اختر «اجعلها حقيقية» في صفحة الحماية.</string>
     <string name="protection_mode_test">جرّبه أولًا</string>
     <string name="test_mode_note">يمكن إيقاف الحماية فورًا.</string>
