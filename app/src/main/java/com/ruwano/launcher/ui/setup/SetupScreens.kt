@@ -194,7 +194,8 @@ private fun ColumnScope.RecapStep(state: SetupState, saving: Boolean, saveFailed
     }
     Buttons(
         backEnabled = true,
-        nextLabel = stringResource(if (child) R.string.setup_next else R.string.setup_finish),
+        // "Start" under "Ready to start": the trial's last step begins it, it does not end anything.
+        nextLabel = stringResource(if (child) R.string.setup_next else R.string.setup_start),
         nextEnabled = !saving,
         saving = saving,
         onBack = { onEvent(SetupEvent.Back) },

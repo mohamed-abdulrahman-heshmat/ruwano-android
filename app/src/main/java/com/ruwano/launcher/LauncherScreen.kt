@@ -603,10 +603,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                     onOpenList = { enterScreen(Screen.List) },
                     onOpenSettings = { enterScreen(Screen.Settings) },
                     onOpenShortcut = ::openShortcut,
-                    onHardMoment = {
-                        breatheOnOpen = true
-                        enterScreen(Screen.Support)
-                    },
+                    showAllApps = prefs.showAllAppsButton,
                 )
                 // Drawn below: the list is kept composed so that it opens without being built again.
                 Screen.List -> Unit
@@ -615,6 +612,8 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                         mode = mode,
                         showIcons = prefs.showIcons,
                         onShowIcons = { on -> AppPrefsStore.update { it.setShowIcons(on) } },
+                        showAllApps = prefs.showAllAppsButton,
+                        onShowAllApps = { on -> AppPrefsStore.update { it.setShowAllAppsButton(on) } },
                         onSupport = { enterScreen(Screen.Support) },
                         onHidden = { enterScreen(Screen.Hidden) },
                         onHelp = { enterScreen(Screen.Help) },
@@ -921,8 +920,8 @@ internal fun HomeScreen(
     onOpenSettings: () -> Unit,
     /** Opens a shortcut (the clock, the date) under the rules of the app it lands in. */
     onOpenShortcut: ((Intent, Int?) -> Unit)? = null,
-    /** Home's "Hard moment?" link: Just for today, with the breathing minute started. Null hides the link. */
-    onHardMoment: (() -> Unit)? = null,
+    /** The "All apps" handle at the bottom, by the person's choice in Settings (off by default). */
+    showAllApps: Boolean = false,
 ) {
     val context = LocalContext.current
     val shortcut: (Intent, Int?) -> Unit = onOpenShortcut ?: { intent, missing -> startSafely(context, intent, missing) }
@@ -1077,17 +1076,14 @@ internal fun HomeScreen(
             }
         }
 
-        // One tap from Home to help in a hard moment (benchmark, 2026-12-14): the UX board says an urge lasts minutes and
-        // help has seconds, and 95% of use is on the phone. It opens Just for today with the breathing minute running;
-        // a break ("Delay your decision") and the trusted person are on the same page. A quiet accent link, not a
-        // button, so Home stays calm and the clock and favorites stay the page.
-        if (onHardMoment != null) {
-            com.ruwano.launcher.ui.QuietLink(stringResource(R.string.home_hard_moment), onHardMoment)
-        }
         // A quiet handle at the bottom: the swipe still works anywhere, but the page now shows that there is more
         // below and where. Without it, a Home with no favorites was a clock and nothing else (affordance review of
-        // 0.6.14). One tap opens the list too, for people who never swipe.
-        Row(
+        // 0.6.14). One tap opens the list too, for people who never swipe. The owner asked for a cleaner Home: it shows
+        // when the person turns it on in Settings, and on a Home with no favorites, where it is the only way on that
+        // shows. The tutorial teaches the swipe. The "Hard moment?" link left Home too; Support stays in Settings and
+        // the Quick Settings tile (owner's UX review, 2026-12-16).
+        if (showAllApps || favorites.isEmpty()) {
+            Row(
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
@@ -1104,6 +1100,7 @@ internal fun HomeScreen(
             )
             Spacer(Modifier.width(6.dp))
             Text(stringResource(R.string.home_all_apps), style = MaterialTheme.typography.labelLarge, color = RuwanoMuted)
+        }
         }
     }
 }

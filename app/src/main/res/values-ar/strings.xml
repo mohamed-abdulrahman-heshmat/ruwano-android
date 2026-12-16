@@ -12,6 +12,7 @@
     <string name="setup_next">التالي</string>
     <string name="setup_back">رجوع</string>
     <string name="setup_finish">إنهاء</string>
+    <string name="setup_start">ابدأ</string>
     <string name="setup_recap_title">جاهز للبدء</string>
     <string name="setup_recap_child">أعطِ الهاتف للمشرف الآن. هو يختار رمز PIN‏، ولا يجب أن تراه أنت.</string>
 
@@ -32,7 +33,6 @@
     <!-- PIN prompt. Draft Arabic: needs native review. -->
     <string name="a11y_all_apps">عرض كل التطبيقات</string>
     <string name="home_all_apps">كل التطبيقات</string>
-    <string name="home_hard_moment">لحظة صعبة؟ تنفّس الآن</string>
     <string name="a11y_open_alarms">فتح المنبهات</string>
     <string name="a11y_open_app">فتح</string>
     <string name="a11y_action_for">%1$s: %2$s</string>
@@ -99,6 +99,7 @@
     <string name="settings_hidden">التطبيقات المخفية</string>
     <string name="settings_language">اللغة</string>
     <string name="settings_show_icons">إظهار أيقونات التطبيقات</string>
+    <string name="settings_show_all_apps">إظهار زر «كل التطبيقات» في الشاشة الرئيسية</string>
     <string name="settings_help">المساعدة والأسئلة الشائعة</string>
     <string name="settings_replay_tutorial">إعادة الجولة التعليمية</string>
     <string name="home_settings">الإعدادات</string>
@@ -201,20 +202,23 @@
     <string name="strong_turn_off_watcher">إيقاف مراقب التطبيقات</string>
     <string name="strong_turn_on_guard">تشغيل حارس الإعدادات</string>
 
-    <!-- Delay picker and privacy -->
+    <!-- Privacy -->
     <string name="privacy_short">لا يحتفظ روانو بأي سجل للمواقع التي تزورها: لا سجل، ولا روابط، ولا صور. وإذا شغّلت فلتر المواقع الاختياري، تُرسَل أسماء المواقع، مشفّرة، إلى Cloudflare for Families‏ لفحصها.</string>
 
     <!-- Ready and tutorial -->
     <string name="ready_title">كل شيء جاهز</string>
-    <string name="ready_hint">كل بند يعرض ما وجده روانو الآن.</string>
+    <string name="ready_hint">فحص روانو هذه الآن على هذا الهاتف. وتجد خيارات أخرى، مثل فلتر المواقع، في صفحة الحماية.</string>
     <string name="ready_item_home">روانو هو الشاشة الرئيسية</string>
     <string name="ready_item_uninstall">حماية الحذف تعمل</string>
     <string name="ready_fix">إصلاح</string>
     <string name="ready_done">تم</string>
-    <string name="tutorial_title">الخطوة %1$d من %2$d</string>
+    <string name="tutorial_title">%3$s (%1$d من %2$d)</string>
+    <string name="tutorial_name_1">الشاشة الرئيسية</string>
+    <string name="tutorial_name_2">تطبيقاتك</string>
+    <string name="tutorial_name_3">خيارات التطبيق</string>
     <string name="tutorial_skip">تخطي</string>
     <string name="tutorial_1">اضغط على الساعة للمنبهات وعلى التاريخ للتقويم. واضغط مطولًا على مكان فارغ لفتح الإعدادات.</string>
-    <string name="tutorial_2">اسحب لأعلى لرؤية تطبيقاتك. اكتب للبحث. وزر الترس في الأعلى يفتح الإعدادات.</string>
+    <string name="tutorial_2">اسحب لأعلى من أي مكان في هذه الشاشة لرؤية تطبيقاتك. اكتب في المربع بالأعلى للبحث عن تطبيق. وزر الترس بجانبه يفتح الإعدادات.</string>
     <string name="tutorial_3">اضغط مطولًا على تطبيق لإضافته إلى المفضلة أو إيقافه مؤقتًا أو إخفائه أو عرض معلوماته.</string>
     <string name="tutorial_3_guardian">اضغط مطولًا على تطبيق لإضافته إلى المفضلة. ويستطيع المشرف برمز PIN‏ إيقافه مؤقتًا أو تحديد وقته.</string>
     <string name="app_installed_success">تم تثبيت %1$s بنجاح</string>
@@ -515,7 +519,7 @@
     <string name="cover_sens_hint">الأعلى يغطي أكثر، وقد يغطي أحيانًا بالخطأ.</string>
     <string name="setup_test">جرّبه أولًا</string>
     <string name="setup_test_desc">الحماية تعمل، ويمكنك إيقافها فورًا. أضف مشرفًا لاحقًا، عندما تكون مستعدًا.</string>
-    <string name="setup_recap_test">الحماية تعمل فعلًا، لكن يمكنك إيقاف أي شيء فورًا. وعندما تكون مستعدًا، اختر «اجعلها حقيقية» في صفحة الحماية.</string>
+    <string name="setup_recap_test">الحماية تعمل فعلًا، لكن يمكنك إيقاف أي شيء فورًا. وعندما تكون مستعدًا لإضافة مشرف، اختر «اجعلها حقيقية» في صفحة الحماية.</string>
     <string name="protection_mode_test">جرّبه أولًا</string>
     <string name="test_mode_note">يمكن إيقاف الحماية فورًا.</string>
     <string name="test_make_real">اجعلها حقيقية</string>

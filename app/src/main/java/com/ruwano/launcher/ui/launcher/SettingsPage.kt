@@ -53,6 +53,8 @@ fun SettingsPage(
     mode: Mode,
     showIcons: Boolean,
     onShowIcons: (Boolean) -> Unit,
+    showAllApps: Boolean = false,
+    onShowAllApps: (Boolean) -> Unit = {},
     onSupport: () -> Unit,
     onHidden: () -> Unit,
     onHelp: () -> Unit,
@@ -81,6 +83,8 @@ fun SettingsPage(
         SectionLabel(stringResource(R.string.settings_group_general))
         RuwanoCard {
             ShowIconsRow(showIcons, onShowIcons)
+            CardDivider()
+            SwitchRow(stringResource(R.string.settings_show_all_apps), showAllApps, onShowAllApps)
             CardDivider()
             // Guardian mode: the switch lives on Protection only, behind the PIN, with the other protections. Here it
             // was a switch the child could not use: tapping it asked for the PIN (owner's UX review, 2026-12-15).
