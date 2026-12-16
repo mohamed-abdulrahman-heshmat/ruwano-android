@@ -177,6 +177,10 @@ class UserTest2GuardTest {
         val sub = "com.android.settings.SubSettings"
         assertTrue(SettingsGuard.shouldBlock(settings, sub, true, titlePage = GuardedPage.Overlay))
         assertFalse(SettingsGuard.shouldBlock(settings, sub, true, allowOverlay = true, titlePage = GuardedPage.Overlay))
+        // Erase all data opens as SubSettings on Android 9: its title closes it, in Guardian mode only.
+        assertTrue(SettingsGuard.shouldBlock(settings, sub, true, allowOverlay = true, titlePage = GuardedPage.Reset))
+        assertFalse(SettingsGuard.shouldBlock(settings, sub, false, titlePage = GuardedPage.Reset))
+        assertTrue(SettingsGuard.titleResources.getValue(GuardedPage.Reset).contains("master_clear_title"))
         // Its window opens only this screen.
         assertTrue(SettingsGuard.shouldBlock(settings, "x.VpnSettings", true, allowOverlay = true))
         assertTrue(SettingsGuard.shouldBlock(settings, "com.android.settings.Settings\$UsageAccessSettingsActivity", true, allowOverlay = true))

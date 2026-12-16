@@ -145,6 +145,9 @@ object UsageToday {
 
     /** One notice per app per day, a few minutes before its limit ends. */
     fun warnOnce(context: Context, pkg: String, label: String, leftMs: Long) {
+        // Switched off in Settings: no notice, and the day is not marked, so turning it on again still warns today.
+        AppPrefsStore.init(context)
+        if (!AppPrefsStore.prefs.value.ownReminders) return
         val day = dayOf(today(context))
         if (warned.put(pkg, day) == day) return
         // Kept on disk too: the process is often stopped in the background, and the notice came again the same day.

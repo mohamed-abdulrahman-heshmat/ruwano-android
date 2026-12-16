@@ -86,8 +86,16 @@ class HomeScreenTest {
     }
 
     @Test
-    fun allAppsHandleShowsOnAnEmptyHomeAndOpensTheList() {
+    fun allAppsHandleFollowsTheSwitchEvenOnAnEmptyHome() {
+        val handle = androidx.compose.ui.test.hasText(compose.activity.getString(R.string.home_all_apps))
         allApps = false
+        show()
+        compose.onNode(handle).assertDoesNotExist()
+    }
+
+    @Test
+    fun allAppsHandleOpensTheListWhenSwitchedOn() {
+        allApps = true
         show()
         compose.onNode(androidx.compose.ui.test.hasText(compose.activity.getString(R.string.home_all_apps))).performClick()
         assertEquals(listOf("list1"), calls)

@@ -56,6 +56,8 @@ fun SettingsPage(
     onShowIcons: (Boolean) -> Unit,
     showAllApps: Boolean = false,
     onShowAllApps: (Boolean) -> Unit = {},
+    ownReminders: Boolean = true,
+    onOwnReminders: (Boolean) -> Unit = {},
     onSupport: () -> Unit,
     onHidden: () -> Unit,
     onHelp: () -> Unit,
@@ -88,16 +90,13 @@ fun SettingsPage(
             CardDivider()
             SwitchRow(stringResource(R.string.settings_show_all_apps), showAllApps, onShowAllApps)
             CardDivider()
-            // Guardian mode: the switch lives on Protection only, behind the PIN, with the other protections. Here it
-            // was a switch the child could not use: tapping it asked for the PIN (owner's UX review, 2026-12-15).
-            if (mode != Mode.Guardian) {
-                QuietNotificationsRow(onProtection = onProtection)
-                CardDivider()
-            }
-            if (mode != Mode.Guardian) {
-                MenuRow(stringResource(R.string.settings_hidden), onHidden)
-                CardDivider()
-            }
+            SwitchRow(
+                stringResource(R.string.settings_own_reminders),
+                ownReminders,
+                onOwnReminders,
+                hint = stringResource(R.string.settings_own_reminders_desc),
+            )
+            CardDivider()
             // The current language, like Protection names its mode: a row that opens a choice shows the choice.
             val language = when (com.ruwano.launcher.data.AppLanguage.current(androidx.compose.ui.platform.LocalContext.current)) {
                 null -> stringResource(R.string.language_system)
@@ -107,6 +106,16 @@ fun SettingsPage(
             MenuRow(stringResource(R.string.settings_language), language, onLanguage)
             CardDivider()
             MenuRow(stringResource(R.string.settings_privacy), onPrivacy)
+            // Rows of the trial only, last: every row both modes share keeps its place when the mode changes (owner's
+            // phone test, 2026-12-16). Guardian mode: the switch lives on Protection only, behind the PIN, with the
+            // other protections. Here it was a switch the child could not use: tapping it asked for the PIN (owner's
+            // UX review, 2026-12-15).
+            if (mode != Mode.Guardian) {
+                CardDivider()
+                QuietNotificationsRow(onProtection = onProtection)
+                CardDivider()
+                MenuRow(stringResource(R.string.settings_hidden), onHidden)
+            }
         }
 
         SectionLabel(stringResource(R.string.settings_group_help))

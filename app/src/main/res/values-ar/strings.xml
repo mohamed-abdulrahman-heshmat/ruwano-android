@@ -104,6 +104,8 @@
     <string name="settings_language">اللغة</string>
     <string name="settings_show_icons">إظهار أيقونات التطبيقات</string>
     <string name="settings_show_all_apps">إظهار زر «كل التطبيقات» في الشاشة الرئيسية</string>
+    <string name="settings_own_reminders">تذكيرات روانو</string>
+    <string name="settings_own_reminders_desc">الدقايق الباقية من وقت اليوم، وتذكير التجربة، وتذكير تغطية الشاشة. تنبيهات توقف الحماية بتوصل دايمًا.</string>
     <string name="settings_help">المساعدة والأسئلة الشائعة</string>
     <string name="settings_replay_tutorial">إعادة الجولة التعليمية</string>
     <string name="home_settings">الإعدادات</string>

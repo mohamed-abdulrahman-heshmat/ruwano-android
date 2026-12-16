@@ -310,6 +310,26 @@ class CoverTrackerTest {
         assertEquals(1, t.update(grid(100), emptyList(), 31_000, looked = false).size)
         assertEquals(1, t.update(grid(100), emptyList(), 31_100).size)
     }
+
+    @Test fun ticksWithoutLooksStopHoldingCoversOnceLooksStopComing() {
+        // A hot phone stops looking for a while: a cover over a page that changed comes down without waiting for one.
+        val t = CoverTracker()
+        t.update(grid(100), listOf(face(0.1f, 0.1f, 0.3f, 0.3f)), 0)
+        assertEquals(1, t.update(grid(220), emptyList(), 1_000, looked = false).size)
+        repeat(CoverRules.CLEAR_AFTER_EMPTY_FRAMES + 1) { i -> t.update(grid(220), emptyList(), 5_000L + i * 100, looked = false) }
+        assertEquals(0, t.current.size)
+    }
+
+    @Test fun coversPastTheSearchBudgetStayWhileTheOthersFollow() {
+        val t = CoverTracker()
+        val faces = List(6) { i -> face(0.05f + i * 0.15f, 0.1f, 0.15f + i * 0.15f, 0.2f) }
+        t.update(grid(100), faces, 0)
+        var asked = 0
+        val unknown = t.follow(4) { asked++; 0f to 0.1f }
+        assertEquals(4, asked)
+        assertEquals(2, unknown)
+        assertEquals(4, t.current.count { it.top > 0.15f })
+    }
 }
 
 class CoverTilesTest {
