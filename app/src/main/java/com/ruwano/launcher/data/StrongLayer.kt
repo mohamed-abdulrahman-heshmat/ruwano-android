@@ -583,15 +583,21 @@ class SettingsGuardService : AccessibilityService() {
     /**
      * The app window judged last, judged again every [RECHECK_MS] while the screen is on. Full-screen playback sends no
      * new window event, so an app opened a minute before bedtime, a break or the end of its daily time stayed usable;
-     * the app watcher re-judges, but it is optional and missing on Go phones (council review). Ruwano's own main
-     * screen clears it. Main thread only.
+     * the app watcher re-judges, but it is optional and missing on Go phones (council review). Ruwano's own
+     * windows clear it; the app watcher and the lock screen pause it. Main thread only.
      */
     private var lastJudged: Pair<String, String?>? = null
     private val recheckHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private val recheck = object : Runnable {
         override fun run() {
             val (pkg, cls) = lastJudged ?: return
-            if (getSystemService(android.os.PowerManager::class.java)?.isInteractive == true) {
+            // The app watcher, when it runs, already judges the app in front every second: nothing to add. On the lock
+            // screen the app judged last is not in front, and closing it there opened the page behind the keyguard
+            // (code review, 2026-12-16).
+            val due = !ForegroundWatcherService.alive &&
+                getSystemService(android.os.PowerManager::class.java)?.isInteractive == true &&
+                getSystemService(android.app.KeyguardManager::class.java)?.isKeyguardLocked != true
+            if (due) {
                 try {
                     handle(pkg, cls, null)
                 } catch (e: RuntimeException) {
@@ -626,10 +632,11 @@ class SettingsGuardService : AccessibilityService() {
         if (pkg == packageName) {
             // Back in Ruwano's own screen ends a Settings pass whose step was taken, as the watcher does; without the
             // watcher this line was never reached (council review). Ruwano's covers are other classes and do not count.
-            if (event.className?.toString() == MainActivity::class.java.name) {
-                SystemScreenPass.inFront(false, true)
-                forgetJudged()
-            }
+            val cls = event.className?.toString()
+            if (cls == MainActivity::class.java.name) SystemScreenPass.inFront(false, true)
+            // A Ruwano screen is in front now, the "not available" page too: judging the app behind it again opened that
+            // page again every few seconds while it was up (code review, 2026-12-16). Cover windows are not screens.
+            if (isActivityOf(pkg, cls) == true) forgetJudged()
             return
         }
         // An app chosen for the screen cover opened while the cover is off: a reminder (see CoverReminder).
@@ -1014,4 +1021,5 @@ private fun Context.limitOf(
     if (systemPassed(pkg, apps, className)) null else TimeLimits.applies(pkg, packageName, prefs, now)
 
 /** How often the settings guard judges the open app again while the screen is on. */
-private const val RECHECK_MS = 2_000L
+// 5 s, not 2: it runs on the main thread Ruwano's own screens use, all day in every app (code review, 2026-12-16).
+private const val RECHECK_MS = 5_000L

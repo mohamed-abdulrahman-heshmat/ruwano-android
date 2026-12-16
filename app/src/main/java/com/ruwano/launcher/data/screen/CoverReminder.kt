@@ -36,6 +36,14 @@ object CoverReminder {
     /** The button or the notice may be up since [opened] last showed one; false once both were cleared. */
     @Volatile private var shown = false
 
+    /**
+     * The cover-on button was put up by someone else (the cover, turned off over a chosen app): the next app that comes
+     * up must take it down. Without this it stayed over every app (code review, 2026-12-16).
+     */
+    fun bubbleShown() {
+        shown = true
+    }
+
     /** Whether a reminder can be due now: the app watcher reads app changes for it only then. */
     fun wanted(context: Context): Boolean {
         if (ScreenCoverService.running.value) return false

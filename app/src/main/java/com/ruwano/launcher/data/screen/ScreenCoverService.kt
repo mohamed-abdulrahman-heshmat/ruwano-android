@@ -675,14 +675,12 @@ class ScreenCoverService : Service() {
      * when there is a cover to move and every one of them was found; false leaves every cover where it is.
      */
     private fun followCovers(w: Int, h: Int, covered: List<CoverArea>): Boolean {
-        // More covers than the budget can never all be followed: skip the searches (10-40 ms each) instead of running
-        // four of them on every changed frame and then giving up (council review).
-        val movable = tracker.movableCount
-        if (movable == 0 || movable > FOLLOW_MAX) return false
+        // At most FOLLOW_MAX searches (10-40 ms each); covers past them stay where they are until the next look.
+        if (tracker.movableCount == 0) return false
         val t0 = android.os.SystemClock.elapsedRealtime()
         val maxX = w / 4
         val maxY = h / 6
-        val unknown = tracker.follow { a ->
+        val unknown = tracker.follow(FOLLOW_MAX) { a ->
             val box = CoverRules.cover(a)
             val by = CoverFollow.track(prevPixels, pixels, w, h, box, covered, maxX, maxY) ?: return@follow null
             by.dx.toFloat() / w to by.dy.toFloat() / h
@@ -1218,6 +1216,7 @@ class ScreenCoverService : Service() {
         // Turned off from its button over a chosen app: the button stays there, now to turn it on again (a switch).
         val front = FrontApp.pkg
         if (!endedByAndroid && !OwnScreens.showing && front != null && CoverPlaces.bubbleFor(CoverSettingsStore.settings.value, front, true) == true) {
+            CoverReminder.bubbleShown()
             CoverBubble.show(this)
         }
         super.onDestroy()

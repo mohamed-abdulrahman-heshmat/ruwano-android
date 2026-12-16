@@ -270,6 +270,9 @@ class CoverTracker(private val grid: Int = 16, private val cellDiff: Int = 24) {
     private var previous: IntArray? = null
     private var held: List<Held> = emptyList()
 
+    /** When [update] last had a look ([Long.MIN_VALUE] before the first update). */
+    private var lastLookAt = Long.MIN_VALUE
+
     /** Areas covered a moment ago, with the time: their cells still change while a cover comes down. */
     private var recent: List<Pair<CoverArea, Long>> = emptyList()
 
@@ -288,6 +291,10 @@ class CoverTracker(private val grid: Int = 16, private val cellDiff: Int = 24) {
      * the emulator, 0.6.8).
      */
     fun update(cells: IntArray, found: List<CoverArea>, now: Long, looked: Boolean = true): List<CoverArea> {
+        if (looked || lastLookAt == Long.MIN_VALUE) lastLookAt = now
+        // Looks that stopped coming (a hot phone, a busy look thread) no longer keep every cover up: past this, ticks
+        // decide again from the page around each cover (code review, 2026-12-16: covers stayed over pages they left).
+        val waitForLook = !looked && now - lastLookAt <= NO_LOOK_MAX_MS
         val prev = previous
         previous = cells
         recent = (recent.filter { now - it.second <= RECENT_MS } + held.map { it.area to now } + found.map { it to now })
@@ -306,7 +313,7 @@ class CoverTracker(private val grid: Int = 16, private val cellDiff: Int = 24) {
                 // an ad) the cover came down every 30 seconds and the face showed until the next look.
                 // A tick without a look decides nothing: looks run on their own thread, so most ticks have none, and
                 // the 30-second check below took the cover down before any look could keep it (council review, 2026-12-15).
-                !looked -> true
+                waitForLook -> true
                 now - h.confirmedAt > HOLD_MS -> {
                     val still = h.leaving == STAYS && prev != null && !ringMoved(h.ring, cells, h.area, covered)
                     if (still) h.confirmedAt = now else hold++
@@ -356,24 +363,24 @@ class CoverTracker(private val grid: Int = 16, private val cellDiff: Int = 24) {
      * cover that left the screen goes. Its ring is learnt again at the new place. Returns how many stayed
      * because their move was not known; the whole-screen cover is not counted (it does not move).
      */
-    fun follow(move: (CoverArea) -> Pair<Float, Float>?): Int {
-        // All or nothing: the first cover that cannot be followed stops the search and leaves every cover where it
-        // was. Before, the covers searched until then had already moved, and the rest were still searched for a
-        // result that was already "unknown" (council review).
-        val moves = ArrayList<Pair<Float, Float>>(held.size)
-        for (h in held) {
-            if (h.area.area >= WHOLE) {
-                moves += 0f to 0f
-                continue
+    fun follow(max: Int = Int.MAX_VALUE, move: (CoverArea) -> Pair<Float, Float>?): Int {
+        // Each cover found moves; one past [max] searches, or not found, stays where it was and is counted. All or
+        // nothing left every cover behind on a page with more than [max] faces swiped sideways, and the faces showed
+        // until the next look (code review, 2026-12-16). Searching stops at the budget, not at the first miss.
+        var unknown = 0
+        var searched = 0
+        held = held.mapNotNull { h ->
+            if (h.area.area >= WHOLE) return@mapNotNull h
+            val by = if (searched++ < max) move(h.area) else null
+            if (by == null) {
+                unknown++
+                return@mapNotNull h
             }
-            moves += move(h.area) ?: return 1
-        }
-        held = held.zip(moves).mapNotNull { (h, by) ->
             if (by.first == 0f && by.second == 0f) return@mapNotNull h
             val moved = CoverRules.moveBy(h.area, by.first, by.second) ?: return@mapNotNull null
             Held(moved, h.confirmedAt, IntArray(h.ring.size) { UNKNOWN }, 0, h.leaving)
         }
-        return 0
+        return unknown
     }
 
     /** How many covers could move with the page (not the whole screen). */
@@ -388,6 +395,7 @@ class CoverTracker(private val grid: Int = 16, private val cellDiff: Int = 24) {
         previous = null
         held = emptyList()
         recent = emptyList()
+        lastLookAt = Long.MIN_VALUE
     }
 
     /**
@@ -429,5 +437,8 @@ class CoverTracker(private val grid: Int = 16, private val cellDiff: Int = 24) {
         const val RING = 0.08f
         const val RECENT_MS = 700L
         const val HOLD_MS = 30_000L
+
+        /** Ticks without a look keep every cover up for at most this long after the last look. */
+        const val NO_LOOK_MAX_MS = 4_000L
     }
 }
