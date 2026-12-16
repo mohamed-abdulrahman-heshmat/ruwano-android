@@ -177,4 +177,27 @@ class PinScreensTest {
         compose.waitForIdle()
         assertFalse(secure)
     }
+
+    @Test
+    fun protectionOffPageTurnsProtectionOnOrGoesBack() {
+        var on = 0
+        var back = 0
+        compose.setContent {
+            RuwanoTheme { com.ruwano.launcher.ui.protection.ProtectionOffScreen(onTurnOn = { on++ }, onBack = { back++ }) }
+        }
+        compose.onNodeWithText(string(R.string.protection_off_title)).assertExists()
+        compose.onNodeWithText(string(R.string.protection_turn_on)).performClick()
+        compose.onNodeWithText(string(R.string.setup_back)).performClick()
+        assertEquals(1, on)
+        assertEquals(1, back)
+    }
+
+    @Test
+    fun pickerOffersBackOnlyWhenTurningProtectionOnAgain() {
+        val state = mutableStateOf(ProtectionUi(setup = SetupFlow.initial()))
+        setup(state, mutableListOf())
+        compose.onNodeWithText(string(R.string.setup_back)).assertDoesNotExist()
+        state.value = ProtectionUi(setup = SetupFlow.initial(), off = true)
+        compose.onNodeWithText(string(R.string.setup_back)).assertIsEnabled()
+    }
 }

@@ -51,8 +51,11 @@ import com.ruwano.launcher.ui.SwitchRow
 @Composable
 fun SettingsPage(
     mode: Mode,
+    protectionOff: Boolean = false,
     showIcons: Boolean,
     onShowIcons: (Boolean) -> Unit,
+    showAllApps: Boolean = false,
+    onShowAllApps: (Boolean) -> Unit = {},
     onSupport: () -> Unit,
     onHidden: () -> Unit,
     onHelp: () -> Unit,
@@ -66,8 +69,9 @@ fun SettingsPage(
         // One row: everything that protects the phone (filter, list, cover, guard) lives on Protection, with its
         // state, so Settings does not repeat half of it (owner's review). The row names the mode in use.
         val modeName = stringResource(
-            when (mode) {
-                Mode.Guardian -> R.string.protection_mode_guardian
+            when {
+                protectionOff -> R.string.protection_off_short
+                mode == Mode.Guardian -> R.string.protection_mode_guardian
                 else -> R.string.protection_mode_test
             },
         )
@@ -81,6 +85,8 @@ fun SettingsPage(
         SectionLabel(stringResource(R.string.settings_group_general))
         RuwanoCard {
             ShowIconsRow(showIcons, onShowIcons)
+            CardDivider()
+            SwitchRow(stringResource(R.string.settings_show_all_apps), showAllApps, onShowAllApps)
             CardDivider()
             // Guardian mode: the switch lives on Protection only, behind the PIN, with the other protections. Here it
             // was a switch the child could not use: tapping it asked for the PIN (owner's UX review, 2026-12-15).

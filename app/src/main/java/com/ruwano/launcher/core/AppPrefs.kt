@@ -44,6 +44,8 @@ data class AppPrefs(
     val dailyReminder: Boolean = false,
     /** Opt-in: app icons beside app names wherever they appear (see `AppIcon`). Off by default (DESIGN.md). */
     val showIcons: Boolean = false,
+    /** Opt-in: the "All apps" handle at the bottom of Home. Off by default: the swipe opens the list. */
+    val showAllAppsButton: Boolean = false,
     /** Opt-in: notifications of apps that are not available right now are removed (see `NotificationQuiet`). */
     val quietNotifications: Boolean = false,
     /**
@@ -238,6 +240,7 @@ data class AppPrefs(
     fun setDailyReminder(on: Boolean) = copy(dailyReminder = on)
 
     fun setShowIcons(on: Boolean) = copy(showIcons = on)
+    fun setShowAllAppsButton(on: Boolean) = copy(showAllAppsButton = on)
 
     fun setQuietNotifications(on: Boolean) = copy(quietNotifications = on)
 
@@ -363,6 +366,7 @@ object AppPrefsCodec {
         appendLine("recover=" + p.recoverTo)
         appendLine("remind=" + p.dailyReminder)
         appendLine("icons=" + p.showIcons)
+        appendLine("allapps=" + p.showAllAppsButton)
         appendLine("quiet=" + p.quietNotifications)
         appendLine("share=" + p.closeSharing)
         appendLine("ai=" + p.closeAi)
@@ -428,6 +432,7 @@ object AppPrefsCodec {
             recoverTo = map["recover"]?.toLongOrNull()?.coerceAtLeast(0) ?: 0,
             dailyReminder = flag("remind", false),
             showIcons = flag("icons", false),
+            showAllAppsButton = flag("allapps", false),
             quietNotifications = flag("quiet", false),
             closeSharing = flag("share", true),
             closeAi = flag("ai", legacyAiOn),

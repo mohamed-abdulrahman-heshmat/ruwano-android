@@ -35,7 +35,7 @@ class HomeScreenTest {
 
     private val calls = mutableListOf<String>()
     private var version by mutableStateOf(1)
-    private var hardMoment = true
+    private var allApps = false
 
     private fun show() {
         compose.setContent {
@@ -51,7 +51,7 @@ class HomeScreenTest {
                     onOpenShortcut = { intent: Intent, _: Int? ->
                         calls += (if (intent.action == AlarmClock.ACTION_SHOW_ALARMS) "alarms$v" else "calendar$v")
                     },
-                    onHardMoment = if (hardMoment) ({ calls += "hard$v" }) else null,
+                    showAllApps = allApps,
                 )
             }
         }
@@ -86,16 +86,10 @@ class HomeScreenTest {
     }
 
     @Test
-    fun hardMomentLinkOpensHelpInOneTap() {
+    fun allAppsHandleShowsOnAnEmptyHomeAndOpensTheList() {
+        allApps = false
         show()
-        compose.onNode(androidx.compose.ui.test.hasText(compose.activity.getString(R.string.home_hard_moment))).performClick()
-        assertEquals(listOf("hard1"), calls)
-    }
-
-    @Test
-    fun noHardMomentLinkWithoutItsAction() {
-        hardMoment = false
-        show()
-        compose.onNode(androidx.compose.ui.test.hasText(compose.activity.getString(R.string.home_hard_moment))).assertDoesNotExist()
+        compose.onNode(androidx.compose.ui.test.hasText(compose.activity.getString(R.string.home_all_apps))).performClick()
+        assertEquals(listOf("list1"), calls)
     }
 }

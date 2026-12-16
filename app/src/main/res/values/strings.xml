@@ -6,14 +6,15 @@
 
     <!-- Setup. Proposed copy; Arabic needs native review before release. -->
     <string name="setup_title">How do you want to start?</string>
-    <string name="setup_handover">Choose a person you trust to hold a PIN, or protect yourself with waiting times. Or try it first and decide later.</string>
+    <string name="setup_handover">Try it first and decide later, or let a person you trust hold a PIN.</string>
     <string name="setup_child">With a Guardian</string>
-    <string name="setup_child_desc">A person you trust holds the PIN (8 to 16 digits). Only they can loosen protection. The phone shows only the apps they approve.</string>
+    <string name="setup_child_desc">A person you trust holds the PIN (8 to 16 digits). Only they can loosen protection, and the phone shows only the apps they approve. You cannot go back to Try it first.</string>
     <string name="setup_next">Next</string>
     <string name="setup_back">Back</string>
     <string name="setup_finish">Finish</string>
+    <string name="setup_start">Start</string>
     <string name="setup_recap_title">Ready to start</string>
-    <string name="setup_recap_child">The Guardian chooses a PIN.</string>
+    <string name="setup_recap_child">Hand the phone to the Guardian now. They choose the PIN, and you should not see it.</string>
 
     <!-- PIN -->
     <string name="pin_create">Choose a PIN (8 to 16 digits)</string>
@@ -33,7 +34,6 @@
     <!-- TalkBack only: actions on Home and app rows (the app list otherwise opens by swiping up). -->
     <string name="a11y_all_apps">Show all apps</string>
     <string name="home_all_apps">All apps</string>
-    <string name="home_hard_moment">Hard moment? Breathe now</string>
     <string name="a11y_open_alarms">Open alarms</string>
     <string name="a11y_open_app">Open</string>
     <!-- TalkBack label of a button that repeats on every row: the action, then the item it acts on. -->
@@ -72,7 +72,11 @@
     <!-- Banner and finish -->
     <string name="keep_protection">Keep protection on</string>
     <string name="finish_title">Turn off protection?</string>
-    <string name="finish_body">Ruwano returns to first setup and no longer protects this phone. Hidden apps show again, and limits and pauses clear.</string>
+    <string name="finish_body">Ruwano stops protecting this phone and stays your Home app. Hidden apps show again, and limits and pauses clear. To remove Ruwano, uninstall it from Android Settings.</string>
+    <string name="protection_off_title">Protection is off</string>
+    <string name="protection_off_body">Nothing is closed or filtered on this phone. Ruwano stays your Home app. Turn protection on again any time: you choose Try it first or a Guardian, as at the start.</string>
+    <string name="protection_turn_on">Turn protection on</string>
+    <string name="protection_off_short">Off</string>
     <string name="finish_confirm">Finish turning off</string>
     <string name="finish_not_now">Not now</string>
 
@@ -105,6 +109,7 @@
     <string name="settings_hidden">Hidden apps</string>
     <string name="settings_language">Language</string>
     <string name="settings_show_icons">Show app icons</string>
+    <string name="settings_show_all_apps">Show All apps button on Home</string>
     <string name="settings_help">Help &amp; FAQ</string>
     <string name="settings_replay_tutorial">Replay tutorial</string>
     <string name="home_settings">Settings</string>
@@ -203,20 +208,23 @@
     <string name="strong_turn_off_watcher">Turn off app watcher</string>
     <string name="strong_turn_on_guard">Turn on settings guard</string>
 
-    <!-- Delay picker and privacy -->
+    <!-- Privacy -->
     <string name="privacy_short">Ruwano keeps no record of the sites you visit: no history, no links, no photos. If you turn on the optional website filter, site names are sent, encrypted, to Cloudflare for Families to be checked.</string>
 
     <!-- Ready and tutorial -->
     <string name="ready_title">All set</string>
-    <string name="ready_hint">Each line shows what Ruwano found just now.</string>
+    <string name="ready_hint">Ruwano checked these on this phone just now. More options, like the website filter, are on the Protection page.</string>
     <string name="ready_item_home">Ruwano is your Home app</string>
     <string name="ready_item_uninstall">Uninstall protection is on</string>
     <string name="ready_fix">Fix</string>
     <string name="ready_done">Done</string>
-    <string name="tutorial_title">Step %1$d of %2$d</string>
+    <string name="tutorial_title">%3$s (%1$d of %2$d)</string>
+    <string name="tutorial_name_1">The home screen</string>
+    <string name="tutorial_name_2">Your apps</string>
+    <string name="tutorial_name_3">An app\'s options</string>
     <string name="tutorial_skip">Skip</string>
     <string name="tutorial_1">Tap the clock for alarms and the date for your calendar. Press and hold an empty spot to open Settings.</string>
-    <string name="tutorial_2">Swipe up to see your apps. Type to search. The gear at the top opens Settings.</string>
+    <string name="tutorial_2">Swipe up from anywhere on this screen to see your apps. Type in the box at the top to find one. The gear next to it opens Settings.</string>
     <string name="tutorial_3">Press and hold an app to add it to favorites, pause it, hide it, or see its info.</string>
     <string name="tutorial_3_guardian">Press and hold an app to add it to favorites. The Guardian can pause it or limit its time with the PIN.</string>
     <string name="app_installed_success">%1$s was installed successfully</string>
@@ -504,8 +512,8 @@
     <string name="cover_adult_hint">Covered in every case, whatever you chose above.</string>
     <string name="cover_sens_hint">Higher covers more, and sometimes covers by mistake.</string>
     <string name="setup_test">Try it first</string>
-    <string name="setup_test_desc">Protection works, and you can turn it off right away. Switch to a real mode any time.</string>
-    <string name="setup_recap_test">Protection works for real, but you can turn anything off instantly. When you are ready, choose Make it real on the Protection page.</string>
+    <string name="setup_test_desc">Protection works, and you can turn it off right away. Add a Guardian later, when you are ready.</string>
+    <string name="setup_recap_test">Protection works for real, but you can turn anything off right away. When you are ready to add a Guardian, choose Make it real on the Protection page.</string>
     <string name="protection_mode_test">Try it first</string>
     <string name="test_mode_note">Protection can be turned off instantly.</string>
     <string name="test_make_real">Make it real</string>
@@ -514,7 +522,7 @@
     <string name="test_reminder_title">You are still trying it first</string>
     <string name="test_reminder_body">Protection can be turned off instantly. Make it real when you are ready.</string>
     <string name="test_reminder_channel">Try it first reminders</string>
-    <string name="confirm_turn_off_test">Protection ends at once. The website filter, the app watcher and the screen cover stop, hidden apps show again, and limits and pauses clear. Ruwano goes back to setup.</string>
+    <string name="confirm_turn_off_test">Protection stops at once: the website filter, the app watcher and the screen cover stop, hidden apps show again, and limits and pauses clear. Ruwano stays your Home app and keeps your favorites, journal and note. To remove Ruwano, uninstall it from Android Settings.</string>
     <string name="a11y_open_settings">Open Settings</string>
     <string name="a11y_open_calendar">Open calendar</string>
     <string name="language_title">Language / اللغة</string>
@@ -600,7 +608,7 @@
     <string name="battery_fix">Set battery to \"No restrictions\"</string>
     <string name="pending_limits">Longer daily limits in %1$s</string>
     <string name="cover_apps_remove_waits">Taking an app off the list covers less, so it waits. See the cover options for the time and Cancel.</string>
-    <string name="cover_apps_keep_one">Keep at least one app. To stop the cover, turn off “Cover people on screen”.</string>
+    <string name="cover_apps_keep_one">No app is ticked, so the cover keeps using the last one. Tick another app, or turn off “Cover people on screen” to stop the cover.</string>
     <string name="setback_log">Log a setback</string>
     <string name="setback_slip">Slip</string>
     <string name="setback_slip_hint">You stopped at once and learned from it. Your count stays.</string>

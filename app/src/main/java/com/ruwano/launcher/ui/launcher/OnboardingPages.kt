@@ -74,7 +74,8 @@ fun ReadyPage(
         com.ruwano.launcher.ui.PageBackBar({ if (canContinue) onDone() }, title, com.ruwano.launcher.ui.titleScrolledAway(scroll))
         Column(Modifier.weight(1f).verticalScroll(scroll)) {
             com.ruwano.launcher.ui.PageTitle(title)
-            Text(stringResource(R.string.ready_hint), style = MaterialTheme.typography.bodyMedium, color = RuwanoMuted)
+            // Body text, not a faded footnote: it says where the rest of protection is (owner's UX review).
+            Text(stringResource(R.string.ready_hint), style = MaterialTheme.typography.bodyLarge, color = RuwanoLightGray)
             Spacer(Modifier.height(20.dp))
             RuwanoCard {
                 items.forEachIndexed { index, item ->
@@ -130,10 +131,12 @@ private fun ReadyRow(item: ReadyItem) {
 fun TutorialDialog(step: Int, onNext: () -> Unit, onSkip: () -> Unit, guardian: Boolean = false) {
     // The child's menu has favorites only: the third tip must not promise pause, hide and info.
     val texts = listOf(R.string.tutorial_1, R.string.tutorial_2, if (guardian) R.string.tutorial_3_guardian else R.string.tutorial_3)
+    val names = listOf(R.string.tutorial_name_1, R.string.tutorial_name_2, R.string.tutorial_name_3)
     val shown = step.coerceIn(0, texts.lastIndex)
     // Next is the way on, Skip the way out: they no longer look the same (phone test of the Nocturne build).
     com.ruwano.launcher.ui.DecisionDialog(
-        title = stringResource(R.string.tutorial_title, shown + 1, texts.size),
+        // The tip's subject as the title, the count after it: "Step 2 of 3" alone said nothing (owner's UX review).
+        title = stringResource(R.string.tutorial_title, shown + 1, texts.size, stringResource(names[shown])),
         confirmLabel = stringResource(if (step == texts.lastIndex) R.string.ready_done else R.string.setup_next),
         onConfirm = onNext,
         dismissLabel = stringResource(R.string.tutorial_skip),

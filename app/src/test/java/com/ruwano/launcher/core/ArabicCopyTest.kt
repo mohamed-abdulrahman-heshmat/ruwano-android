@@ -14,7 +14,7 @@ class ArabicCopyTest {
 
     @Test fun tryItFirstCardIsStandardArabic() {
         val text = ar()
-        assertTrue(text.contains("name=\"setup_test_desc\">الحماية تعمل، ويمكنك إيقافها فورًا. يمكنك التحوّل إلى وضع حقيقي في أي وقت.<"))
+        assertTrue(text.contains("name=\"setup_test_desc\">الحماية تعمل، ويمكنك إيقافها فورًا. أضف مشرفًا لاحقًا، عندما تكون مستعدًا.<"))
         for (spoken in listOf("تشتغل", "تقدر", "توقفها فورًا. تحوّل")) assertFalse(spoken, text.contains(spoken))
     }
 

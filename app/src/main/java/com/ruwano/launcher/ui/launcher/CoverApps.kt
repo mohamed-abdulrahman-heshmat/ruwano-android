@@ -246,9 +246,15 @@ internal fun CoverAppsDialog(starting: Boolean, onClose: (Boolean) -> Unit) {
     // Saveable: the search survives a rotation.
     var query by rememberSaveable { mutableStateOf("") }
     val askNotifications = com.ruwano.launcher.ui.rememberNotificationAsk()
-    val count = apps.count { it.packageName in s.apps }
-    val canFinish = !starting || count > 0
+    // The last app, unticked: it shows off and the count says to choose one, but it stays saved until another app is
+    // ticked, because an empty list would mean every app (owner's UX review: refusing the tap felt broken).
+    var held by rememberSaveable { mutableStateOf<String?>(null) }
+    val chosen = if (held != null) s.apps - held!! else s.apps
+    val count = apps.count { it.packageName in chosen }
+    val canFinish = count > 0
     fun close(done: Boolean) {
+        // Left with nothing ticked: the held app is still the one the cover uses; say so.
+        if (held != null) android.widget.Toast.makeText(context, context.getString(R.string.cover_apps_keep_one), android.widget.Toast.LENGTH_LONG).show()
         // The reminder is a notification: Android 13 and later ask before Ruwano may show one. Not while the
         // cover is starting: Android's screen-sharing question comes next.
         if (done && !starting && s.remind) askNotifications()
@@ -256,16 +262,23 @@ internal fun CoverAppsDialog(starting: Boolean, onClose: (Boolean) -> Unit) {
     }
     // C-02: taking an app off the list covers less, so it waits in Delay lock like the other cover choices.
     val waitNote = stringResource(R.string.cover_apps_remove_waits)
-    val keepOne = stringResource(R.string.cover_apps_keep_one)
     fun toggle(pkg: String, on: Boolean) {
-        // An empty list means every app, so taking off the last app would cover more, not less, against what
-        // the person meant. The last app stays; turning the cover off is the way to stop it (phone test).
+        // An empty list means every app, so the last app is not taken off the saved list: it is held (shown off)
+        // until another app is ticked, which then replaces it.
         val upcoming = CoverSettingsStore.upcoming(context).apps
         if (!on && upcoming == setOf(pkg)) {
-            android.widget.Toast.makeText(context, keepOne, android.widget.Toast.LENGTH_LONG).show()
+            held = pkg
+            return
+        }
+        if (on && pkg == held) {
+            held = null
             return
         }
         val at = CoverSettingsStore.request(context) { it.copy(apps = if (on) it.apps + pkg else it.apps - pkg) }
+        held?.let { h ->
+            if (on) CoverSettingsStore.request(context) { it.copy(apps = it.apps - h) }
+            held = null
+        }
         if (at != null && !on) android.widget.Toast.makeText(context, waitNote, android.widget.Toast.LENGTH_LONG).show()
     }
 
@@ -314,32 +327,37 @@ internal fun CoverAppsDialog(starting: Boolean, onClose: (Boolean) -> Unit) {
                     }
                 }
                 if (query.isNotBlank()) {
-                    rows(AppListModel.search(apps, query), s.apps, ::toggle)
+                    rows(AppListModel.search(apps, query), chosen, ::toggle)
                 } else {
                     val mine = apps.filter { it.packageName in firstChosen }
                     val ideas = apps.filter { it.packageName !in firstChosen && it.packageName in ready }
                     val rest = apps.filter { it.packageName !in firstChosen && it.packageName !in ready }
                     if (mine.isNotEmpty()) {
                         group("chosen") { GroupLabel(stringResource(R.string.cover_apps_chosen_group)) }
-                        rows(mine, s.apps, ::toggle)
+                        rows(mine, chosen, ::toggle)
                     }
                     if (ideas.isNotEmpty()) {
                         group("suggested") {
                             GroupLabel(stringResource(R.string.cover_apps_suggested)) {
-                                if (ideas.any { it.packageName !in s.apps }) {
+                                if (ideas.any { it.packageName !in chosen }) {
                                     TextButton(
                                         // request: a waiting looser choice gets these apps too, so its end does not drop them.
-                                        onClick = { CoverSettingsStore.request(context) { it.copy(apps = it.apps + ideas.map { a -> a.packageName }) } },
+                                        onClick = {
+                                            val add = ideas.map { a -> a.packageName }.toSet()
+                                            val drop = setOfNotNull(held) - add
+                                            CoverSettingsStore.request(context) { it.copy(apps = it.apps + add - drop) }
+                                            held = null
+                                        },
                                         modifier = Modifier.heightIn(min = 48.dp),
                                     ) { Text(stringResource(R.string.cover_apps_add_suggested), color = RuwanoAccent) }
                                 }
                             }
                         }
-                        rows(ideas, s.apps, ::toggle)
+                        rows(ideas, chosen, ::toggle)
                     }
                     if (rest.isNotEmpty()) {
                         if (mine.isNotEmpty() || ideas.isNotEmpty()) group("others") { GroupLabel(stringResource(R.string.cover_apps_others)) }
-                        rows(rest, s.apps, ::toggle)
+                        rows(rest, chosen, ::toggle)
                     }
                 }
             }

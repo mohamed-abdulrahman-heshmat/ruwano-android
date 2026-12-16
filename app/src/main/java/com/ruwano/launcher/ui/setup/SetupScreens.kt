@@ -66,7 +66,7 @@ fun SetupScreen(ui: ProtectionUi, onEvent: (SetupEvent) -> Unit) {
             .pageBody(),
     ) {
         when (ui.setup.step) {
-            SetupStep.Picker -> PickerStep(ui.setup, onEvent)
+            SetupStep.Picker -> PickerStep(ui.setup, onEvent, canGoBack = ui.off)
             SetupStep.Recap -> RecapStep(ui.setup, ui.saving, ui.saveFailed, onEvent)
             SetupStep.CreatePin, SetupStep.ConfirmPin -> PinStep(ui, onEvent)
         }
@@ -74,7 +74,12 @@ fun SetupScreen(ui: ProtectionUi, onEvent: (SetupEvent) -> Unit) {
 }
 
 @Composable
-private fun ColumnScope.PickerStep(state: SetupState, onEvent: (SetupEvent) -> Unit) {
+private fun ColumnScope.PickerStep(
+    state: SetupState,
+    onEvent: (SetupEvent) -> Unit,
+    /** Turning protection on again: Back keeps it off. A first setup has nothing to go back to. */
+    canGoBack: Boolean = false,
+) {
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
         Spacer(Modifier.height(16.dp))
         BrandMark(56.dp)
@@ -84,25 +89,27 @@ private fun ColumnScope.PickerStep(state: SetupState, onEvent: (SetupEvent) -> U
         // An instruction, so it reads as body text, not a faded hint (P10, P11).
         Text(stringResource(R.string.setup_handover), style = MaterialTheme.typography.bodyLarge, color = RuwanoLightGray)
         Spacer(Modifier.height(28.dp))
-        ModeCard(
-            selected = state.mode == Mode.Guardian,
-            title = stringResource(R.string.setup_child),
-            description = stringResource(R.string.setup_child_desc),
-            onClick = { onEvent(SetupEvent.Choose(Mode.Guardian)) },
-        )
+        // The trial first: it is the choice most people start with and the one that can be changed later. Guardian
+        // mode cannot go back to the trial, so it is not the first card a reflex tap lands on (owner's UX review).
         // The same card as the other: drawn lighter (no fill, gray type) it looked disabled, not like a choice
         // (owner's review of 0.6.14). Its words say it is a trial.
-        Spacer(Modifier.height(12.dp))
         ModeCard(
             selected = state.mode == Mode.Test,
             title = stringResource(R.string.setup_test),
             description = stringResource(R.string.setup_test_desc),
             onClick = { onEvent(SetupEvent.Choose(Mode.Test)) },
         )
+        Spacer(Modifier.height(12.dp))
+        ModeCard(
+            selected = state.mode == Mode.Guardian,
+            title = stringResource(R.string.setup_child),
+            description = stringResource(R.string.setup_child_desc),
+            onClick = { onEvent(SetupEvent.Choose(Mode.Guardian)) },
+        )
         // No "Use another Home app" link here (owner's choice): Android's own Home settings do that.
     }
     Buttons(
-        backEnabled = false,
+        backEnabled = canGoBack,
         nextLabel = stringResource(R.string.setup_next),
         nextEnabled = state.mode != null,
         onBack = { onEvent(SetupEvent.Back) },
@@ -192,7 +199,8 @@ private fun ColumnScope.RecapStep(state: SetupState, saving: Boolean, saveFailed
     }
     Buttons(
         backEnabled = true,
-        nextLabel = stringResource(if (child) R.string.setup_next else R.string.setup_finish),
+        // "Start" under "Ready to start": the trial's last step begins it, it does not end anything.
+        nextLabel = stringResource(if (child) R.string.setup_next else R.string.setup_start),
         nextEnabled = !saving,
         saving = saving,
         onBack = { onEvent(SetupEvent.Back) },
