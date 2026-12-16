@@ -1082,10 +1082,10 @@ internal fun HomeScreen(
         // A quiet handle at the bottom: the swipe still works anywhere, but the page now shows that there is more
         // below and where. Without it, a Home with no favorites was a clock and nothing else (affordance review of
         // 0.6.14). One tap opens the list too, for people who never swipe. The owner asked for a cleaner Home: it shows
-        // when the person turns it on in Settings, and on a Home with no favorites, where it is the only way on that
-        // shows. The tutorial teaches the swipe. The "Hard moment?" link left Home too; Support stays in Settings and
-        // the Quick Settings tile (owner's UX review, 2026-12-16).
-        if (showAllApps || favorites.isEmpty()) {
+        // only when the person turns it on in Settings, an empty Home too: switched off, it showed there anyway and the
+        // switch seemed broken (owner's phone test, 2026-12-16). The tutorial teaches the swipe. The "Hard moment?"
+        // link left Home too; Support stays in Settings and the Quick Settings tile (owner's UX review, 2026-12-16).
+        if (showAllApps) {
             Row(
             Modifier
                 .fillMaxWidth()
