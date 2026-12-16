@@ -258,6 +258,27 @@ fun FinishRemovalScreen(ui: ProtectionUi, onFinish: () -> Unit, onBack: () -> Un
     }
 }
 
+/**
+ * Protection turned off on purpose (owner's UX review, 2026-12-16): Ruwano stays the Home app and this page says so,
+ * with one way to turn protection on again (the mode picker). Uninstalling Ruwano is Android's, not this page's.
+ */
+@Composable
+fun ProtectionOffScreen(onTurnOn: () -> Unit, onBack: () -> Unit) {
+    ScreenFrame {
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            com.ruwano.launcher.ui.ScreenTitle(stringResource(R.string.protection_off_title))
+            Spacer(Modifier.height(16.dp))
+            Text(stringResource(R.string.protection_off_body), style = MaterialTheme.typography.bodyLarge, color = RuwanoLightGray)
+        }
+        com.ruwano.launcher.ui.FooterButtons(
+            primaryLabel = stringResource(R.string.protection_turn_on),
+            onPrimary = onTurnOn,
+            onBack = onBack,
+            backLabel = stringResource(R.string.setup_back),
+        )
+    }
+}
+
 private enum class Pending { TurnOff, Guardian, Finish }
 
 class ProtectionActions(

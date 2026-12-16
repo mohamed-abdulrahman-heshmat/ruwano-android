@@ -66,7 +66,7 @@ fun SetupScreen(ui: ProtectionUi, onEvent: (SetupEvent) -> Unit) {
             .pageBody(),
     ) {
         when (ui.setup.step) {
-            SetupStep.Picker -> PickerStep(ui.setup, onEvent)
+            SetupStep.Picker -> PickerStep(ui.setup, onEvent, canGoBack = ui.off)
             SetupStep.Recap -> RecapStep(ui.setup, ui.saving, ui.saveFailed, onEvent)
             SetupStep.CreatePin, SetupStep.ConfirmPin -> PinStep(ui, onEvent)
         }
@@ -74,7 +74,12 @@ fun SetupScreen(ui: ProtectionUi, onEvent: (SetupEvent) -> Unit) {
 }
 
 @Composable
-private fun ColumnScope.PickerStep(state: SetupState, onEvent: (SetupEvent) -> Unit) {
+private fun ColumnScope.PickerStep(
+    state: SetupState,
+    onEvent: (SetupEvent) -> Unit,
+    /** Turning protection on again: Back keeps it off. A first setup has nothing to go back to. */
+    canGoBack: Boolean = false,
+) {
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
         Spacer(Modifier.height(16.dp))
         BrandMark(56.dp)
@@ -104,7 +109,7 @@ private fun ColumnScope.PickerStep(state: SetupState, onEvent: (SetupEvent) -> U
         // No "Use another Home app" link here (owner's choice): Android's own Home settings do that.
     }
     Buttons(
-        backEnabled = false,
+        backEnabled = canGoBack,
         nextLabel = stringResource(R.string.setup_next),
         nextEnabled = state.mode != null,
         onBack = { onEvent(SetupEvent.Back) },

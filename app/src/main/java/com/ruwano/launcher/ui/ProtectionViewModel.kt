@@ -88,6 +88,8 @@ private const val GUARD_RECHECK_SLACK_MS = 300L
 data class ProtectionUi(
     val route: Route = Route.Loading,
     val mode: Mode? = null,
+    /** No mode because protection was turned off on purpose (see [com.ruwano.launcher.data.ProtectionOff]). */
+    val off: Boolean = false,
     val setup: SetupState = SetupFlow.initial(),
     val saving: Boolean = false,
     val saveFailed: Boolean = false,
@@ -168,7 +170,8 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
                 // The Settings guard connecting or dropping changes what the screens may claim (P13).
                 launch { com.ruwano.launcher.data.GuardState.connected.collect { refresh(full = true) } }
                 e.mode?.let { DeviceProtection.harden(getApplication<Application>(), guardian = it == Mode.Guardian) }
-                _ui.update { it.copy(route = routeFor(e.mode), mode = e.mode, removal = removalOf(e), delayMs = e.state.delayMs) }
+                val off = e.mode == null && com.ruwano.launcher.data.ProtectionOff.on(getApplication())
+                _ui.update { it.copy(route = routeFor(e.mode, off), mode = e.mode, off = off, removal = removalOf(e), delayMs = e.state.delayMs) }
             } catch (t: Throwable) {
                 // Protective default (design: unreadable means Guardian), even for an Error, so the
                 // launcher keeps working and the essentials stay reachable.
@@ -192,7 +195,8 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
         else -> r
     }
 
-    private fun routeFor(mode: Mode?): Route = if (mode == null) Route.Setup else Route.Launcher
+    /** First-run setup only on a phone that never finished it; protection turned off keeps the launcher. */
+    private fun routeFor(mode: Mode?, off: Boolean): Route = if (mode == null && !off) Route.Setup else Route.Launcher
 
     /**
      * Re-read the lock-free engine readers (PIN wait, removal countdown); cheap. With [full], also run the
@@ -313,7 +317,10 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
         viewModelScope.launch(Dispatchers.Default) {
             when (route) {
                 Route.Setup -> when (e.completeSetup(effect.mode, effect.pin)) {
-                    SetupResult.Ok, SetupResult.AlreadySetUp -> done(e, Route.Launcher)
+                    SetupResult.Ok, SetupResult.AlreadySetUp -> {
+                        com.ruwano.launcher.data.ProtectionOff.set(getApplication(), false)
+                        done(e, Route.Launcher)
+                    }
                     SetupResult.InvalidPin, SetupResult.StoreFailed -> failed()
                 }
                 Route.SwitchGuardian -> when (e.switchMode(Mode.Guardian, newPin = effect.pin)) {
@@ -374,6 +381,7 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
         }
         if (route == Route.Launcher || e.mode == null) sessionPin = null
         e.mode?.let { DeviceProtection.harden(getApplication<Application>(), guardian = it == Mode.Guardian) }
+        val off = e.mode == null && com.ruwano.launcher.data.ProtectionOff.on(getApplication())
         _ui.update {
             it.copy(
                 saving = false,
@@ -382,8 +390,14 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
                 pinEntry = "",
                 pinError = null,
 
-                route = if (e.mode == null) Route.Setup else route,
+                route = when {
+                    e.mode != null -> route
+                    // Turned off: the launcher, or the Protection page that says so. Never setup by itself.
+                    off -> if (route == Route.Protection) Route.Protection else Route.Launcher
+                    else -> Route.Setup
+                },
                 mode = e.mode,
+                off = off,
                 removal = removalOf(e),
                 delayMs = e.state.delayMs,
                 lockSeconds = e.lockSecondsLeft(),
@@ -411,7 +425,8 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
                         lockSeconds = e.lockSecondsLeft(), saveFailed = false, pinForApp = null, unlockedApp = null,
                     )
                     Mode.Test -> cur.copy(route = Route.Protection, saveFailed = false, removal = removalOf(e))
-                    null -> cur
+                    // Turned off: the page that says so and turns it on again; nothing to unlock.
+                    null -> if (cur.off) cur.copy(route = Route.Protection, saveFailed = false) else cur
                 }
             }
         }
@@ -636,6 +651,17 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
+    /**
+     * Protection off: its first step, the mode picker. The Ready page shows again once a mode is chosen, as after the
+     * first setup.
+     */
+    fun turnProtectionOn() {
+        val cur = _ui.value
+        if (cur.mode != null || !cur.off || cur.saving) return
+        com.ruwano.launcher.data.Onboarding.setReadyAgain(getApplication())
+        _ui.update { it.copy(route = Route.Setup, setup = SetupFlow.initial(), saveFailed = false) }
+    }
+
     /** Everything protection ran, stopped: the lock, the filter, the watcher and the cover. */
     private fun releaseProtection() {
         val app = getApplication<Application>()
@@ -655,7 +681,13 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
             step("screen cover") { com.ruwano.launcher.data.screen.ScreenCoverService.stop(app) }
         }
         step("restrictions") { com.ruwano.launcher.data.AppPrefsStore.update { it.clearRestrictions() } }
-        step("setup") { Onboarding.reset(app) }
+        // Ruwano stays the Home app with protection off (owner's UX review): the tutorial is not shown again, and
+        // the Ready page waits until protection is turned on again.
+        step("setup") {
+            Onboarding.setReadyDone(app)
+            Onboarding.setTutorialDone(app)
+        }
+        step("off") { com.ruwano.launcher.data.ProtectionOff.set(app, true) }
         // After the filter's own line: the log was the guardian's, and goes with protection.
         step("activity log") { com.ruwano.launcher.data.ActivityStore.clear(app) }
     }
@@ -751,7 +783,12 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
         val cur = _ui.value
         when (cur.route) {
             Route.Loading, Route.Launcher -> Unit
-            Route.Setup -> setupEvent(SetupEvent.Back)
+            Route.Setup -> if (cur.off && cur.setup.step == SetupStep.Picker && !cur.saving) {
+                // Turning protection on again, from its first step: Back keeps it off.
+                _ui.update { it.copy(route = Route.Protection, setup = SetupFlow.initial(), saveFailed = false) }
+            } else {
+                setupEvent(SetupEvent.Back)
+            }
             Route.PinPrompt, Route.FinishRemoval -> {
                 _ui.update { it.copy(route = Route.Launcher, pinEntry = "", pinError = null, saveFailed = false, pinForApp = null) }
             }

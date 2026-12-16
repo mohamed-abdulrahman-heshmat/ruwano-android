@@ -51,6 +51,7 @@ import com.ruwano.launcher.ui.SwitchRow
 @Composable
 fun SettingsPage(
     mode: Mode,
+    protectionOff: Boolean = false,
     showIcons: Boolean,
     onShowIcons: (Boolean) -> Unit,
     showAllApps: Boolean = false,
@@ -68,8 +69,9 @@ fun SettingsPage(
         // One row: everything that protects the phone (filter, list, cover, guard) lives on Protection, with its
         // state, so Settings does not repeat half of it (owner's review). The row names the mode in use.
         val modeName = stringResource(
-            when (mode) {
-                Mode.Guardian -> R.string.protection_mode_guardian
+            when {
+                protectionOff -> R.string.protection_off_short
+                mode == Mode.Guardian -> R.string.protection_mode_guardian
                 else -> R.string.protection_mode_test
             },
         )

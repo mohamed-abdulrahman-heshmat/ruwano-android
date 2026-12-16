@@ -161,6 +161,8 @@ private const val SETTINGS_STATE_KEY = "settings"
  */
 data class LauncherInputs(
     val mode: Mode,
+    /** Protection was turned off on purpose: Settings says so on its Protection row. */
+    val protectionOff: Boolean = false,
     val removal: RemovalStatus,
     val health: ProtectionStatus,
     val gateHealthy: Boolean,
@@ -610,6 +612,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                 Screen.Settings -> settingsState.SaveableStateProvider(SETTINGS_STATE_KEY) {
                     SettingsPage(
                         mode = mode,
+                        protectionOff = input.protectionOff,
                         showIcons = prefs.showIcons,
                         onShowIcons = { on -> AppPrefsStore.update { it.setShowIcons(on) } },
                         showAllApps = prefs.showAllAppsButton,

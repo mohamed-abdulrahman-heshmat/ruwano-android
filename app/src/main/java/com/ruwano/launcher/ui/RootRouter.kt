@@ -168,7 +168,11 @@ fun RootRouter(homeSignal: Int, vm: ProtectionViewModel = viewModel()) {
                 onBack = vm::onBack,
             )
             Route.ForgotPin -> ForgotPinScreen(ui = ui, onConfirm = vm::confirmForgotPin, onKeep = vm::keepProtection, onBack = vm::onBack)
-            Route.Protection -> ProtectionScreen(ui = ui, actions = actions)
+            Route.Protection -> if (ui.mode == null && ui.off) {
+                com.ruwano.launcher.ui.protection.ProtectionOffScreen(onTurnOn = vm::turnProtectionOn, onBack = vm::onBack)
+            } else {
+                ProtectionScreen(ui = ui, actions = actions)
+            }
             Route.ApprovedApps -> ApprovedAppsRoute(onBack = vm::onBack)
             Route.Activity -> com.ruwano.launcher.ui.protection.ActivityPage(onBack = vm::onBack)
             Route.FinishRemoval -> FinishRemovalScreen(ui = ui, onFinish = vm::finishRemoval, onBack = vm::onBack)
@@ -176,7 +180,9 @@ fun RootRouter(homeSignal: Int, vm: ProtectionViewModel = viewModel()) {
                 LauncherApp(
                     homeSignal = homeSignal,
                     input = LauncherInputs(
-                        mode = ui.mode ?: Mode.Guardian,
+                        // Protection turned off: nothing is closed, as in the trial; unreadable still means Guardian.
+                        mode = ui.mode ?: if (ui.off) Mode.Test else Mode.Guardian,
+                        protectionOff = ui.mode == null && ui.off,
                         removal = ui.removal,
                         health = ui.health,
                         gateHealthy = ui.gateHealthy,
