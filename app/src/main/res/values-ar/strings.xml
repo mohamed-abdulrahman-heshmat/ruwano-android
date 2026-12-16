@@ -622,7 +622,7 @@
     <string name="battery_fix">اضبط البطارية على «بلا قيود»</string>
     <string name="pending_limits">الحدود اليومية الأطول بعد %1$s</string>
     <string name="cover_apps_remove_waits">إزالة تطبيق من القائمة تغطي أقل، لذلك تنتظر. الوقت والإلغاء في خيارات التغطية.</string>
-    <string name="cover_apps_keep_one">أبقِ تطبيقًا واحدًا على الأقل. لإيقاف التغطية، أوقف «تغطية الأشخاص على الشاشة».</string>
+    <string name="cover_apps_keep_one">لا يوجد تطبيق محدد، لذلك تبقى التغطية على آخر تطبيق. حدّد تطبيقًا آخر، أو أوقف «تغطية الأشخاص على الشاشة» لإيقاف التغطية.</string>
     <string name="setback_log">تسجيل تعثّر</string>
     <string name="setback_slip">زلّة</string>
     <string name="setback_slip_hint">توقفت فورًا وتعلّمت الدرس. العدّاد يبقى كما هو.</string>

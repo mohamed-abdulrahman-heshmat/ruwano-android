@@ -608,7 +608,7 @@
     <string name="battery_fix">Set battery to \"No restrictions\"</string>
     <string name="pending_limits">Longer daily limits in %1$s</string>
     <string name="cover_apps_remove_waits">Taking an app off the list covers less, so it waits. See the cover options for the time and Cancel.</string>
-    <string name="cover_apps_keep_one">Keep at least one app. To stop the cover, turn off “Cover people on screen”.</string>
+    <string name="cover_apps_keep_one">No app is ticked, so the cover keeps using the last one. Tick another app, or turn off “Cover people on screen” to stop the cover.</string>
     <string name="setback_log">Log a setback</string>
     <string name="setback_slip">Slip</string>
     <string name="setback_slip_hint">You stopped at once and learned from it. Your count stays.</string>
