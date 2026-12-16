@@ -98,7 +98,7 @@ object ForegroundPolicy {
  * `com.android.settings.SubSettings` (checked on an Android 9 phone). The titles are Android Settings' own strings, read
  * from its resources in the phone's language, and Ruwano's own service names: no text is written into Ruwano.
  */
-enum class GuardedPage { Accessibility, Vpn, PrivateDns, DeviceAdmin, Development, Users, UsageAccess, Overlay }
+enum class GuardedPage { Accessibility, Vpn, PrivateDns, DeviceAdmin, Development, Users, UsageAccess, Overlay, Reset }
 
 object SettingsGuard {
     /** Class-name fragments of the usage-access screens. The guardian needs them once, to turn on the app watcher. */
@@ -144,6 +144,13 @@ object SettingsGuard {
         GuardedPage.Users to listOf("user_settings_title"),
         GuardedPage.UsageAccess to listOf("usage_access", "usage_access_title"),
         GuardedPage.Overlay to listOf("draw_overlay", "overlay_settings", "system_alert_window_settings"),
+        // Erase all data and the Reset options page open as SubSettings on Android 9 (Infinix): the class names above
+        // never matched, and the owner reached "Reset phone" in Guardian mode (phone test, 2026-12-16). Android 10 and
+        // later renamed master_clear to main_clear.
+        GuardedPage.Reset to listOf(
+            "master_clear_title", "main_clear_title", "master_clear_short_title", "main_clear_short_title",
+            "reset_dashboard_title", "reset_app_preferences_title",
+        ),
     )
 
     /** The page a window title names, or null. Compared without case and outer spaces. */
@@ -205,7 +212,7 @@ object SettingsGuard {
             GuardedPage.Overlay -> !allowOverlay
             GuardedPage.Accessibility -> !allowAccessibility
             GuardedPage.PrivateDns -> !lookupsBypass
-            GuardedPage.Vpn, GuardedPage.DeviceAdmin, GuardedPage.Development, GuardedPage.Users -> true
+            GuardedPage.Vpn, GuardedPage.DeviceAdmin, GuardedPage.Development, GuardedPage.Users, GuardedPage.Reset -> true
         }
     }
 
