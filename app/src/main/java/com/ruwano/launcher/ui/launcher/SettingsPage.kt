@@ -56,6 +56,8 @@ fun SettingsPage(
     onShowIcons: (Boolean) -> Unit,
     showAllApps: Boolean = false,
     onShowAllApps: (Boolean) -> Unit = {},
+    ownReminders: Boolean = true,
+    onOwnReminders: (Boolean) -> Unit = {},
     onSupport: () -> Unit,
     onHidden: () -> Unit,
     onHelp: () -> Unit,
@@ -87,6 +89,13 @@ fun SettingsPage(
             ShowIconsRow(showIcons, onShowIcons)
             CardDivider()
             SwitchRow(stringResource(R.string.settings_show_all_apps), showAllApps, onShowAllApps)
+            CardDivider()
+            SwitchRow(
+                stringResource(R.string.settings_own_reminders),
+                ownReminders,
+                onOwnReminders,
+                hint = stringResource(R.string.settings_own_reminders_desc),
+            )
             CardDivider()
             // The current language, like Protection names its mode: a row that opens a choice shows the choice.
             val language = when (com.ruwano.launcher.data.AppLanguage.current(androidx.compose.ui.platform.LocalContext.current)) {

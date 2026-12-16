@@ -81,7 +81,8 @@ object CoverReminder {
         }
         // Notifications switched off (or not allowed yet on Android 13 and later): nothing would show, so this
         // opening does not count against the next reminder.
-        if (!androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled()) return
+        // Ruwano's reminders switched off in Settings: the button over the app stays, the notice does not come.
+        if (!androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled() || !remindersOn(context)) return
         // The name first: right after a restart the app list may not be loaded yet, and a reminder that could not be
         // shown used up the slot, so none came for the whole wait (review, 2026-12-08).
         val label = AppCatalog.apps.value.firstOrNull { it.packageName == pkg }?.label
@@ -93,6 +94,11 @@ object CoverReminder {
             reminded[pkg] = now
         }
         showCoverRemindNotice(context.applicationContext, label)
+    }
+
+    private fun remindersOn(context: Context): Boolean {
+        com.ruwano.launcher.data.AppPrefsStore.init(context)
+        return com.ruwano.launcher.data.AppPrefsStore.prefs.value.ownReminders
     }
 
     /** The cover ended in the normal way. [byAndroid]: not from Ruwano's own switch. */

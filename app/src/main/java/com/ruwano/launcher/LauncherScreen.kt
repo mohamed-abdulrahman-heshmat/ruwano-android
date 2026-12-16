@@ -617,6 +617,8 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                         onShowIcons = { on -> AppPrefsStore.update { it.setShowIcons(on) } },
                         showAllApps = prefs.showAllAppsButton,
                         onShowAllApps = { on -> AppPrefsStore.update { it.setShowAllAppsButton(on) } },
+                        ownReminders = prefs.ownReminders,
+                        onOwnReminders = { on -> AppPrefsStore.update { it.setOwnReminders(on) } },
                         onSupport = { enterScreen(Screen.Support) },
                         onHidden = { enterScreen(Screen.Hidden) },
                         onHelp = { enterScreen(Screen.Help) },
