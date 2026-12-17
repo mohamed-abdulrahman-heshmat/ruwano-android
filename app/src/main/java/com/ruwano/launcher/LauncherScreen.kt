@@ -1361,6 +1361,9 @@ internal fun AppListScreen(
             }
         }
 
+        // Read once here, not in every row of the list.
+        val openLabel = stringResource(R.string.a11y_open_app)
+        val optionsLabel = stringResource(R.string.a11y_app_options)
         // App list. The bottom padding lets the last row scroll fully clear of the screen edge.
         LazyColumn(
             modifier = Modifier.weight(1f).nestedScroll(gestures),
@@ -1377,14 +1380,14 @@ internal fun AppListScreen(
                     )
                 }
                 items(recent, key = { "recent-" + it.packageName }, contentType = { "app" }) { app ->
-                    AppRow(app, onOpenApp, onLongPressApp)
+                    AppRow(app, onOpenApp, onLongPressApp, openLabel, optionsLabel)
                 }
                 item(key = "recent-gap", contentType = "divider") {
                     com.ruwano.launcher.ui.RuwanoDivider(Modifier.padding(vertical = 12.dp))
                 }
             }
             items(shown, key = { it.packageName }, contentType = { "app" }) { app ->
-                AppRow(app, onOpenApp, onLongPressApp)
+                AppRow(app, onOpenApp, onLongPressApp, openLabel, optionsLabel)
             }
             if (shown.isEmpty()) {
                 item(key = "empty", contentType = "empty") {
@@ -1439,15 +1442,15 @@ internal fun AppListScreen(
 }
 
 @Composable
-private fun AppRow(app: AppInfo, onOpen: (AppInfo) -> Unit, onLongPress: (AppInfo) -> Unit) {
+private fun AppRow(app: AppInfo, onOpen: (AppInfo) -> Unit, onLongPress: (AppInfo) -> Unit, openLabel: String, optionsLabel: String) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
             .combinedClickable(
-                onClickLabel = stringResource(R.string.a11y_open_app),
-                onLongClickLabel = stringResource(R.string.a11y_app_options),
+                onClickLabel = openLabel,
+                onLongClickLabel = optionsLabel,
                 onClick = { onOpen(app) },
                 onLongClick = { onLongPress(app) },
             )
