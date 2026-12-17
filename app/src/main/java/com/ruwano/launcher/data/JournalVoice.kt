@@ -1,10 +1,15 @@
 package com.ruwano.launcher.data
 
 import android.content.Context
+import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
 import android.media.MediaDataSource
 import android.media.MediaPlayer
 import android.media.MediaRecorder
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import com.ruwano.launcher.core.JournalVoiceName
 import java.io.File
@@ -221,10 +226,48 @@ class BytesSource(private val bytes: ByteArray) : MediaDataSource() {
     override fun close() = Unit
 }
 
+/** A note is speech played as media: what Android asks of other sound for it ([VoiceFocus]). */
+private val voiceSound: AudioAttributes = AudioAttributes.Builder()
+    .setUsage(AudioAttributes.USAGE_MEDIA)
+    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+    .build()
+
+/**
+ * The sound while a note plays: music or a video playing in another app pauses for it and goes on after, and the
+ * note pauses ([onLoss]) when a call or another player takes the sound, instead of both playing at once. Main thread.
+ */
+class VoiceFocus(context: Context, onLoss: () -> Unit) {
+    private val audio: AudioManager? = context.getSystemService(AudioManager::class.java)
+
+    private val listener = AudioManager.OnAudioFocusChangeListener { change ->
+        // A short sound over it (a notification) only lowers the note for a moment: Android does that by itself.
+        if (change == AudioManager.AUDIOFOCUS_LOSS || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
+            give()
+            onLoss()
+        }
+    }
+
+    private val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+        .setAudioAttributes(voiceSound)
+        .setOnAudioFocusChangeListener(listener, Handler(Looper.getMainLooper()))
+        .build()
+
+    /** Before the note plays. A refusal (Android gives none during a call) does not stop it, as before. */
+    fun take() {
+        audio?.requestAudioFocus(request)
+    }
+
+    /** When it pauses, ends or the player goes: the other app may go on. Fine when not taken. */
+    fun give() {
+        audio?.abandonAudioFocusRequest(request)
+    }
+}
+
 /** A player for one note; [onEnd] runs when it finishes. Null when the sound cannot be played. */
 fun voicePlayer(bytes: ByteArray, onEnd: () -> Unit): MediaPlayer? {
     val p = MediaPlayer()
     return try {
+        p.setAudioAttributes(voiceSound)
         p.setDataSource(BytesSource(bytes))
         p.setOnCompletionListener { onEnd() }
         p.prepare()
