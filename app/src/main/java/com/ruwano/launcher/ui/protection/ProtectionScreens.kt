@@ -746,7 +746,14 @@ private fun FeatureCard(title: String, state: String, ok: Boolean?, description:
                 Row(Modifier.padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     com.ruwano.launcher.ui.StatusDot(color)
                     Spacer(Modifier.width(6.dp))
-                    Text(state, style = MaterialTheme.typography.labelMedium, color = color, maxLines = 1)
+                    // Ellipsis, not a hard clip, if a translated state or a large font is wider than the row.
+                    Text(
+                        state,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = color,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    )
                 }
             }
         }
