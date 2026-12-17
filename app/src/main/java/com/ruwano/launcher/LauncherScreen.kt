@@ -72,7 +72,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -974,17 +974,17 @@ internal fun HomeScreen(
         Modifier
             .fillMaxSize()
             // A faint violet glow from the top corner on the clock's far side: depth without a picture behind the text.
-            .drawBehind {
+            // The gradient is built once per size (drawWithCache), not on every draw.
+            .drawWithCache {
                 val top = -barTop
-                drawRect(
-                    Brush.radialGradient(
-                        listOf(RuwanoBrand.copy(alpha = 0.18f), Color.Transparent),
-                        center = Offset(if (rtl) size.width * 0.1f else size.width * 0.9f, top),
-                        radius = size.width * 1.1f,
-                    ),
-                    topLeft = Offset(0f, top),
-                    size = androidx.compose.ui.geometry.Size(size.width, size.height - top),
+                val glow = Brush.radialGradient(
+                    listOf(RuwanoBrand.copy(alpha = 0.18f), Color.Transparent),
+                    center = Offset(if (rtl) size.width * 0.1f else size.width * 0.9f, top),
+                    radius = size.width * 1.1f,
                 )
+                val glowTopLeft = Offset(0f, top)
+                val glowSize = androidx.compose.ui.geometry.Size(size.width, size.height - top)
+                onDrawBehind { drawRect(glow, topLeft = glowTopLeft, size = glowSize) }
             }
             // H-04: a long press on any empty spot opens Settings. The clock, date and apps take their own presses.
             .pointerInput(Unit) { detectTapGestures(onLongPress = { openSettings() }) }
