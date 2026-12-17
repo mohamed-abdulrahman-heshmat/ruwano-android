@@ -333,6 +333,17 @@ internal fun CoverAppsDialog(starting: Boolean, onClose: (Boolean) -> Unit) {
                 }
                 if (query.isNotBlank()) {
                     rows(found, chosen, ::toggle)
+                    // A search that finds nothing says so, as the app list does, instead of an empty page.
+                    if (found.isEmpty()) {
+                        item(key = "empty", contentType = "empty") {
+                            Text(
+                                stringResource(R.string.no_apps_found),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = RuwanoLightGray,
+                                modifier = Modifier.padding(vertical = 16.dp),
+                            )
+                        }
+                    }
                 } else {
                     if (mine.isNotEmpty()) {
                         group("chosen") { GroupLabel(stringResource(R.string.cover_apps_chosen_group)) }
