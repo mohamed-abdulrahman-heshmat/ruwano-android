@@ -14,7 +14,7 @@
     <string name="setup_finish">إنهاء</string>
     <string name="setup_start">ابدأ</string>
     <string name="setup_recap_title">جاهز للبدء</string>
-    <string name="setup_recap_child">أعطِ الهاتف للمشرف الآن. هو يختار رمز PIN‏، ولا يجب أن تراه أنت.</string>
+    <string name="setup_recap_child">أعطِ الهاتف للمشرف الآن. هو يختار رمز PIN‏، ويجب ألّا تراه أنت.</string>
 
     <!-- PIN -->
     <string name="pin_create">اختر رمز PIN (من 8 إلى 16 رقمًا)</string>
@@ -58,7 +58,7 @@
     <string name="protection_counting">تتوقف الحماية بعد %1$s.</string>
     <string name="protection_eligible">انتهى الانتظار. يمكنك إتمام إيقاف الحماية.</string>
     <string name="confirm_turn_off">يبدأ هذا انتظارًا لمدة %1$s. تبقى الحماية تعمل حتى ينتهي، ويمكنك الإلغاء قبل ذلك. هل تبدأ؟</string>
-    <string name="confirm_start_wait">ابدأ الانتظار</string>
+    <string name="confirm_start_wait">بدء الانتظار</string>
     <string name="confirm_turn_off_now">إيقاف</string>
     <string name="confirm_keep_on">إبقاء الحماية تعمل</string>
     <string name="confirm_to_guardian">سيحمل المشرف رمز PIN‏ يُختار في الشاشة التالية. وأي انتظار بدأته لإيقاف شيء يُلغى، وبعد ذلك لا يستطيع تخفيف الحماية إلا المشرف.</string>
@@ -105,7 +105,7 @@
     <string name="settings_show_icons">إظهار أيقونات التطبيقات</string>
     <string name="settings_show_all_apps">إظهار زر «كل التطبيقات» في الشاشة الرئيسية</string>
     <string name="settings_own_reminders">تذكيرات روانو</string>
-    <string name="settings_own_reminders_desc">الدقايق الباقية من وقت اليوم، وتذكير التجربة، وتذكير تغطية الشاشة. تنبيهات توقف الحماية بتوصل دايمًا.</string>
+    <string name="settings_own_reminders_desc">الدقائق الباقية من الحد اليومي، وتذكير التجربة، وتذكير تغطية الشاشة. تنبيهات توقف الحماية تصل دائمًا.</string>
     <string name="settings_help">المساعدة والأسئلة الشائعة</string>
     <string name="settings_replay_tutorial">إعادة الجولة التعليمية</string>
     <string name="home_settings">الإعدادات</string>
@@ -530,12 +530,12 @@
     <string name="protection_mode_test">جرّبه أولًا</string>
     <string name="test_mode_note">يمكن إيقاف الحماية فورًا.</string>
     <string name="test_make_real">اجعلها حقيقية</string>
-    <string name="test_make_real_body">الحماية الحقيقية تحتاج رمز PIN‏ يحمله شخص آخر. أعطِ الهاتف لهذا الشخص. هو يختار الرمز، ولا يجب أن تراه أنت.</string>
+    <string name="test_make_real_body">الحماية الحقيقية تحتاج رمز PIN‏ يحمله شخص آخر. أعطِ الهاتف لهذا الشخص. هو يختار الرمز، ويجب ألّا تراه أنت.</string>
     <string name="test_make_real_pin">المتابعة مع مشرف</string>
     <string name="test_reminder_title">ما زلت في وضع «جرّبه أولًا»</string>
     <string name="test_reminder_body">يمكن إيقاف الحماية فورًا. اجعلها حقيقية عندما تكون مستعدًا.</string>
     <string name="test_reminder_channel">تذكيرات «جرّبه أولًا»</string>
-    <string name="confirm_turn_off_test">تتوقف الحماية فورًا: يتوقف فلتر المواقع ومراقب التطبيقات وتغطية الشاشة، وتظهر التطبيقات المخفية من جديد، وتُمسح الحدود والإيقافات المؤقتة. ويبقى روانو شاشتك الرئيسية، وتبقى المفضلة والمذكرات والملاحظة. ولحذف روانو، ألغِ تثبيته من إعدادات أندرويد.</string>
+    <string name="confirm_turn_off_test">تتوقف الحماية فورًا: يتوقف فلتر المواقع ومراقب التطبيقات وتغطية الشاشة، وتظهر التطبيقات المخفية من جديد، وتُمسح الحدود والإيقافات المؤقتة. ويبقى روانو شاشتك الرئيسية، وتبقى المفضلة واليوميات والملاحظة. ولحذف روانو، ألغِ تثبيته من إعدادات أندرويد.</string>
     <string name="a11y_open_settings">فتح الإعدادات</string>
     <string name="a11y_open_calendar">فتح التقويم</string>
     <string name="language_title">اللغة / Language</string>
