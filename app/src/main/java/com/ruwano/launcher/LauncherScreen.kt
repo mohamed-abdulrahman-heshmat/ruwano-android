@@ -1487,10 +1487,30 @@ private fun Modifier.shownWhen(visible: Boolean): Modifier = this.then(
  */
 private fun openEmergencyDialer(context: Context) {
     com.ruwano.launcher.data.BedtimeNow.grantCall()
-    val emergency = Intent("com.android.phone.EmergencyDialer.DIAL").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     val keypad = Intent(Intent.ACTION_DIAL).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    val emergency = systemEmergencyDialer(context)
+    if (emergency == null) {
+        runCatching { context.startActivity(keypad) }
+        return
+    }
     runCatching { context.startActivity(emergency) }.onFailure { runCatching { context.startActivity(keypad) } }
 }
+
+/**
+ * Android's own emergency screen, pinned to the app that came with the phone. Its action is not a standard one, so any
+ * installed app could declare it and open in its place; only apps that came with the phone are asked. Null when the
+ * phone has none: the keypad is opened instead.
+ */
+private fun systemEmergencyDialer(context: Context): Intent? {
+    val probe = Intent(EMERGENCY_DIAL_ACTION)
+    val match = runCatching {
+        context.packageManager.queryIntentActivities(probe, android.content.pm.PackageManager.MATCH_SYSTEM_ONLY)
+    }.getOrNull()?.firstOrNull()?.activityInfo ?: return null
+    return probe.setClassName(match.packageName, match.name).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+}
+
+/** The emergency screen's action on most phones; declared in the manifest's queries so the system app can be seen. */
+private const val EMERGENCY_DIAL_ACTION = "com.android.phone.EmergencyDialer.DIAL"
 
 /** A looser daily limit set from Home in Guardian mode never starts sooner than this, even just before midnight. */
 private const val LIMIT_MIN_WAIT_MS = 90L * 60 * 1000
