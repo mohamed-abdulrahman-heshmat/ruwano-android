@@ -195,8 +195,9 @@ fun ApprovedAppsPage(
     pack?.let { p ->
         val adding = com.ruwano.launcher.core.AppPacks.members(p, candidates, roles).filter { it.packageName !in prefs.allowed }
         // A chip shows only while its pick has an app to add, so this is empty only if the list changed under it.
+        // Cleared in an effect, not in the middle of composition after [pack] was read (a backwards write).
         if (adding.isEmpty()) {
-            pack = null
+            androidx.compose.runtime.LaunchedEffect(p) { pack = null }
         } else {
             com.ruwano.launcher.ui.DecisionDialog(
                 title = com.ruwano.launcher.ui.quantityString(R.plurals.approved_confirm_all, adding.size.toLong()),
