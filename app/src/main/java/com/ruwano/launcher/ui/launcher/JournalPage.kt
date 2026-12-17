@@ -49,6 +49,7 @@ import com.ruwano.launcher.core.JournalVoiceName
 import com.ruwano.launcher.core.Mood
 import com.ruwano.launcher.data.JournalStore
 import com.ruwano.launcher.data.JournalVoice
+import com.ruwano.launcher.data.VoiceFocus
 import com.ruwano.launcher.data.VoiceRecorder
 import com.ruwano.launcher.data.voicePlayer
 import com.ruwano.launcher.ui.MicIcon
@@ -663,17 +664,26 @@ private fun VoicePlayerRow(voice: String, voiceMs: Long) {
     var loading by remember(voice) { mutableStateOf(false) }
     val alive = remember(voice) { java.util.concurrent.atomic.AtomicBoolean(true) }
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    // Other sound pauses while the note plays; a call or another player pauses the note.
+    val sound = remember(voice) {
+        VoiceFocus(context.applicationContext) {
+            player?.takeIf { it.isPlaying }?.pause()
+            playing = false
+        }
+    }
     androidx.compose.runtime.DisposableEffect(voice) {
         onDispose {
             alive.set(false)
             player?.release()
             player = null
+            sound.give()
         }
     }
     // Leaving the app pauses the note instead of playing on behind another app.
     androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) {
         player?.takeIf { it.isPlaying }?.pause()
         playing = false
+        sound.give()
     }
     LaunchedEffect(playing) {
         while (playing) {
@@ -688,8 +698,10 @@ private fun VoicePlayerRow(voice: String, voiceMs: Long) {
             p != null && playing -> {
                 p.pause()
                 playing = false
+                sound.give()
             }
             p != null -> {
+                sound.take()
                 p.start()
                 playing = true
             }
@@ -706,12 +718,14 @@ private fun VoicePlayerRow(voice: String, voiceMs: Long) {
                             voicePlayer(it) {
                                 playing = false
                                 position = 0L
+                                sound.give()
                             }
                         }
                         failed = made == null
                         player = made
                         // Ruwano left the screen while the note was read: ready to play, not playing behind another app.
                         if (made != null && lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) {
+                            sound.take()
                             made.start()
                             playing = true
                         }
