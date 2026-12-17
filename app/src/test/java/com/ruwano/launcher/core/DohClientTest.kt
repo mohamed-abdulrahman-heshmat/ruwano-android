@@ -20,6 +20,9 @@ private class FakeResolver(val answer: (name: String, wire: ByteArray) -> ByteAr
     var chunked = false
     var closeAfterEach = false
 
+    /** A close that fails the way Android fails a TLS close on the main thread. */
+    var closeThrows = false
+
     /** Connections the fake has silently closed, as a resolver does with ones that sat unused. */
     val dead = HashSet<Conn>()
     val open = ArrayList<Conn>()
@@ -67,6 +70,7 @@ private class FakeResolver(val answer: (name: String, wire: ByteArray) -> ByteAr
         override fun readTimeout(ms: Int) = Unit
         override fun close() {
             closed = true
+            check(!closeThrows) { "NetworkOnMainThreadException" }
         }
     }
 
@@ -108,6 +112,15 @@ class DohClientTest {
         // On the wire the id is 0 (RFC 8484); the question is unchanged.
         assertEquals(0, DnsPacket.id(r.bodies.single()))
         assertEquals("example.com", DnsPacket.parseQuestion(r.bodies.single())!!.name)
+    }
+
+    @Test fun aConnectionThatFailsToCloseNeverReachesTheCaller() {
+        val r = FakeResolver { _, wire -> answerTo(wire) }
+        val c = client(r)
+        assertNotNull(c.resolve(query("example.com")))
+        r.closeThrows = true
+        c.close()
+        assertTrue(r.open.single().closed)
     }
 
     @Test fun oneConnectionServesManyLookups() {

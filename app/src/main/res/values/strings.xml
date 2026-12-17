@@ -278,11 +278,9 @@
     <string name="approved_count">%1$d of %2$d approved</string>
     <string name="approved_all">Approve all</string>
     <string name="approved_none">Clear all</string>
-    <string name="approved_packs">Quick picks</string>
     <string name="approved_pack_calls">Calls and messages</string>
     <string name="approved_pack_study">Study</string>
     <string name="approved_pack_money">Banks and payments</string>
-    <string name="approved_pack_none">Nothing to add. These apps are approved already, or not on this phone.</string>
     <string name="approved_confirm_approve">Approve</string>
     <string name="approved_confirm_hide">Hide</string>
     <string name="clear_search">Clear search</string>
@@ -547,7 +545,7 @@
     <string name="away_confirm_start">Start the break</string>
     <string name="away_end">End the break</string>
     <string name="away_running">A break is running. Every app is closed for %1$s more.</string>
-    <string name="emergency_call">Emergency call</string>
+    <string name="emergency_call">Ambulance or police</string>
     <string name="away_done_title">Your break is over</string>
     <string name="away_done_body">You held on for %1$s. Well done.</string>
     <string name="away_no_trusted">You have not chosen anyone to call during the break.</string>
@@ -596,8 +594,9 @@
     <string name="trusted_call">Call</string>
     <string name="trusted_whatsapp">WhatsApp</string>
     <string name="trusted_open_failed">This could not be opened on this phone. Try the number from your phone app.</string>
-    <string name="trusted_change">Change</string>
+    <string name="trusted_change">Change person</string>
     <string name="trusted_remove">Remove</string>
+    <string name="trusted_more">More for this person</string>
     <string name="journal_lock">Lock the journal</string>
     <string name="lock_prompt_failed">The phone lock could not be asked right now. Try again.</string>
     <string name="journal_lock_hint_on">Opening it asks for your fingerprint, face or the phone\'s PIN. Android checks it; Ruwano never sees it.</string>

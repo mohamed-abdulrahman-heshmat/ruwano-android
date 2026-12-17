@@ -284,11 +284,9 @@
     <string name="approved_count">%1$d من %2$d معتمدة</string>
     <string name="approved_all">اعتماد الكل</string>
     <string name="approved_none">إلغاء الكل</string>
-    <string name="approved_packs">اختيارات سريعة</string>
     <string name="approved_pack_calls">المكالمات والرسائل</string>
     <string name="approved_pack_study">الدراسة</string>
     <string name="approved_pack_money">البنوك والدفع</string>
-    <string name="approved_pack_none">لا شيء لإضافته. هذه التطبيقات موافق عليها بالفعل، أو غير موجودة على هذا الهاتف.</string>
     <string name="approved_confirm_approve">موافقة</string>
     <string name="approved_confirm_hide">إخفاء</string>
     <string name="clear_search">مسح البحث</string>
@@ -557,7 +555,7 @@
     <string name="away_confirm_start">بدء الاستراحة</string>
     <string name="away_end">إنهاء الاستراحة</string>
     <string name="away_running">استراحة تعمل الآن. كل التطبيقات مغلقة لمدة %1$s أخرى.</string>
-    <string name="emergency_call">مكالمة طوارئ</string>
+    <string name="emergency_call">إسعاف أو شرطة</string>
     <string name="away_done_title">انتهت استراحتك</string>
     <string name="away_done_body">صبرت %1$s. أحسنت.</string>
     <string name="away_no_trusted">لم تختر أحدًا تتصل به أثناء الاستراحة.</string>
@@ -610,8 +608,9 @@
     <string name="trusted_call">اتصال</string>
     <string name="trusted_whatsapp">واتساب</string>
     <string name="trusted_open_failed">تعذّر فتح هذا على هذا الهاتف. جرّب الرقم من تطبيق الهاتف.</string>
-    <string name="trusted_change">تغيير</string>
+    <string name="trusted_change">تغيير الشخص</string>
     <string name="trusted_remove">إزالة</string>
+    <string name="trusted_more">خيارات أخرى لهذا الشخص</string>
     <string name="journal_lock">قفل اليوميات</string>
     <string name="lock_prompt_failed">تعذّر طلب قفل الهاتف الآن. حاول مرة أخرى.</string>
     <string name="journal_lock_hint_on">لفتحها تحتاج بصمتك أو وجهك أو رمز الهاتف. يتحقق منه أندرويد، ولا يراه روانو.</string>

@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -147,7 +149,46 @@ internal fun TrustedContactCard(
             Spacer(Modifier.height(12.dp))
             TonalButton(stringResource(R.string.trusted_choose), { runCatching { pick.launch(Unit) } })
         } else {
-            Text(t.name, style = MaterialTheme.typography.bodyLarge, color = RuwanoLightGray)
+            // Change and Remove sat under the buttons as two links of equal weight, and one tap on Remove dropped the
+            // person at once (owner, 2026-12-17). Both are rare, so they live in the menu beside the name: the card shows
+            // one thing to do, Call, and Remove takes two deliberate taps.
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Text(t.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = RuwanoLightGray)
+                if (!callOnly) {
+                    var menu by remember { mutableStateOf(false) }
+                    androidx.compose.foundation.layout.Box {
+                        androidx.compose.material3.IconButton({ menu = true }) {
+                            androidx.compose.material3.Icon(
+                                Icons.Filled.MoreVert,
+                                stringResource(R.string.trusted_more),
+                                tint = com.ruwano.launcher.ui.RuwanoMuted,
+                            )
+                        }
+                        androidx.compose.material3.DropdownMenu(
+                            menu,
+                            { menu = false },
+                            containerColor = com.ruwano.launcher.ui.RuwanoSurfaceHigh,
+                        ) {
+                            androidx.compose.material3.DropdownMenuItem(
+                                { Text(stringResource(R.string.trusted_change)) },
+                                {
+                                    menu = false
+                                    runCatching { pick.launch(Unit) }
+                                },
+                            )
+                            androidx.compose.material3.DropdownMenuItem(
+                                // Coral: it removes something.
+                                { Text(stringResource(R.string.trusted_remove), color = com.ruwano.launcher.ui.RuwanoCoral) },
+                                {
+                                    menu = false
+                                    save(context, null)
+                                    who = null
+                                },
+                            )
+                        }
+                    }
+                }
+            }
             Spacer(Modifier.height(12.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 PrimaryButton(
@@ -169,16 +210,6 @@ internal fun TrustedContactCard(
                         Modifier.weight(1f),
                         compact = true,
                     )
-                }
-            }
-            if (!callOnly) {
-                Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                    com.ruwano.launcher.ui.TextAction(stringResource(R.string.trusted_change)) { runCatching { pick.launch(Unit) } }
-                    // Coral: it removes something. In muted gray it read as a note, not as something to tap.
-                    com.ruwano.launcher.ui.TextAction(stringResource(R.string.trusted_remove), com.ruwano.launcher.ui.RuwanoCoral) {
-                        save(context, null)
-                        who = null
-                    }
                 }
             }
         }

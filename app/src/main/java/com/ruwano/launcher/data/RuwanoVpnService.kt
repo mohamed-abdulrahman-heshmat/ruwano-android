@@ -330,7 +330,23 @@ class RuwanoVpnService : VpnService() {
             socket.soTimeout = ms
         }
 
-        override fun close() = socket.close()
+        /**
+         * Closing a TLS socket sends a last message to the resolver, and turning the filter off closes them on the main
+         * thread: Android ended the whole app there with NetworkOnMainThreadException (owner, 2026-12-17). The close
+         * moves to a short thread of its own, and no failure of it reaches the caller.
+         */
+        override fun close() {
+            if (android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) return closeNow()
+            Thread(::closeNow, "doh-close").apply { isDaemon = true }.start()
+        }
+
+        private fun closeNow() {
+            try {
+                socket.close()
+            } catch (expected: Exception) {
+                // Nothing to do: it is being thrown away.
+            }
+        }
     }
 
     private fun closeQuietly(socket: Socket) {
