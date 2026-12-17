@@ -141,6 +141,7 @@ import com.ruwano.launcher.ui.launcher.StepAwayHeader
 import com.ruwano.launcher.ui.launcher.SupportPage
 import com.ruwano.launcher.ui.launcher.TutorialDialog
 import com.ruwano.launcher.ui.readingWidth
+import com.ruwano.launcher.ui.spokenWhenShown
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -1404,6 +1405,7 @@ internal fun AppListScreen(
                                     style = MaterialTheme.typography.bodyLarge,
                                     color = RuwanoCoral,
                                     textAlign = TextAlign.Center,
+                                    modifier = Modifier.spokenWhenShown(),
                                 )
                                 Spacer(Modifier.height(16.dp))
                                 com.ruwano.launcher.ui.PrimaryButton(stringResource(R.string.retry), { AppCatalog.refresh(context) })
