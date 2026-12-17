@@ -176,6 +176,8 @@ class DohClient(
             live.conn.close()
         } catch (expected: IOException) {
             // Already closed by the other side.
+        } catch (expected: RuntimeException) {
+            // A connection that fails to close is thrown away all the same; it must never end the app.
         }
     }
 
