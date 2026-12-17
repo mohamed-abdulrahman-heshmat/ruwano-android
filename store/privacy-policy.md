@@ -79,8 +79,9 @@ screen opens, Ruwano shows what the permission lets it see and what it does with
   filter can be turned off from Ruwano with the PIN. The guardian can always turn protection off completely
   with the PIN.
 - **Device owner** (optional, set up once by an adult with a computer). Android then keeps the filter
-  connected and the app installed, and in Guardian mode also refuses new users, a guest, profiles, and date,
-  time and private DNS changes. "Finish turning off" in Ruwano gives all of this back to Android.
+  connected and the app installed, and in Guardian mode also refuses installs from outside the app store, new
+  users, a guest, profiles, erasing the phone (factory reset), and date, time and private DNS changes. "Finish
+  turning off" in Ruwano gives all of this back to Android.
 
 ## What Ruwano does not do
 
