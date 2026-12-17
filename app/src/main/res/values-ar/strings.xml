@@ -58,7 +58,7 @@
     <string name="protection_counting">تتوقف الحماية بعد %1$s.</string>
     <string name="protection_eligible">انتهى الانتظار. يمكنك إتمام إيقاف الحماية.</string>
     <string name="confirm_turn_off">يبدأ هذا انتظارًا لمدة %1$s. تبقى الحماية تعمل حتى ينتهي، ويمكنك الإلغاء قبل ذلك. هل تبدأ؟</string>
-    <string name="confirm_start_wait">ابدأ الانتظار</string>
+    <string name="confirm_start_wait">بدء الانتظار</string>
     <string name="confirm_turn_off_now">إيقاف</string>
     <string name="confirm_keep_on">إبقاء الحماية تعمل</string>
     <string name="confirm_to_guardian">سيحمل المشرف رمز PIN‏ يُختار في الشاشة التالية. وأي انتظار بدأته لإيقاف شيء يُلغى، وبعد ذلك لا يستطيع تخفيف الحماية إلا المشرف.</string>
