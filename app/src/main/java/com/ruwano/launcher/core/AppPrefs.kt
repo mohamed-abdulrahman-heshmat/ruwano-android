@@ -407,6 +407,18 @@ object AppPrefsCodec {
         return plan to at
     }
 
+    private fun fields(text: String): Map<String, String> = text.lines().mapNotNull { line ->
+        val i = line.indexOf('=')
+        if (i < 0) null else line.substring(0, i) to line.substring(i + 1)
+    }.toMap()
+
+    /**
+     * True when [decode] takes the legacy answer for the on/off [key] (`dns` or `ai`): [text] is a save with no
+     * readable value for it. Every save since that key existed writes it, so the old records behind the answer
+     * need reading only for a save from before.
+     */
+    fun takesLegacy(text: String?, key: String): Boolean = !text.isNullOrBlank() && fields(text)[key]?.toBooleanStrictOrNull() == null
+
     /**
      * [legacyDnsOn] answers for a value saved before the `dns` key existed: such an install keeps the filter
      * it was already running, instead of losing it to the new opt-in default. [legacyAiOn] does the same for the
@@ -414,10 +426,7 @@ object AppPrefsCodec {
      */
     fun decode(text: String?, legacyDnsOn: Boolean = false, legacyAiOn: Boolean = false): AppPrefs {
         if (text.isNullOrBlank()) return AppPrefs()
-        val map = text.lines().mapNotNull { line ->
-            val i = line.indexOf('=')
-            if (i < 0) null else line.substring(0, i) to line.substring(i + 1)
-        }.toMap()
+        val map = fields(text)
         fun list(k: String) = map[k].orEmpty().split(',').filter { it.isNotBlank() }
         fun flag(k: String, default: Boolean) = map[k]?.toBooleanStrictOrNull() ?: default
         return AppPrefs(
