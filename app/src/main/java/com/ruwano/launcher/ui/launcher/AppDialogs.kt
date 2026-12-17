@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
@@ -23,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import com.ruwano.launcher.R
 import com.ruwano.launcher.core.AppInfo
@@ -47,15 +49,18 @@ fun PausedCover(
     onDismiss: () -> Unit,
 ) {
     androidx.activity.compose.BackHandler(onBack = onDismiss)
-    Box(
-        Modifier
-            .fillMaxSize()
-            // Consumes every touch, so nothing behind the cover can be tapped.
-            .clickable(
-                interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
-                indication = null,
-            ) {},
-    ) {
+    Box(Modifier.fillMaxSize()) {
+        // Consumes every touch, so nothing behind the cover can be tapped. A layer under the page, hidden from
+        // TalkBack: as the page's clickable parent it merged the title and the reason into one unnamed button.
+        Box(
+            Modifier
+                .matchParentSize()
+                .clearAndSetSemantics {}
+                .clickable(
+                    interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                    indication = null,
+                ) {},
+        )
         com.ruwano.launcher.ui.UnavailablePage(
             packageName = app.packageName,
             title = stringResource(R.string.paused_title, app.label),
@@ -136,10 +141,13 @@ fun LimitDialog(appLabel: String, current: Int?, onPick: (Int?) -> Unit, onDismi
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(stringResource(R.string.limit_pick_hint), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
                 Spacer(Modifier.height(8.dp))
-                AppPrefs.LIMIT_MINUTES.forEach { m ->
-                    com.ruwano.launcher.ui.ChoiceRow(minutesText(context, m), m == current) { askNotify(); onPick(m) }
+                // The lengths and "No limit" are one radio group for TalkBack.
+                Column(Modifier.selectableGroup()) {
+                    AppPrefs.LIMIT_MINUTES.forEach { m ->
+                        com.ruwano.launcher.ui.ChoiceRow(minutesText(context, m), m == current) { askNotify(); onPick(m) }
+                    }
+                    com.ruwano.launcher.ui.ChoiceRow(stringResource(R.string.limit_none), current == null) { onPick(null) }
                 }
-                com.ruwano.launcher.ui.ChoiceRow(stringResource(R.string.limit_none), current == null) { onPick(null) }
             }
         },
     )

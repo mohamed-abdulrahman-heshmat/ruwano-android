@@ -42,6 +42,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -895,7 +896,8 @@ private fun LanguageDialog(onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.language_title), color = RuwanoWhite) },
         text = {
-            Column {
+            // One radio group for TalkBack ("1 of 3").
+            Column(Modifier.selectableGroup()) {
                 com.ruwano.launcher.data.AppLanguage.CHOICES.forEach { tag ->
                     val label = when (tag) {
                         null -> stringResource(R.string.language_system)
@@ -1075,6 +1077,7 @@ internal fun HomeScreen(
                         .heightIn(min = 52.dp)
                         .combinedClickable(
                             onClickLabel = openLabel,
+                            role = androidx.compose.ui.semantics.Role.Button,
                             onLongClickLabel = optionsLabel,
                             onClick = { onOpenApp(app) },
                             onLongClick = { onLongPressApp(app) },
@@ -1447,6 +1450,8 @@ private fun AppRow(app: AppInfo, onOpen: (AppInfo) -> Unit, onLongPress: (AppInf
             .heightIn(min = 48.dp)
             .combinedClickable(
                 onClickLabel = stringResource(R.string.a11y_open_app),
+                // A button for TalkBack, like every other row that does something (audit A2).
+                role = androidx.compose.ui.semantics.Role.Button,
                 onLongClickLabel = stringResource(R.string.a11y_app_options),
                 onClick = { onOpen(app) },
                 onLongClick = { onLongPress(app) },
