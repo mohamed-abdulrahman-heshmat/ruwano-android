@@ -156,7 +156,8 @@ object UsageToday {
         sent.edit().putLong(pkg, day).apply()
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL, context.getString(R.string.limit_channel), NotificationManager.IMPORTANCE_DEFAULT),
+            NotificationChannel(CHANNEL, context.getString(R.string.limit_channel), NotificationManager.IMPORTANCE_DEFAULT)
+                .apply { description = context.getString(R.string.limit_channel_desc) },
         )
         val minutes = ((leftMs + 59_999) / 60_000).toInt().coerceAtLeast(1)
         // A tap opens Ruwano's Home, as every other notice does. Without it a tap did nothing and the notice stayed.
