@@ -62,6 +62,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -1071,24 +1072,28 @@ internal fun HomeScreen(
             }
             Spacer(Modifier.height(40.dp))
             favorites.forEach { app ->
-                // Name first; its icon only when "Show app icons" is on. Same size as the app list.
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 52.dp)
-                        .combinedClickable(
-                            onClickLabel = openLabel,
-                            role = androidx.compose.ui.semantics.Role.Button,
-                            onLongClickLabel = optionsLabel,
-                            onClick = { onOpenApp(app) },
-                            onLongClick = { onLongPressApp(app) },
-                        )
-                        .semantics { customActions = allAppsAction }
-                        .padding(vertical = 9.dp),
-                ) {
-                    AppIcon(app.packageName, app.label)
-                    Text(app.label, style = HomeAppStyle, color = RuwanoWhite)
+                // Keyed by the app: when a favorite moves up or leaves, its row moves with it instead of the rows below
+                // taking on another app's name and press state.
+                key(app.packageName) {
+                    // Name first; its icon only when "Show app icons" is on. Same size as the app list.
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 52.dp)
+                            .combinedClickable(
+                                onClickLabel = openLabel,
+                                role = androidx.compose.ui.semantics.Role.Button,
+                                onLongClickLabel = optionsLabel,
+                                onClick = { onOpenApp(app) },
+                                onLongClick = { onLongPressApp(app) },
+                            )
+                            .semantics { customActions = allAppsAction }
+                            .padding(vertical = 9.dp),
+                    ) {
+                        AppIcon(app.packageName, app.label)
+                        Text(app.label, style = HomeAppStyle, color = RuwanoWhite)
+                    }
                 }
             }
         }
