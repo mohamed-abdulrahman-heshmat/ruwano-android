@@ -387,8 +387,10 @@ fun coverDisclosureBody(): String {
  */
 @Composable
 fun BreatheFirstDialog(app: AppInfo, seconds: Int, onOpen: () -> Unit, onDismiss: () -> Unit) {
-    var left by remember { androidx.compose.runtime.mutableIntStateOf(seconds) }
-    androidx.compose.runtime.LaunchedEffect(Unit) {
+    // Keyed by the app: if the dialog is shown for another app without closing first, its wait starts again in full
+    // instead of carrying over what was left of the first one.
+    var left by remember(app.packageName) { androidx.compose.runtime.mutableIntStateOf(seconds) }
+    androidx.compose.runtime.LaunchedEffect(app.packageName) {
         while (left > 0) {
             kotlinx.coroutines.delay(1000)
             left--
