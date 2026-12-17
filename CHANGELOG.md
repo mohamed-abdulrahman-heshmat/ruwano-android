@@ -27,6 +27,10 @@ Advice from agent skills listed on skills.sh, applied to the code. Not verified 
 - **Copy fixes:** two Arabic lines that said "you don't have to see it" now say "you should not see it", the journal
   has one Arabic name, one colloquial Arabic line is now standard Arabic, and English spelling and quote marks are
   consistent (ux-writing).
+- **Small fixes from a third round:** WhatsApp to the trusted person works when the number was saved with Arabic
+  digits (owasp-mobile-top-10). The breathe-first wait restarts in full if the dialog switches to another app, and
+  Home's favorite rows keep their own state when one moves (jetpack-compose). A cover picture is freed at once when
+  scaling it runs out of memory, and a zero screen height can't stop the scroll tracking (effective-kotlin).
 
 ### Protection apps benchmark, mobile (2026-12-14)
 - **"Hard moment? Breathe now" on Home.** A quiet link above All apps opens Just for today with the breathing minute

@@ -134,6 +134,7 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
 - In Arabic: the voice-note time, the journal "day · time" line, the cover strength slider, the pack chips row, the
   number of a trusted contact with no name, and the Protection state label at 200% font.
 - The explicit-image check still works after changing the cover choices while it runs.
+- The trusted person's WhatsApp button with a number saved in Arabic digits.
 
 ## Needs a phone test (cover button, 2026-12-13)
 
