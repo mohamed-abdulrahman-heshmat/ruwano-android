@@ -89,7 +89,9 @@ private fun whatsAppPackage(context: Context): String? = WHATSAPP_PACKAGES.first
  * number cannot be made international: the button is then hidden instead of opening a wrong chat.
  */
 private fun whatsAppDigits(context: Context, number: String): String? {
-    val trimmed = number.trim()
+    // A contact saved with Arabic-Indic digits: ASCII digits first, so the "00" check and the link see the same
+    // number. Left as they were, those digits went into the wa.me link as they are, and the chat did not open.
+    val trimmed = number.trim().map { c -> c.digitToIntOrNull()?.let { '0' + it } ?: c }.joinToString("")
     val international = when {
         trimmed.startsWith("+") -> trimmed
         trimmed.startsWith("00") -> "+" + trimmed.drop(2)
