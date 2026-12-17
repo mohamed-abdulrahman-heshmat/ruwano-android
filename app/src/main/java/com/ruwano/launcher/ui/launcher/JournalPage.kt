@@ -613,7 +613,7 @@ private fun VoiceNote(
                 stringResource(R.string.journal_mic_off),
                 style = MaterialTheme.typography.bodyMedium,
                 color = RuwanoLightGray,
-                modifier = Modifier.padding(top = 8.dp),
+                modifier = Modifier.padding(top = 8.dp).spokenWhenShown(),
             )
             com.ruwano.launcher.ui.TextAction(stringResource(R.string.help_battery_button)) {
                 runCatching {
@@ -631,11 +631,17 @@ private fun VoiceNote(
                 stringResource(R.string.journal_voice_not_saved),
                 style = MaterialTheme.typography.bodyMedium,
                 color = RuwanoAmber,
-                modifier = Modifier.padding(top = 8.dp),
+                modifier = Modifier.padding(top = 8.dp).spokenWhenShown(),
             )
         }
         failed?.let {
-            Text(stringResource(it), style = MaterialTheme.typography.bodyMedium, color = RuwanoAmber, modifier = Modifier.padding(top = 8.dp))
+            // These lines answer a tap (Record, Play): TalkBack reads them out when they appear.
+            Text(
+                stringResource(it),
+                style = MaterialTheme.typography.bodyMedium,
+                color = RuwanoAmber,
+                modifier = Modifier.padding(top = 8.dp).spokenWhenShown(),
+            )
         }
     }
 }
@@ -748,7 +754,7 @@ private fun VoicePlayerRow(voice: String, voiceMs: Long) {
             stringResource(R.string.journal_voice_failed),
             style = MaterialTheme.typography.bodyMedium,
             color = RuwanoAmber,
-            modifier = Modifier.padding(top = 8.dp),
+            modifier = Modifier.padding(top = 8.dp).spokenWhenShown(),
         )
     }
 }
