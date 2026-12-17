@@ -63,8 +63,15 @@ class ClipModel(context: Context) {
                 setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
             },
         )
-        text = checkNotNull(ClipText.parse(context.assets.open(TEXT).bufferedReader().use { it.readText() })) {
-            "clip_text.txt is not usable"
+        // A text file that cannot be read must not leave the session behind: no one would close it (its native memory
+        // is about the model's size).
+        text = try {
+            checkNotNull(ClipText.parse(context.assets.open(TEXT).bufferedReader().use { it.readText() })) {
+                "clip_text.txt is not usable"
+            }
+        } catch (e: Throwable) {
+            runCatching { session.close() }
+            throw e
         }
     }
 
