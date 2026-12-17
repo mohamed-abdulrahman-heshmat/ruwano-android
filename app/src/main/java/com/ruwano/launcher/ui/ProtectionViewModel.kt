@@ -154,7 +154,8 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
                 pass.appOptionsOpen = optionsOpen
             }
         }
-        viewModelScope.launch(Dispatchers.Default) {
+        // Blocking reads, no hashing: the saved lock state and the "off" flag from disk, and device-owner calls.
+        viewModelScope.launch(Dispatchers.IO) {
             try {
                 val e = LockEngineProvider.get(getApplication<Application>())
                 engine = e
