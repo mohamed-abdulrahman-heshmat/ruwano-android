@@ -43,4 +43,24 @@ class SharingAppsTest {
         assertFalse(AppPrefsCodec.decode("fav=\n").closeAi)
         assertFalse(AppPrefsCodec.decode("ai=false\n", legacyAiOn = true).closeAi)
     }
+
+    @Test fun oldRecordsAreAskedForOnlyWhenTheSaveLacksTheirKey() {
+        val saved = AppPrefsCodec.encode(AppPrefs())
+        assertFalse(AppPrefsCodec.takesLegacy(saved, "ai"))
+        assertFalse(AppPrefsCodec.takesLegacy(saved, "dns"))
+        assertTrue(AppPrefsCodec.takesLegacy("fav=\n", "ai"))
+        assertTrue(AppPrefsCodec.takesLegacy("fav=\n", "dns"))
+        // Exactly when decode uses the legacy answer: an unreadable value too, and never with nothing saved.
+        assertTrue(AppPrefsCodec.takesLegacy("ai=maybe\n", "ai"))
+        assertFalse(AppPrefsCodec.takesLegacy(null, "ai"))
+        assertFalse(AppPrefsCodec.takesLegacy(" ", "dns"))
+        listOf("fav=\n", "ai=maybe\n", "ai=false\n", "dns=true\n", saved).forEach { text ->
+            listOf("ai", "dns").forEach { key ->
+                val on = AppPrefsCodec.decode(text, legacyDnsOn = true, legacyAiOn = true)
+                val off = AppPrefsCodec.decode(text, legacyDnsOn = false, legacyAiOn = false)
+                val differs = if (key == "ai") on.closeAi != off.closeAi else on.dnsEnabled != off.dnsEnabled
+                assertTrue("$key in $text", differs == AppPrefsCodec.takesLegacy(text, key))
+            }
+        }
+    }
 }

@@ -50,15 +50,20 @@ object AppPrefsStore {
             val marks = app.getSharedPreferences(FILE_SAVED, Context.MODE_PRIVATE)
             val hasSave = sp.contains(KEY)
             val savedBefore = marks.getBoolean(KEY_SAVED, false)
-            // The filter's own on/off record, written each time it is switched on or off (its own file).
-            val filterWanted = VpnController.startedBefore(app)
+            // The filter's own on/off record, written each time it is switched on or off (its own file). Read only when
+            // it decides something (a lost save, or a save from before the `dns` key): each file read here holds up the
+            // first frame of Home.
+            val filterWanted by lazy { VpnController.startedBefore(app) }
             var readFailed = false
             val read = try {
+                val saved = sp.getString(KEY, null)
                 AppPrefsCodec.decode(
-                    sp.getString(KEY, null),
-                    legacyDnsOn = filterWanted,
-                    legacyAiOn = app.getSharedPreferences("ruwano_blocks", Context.MODE_PRIVATE).getString("list", null)
-                        ?.lines()?.any { it.startsWith("pack:ai\t") } == true,
+                    saved,
+                    legacyDnsOn = AppPrefsCodec.takesLegacy(saved, "dns") && filterWanted,
+                    // The old custom list, for a save from before the `ai` key only: every save since writes that key.
+                    legacyAiOn = AppPrefsCodec.takesLegacy(saved, "ai") &&
+                        app.getSharedPreferences("ruwano_blocks", Context.MODE_PRIVATE).getString("list", null)
+                            ?.lines()?.any { it.startsWith("pack:ai\t") } == true,
                 )
             } catch (e: Exception) {
                 // The saved value has an unexpected type or format. Keep a copy before the next save replaces it,
