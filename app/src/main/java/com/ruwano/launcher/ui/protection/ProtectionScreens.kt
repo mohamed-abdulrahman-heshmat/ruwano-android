@@ -746,7 +746,14 @@ private fun FeatureCard(title: String, state: String, ok: Boolean?, description:
                 Row(Modifier.padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     com.ruwano.launcher.ui.StatusDot(color)
                     Spacer(Modifier.width(6.dp))
-                    Text(state, style = MaterialTheme.typography.labelMedium, color = color, maxLines = 1)
+                    // Ellipsis, not a hard clip, if a translated state or a large font is wider than the row.
+                    Text(
+                        state,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = color,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    )
                 }
             }
         }
@@ -945,7 +952,7 @@ private fun StrongLayerSection(
                 else -> stringResource(R.string.install_not_blocked)
             }
             StatusLine(
-                label = stringResource(R.string.install_status_title) + ": " + status,
+                label = stringResource(R.string.install_status_line, stringResource(R.string.install_status_title), status),
                 ok = (ownerBlocks || guardOn) && !allowedNow,
             )
             if (guardOn && !ownerBlocks) {
@@ -1123,7 +1130,7 @@ private const val WATCHER_WATCH_MS = 3_000L
 @Composable
 private fun StepButton(text: String, done: Boolean, onClick: () -> Unit) {
     if (done) {
-        StatusLine(label = text + " · " + stringResource(R.string.strong_step_done), ok = true)
+        StatusLine(label = stringResource(R.string.strong_step_done_line, text, stringResource(R.string.strong_step_done)), ok = true)
     } else {
         ActionButton(text, true, onClick = onClick)
     }
