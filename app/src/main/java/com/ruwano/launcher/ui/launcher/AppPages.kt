@@ -174,7 +174,7 @@ fun ApprovedAppsPage(
         )
     }
     val shown = remember(candidates, query) { com.ruwano.launcher.core.AppListModel.search(candidates, query) }
-    val approvedCount = candidates.count { it.packageName in prefs.allowed }
+    val approvedCount = remember(candidates, prefs.allowed) { candidates.count { it.packageName in prefs.allowed } }
     bulk?.let { approve ->
         val changing = shown.count { (it.packageName in prefs.allowed) != approve }
         val question = if (approve) R.plurals.approved_confirm_all else R.plurals.approved_confirm_none

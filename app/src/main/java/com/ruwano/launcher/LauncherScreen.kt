@@ -1036,8 +1036,10 @@ internal fun HomeScreen(
             ) {
                 // Measured again when the time gets longer or shorter ("9:59" to "10:00"), so it can grow back too.
                 var clockScale by remember(time.length) { mutableFloatStateOf(1f) }
+                // Built once per minute and size step: the regex and spans are not run again on every recomposition.
+                val clock = remember(time, clockScale) { clockText(time, clockScale) }
                 Text(
-                    clockText(time, clockScale),
+                    clock,
                     style = MaterialTheme.typography.displayLarge,
                     color = RuwanoWhite,
                     maxLines = 1,
