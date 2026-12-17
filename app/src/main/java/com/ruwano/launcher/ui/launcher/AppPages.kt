@@ -194,19 +194,9 @@ fun ApprovedAppsPage(
     var pack by remember { mutableStateOf<com.ruwano.launcher.core.AppPacks.Pack?>(null) }
     pack?.let { p ->
         val adding = com.ruwano.launcher.core.AppPacks.members(p, candidates, roles).filter { it.packageName !in prefs.allowed }
+        // A chip shows only while its pick has an app to add, so this is empty only if the list changed under it.
         if (adding.isEmpty()) {
-            // Nothing to decide: one way out, as in a picker.
-            androidx.compose.material3.AlertDialog(
-                onDismissRequest = { pack = null },
-                containerColor = com.ruwano.launcher.ui.RuwanoSurface,
-                title = { Text(stringResource(packLabel(p)), color = RuwanoWhite) },
-                text = { com.ruwano.launcher.ui.DialogText(stringResource(R.string.approved_pack_none)) },
-                confirmButton = {
-                    TextButton(onClick = { pack = null }, modifier = Modifier.heightIn(min = 48.dp)) {
-                        Text(stringResource(R.string.menu_close), color = com.ruwano.launcher.ui.RuwanoAccent)
-                    }
-                },
-            )
+            pack = null
         } else {
             com.ruwano.launcher.ui.DecisionDialog(
                 title = com.ruwano.launcher.ui.quantityString(R.plurals.approved_confirm_all, adding.size.toLong()),
