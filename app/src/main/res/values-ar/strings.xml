@@ -284,7 +284,6 @@
     <string name="approved_count">%1$d من %2$d معتمدة</string>
     <string name="approved_all">اعتماد الكل</string>
     <string name="approved_none">إلغاء الكل</string>
-    <string name="approved_packs">اختيارات سريعة</string>
     <string name="approved_pack_calls">المكالمات والرسائل</string>
     <string name="approved_pack_study">الدراسة</string>
     <string name="approved_pack_money">البنوك والدفع</string>

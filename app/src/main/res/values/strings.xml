@@ -278,7 +278,6 @@
     <string name="approved_count">%1$d of %2$d approved</string>
     <string name="approved_all">Approve all</string>
     <string name="approved_none">Clear all</string>
-    <string name="approved_packs">Quick picks</string>
     <string name="approved_pack_calls">Calls and messages</string>
     <string name="approved_pack_study">Study</string>
     <string name="approved_pack_money">Banks and payments</string>

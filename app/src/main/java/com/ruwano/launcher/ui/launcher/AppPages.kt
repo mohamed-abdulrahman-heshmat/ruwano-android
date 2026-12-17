@@ -1,6 +1,7 @@
 package com.ruwano.launcher.ui.launcher
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,7 +16,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -255,15 +258,38 @@ fun ApprovedAppsPage(
             }
         }
         // Quick picks: a whole group in one step, instead of finding each app (Opal approves categories at once).
-        Text(
-            stringResource(R.string.approved_packs),
-            style = MaterialTheme.typography.labelMedium,
-            color = RuwanoLightGray,
-            modifier = Modifier.padding(top = 4.dp, bottom = 6.dp),
-        )
-        Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            com.ruwano.launcher.core.AppPacks.Pack.entries.forEach { p ->
-                com.ruwano.launcher.ui.TonalButton(stringResource(packLabel(p)), { pack = p }, Modifier.weight(1f), compact = true)
+        // One slim scrolling row of chips, not three tall buttons, and only the picks that still have an app to add
+        // (owner, 2026-12-17): they help on the first long list and were half a screen of nothing once it was set up.
+        val openPacks = remember(candidates, roles, prefs.allowed) {
+            com.ruwano.launcher.core.AppPacks.Pack.entries.filter { p ->
+                com.ruwano.launcher.core.AppPacks.members(p, candidates, roles).any { it.packageName !in prefs.allowed }
+            }
+        }
+        if (openPacks.isNotEmpty() && query.isEmpty()) {
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                openPacks.forEach { p ->
+                    androidx.compose.material3.AssistChip(
+                        onClick = { pack = p },
+                        label = { Text(stringResource(packLabel(p)), maxLines = 1) },
+                        leadingIcon = {
+                            androidx.compose.material3.Icon(
+                                androidx.compose.material.icons.Icons.Filled.Add,
+                                null,
+                                Modifier.size(18.dp),
+                            )
+                        },
+                        shape = MaterialTheme.shapes.small,
+                        colors = androidx.compose.material3.AssistChipDefaults.assistChipColors(
+                            containerColor = com.ruwano.launcher.ui.RuwanoSurfaceHigh,
+                            labelColor = RuwanoWhite,
+                            leadingIconContentColor = RuwanoAccent,
+                        ),
+                        border = null,
+                    )
+                }
             }
         }
         LazyColumn(Modifier.fillMaxSize()) {
