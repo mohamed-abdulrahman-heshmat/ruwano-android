@@ -47,6 +47,7 @@ import com.ruwano.launcher.ui.RuwanoBlack
 import com.ruwano.launcher.ui.RuwanoLightGray
 import com.ruwano.launcher.ui.RuwanoWhite
 import com.ruwano.launcher.ui.ruwanoCheckboxColors
+import com.ruwano.launcher.ui.spokenWhenShown
 
 @Composable
 fun HiddenAppsPage(apps: List<AppInfo>, prefs: AppPrefs, onShow: (AppInfo) -> Unit, onBack: () -> Unit) {
@@ -149,6 +150,11 @@ fun ApprovedAppsPage(
     onLimit: (AppInfo, Int?) -> Unit = { _, _ -> },
     /** The packages that answer the phone's own roles here (dialer, messages, contacts, clock), for the Calls pick. */
     roles: Set<String> = emptySet(),
+    /** The installed apps are still being read ([com.ruwano.launcher.data.AppCatalog.loading]). */
+    loading: Boolean = false,
+    /** Reading the installed apps failed; [onRetry] reads them again. */
+    loadError: Throwable? = null,
+    onRetry: () -> Unit = {},
 ) {
     // Read again every 30 seconds too, so a pause or limit that ended while the page is open is not shown as still on.
     val tick = com.ruwano.launcher.ui.rememberTick()
@@ -174,7 +180,7 @@ fun ApprovedAppsPage(
         )
     }
     val shown = remember(candidates, query) { com.ruwano.launcher.core.AppListModel.search(candidates, query) }
-    val approvedCount = candidates.count { it.packageName in prefs.allowed }
+    val approvedCount = remember(candidates, prefs.allowed) { candidates.count { it.packageName in prefs.allowed } }
     bulk?.let { approve ->
         val changing = shown.count { (it.packageName in prefs.allowed) != approve }
         val question = if (approve) R.plurals.approved_confirm_all else R.plurals.approved_confirm_none
@@ -195,8 +201,9 @@ fun ApprovedAppsPage(
     pack?.let { p ->
         val adding = com.ruwano.launcher.core.AppPacks.members(p, candidates, roles).filter { it.packageName !in prefs.allowed }
         // A chip shows only while its pick has an app to add, so this is empty only if the list changed under it.
+        // Cleared in an effect, not in the middle of composition after [pack] was read (a backwards write).
         if (adding.isEmpty()) {
-            pack = null
+            androidx.compose.runtime.LaunchedEffect(p) { pack = null }
         } else {
             com.ruwano.launcher.ui.DecisionDialog(
                 title = com.ruwano.launcher.ui.quantityString(R.plurals.approved_confirm_all, adding.size.toLong()),
@@ -341,6 +348,37 @@ fun ApprovedAppsPage(
                     }
                 }
             }
+            // An empty list says why, as the app list does: still loading, could not be read (with Retry), or a search
+            // that found nothing. Before, the page showed "0 of 0" over a blank space.
+            if (shown.isEmpty()) {
+                item(key = "empty", contentType = "empty") {
+                    Column(Modifier.fillMaxWidth().padding(top = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        when {
+                            loading -> {
+                                androidx.compose.material3.CircularProgressIndicator(
+                                    modifier = Modifier.size(24.dp),
+                                    color = RuwanoAccent,
+                                    strokeWidth = 2.dp,
+                                )
+                                Spacer(Modifier.height(12.dp))
+                                Text(stringResource(R.string.loading_apps), style = MaterialTheme.typography.bodyLarge, color = RuwanoLightGray)
+                            }
+                            loadError != null -> {
+                                Text(
+                                    stringResource(R.string.apps_load_failed),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = com.ruwano.launcher.ui.RuwanoCoral,
+                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                    modifier = Modifier.spokenWhenShown(),
+                                )
+                                Spacer(Modifier.height(16.dp))
+                                com.ruwano.launcher.ui.PrimaryButton(stringResource(R.string.retry), onRetry)
+                            }
+                            else -> Text(stringResource(R.string.no_apps_found), style = MaterialTheme.typography.bodyLarge, color = RuwanoLightGray)
+                        }
+                    }
+                }
+            }
         }
     }
 }
@@ -374,6 +412,8 @@ fun ApprovedAppsRoute(onBack: () -> Unit) {
     val context = LocalContext.current
     val apps by com.ruwano.launcher.data.AppCatalog.apps.collectAsStateWithLifecycle()
     val prefs by com.ruwano.launcher.data.AppPrefsStore.prefs.collectAsStateWithLifecycle()
+    val catalogLoading by com.ruwano.launcher.data.AppCatalog.loading.collectAsStateWithLifecycle()
+    val catalogLoadError by com.ruwano.launcher.data.AppCatalog.loadError.collectAsStateWithLifecycle()
     // Pressing Back means the guardian has reviewed the list: "New" marks and the Home notice clear.
     // (Not on dispose: a rotation or an incoming call would then count as a review.)
     val reviewedThenBack = {
@@ -406,6 +446,9 @@ fun ApprovedAppsRoute(onBack: () -> Unit) {
         roles = androidx.compose.runtime.produceState(emptySet<String>(), apps) {
             value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { phoneRoles(context) }
         }.value,
+        loading = catalogLoading,
+        loadError = catalogLoadError,
+        onRetry = { com.ruwano.launcher.data.AppCatalog.refresh(context) },
     )
     }
 }

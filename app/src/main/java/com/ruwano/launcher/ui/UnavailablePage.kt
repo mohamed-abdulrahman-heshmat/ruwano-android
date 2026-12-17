@@ -49,6 +49,9 @@ fun UnavailablePage(
             .fillMaxSize()
             .background(RuwanoBlack)
             .safeDrawingPadding()
+            // Held at the reading width and centered, like every other page: in landscape or on a tablet the
+            // reason ran in 120-character lines and the button stretched across the whole screen.
+            .readingWidth()
             .padding(horizontal = 20.dp, vertical = 24.dp),
     ) {
         Column(

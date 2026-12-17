@@ -49,6 +49,7 @@ import com.ruwano.launcher.core.JournalVoiceName
 import com.ruwano.launcher.core.Mood
 import com.ruwano.launcher.data.JournalStore
 import com.ruwano.launcher.data.JournalVoice
+import com.ruwano.launcher.data.VoiceFocus
 import com.ruwano.launcher.data.VoiceRecorder
 import com.ruwano.launcher.data.voicePlayer
 import com.ruwano.launcher.ui.MicIcon
@@ -60,6 +61,7 @@ import com.ruwano.launcher.ui.RuwanoLightGray
 import com.ruwano.launcher.ui.RuwanoMuted
 import com.ruwano.launcher.ui.RuwanoWhite
 import com.ruwano.launcher.ui.StopIcon
+import com.ruwano.launcher.ui.spokenWhenShown
 import java.util.Date
 
 @Composable
@@ -89,7 +91,7 @@ fun journalWhen(atMs: Long): String {
         1 -> yesterday
         else -> dateFormat.format(Date(atMs))
     }
-    return day + "  ·  " + timeFormat.format(Date(atMs))
+    return stringResource(R.string.journal_meta_pair, day, timeFormat.format(Date(atMs)))
 }
 
 /** Private journal: newest first, tap an entry to edit it. Encrypted on the phone (JournalStore). */
@@ -134,10 +136,15 @@ fun JournalPage(onBack: () -> Unit) {
         return
     }
     val editLabel = stringResource(R.string.journal_edit)
+    // Resolved once for the list, not in every row.
+    val voiceNoteLabel = stringResource(R.string.journal_voice_note)
+    // Shown on the side it was written on, as in the editor.
+    val entryStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Content)
     // System Back goes where the arrow goes; it fell through to the launcher's own Back and skipped this page's way out.
     BackHandler(onBack = onBack)
     PageFrameWithoutScroll(stringResource(R.string.journal_title), onBack) {
-        if (unsaved) com.ruwano.launcher.ui.StatusNote(stringResource(R.string.journal_not_saved_yet), RuwanoAmber)
+        // Read out when it appears: the save went wrong after the person had already left the editor.
+        if (unsaved) com.ruwano.launcher.ui.StatusNote(stringResource(R.string.journal_not_saved_yet), RuwanoAmber, Modifier.spokenWhenShown())
         if (!readable) {
             com.ruwano.launcher.ui.StatusNote(stringResource(R.string.journal_unreadable), RuwanoAmber)
             // Only when reading again cannot help: the old journal is moved aside, never deleted.
@@ -169,7 +176,7 @@ fun JournalPage(onBack: () -> Unit) {
         // on screen are composed.
         LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
             if (journal.entries.isEmpty()) {
-                item {
+                item(contentType = "empty") {
                     Text(
                         stringResource(R.string.journal_empty),
                         style = MaterialTheme.typography.bodyLarge,
@@ -195,9 +202,8 @@ fun JournalPage(onBack: () -> Unit) {
                         // The words lead; when and how it felt follow in muted type. Violet is kept for what is
                         // tapped: the date in violet read as a link of its own.
                         Text(
-                            e.text.ifBlank { stringResource(R.string.journal_voice_note) },
-                            // Shown on the side it was written on, as in the editor.
-                            style = MaterialTheme.typography.bodyLarge.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Content),
+                            e.text.ifBlank { voiceNoteLabel },
+                            style = entryStyle,
                             color = RuwanoWhite,
                             maxLines = 3,
                             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
@@ -208,7 +214,7 @@ fun JournalPage(onBack: () -> Unit) {
                             if (e.voice != null) {
                                 Icon(
                                     MicIcon,
-                                    contentDescription = stringResource(R.string.journal_voice_note),
+                                    contentDescription = voiceNoteLabel,
                                     tint = RuwanoMuted,
                                     modifier = Modifier.size(16.dp).align(androidx.compose.ui.Alignment.CenterVertically),
                                 )
@@ -218,8 +224,9 @@ fun JournalPage(onBack: () -> Unit) {
                                     color = RuwanoMuted,
                                 )
                             }
+                            val whenText = journalWhen(e.atMs)
                             Text(
-                                journalWhen(e.atMs) + (e.mood?.let { "  ·  " + moodText(it) } ?: ""),
+                                e.mood?.let { stringResource(R.string.journal_meta_pair, whenText, moodText(it)) } ?: whenText,
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = RuwanoMuted,
                             )
@@ -448,7 +455,7 @@ private fun JournalEditor(
             modifier = Modifier.fillMaxWidth().heightIn(min = 180.dp).focusRequester(focus),
         )
         if (JournalStore.unsaved.collectAsStateWithLifecycle().value) {
-            com.ruwano.launcher.ui.StatusNote(stringResource(R.string.journal_not_saved_yet), RuwanoAmber)
+            com.ruwano.launcher.ui.StatusNote(stringResource(R.string.journal_not_saved_yet), RuwanoAmber, Modifier.spokenWhenShown())
         }
         VoiceNote(
             voice = voice,
@@ -611,7 +618,7 @@ private fun VoiceNote(
                 stringResource(R.string.journal_mic_off),
                 style = MaterialTheme.typography.bodyMedium,
                 color = RuwanoLightGray,
-                modifier = Modifier.padding(top = 8.dp),
+                modifier = Modifier.padding(top = 8.dp).spokenWhenShown(),
             )
             com.ruwano.launcher.ui.TextAction(stringResource(R.string.help_battery_button)) {
                 runCatching {
@@ -629,11 +636,17 @@ private fun VoiceNote(
                 stringResource(R.string.journal_voice_not_saved),
                 style = MaterialTheme.typography.bodyMedium,
                 color = RuwanoAmber,
-                modifier = Modifier.padding(top = 8.dp),
+                modifier = Modifier.padding(top = 8.dp).spokenWhenShown(),
             )
         }
         failed?.let {
-            Text(stringResource(it), style = MaterialTheme.typography.bodyMedium, color = RuwanoAmber, modifier = Modifier.padding(top = 8.dp))
+            // These lines answer a tap (Record, Play): TalkBack reads them out when they appear.
+            Text(
+                stringResource(it),
+                style = MaterialTheme.typography.bodyMedium,
+                color = RuwanoAmber,
+                modifier = Modifier.padding(top = 8.dp).spokenWhenShown(),
+            )
         }
     }
 }
@@ -651,17 +664,26 @@ private fun VoicePlayerRow(voice: String, voiceMs: Long) {
     var loading by remember(voice) { mutableStateOf(false) }
     val alive = remember(voice) { java.util.concurrent.atomic.AtomicBoolean(true) }
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    // Other sound pauses while the note plays; a call or another player pauses the note.
+    val sound = remember(voice) {
+        VoiceFocus(context.applicationContext) {
+            player?.takeIf { it.isPlaying }?.pause()
+            playing = false
+        }
+    }
     androidx.compose.runtime.DisposableEffect(voice) {
         onDispose {
             alive.set(false)
             player?.release()
             player = null
+            sound.give()
         }
     }
     // Leaving the app pauses the note instead of playing on behind another app.
     androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) {
         player?.takeIf { it.isPlaying }?.pause()
         playing = false
+        sound.give()
     }
     LaunchedEffect(playing) {
         while (playing) {
@@ -676,8 +698,10 @@ private fun VoicePlayerRow(voice: String, voiceMs: Long) {
             p != null && playing -> {
                 p.pause()
                 playing = false
+                sound.give()
             }
             p != null -> {
+                sound.take()
                 p.start()
                 playing = true
             }
@@ -694,12 +718,14 @@ private fun VoicePlayerRow(voice: String, voiceMs: Long) {
                             voicePlayer(it) {
                                 playing = false
                                 position = 0L
+                                sound.give()
                             }
                         }
                         failed = made == null
                         player = made
                         // Ruwano left the screen while the note was read: ready to play, not playing behind another app.
                         if (made != null && lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) {
+                            sound.take()
                             made.start()
                             playing = true
                         }
@@ -746,7 +772,7 @@ private fun VoicePlayerRow(voice: String, voiceMs: Long) {
             stringResource(R.string.journal_voice_failed),
             style = MaterialTheme.typography.bodyMedium,
             color = RuwanoAmber,
-            modifier = Modifier.padding(top = 8.dp),
+            modifier = Modifier.padding(top = 8.dp).spokenWhenShown(),
         )
     }
 }

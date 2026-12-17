@@ -625,7 +625,7 @@ class ScreenCoverService : Service() {
         // The app's own bars do not move with the page: left in, they outweigh it when covers hide most of the page.
         // The system's own word on how far the list scrolled comes first (exact, and needs no pixels of the page); the
         // pixels are asked when it is not known (the service is off, or the app's list does not report).
-        val fromFeed = ScrollFeed.moved(prevAt, frameAt)?.let { (it * h / screenH).roundToInt() }?.takeIf { it != 0 }
+        val fromFeed = ScrollFeed.moved(prevAt, frameAt)?.let { (it * h / screenH.coerceAtLeast(1)).roundToInt() }?.takeIf { it != 0 }
         val fromPixels = ScrollShift.estimate(prevPixels, pixels, w, h, covered + StaticBands.of(prevPixels, pixels, w, h))
         // The system's word is about one list, not always the page: a comment sheet or a thread over the feed scrolls
         // too, and moving every cover by it left the faces of the feed open. The pixels decide when they disagree.
@@ -854,7 +854,8 @@ class ScreenCoverService : Service() {
 
     /** One draw waiting for the main thread; a newer one replaces it ([show]). */
     private class PendingDraw(
-        val frame: Frame?,
+        /** The covers' pictures, made on the capture loop ([CoverWindows.pictures]). */
+        val pictures: List<Bitmap?>,
         val covers: List<CoverArea>,
         val sw: Int,
         val sh: Int,
@@ -866,25 +867,28 @@ class ScreenCoverService : Service() {
     /**
      * At most one draw waits for the main thread. During a scroll the covers change every tick; each step used to post
      * its own draw holding a whole frame, and on a slow main thread they queued up, drawn later and later behind the
-     * page (council review). A newer draw replaces a waiting one, whose frame is given back; its change number is
-     * covered by the newer one ([CoverGhosts.applied] keeps the last).
+     * page (council review). A newer draw replaces a waiting one; its change number is covered by the newer one
+     * ([CoverGhosts.applied] keeps the last). A draw holds only the covers' small pictures, cut here on the capture
+     * loop, so the main thread no longer cuts and scales them and no frame waits for it.
      */
     private val pendingDraw = java.util.concurrent.atomic.AtomicReference<PendingDraw?>(null)
 
     private fun show(frame: Frame, covers: List<CoverArea>, settings: CoverSettings) {
+        // The turn first: a screen turn from here on drops this draw ([drawLatest]). The pictures before anything is
+        // marked as shown, so a failure while they are made leaves the next step to draw again.
+        val turn = turns.get()
+        val sw = screenW
+        val sh = screenH
+        val pictures: List<Bitmap?> = if (covers.isEmpty()) emptyList() else CoverWindows.pictures(covers, sw, sh, frame.bitmap, SCALE, settings)
         if (CoverRules.uncovers(shown, covers)) revealed = true
         val change = ghosts.changing(shown, covers)
         shown = covers
         lately.addLast(covers)
         if (lately.size > LATELY) lately.removeFirst()
-        val kept = if (covers.isEmpty()) null else frame.also { it.retain() }
-        val next = PendingDraw(kept, covers, screenW, screenH, settings, change, turns.get())
-        val replaced = pendingDraw.getAndSet(next)
-        if (replaced != null) {
-            replaced.frame?.release()
-        } else if (!main.post(drawLatest)) {
-            pendingDraw.getAndSet(null)?.frame?.release()
-        }
+        val next = PendingDraw(pictures, covers, sw, sh, settings, change, turn)
+        // A waiting draw that is replaced, or one the main thread can no longer take, is dropped: its pictures were
+        // never shown, and memory frees them.
+        if (pendingDraw.getAndSet(next) == null && !main.post(drawLatest)) pendingDraw.set(null)
     }
 
     private val drawLatest = Runnable {
@@ -894,11 +898,9 @@ class ScreenCoverService : Service() {
             ghosts.applied(d.change, System.nanoTime())
             return@Runnable
         }
-        val frame = d.frame ?: return@Runnable
-        // The covers copy the parts they need; the frame is given back as soon as nobody uses it. A chosen
-        // app that left the front meanwhile gets none ([frontWatch]).
+        // A chosen app that left the front meanwhile gets none ([frontWatch]).
         if (!stopped && d.turn == turns.get() && (here || !CoverPlaces.limited(d.settings))) {
-            val drew = windows?.show(d.covers, d.sw, d.sh, frame.bitmap, SCALE, d.settings) != false
+            val drew = windows?.show(d.covers, d.sw, d.sh, d.pictures, d.settings) != false
             // "Display over other apps" was taken away and the guard is not there to draw them: faces stay open.
             val now = android.os.SystemClock.uptimeMillis()
             if (drew) {
@@ -914,7 +916,6 @@ class ScreenCoverService : Service() {
             // instead of taking it as shown (council review, 2026-12-13: back within one tick left faces open).
             loop.post { shown = emptyList() }
         }
-        frame.release()
         ghosts.applied(d.change, System.nanoTime())
     }
 

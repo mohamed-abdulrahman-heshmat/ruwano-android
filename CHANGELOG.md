@@ -2,6 +2,42 @@
 
 ## Unreleased
 
+### Agent skills sweep (2026-12-17)
+Advice from agent skills listed on skills.sh, applied to the code. Not verified on a device.
+- **Cover pictures off the main thread.** Pixel and blur covers are cut, scaled and blurred on the capture loop, so a
+  draw no longer makes Home wait (anr-audit-and-fix; closes the open item in `KNOWN_ISSUES.md`).
+- **Emergency call opens only the phone's own emergency screen.** Another app could claim that action before; the keypad
+  is still the fallback (android-intent-security).
+- **TalkBack:** radio groups are announced as groups, app rows say "button", Protection feature cards are one heading
+  with their state, the paused-app cover no longer reads as one unnamed button, and save and error lines are read out
+  when they appear (android-accessibility).
+- **Wide screens:** the "Not available" page and the paused cover keep the reading width (adaptive).
+- **Smoother screens:** lists set content types, the cover-apps picker and Home's clock stop recomputing on every
+  frame, Home's glow is drawn from a cache, and the page bar no longer recomposes on every fade frame
+  (jetpack-compose-performance, compose-performance-audit).
+- **Play policy:** the Settings Guard disclosure names every screen it covers (Users, Reset options), and the store
+  answers and privacy policy match the code (play-policy-insights). Keep rules are explained (r8-analyzer).
+- **More unit tests** for LockEngine, FrictionPolicy, AccessPolicy, ProtectionHealth, pending screens, breaks and
+  pauses, bedtime, Arabic search, PIN hashes and clocks (testing-setup).
+- **Explicit-image check is safer:** the model is read on the thread that loads and closes it, so a closed model never
+  runs, and the CLIP model no longer leaks when its text file fails to load (litert-runtime). The protection state
+  loads on the I/O thread pool (kotlin-coroutines).
+- **Arabic and RTL:** four lines built by joining translated parts now use one format string each, and a long state
+  label on Protection ends in "…" instead of being cut (i18n-localization, localization-design).
+- **Copy fixes:** two Arabic lines that said "you don't have to see it" now say "you should not see it", the journal
+  has one Arabic name, one colloquial Arabic line is now standard Arabic, and English spelling and quote marks are
+  consistent (ux-writing).
+- **Small fixes from a third round:** WhatsApp to the trusted person works when the number was saved with Arabic
+  digits (owasp-mobile-top-10). The breathe-first wait restarts in full if the dialog switches to another app, and
+  Home's favorite rows keep their own state when one moves (jetpack-compose). A cover picture is freed at once when
+  scaling it runs out of memory, and a zero screen height can't stop the scroll tracking (effective-kotlin).
+- **Fourth round:** tapping the time-limit warning opens Ruwano, and each notification channel has a description in
+  Android's settings (android-workmanager-notifications). Approved apps shows loading, "could not load" with Retry, and
+  "no apps found" instead of a blank "0 of 0"; Apps to cover says "no apps found"; turning the phone keeps the breathing
+  minute open on the Not available page (android-ui-states-validation, android-compose-state-effects). A voice note
+  pauses other apps' music while it plays and pauses itself for a call (android-media-files-sharing). Home's first
+  frame no longer waits on two old settings files on a normal start (android-performance-observability).
+
 ### Protection apps benchmark, mobile (2026-12-14)
 - **"Hard moment? Breathe now" on Home.** A quiet link above All apps opens Just for today with the breathing minute
   already running: one tap in the hard moment.

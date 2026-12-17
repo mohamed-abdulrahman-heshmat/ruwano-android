@@ -358,6 +358,137 @@ class LockEngineTest {
         assertTrue(restored.pinSet)
     }
 
+    // ---- more PIN waits ----
+    @Test fun triesDuringAPinWaitAreNotCounted() {
+        val e = guardian()
+        repeat(5) { e.verifyPin("0000") }
+        repeat(3) { assertEquals(PinResult.Locked(30), e.verifyPin("0000")) }
+        assertEquals(5, e.state.fails) // the wait would otherwise grow from guesses it refused
+        clock.advance(30_000)
+        assertEquals(PinResult.Ok, e.verifyPin("12341234"))
+        assertEquals(0, e.state.fails)
+    }
+
+    @Test fun thePinWaitStopsDoublingAfterTenSteps() {
+        // 54 wrong tries so far: the 55th starts the 11th wait, 30 s doubled ten times (8 h 32 min).
+        val start = LockState(mode = Mode.Guardian, pinHash = hasher.hash("12341234"), fails = 54)
+        val e = LockEngine(clock, hasher, initial = start)
+        assertEquals(PinResult.Locked(30_720), e.verifyPin("0000"))
+        clock.advance(30_720_000)
+        repeat(4) { assertEquals(PinResult.Wrong, e.verifyPin("0000")) }
+        // The 60th try: the step would be 11, but it is capped at 10, the longest wait the codec reads back.
+        assertEquals(PinResult.Locked(30_720), e.verifyPin("0000"))
+        assertEquals(LockEngine.LOCK_BASE_MS shl 10, e.state.lockRemainingMs)
+    }
+
+    @Test fun aClockThatRunsBackCreditsNothing() {
+        val e = guardian()
+        e.startRemoval(forgotPin = true)
+        clock.advance(10 * hour)
+        e.checkpoint()
+        clock.elapsed = 1 * hour // same boot, but the running clock reads less than before
+        assertEquals(RemovalStatus.Counting(38 * hour), e.removalStatus())
+        e.checkpoint()
+        clock.advance(1 * hour)
+        assertEquals(RemovalStatus.Counting(37 * hour), e.removalStatus())
+    }
+
+    // ---- setup is once ----
+    private fun trial(): LockEngine {
+        val e = unset()
+        assertEquals(SetupResult.Ok, e.completeSetup(Mode.Test, null))
+        return e
+    }
+
+    @Test fun guardianSetupNeedsAValidPin() {
+        val e = unset()
+        assertEquals(SetupResult.InvalidPin, e.completeSetup(Mode.Guardian, null))
+        assertEquals(SetupResult.InvalidPin, e.completeSetup(Mode.Guardian, "1234"))
+        assertNull(e.mode)
+        assertFalse(e.pinSet)
+    }
+
+    @Test fun aSetUpPhoneCannotBeSetUpAgain() {
+        val e = guardian()
+        assertEquals(SetupResult.AlreadySetUp, e.completeSetup(Mode.Test, null))
+        assertEquals(SetupResult.AlreadySetUp, e.completeSetup(Mode.Guardian, "56785678"))
+        assertEquals(Mode.Guardian, e.mode)
+        assertEquals(PinResult.Ok, e.verifyPin("12341234"))
+    }
+
+    // ---- switching modes ----
+    @Test fun theTrialBecomesGuardianOnlyWithAValidNewPin() {
+        val e = trial()
+        assertEquals(SetPinResult.NotGuardian, e.setPin(null, "12341234"))
+        assertEquals(SwitchResult.InvalidNewPin, e.switchMode(Mode.Guardian))
+        assertEquals(SwitchResult.InvalidNewPin, e.switchMode(Mode.Guardian, newPin = "1234"))
+        assertEquals(Mode.Test, e.mode)
+        assertEquals(SwitchResult.Ok, e.switchMode(Mode.Guardian, newPin = "12341234"))
+        assertEquals(Mode.Guardian, e.mode)
+        assertEquals(PinResult.Ok, e.verifyPin("12341234"))
+        assertEquals(LockEngine.REMOVAL_MS, e.state.delayMs)
+    }
+
+    @Test fun guardianModeNeverGoesBackToTheTrial() {
+        val e = guardian()
+        assertEquals(SwitchResult.NotAllowed, e.switchMode(Mode.Test))
+        assertEquals(SwitchResult.NotAllowed, e.switchMode(Mode.Test, newPin = "12341234"))
+        assertEquals(SwitchResult.Same, e.switchMode(Mode.Guardian, newPin = "56785678"))
+        assertEquals(Mode.Guardian, e.mode)
+        assertEquals(PinResult.Ok, e.verifyPin("12341234")) // "Same" did not change the PIN
+    }
+
+    @Test fun noSwitchWhileAStopIsPending() {
+        val e = trial()
+        assertEquals(RemovalResult.Started, e.startRemoval())
+        assertEquals(SwitchResult.RemovalPending, e.switchMode(Mode.Guardian, newPin = "12341234"))
+        assertEquals(Mode.Test, e.mode)
+        assertFalse(e.pinSet)
+    }
+
+    @Test fun aSwitchKeepsALongerSavedWaitAndRaisesAShorterOne() {
+        val day = 24 * hour
+        val week = LockEngine(clock, hasher, initial = LockState(mode = Mode.Test, delayMs = 7 * day))
+        assertEquals(SwitchResult.Ok, week.switchMode(Mode.Guardian, newPin = "12341234"))
+        assertEquals(7 * day, week.state.delayMs)
+        assertEquals(RemovalResult.Started, week.startRemoval("12341234"))
+        assertEquals(RemovalStatus.Counting(7 * day), week.removalStatus())
+        clock.advance(48 * hour)
+        assertEquals(RemovalStatus.Counting(5 * day), week.removalStatus()) // 48 hours do not end a week's wait
+
+        val oneDay = LockEngine(clock, hasher, initial = LockState(mode = Mode.Test, delayMs = day))
+        assertEquals(SwitchResult.Ok, oneDay.switchMode(Mode.Guardian, newPin = "12341234"))
+        assertEquals(LockEngine.REMOVAL_MS, oneDay.state.delayMs)
+    }
+
+    // ---- ending protection ----
+    @Test fun confirmingAFinishedStopReturnsToFirstRun() {
+        val e = guardian()
+        e.startRemoval(forgotPin = true)
+        clock.advance(48 * hour)
+        assertEquals(ConfirmResult.Ok, e.confirmRemoval())
+        assertNull(e.mode)
+        assertFalse(e.pinSet)
+        assertEquals(RemovalStatus.NotStarted, e.removalStatus())
+        assertEquals(0, e.state.fails)
+        assertEquals(LockEngine.REMOVAL_MS, e.state.delayMs)
+        // Only the clock fields are kept.
+        assertEquals(48 * hour, e.state.lastElapsedMs)
+        assertEquals("boot-1", e.state.bootId)
+        assertEquals(ConfirmResult.NotEligible, e.confirmRemoval())
+        assertEquals(SetupResult.Ok, e.completeSetup(Mode.Test, null))
+    }
+
+    @Test fun aFinishedTrialStopCanBeCalledOffWithoutAPin() {
+        val e = trial()
+        e.startRemoval()
+        clock.advance(10)
+        assertEquals(RemovalStatus.Eligible, e.removalStatus())
+        assertEquals(CancelResult.Ok, e.cancelRemoval())
+        assertEquals(RemovalStatus.NotStarted, e.removalStatus())
+        assertEquals(Mode.Test, e.mode)
+    }
+
     // ---- concurrency ----
     @Test fun concurrentStartsYieldExactlyOneStart() {
         val e = guardian()

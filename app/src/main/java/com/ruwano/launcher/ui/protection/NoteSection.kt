@@ -33,6 +33,7 @@ import com.ruwano.launcher.ui.RuwanoCoral
 import com.ruwano.launcher.ui.RuwanoLightGray
 import com.ruwano.launcher.ui.RuwanoMuted
 import com.ruwano.launcher.ui.RuwanoWhite
+import com.ruwano.launcher.ui.spokenWhenShown
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -86,7 +87,12 @@ internal fun NoteSection(guardian: Boolean) {
             Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.Top) {
                 Column(Modifier.weight(1f)) {
                     result?.let {
-                        com.ruwano.launcher.ui.StatusNote(stringResource(it), if (it == R.string.note_failed) RuwanoCoral else RuwanoLightGray)
+                        // Read out: after Save the button goes away, and TalkBack said nothing about the result.
+                        com.ruwano.launcher.ui.StatusNote(
+                            stringResource(it),
+                            if (it == R.string.note_failed) RuwanoCoral else RuwanoLightGray,
+                            Modifier.spokenWhenShown(),
+                        )
                     }
                 }
                 // Latin digits in every language, like every number in Ruwano.

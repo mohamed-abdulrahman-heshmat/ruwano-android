@@ -12,7 +12,13 @@ class FrictionPolicyTest {
         }
     }
 
+    @Test fun everyLooseningNeedsTheGuardianPin() {
+        for (c in listOf(Change.Loosen, Change.OpenSystemSettings, Change.ShowHidden)) {
+            assertEquals("$c", Friction.Pin, FrictionPolicy.of(c, Mode.Guardian))
+        }
+    }
+
     @Test fun firstRunIsInstant() {
-        assertEquals(Friction.Instant, FrictionPolicy.of(Change.Loosen, null))
+        for (c in Change.entries) assertEquals("$c", Friction.Instant, FrictionPolicy.of(c, null))
     }
 }

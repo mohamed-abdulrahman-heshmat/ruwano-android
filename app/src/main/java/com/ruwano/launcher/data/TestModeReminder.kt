@@ -45,7 +45,10 @@ object TestModeReminder {
 
     private fun notify(c: Context) {
         val nm = c.getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel(CHANNEL, c.getString(R.string.test_reminder_channel), NotificationManager.IMPORTANCE_LOW))
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL, c.getString(R.string.test_reminder_channel), NotificationManager.IMPORTANCE_LOW)
+                .apply { description = c.getString(R.string.test_reminder_channel_desc) },
+        )
         val open = PendingIntent.getActivity(c, ID, MainActivity.homeIntent(c), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val body = c.getString(R.string.test_reminder_body)
         val n = Notification.Builder(c, CHANNEL)

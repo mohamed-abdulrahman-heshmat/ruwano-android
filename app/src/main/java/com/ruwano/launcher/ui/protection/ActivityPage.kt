@@ -89,12 +89,14 @@ fun ActivityPage(onBack: () -> Unit) {
                 else -> dateFormat.format(Date(ms))
             }
             val days = remember(list, now) { ActivityLog.newestFirst(list).groupBy { dayOf(it.atMs) }.toList() }
+            // One time format for the whole log, not one made in every row.
+            val timeFormat = remember(context) { DateFormat.getTimeFormat(context) }
             days.forEach { (day, items) ->
                 com.ruwano.launcher.ui.SectionHeader(day)
                 com.ruwano.launcher.ui.RuwanoCard {
                     items.forEachIndexed { j, e ->
                         if (j > 0) com.ruwano.launcher.ui.CardDivider()
-                        ActivityRow(e)
+                        ActivityRow(e, timeFormat)
                     }
                 }
             }
@@ -104,9 +106,7 @@ fun ActivityPage(onBack: () -> Unit) {
 }
 
 @Composable
-private fun ActivityRow(e: ActivityEvent) {
-    val context = LocalContext.current
-    val timeFormat = remember(context) { DateFormat.getTimeFormat(context) }
+private fun ActivityRow(e: ActivityEvent, timeFormat: java.text.DateFormat) {
     val words = when (e.kind) {
         ActivityKind.FilterOff -> stringResource(R.string.activity_filter_off)
         ActivityKind.FilterBack -> e.fromMs?.let {

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
@@ -376,9 +377,11 @@ private fun CoverOptions() {
             }
             OptionLabel(R.string.cover_who)
             // C-04: three long answers read better as radio rows than as squeezed segments.
-            listOf(R.string.cover_who_both, R.string.cover_who_faces, R.string.cover_who_people).forEachIndexed { i, label ->
-                RadioLine(stringResource(label), s.who.ordinal == i) {
-                    change { it.copy(who = com.ruwano.launcher.core.CoverWho.entries[i]) }
+            Column(Modifier.selectableGroup()) {
+                listOf(R.string.cover_who_both, R.string.cover_who_faces, R.string.cover_who_people).forEachIndexed { i, label ->
+                    RadioLine(stringResource(label), s.who.ordinal == i) {
+                        change { it.copy(who = com.ruwano.launcher.core.CoverWho.entries[i]) }
+                    }
                 }
             }
             OptionLabel(R.string.cover_sens, R.string.cover_sens_hint)

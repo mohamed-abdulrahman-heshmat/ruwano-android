@@ -15,6 +15,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -200,7 +201,8 @@ class BlockedActivity : ComponentActivity() {
             },
             pinned = {
                 if (calm) {
-                    var breathing by remember { mutableStateOf(false) }
+                    // Saved, so turning the phone mid-breath carries on, as on the Just for today page.
+                    var breathing by rememberSaveable { mutableStateOf(false) }
                     if (breathing) com.ruwano.launcher.ui.BreathingDialog(onDismiss = { breathing = false })
                     com.ruwano.launcher.ui.TonalButton(stringResource(R.string.breathe_open), { breathing = true })
                     Spacer(Modifier.height(10.dp))

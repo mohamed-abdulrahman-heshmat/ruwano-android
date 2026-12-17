@@ -42,6 +42,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -61,6 +62,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -72,7 +74,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -141,6 +143,7 @@ import com.ruwano.launcher.ui.launcher.StepAwayHeader
 import com.ruwano.launcher.ui.launcher.SupportPage
 import com.ruwano.launcher.ui.launcher.TutorialDialog
 import com.ruwano.launcher.ui.readingWidth
+import com.ruwano.launcher.ui.spokenWhenShown
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -894,7 +897,8 @@ private fun LanguageDialog(onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.language_title), color = RuwanoWhite) },
         text = {
-            Column {
+            // One radio group for TalkBack ("1 of 3").
+            Column(Modifier.selectableGroup()) {
                 com.ruwano.launcher.data.AppLanguage.CHOICES.forEach { tag ->
                     val label = when (tag) {
                         null -> stringResource(R.string.language_system)
@@ -974,17 +978,17 @@ internal fun HomeScreen(
         Modifier
             .fillMaxSize()
             // A faint violet glow from the top corner on the clock's far side: depth without a picture behind the text.
-            .drawBehind {
+            // The gradient is built once per size (drawWithCache), not on every draw.
+            .drawWithCache {
                 val top = -barTop
-                drawRect(
-                    Brush.radialGradient(
-                        listOf(RuwanoBrand.copy(alpha = 0.18f), Color.Transparent),
-                        center = Offset(if (rtl) size.width * 0.1f else size.width * 0.9f, top),
-                        radius = size.width * 1.1f,
-                    ),
-                    topLeft = Offset(0f, top),
-                    size = androidx.compose.ui.geometry.Size(size.width, size.height - top),
+                val glow = Brush.radialGradient(
+                    listOf(RuwanoBrand.copy(alpha = 0.18f), Color.Transparent),
+                    center = Offset(if (rtl) size.width * 0.1f else size.width * 0.9f, top),
+                    radius = size.width * 1.1f,
                 )
+                val glowTopLeft = Offset(0f, top)
+                val glowSize = androidx.compose.ui.geometry.Size(size.width, size.height - top)
+                onDrawBehind { drawRect(glow, topLeft = glowTopLeft, size = glowSize) }
             }
             // H-04: a long press on any empty spot opens Settings. The clock, date and apps take their own presses.
             .pointerInput(Unit) { detectTapGestures(onLongPress = { openSettings() }) }
@@ -1036,8 +1040,10 @@ internal fun HomeScreen(
             ) {
                 // Measured again when the time gets longer or shorter ("9:59" to "10:00"), so it can grow back too.
                 var clockScale by remember(time.length) { mutableFloatStateOf(1f) }
+                // Built once per minute and size step: the regex and spans are not run again on every recomposition.
+                val clock = remember(time, clockScale) { clockText(time, clockScale) }
                 Text(
-                    clockText(time, clockScale),
+                    clock,
                     style = MaterialTheme.typography.displayLarge,
                     color = RuwanoWhite,
                     maxLines = 1,
@@ -1066,23 +1072,28 @@ internal fun HomeScreen(
             }
             Spacer(Modifier.height(40.dp))
             favorites.forEach { app ->
-                // Name first; its icon only when "Show app icons" is on. Same size as the app list.
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 52.dp)
-                        .combinedClickable(
-                            onClickLabel = openLabel,
-                            onLongClickLabel = optionsLabel,
-                            onClick = { onOpenApp(app) },
-                            onLongClick = { onLongPressApp(app) },
-                        )
-                        .semantics { customActions = allAppsAction }
-                        .padding(vertical = 9.dp),
-                ) {
-                    AppIcon(app.packageName, app.label)
-                    Text(app.label, style = HomeAppStyle, color = RuwanoWhite)
+                // Keyed by the app: when a favorite moves up or leaves, its row moves with it instead of the rows below
+                // taking on another app's name and press state.
+                key(app.packageName) {
+                    // Name first; its icon only when "Show app icons" is on. Same size as the app list.
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 52.dp)
+                            .combinedClickable(
+                                onClickLabel = openLabel,
+                                role = androidx.compose.ui.semantics.Role.Button,
+                                onLongClickLabel = optionsLabel,
+                                onClick = { onOpenApp(app) },
+                                onLongClick = { onLongPressApp(app) },
+                            )
+                            .semantics { customActions = allAppsAction }
+                            .padding(vertical = 9.dp),
+                    ) {
+                        AppIcon(app.packageName, app.label)
+                        Text(app.label, style = HomeAppStyle, color = RuwanoWhite)
+                    }
                 }
             }
         }
@@ -1359,6 +1370,9 @@ internal fun AppListScreen(
             }
         }
 
+        // Read once here, not in every row of the list.
+        val openLabel = stringResource(R.string.a11y_open_app)
+        val optionsLabel = stringResource(R.string.a11y_app_options)
         // App list. The bottom padding lets the last row scroll fully clear of the screen edge.
         LazyColumn(
             modifier = Modifier.weight(1f).nestedScroll(gestures),
@@ -1366,7 +1380,7 @@ internal fun AppListScreen(
             contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 32.dp),
         ) {
             if (showRecent) {
-                item(key = "recent-title") {
+                item(key = "recent-title", contentType = "title") {
                     Text(
                         stringResource(R.string.recent_title),
                         style = MaterialTheme.typography.labelMedium,
@@ -1375,17 +1389,17 @@ internal fun AppListScreen(
                     )
                 }
                 items(recent, key = { "recent-" + it.packageName }, contentType = { "app" }) { app ->
-                    AppRow(app, onOpenApp, onLongPressApp)
+                    AppRow(app, onOpenApp, onLongPressApp, openLabel, optionsLabel)
                 }
-                item(key = "recent-gap") {
+                item(key = "recent-gap", contentType = "divider") {
                     com.ruwano.launcher.ui.RuwanoDivider(Modifier.padding(vertical = 12.dp))
                 }
             }
             items(shown, key = { it.packageName }, contentType = { "app" }) { app ->
-                AppRow(app, onOpenApp, onLongPressApp)
+                AppRow(app, onOpenApp, onLongPressApp, openLabel, optionsLabel)
             }
             if (shown.isEmpty()) {
-                item(key = "empty") {
+                item(key = "empty", contentType = "empty") {
                     Column(
                         Modifier
                             .fillMaxWidth()
@@ -1404,6 +1418,7 @@ internal fun AppListScreen(
                                     style = MaterialTheme.typography.bodyLarge,
                                     color = RuwanoCoral,
                                     textAlign = TextAlign.Center,
+                                    modifier = Modifier.spokenWhenShown(),
                                 )
                                 Spacer(Modifier.height(16.dp))
                                 com.ruwano.launcher.ui.PrimaryButton(stringResource(R.string.retry), { AppCatalog.refresh(context) })
@@ -1437,15 +1452,17 @@ internal fun AppListScreen(
 }
 
 @Composable
-private fun AppRow(app: AppInfo, onOpen: (AppInfo) -> Unit, onLongPress: (AppInfo) -> Unit) {
+private fun AppRow(app: AppInfo, onOpen: (AppInfo) -> Unit, onLongPress: (AppInfo) -> Unit, openLabel: String, optionsLabel: String) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
             .combinedClickable(
-                onClickLabel = stringResource(R.string.a11y_open_app),
-                onLongClickLabel = stringResource(R.string.a11y_app_options),
+                onClickLabel = openLabel,
+                // A button for TalkBack, like every other row that does something (audit A2).
+                role = androidx.compose.ui.semantics.Role.Button,
+                onLongClickLabel = optionsLabel,
                 onClick = { onOpen(app) },
                 onLongClick = { onLongPress(app) },
             )
@@ -1487,10 +1504,32 @@ private fun Modifier.shownWhen(visible: Boolean): Modifier = this.then(
  */
 private fun openEmergencyDialer(context: Context) {
     com.ruwano.launcher.data.BedtimeNow.grantCall()
-    val emergency = Intent("com.android.phone.EmergencyDialer.DIAL").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     val keypad = Intent(Intent.ACTION_DIAL).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    val emergency = systemEmergencyDialer(context)
+    if (emergency == null) {
+        runCatching { context.startActivity(keypad) }
+        return
+    }
     runCatching { context.startActivity(emergency) }.onFailure { runCatching { context.startActivity(keypad) } }
 }
+
+/**
+ * Android's own emergency screen, pinned to the app that came with the phone. Its action is not a standard one, so any
+ * installed app could declare it and open in its place; only apps that came with the phone are asked. Null when the
+ * phone has none: the keypad is opened instead.
+ */
+private fun systemEmergencyDialer(context: Context): Intent? {
+    val probe = Intent(EMERGENCY_DIAL_ACTION)
+    val match = runCatching {
+        // Only what a plain startActivity could open: a system app's exported screen with the default category.
+        val flags = android.content.pm.PackageManager.MATCH_SYSTEM_ONLY or android.content.pm.PackageManager.MATCH_DEFAULT_ONLY
+        context.packageManager.queryIntentActivities(probe, flags)
+    }.getOrNull()?.firstOrNull { it.activityInfo.exported }?.activityInfo ?: return null
+    return probe.setClassName(match.packageName, match.name).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+}
+
+/** The emergency screen's action on most phones; declared in the manifest's queries so the system app can be seen. */
+private const val EMERGENCY_DIAL_ACTION = "com.android.phone.EmergencyDialer.DIAL"
 
 /** A looser daily limit set from Home in Guardian mode never starts sooner than this, even just before midnight. */
 private const val LIMIT_MIN_WAIT_MS = 90L * 60 * 1000

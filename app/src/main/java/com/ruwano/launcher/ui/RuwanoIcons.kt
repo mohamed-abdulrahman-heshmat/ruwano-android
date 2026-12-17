@@ -92,13 +92,15 @@ fun ScreenTitle(
  */
 @Composable
 fun PageBackBar(onBack: () -> Unit, title: String? = null, collapsed: Boolean = false) {
-    val shown by androidx.compose.animation.core.animateFloatAsState(if (collapsed && title != null) 1f else 0f, label = "barTitle")
+    val shown = androidx.compose.animation.core.animateFloatAsState(if (collapsed && title != null) 1f else 0f, label = "barTitle")
+    // Only the title coming and going recomposes the bar; the fade between is read in the draw phase (graphicsLayer).
+    val titleDrawn by androidx.compose.runtime.remember(shown) { androidx.compose.runtime.derivedStateOf { shown.value > 0f } }
     androidx.compose.foundation.layout.Box(
         Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp),
         contentAlignment = androidx.compose.ui.Alignment.CenterStart,
     ) {
         BackButton(onClick = onBack, modifier = Modifier.offset(x = (-12).dp))
-        if (title != null && shown > 0f) {
+        if (title != null && titleDrawn) {
             // Visual only while the large title, a heading, is in the page: TalkBack reads that one.
             androidx.compose.material3.Text(
                 title,
@@ -108,7 +110,7 @@ fun PageBackBar(onBack: () -> Unit, title: String? = null, collapsed: Boolean = 
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 modifier = Modifier
                     .padding(start = 44.dp)
-                    .graphicsLayer { alpha = shown }
+                    .graphicsLayer { alpha = shown.value }
                     .clearAndSetSemantics {},
             )
         }

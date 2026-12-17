@@ -733,7 +733,12 @@ private fun FeatureCard(title: String, state: String, ok: Boolean?, description:
     // clipped by the pill's round ends (phone test of the Nocturne build).
     val short = state.length <= SHORT_STATE
     com.ruwano.launcher.ui.RuwanoCard(Modifier.padding(top = 12.dp), padded = true) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        // One heading for TalkBack: the feature's name, then its state ("Website filter, On"), so the state is never
+        // read apart from what it belongs to, and the features can be jumped through by heading.
+        Row(
+            Modifier.fillMaxWidth().semantics(mergeDescendants = true) { heading() },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Text(title, style = MaterialTheme.typography.titleMedium, color = RuwanoWhite, modifier = Modifier.weight(1f))
             if (short) {
                 // A dot and the word, no box: a tinted box beside the title looked like a small button (affordance
@@ -741,7 +746,14 @@ private fun FeatureCard(title: String, state: String, ok: Boolean?, description:
                 Row(Modifier.padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     com.ruwano.launcher.ui.StatusDot(color)
                     Spacer(Modifier.width(6.dp))
-                    Text(state, style = MaterialTheme.typography.labelMedium, color = color, maxLines = 1)
+                    // Ellipsis, not a hard clip, if a translated state or a large font is wider than the row.
+                    Text(
+                        state,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = color,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    )
                 }
             }
         }
@@ -940,7 +952,7 @@ private fun StrongLayerSection(
                 else -> stringResource(R.string.install_not_blocked)
             }
             StatusLine(
-                label = stringResource(R.string.install_status_title) + ": " + status,
+                label = stringResource(R.string.install_status_line, stringResource(R.string.install_status_title), status),
                 ok = (ownerBlocks || guardOn) && !allowedNow,
             )
             if (guardOn && !ownerBlocks) {
@@ -1118,7 +1130,7 @@ private const val WATCHER_WATCH_MS = 3_000L
 @Composable
 private fun StepButton(text: String, done: Boolean, onClick: () -> Unit) {
     if (done) {
-        StatusLine(label = text + " · " + stringResource(R.string.strong_step_done), ok = true)
+        StatusLine(label = stringResource(R.string.strong_step_done_line, text, stringResource(R.string.strong_step_done)), ok = true)
     } else {
         ActionButton(text, true, onClick = onClick)
     }

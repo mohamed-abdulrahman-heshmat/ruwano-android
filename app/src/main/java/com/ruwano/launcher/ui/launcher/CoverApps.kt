@@ -249,8 +249,8 @@ internal fun CoverAppsDialog(starting: Boolean, onClose: (Boolean) -> Unit) {
     // The last app, unticked: it shows off and the count says to choose one, but it stays saved until another app is
     // ticked, because an empty list would mean every app (owner's UX review: refusing the tap felt broken).
     var held by rememberSaveable { mutableStateOf<String?>(null) }
-    val chosen = if (held != null) s.apps - held!! else s.apps
-    val count = apps.count { it.packageName in chosen }
+    val chosen = remember(s.apps, held) { held?.let { s.apps - it } ?: s.apps }
+    val count = remember(apps, chosen) { apps.count { it.packageName in chosen } }
     val canFinish = count > 0
     fun close(done: Boolean) {
         // Left with nothing ticked: the held app is still the one the cover uses; say so.
@@ -314,11 +314,16 @@ internal fun CoverAppsDialog(starting: Boolean, onClose: (Boolean) -> Unit) {
                 }
             }
             val ready = suggested ?: return@Column
+            // Worked out once per change, not each time a tick or a letter runs the list's content again.
+            val found = remember(apps, query) { if (query.isBlank()) emptyList() else AppListModel.search(apps, query) }
+            val mine = remember(apps, firstChosen) { apps.filter { it.packageName in firstChosen } }
+            val ideas = remember(apps, firstChosen, ready) { apps.filter { it.packageName !in firstChosen && it.packageName in ready } }
+            val rest = remember(apps, firstChosen, ready) { apps.filter { it.packageName !in firstChosen && it.packageName !in ready } }
             LazyColumn(Modifier.weight(1f)) {
                 // The explanation scrolls with the list: fixed above it, at large text it left room for two rows
                 // (phone test at 200%).
                 if (query.isBlank()) {
-                    item {
+                    item(contentType = "hint") {
                         Text(
                             stringResource(R.string.cover_apps_hint),
                             style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray,
@@ -327,11 +332,19 @@ internal fun CoverAppsDialog(starting: Boolean, onClose: (Boolean) -> Unit) {
                     }
                 }
                 if (query.isNotBlank()) {
-                    rows(AppListModel.search(apps, query), chosen, ::toggle)
+                    rows(found, chosen, ::toggle)
+                    // A search that finds nothing says so, as the app list does, instead of an empty page.
+                    if (found.isEmpty()) {
+                        item(key = "empty", contentType = "empty") {
+                            Text(
+                                stringResource(R.string.no_apps_found),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = RuwanoLightGray,
+                                modifier = Modifier.padding(vertical = 16.dp),
+                            )
+                        }
+                    }
                 } else {
-                    val mine = apps.filter { it.packageName in firstChosen }
-                    val ideas = apps.filter { it.packageName !in firstChosen && it.packageName in ready }
-                    val rest = apps.filter { it.packageName !in firstChosen && it.packageName !in ready }
                     if (mine.isNotEmpty()) {
                         group("chosen") { GroupLabel(stringResource(R.string.cover_apps_chosen_group)) }
                         rows(mine, chosen, ::toggle)
@@ -365,7 +378,8 @@ internal fun CoverAppsDialog(starting: Boolean, onClose: (Boolean) -> Unit) {
     }
 }
 
-private fun LazyListScope.group(key: String, content: @Composable () -> Unit) = item(key = "group:$key") { content() }
+private fun LazyListScope.group(key: String, content: @Composable () -> Unit) =
+    item(key = "group:$key", contentType = "group") { content() }
 
 private fun LazyListScope.rows(apps: List<AppInfo>, chosen: Set<String>, toggle: (String, Boolean) -> Unit) =
     items(apps, key = { it.packageName }, contentType = { "app" }) { app -> AppRow(app, app.packageName in chosen) { toggle(app.packageName, it) } }

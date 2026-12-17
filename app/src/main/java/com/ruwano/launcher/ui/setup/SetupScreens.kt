@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -93,19 +94,22 @@ private fun ColumnScope.PickerStep(
         // mode cannot go back to the trial, so it is not the first card a reflex tap lands on (owner's UX review).
         // The same card as the other: drawn lighter (no fill, gray type) it looked disabled, not like a choice
         // (owner's review of 0.6.14). Its words say it is a trial.
-        ModeCard(
-            selected = state.mode == Mode.Test,
-            title = stringResource(R.string.setup_test),
-            description = stringResource(R.string.setup_test_desc),
-            onClick = { onEvent(SetupEvent.Choose(Mode.Test)) },
-        )
-        Spacer(Modifier.height(12.dp))
-        ModeCard(
-            selected = state.mode == Mode.Guardian,
-            title = stringResource(R.string.setup_child),
-            description = stringResource(R.string.setup_child_desc),
-            onClick = { onEvent(SetupEvent.Choose(Mode.Guardian)) },
-        )
+        // The two cards are one radio group for TalkBack ("1 of 2").
+        Column(Modifier.selectableGroup()) {
+            ModeCard(
+                selected = state.mode == Mode.Test,
+                title = stringResource(R.string.setup_test),
+                description = stringResource(R.string.setup_test_desc),
+                onClick = { onEvent(SetupEvent.Choose(Mode.Test)) },
+            )
+            Spacer(Modifier.height(12.dp))
+            ModeCard(
+                selected = state.mode == Mode.Guardian,
+                title = stringResource(R.string.setup_child),
+                description = stringResource(R.string.setup_child_desc),
+                onClick = { onEvent(SetupEvent.Choose(Mode.Guardian)) },
+            )
+        }
         // No "Use another Home app" link here (owner's choice): Android's own Home settings do that.
     }
     Buttons(
