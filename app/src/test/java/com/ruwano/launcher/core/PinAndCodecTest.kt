@@ -46,6 +46,24 @@ class PinAndCodecTest {
         assertFalse(hasher.verify("1234", "1:%%%:%%%"))
     }
 
+    @Test fun aPlantedIterationCountNeverMatches() {
+        // A stored count outside 1 to 1,000,000 is refused before any work, so it can neither hang nor pass.
+        val parts = hasher.hash("12341234").split(":")
+        assertEquals("1", parts[0])
+        for (count in listOf("2000000", "0", "-1", "abc")) {
+            assertFalse(count, hasher.verify("12341234", "$count:${parts[1]}:${parts[2]}"))
+        }
+        assertTrue(hasher.verify("12341234", parts.joinToString(":")))
+    }
+
+    @Test fun aHashKeepsTheCountItWasMadeWith() {
+        // A PIN saved with another count still opens after the default count changes.
+        val stored = PinHasher(iterations = 3).hash("12341234")
+        assertTrue(stored.startsWith("3:"))
+        assertTrue(hasher.verify("12341234", stored))
+        assertFalse(hasher.verify("12341235", stored))
+    }
+
     @Test fun codecRoundTripsEveryField() {
         val s = LockState(
             pinHash = hasher.hash("1234"),
@@ -66,6 +84,17 @@ class PinAndCodecTest {
         assertEquals(0, d.fails)
         assertEquals(0L, d.lockRemainingMs)
         assertNull(d.removal) // removalTotal is missing
+    }
+
+    @Test fun codecNeverReadsBackAPinWaitLongerThanTheEngineSets() {
+        assertEquals(LockEngine.LOCK_BASE_MS shl 10, LockStateCodec.decode("mode=guardian\nlockRemainingMs=99999999999\n").lockRemainingMs)
+    }
+
+    @Test fun codecReadsOnlyTheWaitsTheAppOffers() {
+        assertEquals(7L * 24 * 3600 * 1000, LockStateCodec.decode("mode=guardian\ndelayMs=604800000\n").delayMs)
+        // A shortened or damaged wait reads back as the 48 hours of Guardian mode.
+        assertEquals(LockEngine.REMOVAL_MS, LockStateCodec.decode("mode=guardian\ndelayMs=1\n").delayMs)
+        assertEquals(LockEngine.REMOVAL_MS, LockStateCodec.decode("mode=guardian\ndelayMs=x\n").delayMs)
     }
 
     @Test fun codecClampsCreditedToTotal() {
