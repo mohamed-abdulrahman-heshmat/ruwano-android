@@ -1366,7 +1366,7 @@ internal fun AppListScreen(
             contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 32.dp),
         ) {
             if (showRecent) {
-                item(key = "recent-title") {
+                item(key = "recent-title", contentType = "title") {
                     Text(
                         stringResource(R.string.recent_title),
                         style = MaterialTheme.typography.labelMedium,
@@ -1377,7 +1377,7 @@ internal fun AppListScreen(
                 items(recent, key = { "recent-" + it.packageName }, contentType = { "app" }) { app ->
                     AppRow(app, onOpenApp, onLongPressApp)
                 }
-                item(key = "recent-gap") {
+                item(key = "recent-gap", contentType = "divider") {
                     com.ruwano.launcher.ui.RuwanoDivider(Modifier.padding(vertical = 12.dp))
                 }
             }
@@ -1385,7 +1385,7 @@ internal fun AppListScreen(
                 AppRow(app, onOpenApp, onLongPressApp)
             }
             if (shown.isEmpty()) {
-                item(key = "empty") {
+                item(key = "empty", contentType = "empty") {
                     Column(
                         Modifier
                             .fillMaxWidth()

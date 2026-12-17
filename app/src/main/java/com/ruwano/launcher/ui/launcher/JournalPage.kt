@@ -169,7 +169,7 @@ fun JournalPage(onBack: () -> Unit) {
         // on screen are composed.
         LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
             if (journal.entries.isEmpty()) {
-                item {
+                item(contentType = "empty") {
                     Text(
                         stringResource(R.string.journal_empty),
                         style = MaterialTheme.typography.bodyLarge,

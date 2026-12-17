@@ -318,7 +318,7 @@ internal fun CoverAppsDialog(starting: Boolean, onClose: (Boolean) -> Unit) {
                 // The explanation scrolls with the list: fixed above it, at large text it left room for two rows
                 // (phone test at 200%).
                 if (query.isBlank()) {
-                    item {
+                    item(contentType = "hint") {
                         Text(
                             stringResource(R.string.cover_apps_hint),
                             style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray,
@@ -365,7 +365,8 @@ internal fun CoverAppsDialog(starting: Boolean, onClose: (Boolean) -> Unit) {
     }
 }
 
-private fun LazyListScope.group(key: String, content: @Composable () -> Unit) = item(key = "group:$key") { content() }
+private fun LazyListScope.group(key: String, content: @Composable () -> Unit) =
+    item(key = "group:$key", contentType = "group") { content() }
 
 private fun LazyListScope.rows(apps: List<AppInfo>, chosen: Set<String>, toggle: (String, Boolean) -> Unit) =
     items(apps, key = { it.packageName }, contentType = { "app" }) { app -> AppRow(app, app.packageName in chosen) { toggle(app.packageName, it) } }
