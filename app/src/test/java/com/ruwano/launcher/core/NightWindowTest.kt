@@ -29,6 +29,19 @@ class NightWindowTest {
     }
 
     @Test
+    fun minutesOutsideOneDayWrapAround() {
+        assertTrue(NightWindow.contains(-60)) // 23:00 the day before
+        assertTrue(NightWindow.contains(Bedtime.DAY_MIN)) // midnight
+        assertFalse(NightWindow.contains(Bedtime.DAY_MIN + 60)) // 01:00
+    }
+
+    @Test
+    fun aBedtimeThatHoldsTheWholeWindowAndMoreCoversIt() {
+        assertTrue(NightWindow.coveredBy(Bedtime(on = true, startMin = 21 * 60, endMin = 7 * 60)))
+        assertFalse(NightWindow.coveredBy(Bedtime(on = true, startMin = 0, endMin = 7 * 60)))
+    }
+
+    @Test
     fun anInvalidPlanCoversNothing() {
         assertFalse(NightWindow.coveredBy(Bedtime(on = true, startMin = 23 * 60, endMin = 23 * 60 + 10)))
     }
