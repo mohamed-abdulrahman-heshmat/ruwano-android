@@ -418,7 +418,7 @@ class PeopleJudgeWorker(private val context: Context) {
      * @return true when it was started.
      */
     fun checkAdult(frame: Bitmap, areas: List<CoverArea>, level: JudgeLevel): Boolean {
-        val m = adultModel ?: return false
+        if (adultModel == null) return false
         if (areas.isEmpty() || !adultBusy.compareAndSet(false, true)) return false
         lastAdultCheck = SystemClock.elapsedRealtime()
         val crops = areas.mapNotNull { a -> crop(frame, a, AdultModel.SIZE, cover = false)?.let { a to it } }
@@ -426,8 +426,11 @@ class PeopleJudgeWorker(private val context: Context) {
             adultBusy.set(false)
             return false
         }
-        handler.post {
+        val posted = handler.post {
             try {
+                // Read again on the judge thread, which loads and closes the models: a change of choices posted
+                // before this may have closed the model the capture loop saw, and a closed interpreter must not run.
+                val m = adultModel ?: return@post
                 val found = crops.filter { (a, b) ->
                     val p = m.classify(b)
                     // Debug builds only: the five scores and the size of the area, never the picture.
@@ -445,6 +448,12 @@ class PeopleJudgeWorker(private val context: Context) {
                 adultBusy.set(false)
                 done.incrementAndGet()
             }
+        }
+        // The judge thread already ended (the cover is stopping): the pictures are let go now and no check runs.
+        if (!posted) {
+            crops.forEach { it.second.recycle() }
+            adultBusy.set(false)
+            return false
         }
         return true
     }
