@@ -625,7 +625,7 @@ class ScreenCoverService : Service() {
         // The app's own bars do not move with the page: left in, they outweigh it when covers hide most of the page.
         // The system's own word on how far the list scrolled comes first (exact, and needs no pixels of the page); the
         // pixels are asked when it is not known (the service is off, or the app's list does not report).
-        val fromFeed = ScrollFeed.moved(prevAt, frameAt)?.let { (it * h / screenH).roundToInt() }?.takeIf { it != 0 }
+        val fromFeed = ScrollFeed.moved(prevAt, frameAt)?.let { (it * h / screenH.coerceAtLeast(1)).roundToInt() }?.takeIf { it != 0 }
         val fromPixels = ScrollShift.estimate(prevPixels, pixels, w, h, covered + StaticBands.of(prevPixels, pixels, w, h))
         // The system's word is about one list, not always the page: a comment sheet or a thread over the feed scrolls
         // too, and moving every cover by it left the faces of the feed open. The pixels decide when they disagree.

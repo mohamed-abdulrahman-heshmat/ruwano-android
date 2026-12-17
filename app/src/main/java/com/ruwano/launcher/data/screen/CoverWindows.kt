@@ -75,7 +75,9 @@ class CoverWindows(private val app: Context) {
                 // Blur: a picture twice as fine as the blocks, then a real blur over it (three box passes, close to
                 // a Gaussian, like a browser's CSS blur). Only scaling down and up left soft squares (phone test).
                 val div = if (blur) max(1, block / 2) else block
-                val small = Bitmap.createScaledBitmap(crop, max(1, w / div), max(1, h / div), blur)
+                // The cut is freed if scaling fails (short on memory), not left for the collector, as in FaceNet.
+                val small = runCatching { Bitmap.createScaledBitmap(crop, max(1, w / div), max(1, h / div), blur) }
+                    .getOrElse { crop.recycle(); throw it }
                 if (small !== crop) crop.recycle()
                 if (blur) CoverBlur.apply(small, BLUR_RADIUS) else small
             } catch (expected: RuntimeException) {
