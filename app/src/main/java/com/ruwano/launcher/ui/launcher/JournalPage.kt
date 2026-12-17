@@ -90,7 +90,7 @@ fun journalWhen(atMs: Long): String {
         1 -> yesterday
         else -> dateFormat.format(Date(atMs))
     }
-    return day + "  ·  " + timeFormat.format(Date(atMs))
+    return stringResource(R.string.journal_meta_pair, day, timeFormat.format(Date(atMs)))
 }
 
 /** Private journal: newest first, tap an entry to edit it. Encrypted on the phone (JournalStore). */
@@ -223,8 +223,9 @@ fun JournalPage(onBack: () -> Unit) {
                                     color = RuwanoMuted,
                                 )
                             }
+                            val whenText = journalWhen(e.atMs)
                             Text(
-                                journalWhen(e.atMs) + (e.mood?.let { "  ·  " + moodText(it) } ?: ""),
+                                e.mood?.let { stringResource(R.string.journal_meta_pair, whenText, moodText(it)) } ?: whenText,
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = RuwanoMuted,
                             )

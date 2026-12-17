@@ -945,7 +945,7 @@ private fun StrongLayerSection(
                 else -> stringResource(R.string.install_not_blocked)
             }
             StatusLine(
-                label = stringResource(R.string.install_status_title) + ": " + status,
+                label = stringResource(R.string.install_status_line, stringResource(R.string.install_status_title), status),
                 ok = (ownerBlocks || guardOn) && !allowedNow,
             )
             if (guardOn && !ownerBlocks) {
@@ -1123,7 +1123,7 @@ private const val WATCHER_WATCH_MS = 3_000L
 @Composable
 private fun StepButton(text: String, done: Boolean, onClick: () -> Unit) {
     if (done) {
-        StatusLine(label = text + " · " + stringResource(R.string.strong_step_done), ok = true)
+        StatusLine(label = stringResource(R.string.strong_step_done_line, text, stringResource(R.string.strong_step_done)), ok = true)
     } else {
         ActionButton(text, true, onClick = onClick)
     }

@@ -240,10 +240,12 @@
     <string name="strong_guard_desc_guardian">موصى به. يُبقي التطبيقات المخفية أو الموقوفة مؤقتًا مغلقة داخل التطبيقات الأخرى، ويوقف تثبيت تطبيقات من خارج متجر Play‏، ويغلق شاشات إعدادات أندرويد التي تستطيع إيقاف الحماية، ويغطي أي شاشة رئيسية أخرى.</string>
     <string name="strong_guard_desc_self">يُبقي التطبيقات المخفية أو الموقوفة مؤقتًا مغلقة داخل التطبيقات الأخرى. ولا يغلق إعدادات أندرويد أبدًا.</string>
     <string name="strong_step_done">تم</string>
+    <string name="strong_step_done_line">%1$s · %2$s</string>
     <string name="strong_not_available">هذا الهاتف لا يدعم مراقب التطبيقات. شغّل حارس الإعدادات بدلًا منه، فهو يغطي التطبيقات نفسها.</string>
     <string name="screen_not_available">هذا الهاتف لا يحتوي على شاشة الإعدادات هذه. افتح إعدادات أندرويد وابحث عنها بالاسم.</string>
     <string name="lock_partial">بدون حارس الإعدادات، ما زال يمكن تثبيت تطبيقات جديدة من خارج متجر Play‏، وقد يُفتح تطبيق غير متاح من داخل تطبيق آخر (مثل رابط في واتساب)، وقد تعرض شاشة رئيسية أخرى كل التطبيقات.</string>
     <string name="install_status_title">التطبيقات من خارج متجر Play</string>
+    <string name="install_status_line">%1$s: %2$s</string>
     <string name="install_blocked">مغلقة بواسطة حارس الإعدادات</string>
     <string name="install_not_blocked">غير مغلقة. حارس الإعدادات لا يعمل.</string>
     <string name="ready_title_todo">جاهز تقريبًا</string>
@@ -417,6 +419,7 @@
     <string name="journal_unreadable">تعذّرت قراءة اليوميات على هذا الهاتف. بقيت محفوظة ولم تُحذف.</string>
     <string name="journal_today">اليوم</string>
     <string name="journal_yesterday">أمس</string>
+    <string name="journal_meta_pair">"%1$s  ·  %2$s"</string>
     <string name="journal_hint">الرجوع يحفظ ما كتبته وسجّلته. الملاحظات الصوتية مشفّرة وتبقى على هذا الهاتف.</string>
     <string name="journal_record">سجّل بصوتك</string>
     <string name="journal_stop">إيقاف التسجيل</string>
