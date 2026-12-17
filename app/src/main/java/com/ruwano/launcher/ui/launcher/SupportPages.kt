@@ -44,6 +44,7 @@ import com.ruwano.launcher.ui.TextAction
 import com.ruwano.launcher.ui.TonalButton
 import com.ruwano.launcher.ui.pageBody
 import com.ruwano.launcher.ui.quantityString
+import com.ruwano.launcher.ui.spokenWhenShown
 import java.util.Date
 
 @Composable
@@ -193,7 +194,8 @@ fun SupportPage(
                 )
             }
             // What was just logged is a status line, not a link: a mark and plain text.
-            logged?.let { com.ruwano.launcher.ui.StatusNote(stringResource(it.done), RuwanoMuted, Modifier.padding(top = 4.dp)) }
+            // Read out when it appears: the buttons that logged it are gone, so TalkBack had nothing to say.
+            logged?.let { com.ruwano.launcher.ui.StatusNote(stringResource(it.done), RuwanoMuted, Modifier.padding(top = 4.dp).spokenWhenShown()) }
             Text(
                 stringResource(R.string.counter_note),
                 style = MaterialTheme.typography.bodySmall,
