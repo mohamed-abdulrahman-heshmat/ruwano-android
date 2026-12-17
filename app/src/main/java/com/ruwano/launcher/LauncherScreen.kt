@@ -390,10 +390,16 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
         onBedtimeLink: () -> Unit = input.onOpenProtection,
         bedtime: (@Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit)?,
     ) {
+        // A phone with a PIN, pattern or fingerprint lock has Android's own Emergency button on its lock screen, which
+        // Ruwano never covers: a second one here read as a repeat of the trusted person's Call (owner, 2026-12-17).
+        // Only a phone with no screen lock gets it, since there it is the one way to reach an ambulance at night.
+        val lockHasEmergency = remember {
+            context.getSystemService(android.app.KeyguardManager::class.java)?.isDeviceSecure == true
+        }
         SupportPage(
             bedtimeLink = bedtimeLink?.let { stringResource(it) },
             onBedtimeLink = onBedtimeLink,
-            onEmergency = if (bedtime != null) ({ openEmergencyDialer(context) }) else null,
+            onEmergency = if (bedtime != null && !lockHasEmergency) ({ openEmergencyDialer(context) }) else null,
             prefs = prefs,
             nowMs = calendarNow,
             onStepAway = { m -> AppPrefsStore.update { it.startStepAway(m, WaitClock.now(context)) } },
