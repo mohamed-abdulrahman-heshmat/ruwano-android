@@ -135,6 +135,17 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
   number of a trusted contact with no name, and the Protection state label at 200% font.
 - The explicit-image check still works after changing the cover choices while it runs.
 - The trusted person's WhatsApp button with a number saved in Arabic digits.
+- Voice note with music playing in another app (music pauses, then resumes), and a call arriving mid-note.
+- Approved apps while the list loads, after a load error (Retry), and with a search that finds nothing.
+- Tap the time-limit warning: Ruwano opens.
+
+## Skills sweep: where it paused (2026-12-17)
+
+Paused after round 4 (30 skills) while the owner's daily credit renews. Next rounds would look for more skills on
+skills.sh. Left as recommendations, not changed: a Protection line when Ruwano's notifications are off; stop a voice
+recording when a call starts; show "voice note failed" on a playback error; PBKDF2 at about 600k with a versioned
+format; BIOMETRIC_STRONG with a key tied to the journal; `overlayKind` in `ForegroundWatcherService.showOverlay`; the
+Home date's 28dp touch target.
 
 ## Needs a phone test (cover button, 2026-12-13)
 

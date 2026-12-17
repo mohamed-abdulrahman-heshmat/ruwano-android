@@ -31,6 +31,12 @@ Advice from agent skills listed on skills.sh, applied to the code. Not verified 
   digits (owasp-mobile-top-10). The breathe-first wait restarts in full if the dialog switches to another app, and
   Home's favorite rows keep their own state when one moves (jetpack-compose). A cover picture is freed at once when
   scaling it runs out of memory, and a zero screen height can't stop the scroll tracking (effective-kotlin).
+- **Fourth round:** tapping the time-limit warning opens Ruwano, and each notification channel has a description in
+  Android's settings (android-workmanager-notifications). Approved apps shows loading, "could not load" with Retry, and
+  "no apps found" instead of a blank "0 of 0"; Apps to cover says "no apps found"; turning the phone keeps the breathing
+  minute open on the Not available page (android-ui-states-validation, android-compose-state-effects). A voice note
+  pauses other apps' music while it plays and pauses itself for a call (android-media-files-sharing). Home's first
+  frame no longer waits on two old settings files on a normal start (android-performance-observability).
 
 ### Protection apps benchmark, mobile (2026-12-14)
 - **"Hard moment? Breathe now" on Home.** A quiet link above All apps opens Just for today with the breathing minute
