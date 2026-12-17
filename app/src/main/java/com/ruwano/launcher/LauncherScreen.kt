@@ -1516,8 +1516,10 @@ private fun openEmergencyDialer(context: Context) {
 private fun systemEmergencyDialer(context: Context): Intent? {
     val probe = Intent(EMERGENCY_DIAL_ACTION)
     val match = runCatching {
-        context.packageManager.queryIntentActivities(probe, android.content.pm.PackageManager.MATCH_SYSTEM_ONLY)
-    }.getOrNull()?.firstOrNull()?.activityInfo ?: return null
+        // Only what a plain startActivity could open: a system app's exported screen with the default category.
+        val flags = android.content.pm.PackageManager.MATCH_SYSTEM_ONLY or android.content.pm.PackageManager.MATCH_DEFAULT_ONLY
+        context.packageManager.queryIntentActivities(probe, flags)
+    }.getOrNull()?.firstOrNull { it.activityInfo.exported }?.activityInfo ?: return null
     return probe.setClassName(match.packageName, match.name).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 }
 
