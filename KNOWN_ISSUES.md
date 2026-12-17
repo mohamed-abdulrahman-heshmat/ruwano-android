@@ -102,8 +102,6 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
 
 ## Screen cover: open from the council review (2026-12-13, not fixed yet)
 
-- Performance: cover pictures are cut and scaled on the main thread (`CoverWindows`, `CoverBlur`). (The full-frame copy
-  on every tick while the cover rests is fixed: the raw frame is parked, 2026-12-13.)
 - Memory: with Women or Men chosen, the large CLIP model is not freed under memory pressure. (Low-RAM phones no longer
   load it, 2026-12-13.)
 - Front app: any class named like
@@ -124,6 +122,15 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
 - TalkBack on the button while the cover runs: "Screen cover is on..." and a "Turn the screen cover off" action.
 - A face cover drawn over the button: the button comes back on top.
 - Battery: with covering in chosen apps, the cover stays quick when coming back to a chosen app from another app.
+
+## Needs a phone test (skills sweep, 2026-12-17)
+
+- Pixel and Blur covers while scrolling and after a rotation, and the Settings guard's cover windows on Android 12+
+  (pictures are now made on the capture loop).
+- "Emergency call" on the break and bedtime pages still opens Android's emergency screen (only the phone's own app is
+  asked now), on Samsung, Xiaomi and Pixel too.
+- TalkBack: the radio groups, app rows, Protection feature headings, the paused cover, and the lines read out after
+  Save and on errors.
 
 ## Needs a phone test (cover button, 2026-12-13)
 

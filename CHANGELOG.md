@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+### Agent skills sweep (2026-12-17)
+Advice from agent skills listed on skills.sh, applied to the code. Not verified on a device.
+- **Cover pictures off the main thread.** Pixel and blur covers are cut, scaled and blurred on the capture loop, so a
+  draw no longer makes Home wait (anr-audit-and-fix; closes the open item in `KNOWN_ISSUES.md`).
+- **Emergency call opens only the phone's own emergency screen.** Another app could claim that action before; the keypad
+  is still the fallback (android-intent-security).
+- **TalkBack:** radio groups are announced as groups, app rows say "button", Protection feature cards are one heading
+  with their state, the paused-app cover no longer reads as one unnamed button, and save and error lines are read out
+  when they appear (android-accessibility).
+- **Wide screens:** the "Not available" page and the paused cover keep the reading width (adaptive).
+- **Smoother screens:** lists set content types, the cover-apps picker and Home's clock stop recomputing on every
+  frame, Home's glow is drawn from a cache, and the page bar no longer recomposes on every fade frame
+  (jetpack-compose-performance, compose-performance-audit).
+- **Play policy:** the Settings Guard disclosure names every screen it covers (Users, Reset options), and the store
+  answers and privacy policy match the code (play-policy-insights). Keep rules are explained (r8-analyzer).
+- **More unit tests** for LockEngine, FrictionPolicy, AccessPolicy, ProtectionHealth, pending screens, breaks and
+  pauses, bedtime, Arabic search, PIN hashes and clocks (testing-setup).
+
 ### Protection apps benchmark, mobile (2026-12-14)
 - **"Hard moment? Breathe now" on Home.** A quiet link above All apps opens Just for today with the breathing minute
   already running: one tap in the hard moment.
