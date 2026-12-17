@@ -134,6 +134,10 @@ fun JournalPage(onBack: () -> Unit) {
         return
     }
     val editLabel = stringResource(R.string.journal_edit)
+    // Resolved once for the list, not in every row.
+    val voiceNoteLabel = stringResource(R.string.journal_voice_note)
+    // Shown on the side it was written on, as in the editor.
+    val entryStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Content)
     // System Back goes where the arrow goes; it fell through to the launcher's own Back and skipped this page's way out.
     BackHandler(onBack = onBack)
     PageFrameWithoutScroll(stringResource(R.string.journal_title), onBack) {
@@ -169,7 +173,7 @@ fun JournalPage(onBack: () -> Unit) {
         // on screen are composed.
         LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
             if (journal.entries.isEmpty()) {
-                item {
+                item(contentType = "empty") {
                     Text(
                         stringResource(R.string.journal_empty),
                         style = MaterialTheme.typography.bodyLarge,
@@ -195,9 +199,8 @@ fun JournalPage(onBack: () -> Unit) {
                         // The words lead; when and how it felt follow in muted type. Violet is kept for what is
                         // tapped: the date in violet read as a link of its own.
                         Text(
-                            e.text.ifBlank { stringResource(R.string.journal_voice_note) },
-                            // Shown on the side it was written on, as in the editor.
-                            style = MaterialTheme.typography.bodyLarge.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Content),
+                            e.text.ifBlank { voiceNoteLabel },
+                            style = entryStyle,
                             color = RuwanoWhite,
                             maxLines = 3,
                             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
@@ -208,7 +211,7 @@ fun JournalPage(onBack: () -> Unit) {
                             if (e.voice != null) {
                                 Icon(
                                     MicIcon,
-                                    contentDescription = stringResource(R.string.journal_voice_note),
+                                    contentDescription = voiceNoteLabel,
                                     tint = RuwanoMuted,
                                     modifier = Modifier.size(16.dp).align(androidx.compose.ui.Alignment.CenterVertically),
                                 )

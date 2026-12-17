@@ -174,7 +174,7 @@ fun ApprovedAppsPage(
         )
     }
     val shown = remember(candidates, query) { com.ruwano.launcher.core.AppListModel.search(candidates, query) }
-    val approvedCount = candidates.count { it.packageName in prefs.allowed }
+    val approvedCount = remember(candidates, prefs.allowed) { candidates.count { it.packageName in prefs.allowed } }
     bulk?.let { approve ->
         val changing = shown.count { (it.packageName in prefs.allowed) != approve }
         val question = if (approve) R.plurals.approved_confirm_all else R.plurals.approved_confirm_none
@@ -195,8 +195,9 @@ fun ApprovedAppsPage(
     pack?.let { p ->
         val adding = com.ruwano.launcher.core.AppPacks.members(p, candidates, roles).filter { it.packageName !in prefs.allowed }
         // A chip shows only while its pick has an app to add, so this is empty only if the list changed under it.
+        // Cleared in an effect, not in the middle of composition after [pack] was read (a backwards write).
         if (adding.isEmpty()) {
-            pack = null
+            androidx.compose.runtime.LaunchedEffect(p) { pack = null }
         } else {
             com.ruwano.launcher.ui.DecisionDialog(
                 title = com.ruwano.launcher.ui.quantityString(R.plurals.approved_confirm_all, adding.size.toLong()),

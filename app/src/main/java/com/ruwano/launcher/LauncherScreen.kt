@@ -72,7 +72,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -974,17 +974,17 @@ internal fun HomeScreen(
         Modifier
             .fillMaxSize()
             // A faint violet glow from the top corner on the clock's far side: depth without a picture behind the text.
-            .drawBehind {
+            // The gradient is built once per size (drawWithCache), not on every draw.
+            .drawWithCache {
                 val top = -barTop
-                drawRect(
-                    Brush.radialGradient(
-                        listOf(RuwanoBrand.copy(alpha = 0.18f), Color.Transparent),
-                        center = Offset(if (rtl) size.width * 0.1f else size.width * 0.9f, top),
-                        radius = size.width * 1.1f,
-                    ),
-                    topLeft = Offset(0f, top),
-                    size = androidx.compose.ui.geometry.Size(size.width, size.height - top),
+                val glow = Brush.radialGradient(
+                    listOf(RuwanoBrand.copy(alpha = 0.18f), Color.Transparent),
+                    center = Offset(if (rtl) size.width * 0.1f else size.width * 0.9f, top),
+                    radius = size.width * 1.1f,
                 )
+                val glowTopLeft = Offset(0f, top)
+                val glowSize = androidx.compose.ui.geometry.Size(size.width, size.height - top)
+                onDrawBehind { drawRect(glow, topLeft = glowTopLeft, size = glowSize) }
             }
             // H-04: a long press on any empty spot opens Settings. The clock, date and apps take their own presses.
             .pointerInput(Unit) { detectTapGestures(onLongPress = { openSettings() }) }
@@ -1036,8 +1036,10 @@ internal fun HomeScreen(
             ) {
                 // Measured again when the time gets longer or shorter ("9:59" to "10:00"), so it can grow back too.
                 var clockScale by remember(time.length) { mutableFloatStateOf(1f) }
+                // Built once per minute and size step: the regex and spans are not run again on every recomposition.
+                val clock = remember(time, clockScale) { clockText(time, clockScale) }
                 Text(
-                    clockText(time, clockScale),
+                    clock,
                     style = MaterialTheme.typography.displayLarge,
                     color = RuwanoWhite,
                     maxLines = 1,
@@ -1359,6 +1361,9 @@ internal fun AppListScreen(
             }
         }
 
+        // Read once here, not in every row of the list.
+        val openLabel = stringResource(R.string.a11y_open_app)
+        val optionsLabel = stringResource(R.string.a11y_app_options)
         // App list. The bottom padding lets the last row scroll fully clear of the screen edge.
         LazyColumn(
             modifier = Modifier.weight(1f).nestedScroll(gestures),
@@ -1366,7 +1371,7 @@ internal fun AppListScreen(
             contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 32.dp),
         ) {
             if (showRecent) {
-                item(key = "recent-title") {
+                item(key = "recent-title", contentType = "title") {
                     Text(
                         stringResource(R.string.recent_title),
                         style = MaterialTheme.typography.labelMedium,
@@ -1375,17 +1380,17 @@ internal fun AppListScreen(
                     )
                 }
                 items(recent, key = { "recent-" + it.packageName }, contentType = { "app" }) { app ->
-                    AppRow(app, onOpenApp, onLongPressApp)
+                    AppRow(app, onOpenApp, onLongPressApp, openLabel, optionsLabel)
                 }
-                item(key = "recent-gap") {
+                item(key = "recent-gap", contentType = "divider") {
                     com.ruwano.launcher.ui.RuwanoDivider(Modifier.padding(vertical = 12.dp))
                 }
             }
             items(shown, key = { it.packageName }, contentType = { "app" }) { app ->
-                AppRow(app, onOpenApp, onLongPressApp)
+                AppRow(app, onOpenApp, onLongPressApp, openLabel, optionsLabel)
             }
             if (shown.isEmpty()) {
-                item(key = "empty") {
+                item(key = "empty", contentType = "empty") {
                     Column(
                         Modifier
                             .fillMaxWidth()
@@ -1437,15 +1442,15 @@ internal fun AppListScreen(
 }
 
 @Composable
-private fun AppRow(app: AppInfo, onOpen: (AppInfo) -> Unit, onLongPress: (AppInfo) -> Unit) {
+private fun AppRow(app: AppInfo, onOpen: (AppInfo) -> Unit, onLongPress: (AppInfo) -> Unit, openLabel: String, optionsLabel: String) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
             .combinedClickable(
-                onClickLabel = stringResource(R.string.a11y_open_app),
-                onLongClickLabel = stringResource(R.string.a11y_app_options),
+                onClickLabel = openLabel,
+                onLongClickLabel = optionsLabel,
                 onClick = { onOpen(app) },
                 onLongClick = { onLongPress(app) },
             )
