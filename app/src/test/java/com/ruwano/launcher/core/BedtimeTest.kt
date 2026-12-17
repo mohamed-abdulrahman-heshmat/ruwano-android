@@ -43,6 +43,44 @@ class BedtimeTest {
         assertEquals(at(6, 0, day = 5), BedtimeRules.endsAt(night, at(1, 0, day = 5), utc))
     }
 
+    @Test fun aPlanInsideOneDayRunsFromStartToEnd() {
+        val nap = Bedtime(on = true, startMin = 13 * 60, endMin = 15 * 60)
+        assertFalse(BedtimeRules.active(nap, at(12, 59), utc))
+        assertTrue(BedtimeRules.active(nap, at(13, 0), utc))
+        assertTrue(BedtimeRules.active(nap, at(14, 59), utc))
+        assertFalse(BedtimeRules.active(nap, at(15, 0), utc))
+        assertEquals(at(15, 0), BedtimeRules.endsAt(nap, at(13, 30), utc))
+        assertNull(BedtimeRules.endsAt(night, at(14, 0), utc))
+    }
+
+    @Test fun bedtimeFollowsThePhonesLocalTime() {
+        val cairo: ZoneId = ZoneOffset.ofHours(2)
+        // 20:00 UTC is 22:00 at +2, 04:00 UTC is 06:00 at +2.
+        assertEquals(22 * 60, BedtimeRules.minuteOfDay(at(20, 0), cairo))
+        assertTrue(BedtimeRules.active(night, at(20, 0), cairo))
+        assertFalse(BedtimeRules.active(night, at(20, 0), utc))
+        assertFalse(BedtimeRules.active(night, at(4, 0), cairo))
+        assertTrue(BedtimeRules.active(night, at(4, 0), utc))
+        // 23:00 local on the 4th ends at 06:00 local on the 5th, which is 04:00 UTC.
+        assertEquals(at(4, 0, day = 5), BedtimeRules.endsAt(night, at(21, 0), cairo))
+    }
+
+    @Test fun anInvalidPlanNeverRunsEvenWhenOn() {
+        val tooShort = Bedtime(on = true, startMin = 22 * 60, endMin = 22 * 60 + 10)
+        assertFalse(BedtimeRules.active(tooShort, at(22, 5), utc))
+        assertNull(BedtimeRules.endsAt(tooShort, at(22, 5), utc))
+        assertFalse(BedtimeRules.valid(night.copy(startMin = Bedtime.DAY_MIN)))
+        assertFalse(BedtimeRules.valid(night.copy(startMin = -60)))
+        assertFalse(BedtimeRules.valid(night.copy(endMin = Bedtime.DAY_MIN)))
+    }
+
+    @Test fun anInvalidPlanCoversNothingAndAnInvalidCurrentOneIsCoveredByAnything() {
+        val tooShort = Bedtime(on = true, startMin = 22 * 60, endMin = 22 * 60 + 10)
+        assertFalse(BedtimeRules.covers(tooShort, night))
+        assertTrue(BedtimeRules.covers(night, tooShort))
+        assertTrue(BedtimeRules.covers(night.copy(on = false), tooShort))
+    }
+
     @Test fun coveringMoreOfTheNightIsATightening() {
         assertTrue(BedtimeRules.covers(night, night.copy(on = false)))
         assertTrue(BedtimeRules.covers(night.copy(startMin = 21 * 60), night))
