@@ -27,11 +27,67 @@ import kotlin.math.roundToInt
 /**
  * One small window per covered area, so taps outside the covers still reach the app underneath. Each cover
  * shows the area as large pixel blocks, taken from the last screen capture. The windows are Ruwano's own, or
- * the Settings guard's where only those are drawn fully ([CoverHost]). Used on the main thread only.
+ * the Settings guard's where only those are drawn fully ([CoverHost]). The windows are used on the main thread
+ * only; their pictures are made beforehand on the capture loop's thread ([pictures]).
  */
 class CoverWindows(private val app: Context) {
-    private companion object {
-        const val TAG = "Ruwano"
+    companion object {
+        private const val TAG = "Ruwano"
+
+        /**
+         * The picture of each of [covers] (in the same order) for the pixel and blur styles, cut from [frame] and made
+         * small. Called on the capture loop's thread, not the main one: cutting and scaling them there made every
+         * draw wait on the main thread, which also runs Home (council review, 2026-12-13). Each picture is used by
+         * one window. Empty for the plain styles, which draw no picture.
+         */
+        internal fun pictures(
+            covers: List<CoverArea>,
+            screenW: Int,
+            screenH: Int,
+            frame: Bitmap,
+            scale: Float,
+            settings: CoverSettings,
+        ): List<Bitmap?> {
+            if (settings.style != CoverStyle.Pixelate && settings.style != CoverStyle.Blur) return emptyList()
+            return covers.map { small(place(it, screenW, screenH), frame, scale, settings) }
+        }
+
+        /** Where [d] goes on the screen, in screen pixels. The same for the window and its picture. */
+        private fun place(d: CoverArea, screenW: Int, screenH: Int): android.graphics.Rect {
+            val x = (d.left * screenW).roundToInt()
+            val y = (d.top * screenH).roundToInt()
+            val w = (d.width * screenW).roundToInt().coerceAtLeast(8)
+            val h = (d.height * screenH).roundToInt().coerceAtLeast(8)
+            return android.graphics.Rect(x, y, x + w, y + h)
+        }
+
+        private fun small(r: android.graphics.Rect, f: Bitmap, scale: Float, settings: CoverSettings): Bitmap? {
+            if (f.isRecycled) return null
+            val left = (r.left * scale).roundToInt().coerceIn(0, f.width - 1)
+            val top = (r.top * scale).roundToInt().coerceIn(0, f.height - 1)
+            val w = (r.right * scale).roundToInt().coerceIn(1, f.width) - left
+            val h = (r.bottom * scale).roundToInt().coerceIn(1, f.height) - top
+            if (w < 2 || h < 2) return null
+            return try {
+                val crop = Bitmap.createBitmap(f, left, top, w, h)
+                val block = settings.block(w, h)
+                val blur = settings.style == CoverStyle.Blur
+                // Blur: a picture twice as fine as the blocks, then a real blur over it (three box passes, close to
+                // a Gaussian, like a browser's CSS blur). Only scaling down and up left soft squares (phone test).
+                val div = if (blur) max(1, block / 2) else block
+                val small = Bitmap.createScaledBitmap(crop, max(1, w / div), max(1, h / div), blur)
+                if (small !== crop) crop.recycle()
+                if (blur) CoverBlur.apply(small, BLUR_RADIUS) else small
+            } catch (expected: RuntimeException) {
+                // The frame was recycled meanwhile or memory is short: the cover is drawn as a plain fill.
+                null
+            } catch (expected: OutOfMemoryError) {
+                // An Error, not an exception: on the capture loop it would take Home, the filter and the guard down.
+                null
+            }
+        }
+
+        private const val BLUR_RADIUS = 2
     }
 
     private val views = ArrayList<CoverView>()
@@ -60,17 +116,21 @@ class CoverWindows(private val app: Context) {
         return if (guard == null && !Settings.canDrawOverlays(app)) null else wm
     }
 
-    /** Draws [covers]. False when they cannot be drawn at all: no guard and no "Display over other apps". */
-    fun show(covers: List<CoverArea>, screenW: Int, screenH: Int, frame: Bitmap, scale: Float, settings: CoverSettings = CoverSettings()): Boolean {
+    /**
+     * Draws [covers], each with its picture from [pictures] (made by [CoverWindows.pictures]). False when they cannot be
+     * drawn at all: no guard and no "Display over other apps".
+     */
+    fun show(covers: List<CoverArea>, screenW: Int, screenH: Int, pictures: List<Bitmap?>, settings: CoverSettings = CoverSettings()): Boolean {
         val wm = ready() ?: return false
         val context = host ?: return false
         while (views.size > covers.size) runCatching { wm.removeView(views.removeAt(views.size - 1)) }
         var refused = false
         covers.forEachIndexed { i, d ->
-            val x = (d.left * screenW).roundToInt()
-            val y = (d.top * screenH).roundToInt()
-            val w = (d.width * screenW).roundToInt().coerceAtLeast(8)
-            val h = (d.height * screenH).roundToInt().coerceAtLeast(8)
+            val at = place(d, screenW, screenH)
+            val x = at.left
+            val y = at.top
+            val w = at.width()
+            val h = at.height()
             val lp = params(x, y, w, h)
             val old = views.getOrNull(i)
             val view = old ?: CoverView(context).also { v ->
@@ -83,7 +143,7 @@ class CoverWindows(private val app: Context) {
                     }
                     .onFailure { refused = true }
             }
-            view.set(RectF(x.toFloat(), y.toFloat(), (x + w).toFloat(), (y + h).toFloat()), frame, scale, settings)
+            view.set(RectF(x.toFloat(), y.toFloat(), (x + w).toFloat(), (y + h).toFloat()), pictures.getOrNull(i), settings)
             // Moving a window asks Android to lay it out again, which took up to 0.17 s a frame for a few covers on
             // the owner's phone. A cover that stays where it is only draws its new picture.
             val moved = old == null || old.isAt(x, y, w, h) || runCatching { wm.updateViewLayout(old, lp) }.isSuccess
@@ -94,7 +154,7 @@ class CoverWindows(private val app: Context) {
         if (refused && byGuard) {
             Log.w(TAG, "Cover window refused for the settings guard; using Ruwano's own")
             guardRefused = CoverHost.changes
-            return show(covers, screenW, screenH, frame, scale, settings)
+            return show(covers, screenW, screenH, pictures, settings)
         }
         // Ruwano's own window refused too (some makers limit drawing over apps): a face is open, which the caller must
         // know, or the cover would say it is on while it covers nothing.
@@ -155,8 +215,8 @@ class CoverWindows(private val app: Context) {
             at[3] = h
         }
 
-        /** Prepares the cover here, once per frame, so drawing allocates nothing. */
-        fun set(r: RectF, frame: Bitmap, scale: Float, settings: CoverSettings) {
+        /** Prepares the cover here, once per frame, so drawing allocates nothing. [image] was made on the capture loop. */
+        fun set(r: RectF, image: Bitmap?, settings: CoverSettings) {
             local.set(0f, 0f, r.width(), r.height())
             val corner = CoverRules.cornerRadius(local.width(), local.height()).toFloat()
             clip.rewind()
@@ -170,36 +230,10 @@ class CoverWindows(private val app: Context) {
                     fill.color = GRAY // shown only if the picture could not be made
                     picture = if (settings.style == CoverStyle.Blur) smooth else blocks
                     picture.colorFilter = if (settings.gray) noColor else null
-                    pixels = small(r, frame, scale, settings)
+                    pixels = image
                 }
             }
             invalidate()
-        }
-
-        private fun small(r: RectF, f: Bitmap, scale: Float, settings: CoverSettings): Bitmap? {
-            if (f.isRecycled) return null
-            val left = (r.left * scale).roundToInt().coerceIn(0, f.width - 1)
-            val top = (r.top * scale).roundToInt().coerceIn(0, f.height - 1)
-            val w = (r.right * scale).roundToInt().coerceIn(1, f.width) - left
-            val h = (r.bottom * scale).roundToInt().coerceIn(1, f.height) - top
-            if (w < 2 || h < 2) return null
-            return try {
-                val crop = Bitmap.createBitmap(f, left, top, w, h)
-                val block = settings.block(w, h)
-                val blur = settings.style == CoverStyle.Blur
-                // Blur: a picture twice as fine as the blocks, then a real blur over it (three box passes, close to
-                // a Gaussian, like a browser's CSS blur). Only scaling down and up left soft squares (phone test).
-                val div = if (blur) max(1, block / 2) else block
-                val small = Bitmap.createScaledBitmap(crop, max(1, w / div), max(1, h / div), blur)
-                if (small !== crop) crop.recycle()
-                if (blur) CoverBlur.apply(small, BLUR_RADIUS) else small
-            } catch (expected: RuntimeException) {
-                // The frame was recycled meanwhile or memory is short: the cover is drawn as a plain fill.
-                null
-            } catch (expected: OutOfMemoryError) {
-                // An Error, not an exception: on the main thread it would take Home, the filter and the guard down.
-                null
-            }
         }
 
         override fun onDraw(canvas: Canvas) {
@@ -211,12 +245,12 @@ class CoverWindows(private val app: Context) {
 
         private companion object {
             val GRAY = Color.rgb(107, 114, 128)
-            const val BLUR_RADIUS = 2
         }
 
         override fun onDetachedFromWindow() {
             super.onDetachedFromWindow()
-            pixels?.recycle()
+            // Not recycled: Android takes a window down later, and when the guard refused a cover the same pictures
+            // are already on the windows drawn in its place. They are small; memory frees them.
             pixels = null
         }
     }

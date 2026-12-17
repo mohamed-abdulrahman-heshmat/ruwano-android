@@ -4,7 +4,8 @@ import android.graphics.Bitmap
 
 /**
  * A blur over a small picture: three box-blur passes each way, which together come close to a Gaussian blur.
- * The picture is a few dozen pixels a side, so this is cheap; it runs on the cover's own thread.
+ * The picture is a few dozen pixels a side, so this is cheap; it runs on the capture loop's thread
+ * ([CoverWindows.pictures]), not the main one.
  */
 internal object CoverBlur {
     /** Returns [src] blurred, as a new mutable bitmap; [src] is recycled. On any failure [src] comes back as it is. */
@@ -27,7 +28,7 @@ internal object CoverBlur {
         } catch (expected: RuntimeException) {
             src
         } catch (expected: OutOfMemoryError) {
-            // Runs on the main thread of the launcher: memory short means the unblurred blocks, never a crash.
+            // Runs in the process that also runs Home: memory short means the unblurred blocks, never a crash.
             src
         }
     }
