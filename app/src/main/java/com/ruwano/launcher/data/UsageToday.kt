@@ -156,13 +156,20 @@ object UsageToday {
         sent.edit().putLong(pkg, day).apply()
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL, context.getString(R.string.limit_channel), NotificationManager.IMPORTANCE_DEFAULT),
+            NotificationChannel(CHANNEL, context.getString(R.string.limit_channel), NotificationManager.IMPORTANCE_DEFAULT)
+                .apply { description = context.getString(R.string.limit_channel_desc) },
         )
         val minutes = ((leftMs + 59_999) / 60_000).toInt().coerceAtLeast(1)
+        // A tap opens Ruwano's Home, as every other notice does. Without it a tap did nothing and the notice stayed.
+        val open = android.app.PendingIntent.getActivity(
+            context, NOTICE_ID, com.ruwano.launcher.MainActivity.homeIntent(context),
+            android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT,
+        )
         val n = Notification.Builder(context, CHANNEL)
             .setSmallIcon(com.ruwano.launcher.R.drawable.ic_notification)
             .setContentTitle(context.getString(R.string.limit_warn_title, label))
             .setContentText(context.getString(R.string.limit_warn_body, minutesText(context, minutes)))
+            .setContentIntent(open)
             .setAutoCancel(true)
             // The app's name stays off the lock screen: there only "Ruwano" shows.
             .setVisibility(Notification.VISIBILITY_PRIVATE)

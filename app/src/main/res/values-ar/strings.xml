@@ -177,6 +177,7 @@
 
     <!-- Strong layer -->
     <string name="watcher_channel">الحماية</string>
+    <string name="watcher_channel_desc">الإشعار الهادئ الذي يظهر أثناء عمل فلتر المواقع أو مراقب التطبيقات أو تغطية الشاشة.</string>
     <string name="overlay_paused">هذا التطبيق متوقف مؤقتًا.</string>
     <string name="overlay_unavailable">هذا التطبيق غير متاح الآن.</string>
     <string name="overlay_home">العودة للرئيسية</string>
@@ -353,6 +354,7 @@
     <string name="limit_title_plain">انتهى الوقت لهذا اليوم</string>
     <string name="limit_body">انتهى الوقت اليومي لهذا التطبيق. يفتح من جديد غدًا.</string>
     <string name="limit_channel">حدود الوقت</string>
+    <string name="limit_channel_desc">إشعار قبل انتهاء وقت التطبيق لهذا اليوم ببضع دقائق.</string>
     <string name="limit_warn_title">تطبيق %1$s سيُغلق قريبًا</string>
     <string name="limit_warn_body">بقيت %1$s اليوم.</string>
     <string name="limit_pick_title">الحد اليومي لتطبيق %1$s</string>
@@ -454,6 +456,7 @@
     <string name="protection_notification">حماية روانو تعمل</string>
     <string name="protection_notification_check">حماية روانو تحتاج نظرة. اضغط لترى.</string>
     <string name="alert_channel">تنبيهات الحماية</string>
+    <string name="alert_channel_desc">يخبرك عندما تتوقف الحماية أو تحتاج إليك، مثل توقف فلتر المواقع.</string>
     <string name="protection_notification_filter_off">فلتر المواقع متوقف. اضغط لتشغيله.</string>
     <string name="vpn_off_title">فلتر المواقع متوقف</string>
     <string name="vpn_off_body">المواقع لا تُفحص الآن. اضغط لتشغيل الفلتر من جديد.</string>
@@ -535,6 +538,7 @@
     <string name="test_reminder_title">ما زلت في وضع «جرّبه أولًا»</string>
     <string name="test_reminder_body">يمكن إيقاف الحماية فورًا. اجعلها حقيقية عندما تكون مستعدًا.</string>
     <string name="test_reminder_channel">تذكيرات «جرّبه أولًا»</string>
+    <string name="test_reminder_channel_desc">يذكّرك بأن روانو ما زال في وضع «جرّبه أولًا»، حيث يمكن إيقاف الحماية فورًا.</string>
     <string name="confirm_turn_off_test">تتوقف الحماية فورًا: يتوقف فلتر المواقع ومراقب التطبيقات وتغطية الشاشة، وتظهر التطبيقات المخفية من جديد، وتُمسح الحدود والإيقافات المؤقتة. ويبقى روانو شاشتك الرئيسية، وتبقى المفضلة واليوميات والملاحظة. ولحذف روانو، ألغِ تثبيته من إعدادات أندرويد.</string>
     <string name="a11y_open_settings">فتح الإعدادات</string>
     <string name="a11y_open_calendar">فتح التقويم</string>

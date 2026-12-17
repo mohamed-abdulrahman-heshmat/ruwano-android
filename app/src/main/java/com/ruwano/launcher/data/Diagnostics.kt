@@ -41,6 +41,14 @@ private const val PROTECTION_CHANNEL = "ruwano_protection"
 @Volatile private var channelsLocale: String? = null
 private const val ALERT_CHANNEL = "ruwano_alert"
 
+/**
+ * The channel of the alerts that protection stopped or needs the person. Made again before each alert: Android keeps
+ * its settings and only takes the new name and description, so both follow the phone's language.
+ */
+private fun alertChannel(context: Context) =
+    NotificationChannel(ALERT_CHANNEL, context.getString(com.ruwano.launcher.R.string.alert_channel), NotificationManager.IMPORTANCE_HIGH)
+        .apply { description = context.getString(com.ruwano.launcher.R.string.alert_channel_desc) }
+
 /** The one silent, ongoing notice shared by the website filter, the app watcher and the screen cover. */
 internal fun protectionNotice(context: Context): Notification {
     // The channel is made, and the channels of earlier versions removed, once per process and again when the
@@ -50,7 +58,8 @@ internal fun protectionNotice(context: Context): Notification {
     if (channelsLocale != locale) {
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         nm.createNotificationChannel(
-            NotificationChannel(PROTECTION_CHANNEL, context.getString(com.ruwano.launcher.R.string.watcher_channel), NotificationManager.IMPORTANCE_MIN),
+            NotificationChannel(PROTECTION_CHANNEL, context.getString(com.ruwano.launcher.R.string.watcher_channel), NotificationManager.IMPORTANCE_MIN)
+                .apply { description = context.getString(com.ruwano.launcher.R.string.watcher_channel_desc) },
         )
         // Channels of earlier versions, one per service.
         listOf("ruwano_dns", "ruwano_watcher", "ruwano_cover").forEach { runCatching { nm.deleteNotificationChannel(it) } }
@@ -166,9 +175,7 @@ internal object FilterOffAlert {
         postedAt = now
         try {
             val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            nm.createNotificationChannel(
-                NotificationChannel(ALERT_CHANNEL, context.getString(com.ruwano.launcher.R.string.alert_channel), NotificationManager.IMPORTANCE_HIGH),
-            )
+            nm.createNotificationChannel(alertChannel(context))
             val open = android.app.PendingIntent.getActivity(
                 context, NoticeIds.FILTER_OFF, com.ruwano.launcher.MainActivity.fixFilterIntent(context),
                 android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT,
@@ -201,9 +208,7 @@ internal object FilterOffAlert {
 internal fun showConfirmReadyNotice(context: Context) {
     try {
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        nm.createNotificationChannel(
-            NotificationChannel(ALERT_CHANNEL, context.getString(com.ruwano.launcher.R.string.alert_channel), NotificationManager.IMPORTANCE_HIGH),
-        )
+        nm.createNotificationChannel(alertChannel(context))
         val open = android.app.PendingIntent.getActivity(
             context, NoticeIds.CONFIRM_READY, com.ruwano.launcher.MainActivity.protectionIntent(context),
             android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT,
@@ -234,9 +239,7 @@ internal fun clearConfirmReadyNotice(context: Context) {
 internal fun showGuardOffNotice(context: Context) {
     try {
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        nm.createNotificationChannel(
-            NotificationChannel(ALERT_CHANNEL, context.getString(com.ruwano.launcher.R.string.alert_channel), NotificationManager.IMPORTANCE_HIGH),
-        )
+        nm.createNotificationChannel(alertChannel(context))
         val open = android.app.PendingIntent.getActivity(
             context, NoticeIds.GUARD_OFF, com.ruwano.launcher.MainActivity.homeIntent(context),
             android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT,
@@ -261,9 +264,7 @@ internal fun showGuardOffNotice(context: Context) {
 internal fun showWatcherLostNotice(context: Context) {
     try {
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        nm.createNotificationChannel(
-            NotificationChannel(ALERT_CHANNEL, context.getString(com.ruwano.launcher.R.string.alert_channel), NotificationManager.IMPORTANCE_HIGH),
-        )
+        nm.createNotificationChannel(alertChannel(context))
         val open = android.app.PendingIntent.getActivity(
             context, NoticeIds.WATCHER_LOST, com.ruwano.launcher.MainActivity.homeIntent(context),
             android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT,
@@ -296,9 +297,7 @@ internal fun clearGuardOffNotice(context: Context) {
 internal fun showCoverOffNotice(context: Context) {
     try {
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        nm.createNotificationChannel(
-            NotificationChannel(ALERT_CHANNEL, context.getString(com.ruwano.launcher.R.string.alert_channel), NotificationManager.IMPORTANCE_HIGH),
-        )
+        nm.createNotificationChannel(alertChannel(context))
         val open = android.app.PendingIntent.getActivity(
             context, NoticeIds.COVER_OFF, com.ruwano.launcher.CoverResumeActivity.intent(context),
             android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT,
@@ -327,9 +326,7 @@ internal fun showCoverOffNotice(context: Context) {
 internal fun showCoverRemindNotice(context: Context, appLabel: String) {
     try {
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        nm.createNotificationChannel(
-            NotificationChannel(ALERT_CHANNEL, context.getString(com.ruwano.launcher.R.string.alert_channel), NotificationManager.IMPORTANCE_HIGH),
-        )
+        nm.createNotificationChannel(alertChannel(context))
         val open = android.app.PendingIntent.getActivity(
             context, NoticeIds.COVER_REMIND, com.ruwano.launcher.CoverResumeActivity.intent(context),
             android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT,
