@@ -733,7 +733,12 @@ private fun FeatureCard(title: String, state: String, ok: Boolean?, description:
     // clipped by the pill's round ends (phone test of the Nocturne build).
     val short = state.length <= SHORT_STATE
     com.ruwano.launcher.ui.RuwanoCard(Modifier.padding(top = 12.dp), padded = true) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        // One heading for TalkBack: the feature's name, then its state ("Website filter, On"), so the state is never
+        // read apart from what it belongs to, and the features can be jumped through by heading.
+        Row(
+            Modifier.fillMaxWidth().semantics(mergeDescendants = true) { heading() },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Text(title, style = MaterialTheme.typography.titleMedium, color = RuwanoWhite, modifier = Modifier.weight(1f))
             if (short) {
                 // A dot and the word, no box: a tinted box beside the title looked like a small button (affordance

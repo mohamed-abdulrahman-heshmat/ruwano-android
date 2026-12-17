@@ -42,6 +42,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -141,6 +142,7 @@ import com.ruwano.launcher.ui.launcher.StepAwayHeader
 import com.ruwano.launcher.ui.launcher.SupportPage
 import com.ruwano.launcher.ui.launcher.TutorialDialog
 import com.ruwano.launcher.ui.readingWidth
+import com.ruwano.launcher.ui.spokenWhenShown
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -894,7 +896,8 @@ private fun LanguageDialog(onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.language_title), color = RuwanoWhite) },
         text = {
-            Column {
+            // One radio group for TalkBack ("1 of 3").
+            Column(Modifier.selectableGroup()) {
                 com.ruwano.launcher.data.AppLanguage.CHOICES.forEach { tag ->
                     val label = when (tag) {
                         null -> stringResource(R.string.language_system)
@@ -1076,6 +1079,7 @@ internal fun HomeScreen(
                         .heightIn(min = 52.dp)
                         .combinedClickable(
                             onClickLabel = openLabel,
+                            role = androidx.compose.ui.semantics.Role.Button,
                             onLongClickLabel = optionsLabel,
                             onClick = { onOpenApp(app) },
                             onLongClick = { onLongPressApp(app) },
@@ -1409,6 +1413,7 @@ internal fun AppListScreen(
                                     style = MaterialTheme.typography.bodyLarge,
                                     color = RuwanoCoral,
                                     textAlign = TextAlign.Center,
+                                    modifier = Modifier.spokenWhenShown(),
                                 )
                                 Spacer(Modifier.height(16.dp))
                                 com.ruwano.launcher.ui.PrimaryButton(stringResource(R.string.retry), { AppCatalog.refresh(context) })
@@ -1450,6 +1455,8 @@ private fun AppRow(app: AppInfo, onOpen: (AppInfo) -> Unit, onLongPress: (AppInf
             .heightIn(min = 48.dp)
             .combinedClickable(
                 onClickLabel = openLabel,
+                // A button for TalkBack, like every other row that does something (audit A2).
+                role = androidx.compose.ui.semantics.Role.Button,
                 onLongClickLabel = optionsLabel,
                 onClick = { onOpen(app) },
                 onLongClick = { onLongPress(app) },

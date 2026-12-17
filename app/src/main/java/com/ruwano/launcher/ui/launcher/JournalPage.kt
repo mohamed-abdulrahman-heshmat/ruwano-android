@@ -60,6 +60,7 @@ import com.ruwano.launcher.ui.RuwanoLightGray
 import com.ruwano.launcher.ui.RuwanoMuted
 import com.ruwano.launcher.ui.RuwanoWhite
 import com.ruwano.launcher.ui.StopIcon
+import com.ruwano.launcher.ui.spokenWhenShown
 import java.util.Date
 
 @Composable
@@ -141,7 +142,8 @@ fun JournalPage(onBack: () -> Unit) {
     // System Back goes where the arrow goes; it fell through to the launcher's own Back and skipped this page's way out.
     BackHandler(onBack = onBack)
     PageFrameWithoutScroll(stringResource(R.string.journal_title), onBack) {
-        if (unsaved) com.ruwano.launcher.ui.StatusNote(stringResource(R.string.journal_not_saved_yet), RuwanoAmber)
+        // Read out when it appears: the save went wrong after the person had already left the editor.
+        if (unsaved) com.ruwano.launcher.ui.StatusNote(stringResource(R.string.journal_not_saved_yet), RuwanoAmber, Modifier.spokenWhenShown())
         if (!readable) {
             com.ruwano.launcher.ui.StatusNote(stringResource(R.string.journal_unreadable), RuwanoAmber)
             // Only when reading again cannot help: the old journal is moved aside, never deleted.
@@ -451,7 +453,7 @@ private fun JournalEditor(
             modifier = Modifier.fillMaxWidth().heightIn(min = 180.dp).focusRequester(focus),
         )
         if (JournalStore.unsaved.collectAsStateWithLifecycle().value) {
-            com.ruwano.launcher.ui.StatusNote(stringResource(R.string.journal_not_saved_yet), RuwanoAmber)
+            com.ruwano.launcher.ui.StatusNote(stringResource(R.string.journal_not_saved_yet), RuwanoAmber, Modifier.spokenWhenShown())
         }
         VoiceNote(
             voice = voice,
@@ -614,7 +616,7 @@ private fun VoiceNote(
                 stringResource(R.string.journal_mic_off),
                 style = MaterialTheme.typography.bodyMedium,
                 color = RuwanoLightGray,
-                modifier = Modifier.padding(top = 8.dp),
+                modifier = Modifier.padding(top = 8.dp).spokenWhenShown(),
             )
             com.ruwano.launcher.ui.TextAction(stringResource(R.string.help_battery_button)) {
                 runCatching {
@@ -632,11 +634,17 @@ private fun VoiceNote(
                 stringResource(R.string.journal_voice_not_saved),
                 style = MaterialTheme.typography.bodyMedium,
                 color = RuwanoAmber,
-                modifier = Modifier.padding(top = 8.dp),
+                modifier = Modifier.padding(top = 8.dp).spokenWhenShown(),
             )
         }
         failed?.let {
-            Text(stringResource(it), style = MaterialTheme.typography.bodyMedium, color = RuwanoAmber, modifier = Modifier.padding(top = 8.dp))
+            // These lines answer a tap (Record, Play): TalkBack reads them out when they appear.
+            Text(
+                stringResource(it),
+                style = MaterialTheme.typography.bodyMedium,
+                color = RuwanoAmber,
+                modifier = Modifier.padding(top = 8.dp).spokenWhenShown(),
+            )
         }
     }
 }
@@ -749,7 +757,7 @@ private fun VoicePlayerRow(voice: String, voiceMs: Long) {
             stringResource(R.string.journal_voice_failed),
             style = MaterialTheme.typography.bodyMedium,
             color = RuwanoAmber,
-            modifier = Modifier.padding(top = 8.dp),
+            modifier = Modifier.padding(top = 8.dp).spokenWhenShown(),
         )
     }
 }
