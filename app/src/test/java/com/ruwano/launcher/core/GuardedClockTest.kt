@@ -60,4 +60,21 @@ class GuardedClockTest {
         val running = GuardedClock.now(mark, wallMs = 20_000_000, elapsedMs = 2_000, boot = "b")
         assertFalse(GuardedClock.lowered(mark, running, elapsedMs = 2_000, boot = "b"))
     }
+
+    @Test fun aRunningClockThatGoesBackAddsNothing() {
+        val mark = ClockMark(guardedMs = 10_000_000, elapsedMs = 5_000, boot = "b")
+        assertEquals(10_000_000L, GuardedClock.now(mark, wallMs = 20_000_000, elapsedMs = 1_000, boot = "b"))
+        // Never ahead of the phone's date either.
+        assertEquals(9_000_000L, GuardedClock.now(mark, wallMs = 9_000_000, elapsedMs = 1_000, boot = "b"))
+    }
+
+    @Test fun aDateSetBackByLessThanASecondIsNotLowered() {
+        val mark = ClockMark(guardedMs = 10_000_000, elapsedMs = 1_000, boot = "b")
+        // At elapsed 2,000 the mark runs to 10,001,000; the slack is one second.
+        assertFalse(GuardedClock.lowered(mark, 10_000_000, elapsedMs = 2_000, boot = "b"))
+        assertTrue(GuardedClock.lowered(mark, 9_999_999, elapsedMs = 2_000, boot = "b"))
+        // After a restart, or with no mark, nothing can be said.
+        assertFalse(GuardedClock.lowered(mark, 0, elapsedMs = 2_000, boot = "b2"))
+        assertFalse(GuardedClock.lowered(null, 0, elapsedMs = 2_000, boot = "b"))
+    }
 }

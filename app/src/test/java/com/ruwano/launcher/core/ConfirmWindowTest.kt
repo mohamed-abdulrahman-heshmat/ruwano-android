@@ -31,4 +31,18 @@ class ConfirmWindowTest {
         // Yes given at 1_000; the date set back; a new wait ends at 500 and its window holds 1_000, but now is 600.
         assertEquals(State.NeedsConfirm, ConfirmWindow.state(nowMs = 600, dueAtMs = 500, confirmedAtMs = 1_000, windowMs = w))
     }
+
+    @Test fun theWindowIncludesBothOfItsEnds() {
+        assertEquals(State.Confirmed, ConfirmWindow.state(nowMs = 100, dueAtMs = 100, confirmedAtMs = 100, windowMs = w))
+        assertEquals(State.Confirmed, ConfirmWindow.state(nowMs = 100 + w + 5, dueAtMs = 100, confirmedAtMs = 100 + w, windowMs = w))
+    }
+
+    @Test fun withNoYesTheLastMillisecondStillAsksAndTheNextOneIsMissed() {
+        assertEquals(State.NeedsConfirm, ConfirmWindow.state(nowMs = 100 + w, dueAtMs = 100, confirmedAtMs = 0, windowMs = w))
+        assertEquals(State.Missed, ConfirmWindow.state(nowMs = 101 + w, dueAtMs = 100, confirmedAtMs = 0, windowMs = w))
+    }
+
+    @Test fun aYesBeforeTheWaitEndedDoesNotCount() {
+        assertEquals(State.NeedsConfirm, ConfirmWindow.state(nowMs = 110, dueAtMs = 100, confirmedAtMs = 99, windowMs = w))
+    }
 }
