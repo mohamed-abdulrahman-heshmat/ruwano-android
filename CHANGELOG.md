@@ -19,6 +19,14 @@ Advice from agent skills listed on skills.sh, applied to the code. Not verified 
   answers and privacy policy match the code (play-policy-insights). Keep rules are explained (r8-analyzer).
 - **More unit tests** for LockEngine, FrictionPolicy, AccessPolicy, ProtectionHealth, pending screens, breaks and
   pauses, bedtime, Arabic search, PIN hashes and clocks (testing-setup).
+- **Explicit-image check is safer:** the model is read on the thread that loads and closes it, so a closed model never
+  runs, and the CLIP model no longer leaks when its text file fails to load (litert-runtime). The protection state
+  loads on the I/O thread pool (kotlin-coroutines).
+- **Arabic and RTL:** four lines built by joining translated parts now use one format string each, and a long state
+  label on Protection ends in "…" instead of being cut (i18n-localization, localization-design).
+- **Copy fixes:** two Arabic lines that said "you don't have to see it" now say "you should not see it", the journal
+  has one Arabic name, one colloquial Arabic line is now standard Arabic, and English spelling and quote marks are
+  consistent (ux-writing).
 
 ### Protection apps benchmark, mobile (2026-12-14)
 - **"Hard moment? Breathe now" on Home.** A quiet link above All apps opens Just for today with the breathing minute

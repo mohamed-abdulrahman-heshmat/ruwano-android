@@ -131,6 +131,9 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
   asked now), on Samsung, Xiaomi and Pixel too.
 - TalkBack: the radio groups, app rows, Protection feature headings, the paused cover, and the lines read out after
   Save and on errors.
+- In Arabic: the voice-note time, the journal "day · time" line, the cover strength slider, the pack chips row, the
+  number of a trusted contact with no name, and the Protection state label at 200% font.
+- The explicit-image check still works after changing the cover choices while it runs.
 
 ## Needs a phone test (cover button, 2026-12-13)
 
