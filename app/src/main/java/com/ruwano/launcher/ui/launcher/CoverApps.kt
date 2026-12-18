@@ -283,6 +283,8 @@ internal fun CoverAppsDialog(starting: Boolean, onClose: (Boolean) -> Unit) {
     }
 
     Dialog(onDismissRequest = { close(!starting) }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        // Read inside the dialog: it is a window of its own, with its own focus.
+        val searchFocus = androidx.compose.ui.platform.LocalFocusManager.current
         Column(
             Modifier.fillMaxSize().background(RuwanoBlack).safeDrawingPadding().pageBody(top = false),
         ) {
@@ -293,6 +295,13 @@ internal fun CoverAppsDialog(starting: Boolean, onClose: (Boolean) -> Unit) {
                 placeholder = { Text(stringResource(R.string.search_apps)) },
                 singleLine = true,
                 textStyle = androidx.compose.material3.LocalTextStyle.current.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Content),
+                // A name typed to find an app, not a word to correct. The keyboard's search key puts the keyboard away, so the
+                // list under it can be read, the whole screen free.
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                    autoCorrectEnabled = false,
+                    imeAction = androidx.compose.ui.text.input.ImeAction.Search,
+                ),
+                keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { searchFocus.clearFocus() }),
                 shape = MaterialTheme.shapes.small,
                 colors = com.ruwano.launcher.ui.ruwanoFieldColors(),
                 modifier = Modifier.fillMaxWidth(),
