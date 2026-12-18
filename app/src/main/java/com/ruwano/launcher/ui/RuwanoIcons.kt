@@ -91,7 +91,7 @@ fun ScreenTitle(
  * (owner's review: an arrow alone gave no context). The arrow's glyph lines up with the content edge; no hairline.
  */
 @Composable
-fun PageBackBar(onBack: () -> Unit, title: String? = null, collapsed: Boolean = false) {
+fun PageBackBar(onBack: () -> Unit, title: String? = null, collapsed: Boolean = false, enabled: Boolean = true) {
     val shown = androidx.compose.animation.core.animateFloatAsState(if (collapsed && title != null) 1f else 0f, label = "barTitle")
     // Only the title coming and going recomposes the bar; the fade between is read in the draw phase (graphicsLayer).
     val titleDrawn by androidx.compose.runtime.remember(shown) { androidx.compose.runtime.derivedStateOf { shown.value > 0f } }
@@ -99,7 +99,7 @@ fun PageBackBar(onBack: () -> Unit, title: String? = null, collapsed: Boolean = 
         Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp),
         contentAlignment = androidx.compose.ui.Alignment.CenterStart,
     ) {
-        BackButton(onClick = onBack, modifier = Modifier.offset(x = (-12).dp))
+        BackButton(onClick = onBack, modifier = Modifier.offset(x = (-12).dp), enabled = enabled)
         if (title != null && titleDrawn) {
             // Visual only while the large title, a heading, is in the page: TalkBack reads that one.
             androidx.compose.material3.Text(

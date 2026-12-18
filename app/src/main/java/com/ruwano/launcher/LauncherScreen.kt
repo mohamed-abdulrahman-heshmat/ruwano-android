@@ -257,7 +257,11 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
         homeHandled = homeSignal
         // Guardian mode without uninstall protection: Home keeps the Ready page until it is turned on.
         val readyRequired = screen == Screen.Ready && mode == Mode.Guardian && input.guard == UninstallGuard.Off
-        if (!readyRequired) screen = Screen.Home
+        if (!readyRequired) {
+            screen = Screen.Home
+            // Home starts a new way through the pages: an origin left from before it no longer applies.
+            screenEnteredFrom = null
+        }
         menuApp = null
         pausedApp = null
         breatheApp = null
@@ -354,6 +358,18 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
         screen = to
     }
 
+    /**
+     * One step back: the page this one was entered from, else Home. The system Back and every page's back arrow use it,
+     * so the two always agree. An arrow that set the page itself left the old origin behind: after Privacy's arrow,
+     * the next system Back on Settings went to Settings again and did nothing, and Settings opened from the app list
+     * went back to the list by Back but Home by its arrow.
+     */
+    fun goBack() {
+        val from = screenEnteredFrom ?: Screen.Home
+        screenEnteredFrom = null
+        screen = from
+    }
+
     // The disclosure, then Android's consent. The tunnel starts, and the filter is saved as on, only if Android
     // really granted the VPN (P5). A refusal leaves the saved choice as it was (see rememberDnsEnabler).
     val fixVpn = com.ruwano.launcher.ui.rememberDnsEnabler()
@@ -370,9 +386,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
     // the Recents screen ("No recent items") until Home was pressed (phone test of 0.6.9 on Android 9).
     BackHandler {
         if (screen == Screen.Home) return@BackHandler
-        val from = screenEnteredFrom ?: Screen.Home
-        screenEnteredFrom = null
-        screen = from
+        goBack()
     }
 
     // Settings keeps its scroll while one of its pages is open (Privacy, Help, Support), and starts at the top
@@ -408,8 +422,8 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
             nowMs = calendarNow,
             onStepAway = { m -> AppPrefsStore.update { it.startStepAway(m, WaitClock.now(context)) } },
             onStartCounter = { AppPrefsStore.update { it.startCounter(CalendarTime.now(context)) } },
-            // Opened from Home's link, Back goes back Home, as the system Back does.
-            onBack = { screen = if (screenEnteredFrom == Screen.Home) Screen.Home else Screen.Settings },
+            // Opened from Home's link or the tile, Back goes back Home; from Settings, to Settings: as the system Back does.
+            onBack = ::goBack,
             breatheNow = breatheOnOpen && bedtime == null,
             onBreatheShown = { breatheOnOpen = false },
             onJournal = {
@@ -640,10 +654,10 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                             screen = Screen.Home
                             tutorialStep = 0
                         },
-                        onBack = { screen = Screen.Home },
+                        onBack = ::goBack,
                     )
                 }
-                Screen.Privacy -> PrivacyPage(onBack = { screen = Screen.Settings })
+                Screen.Privacy -> PrivacyPage(onBack = ::goBack)
                 Screen.Support -> SupportScreen(bedtime = null)
                 // A restored screen (the app was recreated) never skips the lock: it must have been opened through it.
                 Screen.Journal -> if (com.ruwano.launcher.ui.launcher.JournalLock.mayShow(context)) {
@@ -654,12 +668,12 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                 } else {
                     LaunchedEffect(Unit) { screen = Screen.Support }
                 }
-                Screen.Help -> HelpPage(onBack = { screen = Screen.Settings }, guardian = mode == Mode.Guardian)
+                Screen.Help -> HelpPage(onBack = ::goBack, guardian = mode == Mode.Guardian)
                 Screen.Hidden -> HiddenAppsPage(
                     apps = apps,
                     prefs = prefs,
                     onShow = { app -> com.ruwano.launcher.data.UnhideWaits.request(context, app.packageName) },
-                    onBack = { screen = Screen.Settings },
+                    onBack = ::goBack,
                 )
             }
             // The app list is built once, shortly after Home is shown, and then only shown or hidden. Building it

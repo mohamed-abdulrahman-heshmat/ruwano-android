@@ -71,7 +71,14 @@ fun ReadyPage(
     val scroll = rememberScrollState()
     Column(Modifier.fillMaxSize().pageBody(top = false)) {
         val title = stringResource(if (allOk) R.string.ready_title else R.string.ready_title_todo)
-        com.ruwano.launcher.ui.PageBackBar({ if (canContinue) onDone() }, title, com.ruwano.launcher.ui.titleScrolledAway(scroll))
+        // A required step not done: the arrow is drawn disabled, as Back does nothing either (DESIGN.md, Affordance:
+        // what cannot be tapped must not look tappable). The amber line under the steps says why.
+        com.ruwano.launcher.ui.PageBackBar(
+            { if (canContinue) onDone() },
+            title,
+            com.ruwano.launcher.ui.titleScrolledAway(scroll),
+            enabled = canContinue,
+        )
         Column(Modifier.weight(1f).verticalScroll(scroll)) {
             com.ruwano.launcher.ui.PageTitle(title)
             // Body text, not a faded footnote: it says where the rest of protection is (owner's UX review).
