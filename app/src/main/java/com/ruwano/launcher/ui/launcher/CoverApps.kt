@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -322,7 +323,21 @@ internal fun CoverAppsDialog(starting: Boolean, onClose: (Boolean) -> Unit) {
                     )
                 }
             }
-            val ready = suggested ?: return@Column
+            val ready = suggested
+            if (ready == null) {
+                // The suggestions are read from Android first: the same loading line as the app lists says so, instead
+                // of an empty space under the search.
+                Column(Modifier.fillMaxWidth().padding(top = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    androidx.compose.material3.CircularProgressIndicator(
+                        modifier = Modifier.size(24.dp),
+                        color = RuwanoAccent,
+                        strokeWidth = 2.dp,
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    Text(stringResource(R.string.loading_apps), style = MaterialTheme.typography.bodyLarge, color = RuwanoLightGray)
+                }
+                return@Column
+            }
             // Worked out once per change, not each time a tick or a letter runs the list's content again.
             val found = remember(apps, query) { if (query.isBlank()) emptyList() else AppListModel.search(apps, query) }
             val mine = remember(apps, firstChosen) { apps.filter { it.packageName in firstChosen } }
