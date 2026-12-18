@@ -159,6 +159,9 @@ class ScreenCoverService : Service() {
     private var appliedAnswers = 0
     private var adultChecked = false
 
+    /** The screen was off at the last tick, and the spare frame bitmaps were let go then. Loop thread only. */
+    private var asleep = false
+
     @Volatile private var thermal = 0
     private var thermalWatch: ThermalWatch? = null
     private val power by lazy { getSystemService(android.os.PowerManager::class.java) }
@@ -224,9 +227,16 @@ class ScreenCoverService : Service() {
             if (stopped) return
             // Screen off: nothing to cover. Look again in a second instead of eight times a second.
             if (!power.isInteractive) {
+                // The spare frame bitmaps (2.6 MB each) wait unused until the screen is on again: let go once, the
+                // frame held for the next pass stays.
+                if (!asleep) {
+                    asleep = true
+                    bitmaps.clear()
+                }
                 loop.postDelayed(this, IDLE_MS)
                 return
             }
+            asleep = false
             val started = android.os.SystemClock.uptimeMillis()
             if (looks.stuck(started)) return endBroken("look hung")
             try {
