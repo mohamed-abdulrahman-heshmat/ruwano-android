@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Agent skills sweep, round 10 (2026-12-18)
+Skills: ux-audit and council, on what round 9's audit left. No existing copy reworded. Not built with Gradle, not on a device.
+- **Personal note:** Remove asks first, like removing a journal voice note (a removed note cannot be brought back).
+- **App menu:** the pause lengths have a Back button to the rest of the menu, in the normal and the Guardian menu.
+- **Trusted person:** a contact that cannot be read now says so instead of nothing happening.
+- **Silent buttons:** Help's App info and Notifications, and Protection's battery and notification steps, say when the
+  phone has no such page.
+- **Empty lists:** the screen cover's app list says "Loading apps…" or "No apps found" instead of an empty page; the
+  journal's loading mark is named for TalkBack.
+
 ### Agent skills sweep, round 9 (2026-12-18)
 Skills: ux-audit (Nielsen's heuristics), uxui-principles, ux-persuasion-engineer (its guardrails only), better-accessibility,
 and council for two choices. No existing copy reworded, no wait or gate touched. Not built with Gradle, not on a device.

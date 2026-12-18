@@ -139,7 +139,7 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
 - Approved apps while the list loads, after a load error (Retry), and with a search that finds nothing.
 - Tap the time-limit warning: Ruwano opens.
 
-## Needs a phone test (skills sweep, rounds 5 to 9, 2026-12-18)
+## Needs a phone test (skills sweep, rounds 5 to 10, 2026-12-18)
 
 - Blur cover over a page that scrolls and over a video for a few minutes: it stays a blur of the page, not a dark
   smear. Pixel blocks look a little softer than before.
@@ -162,6 +162,9 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
 - Change PIN shows "Your new PIN is saved."; the PIN prompt shows a thin bar while it checks.
 - Turn Ruwano's notifications off, use an app until near its limit, turn them on: the warning still comes that day.
 - Breathing dialog at 200% font and in landscape scrolls to its last line.
+
+- Personal note: Remove shows the confirm line, Keep cancels; the app menu's pause list has Back.
+- Pick a contact with no number as the trusted person: a message says so.
 
 ## Skills sweep: where it paused (2026-12-17)
 
