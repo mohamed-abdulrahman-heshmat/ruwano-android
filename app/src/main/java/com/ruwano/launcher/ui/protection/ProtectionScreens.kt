@@ -705,7 +705,7 @@ private fun ActionButton(
             shape = com.ruwano.launcher.ui.RuwanoButtonShape,
             onClick = onClick,
             enabled = enabled,
-            modifier = modifier.fillMaxWidth().heightIn(min = 52.dp),
+            modifier = modifier.fillMaxWidth().heightIn(min = com.ruwano.launcher.ui.BUTTON_HEIGHT),
             colors = ButtonDefaults.buttonColors(
                 containerColor = RuwanoCoral.copy(alpha = 0.12f),
                 contentColor = RuwanoCoral,
@@ -717,7 +717,7 @@ private fun ActionButton(
             shape = com.ruwano.launcher.ui.RuwanoButtonShape,
             onClick = onClick,
             enabled = enabled,
-            modifier = modifier.fillMaxWidth().heightIn(min = 52.dp),
+            modifier = modifier.fillMaxWidth().heightIn(min = com.ruwano.launcher.ui.BUTTON_HEIGHT),
             border = androidx.compose.foundation.BorderStroke(1.dp, if (enabled) RuwanoCoral.copy(alpha = 0.5f) else RuwanoDarkGray),
             colors = ButtonDefaults.outlinedButtonColors(contentColor = RuwanoCoral, disabledContentColor = RuwanoDarkGray),
         ) { Text(text, style = MaterialTheme.typography.labelLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
@@ -1150,7 +1150,8 @@ private fun ListRow(title: String, summary: String, onOpen: () -> Unit, summaryC
                 .fillMaxWidth()
                 .heightIn(min = 64.dp)
                 .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onOpen)
-                .padding(horizontal = 20.dp, vertical = 14.dp),
+                // The card's row inset, like every MenuRow and SwitchRow: at 20dp its words stood 2dp off theirs.
+                .padding(horizontal = com.ruwano.launcher.ui.LocalRowInset.current, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
