@@ -138,11 +138,23 @@ class ClockAndCodecEdgesTest {
 
     @Test fun damagedLockNumbersReadBackOnTheSafeSide() {
         val longest = LockEngine.LOCK_BASE_MS shl 10
-        val s = LockStateCodec.decode("mode=guardian\nfails=-3\nlockRemainingMs=-9\nremovalCredited=-50\nremovalTotal=1000")
+        val s = LockStateCodec.decode("mode=test\nfails=-3\nlockRemainingMs=-9\nremovalCredited=-50\nremovalTotal=1000")
         assertEquals(0, s.fails)
         assertEquals(0L, s.lockRemainingMs)
         assertEquals(RemovalState(0, 1000), s.removal)
         assertEquals(longest, LockStateCodec.decode("mode=guardian\nlockRemainingMs=${Long.MAX_VALUE}").lockRemainingMs)
+    }
+
+    @Test fun aDamagedGuardianWaitNeverReadsBackShorterThanFortyEightHours() {
+        val day = 24L * 3600 * 1000
+        assertEquals(LockEngine.REMOVAL_MS, LockStateCodec.decode("mode=guardian\ndelayMs=$day").delayMs)
+        // The trial keeps what it saved: only Guardian has the 48-hour floor.
+        assertEquals(day, LockStateCodec.decode("mode=test\ndelayMs=$day").delayMs)
+        val cut = LockStateCodec.decode("mode=guardian\nremovalCredited=900\nremovalTotal=1000").removal
+        assertEquals(RemovalState(900, LockEngine.REMOVAL_MS), cut)
+        val week = 7 * day
+        assertEquals(RemovalState(5, week), LockStateCodec.decode("mode=guardian\nremovalCredited=5\nremovalTotal=$week").removal)
+        assertEquals(RemovalState(0, 1), LockStateCodec.decode("mode=test\nremovalCredited=0\nremovalTotal=1").removal)
     }
 
     @Test fun aRemovalWithoutALengthIsNoRemoval() {

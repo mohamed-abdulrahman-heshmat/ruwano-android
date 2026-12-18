@@ -70,11 +70,20 @@ object LockStateCodec {
             fails = m["fails"]?.toIntOrNull()?.coerceAtLeast(0) ?: 0,
             // Never longer than the longest lock LockEngine sets: a damaged line must not shut the PIN out for years.
             lockRemainingMs = m["lockRemainingMs"]?.toLongOrNull()?.coerceIn(0, LockEngine.LOCK_BASE_MS shl 10) ?: 0,
-            removal = if (credited != null && total != null && total > 0) RemovalState(credited.coerceIn(0, total), total) else null,
+            removal = if (credited != null && total != null && total > 0) {
+                // Guardian never waits less than 48 hours: a damaged length cannot end a running wait early.
+                val length = if (mode == Mode.Guardian) total.coerceAtLeast(LockEngine.REMOVAL_MS) else total
+                RemovalState(credited.coerceIn(0, length), length)
+            } else {
+                null
+            },
             lastElapsedMs = m["lastElapsedMs"]?.toLongOrNull() ?: 0,
             bootId = m["bootId"] ?: "",
             mode = mode,
-            delayMs = m["delayMs"]?.toLongOrNull()?.takeIf { it in LockEngine.ALLOWED_DELAYS_MS } ?: LockEngine.REMOVAL_MS,
+            // Guardian keeps at least 48 hours (LockEngine never sets less there), so a damaged line that reads as the
+            // one-day wait of the old Self-lock cannot halve it.
+            delayMs = (m["delayMs"]?.toLongOrNull()?.takeIf { it in LockEngine.ALLOWED_DELAYS_MS } ?: LockEngine.REMOVAL_MS)
+                .let { if (mode == Mode.Guardian) it.coerceAtLeast(LockEngine.REMOVAL_MS) else it },
         )
     }
 }

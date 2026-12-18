@@ -98,7 +98,7 @@ class PinAndCodecTest {
     }
 
     @Test fun codecClampsCreditedToTotal() {
-        val d = LockStateCodec.decode("removalCredited=500\nremovalTotal=100\n")
+        val d = LockStateCodec.decode("mode=test\nremovalCredited=500\nremovalTotal=100\n")
         assertEquals(RemovalState(100, 100), d.removal)
     }
 
