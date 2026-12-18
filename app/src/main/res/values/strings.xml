@@ -603,6 +603,7 @@
     <string name="trusted_call">Call</string>
     <string name="trusted_whatsapp">WhatsApp</string>
     <string name="trusted_open_failed">This could not be opened on this phone. Try the number from your phone app.</string>
+    <string name="trusted_read_failed">This contact could not be read. Try another contact with a phone number.</string>
     <string name="trusted_change">Change person</string>
     <string name="trusted_remove">Remove</string>
     <string name="trusted_more">More for this person</string>

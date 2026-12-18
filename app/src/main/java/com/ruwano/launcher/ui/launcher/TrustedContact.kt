@@ -128,7 +128,12 @@ internal fun TrustedContactCard(
         uri ?: return@rememberLauncherForActivityResult
         // The contacts app answers in its own process: asked off the main thread.
         scope.launch {
-            val t = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { read(context, uri) } ?: return@launch
+            val t = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { read(context, uri) }
+            if (t == null) {
+                // Said, instead of the card staying as it was as if nothing had been chosen.
+                android.widget.Toast.makeText(context, R.string.trusted_read_failed, android.widget.Toast.LENGTH_LONG).show()
+                return@launch
+            }
             save(context, t)
             who = t
         }
