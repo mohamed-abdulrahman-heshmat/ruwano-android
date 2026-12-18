@@ -420,10 +420,12 @@ fun SegmentedChoice(labels: List<String>, selected: Int, onPick: (Int) -> Unit, 
             .padding(top = 8.dp)
             .clip(RoundedCornerShape(SEGMENT_RADIUS))
             .background(RuwanoSurfaceHigh)
-            .padding(4.dp),
+            .padding(4.dp)
+            // One radio group for TalkBack, also when large text puts the segments two by two ("2 of 4", not "2 of 2").
+            .selectableGroup(),
     ) {
         labels.indices.chunked(perRow).forEach { row ->
-            androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().selectableGroup()) {
+            androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth()) {
                 row.forEach { i ->
                     val on = i == selected
                     Box(
