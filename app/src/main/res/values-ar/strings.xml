@@ -694,6 +694,7 @@
     <string name="note_save">حفظ الملاحظة</string>
     <string name="note_remove">إزالة الملاحظة</string>
     <string name="note_saved">حُفظت. تظهر في صفحة «غير متاح».</string>
+    <string name="note_remove_confirm">إزالة هذه الملاحظة؟ لا يمكن استرجاعها بعد ذلك.</string>
     <string name="note_removed">أُزيلت الملاحظة.</string>
     <string name="note_failed">تعذّر الحفظ. ما كتبته ما زال هنا، فيمكنك المحاولة مرة أخرى.</string>
     <string name="note_label_self">ملاحظتك</string>
