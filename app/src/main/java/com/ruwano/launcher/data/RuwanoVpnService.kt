@@ -160,7 +160,10 @@ class RuwanoVpnService : VpnService() {
         reader = Thread({ readLoop(FileInputStream(fd.fileDescriptor), run) }, "ruwano-dns").also { it.start() }
         pool?.execute { probeResolver() }
         watchNetwork()
-        VpnStatus.onLookupsChanged = { relabelProtectionNotice(applicationContext) }
+        // The application only: a lambda that read applicationContext kept this service (and its resolver client) in a
+        // static field after the service ended.
+        val app = applicationContext
+        VpnStatus.onLookupsChanged = { relabelProtectionNotice(app) }
         checkLookupsSoon()
     }
 
