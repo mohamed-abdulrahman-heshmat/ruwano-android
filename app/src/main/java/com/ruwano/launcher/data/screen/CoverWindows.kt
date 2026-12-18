@@ -18,9 +18,11 @@ import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
 import com.ruwano.launcher.core.CoverArea
+import com.ruwano.launcher.core.CoverPicture
 import com.ruwano.launcher.core.CoverRules
 import com.ruwano.launcher.core.CoverSettings
 import com.ruwano.launcher.core.CoverStyle
+import com.ruwano.launcher.core.PictureCut
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -49,7 +51,7 @@ class CoverWindows(private val app: Context) {
             settings: CoverSettings,
         ): List<Bitmap?> {
             if (settings.style != CoverStyle.Pixelate && settings.style != CoverStyle.Blur) return emptyList()
-            return covers.map { small(place(it, screenW, screenH), frame, scale, settings) }
+            return covers.map { d -> cut(place(d, screenW, screenH), frame, scale)?.let { small(it, frame, settings) } }
         }
 
         /** Where [d] goes on the screen, in screen pixels. The same for the window and its picture. */
@@ -61,25 +63,40 @@ class CoverWindows(private val app: Context) {
             return android.graphics.Rect(x, y, x + w, y + h)
         }
 
-        private fun small(r: android.graphics.Rect, f: Bitmap, scale: Float, settings: CoverSettings): Bitmap? {
+        /** The part of [f] under the screen rectangle [r], in frame pixels; null when it is too small to cut. */
+        private fun cut(r: android.graphics.Rect, f: Bitmap, scale: Float): PictureCut? {
             if (f.isRecycled) return null
             val left = (r.left * scale).roundToInt().coerceIn(0, f.width - 1)
             val top = (r.top * scale).roundToInt().coerceIn(0, f.height - 1)
             val w = (r.right * scale).roundToInt().coerceIn(1, f.width) - left
             val h = (r.bottom * scale).roundToInt().coerceIn(1, f.height) - top
-            if (w < 2 || h < 2) return null
+            return if (w < 2 || h < 2) null else PictureCut(left, top, w, h)
+        }
+
+        private fun small(c: PictureCut, f: Bitmap, settings: CoverSettings): Bitmap? {
+            val w = c.width
+            val h = c.height
             return try {
-                val crop = Bitmap.createBitmap(f, left, top, w, h)
                 val block = settings.block(w, h)
                 val blur = settings.style == CoverStyle.Blur
                 // Blur: a picture twice as fine as the blocks, then a real blur over it (three box passes, close to
                 // a Gaussian, like a browser's CSS blur). Only scaling down and up left soft squares (phone test).
                 val div = if (blur) max(1, block / 2) else block
-                // The cut is freed if scaling fails (short on memory), not left for the collector, as in FaceNet.
-                val small = runCatching { Bitmap.createScaledBitmap(crop, max(1, w / div), max(1, h / div), blur) }
-                    .getOrElse { crop.recycle(); throw it }
-                if (small !== crop) crop.recycle()
-                if (blur) CoverBlur.apply(small, BLUR_RADIUS) else small
+                val outW = max(1, w / div)
+                val outH = max(1, h / div)
+                // Each small pixel is the average of all the frame pixels it stands for, read a band of rows at a time
+                // straight from the frame: no cut-out bitmap, and scaling straight down took only a few pixels each,
+                // so the picture shimmered while the page moved and one bright pixel could fill a block.
+                val px = IntArray(outW * outH)
+                val band = IntArray(w * CoverPicture.bandRows(h, outH))
+                for (y in 0 until outH) {
+                    val y0 = CoverPicture.start(y, h, outH)
+                    val rows = CoverPicture.start(y + 1, h, outH) - y0
+                    f.getPixels(band, 0, w, c.left, c.top + y0, w, rows)
+                    CoverPicture.averageRow(band, w, rows, outW, px, y * outW)
+                }
+                if (blur) CoverPicture.blur(px, outW, outH, BLUR_RADIUS)
+                Bitmap.createBitmap(px, outW, outH, Bitmap.Config.ARGB_8888)
             } catch (expected: RuntimeException) {
                 // The frame was recycled meanwhile or memory is short: the cover is drawn as a plain fill.
                 null
