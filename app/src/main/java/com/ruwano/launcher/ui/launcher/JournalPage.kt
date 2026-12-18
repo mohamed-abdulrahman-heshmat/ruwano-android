@@ -169,7 +169,23 @@ fun JournalPage(onBack: () -> Unit) {
             return@PageFrameWithoutScroll
         }
         // Until the journal is read, an empty list is not "no entries yet", and a new entry could not know its place.
-        if (!loaded) return@PageFrameWithoutScroll
+        if (!loaded) {
+            // A read that takes more than a moment (the phone's key store waking up) shows that something is happening,
+            // instead of a page with only its title. A quick one shows nothing, so the list does not flicker.
+            var slow by remember { mutableStateOf(false) }
+            LaunchedEffect(Unit) {
+                kotlinx.coroutines.delay(LOADING_SHOWN_AFTER_MS)
+                slow = true
+            }
+            if (slow) {
+                androidx.compose.material3.CircularProgressIndicator(
+                    modifier = Modifier.padding(top = 32.dp).size(24.dp).align(androidx.compose.ui.Alignment.CenterHorizontally),
+                    color = RuwanoAccent,
+                    strokeWidth = 2.dp,
+                )
+            }
+            return@PageFrameWithoutScroll
+        }
         // The page's one main action stays above the list: inside it, it scrolled away once the journal grew.
         com.ruwano.launcher.ui.PrimaryButton(stringResource(R.string.journal_new), { editing = 0L }, Modifier.padding(bottom = 8.dp))
         // The journal has no size limit (one entry a day is 365 a year), so entries are a lazy list: only the rows
@@ -816,3 +832,6 @@ private fun VoicePlayerRow(voice: String, voiceMs: Long) {
 }
 
 private const val TICK_MS = 250L
+
+/** The journal page shows its loading mark only when reading the journal takes longer than this. */
+private const val LOADING_SHOWN_AFTER_MS = 300L
