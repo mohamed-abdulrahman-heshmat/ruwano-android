@@ -39,8 +39,13 @@ class CoverWindows(private val app: Context) {
         /**
          * The picture of each of [covers] (in the same order) for the pixel and blur styles, cut from [frame] and made
          * small. Called on the capture loop's thread, not the main one: cutting and scaling them there made every
-         * draw wait on the main thread, which also runs Home (council review, 2026-12-13). Each picture is used by
-         * one window. Empty for the plain styles, which draw no picture.
+         * draw wait on the main thread, which also runs Home (council review, 2026-12-13). Empty for the plain styles,
+         * which draw no picture.
+         *
+         * [before] is what the last call made for the covers still on the screen. The frame shows Ruwano's own covers,
+         * so a cover that stayed, or moved with its face, keeps its picture ([CoverPicture.reusable]) instead of a
+         * picture of itself blurred again (council, 2026-12-18). A picture is only drawn, never changed or recycled,
+         * so two windows may share one.
          */
         internal fun pictures(
             covers: List<CoverArea>,
@@ -49,9 +54,24 @@ class CoverWindows(private val app: Context) {
             frame: Bitmap,
             scale: Float,
             settings: CoverSettings,
-        ): List<Bitmap?> {
-            if (settings.style != CoverStyle.Pixelate && settings.style != CoverStyle.Blur) return emptyList()
-            return covers.map { d -> cut(place(d, screenW, screenH), frame, scale)?.let { small(it, frame, settings) } }
+            before: CoverPictures? = null,
+        ): CoverPictures {
+            val made = CoverPictures(emptyList(), emptyList(), settings.style, settings.strength, frame.width, frame.height)
+            if (settings.style != CoverStyle.Pixelate && settings.style != CoverStyle.Blur) return made
+            val keep = before?.takeIf {
+                it.style == made.style && it.strength == made.strength && it.frameW == made.frameW && it.frameH == made.frameH
+            }
+            val cuts = ArrayList<PictureCut?>(covers.size)
+            val bitmaps = ArrayList<Bitmap?>(covers.size)
+            for (d in covers) {
+                val c = cut(place(d, screenW, screenH), frame, scale)
+                val i = if (c == null || keep == null) -1 else CoverPicture.reusable(keep.cuts, c)
+                val old = if (keep == null || i < 0) null else keep.bitmaps.getOrNull(i)?.takeUnless { it.isRecycled }
+                val was = if (keep == null || old == null) null else keep.cuts.getOrNull(i)
+                cuts += if (c != null && was != null) CoverPicture.kept(c, was) else c
+                bitmaps += old ?: c?.let { small(it, frame, settings) }
+            }
+            return CoverPictures(bitmaps, cuts, made.style, made.strength, made.frameW, made.frameH)
         }
 
         /** Where [d] goes on the screen, in screen pixels. The same for the window and its picture. */
@@ -274,3 +294,16 @@ class CoverWindows(private val app: Context) {
         }
     }
 }
+
+/**
+ * The pictures one draw uses ([CoverWindows.pictures]), with where each was cut from the frame and what they were
+ * made with, so the next draw can keep those of covers that stayed. Made and read on the capture loop's thread.
+ */
+internal class CoverPictures(
+    val bitmaps: List<Bitmap?>,
+    val cuts: List<PictureCut?>,
+    val style: CoverStyle,
+    val strength: Int,
+    val frameW: Int,
+    val frameH: Int,
+)

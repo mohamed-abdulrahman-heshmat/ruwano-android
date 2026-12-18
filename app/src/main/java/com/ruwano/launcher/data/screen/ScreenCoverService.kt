@@ -873,16 +873,26 @@ class ScreenCoverService : Service() {
      */
     private val pendingDraw = java.util.concurrent.atomic.AtomicReference<PendingDraw?>(null)
 
+    /** The pictures [show] made last, and the covers they were made for ([CoverWindows.pictures]). Loop thread only. */
+    private var lastPictures: CoverPictures? = null
+    private var picturesFor: List<CoverArea>? = null
+
     private fun show(frame: Frame, covers: List<CoverArea>, settings: CoverSettings) {
         // The turn first: a screen turn from here on drops this draw ([drawLatest]). The pictures before anything is
         // marked as shown, so a failure while they are made leaves the next step to draw again.
         val turn = turns.get()
         val sw = screenW
         val sh = screenH
-        val pictures: List<Bitmap?> = if (covers.isEmpty()) emptyList() else CoverWindows.pictures(covers, sw, sh, frame.bitmap, SCALE, settings)
+        // The last pictures, while the covers they were made for are still the ones on the screen: anything that took
+        // the covers down or dropped their draw set [shown] to another list, and the frame then shows no cover there.
+        val before = lastPictures.takeIf { picturesFor === shown && shown.isNotEmpty() }
+        val made = if (covers.isEmpty()) null else CoverWindows.pictures(covers, sw, sh, frame.bitmap, SCALE, settings, before)
+        val pictures: List<Bitmap?> = made?.bitmaps ?: emptyList()
         if (CoverRules.uncovers(shown, covers)) revealed = true
         val change = ghosts.changing(shown, covers)
         shown = covers
+        lastPictures = made
+        picturesFor = covers
         lately.addLast(covers)
         if (lately.size > LATELY) lately.removeFirst()
         val next = PendingDraw(pictures, covers, sw, sh, settings, change, turn)

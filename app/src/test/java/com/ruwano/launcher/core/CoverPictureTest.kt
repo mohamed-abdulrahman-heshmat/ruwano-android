@@ -5,7 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The cover pictures: true averages, and a blur that keeps the brightness. */
+/** The cover pictures: true averages, a blur that keeps the brightness, and pictures kept where a cover stays. */
 class CoverPictureTest {
     private fun gray(v: Int) = (0xFF shl 24) or (v shl 16) or (v shl 8) or v
 
@@ -79,5 +79,50 @@ class CoverPictureTest {
         assertTrue("the point is no longer bright", level(px[7 * w + 7]) < 32)
         assertTrue("its neighbours got some of it", level(px[7 * w + 9]) > 0)
         assertTrue("alpha stays", px.all { it ushr 24 == 0xFF })
+    }
+
+    @Test
+    fun aCoverThatStayedKeepsItsPicture() {
+        val before = listOf(PictureCut(10, 10, 40, 50), PictureCut(100, 200, 30, 30))
+        assertEquals(1, CoverPicture.reusable(before, PictureCut(100, 200, 30, 30)))
+        assertEquals(0, CoverPicture.reusable(before, PictureCut(10, 10, 40, 50)))
+    }
+
+    @Test
+    fun aCoverThatMovedWithItsFaceKeepsItsPicture() {
+        val before = listOf(PictureCut(10, 100, 40, 50))
+        // Scrolled up by 12 frame pixels and a pixel narrower from rounding.
+        assertEquals(0, CoverPicture.reusable(before, PictureCut(10, 88, 39, 50)))
+    }
+
+    @Test
+    fun aNewOrResizedCoverGetsANewPicture() {
+        val before = listOf(PictureCut(10, 100, 40, 50), null)
+        // Far away: nothing overlaps.
+        assertEquals(-1, CoverPicture.reusable(before, PictureCut(200, 300, 40, 50)))
+        // Same place, much larger (a whole person now): cut again.
+        assertEquals(-1, CoverPicture.reusable(before, PictureCut(10, 100, 80, 120)))
+        assertEquals(-1, CoverPicture.reusable(emptyList(), PictureCut(10, 100, 40, 50)))
+    }
+
+    @Test
+    fun theCoverThatOverlapsMostIsKept() {
+        val before = listOf(PictureCut(0, 0, 40, 40), PictureCut(30, 0, 40, 40))
+        assertEquals(1, CoverPicture.reusable(before, PictureCut(28, 0, 40, 40)))
+    }
+
+    @Test
+    fun aCoverThatKeepsGrowingGetsANewPictureOnceItHasGrownEnough() {
+        val made = PictureCut(10, 10, 40, 40)
+        var remembered = made
+        var kept = 0
+        for (step in 1..5) {
+            val now = PictureCut(10, 10, 40 + step, 40 + step)
+            if (CoverPicture.reusable(listOf(remembered), now) < 0) break
+            kept++
+            remembered = CoverPicture.kept(now, remembered)
+        }
+        assertEquals("kept while within the slack of the size it was made at", CoverPicture.SIZE_SLACK, kept)
+        assertEquals(PictureCut(10, 10, 40, 40), remembered)
     }
 }

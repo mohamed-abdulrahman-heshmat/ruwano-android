@@ -9,6 +9,12 @@ data class PictureCut(val left: Int, val top: Int, val width: Int, val height: I
  */
 object CoverPicture {
     /**
+     * Two cuts this much apart in width or height still show the same cover: placing a cover rounds its edges to
+     * whole pixels, so a cover that moved with its face can be a pixel wider or narrower.
+     */
+    const val SIZE_SLACK = 2
+
+    /**
      * The first of the [len] source pixels (or rows) that make output pixel [i] of [outLen]. Pixels
      * [start] (i) until [start] (i + 1) make it; every source pixel belongs to exactly one output pixel.
      */
@@ -72,6 +78,38 @@ object CoverPicture {
             pass(tmp, px, w, h, radius, horizontal = false)
         }
     }
+
+    /**
+     * Which of the pictures cut at [before] can stay for a cover now cut at [now]: one the same size (within
+     * [SIZE_SLACK]) that overlaps it, the one that overlaps it most; -1 when none. The frame shows Ruwano's own covers,
+     * so a picture cut again where a cover already is would be a picture of that cover: blurred again on every change
+     * elsewhere on the screen, it became a flat, darker smear, and a cover moving with its face dragged the old one
+     * along. A cover that stayed, or moved with its face, keeps the picture of what it covers.
+     */
+    fun reusable(before: List<PictureCut?>, now: PictureCut): Int {
+        var best = -1
+        var bestShared = 0L
+        before.forEachIndexed { i, c ->
+            if (c == null) return@forEachIndexed
+            if (kotlin.math.abs(c.width - now.width) > SIZE_SLACK || kotlin.math.abs(c.height - now.height) > SIZE_SLACK) return@forEachIndexed
+            val w = minOf(c.left + c.width, now.left + now.width) - maxOf(c.left, now.left)
+            val h = minOf(c.top + c.height, now.top + now.height) - maxOf(c.top, now.top)
+            if (w <= 0 || h <= 0) return@forEachIndexed
+            val shared = w.toLong() * h
+            if (shared > bestShared) {
+                bestShared = shared
+                best = i
+            }
+        }
+        return best
+    }
+
+    /**
+     * The cut to remember for a picture made at [was] and kept for a cover now at [now]: where the cover is now, at the
+     * size the picture was made. A cover that grows a pixel at a time then gets a new picture once it has grown by more
+     * than [SIZE_SLACK], instead of keeping an ever more stretched one.
+     */
+    fun kept(now: PictureCut, was: PictureCut): PictureCut = now.copy(width = was.width, height = was.height)
 
     private fun rounded(sum: Int, n: Int) = (sum + n / 2) / n
 
