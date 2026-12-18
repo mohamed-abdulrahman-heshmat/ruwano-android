@@ -1080,12 +1080,14 @@ internal fun HomeScreen(
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Normal),
                     color = RuwanoLightGray,
                     modifier = Modifier
-                        .padding(start = 4.dp)
+                        // The empty strip under the date takes the tap too, so the date is a 48dp target (it was about
+                        // 28dp) while nothing on Home moves: the space below is taken from the gap that follows.
+                        .padding(start = 4.dp, bottom = DATE_TAP_EXTRA)
                         .semantics { onClick(label = calendarLabel) { openCalendar(shortcut); true } }
                         .pointerInput(Unit) { detectTapGestures(onTap = { openCalendar(openShortcut) }, onLongPress = { openSettings() }) },
                 )
             }
-            Spacer(Modifier.height(40.dp))
+            Spacer(Modifier.height(40.dp - DATE_TAP_EXTRA))
             favorites.forEach { app ->
                 // Keyed by the app: when a favorite moves up or leaves, its row moves with it instead of the rows below
                 // taking on another app's name and press state.
@@ -1173,6 +1175,9 @@ private fun clockText(time: String, scale: Float = 1f): AnnotatedString = buildA
 }
 
 private const val MIN_CLOCK_SCALE = 0.6f
+
+/** Tap space added under the Home date: its 28dp line plus this reaches the 48dp minimum touch target. */
+private val DATE_TAP_EXTRA = 20.dp
 
 /** A swipe up this long opens the app list when the finger lifts... */
 private val SWIPE_OPEN_END = 20.dp
