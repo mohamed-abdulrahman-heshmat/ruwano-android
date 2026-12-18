@@ -579,11 +579,14 @@ private fun PendingChanges() {
         }
         lines.forEachIndexed { i, (text, at, cancel) ->
             if (i > 0) Spacer(Modifier.height(10.dp))
-            com.ruwano.launcher.ui.StatusNote(
-                stringResource(text, com.ruwano.launcher.ui.durationText(DurationParts.waitLeft(at - now))),
-                RuwanoAmber,
-            )
-            TextButton(onClick = { cancel(); refresh++ }, modifier = Modifier.heightIn(min = 48.dp)) {
+            val line = stringResource(text, com.ruwano.launcher.ui.durationText(DurationParts.waitLeft(at - now)))
+            com.ruwano.launcher.ui.StatusNote(line, RuwanoAmber)
+            // TalkBack names the wait: "Keep it on" repeats under every line.
+            val keepLabel = stringResource(R.string.a11y_action_for, stringResource(R.string.pending_cancel), line)
+            TextButton(
+                onClick = { cancel(); refresh++ },
+                modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = keepLabel },
+            ) {
                 Text(stringResource(R.string.pending_cancel), color = RuwanoAccent)
             }
         }
