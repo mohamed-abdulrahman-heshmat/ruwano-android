@@ -883,7 +883,8 @@ private fun startSafely(context: Context, intent: Intent, missing: Int? = null) 
         // Not the error itself: its message can name the app (package:...).
         Log.w(TAG, "No activity for ${intent.action}: ${e.javaClass.simpleName}")
         // A tap that does nothing looks broken (phone test: no clock app answered SHOW_ALARMS). Say why.
-        if (missing != null) android.widget.Toast.makeText(context, missing, android.widget.Toast.LENGTH_SHORT).show()
+        // The long toast: it says why a tap did nothing, and two seconds was too short to read.
+        if (missing != null) android.widget.Toast.makeText(context, missing, android.widget.Toast.LENGTH_LONG).show()
     }
 }
 
