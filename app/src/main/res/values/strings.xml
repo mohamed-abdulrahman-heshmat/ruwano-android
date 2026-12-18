@@ -22,6 +22,7 @@
     <string name="pin_too_short">Use at least 8 digits.</string>
     <string name="pin_mismatch">The PINs do not match. Try again.</string>
     <string name="pin_keep">Keep this PIN somewhere safe.</string>
+    <string name="pin_changed">Your new PIN is saved.</string>
     <string name="pin_delete">Delete</string>
     <string name="save_failed">Could not save. Try again.</string>
 

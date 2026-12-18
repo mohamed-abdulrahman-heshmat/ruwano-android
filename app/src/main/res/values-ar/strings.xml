@@ -22,6 +22,7 @@
     <string name="pin_too_short">استخدم 8 أرقام على الأقل.</string>
     <string name="pin_mismatch">الرمزان غير متطابقين. حاول مرة أخرى.</string>
     <string name="pin_keep">احتفظ بهذا الرمز في مكان آمن.</string>
+    <string name="pin_changed">تم حفظ الرمز الجديد.</string>
     <string name="pin_delete">حذف</string>
     <string name="save_failed">تعذّر الحفظ. حاول مرة أخرى.</string>
 

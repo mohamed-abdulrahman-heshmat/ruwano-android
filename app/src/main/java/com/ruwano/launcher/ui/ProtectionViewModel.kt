@@ -341,6 +341,14 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
                     SetPinResult.Ok -> {
                         sessionPin = effect.pin
                         done(e, Route.Protection)
+                        // Back on Protection, nothing there changes: a short line says the new PIN took.
+                        kotlinx.coroutines.withContext(Dispatchers.Main) {
+                            android.widget.Toast.makeText(
+                                getApplication<Application>(),
+                                com.ruwano.launcher.R.string.pin_changed,
+                                android.widget.Toast.LENGTH_SHORT,
+                            ).show()
+                        }
                     }
                     is SetPinResult.PinRejected -> pinAgain(e)
                     SetPinResult.NotGuardian -> done(e, Route.Launcher)
