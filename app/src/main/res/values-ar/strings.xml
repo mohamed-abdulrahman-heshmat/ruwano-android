@@ -628,6 +628,9 @@
     <string name="hidden_needs_yes">انتهى الانتظار. وافق من «الحماية» خلال ساعة، وإلا يبقى مخفيًا.</string>
     <string name="battery_note">قد يوقف توفير البطارية الحماية على هذا الهاتف.</string>
     <string name="battery_fix">اضبط البطارية على «بلا قيود»</string>
+    <string name="alerts_ok">يستطيع روانو إخبارك عندما تتوقف الحماية.</string>
+    <string name="alerts_off_note">إشعارات روانو متوقفة، فلا يستطيع إخبارك عندما تتوقف الحماية.</string>
+    <string name="alerts_fix">تشغيل إشعارات روانو</string>
     <string name="pending_limits">الحدود اليومية الأطول بعد %1$s</string>
     <string name="cover_apps_remove_waits">إزالة تطبيق من القائمة تغطي أقل، لذلك تنتظر. الوقت والإلغاء في خيارات التغطية.</string>
     <string name="cover_apps_keep_one">لا يوجد تطبيق محدد، لذلك تبقى التغطية على آخر تطبيق. حدّد تطبيقًا آخر، أو أوقف «تغطية الأشخاص على الشاشة» لإيقاف التغطية.</string>

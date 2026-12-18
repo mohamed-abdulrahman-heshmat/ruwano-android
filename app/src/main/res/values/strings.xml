@@ -614,6 +614,9 @@
     <string name="hidden_needs_yes">The wait is over. Say yes under Protection within the hour, or it stays hidden.</string>
     <string name="battery_note">Battery saving may stop protection on this phone.</string>
     <string name="battery_fix">Set battery to “No restrictions”</string>
+    <string name="alerts_ok">Ruwano can tell you when protection stops.</string>
+    <string name="alerts_off_note">Ruwano\'s notices are off, so it cannot tell you when protection stops.</string>
+    <string name="alerts_fix">Turn on Ruwano\'s notices</string>
     <string name="pending_limits">Longer daily limits in %1$s</string>
     <string name="cover_apps_remove_waits">Taking an app off the list covers less, so it waits. See the cover options for the time and Cancel.</string>
     <string name="cover_apps_keep_one">No app is ticked, so the cover keeps using the last one. Tick another app, or turn off “Cover people on screen” to stop the cover.</string>

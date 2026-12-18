@@ -49,6 +49,17 @@ private fun alertChannel(context: Context) =
     NotificationChannel(ALERT_CHANNEL, context.getString(com.ruwano.launcher.R.string.alert_channel), NotificationManager.IMPORTANCE_HIGH)
         .apply { description = context.getString(com.ruwano.launcher.R.string.alert_channel_desc) }
 
+/**
+ * Whether Ruwano's alerts can reach the person: notifications allowed for the app (on Android 13+ this is the
+ * permission too) and the alerts channel not switched off on its own. A channel not made yet counts as allowed.
+ */
+internal fun alertsAllowed(context: Context): Boolean {
+    if (!androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled()) return false
+    val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+    val channel = runCatching { nm.getNotificationChannel(ALERT_CHANNEL) }.getOrNull()
+    return channel == null || channel.importance != NotificationManager.IMPORTANCE_NONE
+}
+
 /** The one silent, ongoing notice shared by the website filter, the app watcher and the screen cover. */
 internal fun protectionNotice(context: Context): Notification {
     // The channel is made, and the channels of earlier versions removed, once per process and again when the
