@@ -104,8 +104,13 @@ fun PinPromptScreen(
 ) {
     SecureWindow()
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    // One buzz per wrong try. Saved, because a rotation runs this effect again with the same error, and the phone
+    // buzzed a second time for a try that was already answered.
+    var buzzed by rememberSaveable { mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(ui.pinError) {
-        if (ui.pinError == PinError.Wrong) haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+        val wrong = ui.pinError == PinError.Wrong
+        if (wrong && !buzzed) haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+        buzzed = wrong
     }
     ScreenFrame {
         // The title, dots and pad sit together in the middle of the space above the buttons: at the top, a tall
