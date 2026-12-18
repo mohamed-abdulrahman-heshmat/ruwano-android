@@ -139,6 +139,18 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
 - Approved apps while the list loads, after a load error (Retry), and with a search that finds nothing.
 - Tap the time-limit warning: Ruwano opens.
 
+## Needs a phone test (skills sweep, rounds 5 to 7, 2026-12-18)
+
+- Blur cover over a page that scrolls and over a video for a few minutes: it stays a blur of the page, not a dark
+  smear. Pixel blocks look a little softer than before.
+- A daily limit with an app on screen at midnight, also in split screen: the time counts once.
+- System Back and the on-screen arrow on every launcher page, especially Settings after Privacy, Help or Hidden apps.
+- TalkBack: Cancel and Keep it on buttons, break lengths, a voice-only journal entry, segmented choices.
+- Protection: enter the PIN, change something, press Home while it saves. Protection must not come back unlocked.
+  The same for a wrong PIN and for a PIN entered for an Android settings screen.
+- Filter on overnight: lookups still answer quickly after the phone sat idle (threads start again on demand).
+- Screen cover with the screen off and on again: covers come back at once, no blank flash.
+
 ## Skills sweep: where it paused (2026-12-17)
 
 Paused after round 4 (30 skills) while the owner's daily credit renews. Next rounds would look for more skills on

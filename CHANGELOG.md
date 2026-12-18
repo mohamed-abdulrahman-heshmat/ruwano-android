@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Agent skills sweep, round 7 (2026-12-18)
+Skills: android-ninja performance and coroutines, krutikjain state-management and concurrency, council for the
+Protection save race. Not built with Gradle, not on a device.
+- **Protection stays locked after Home.** Pressing Home while a save, a wrong-PIN check or a PIN for an Android screen
+  was still running could open Protection again by itself, still unlocked, or leave the screen pass and the session
+  PIN behind. Whether the person left is now read in the same step that sets the page.
+- **An Android screen asked for with the PIN** no longer opens by itself on the next visit after Home.
+- **Personal note:** two quick saves are written one at a time, so the page shows the note that is on the phone.
+- **Battery and memory:** the filter's eight lookup threads end after 30 idle seconds instead of staying all night; the
+  screen cover lets go of its spare frame pictures while the screen is off; a finished filter no longer stays in
+  memory through its notification callback.
+
 ### Agent skills sweep, round 6 (2026-12-18)
 Skills: android-ninja accessibility, i18n, theming and navigation; krutikjain testing-unit, mobile-frontend-design and
 navigation-deeplinks; Chris Banes compose-ui-testing-patterns (ideas only). Not built with Gradle, not on a device.
