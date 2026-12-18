@@ -220,6 +220,12 @@ fun AppMenuDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.menu_close)) } },
+        // The pause lengths can be left for the rest of the menu, not only closed (user control and freedom).
+        dismissButton = if (pausing) {
+            { TextButton(onClick = { pausing = false }) { Text(stringResource(R.string.setup_back)) } }
+        } else {
+            null
+        },
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 AppIcon(app.packageName, app.label)
@@ -331,6 +337,12 @@ fun GuardianAppOptionsDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.menu_close)) } },
+        // The pause lengths can be left for the rest of the menu, not only closed (user control and freedom).
+        dismissButton = if (pausing) {
+            { TextButton(onClick = { pausing = false }) { Text(stringResource(R.string.setup_back)) } }
+        } else {
+            null
+        },
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 AppIcon(app.packageName, app.label)
