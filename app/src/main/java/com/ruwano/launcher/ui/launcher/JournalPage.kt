@@ -464,7 +464,8 @@ private fun JournalEditor(
             recordingSince = recordingSince,
             notStored = notStored,
             onRecord = {
-                if (recorder.start(onLimit = { finishRecording(false) })) {
+                // A call or another app taking the sound stops it as Stop does: what was said so far is kept.
+                if (recorder.start(onLimit = { finishRecording(false) }, onInterrupt = { finishRecording(false) })) {
                     recordingSince = android.os.SystemClock.elapsedRealtime()
                     true
                 } else {
@@ -716,11 +717,27 @@ private fun VoicePlayerRow(voice: String, voiceMs: Long) {
                         if (!alive.get()) return@post
                         loading = false
                         val made = bytes?.let {
-                            voicePlayer(it) {
-                                playing = false
-                                position = 0L
-                                sound.give()
-                            }
+                            voicePlayer(
+                                it,
+                                onEnd = {
+                                    playing = false
+                                    position = 0L
+                                    sound.give()
+                                },
+                                onError = {
+                                    // A player that failed cannot start again: let go of it and say so. A next tap
+                                    // reads the note afresh.
+                                    main.post {
+                                        if (!alive.get()) return@post
+                                        player?.release()
+                                        player = null
+                                        playing = false
+                                        position = 0L
+                                        failed = true
+                                        sound.give()
+                                    }
+                                },
+                            )
                         }
                         failed = made == null
                         player = made

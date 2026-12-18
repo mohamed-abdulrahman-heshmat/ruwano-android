@@ -140,8 +140,17 @@ class VoiceRecorder(private val context: Context) {
     // Set when Android ended the recording itself at three minutes: the file is complete even if stop() then throws.
     private var limitReached = false
 
-    /** Starts recording; false when the microphone could not be opened (busy, or no permission). [onLimit] fires at three minutes. */
-    fun start(onLimit: () -> Unit): Boolean {
+    private val audio: AudioManager? = context.getSystemService(AudioManager::class.java)
+
+    // Held while recording: music in another app pauses instead of playing into the note, and a call ringing takes it.
+    private var focus: AudioFocusRequest? = null
+
+    /**
+     * Starts recording; false when the microphone could not be opened (busy, or no permission). [onLimit] fires at three
+     * minutes. [onInterrupt] fires when a call or another app takes the sound, or the recorder fails: the caller stops,
+     * and what was said so far is kept when the file is usable.
+     */
+    fun start(onLimit: () -> Unit, onInterrupt: () -> Unit): Boolean {
         release()
         val out = JournalVoice.recording(context)
         out.delete()
@@ -162,9 +171,14 @@ class VoiceRecorder(private val context: Context) {
                     onLimit()
                 }
             }
+            r.setOnErrorListener { _, what, extra ->
+                Log.w(TAG, "Recording failed: $what/$extra")
+                if (recorder === r) onInterrupt()
+            }
             r.prepare()
             r.start()
             recorder = r
+            takeFocus(r, onInterrupt)
             true
         } catch (e: Exception) {
             Log.e(TAG, "Recording could not start", e)
@@ -178,6 +192,7 @@ class VoiceRecorder(private val context: Context) {
     fun stop(): Boolean {
         val r = recorder ?: return false
         recorder = null
+        giveFocus()
         val ok = try {
             r.stop()
             true
@@ -200,6 +215,30 @@ class VoiceRecorder(private val context: Context) {
             JournalVoice.recording(context).delete()
         }
         recorder = null
+        giveFocus()
+    }
+
+    // A refusal (Android gives none during a call) does not stop the recording, as before. Only a loss that lasts or a
+    // call ends it; a short sound over it (a notification) does not.
+    private fun takeFocus(r: MediaRecorder, onInterrupt: () -> Unit) {
+        val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE)
+            .setAudioAttributes(voiceSound)
+            .setOnAudioFocusChangeListener(
+                { change ->
+                    val lost = change == AudioManager.AUDIOFOCUS_LOSS || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT
+                    // Only about the recording that asked: a late call never stops a newer one.
+                    if (lost && recorder === r) onInterrupt()
+                },
+                Handler(Looper.getMainLooper()),
+            )
+            .build()
+        focus = request
+        audio?.requestAudioFocus(request)
+    }
+
+    private fun giveFocus() {
+        focus?.let { audio?.abandonAudioFocusRequest(it) }
+        focus = null
     }
 
     @Suppress("DEPRECATION")
@@ -263,13 +302,22 @@ class VoiceFocus(context: Context, onLoss: () -> Unit) {
     }
 }
 
-/** A player for one note; [onEnd] runs when it finishes. Null when the sound cannot be played. */
-fun voicePlayer(bytes: ByteArray, onEnd: () -> Unit): MediaPlayer? {
+/**
+ * A player for one note; [onEnd] runs when it finishes, [onError] when it fails while playing (the player is then
+ * unusable: the caller releases it and says so). Null when the sound cannot be played.
+ */
+fun voicePlayer(bytes: ByteArray, onEnd: () -> Unit, onError: () -> Unit): MediaPlayer? {
     val p = MediaPlayer()
     return try {
         p.setAudioAttributes(voiceSound)
         p.setDataSource(BytesSource(bytes))
         p.setOnCompletionListener { onEnd() }
+        // Handled here, so Android does not also report it as the note ending.
+        p.setOnErrorListener { _, what, extra ->
+            Log.e(TAG, "Voice note stopped with an error: $what/$extra")
+            onError()
+            true
+        }
         p.prepare()
         p
     } catch (e: Exception) {
