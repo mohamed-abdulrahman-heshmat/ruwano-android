@@ -411,6 +411,7 @@
     <string name="journal_note">خاصة ومشفّرة، على هذا الهاتف فقط. حذف روانو يحذفها.</string>
     <string name="journal_open">فتح اليوميات</string>
     <string name="journal_new">تدوينة جديدة</string>
+    <string name="journal_loading">جارٍ فتح اليوميات…</string>
     <string name="journal_edit">تعديل التدوينة</string>
     <string name="journal_empty">لا توجد تدوينات بعد.</string>
     <string name="journal_mood">كيف تشعر؟ (اختياري)</string>

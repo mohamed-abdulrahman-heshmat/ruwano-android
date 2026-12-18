@@ -405,6 +405,7 @@
     <string name="journal_note">Private and encrypted, kept on this phone only. Removing Ruwano deletes it.</string>
     <string name="journal_open">Open journal</string>
     <string name="journal_new">New entry</string>
+    <string name="journal_loading">Opening the journal…</string>
     <string name="journal_edit">Edit entry</string>
     <string name="journal_empty">No entries yet.</string>
     <string name="journal_mood">How do you feel? (optional)</string>

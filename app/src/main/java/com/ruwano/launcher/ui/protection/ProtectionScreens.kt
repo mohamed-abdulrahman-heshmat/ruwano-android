@@ -1233,6 +1233,9 @@ private fun StatusChecks(actions: ProtectionActions) {
                             .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
                     )
                     SystemScreens.noteOpened()
+                }.onFailure {
+                    // A phone without that Android page: said, instead of a tap that does nothing.
+                    android.widget.Toast.makeText(context, R.string.screen_not_available, android.widget.Toast.LENGTH_LONG).show()
                 }
             }
         }
@@ -1247,6 +1250,9 @@ private fun StatusChecks(actions: ProtectionActions) {
                             .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
                     )
                     SystemScreens.noteOpened()
+                }.onFailure {
+                    // A phone without that Android page: said, instead of a tap that does nothing.
+                    android.widget.Toast.makeText(context, R.string.screen_not_available, android.widget.Toast.LENGTH_LONG).show()
                 }
             }
         }
