@@ -18,9 +18,11 @@ import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
 import com.ruwano.launcher.core.CoverArea
+import com.ruwano.launcher.core.CoverPicture
 import com.ruwano.launcher.core.CoverRules
 import com.ruwano.launcher.core.CoverSettings
 import com.ruwano.launcher.core.CoverStyle
+import com.ruwano.launcher.core.PictureCut
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -37,8 +39,13 @@ class CoverWindows(private val app: Context) {
         /**
          * The picture of each of [covers] (in the same order) for the pixel and blur styles, cut from [frame] and made
          * small. Called on the capture loop's thread, not the main one: cutting and scaling them there made every
-         * draw wait on the main thread, which also runs Home (council review, 2026-12-13). Each picture is used by
-         * one window. Empty for the plain styles, which draw no picture.
+         * draw wait on the main thread, which also runs Home (council review, 2026-12-13). Empty for the plain styles,
+         * which draw no picture.
+         *
+         * [before] is what the last call made for the covers still on the screen. The frame shows Ruwano's own covers,
+         * so a cover that stayed, or moved with its face, keeps its picture ([CoverPicture.reusable]) instead of a
+         * picture of itself blurred again (council, 2026-12-18). A picture is only drawn, never changed or recycled,
+         * so two windows may share one.
          */
         internal fun pictures(
             covers: List<CoverArea>,
@@ -47,9 +54,24 @@ class CoverWindows(private val app: Context) {
             frame: Bitmap,
             scale: Float,
             settings: CoverSettings,
-        ): List<Bitmap?> {
-            if (settings.style != CoverStyle.Pixelate && settings.style != CoverStyle.Blur) return emptyList()
-            return covers.map { small(place(it, screenW, screenH), frame, scale, settings) }
+            before: CoverPictures? = null,
+        ): CoverPictures {
+            val made = CoverPictures(emptyList(), emptyList(), settings.style, settings.strength, frame.width, frame.height)
+            if (settings.style != CoverStyle.Pixelate && settings.style != CoverStyle.Blur) return made
+            val keep = before?.takeIf {
+                it.style == made.style && it.strength == made.strength && it.frameW == made.frameW && it.frameH == made.frameH
+            }
+            val cuts = ArrayList<PictureCut?>(covers.size)
+            val bitmaps = ArrayList<Bitmap?>(covers.size)
+            for (d in covers) {
+                val c = cut(place(d, screenW, screenH), frame, scale)
+                val i = if (c == null || keep == null) -1 else CoverPicture.reusable(keep.cuts, c)
+                val old = if (keep == null || i < 0) null else keep.bitmaps.getOrNull(i)?.takeUnless { it.isRecycled }
+                val was = if (keep == null || old == null) null else keep.cuts.getOrNull(i)
+                cuts += if (c != null && was != null) CoverPicture.kept(c, was) else c
+                bitmaps += old ?: c?.let { small(it, frame, settings) }
+            }
+            return CoverPictures(bitmaps, cuts, made.style, made.strength, made.frameW, made.frameH)
         }
 
         /** Where [d] goes on the screen, in screen pixels. The same for the window and its picture. */
@@ -61,25 +83,40 @@ class CoverWindows(private val app: Context) {
             return android.graphics.Rect(x, y, x + w, y + h)
         }
 
-        private fun small(r: android.graphics.Rect, f: Bitmap, scale: Float, settings: CoverSettings): Bitmap? {
+        /** The part of [f] under the screen rectangle [r], in frame pixels; null when it is too small to cut. */
+        private fun cut(r: android.graphics.Rect, f: Bitmap, scale: Float): PictureCut? {
             if (f.isRecycled) return null
             val left = (r.left * scale).roundToInt().coerceIn(0, f.width - 1)
             val top = (r.top * scale).roundToInt().coerceIn(0, f.height - 1)
             val w = (r.right * scale).roundToInt().coerceIn(1, f.width) - left
             val h = (r.bottom * scale).roundToInt().coerceIn(1, f.height) - top
-            if (w < 2 || h < 2) return null
+            return if (w < 2 || h < 2) null else PictureCut(left, top, w, h)
+        }
+
+        private fun small(c: PictureCut, f: Bitmap, settings: CoverSettings): Bitmap? {
+            val w = c.width
+            val h = c.height
             return try {
-                val crop = Bitmap.createBitmap(f, left, top, w, h)
                 val block = settings.block(w, h)
                 val blur = settings.style == CoverStyle.Blur
                 // Blur: a picture twice as fine as the blocks, then a real blur over it (three box passes, close to
                 // a Gaussian, like a browser's CSS blur). Only scaling down and up left soft squares (phone test).
                 val div = if (blur) max(1, block / 2) else block
-                // The cut is freed if scaling fails (short on memory), not left for the collector, as in FaceNet.
-                val small = runCatching { Bitmap.createScaledBitmap(crop, max(1, w / div), max(1, h / div), blur) }
-                    .getOrElse { crop.recycle(); throw it }
-                if (small !== crop) crop.recycle()
-                if (blur) CoverBlur.apply(small, BLUR_RADIUS) else small
+                val outW = max(1, w / div)
+                val outH = max(1, h / div)
+                // Each small pixel is the average of all the frame pixels it stands for, read a band of rows at a time
+                // straight from the frame: no cut-out bitmap, and scaling straight down took only a few pixels each,
+                // so the picture shimmered while the page moved and one bright pixel could fill a block.
+                val px = IntArray(outW * outH)
+                val band = IntArray(w * CoverPicture.bandRows(h, outH))
+                for (y in 0 until outH) {
+                    val y0 = CoverPicture.start(y, h, outH)
+                    val rows = CoverPicture.start(y + 1, h, outH) - y0
+                    f.getPixels(band, 0, w, c.left, c.top + y0, w, rows)
+                    CoverPicture.averageRow(band, w, rows, outW, px, y * outW)
+                }
+                if (blur) CoverPicture.blur(px, outW, outH, BLUR_RADIUS)
+                Bitmap.createBitmap(px, outW, outH, Bitmap.Config.ARGB_8888)
             } catch (expected: RuntimeException) {
                 // The frame was recycled meanwhile or memory is short: the cover is drawn as a plain fill.
                 null
@@ -257,3 +294,16 @@ class CoverWindows(private val app: Context) {
         }
     }
 }
+
+/**
+ * The pictures one draw uses ([CoverWindows.pictures]), with where each was cut from the frame and what they were
+ * made with, so the next draw can keep those of covers that stayed. Made and read on the capture loop's thread.
+ */
+internal class CoverPictures(
+    val bitmaps: List<Bitmap?>,
+    val cuts: List<PictureCut?>,
+    val style: CoverStyle,
+    val strength: Int,
+    val frameW: Int,
+    val frameH: Int,
+)
