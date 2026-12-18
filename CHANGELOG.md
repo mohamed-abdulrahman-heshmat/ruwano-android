@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+### Agent skills sweep, round 6 (2026-12-18)
+Skills: android-ninja accessibility, i18n, theming and navigation; krutikjain testing-unit, mobile-frontend-design and
+navigation-deeplinks; Chris Banes compose-ui-testing-patterns (ideas only). Not built with Gradle, not on a device.
+- **Daily limits:** an app in front at midnight was counted twice in split screen or after a restart, so it closed early.
+  Fixed in `TimeLimits`, with tests that fail without the fix.
+- **Back:** the on-screen arrow and the system Back now take the same way back on every launcher page. Before, after
+  Privacy, Help, Hidden apps or Just for today, the first system Back on Settings did nothing.
+- **Ready page:** its back arrow shows disabled while a required step is not done (it did nothing but looked active).
+- **TalkBack:** repeated Cancel and Keep it on buttons say which app or wait they are for; missing headings marked; a
+  segmented choice on two rows is one radio group; break lengths are read as words; a voice-only journal entry says
+  "Voice note" once.
+- **Arabic:** a trusted contact saved with no name keeps its number in order.
+- **Design tokens:** Protection's list rows use the shared card inset (they were 2dp off); Privacy uses the theme's type
+  roles (its headings are now bold, 1sp larger).
+- **Tests:** 128 new edge-case tests for the DNS and IP wire code, app prefs, days and clocks, the lock codec and the
+  screen cover rules (722 core tests).
+
 ### Agent skills sweep, round 5 (2026-12-18)
 New skills: Chris Banes' Compose and Kotlin skills, android-ninja graphics and security, krutikjain security and state,
 and the council skill for the Blur decision. Not built with Gradle and not verified on a device.
