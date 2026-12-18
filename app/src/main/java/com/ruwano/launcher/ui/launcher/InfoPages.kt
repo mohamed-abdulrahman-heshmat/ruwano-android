@@ -120,7 +120,10 @@ private val LICENSE_FILES = listOf(
 fun HelpPage(onBack: () -> Unit, guardian: Boolean = false) {
     val context = LocalContext.current
     fun open(intent: android.content.Intent) {
-        runCatching { context.startActivity(intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        // A phone without that Android page: said, as on Protection, instead of a tap that does nothing.
+        runCatching { context.startActivity(intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }.onFailure {
+            android.widget.Toast.makeText(context, R.string.screen_not_available, android.widget.Toast.LENGTH_LONG).show()
+        }
     }
     // Phone makers stop background apps to save battery; this opens Android's own page for Ruwano.
     val appInfo = HelpAction(R.string.help_battery_button) {
