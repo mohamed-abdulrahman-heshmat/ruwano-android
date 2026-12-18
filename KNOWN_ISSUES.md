@@ -139,7 +139,7 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
 - Approved apps while the list loads, after a load error (Retry), and with a search that finds nothing.
 - Tap the time-limit warning: Ruwano opens.
 
-## Needs a phone test (skills sweep, rounds 5 to 8, 2026-12-18)
+## Needs a phone test (skills sweep, rounds 5 to 9, 2026-12-18)
 
 - Blur cover over a page that scrolls and over a video for a few minutes: it stays a blur of the page, not a dark
   smear. Pixel blocks look a little softer than before.
@@ -157,6 +157,11 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
   them on.
 - PIN pad with a Bluetooth keyboard: digits, Backspace, nothing typed during a lockout, Back still leaves.
 - Home: tap just under the date opens the calendar; the clock and favorites sit where they did.
+
+- Journal: a call while recording shows the "stopped early" line under the kept note; a slow first open shows a spinner.
+- Change PIN shows "Your new PIN is saved."; the PIN prompt shows a thin bar while it checks.
+- Turn Ruwano's notifications off, use an app until near its limit, turn them on: the warning still comes that day.
+- Breathing dialog at 200% font and in landscape scrolls to its last line.
 
 ## Skills sweep: where it paused (2026-12-17)
 

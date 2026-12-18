@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### Agent skills sweep, round 9 (2026-12-18)
+Skills: ux-audit (Nielsen's heuristics), uxui-principles, ux-persuasion-engineer (its guardrails only), better-accessibility,
+and council for two choices. No existing copy reworded, no wait or gate touched. Not built with Gradle, not on a device.
+- **Says what happened:** a calm line when a call or another app stops a voice recording (what was said is kept); a
+  short "Your new PIN is saved." after Change PIN; a thin progress bar while the PIN prompt checks the PIN.
+- **Loading:** the screen cover's app list and a slow journal read show a loading mark instead of an empty area.
+- **Time-limit warning:** the day is no longer marked as warned while Ruwano's notifications are off, so turning them
+  on again while the limit is still close still gives that day's warning.
+- **Large font:** the breathing dialog scrolls, so its last line is not cut off at 200% or in landscape.
+- **Toasts:** the new-app note in Guardian mode and "no clock or calendar app" stay long enough to read.
+
 ### Agent skills sweep, round 8 (2026-12-18)
 Skills: android-ninja notifications, permissions and media; krutikjain kotlin-core and compose-foundations; Chris Banes
 compose-focus-navigation. Not built with Gradle, not on a device.
