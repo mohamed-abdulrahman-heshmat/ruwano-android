@@ -92,7 +92,15 @@ object LockEngineProvider {
      */
     fun checkpointAsync(context: Context) {
         val app = context.applicationContext
-        executor.execute { get(app).checkpoint() }
+        executor.execute {
+            // An exception on this thread would end the whole app (launcher, filter, guard): it is logged instead, and
+            // the next checkpoint (onStop, the periodic check) tries again.
+            try {
+                get(app).checkpoint()
+            } catch (e: RuntimeException) {
+                Log.w(TAG, "Could not save the protection checkpoint", e)
+            }
+        }
     }
 
     fun get(context: Context): LockEngine {

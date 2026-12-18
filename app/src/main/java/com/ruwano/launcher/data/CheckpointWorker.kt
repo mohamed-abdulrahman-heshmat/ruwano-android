@@ -11,8 +11,18 @@ import java.util.concurrent.TimeUnit
 /** Records elapsed time for delay and removal countdowns, so a reboot loses at most one interval. */
 class CheckpointWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
     override fun doWork(): Result {
-        LockEngineProvider.get(applicationContext).checkpoint()
-        WaitClock.checkpoint(applicationContext)
+        // A checkpoint that fails is logged and the health check below still runs: before, one exception here (a
+        // settings file Android could not read) skipped every restart of the filter and the watcher for good.
+        try {
+            LockEngineProvider.get(applicationContext).checkpoint()
+        } catch (e: RuntimeException) {
+            android.util.Log.w(TAG, "Could not save the protection checkpoint", e)
+        }
+        try {
+            WaitClock.checkpoint(applicationContext)
+        } catch (e: RuntimeException) {
+            android.util.Log.w(TAG, "Could not save the clock checkpoint", e)
+        }
         // Also the periodic health check: a filter or watcher that should run and does not is started again.
         runCatching { VpnController.ensureQuietly(applicationContext) }
         runCatching { StrongLayer.ensure(applicationContext) }

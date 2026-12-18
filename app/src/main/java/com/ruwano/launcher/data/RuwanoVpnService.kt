@@ -40,7 +40,9 @@ class RuwanoVpnService : VpnService() {
 
     private var tun: ParcelFileDescriptor? = null
     private var reader: Thread? = null
-    private var pool: ExecutorService? = null
+
+    /** Set on the main thread, read by the tunnel's reader and Android's network callbacks: always the current one. */
+    @Volatile private var pool: ExecutorService? = null
     private val writeLock = Any()
     private var out: FileOutputStream? = null
 
@@ -429,8 +431,14 @@ class RuwanoVpnService : VpnService() {
                 val now = if (lp.isPrivateDnsActive) lp.privateDnsServerName ?: "on" else null
                 if (now != privateDns) {
                     privateDns = now
-                    pool?.execute {
-                        runCatching { VpnStatus.lookupsChecked(com.ruwano.launcher.data.FilterCheck.lookupsReachFilter(applicationContext)) }
+                    // On Android's own callback thread: a pool shut down by a stop at this moment refuses the task, and
+                    // an exception escaping here would end the whole app. The check is then simply not needed.
+                    try {
+                        pool?.execute {
+                            runCatching { VpnStatus.lookupsChecked(com.ruwano.launcher.data.FilterCheck.lookupsReachFilter(applicationContext)) }
+                        }
+                    } catch (e: java.util.concurrent.RejectedExecutionException) {
+                        Log.d(TAG, "Filter stopping; lookups check skipped", e)
                     }
                 }
             }

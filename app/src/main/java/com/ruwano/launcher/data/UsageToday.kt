@@ -95,6 +95,9 @@ object UsageToday {
             worker.execute {
                 try {
                     load(app, System.currentTimeMillis())
+                } catch (e: RuntimeException) {
+                    // On this thread an exception would end the whole app; the next call asks again.
+                    Log.w(TAG, "Could not refresh the usage counts", e)
                 } finally {
                     refreshing.set(false)
                 }

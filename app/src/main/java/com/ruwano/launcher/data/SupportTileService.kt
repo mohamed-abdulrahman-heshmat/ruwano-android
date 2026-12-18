@@ -18,12 +18,20 @@ class SupportTileService : TileService() {
         val open = MainActivity.supportIntent(this)
         if (Build.VERSION.SDK_INT >= 34) {
             startActivityAndCollapse(
-                PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT),
+                PendingIntent.getActivity(this, REQUEST_CODE, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT),
             )
         } else {
             @Suppress("DEPRECATION")
             startActivityAndCollapse(open)
         }
+    }
+
+    private companion object {
+        /**
+         * Android tells pending intents apart by their request code and intent, not by extras: with 0, this one and the
+         * Protection tile's (Ruwano's Home, also 0) were the same, and each tap rewrote the other's Support flag.
+         */
+        const val REQUEST_CODE = 1
     }
 }
 
