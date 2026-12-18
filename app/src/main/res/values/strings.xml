@@ -603,6 +603,7 @@
     <string name="trusted_call">Call</string>
     <string name="trusted_whatsapp">WhatsApp</string>
     <string name="trusted_open_failed">This could not be opened on this phone. Try the number from your phone app.</string>
+    <string name="trusted_read_failed">This contact could not be read. Try another contact with a phone number.</string>
     <string name="trusted_change">Change person</string>
     <string name="trusted_remove">Remove</string>
     <string name="trusted_more">More for this person</string>
@@ -680,6 +681,7 @@
     <string name="note_save">Save note</string>
     <string name="note_remove">Remove note</string>
     <string name="note_saved">Saved. It shows on the “Not available” page.</string>
+    <string name="note_remove_confirm">Remove this note? It cannot be brought back.</string>
     <string name="note_removed">The note was removed.</string>
     <string name="note_failed">Could not save. What you wrote is still here, so you can try again.</string>
     <string name="note_label_self">You wrote</string>

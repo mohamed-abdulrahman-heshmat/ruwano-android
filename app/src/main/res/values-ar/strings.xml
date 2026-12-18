@@ -617,6 +617,7 @@
     <string name="trusted_call">اتصال</string>
     <string name="trusted_whatsapp">واتساب</string>
     <string name="trusted_open_failed">تعذّر فتح هذا على هذا الهاتف. جرّب الرقم من تطبيق الهاتف.</string>
+    <string name="trusted_read_failed">تعذّرت قراءة جهة الاتصال هذه. جرّب جهة اتصال أخرى لها رقم هاتف.</string>
     <string name="trusted_change">تغيير الشخص</string>
     <string name="trusted_remove">إزالة</string>
     <string name="trusted_more">خيارات أخرى لهذا الشخص</string>
@@ -694,6 +695,7 @@
     <string name="note_save">حفظ الملاحظة</string>
     <string name="note_remove">إزالة الملاحظة</string>
     <string name="note_saved">حُفظت. تظهر في صفحة «غير متاح».</string>
+    <string name="note_remove_confirm">إزالة هذه الملاحظة؟ لا يمكن استرجاعها بعد ذلك.</string>
     <string name="note_removed">أُزيلت الملاحظة.</string>
     <string name="note_failed">تعذّر الحفظ. ما كتبته ما زال هنا، فيمكنك المحاولة مرة أخرى.</string>
     <string name="note_label_self">ملاحظتك</string>

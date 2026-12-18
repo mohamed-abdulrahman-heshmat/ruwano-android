@@ -239,6 +239,7 @@ internal fun CoverAppsDialog(starting: Boolean, onClose: (Boolean) -> Unit) {
     val context = LocalContext.current
     val s by remember(context) { CoverSettingsStore.loaded(context) }.collectAsStateWithLifecycle()
     val all by AppCatalog.apps.collectAsStateWithLifecycle()
+    val catalogLoading by AppCatalog.loading.collectAsStateWithLifecycle()
     val apps = remember(all) { AppListModel.sorted(all.filter { it.packageName != context.packageName }) }
     // Null until read: the list shows once, in its final order. Shown first and then reordered, it kept the row on
     // top in place (a list keeps its first row), and the suggestions ended up above the screen (emulator).
@@ -395,6 +396,17 @@ internal fun CoverAppsDialog(starting: Boolean, onClose: (Boolean) -> Unit) {
                     if (rest.isNotEmpty()) {
                         if (mine.isNotEmpty() || ideas.isNotEmpty()) group("others") { GroupLabel(stringResource(R.string.cover_apps_others)) }
                         rows(rest, chosen, ::toggle)
+                    }
+                    // No apps read yet, or none at all: said, as the app lists do, instead of a hint over an empty page.
+                    if (apps.isEmpty()) {
+                        item(key = "empty", contentType = "empty") {
+                            Text(
+                                stringResource(if (catalogLoading) R.string.loading_apps else R.string.no_apps_found),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = RuwanoLightGray,
+                                modifier = Modifier.padding(vertical = 16.dp),
+                            )
+                        }
                     }
                 }
             }
