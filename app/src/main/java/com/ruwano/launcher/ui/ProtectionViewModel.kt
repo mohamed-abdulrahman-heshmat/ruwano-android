@@ -341,6 +341,14 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
                     SetPinResult.Ok -> {
                         sessionPin = effect.pin
                         done(e, Route.Protection)
+                        // Back on Protection, nothing there changes: a short line says the new PIN took.
+                        kotlinx.coroutines.withContext(Dispatchers.Main) {
+                            android.widget.Toast.makeText(
+                                getApplication<Application>(),
+                                com.ruwano.launcher.R.string.pin_changed,
+                                android.widget.Toast.LENGTH_SHORT,
+                            ).show()
+                        }
                     }
                     is SetPinResult.PinRejected -> pinAgain(e)
                     SetPinResult.NotGuardian -> done(e, Route.Launcher)
@@ -357,11 +365,14 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
      */
     private fun pinAgain(e: LockEngine) {
         // The person already left (Home, the screen off): the PIN prompt does not open by itself.
+        val visitNow = visit
         val wentHome = _ui.value.route == Route.Launcher
         done(e, Route.Launcher)
         if (wentHome) return
         val left = e.lockSecondsLeft()
         _ui.update {
+            // Home pressed after the check above: the person has left, and the prompt does not open behind them.
+            if (visit != visitNow) return@update it
             it.copy(
                 route = Route.PinPrompt, pinEntry = "", pinForApp = null, unlockedApp = null,
                 pinError = if (left > 0) PinError.Locked else PinError.Wrong, lockSeconds = left,
@@ -374,16 +385,18 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
         // The person left (Home, the screen turned off, Back) while the save ran: Protection must not open again by
         // itself, still unlocked (council review of 0.6.12). The save itself stands.
         // The same for the Forgot PIN page (audit U12), and a wait that is already over goes to its last step.
-        val left = (requested == Route.Protection || requested == Route.ForgotPin) && _ui.value.route == Route.Launcher
-        val route = when {
-            left -> Route.Launcher
-            requested == Route.ForgotPin && removalOf(e) == RemovalStatus.Eligible -> Route.FinishRemoval
-            else -> requested
-        }
-        if (route == Route.Launcher || e.mode == null) sessionPin = null
         e.mode?.let { DeviceProtection.harden(getApplication<Application>(), guardian = it == Mode.Guardian) }
         val off = e.mode == null && com.ruwano.launcher.data.ProtectionOff.on(getApplication())
+        var route = requested
+        // Whether the person left is read in the same step that sets the route: read before the slow calls above, a
+        // Home press in between was undone and Protection opened again, still unlocked.
         _ui.update {
+            val left = (requested == Route.Protection || requested == Route.ForgotPin) && it.route == Route.Launcher
+            route = when {
+                left -> Route.Launcher
+                requested == Route.ForgotPin && removalOf(e) == RemovalStatus.Eligible -> Route.FinishRemoval
+                else -> requested
+            }
             it.copy(
                 saving = false,
                 saveFailed = false,
@@ -404,6 +417,7 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
                 lockSeconds = e.lockSecondsLeft(),
             )
         }
+        if (route == Route.Launcher || e.mode == null) sessionPin = null
     }
 
     private fun failed() {
@@ -490,6 +504,12 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
             // Where the person was heading when the "not available" page sent them here; used once.
             val heading = if (fromPage) GuardState.pending.take() else PendingScreen.None
             heading.passKind?.let { GuardState.pass.grant(it, heading.passMs) }
+            // Home pressed while the PIN and pass were being set: onHome counts the visit before it drops them, so a
+            // change seen here means it may have run before them. They are dropped again, never left behind.
+            if (fromPage && visit != visitAtSubmit) {
+                sessionPin = null
+                heading.passKind?.let { GuardState.pass.revoke(it) }
+            }
             _ui.update { s ->
                 if (s.route != Route.PinPrompt || visit != visitAtSubmit) {
                     s.copy(saving = false)
@@ -766,8 +786,14 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
         com.ruwano.launcher.data.GuardState.pass.revoke(com.ruwano.launcher.core.GuardPass.Kind.Accessibility)
         com.ruwano.launcher.data.GuardState.pass.revoke(com.ruwano.launcher.core.GuardPass.Kind.Overlay)
         _ui.update { cur ->
-            // Leaving the app also closes an app's guardian options: the next visit asks for the PIN again.
-            val c = if (cur.unlockedApp != null || cur.pinForApp != null) cur.copy(unlockedApp = null, pinForApp = null) else cur
+            // Leaving the app also closes an app's guardian options: the next visit asks for the PIN again. An Android
+            // screen the PIN was entered for and not opened yet is dropped too: its pass ended just above, and it must not
+            // open by itself on the next visit.
+            val c = if (cur.unlockedApp != null || cur.pinForApp != null || cur.pendingScreen != null) {
+                cur.copy(unlockedApp = null, pinForApp = null, pendingScreen = null)
+            } else {
+                cur
+            }
             when (c.route) {
                 Route.Loading, Route.Launcher -> c
                 Route.Setup -> if (c.saving) c else c.copy(setup = SetupFlow.initial(), saveFailed = false)

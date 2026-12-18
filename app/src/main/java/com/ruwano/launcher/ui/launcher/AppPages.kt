@@ -105,10 +105,12 @@ fun HiddenAppsPage(apps: List<AppInfo>, prefs: AppPrefs, onShow: (AppInfo) -> Un
                     }
                 }
                 if (due[app.packageName] != null) {
+                    // TalkBack names the app, as on "Show": "Cancel" repeats on every waiting row.
+                    val cancelLabel = stringResource(R.string.a11y_action_for, stringResource(R.string.cancel), app.label)
                     TextButton(
                         shape = com.ruwano.launcher.ui.RuwanoButtonShape,
                         onClick = { com.ruwano.launcher.data.UnhideWaits.cancel(context, app.packageName) },
-                        modifier = Modifier.heightIn(min = 48.dp),
+                        modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = cancelLabel },
                     ) {
                         Text(stringResource(R.string.cancel), color = RuwanoAccent)
                     }
@@ -162,6 +164,7 @@ fun ApprovedAppsPage(
     val nowMs = remember(tick, prefs) { com.ruwano.launcher.data.WaitClock.now(clockContext) }
     // Saveable: the search survives a rotation.
     var query by rememberSaveable { mutableStateOf("") }
+    val searchFocus = androidx.compose.ui.platform.LocalFocusManager.current
     var limitApp by remember { mutableStateOf<AppInfo?>(null) }
     // Approve all / Clear all ask first: one tap must not change dozens of apps, Phone and Settings included.
     var bulk by remember { mutableStateOf<Boolean?>(null) }
@@ -232,6 +235,13 @@ fun ApprovedAppsPage(
             placeholder = { Text(stringResource(R.string.search_apps)) },
             singleLine = true,
             textStyle = androidx.compose.material3.LocalTextStyle.current.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Content),
+            // A name typed to find an app, not a word to correct. The keyboard's search key puts the keyboard away, so the
+            // list under it can be read, the whole screen free.
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                autoCorrectEnabled = false,
+                imeAction = androidx.compose.ui.text.input.ImeAction.Search,
+            ),
+            keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { searchFocus.clearFocus() }),
             shape = androidx.compose.material3.MaterialTheme.shapes.small,
             colors = com.ruwano.launcher.ui.ruwanoFieldColors(),
             modifier = Modifier.fillMaxWidth(),

@@ -139,13 +139,47 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
 - Approved apps while the list loads, after a load error (Retry), and with a search that finds nothing.
 - Tap the time-limit warning: Ruwano opens.
 
-## Skills sweep: where it paused (2026-12-17)
+## Needs a phone test (skills sweep, rounds 5 to 10, 2026-12-18)
 
-Paused after round 4 (30 skills) while the owner's daily credit renews. Next rounds would look for more skills on
-skills.sh. Left as recommendations, not changed: a Protection line when Ruwano's notifications are off; stop a voice
-recording when a call starts; show "voice note failed" on a playback error; PBKDF2 at about 600k with a versioned
-format; BIOMETRIC_STRONG with a key tied to the journal; `overlayKind` in `ForegroundWatcherService.showOverlay`; the
-Home date's 28dp touch target.
+- Blur cover over a page that scrolls and over a video for a few minutes: it stays a blur of the page, not a dark
+  smear. Pixel blocks look a little softer than before.
+- A daily limit with an app on screen at midnight, also in split screen: the time counts once.
+- System Back and the on-screen arrow on every launcher page, especially Settings after Privacy, Help or Hidden apps.
+- TalkBack: Cancel and Keep it on buttons, break lengths, a voice-only journal entry, segmented choices.
+- Protection: enter the PIN, change something, press Home while it saves. Protection must not come back unlocked.
+  The same for a wrong PIN and for a PIN entered for an Android settings screen.
+- Filter on overnight: lookups still answer quickly after the phone sat idle (threads start again on demand).
+- Screen cover with the screen off and on again: covers come back at once, no blank flash.
+
+- Voice note: start recording with music playing (it pauses); a call arriving while recording, as a banner and full
+  screen (the note stops and is kept); play a note while another app takes the sound.
+- Protection status with Ruwano's notifications off in Android: the new line and its step, then back again after turning
+  them on.
+- PIN pad with a Bluetooth keyboard: digits, Backspace, nothing typed during a lockout, Back still leaves.
+- Home: tap just under the date opens the calendar; the clock and favorites sit where they did.
+
+- Journal: a call while recording shows the "stopped early" line under the kept note; a slow first open shows a spinner.
+- Change PIN shows "Your new PIN is saved."; the PIN prompt shows a thin bar while it checks.
+- Turn Ruwano's notifications off, use an app until near its limit, turn them on: the warning still comes that day.
+- Breathing dialog at 200% font and in landscape scrolls to its last line.
+
+- Two apps near their limits on the same day: two warnings stay side by side.
+- An app closed for the night while its daily limit also runs out: the curtain comes down after the limit is lifted.
+- PIN prompt and PIN setup with a Bluetooth keyboard: Enter presses OK or Next, and does nothing during a lockout.
+
+- Personal note: Remove shows the confirm line, Keep cancels; the app menu's pause list has Back.
+- Pick a contact with no number as the trusted person: a message says so.
+
+## Skills sweep: where it ended (2026-12-18)
+
+Finished after round 10 and a close-out (PR #77). Done in the close-out: one time-limit notice per app, the closed-app
+curtain keeping its kind current, Enter to submit on the PIN pad. Turning on a time limit already asks for notifications
+(since PR #75), so that note was out of date. Left on purpose, because each needs a phone first or could lock someone out:
+- PBKDF2 at about 600k with a versioned format: a slower check on old phones, and a mistake would stop every saved PIN
+  from working. Needs timing on a low-end phone and a migration test.
+- BIOMETRIC_STRONG with a key tied to the journal: a product choice, and it needs a phone with a fingerprint to test.
+- The Blur preview in Settings matching the real cover: it is a drawing, and matching it needs the two side by side on a
+  phone.
 
 ## Needs a phone test (cover button, 2026-12-13)
 

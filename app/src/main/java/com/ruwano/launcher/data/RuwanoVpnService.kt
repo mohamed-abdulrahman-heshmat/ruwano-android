@@ -40,7 +40,9 @@ class RuwanoVpnService : VpnService() {
 
     private var tun: ParcelFileDescriptor? = null
     private var reader: Thread? = null
-    private var pool: ExecutorService? = null
+
+    /** Set on the main thread, read by the tunnel's reader and Android's network callbacks: always the current one. */
+    @Volatile private var pool: ExecutorService? = null
     private val writeLock = Any()
     private var out: FileOutputStream? = null
 
@@ -139,14 +141,15 @@ class RuwanoVpnService : VpnService() {
         // threads the last ones waited for the first. Not more threads than the connections the resolver
         // client keeps open (8): with 16, every burst opened encrypted connections that were closed again.
         // A bounded queue: a flood of lookups drops the oldest ones (apps ask again) instead of filling memory.
+        // Threads idle for IDLE_THREAD_SECONDS end and come back with the next burst: the eight of them stayed all night.
         pool = java.util.concurrent.ThreadPoolExecutor(
             LOOKUP_THREADS,
             LOOKUP_THREADS,
-            0L,
-            java.util.concurrent.TimeUnit.MILLISECONDS,
+            IDLE_THREAD_SECONDS,
+            java.util.concurrent.TimeUnit.SECONDS,
             java.util.concurrent.ArrayBlockingQueue(LOOKUP_QUEUE),
             java.util.concurrent.ThreadPoolExecutor.DiscardOldestPolicy(),
-        )
+        ).apply { allowCoreThreadTimeOut(true) }
         running = true
         revoked = false
         val run = ++generation
@@ -158,7 +161,10 @@ class RuwanoVpnService : VpnService() {
         reader = Thread({ readLoop(FileInputStream(fd.fileDescriptor), run) }, "ruwano-dns").also { it.start() }
         pool?.execute { probeResolver() }
         watchNetwork()
-        VpnStatus.onLookupsChanged = { relabelProtectionNotice(applicationContext) }
+        // The application only: a lambda that read applicationContext kept this service (and its resolver client) in a
+        // static field after the service ended.
+        val app = applicationContext
+        VpnStatus.onLookupsChanged = { relabelProtectionNotice(app) }
         checkLookupsSoon()
     }
 
@@ -429,8 +435,14 @@ class RuwanoVpnService : VpnService() {
                 val now = if (lp.isPrivateDnsActive) lp.privateDnsServerName ?: "on" else null
                 if (now != privateDns) {
                     privateDns = now
-                    pool?.execute {
-                        runCatching { VpnStatus.lookupsChecked(com.ruwano.launcher.data.FilterCheck.lookupsReachFilter(applicationContext)) }
+                    // On Android's own callback thread: a pool shut down by a stop at this moment refuses the task, and
+                    // an exception escaping here would end the whole app. The check is then simply not needed.
+                    try {
+                        pool?.execute {
+                            runCatching { VpnStatus.lookupsChecked(com.ruwano.launcher.data.FilterCheck.lookupsReachFilter(applicationContext)) }
+                        }
+                    } catch (e: java.util.concurrent.RejectedExecutionException) {
+                        Log.d(TAG, "Filter stopping; lookups check skipped", e)
                     }
                 }
             }
@@ -520,6 +532,9 @@ class RuwanoVpnService : VpnService() {
         private const val HTTPS_PORT = 443
         private const val LOOKUP_THREADS = 8
         private const val LOOKUP_QUEUE = 64
+
+        /** How long a lookup thread with nothing to do waits for the next lookup before it ends. */
+        private const val IDLE_THREAD_SECONDS = 30L
 
         /** 65,535 bytes of IPv4 packet less its 20-byte IP and 8-byte UDP headers. */
         private const val MAX_UDP_PAYLOAD = 65_535 - 28

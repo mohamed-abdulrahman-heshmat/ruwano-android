@@ -13,7 +13,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.ruwano.launcher.R
 import com.ruwano.launcher.ui.RuwanoLightGray
 import com.ruwano.launcher.ui.RuwanoMuted
@@ -37,12 +36,13 @@ fun PrivacyPage(onBack: () -> Unit) {
         R.string.privacy_h_delete to R.string.privacy_p_delete,
     )
     PageFrame(stringResource(R.string.settings_privacy), onBack) {
-        Text(stringResource(R.string.privacy_intro), fontSize = 17.sp, lineHeight = 24.sp, color = RuwanoWhite)
+        // The theme's roles (DESIGN.md, Typography): the intro is body text in white, each part a section title, so a
+        // heading differs from its text by weight as well as size, as on every other page.
+        Text(stringResource(R.string.privacy_intro), style = MaterialTheme.typography.bodyLarge, color = RuwanoWhite)
         sections.forEach { (heading, body) ->
             Text(
                 stringResource(heading),
-                fontSize = 19.sp,
-                lineHeight = 25.sp,
+                style = MaterialTheme.typography.titleLarge,
                 color = RuwanoWhite,
                 modifier = Modifier.padding(top = 24.dp, bottom = 6.dp).semantics { heading() },
             )
@@ -68,8 +68,7 @@ private fun OpenSourceSection() {
     var full by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     Text(
         stringResource(R.string.licenses_title),
-        fontSize = 19.sp,
-        lineHeight = 25.sp,
+        style = MaterialTheme.typography.titleLarge,
         color = RuwanoWhite,
         modifier = Modifier.padding(top = 24.dp, bottom = 6.dp).semantics { heading() },
     )
@@ -121,7 +120,10 @@ private val LICENSE_FILES = listOf(
 fun HelpPage(onBack: () -> Unit, guardian: Boolean = false) {
     val context = LocalContext.current
     fun open(intent: android.content.Intent) {
-        runCatching { context.startActivity(intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        // A phone without that Android page: said, as on Protection, instead of a tap that does nothing.
+        runCatching { context.startActivity(intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }.onFailure {
+            android.widget.Toast.makeText(context, R.string.screen_not_available, android.widget.Toast.LENGTH_LONG).show()
+        }
     }
     // Phone makers stop background apps to save battery; this opens Android's own page for Ruwano.
     val appInfo = HelpAction(R.string.help_battery_button) {

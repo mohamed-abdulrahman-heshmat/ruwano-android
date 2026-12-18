@@ -22,6 +22,7 @@
     <string name="pin_too_short">استخدم 8 أرقام على الأقل.</string>
     <string name="pin_mismatch">الرمزان غير متطابقين. حاول مرة أخرى.</string>
     <string name="pin_keep">احتفظ بهذا الرمز في مكان آمن.</string>
+    <string name="pin_changed">تم حفظ الرمز الجديد.</string>
     <string name="pin_delete">حذف</string>
     <string name="save_failed">تعذّر الحفظ. حاول مرة أخرى.</string>
 
@@ -410,6 +411,7 @@
     <string name="journal_note">خاصة ومشفّرة، على هذا الهاتف فقط. حذف روانو يحذفها.</string>
     <string name="journal_open">فتح اليوميات</string>
     <string name="journal_new">تدوينة جديدة</string>
+    <string name="journal_loading">جارٍ فتح اليوميات…</string>
     <string name="journal_edit">تعديل التدوينة</string>
     <string name="journal_empty">لا توجد تدوينات بعد.</string>
     <string name="journal_mood">كيف تشعر؟ (اختياري)</string>
@@ -434,6 +436,7 @@
     <string name="journal_record_failed">تعذّر بدء التسجيل. ربما يستخدم تطبيق آخر الميكروفون.</string>
     <string name="journal_voice_failed">تعذّر تشغيل هذه الملاحظة الصوتية.</string>
     <string name="journal_voice_not_saved">تعذّر حفظ الملاحظة الصوتية. جرّب تسجيلها مرة أخرى.</string>
+    <string name="journal_voice_stopped_early">توقّف التسجيل مبكرًا، ربما بسبب مكالمة أو تطبيق آخر. ما سجّلته محفوظ.</string>
     <string name="journal_not_saved_yet">تعذّر حفظ آخر ما كتبته حتى الآن. يحاول روانو مرة أخرى عند الحفظ أو فتح اليوميات، فأبقِ روانو مفتوحًا حتى تختفي هذه الملاحظة.</string>
     <string name="journal_voice_remove_confirm">حذف هذه الملاحظة الصوتية؟ بعد حفظ التدوينة لا يمكن استرجاعها.</string>
     <string name="journal_start_new">بدء يوميات جديدة</string>
@@ -615,6 +618,7 @@
     <string name="trusted_call">اتصال</string>
     <string name="trusted_whatsapp">واتساب</string>
     <string name="trusted_open_failed">تعذّر فتح هذا على هذا الهاتف. جرّب الرقم من تطبيق الهاتف.</string>
+    <string name="trusted_read_failed">تعذّرت قراءة جهة الاتصال هذه. جرّب جهة اتصال أخرى لها رقم هاتف.</string>
     <string name="trusted_change">تغيير الشخص</string>
     <string name="trusted_remove">إزالة</string>
     <string name="trusted_more">خيارات أخرى لهذا الشخص</string>
@@ -628,6 +632,9 @@
     <string name="hidden_needs_yes">انتهى الانتظار. وافق من «الحماية» خلال ساعة، وإلا يبقى مخفيًا.</string>
     <string name="battery_note">قد يوقف توفير البطارية الحماية على هذا الهاتف.</string>
     <string name="battery_fix">اضبط البطارية على «بلا قيود»</string>
+    <string name="alerts_ok">يستطيع روانو إخبارك عندما تتوقف الحماية.</string>
+    <string name="alerts_off_note">إشعارات روانو متوقفة، فلا يستطيع إخبارك عندما تتوقف الحماية.</string>
+    <string name="alerts_fix">تشغيل إشعارات روانو</string>
     <string name="pending_limits">الحدود اليومية الأطول بعد %1$s</string>
     <string name="cover_apps_remove_waits">إزالة تطبيق من القائمة تغطي أقل، لذلك تنتظر. الوقت والإلغاء في خيارات التغطية.</string>
     <string name="cover_apps_keep_one">لا يوجد تطبيق محدد، لذلك تبقى التغطية على آخر تطبيق. حدّد تطبيقًا آخر، أو أوقف «تغطية الأشخاص على الشاشة» لإيقاف التغطية.</string>
@@ -689,6 +696,7 @@
     <string name="note_save">حفظ الملاحظة</string>
     <string name="note_remove">إزالة الملاحظة</string>
     <string name="note_saved">حُفظت. تظهر في صفحة «غير متاح».</string>
+    <string name="note_remove_confirm">إزالة هذه الملاحظة؟ لا يمكن استرجاعها بعد ذلك.</string>
     <string name="note_removed">أُزيلت الملاحظة.</string>
     <string name="note_failed">تعذّر الحفظ. ما كتبته ما زال هنا، فيمكنك المحاولة مرة أخرى.</string>
     <string name="note_label_self">ملاحظتك</string>

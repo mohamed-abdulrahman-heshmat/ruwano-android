@@ -159,6 +159,9 @@ class ScreenCoverService : Service() {
     private var appliedAnswers = 0
     private var adultChecked = false
 
+    /** The screen was off at the last tick, and the spare frame bitmaps were let go then. Loop thread only. */
+    private var asleep = false
+
     @Volatile private var thermal = 0
     private var thermalWatch: ThermalWatch? = null
     private val power by lazy { getSystemService(android.os.PowerManager::class.java) }
@@ -224,9 +227,16 @@ class ScreenCoverService : Service() {
             if (stopped) return
             // Screen off: nothing to cover. Look again in a second instead of eight times a second.
             if (!power.isInteractive) {
+                // The spare frame bitmaps (2.6 MB each) wait unused until the screen is on again: let go once, the
+                // frame held for the next pass stays.
+                if (!asleep) {
+                    asleep = true
+                    bitmaps.clear()
+                }
                 loop.postDelayed(this, IDLE_MS)
                 return
             }
+            asleep = false
             val started = android.os.SystemClock.uptimeMillis()
             if (looks.stuck(started)) return endBroken("look hung")
             try {
@@ -873,16 +883,26 @@ class ScreenCoverService : Service() {
      */
     private val pendingDraw = java.util.concurrent.atomic.AtomicReference<PendingDraw?>(null)
 
+    /** The pictures [show] made last, and the covers they were made for ([CoverWindows.pictures]). Loop thread only. */
+    private var lastPictures: CoverPictures? = null
+    private var picturesFor: List<CoverArea>? = null
+
     private fun show(frame: Frame, covers: List<CoverArea>, settings: CoverSettings) {
         // The turn first: a screen turn from here on drops this draw ([drawLatest]). The pictures before anything is
         // marked as shown, so a failure while they are made leaves the next step to draw again.
         val turn = turns.get()
         val sw = screenW
         val sh = screenH
-        val pictures: List<Bitmap?> = if (covers.isEmpty()) emptyList() else CoverWindows.pictures(covers, sw, sh, frame.bitmap, SCALE, settings)
+        // The last pictures, while the covers they were made for are still the ones on the screen: anything that took
+        // the covers down or dropped their draw set [shown] to another list, and the frame then shows no cover there.
+        val before = lastPictures.takeIf { picturesFor === shown && shown.isNotEmpty() }
+        val made = if (covers.isEmpty()) null else CoverWindows.pictures(covers, sw, sh, frame.bitmap, SCALE, settings, before)
+        val pictures: List<Bitmap?> = made?.bitmaps ?: emptyList()
         if (CoverRules.uncovers(shown, covers)) revealed = true
         val change = ghosts.changing(shown, covers)
         shown = covers
+        lastPictures = made
+        picturesFor = covers
         lately.addLast(covers)
         if (lately.size > LATELY) lately.removeFirst()
         val next = PendingDraw(pictures, covers, sw, sh, settings, change, turn)

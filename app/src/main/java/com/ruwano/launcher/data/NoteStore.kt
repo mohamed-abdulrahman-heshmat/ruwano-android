@@ -31,7 +31,12 @@ object NoteStore {
         }
     }
 
-    /** Saves [text] as the note, or removes it when blank. Returns false when it could not be saved. */
+    /**
+     * Saves [text] as the note, or removes it when blank. Returns false when it could not be saved. One save at a time:
+     * two quick saves could otherwise publish in the other order than they were written, and the page would show a
+     * note that is not the one on the phone.
+     */
+    @Synchronized
     fun save(context: Context, text: String, byGuardian: Boolean): Boolean {
         init(context)
         val clean = PersonalNote.clean(text)

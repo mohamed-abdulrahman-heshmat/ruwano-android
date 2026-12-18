@@ -126,7 +126,8 @@ private fun ActivityRow(e: ActivityEvent, timeFormat: java.text.DateFormat) {
     }
     // One line for TalkBack: the time, then the words.
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp).semantics(mergeDescendants = true) {},
+        Modifier.fillMaxWidth().padding(horizontal = com.ruwano.launcher.ui.LocalRowInset.current, vertical = 14.dp)
+            .semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.Top,
     ) {
         Text(

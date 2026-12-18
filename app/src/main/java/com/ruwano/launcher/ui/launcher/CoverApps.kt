@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -238,6 +239,7 @@ internal fun CoverAppsDialog(starting: Boolean, onClose: (Boolean) -> Unit) {
     val context = LocalContext.current
     val s by remember(context) { CoverSettingsStore.loaded(context) }.collectAsStateWithLifecycle()
     val all by AppCatalog.apps.collectAsStateWithLifecycle()
+    val catalogLoading by AppCatalog.loading.collectAsStateWithLifecycle()
     val apps = remember(all) { AppListModel.sorted(all.filter { it.packageName != context.packageName }) }
     // Null until read: the list shows once, in its final order. Shown first and then reordered, it kept the row on
     // top in place (a list keeps its first row), and the suggestions ended up above the screen (emulator).
@@ -283,6 +285,8 @@ internal fun CoverAppsDialog(starting: Boolean, onClose: (Boolean) -> Unit) {
     }
 
     Dialog(onDismissRequest = { close(!starting) }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        // Read inside the dialog: it is a window of its own, with its own focus.
+        val searchFocus = androidx.compose.ui.platform.LocalFocusManager.current
         Column(
             Modifier.fillMaxSize().background(RuwanoBlack).safeDrawingPadding().pageBody(top = false),
         ) {
@@ -293,6 +297,13 @@ internal fun CoverAppsDialog(starting: Boolean, onClose: (Boolean) -> Unit) {
                 placeholder = { Text(stringResource(R.string.search_apps)) },
                 singleLine = true,
                 textStyle = androidx.compose.material3.LocalTextStyle.current.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Content),
+                // A name typed to find an app, not a word to correct. The keyboard's search key puts the keyboard away, so the
+                // list under it can be read, the whole screen free.
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                    autoCorrectEnabled = false,
+                    imeAction = androidx.compose.ui.text.input.ImeAction.Search,
+                ),
+                keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { searchFocus.clearFocus() }),
                 shape = MaterialTheme.shapes.small,
                 colors = com.ruwano.launcher.ui.ruwanoFieldColors(),
                 modifier = Modifier.fillMaxWidth(),
@@ -313,7 +324,21 @@ internal fun CoverAppsDialog(starting: Boolean, onClose: (Boolean) -> Unit) {
                     )
                 }
             }
-            val ready = suggested ?: return@Column
+            val ready = suggested
+            if (ready == null) {
+                // The suggestions are read from Android first: the same loading line as the app lists says so, instead
+                // of an empty space under the search.
+                Column(Modifier.fillMaxWidth().padding(top = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    androidx.compose.material3.CircularProgressIndicator(
+                        modifier = Modifier.size(24.dp),
+                        color = RuwanoAccent,
+                        strokeWidth = 2.dp,
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    Text(stringResource(R.string.loading_apps), style = MaterialTheme.typography.bodyLarge, color = RuwanoLightGray)
+                }
+                return@Column
+            }
             // Worked out once per change, not each time a tick or a letter runs the list's content again.
             val found = remember(apps, query) { if (query.isBlank()) emptyList() else AppListModel.search(apps, query) }
             val mine = remember(apps, firstChosen) { apps.filter { it.packageName in firstChosen } }
@@ -371,6 +396,17 @@ internal fun CoverAppsDialog(starting: Boolean, onClose: (Boolean) -> Unit) {
                     if (rest.isNotEmpty()) {
                         if (mine.isNotEmpty() || ideas.isNotEmpty()) group("others") { GroupLabel(stringResource(R.string.cover_apps_others)) }
                         rows(rest, chosen, ::toggle)
+                    }
+                    // No apps read yet, or none at all: said, as the app lists do, instead of a hint over an empty page.
+                    if (apps.isEmpty()) {
+                        item(key = "empty", contentType = "empty") {
+                            Text(
+                                stringResource(if (catalogLoading) R.string.loading_apps else R.string.no_apps_found),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = RuwanoLightGray,
+                                modifier = Modifier.padding(vertical = 16.dp),
+                            )
+                        }
                     }
                 }
             }

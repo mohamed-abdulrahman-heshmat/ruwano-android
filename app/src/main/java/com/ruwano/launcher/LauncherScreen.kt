@@ -88,6 +88,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -256,7 +257,11 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
         homeHandled = homeSignal
         // Guardian mode without uninstall protection: Home keeps the Ready page until it is turned on.
         val readyRequired = screen == Screen.Ready && mode == Mode.Guardian && input.guard == UninstallGuard.Off
-        if (!readyRequired) screen = Screen.Home
+        if (!readyRequired) {
+            screen = Screen.Home
+            // Home starts a new way through the pages: an origin left from before it no longer applies.
+            screenEnteredFrom = null
+        }
         menuApp = null
         pausedApp = null
         breatheApp = null
@@ -353,6 +358,18 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
         screen = to
     }
 
+    /**
+     * One step back: the page this one was entered from, else Home. The system Back and every page's back arrow use it,
+     * so the two always agree. An arrow that set the page itself left the old origin behind: after Privacy's arrow,
+     * the next system Back on Settings went to Settings again and did nothing, and Settings opened from the app list
+     * went back to the list by Back but Home by its arrow.
+     */
+    fun goBack() {
+        val from = screenEnteredFrom ?: Screen.Home
+        screenEnteredFrom = null
+        screen = from
+    }
+
     // The disclosure, then Android's consent. The tunnel starts, and the filter is saved as on, only if Android
     // really granted the VPN (P5). A refusal leaves the saved choice as it was (see rememberDnsEnabler).
     val fixVpn = com.ruwano.launcher.ui.rememberDnsEnabler()
@@ -369,9 +386,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
     // the Recents screen ("No recent items") until Home was pressed (phone test of 0.6.9 on Android 9).
     BackHandler {
         if (screen == Screen.Home) return@BackHandler
-        val from = screenEnteredFrom ?: Screen.Home
-        screenEnteredFrom = null
-        screen = from
+        goBack()
     }
 
     // Settings keeps its scroll while one of its pages is open (Privacy, Help, Support), and starts at the top
@@ -407,8 +422,8 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
             nowMs = calendarNow,
             onStepAway = { m -> AppPrefsStore.update { it.startStepAway(m, WaitClock.now(context)) } },
             onStartCounter = { AppPrefsStore.update { it.startCounter(CalendarTime.now(context)) } },
-            // Opened from Home's link, Back goes back Home, as the system Back does.
-            onBack = { screen = if (screenEnteredFrom == Screen.Home) Screen.Home else Screen.Settings },
+            // Opened from Home's link or the tile, Back goes back Home; from Settings, to Settings: as the system Back does.
+            onBack = ::goBack,
             breatheNow = breatheOnOpen && bedtime == null,
             onBreatheShown = { breatheOnOpen = false },
             onJournal = {
@@ -639,10 +654,10 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                             screen = Screen.Home
                             tutorialStep = 0
                         },
-                        onBack = { screen = Screen.Home },
+                        onBack = ::goBack,
                     )
                 }
-                Screen.Privacy -> PrivacyPage(onBack = { screen = Screen.Settings })
+                Screen.Privacy -> PrivacyPage(onBack = ::goBack)
                 Screen.Support -> SupportScreen(bedtime = null)
                 // A restored screen (the app was recreated) never skips the lock: it must have been opened through it.
                 Screen.Journal -> if (com.ruwano.launcher.ui.launcher.JournalLock.mayShow(context)) {
@@ -653,12 +668,12 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                 } else {
                     LaunchedEffect(Unit) { screen = Screen.Support }
                 }
-                Screen.Help -> HelpPage(onBack = { screen = Screen.Settings }, guardian = mode == Mode.Guardian)
+                Screen.Help -> HelpPage(onBack = ::goBack, guardian = mode == Mode.Guardian)
                 Screen.Hidden -> HiddenAppsPage(
                     apps = apps,
                     prefs = prefs,
                     onShow = { app -> com.ruwano.launcher.data.UnhideWaits.request(context, app.packageName) },
-                    onBack = { screen = Screen.Settings },
+                    onBack = ::goBack,
                 )
             }
             // The app list is built once, shortly after Home is shown, and then only shown or hidden. Building it
@@ -868,7 +883,8 @@ private fun startSafely(context: Context, intent: Intent, missing: Int? = null) 
         // Not the error itself: its message can name the app (package:...).
         Log.w(TAG, "No activity for ${intent.action}: ${e.javaClass.simpleName}")
         // A tap that does nothing looks broken (phone test: no clock app answered SHOW_ALARMS). Say why.
-        if (missing != null) android.widget.Toast.makeText(context, missing, android.widget.Toast.LENGTH_SHORT).show()
+        // The long toast: it says why a tap did nothing, and two seconds was too short to read.
+        if (missing != null) android.widget.Toast.makeText(context, missing, android.widget.Toast.LENGTH_LONG).show()
     }
 }
 
@@ -1065,12 +1081,14 @@ internal fun HomeScreen(
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Normal),
                     color = RuwanoLightGray,
                     modifier = Modifier
-                        .padding(start = 4.dp)
+                        // The empty strip under the date takes the tap too, so the date is a 48dp target (it was about
+                        // 28dp) while nothing on Home moves: the space below is taken from the gap that follows.
+                        .padding(start = 4.dp, bottom = DATE_TAP_EXTRA)
                         .semantics { onClick(label = calendarLabel) { openCalendar(shortcut); true } }
                         .pointerInput(Unit) { detectTapGestures(onTap = { openCalendar(openShortcut) }, onLongPress = { openSettings() }) },
                 )
             }
-            Spacer(Modifier.height(40.dp))
+            Spacer(Modifier.height(40.dp - DATE_TAP_EXTRA))
             favorites.forEach { app ->
                 // Keyed by the app: when a favorite moves up or leaves, its row moves with it instead of the rows below
                 // taking on another app's name and press state.
@@ -1158,6 +1176,9 @@ private fun clockText(time: String, scale: Float = 1f): AnnotatedString = buildA
 }
 
 private const val MIN_CLOCK_SCALE = 0.6f
+
+/** Tap space added under the Home date: its 28dp line plus this reaches the 48dp minimum touch target. */
+private val DATE_TAP_EXTRA = 20.dp
 
 /** A swipe up this long opens the app list when the finger lifts... */
 private val SWIPE_OPEN_END = 20.dp
@@ -1385,7 +1406,8 @@ internal fun AppListScreen(
                         stringResource(R.string.recent_title),
                         style = MaterialTheme.typography.labelMedium,
                         color = RuwanoAccent,
-                        modifier = Modifier.padding(top = 4.dp, bottom = 4.dp),
+                        // A heading, like every section label: TalkBack can jump from Recent to the full list.
+                        modifier = Modifier.padding(top = 4.dp, bottom = 4.dp).semantics { heading() },
                     )
                 }
                 items(recent, key = { "recent-" + it.packageName }, contentType = { "app" }) { app ->

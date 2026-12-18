@@ -29,6 +29,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ruwano.launcher.R
@@ -191,7 +193,12 @@ private fun ColumnScope.RecapStep(state: SetupState, saving: Boolean, saveFailed
         Spacer(Modifier.height(20.dp))
         // Privacy as its own titled block instead of a gray footnote (P10). Flat, per DESIGN.md: no card.
         RuwanoCard(padded = true) {
-            Text(stringResource(R.string.privacy_title), style = MaterialTheme.typography.titleLarge, color = RuwanoWhite)
+            Text(
+                stringResource(R.string.privacy_title),
+                style = MaterialTheme.typography.titleLarge,
+                color = RuwanoWhite,
+                modifier = Modifier.semantics { heading() },
+            )
             Spacer(Modifier.height(6.dp))
             Text(stringResource(R.string.privacy_short), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
         }
@@ -238,6 +245,8 @@ private fun ColumnScope.PinStep(ui: ProtectionUi, onEvent: (SetupEvent) -> Unit)
         DigitPad(
             onDigit = { onEvent(SetupEvent.Press(it)) },
             onDelete = { onEvent(SetupEvent.Delete) },
+            // The same rule as Next below.
+            onEnter = { if (entry.isNotEmpty() && !ui.saving) onEvent(SetupEvent.Next) },
         )
         Spacer(Modifier.height(16.dp))
         Text(stringResource(R.string.pin_keep), style = MaterialTheme.typography.bodyMedium, color = RuwanoMuted)

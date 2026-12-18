@@ -2,6 +2,93 @@
 
 ## Unreleased
 
+### Close-out before the final build (2026-12-18)
+The open items from the skills sweep, settled where it was safe without a phone. Not built with Gradle, not on a device.
+- **Time-limit warning:** each app has its own notice, so a second app's warning no longer replaces the first one's.
+- **Closed-app curtain:** remembers what it is up for while it stays up, so a curtain that went up for a closed app and
+  stayed while a daily limit ran out comes down once the limit no longer applies.
+- **PIN pad:** Enter on a hardware keyboard presses OK (or Next in setup), with the same rules as the button.
+
+### Agent skills sweep, round 10 (2026-12-18)
+Skills: ux-audit and council, on what round 9's audit left. No existing copy reworded. Not built with Gradle, not on a device.
+- **Personal note:** Remove asks first, like removing a journal voice note (a removed note cannot be brought back).
+- **App menu:** the pause lengths have a Back button to the rest of the menu, in the normal and the Guardian menu.
+- **Trusted person:** a contact that cannot be read now says so instead of nothing happening.
+- **Silent buttons:** Help's App info and Notifications, and Protection's battery and notification steps, say when the
+  phone has no such page.
+- **Empty lists:** the screen cover's app list says "Loading apps…" or "No apps found" instead of an empty page; the
+  journal's loading mark is named for TalkBack.
+
+### Agent skills sweep, round 9 (2026-12-18)
+Skills: ux-audit (Nielsen's heuristics), uxui-principles, ux-persuasion-engineer (its guardrails only), better-accessibility,
+and council for two choices. No existing copy reworded, no wait or gate touched. Not built with Gradle, not on a device.
+- **Says what happened:** a calm line when a call or another app stops a voice recording (what was said is kept); a
+  short "Your new PIN is saved." after Change PIN; a thin progress bar while the PIN prompt checks the PIN.
+- **Loading:** the screen cover's app list and a slow journal read show a loading mark instead of an empty area.
+- **Time-limit warning:** the day is no longer marked as warned while Ruwano's notifications are off, so turning them
+  on again while the limit is still close still gives that day's warning.
+- **Large font:** the breathing dialog scrolls, so its last line is not cut off at 200% or in landscape.
+- **Toasts:** the new-app note in Guardian mode and "no clock or calendar app" stay long enough to read.
+
+### Agent skills sweep, round 8 (2026-12-18)
+Skills: android-ninja notifications, permissions and media; krutikjain kotlin-core and compose-foundations; Chris Banes
+compose-focus-navigation. Not built with Gradle, not on a device.
+- **Voice notes:** music in another app pauses while recording instead of playing into the note; a call or another app
+  taking the sound stops the recording like Stop, and what was said is kept. A note that fails while playing now says so
+  and plays again on the next tap (it could crash before).
+- **Protection status:** a new line says when Ruwano's notifications are off, so it cannot say when protection stops,
+  with a step that opens Android's notification page for Ruwano. It only informs and never changes the status.
+- **PIN pad:** digits and Backspace from a hardware keyboard or a remote type into the pad, through the same path as a
+  tap (nothing while the pad is locked).
+- **Home date:** a 48dp tap target (it was about 28dp); nothing on Home moves.
+- **Guardian wait:** a damaged saved file can no longer read back a Guardian wait, or a running one, shorter than 48 hours.
+
+### Agent skills sweep, round 7 (2026-12-18)
+Skills: android-ninja performance and coroutines, krutikjain state-management and concurrency, council for the
+Protection save race. Not built with Gradle, not on a device.
+- **Protection stays locked after Home.** Pressing Home while a save, a wrong-PIN check or a PIN for an Android screen
+  was still running could open Protection again by itself, still unlocked, or leave the screen pass and the session
+  PIN behind. Whether the person left is now read in the same step that sets the page.
+- **An Android screen asked for with the PIN** no longer opens by itself on the next visit after Home.
+- **Personal note:** two quick saves are written one at a time, so the page shows the note that is on the phone.
+- **Battery and memory:** the filter's eight lookup threads end after 30 idle seconds instead of staying all night; the
+  screen cover lets go of its spare frame pictures while the screen is off; a finished filter no longer stays in
+  memory through its notification callback.
+
+### Agent skills sweep, round 6 (2026-12-18)
+Skills: android-ninja accessibility, i18n, theming and navigation; krutikjain testing-unit, mobile-frontend-design and
+navigation-deeplinks; Chris Banes compose-ui-testing-patterns (ideas only). Not built with Gradle, not on a device.
+- **Daily limits:** an app in front at midnight was counted twice in split screen or after a restart, so it closed early.
+  Fixed in `TimeLimits`, with tests that fail without the fix.
+- **Back:** the on-screen arrow and the system Back now take the same way back on every launcher page. Before, after
+  Privacy, Help, Hidden apps or Just for today, the first system Back on Settings did nothing.
+- **Ready page:** its back arrow shows disabled while a required step is not done (it did nothing but looked active).
+- **TalkBack:** repeated Cancel and Keep it on buttons say which app or wait they are for; missing headings marked; a
+  segmented choice on two rows is one radio group; break lengths are read as words; a voice-only journal entry says
+  "Voice note" once.
+- **Arabic:** a trusted contact saved with no name keeps its number in order.
+- **Design tokens:** Protection's list rows use the shared card inset (they were 2dp off); Privacy uses the theme's type
+  roles (its headings are now bold, 1sp larger).
+- **Tests:** 128 new edge-case tests for the DNS and IP wire code, app prefs, days and clocks, the lock codec and the
+  screen cover rules (722 core tests).
+
+### Agent skills sweep, round 5 (2026-12-18)
+New skills: Chris Banes' Compose and Kotlin skills, android-ninja graphics and security, krutikjain security and state,
+and the council skill for the Blur decision. Not built with Gradle and not verified on a device.
+- **Blur cover no longer smears.** The screen capture includes Ruwano's own covers, so each change elsewhere on the
+  screen cut a new picture of the cover itself and blurred it again, until it turned into a flat, darker smear. A cover
+  that stays, or moves with its face, now keeps its picture (council; `core/CoverPicture.reusable`, unit-tested).
+- **Pixel and Blur pictures average every pixel.** Each small pixel is the average of all the frame pixels it stands for,
+  so the picture no longer shimmers while the page moves and one bright pixel can no longer fill a block. The blur
+  rounds instead of cutting down, so it no longer darkens (android-graphics). Pixel blocks look a little softer.
+- **Crash guards on background threads:** the filter's lookup pool after a stop, the periodic checkpoint (which also
+  no longer skips the 15-minute health check when a checkpoint fails) and the usage refresh (kotlin-concurrency-and-flow).
+- **Support tile** no longer shares its pending intent with the Protection tile (android-security-best-practices).
+- **Quiet notifications** log a failing check instead of hiding it (no app names in the log).
+- **Trusted contact picker** no longer opens by itself when a break starts or ends on Just for today; the wrong-PIN buzz
+  no longer repeats after a rotation (compose-state-and-effects).
+- **App-name search fields** on Approved apps and Apps to cover skip autocorrect and close the keyboard on Search.
+
 ### Agent skills sweep (2026-12-17)
 Advice from agent skills listed on skills.sh, applied to the code. Not verified on a device.
 - **Cover pictures off the main thread.** Pixel and blur covers are cut, scaled and blurred on the capture loop, so a

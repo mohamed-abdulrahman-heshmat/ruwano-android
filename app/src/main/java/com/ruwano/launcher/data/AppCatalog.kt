@@ -57,7 +57,8 @@ object AppCatalog {
                             val info = pm.getApplicationInfo(pkg, 0)
                             val label = pm.getApplicationLabel(info).toString()
                             val msg = c.getString(installedText(c), label)
-                            android.widget.Toast.makeText(c, msg, android.widget.Toast.LENGTH_SHORT).show()
+                            // Long: in Guardian mode it is two sentences, too many to read in two seconds.
+                            android.widget.Toast.makeText(c, msg, android.widget.Toast.LENGTH_LONG).show()
                             val result = goAsync()
                             Thread {
                                 try {
@@ -77,7 +78,7 @@ object AppCatalog {
                         } catch (expected: android.content.pm.PackageManager.NameNotFoundException) {
                             // Removed again before its name could be read: say it with the package name.
                             val fallbackMsg = c.getString(installedText(c), pkg)
-                            android.widget.Toast.makeText(c, fallbackMsg, android.widget.Toast.LENGTH_SHORT).show()
+                            android.widget.Toast.makeText(c, fallbackMsg, android.widget.Toast.LENGTH_LONG).show()
                         }
                     }
                     // Only the app that changed gets a new icon and name; the others stay, so the list never goes

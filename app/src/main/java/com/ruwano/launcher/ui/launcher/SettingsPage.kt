@@ -461,7 +461,13 @@ private fun OptionsGroup(title: Int) {
 
 @Composable
 private fun OptionLabel(title: Int, hint: Int? = null) {
-    Text(stringResource(title), style = MaterialTheme.typography.titleSmall, color = RuwanoWhite, modifier = Modifier.padding(top = 16.dp))
+    // A heading: TalkBack's radio buttons under it ("Women", "Faces only") do not say which question they answer.
+    Text(
+        stringResource(title),
+        style = MaterialTheme.typography.titleSmall,
+        color = RuwanoWhite,
+        modifier = Modifier.padding(top = 16.dp).semantics { heading() },
+    )
     if (hint != null) Text(stringResource(hint), style = MaterialTheme.typography.bodyMedium, color = RuwanoMuted)
 }
 

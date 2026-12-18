@@ -104,8 +104,13 @@ fun PinPromptScreen(
 ) {
     SecureWindow()
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    // One buzz per wrong try. Saved, because a rotation runs this effect again with the same error, and the phone
+    // buzzed a second time for a try that was already answered.
+    var buzzed by rememberSaveable { mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(ui.pinError) {
-        if (ui.pinError == PinError.Wrong) haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+        val wrong = ui.pinError == PinError.Wrong
+        if (wrong && !buzzed) haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+        buzzed = wrong
     }
     ScreenFrame {
         // The title, dots and pad sit together in the middle of the space above the buttons: at the top, a tall
@@ -151,7 +156,13 @@ fun PinPromptScreen(
                         },
                 )
                 Spacer(Modifier.height(8.dp))
-                DigitPad(onDigit = onDigit, onDelete = onDelete, enabled = !locked)
+                DigitPad(
+                    onDigit = onDigit,
+                    onDelete = onDelete,
+                    enabled = !locked,
+                    // The same rule as OK below: nothing typed, a check running or a lockout and Enter does nothing.
+                    onEnter = { if (ui.pinEntry.isNotEmpty() && !ui.saving && ui.lockSeconds <= 0) onSubmit() },
+                )
                 // Under the pad, on its own line: beside Back and OK it was squeezed at a large font and in Arabic.
                 // Accent, like every other text action: in light gray it read as a caption under the pad.
                 TextButton(
@@ -163,6 +174,15 @@ fun PinPromptScreen(
                     Text(stringResource(R.string.prompt_forgot), style = MaterialTheme.typography.labelLarge, color = RuwanoAccent)
                 }
             }
+        }
+        // Checking the PIN takes a moment on a slow phone: the same thin bar as setup says the tap was heard, instead of
+        // a greyed OK and a silent wait.
+        if (ui.saving) {
+            androidx.compose.material3.LinearProgressIndicator(
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                color = RuwanoAccent,
+                trackColor = com.ruwano.launcher.ui.RuwanoSurface,
+            )
         }
         // The same footer as setup: Back and the way on are both full buttons (an arrow and a small OK before).
         com.ruwano.launcher.ui.FooterButtons(
@@ -574,11 +594,14 @@ private fun PendingChanges() {
         }
         lines.forEachIndexed { i, (text, at, cancel) ->
             if (i > 0) Spacer(Modifier.height(10.dp))
-            com.ruwano.launcher.ui.StatusNote(
-                stringResource(text, com.ruwano.launcher.ui.durationText(DurationParts.waitLeft(at - now))),
-                RuwanoAmber,
-            )
-            TextButton(onClick = { cancel(); refresh++ }, modifier = Modifier.heightIn(min = 48.dp)) {
+            val line = stringResource(text, com.ruwano.launcher.ui.durationText(DurationParts.waitLeft(at - now)))
+            com.ruwano.launcher.ui.StatusNote(line, RuwanoAmber)
+            // TalkBack names the wait: "Keep it on" repeats under every line.
+            val keepLabel = stringResource(R.string.a11y_action_for, stringResource(R.string.pending_cancel), line)
+            TextButton(
+                onClick = { cancel(); refresh++ },
+                modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = keepLabel },
+            ) {
                 Text(stringResource(R.string.pending_cancel), color = RuwanoAccent)
             }
         }
@@ -700,7 +723,7 @@ private fun ActionButton(
             shape = com.ruwano.launcher.ui.RuwanoButtonShape,
             onClick = onClick,
             enabled = enabled,
-            modifier = modifier.fillMaxWidth().heightIn(min = 52.dp),
+            modifier = modifier.fillMaxWidth().heightIn(min = com.ruwano.launcher.ui.BUTTON_HEIGHT),
             colors = ButtonDefaults.buttonColors(
                 containerColor = RuwanoCoral.copy(alpha = 0.12f),
                 contentColor = RuwanoCoral,
@@ -712,7 +735,7 @@ private fun ActionButton(
             shape = com.ruwano.launcher.ui.RuwanoButtonShape,
             onClick = onClick,
             enabled = enabled,
-            modifier = modifier.fillMaxWidth().heightIn(min = 52.dp),
+            modifier = modifier.fillMaxWidth().heightIn(min = com.ruwano.launcher.ui.BUTTON_HEIGHT),
             border = androidx.compose.foundation.BorderStroke(1.dp, if (enabled) RuwanoCoral.copy(alpha = 0.5f) else RuwanoDarkGray),
             colors = ButtonDefaults.outlinedButtonColors(contentColor = RuwanoCoral, disabledContentColor = RuwanoDarkGray),
         ) { Text(text, style = MaterialTheme.typography.labelLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
@@ -1145,7 +1168,8 @@ private fun ListRow(title: String, summary: String, onOpen: () -> Unit, summaryC
                 .fillMaxWidth()
                 .heightIn(min = 64.dp)
                 .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onOpen)
-                .padding(horizontal = 20.dp, vertical = 14.dp),
+                // The card's row inset, like every MenuRow and SwitchRow: at 20dp its words stood 2dp off theirs.
+                .padding(horizontal = com.ruwano.launcher.ui.LocalRowInset.current, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
@@ -1174,6 +1198,8 @@ private fun StatusChecks(actions: ProtectionActions) {
     val batteryLimited = remember(refresh) {
         context.getSystemService(android.os.PowerManager::class.java)?.isIgnoringBatteryOptimizations(context.packageName) == false
     }
+    // Ruwano's own alerts (the filter or the screen cover stopped, a wait ended): off in Android, nothing says so.
+    val alertsOn = remember(refresh) { com.ruwano.launcher.data.alertsAllowed(context) }
     val guard = actions.guard
     SectionTitle(stringResource(R.string.status_title))
     com.ruwano.launcher.ui.RuwanoCard(padded = true) {
@@ -1213,6 +1239,26 @@ private fun StatusChecks(actions: ProtectionActions) {
                             .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
                     )
                     SystemScreens.noteOpened()
+                }.onFailure {
+                    // A phone without that Android page: said, instead of a tap that does nothing.
+                    android.widget.Toast.makeText(context, R.string.screen_not_available, android.widget.Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+        StatusLine(stringResource(if (alertsOn) R.string.alerts_ok else R.string.alerts_off_note), ok = alertsOn)
+        if (!alertsOn) {
+            StatusFix(R.string.alerts_fix) {
+                actions.onSystemScreen()
+                runCatching {
+                    context.startActivity(
+                        android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                            .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
+                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                    )
+                    SystemScreens.noteOpened()
+                }.onFailure {
+                    // A phone without that Android page: said, instead of a tap that does nothing.
+                    android.widget.Toast.makeText(context, R.string.screen_not_available, android.widget.Toast.LENGTH_LONG).show()
                 }
             }
         }

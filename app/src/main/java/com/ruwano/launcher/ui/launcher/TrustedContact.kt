@@ -128,12 +128,26 @@ internal fun TrustedContactCard(
         uri ?: return@rememberLauncherForActivityResult
         // The contacts app answers in its own process: asked off the main thread.
         scope.launch {
-            val t = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { read(context, uri) } ?: return@launch
+            val t = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { read(context, uri) }
+            if (t == null) {
+                // Said, instead of the card staying as it was as if nothing had been chosen.
+                android.widget.Toast.makeText(context, R.string.trusted_read_failed, android.widget.Toast.LENGTH_LONG).show()
+                return@launch
+            }
             save(context, t)
             who = t
         }
     }
-    androidx.compose.runtime.LaunchedEffect(pickRequest) { if (pickRequest > 0 && !callOnly) runCatching { pick.launch(Unit) } }
+    // Only a new request opens the picker. The card is built again when the page moves between its two frames (a
+    // break starting or ending on this page): keyed on the value alone, the effect ran again with the old request and
+    // the contact picker opened by itself.
+    var pickHandled by remember { androidx.compose.runtime.mutableIntStateOf(pickRequest) }
+    androidx.compose.runtime.LaunchedEffect(pickRequest) {
+        if (pickRequest != pickHandled) {
+            pickHandled = pickRequest
+            if (!callOnly) runCatching { pick.launch(Unit) }
+        }
+    }
     fun open(intent: Intent) {
         // No phone app or WhatsApp to take it: said, so a hard moment's tap never does nothing.
         runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.onFailure {
@@ -155,7 +169,10 @@ internal fun TrustedContactCard(
             // person at once (owner, 2026-12-17). Both are rare, so they live in the menu beside the name: the card shows
             // one thing to do, Call, and Remove takes two deliberate taps.
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                Text(t.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = RuwanoLightGray)
+                // A contact with no name shows its number: isolated as one left-to-right unit (LRI ... PDI), so on an
+                // Arabic page "+20 100 123 4567" keeps its order instead of its groups being reversed.
+                val shown = if (t.name == t.number) "\u2066" + t.number + "\u2069" else t.name
+                Text(shown, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = RuwanoLightGray)
                 if (!callOnly) {
                     var menu by remember { mutableStateOf(false) }
                     androidx.compose.foundation.layout.Box {

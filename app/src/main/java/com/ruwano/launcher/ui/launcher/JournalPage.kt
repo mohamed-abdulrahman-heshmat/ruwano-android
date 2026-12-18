@@ -39,6 +39,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -169,7 +170,29 @@ fun JournalPage(onBack: () -> Unit) {
             return@PageFrameWithoutScroll
         }
         // Until the journal is read, an empty list is not "no entries yet", and a new entry could not know its place.
-        if (!loaded) return@PageFrameWithoutScroll
+        if (!loaded) {
+            // A read that takes more than a moment (the phone's key store waking up) shows that something is happening,
+            // instead of a page with only its title. A quick one shows nothing, so the list does not flicker.
+            var slow by remember { mutableStateOf(false) }
+            LaunchedEffect(Unit) {
+                kotlinx.coroutines.delay(LOADING_SHOWN_AFTER_MS)
+                slow = true
+            }
+            if (slow) {
+                val opening = stringResource(R.string.journal_loading)
+                androidx.compose.material3.CircularProgressIndicator(
+                    modifier = Modifier
+                        .padding(top = 32.dp)
+                        .size(24.dp)
+                        .align(androidx.compose.ui.Alignment.CenterHorizontally)
+                        // TalkBack says what is loading, not only "in progress".
+                        .semantics { contentDescription = opening },
+                    color = RuwanoAccent,
+                    strokeWidth = 2.dp,
+                )
+            }
+            return@PageFrameWithoutScroll
+        }
         // The page's one main action stays above the list: inside it, it scrolled away once the journal grew.
         com.ruwano.launcher.ui.PrimaryButton(stringResource(R.string.journal_new), { editing = 0L }, Modifier.padding(bottom = 8.dp))
         // The journal has no size limit (one entry a day is 365 a year), so entries are a lazy list: only the rows
@@ -214,7 +237,8 @@ fun JournalPage(onBack: () -> Unit) {
                             if (e.voice != null) {
                                 Icon(
                                     MicIcon,
-                                    contentDescription = voiceNoteLabel,
+                                    // A note with no words already reads "Voice note" as its text: said once, not twice.
+                                    contentDescription = if (e.text.isBlank()) null else voiceNoteLabel,
                                     tint = RuwanoMuted,
                                     modifier = Modifier.size(16.dp).align(androidx.compose.ui.Alignment.CenterVertically),
                                 )
@@ -272,6 +296,9 @@ private fun JournalEditor(
     var recordingSince by remember { androidx.compose.runtime.mutableLongStateOf(0L) }
     // True when the last recording could not be kept (the phone could not encrypt or write it): said, never silent.
     var notStored by remember { mutableStateOf(false) }
+    // True when a call, another app taking the sound or the recorder itself ended the last recording: said under the
+    // note, so a recording that stopped by itself is not a mystery when the person comes back.
+    var stoppedEarly by rememberSaveable { mutableStateOf(false) }
     val main = remember { android.os.Handler(android.os.Looper.getMainLooper()) }
     // Said by a toast when the editor is closing, closed or behind another app, where the words under Record cannot be
     // seen: a note is never lost in silence.
@@ -462,8 +489,16 @@ private fun JournalEditor(
             voiceMs = voiceMs,
             recordingSince = recordingSince,
             notStored = notStored,
+            stoppedEarly = stoppedEarly,
             onRecord = {
-                if (recorder.start(onLimit = { finishRecording(false) })) {
+                // A call or another app taking the sound stops it as Stop does: what was said so far is kept.
+                val interrupted: () -> Unit = {
+                    val running = recordingSince > 0L
+                    finishRecording(false)
+                    if (running) stoppedEarly = true
+                }
+                if (recorder.start(onLimit = { finishRecording(false) }, onInterrupt = interrupted)) {
+                    stoppedEarly = false
                     recordingSince = android.os.SystemClock.elapsedRealtime()
                     true
                 } else {
@@ -474,6 +509,7 @@ private fun JournalEditor(
             onRemove = {
                 voice = null
                 voiceMs = 0L
+                stoppedEarly = false
             },
         )
         // Leaving keeps the words and the voice note, so Save is not a must; the note's privacy is said where it is made.
@@ -502,6 +538,7 @@ private fun VoiceNote(
     voiceMs: Long,
     recordingSince: Long,
     notStored: Boolean,
+    stoppedEarly: Boolean,
     onRecord: () -> Boolean,
     onStop: () -> Unit,
     onRemove: () -> Unit,
@@ -613,6 +650,14 @@ private fun VoiceNote(
             }
             else -> com.ruwano.launcher.ui.TonalButton(stringResource(R.string.journal_record), record, icon = MicIcon)
         }
+        if (stoppedEarly && voice != null && recordingSince == 0L) {
+            Text(
+                stringResource(R.string.journal_voice_stopped_early),
+                style = MaterialTheme.typography.bodyMedium,
+                color = RuwanoLightGray,
+                modifier = Modifier.padding(top = 8.dp).spokenWhenShown(),
+            )
+        }
         if (micOff && !micGranted) {
             Text(
                 stringResource(R.string.journal_mic_off),
@@ -715,11 +760,27 @@ private fun VoicePlayerRow(voice: String, voiceMs: Long) {
                         if (!alive.get()) return@post
                         loading = false
                         val made = bytes?.let {
-                            voicePlayer(it) {
-                                playing = false
-                                position = 0L
-                                sound.give()
-                            }
+                            voicePlayer(
+                                it,
+                                onEnd = {
+                                    playing = false
+                                    position = 0L
+                                    sound.give()
+                                },
+                                onError = {
+                                    // A player that failed cannot start again: let go of it and say so. A next tap
+                                    // reads the note afresh.
+                                    main.post {
+                                        if (!alive.get()) return@post
+                                        player?.release()
+                                        player = null
+                                        playing = false
+                                        position = 0L
+                                        failed = true
+                                        sound.give()
+                                    }
+                                },
+                            )
                         }
                         failed = made == null
                         player = made
@@ -778,3 +839,6 @@ private fun VoicePlayerRow(voice: String, voiceMs: Long) {
 }
 
 private const val TICK_MS = 250L
+
+/** The journal page shows its loading mark only when reading the journal takes longer than this. */
+private const val LOADING_SHOWN_AFTER_MS = 300L

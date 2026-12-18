@@ -22,6 +22,7 @@
     <string name="pin_too_short">Use at least 8 digits.</string>
     <string name="pin_mismatch">The PINs do not match. Try again.</string>
     <string name="pin_keep">Keep this PIN somewhere safe.</string>
+    <string name="pin_changed">Your new PIN is saved.</string>
     <string name="pin_delete">Delete</string>
     <string name="save_failed">Could not save. Try again.</string>
 
@@ -404,6 +405,7 @@
     <string name="journal_note">Private and encrypted, kept on this phone only. Removing Ruwano deletes it.</string>
     <string name="journal_open">Open journal</string>
     <string name="journal_new">New entry</string>
+    <string name="journal_loading">Opening the journal…</string>
     <string name="journal_edit">Edit entry</string>
     <string name="journal_empty">No entries yet.</string>
     <string name="journal_mood">How do you feel? (optional)</string>
@@ -428,6 +430,7 @@
     <string name="journal_record_failed">Recording could not start. Another app may be using the microphone.</string>
     <string name="journal_voice_failed">This voice note could not be played.</string>
     <string name="journal_voice_not_saved">The voice note could not be saved. Try recording it again.</string>
+    <string name="journal_voice_stopped_early">The recording stopped early, maybe for a call or another app. What you recorded is kept.</string>
     <string name="journal_not_saved_yet">Your last words could not be saved yet. Ruwano tries again when you save or open the journal, so keep Ruwano open until this note goes away.</string>
     <string name="journal_voice_remove_confirm">Remove this voice note? Once the entry is saved, it cannot be brought back.</string>
     <string name="journal_start_new">Start a new journal</string>
@@ -601,6 +604,7 @@
     <string name="trusted_call">Call</string>
     <string name="trusted_whatsapp">WhatsApp</string>
     <string name="trusted_open_failed">This could not be opened on this phone. Try the number from your phone app.</string>
+    <string name="trusted_read_failed">This contact could not be read. Try another contact with a phone number.</string>
     <string name="trusted_change">Change person</string>
     <string name="trusted_remove">Remove</string>
     <string name="trusted_more">More for this person</string>
@@ -614,6 +618,9 @@
     <string name="hidden_needs_yes">The wait is over. Say yes under Protection within the hour, or it stays hidden.</string>
     <string name="battery_note">Battery saving may stop protection on this phone.</string>
     <string name="battery_fix">Set battery to “No restrictions”</string>
+    <string name="alerts_ok">Ruwano can tell you when protection stops.</string>
+    <string name="alerts_off_note">Ruwano\'s notices are off, so it cannot tell you when protection stops.</string>
+    <string name="alerts_fix">Turn on Ruwano\'s notices</string>
     <string name="pending_limits">Longer daily limits in %1$s</string>
     <string name="cover_apps_remove_waits">Taking an app off the list covers less, so it waits. See the cover options for the time and Cancel.</string>
     <string name="cover_apps_keep_one">No app is ticked, so the cover keeps using the last one. Tick another app, or turn off “Cover people on screen” to stop the cover.</string>
@@ -675,6 +682,7 @@
     <string name="note_save">Save note</string>
     <string name="note_remove">Remove note</string>
     <string name="note_saved">Saved. It shows on the “Not available” page.</string>
+    <string name="note_remove_confirm">Remove this note? It cannot be brought back.</string>
     <string name="note_removed">The note was removed.</string>
     <string name="note_failed">Could not save. What you wrote is still here, so you can try again.</string>
     <string name="note_label_self">You wrote</string>

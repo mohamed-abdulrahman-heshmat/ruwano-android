@@ -45,7 +45,13 @@ class QuietNotificationService : NotificationListenerService() {
     }
 
     private fun later(sbn: StatusBarNotification) {
-        runCatching { worker.execute { runCatching { check(sbn) } } }
+        runCatching {
+            worker.execute {
+                // Logged, not silent: a check that keeps failing lets every notice through, and the log is the only sign.
+                // The kind of failure only: the message could name the app (no app names in the log).
+                runCatching { check(sbn) }.onFailure { android.util.Log.w(TAG, "Quiet notifications check failed: " + it.javaClass.simpleName) }
+            }
+        }
     }
 
     @Volatile private var ownList: List<com.ruwano.launcher.core.AppInfo>? = null

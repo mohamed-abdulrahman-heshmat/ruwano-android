@@ -7,7 +7,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -64,7 +66,12 @@ fun BreathingDialog(onDismiss: () -> Unit) {
         // The title is a quiet label; the changing instruction below is what the eye follows.
         title = { Text(stringResource(R.string.breathe_title), style = MaterialTheme.typography.titleMedium, color = RuwanoLightGray) },
         text = {
-            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            // Scrolls at a large font or in landscape, like every other dialog: there the 150dp circle and the words
+            // can be taller than the dialog, and the hint under them would be cut off.
+            Column(
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
                 // A circle that grows while breathing in, stays while holding and shrinks while breathing out, over
                 // each phase's own length. Visual only: the words below say the same.
                 val phase = step?.phase
