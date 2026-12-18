@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+### Agent skills sweep, round 5 (2026-12-18)
+New skills: Chris Banes' Compose and Kotlin skills, android-ninja graphics and security, krutikjain security and state,
+and the council skill for the Blur decision. Not built with Gradle and not verified on a device.
+- **Blur cover no longer smears.** The screen capture includes Ruwano's own covers, so each change elsewhere on the
+  screen cut a new picture of the cover itself and blurred it again, until it turned into a flat, darker smear. A cover
+  that stays, or moves with its face, now keeps its picture (council; `core/CoverPicture.reusable`, unit-tested).
+- **Pixel and Blur pictures average every pixel.** Each small pixel is the average of all the frame pixels it stands for,
+  so the picture no longer shimmers while the page moves and one bright pixel can no longer fill a block. The blur
+  rounds instead of cutting down, so it no longer darkens (android-graphics). Pixel blocks look a little softer.
+- **Crash guards on background threads:** the filter's lookup pool after a stop, the periodic checkpoint (which also
+  no longer skips the 15-minute health check when a checkpoint fails) and the usage refresh (kotlin-concurrency-and-flow).
+- **Support tile** no longer shares its pending intent with the Protection tile (android-security-best-practices).
+- **Quiet notifications** log a failing check instead of hiding it (no app names in the log).
+- **Trusted contact picker** no longer opens by itself when a break starts or ends on Just for today; the wrong-PIN buzz
+  no longer repeats after a rotation (compose-state-and-effects).
+- **App-name search fields** on Approved apps and Apps to cover skip autocorrect and close the keyboard on Search.
+
 ### Agent skills sweep (2026-12-17)
 Advice from agent skills listed on skills.sh, applied to the code. Not verified on a device.
 - **Cover pictures off the main thread.** Pixel and blur covers are cut, scaled and blurred on the capture loop, so a
