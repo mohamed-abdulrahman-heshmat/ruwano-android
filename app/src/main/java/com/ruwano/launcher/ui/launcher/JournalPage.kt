@@ -273,6 +273,9 @@ private fun JournalEditor(
     var recordingSince by remember { androidx.compose.runtime.mutableLongStateOf(0L) }
     // True when the last recording could not be kept (the phone could not encrypt or write it): said, never silent.
     var notStored by remember { mutableStateOf(false) }
+    // True when a call, another app taking the sound or the recorder itself ended the last recording: said under the
+    // note, so a recording that stopped by itself is not a mystery when the person comes back.
+    var stoppedEarly by rememberSaveable { mutableStateOf(false) }
     val main = remember { android.os.Handler(android.os.Looper.getMainLooper()) }
     // Said by a toast when the editor is closing, closed or behind another app, where the words under Record cannot be
     // seen: a note is never lost in silence.
@@ -463,9 +466,16 @@ private fun JournalEditor(
             voiceMs = voiceMs,
             recordingSince = recordingSince,
             notStored = notStored,
+            stoppedEarly = stoppedEarly,
             onRecord = {
                 // A call or another app taking the sound stops it as Stop does: what was said so far is kept.
-                if (recorder.start(onLimit = { finishRecording(false) }, onInterrupt = { finishRecording(false) })) {
+                val interrupted: () -> Unit = {
+                    val running = recordingSince > 0L
+                    finishRecording(false)
+                    if (running) stoppedEarly = true
+                }
+                if (recorder.start(onLimit = { finishRecording(false) }, onInterrupt = interrupted)) {
+                    stoppedEarly = false
                     recordingSince = android.os.SystemClock.elapsedRealtime()
                     true
                 } else {
@@ -476,6 +486,7 @@ private fun JournalEditor(
             onRemove = {
                 voice = null
                 voiceMs = 0L
+                stoppedEarly = false
             },
         )
         // Leaving keeps the words and the voice note, so Save is not a must; the note's privacy is said where it is made.
@@ -504,6 +515,7 @@ private fun VoiceNote(
     voiceMs: Long,
     recordingSince: Long,
     notStored: Boolean,
+    stoppedEarly: Boolean,
     onRecord: () -> Boolean,
     onStop: () -> Unit,
     onRemove: () -> Unit,
@@ -614,6 +626,14 @@ private fun VoiceNote(
                 }
             }
             else -> com.ruwano.launcher.ui.TonalButton(stringResource(R.string.journal_record), record, icon = MicIcon)
+        }
+        if (stoppedEarly && voice != null && recordingSince == 0L) {
+            Text(
+                stringResource(R.string.journal_voice_stopped_early),
+                style = MaterialTheme.typography.bodyMedium,
+                color = RuwanoLightGray,
+                modifier = Modifier.padding(top = 8.dp).spokenWhenShown(),
+            )
         }
         if (micOff && !micGranted) {
             Text(

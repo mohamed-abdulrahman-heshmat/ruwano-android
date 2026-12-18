@@ -428,6 +428,7 @@
     <string name="journal_record_failed">Recording could not start. Another app may be using the microphone.</string>
     <string name="journal_voice_failed">This voice note could not be played.</string>
     <string name="journal_voice_not_saved">The voice note could not be saved. Try recording it again.</string>
+    <string name="journal_voice_stopped_early">The recording stopped early, maybe for a call or another app. What you recorded is kept.</string>
     <string name="journal_not_saved_yet">Your last words could not be saved yet. Ruwano tries again when you save or open the journal, so keep Ruwano open until this note goes away.</string>
     <string name="journal_voice_remove_confirm">Remove this voice note? Once the entry is saved, it cannot be brought back.</string>
     <string name="journal_start_new">Start a new journal</string>
