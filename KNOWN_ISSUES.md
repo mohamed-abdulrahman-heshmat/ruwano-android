@@ -166,13 +166,13 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
 - Personal note: Remove shows the confirm line, Keep cancels; the app menu's pause list has Back.
 - Pick a contact with no number as the trusted person: a message says so.
 
-## Skills sweep: where it paused (2026-12-17)
+## Skills sweep: where it ended (2026-12-18)
 
-Paused after round 4 (30 skills) while the owner's daily credit renews. Next rounds would look for more skills on
-skills.sh. Left as recommendations, not changed: a Protection line when Ruwano's notifications are off; stop a voice
-recording when a call starts; show "voice note failed" on a playback error; PBKDF2 at about 600k with a versioned
-format; BIOMETRIC_STRONG with a key tied to the journal; `overlayKind` in `ForegroundWatcherService.showOverlay`. (The Home
-date's touch target and the voice-note items were done in round 8.)
+Finished after round 10 (PR #77): a last read of every change since PR #76 found no build error. What is left is a
+product choice or needs a build and a phone first, so it was not changed: PBKDF2 at about 600k with a versioned format;
+BIOMETRIC_STRONG with a key tied to the journal; `overlayKind` in `ForegroundWatcherService.showOverlay`; the Blur
+preview matching the real cover; every app's time-limit warning shares one notice (a second replaces the first); turning
+on time limits does not ask for notifications; Enter to submit on the PIN pad.
 
 ## Needs a phone test (cover button, 2026-12-13)
 
