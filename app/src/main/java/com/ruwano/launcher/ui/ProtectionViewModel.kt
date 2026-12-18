@@ -778,8 +778,14 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
         com.ruwano.launcher.data.GuardState.pass.revoke(com.ruwano.launcher.core.GuardPass.Kind.Accessibility)
         com.ruwano.launcher.data.GuardState.pass.revoke(com.ruwano.launcher.core.GuardPass.Kind.Overlay)
         _ui.update { cur ->
-            // Leaving the app also closes an app's guardian options: the next visit asks for the PIN again.
-            val c = if (cur.unlockedApp != null || cur.pinForApp != null) cur.copy(unlockedApp = null, pinForApp = null) else cur
+            // Leaving the app also closes an app's guardian options: the next visit asks for the PIN again. An Android
+            // screen the PIN was entered for and not opened yet is dropped too: its pass ended just above, and it must not
+            // open by itself on the next visit.
+            val c = if (cur.unlockedApp != null || cur.pinForApp != null || cur.pendingScreen != null) {
+                cur.copy(unlockedApp = null, pinForApp = null, pendingScreen = null)
+            } else {
+                cur
+            }
             when (c.route) {
                 Route.Loading, Route.Launcher -> c
                 Route.Setup -> if (c.saving) c else c.copy(setup = SetupFlow.initial(), saveFailed = false)
