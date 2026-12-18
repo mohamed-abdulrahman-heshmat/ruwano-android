@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+### Agent skills sweep, round 8 (2026-12-18)
+Skills: android-ninja notifications, permissions and media; krutikjain kotlin-core and compose-foundations; Chris Banes
+compose-focus-navigation. Not built with Gradle, not on a device.
+- **Voice notes:** music in another app pauses while recording instead of playing into the note; a call or another app
+  taking the sound stops the recording like Stop, and what was said is kept. A note that fails while playing now says so
+  and plays again on the next tap (it could crash before).
+- **Protection status:** a new line says when Ruwano's notifications are off, so it cannot say when protection stops,
+  with a step that opens Android's notification page for Ruwano. It only informs and never changes the status.
+- **PIN pad:** digits and Backspace from a hardware keyboard or a remote type into the pad, through the same path as a
+  tap (nothing while the pad is locked).
+- **Home date:** a 48dp tap target (it was about 28dp); nothing on Home moves.
+- **Guardian wait:** a damaged saved file can no longer read back a Guardian wait, or a running one, shorter than 48 hours.
+
 ### Agent skills sweep, round 7 (2026-12-18)
 Skills: android-ninja performance and coroutines, krutikjain state-management and concurrency, council for the
 Protection save race. Not built with Gradle, not on a device.

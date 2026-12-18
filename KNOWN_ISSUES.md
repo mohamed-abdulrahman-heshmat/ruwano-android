@@ -139,7 +139,7 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
 - Approved apps while the list loads, after a load error (Retry), and with a search that finds nothing.
 - Tap the time-limit warning: Ruwano opens.
 
-## Needs a phone test (skills sweep, rounds 5 to 7, 2026-12-18)
+## Needs a phone test (skills sweep, rounds 5 to 8, 2026-12-18)
 
 - Blur cover over a page that scrolls and over a video for a few minutes: it stays a blur of the page, not a dark
   smear. Pixel blocks look a little softer than before.
@@ -151,13 +151,20 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
 - Filter on overnight: lookups still answer quickly after the phone sat idle (threads start again on demand).
 - Screen cover with the screen off and on again: covers come back at once, no blank flash.
 
+- Voice note: start recording with music playing (it pauses); a call arriving while recording, as a banner and full
+  screen (the note stops and is kept); play a note while another app takes the sound.
+- Protection status with Ruwano's notifications off in Android: the new line and its step, then back again after turning
+  them on.
+- PIN pad with a Bluetooth keyboard: digits, Backspace, nothing typed during a lockout, Back still leaves.
+- Home: tap just under the date opens the calendar; the clock and favorites sit where they did.
+
 ## Skills sweep: where it paused (2026-12-17)
 
 Paused after round 4 (30 skills) while the owner's daily credit renews. Next rounds would look for more skills on
 skills.sh. Left as recommendations, not changed: a Protection line when Ruwano's notifications are off; stop a voice
 recording when a call starts; show "voice note failed" on a playback error; PBKDF2 at about 600k with a versioned
-format; BIOMETRIC_STRONG with a key tied to the journal; `overlayKind` in `ForegroundWatcherService.showOverlay`; the
-Home date's 28dp touch target.
+format; BIOMETRIC_STRONG with a key tied to the journal; `overlayKind` in `ForegroundWatcherService.showOverlay`. (The Home
+date's touch target and the voice-note items were done in round 8.)
 
 ## Needs a phone test (cover button, 2026-12-13)
 
