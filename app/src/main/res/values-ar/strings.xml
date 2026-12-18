@@ -22,6 +22,7 @@
     <string name="pin_too_short">استخدم 8 أرقام على الأقل.</string>
     <string name="pin_mismatch">الرمزان غير متطابقين. حاول مرة أخرى.</string>
     <string name="pin_keep">احتفظ بهذا الرمز في مكان آمن.</string>
+    <string name="pin_changed">تم حفظ الرمز الجديد.</string>
     <string name="pin_delete">حذف</string>
     <string name="save_failed">تعذّر الحفظ. حاول مرة أخرى.</string>
 
@@ -434,6 +435,7 @@
     <string name="journal_record_failed">تعذّر بدء التسجيل. ربما يستخدم تطبيق آخر الميكروفون.</string>
     <string name="journal_voice_failed">تعذّر تشغيل هذه الملاحظة الصوتية.</string>
     <string name="journal_voice_not_saved">تعذّر حفظ الملاحظة الصوتية. جرّب تسجيلها مرة أخرى.</string>
+    <string name="journal_voice_stopped_early">توقّف التسجيل مبكرًا، ربما بسبب مكالمة أو تطبيق آخر. ما سجّلته محفوظ.</string>
     <string name="journal_not_saved_yet">تعذّر حفظ آخر ما كتبته حتى الآن. يحاول روانو مرة أخرى عند الحفظ أو فتح اليوميات، فأبقِ روانو مفتوحًا حتى تختفي هذه الملاحظة.</string>
     <string name="journal_voice_remove_confirm">حذف هذه الملاحظة الصوتية؟ بعد حفظ التدوينة لا يمكن استرجاعها.</string>
     <string name="journal_start_new">بدء يوميات جديدة</string>

@@ -152,16 +152,24 @@ object UsageToday {
         AppPrefsStore.init(context)
         if (!AppPrefsStore.prefs.value.ownReminders) return
         val day = dayOf(today(context))
-        if (warned.put(pkg, day) == day) return
-        // Kept on disk too: the process is often stopped in the background, and the notice came again the same day.
-        val sent = context.getSharedPreferences(WARNED_FILE, Context.MODE_PRIVATE)
-        if (sent.getLong(pkg, -1L) == day) return
-        sent.edit().putLong(pkg, day).apply()
+        if (warned[pkg] == day) return
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL, context.getString(R.string.limit_channel), NotificationManager.IMPORTANCE_DEFAULT)
                 .apply { description = context.getString(R.string.limit_channel_desc) },
         )
+        // Ruwano's notices, or this kind of notice, switched off in Android: nothing could show, so the day is not
+        // marked. Turned on again while the limit is still close, the notice still comes today.
+        if (!nm.areNotificationsEnabled() ||
+            nm.getNotificationChannel(CHANNEL)?.importance == NotificationManager.IMPORTANCE_NONE
+        ) {
+            return
+        }
+        if (warned.put(pkg, day) == day) return
+        // Kept on disk too: the process is often stopped in the background, and the notice came again the same day.
+        val sent = context.getSharedPreferences(WARNED_FILE, Context.MODE_PRIVATE)
+        if (sent.getLong(pkg, -1L) == day) return
+        sent.edit().putLong(pkg, day).apply()
         val minutes = ((leftMs + 59_999) / 60_000).toInt().coerceAtLeast(1)
         // A tap opens Ruwano's Home, as every other notice does. Without it a tap did nothing and the notice stayed.
         val open = android.app.PendingIntent.getActivity(
