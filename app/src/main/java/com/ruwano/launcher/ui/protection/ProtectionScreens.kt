@@ -156,7 +156,13 @@ fun PinPromptScreen(
                         },
                 )
                 Spacer(Modifier.height(8.dp))
-                DigitPad(onDigit = onDigit, onDelete = onDelete, enabled = !locked)
+                DigitPad(
+                    onDigit = onDigit,
+                    onDelete = onDelete,
+                    enabled = !locked,
+                    // The same rule as OK below: nothing typed, a check running or a lockout and Enter does nothing.
+                    onEnter = { if (ui.pinEntry.isNotEmpty() && !ui.saving && ui.lockSeconds <= 0) onSubmit() },
+                )
                 // Under the pad, on its own line: beside Back and OK it was squeezed at a large font and in Arabic.
                 // Accent, like every other text action: in light gray it read as a caption under the pad.
                 TextButton(

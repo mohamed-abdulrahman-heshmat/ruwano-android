@@ -436,12 +436,14 @@ class ForegroundWatcherService : Service() {
                 wm.addView(curtain, lp)
                 overlay = curtain
                 com.ruwano.launcher.data.screen.OwnScreens.watcherOverlay = true
-                overlayKind = verdict
             } catch (e: RuntimeException) {
                 // Usually the overlay permission was withdrawn; the next poll then reports the watcher as off.
                 Log.w(TAG, "Could not show the cover screen", e)
             }
         }
+        // Kept up to date while the curtain stays up: a curtain that went up for a closed app and is still up when a
+        // daily limit runs out was remembered as the closed app's, so it stayed after the limit no longer applied.
+        if (overlay != null) overlayKind = verdict
         // Debounce (BL-02): the same app reported again within a few seconds does not open the page again.
         val key = (app?.packageName ?: verdict.name)
         val tick = SystemClock.elapsedRealtime()

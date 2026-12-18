@@ -192,7 +192,8 @@ object UsageToday {
             )
             .build()
         try {
-            nm.notify(NOTICE_ID, n)
+            // One notice per app: with one shared id, a second app's warning replaced the first one's.
+            nm.notify(pkg, NOTICE_ID, n)
         } catch (e: SecurityException) {
             Log.w(TAG, "Notifications not allowed", e)
         }

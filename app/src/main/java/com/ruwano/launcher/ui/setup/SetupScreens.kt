@@ -245,6 +245,8 @@ private fun ColumnScope.PinStep(ui: ProtectionUi, onEvent: (SetupEvent) -> Unit)
         DigitPad(
             onDigit = { onEvent(SetupEvent.Press(it)) },
             onDelete = { onEvent(SetupEvent.Delete) },
+            // The same rule as Next below.
+            onEnter = { if (entry.isNotEmpty() && !ui.saving) onEvent(SetupEvent.Next) },
         )
         Spacer(Modifier.height(16.dp))
         Text(stringResource(R.string.pin_keep), style = MaterialTheme.typography.bodyMedium, color = RuwanoMuted)

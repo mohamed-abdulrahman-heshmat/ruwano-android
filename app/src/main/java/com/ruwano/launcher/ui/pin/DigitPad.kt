@@ -73,7 +73,14 @@ import com.ruwano.launcher.ui.quantityString
  * screen. Keys are labelled in the user's numerals but always send ASCII digits.
  */
 @Composable
-fun DigitPad(onDigit: (Char) -> Unit, onDelete: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+fun DigitPad(
+    onDigit: (Char) -> Unit,
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    /** Enter on a hardware keyboard: the screen's own OK or Next, which checks for itself whether it can go on. */
+    onEnter: (() -> Unit)? = null,
+) {
     // A hardware keyboard or a remote's number keys type into the same pad: the same onDigit and onDelete as a tap,
     // so every PIN rule, wrong-try count and wait applies unchanged, and nothing is typed while the pad is disabled.
     // Focus is only asked for when the phone reports such keys: a touch-only phone is left exactly as it was.
@@ -89,7 +96,7 @@ fun DigitPad(onDigit: (Char) -> Unit, onDelete: () -> Unit, modifier: Modifier =
                 .widthIn(max = PAD_MAX_WIDTH)
                 // Before the focus target, so it sees the keys while the pad (or one of its keys) has focus. A plain
                 // focus target, not focusable(): it adds nothing TalkBack would stop on.
-                .onKeyEvent { event -> enabled && padKey(event, onDigit, onDelete) }
+                .onKeyEvent { event -> enabled && padKey(event, onDigit, onDelete, onEnter) }
                 .focusRequester(keys)
                 .focusTarget(),
         ) {
@@ -141,16 +148,22 @@ private fun RowScope.Key(text: String?, description: String, enabled: Boolean, o
 
 /**
  * A digit (top row or number pad) or Backspace from a hardware keyboard or remote, sent as the matching tap. A held
- * key's repeats are taken and dropped, so holding a key types one digit. Anything with Shift, Ctrl, Alt or Meta, and
- * every other key (Back, arrows, Enter), is left to the system and to focus moves.
+ * key's repeats are taken and dropped, so holding a key types one digit. Enter, given [onEnter], is the screen's OK:
+ * it only reaches the pad when no key of the pad has focus, since a focused key takes Enter as its own press. Anything
+ * with Shift, Ctrl, Alt or Meta, and every other key (Back, arrows), is left to the system and to focus moves.
  */
-private fun padKey(event: KeyEvent, onDigit: (Char) -> Unit, onDelete: () -> Unit): Boolean {
+private fun padKey(event: KeyEvent, onDigit: (Char) -> Unit, onDelete: () -> Unit, onEnter: (() -> Unit)?): Boolean {
     val modified = event.isShiftPressed || event.isCtrlPressed || event.isAltPressed || event.isMetaPressed
     val digit = DIGIT_KEYS.indexOf(event.key).takeIf { it >= 0 } ?: NUMPAD_KEYS.indexOf(event.key).takeIf { it >= 0 }
     val delete = event.key == HardKey.Backspace
-    if (event.type != KeyEventType.KeyDown || modified || (digit == null && !delete)) return false
+    val enter = onEnter != null && (event.key == HardKey.Enter || event.key == HardKey.NumPadEnter)
+    if (event.type != KeyEventType.KeyDown || modified || (digit == null && !delete && !enter)) return false
     if (event.nativeKeyEvent.repeatCount == 0) {
-        if (digit != null) onDigit('0' + digit) else onDelete()
+        when {
+            digit != null -> onDigit('0' + digit)
+            delete -> onDelete()
+            else -> onEnter?.invoke()
+        }
     }
     return true
 }

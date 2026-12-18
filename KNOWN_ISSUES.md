@@ -163,16 +163,23 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
 - Turn Ruwano's notifications off, use an app until near its limit, turn them on: the warning still comes that day.
 - Breathing dialog at 200% font and in landscape scrolls to its last line.
 
+- Two apps near their limits on the same day: two warnings stay side by side.
+- An app closed for the night while its daily limit also runs out: the curtain comes down after the limit is lifted.
+- PIN prompt and PIN setup with a Bluetooth keyboard: Enter presses OK or Next, and does nothing during a lockout.
+
 - Personal note: Remove shows the confirm line, Keep cancels; the app menu's pause list has Back.
 - Pick a contact with no number as the trusted person: a message says so.
 
 ## Skills sweep: where it ended (2026-12-18)
 
-Finished after round 10 (PR #77): a last read of every change since PR #76 found no build error. What is left is a
-product choice or needs a build and a phone first, so it was not changed: PBKDF2 at about 600k with a versioned format;
-BIOMETRIC_STRONG with a key tied to the journal; `overlayKind` in `ForegroundWatcherService.showOverlay`; the Blur
-preview matching the real cover; every app's time-limit warning shares one notice (a second replaces the first); turning
-on time limits does not ask for notifications; Enter to submit on the PIN pad.
+Finished after round 10 and a close-out (PR #77). Done in the close-out: one time-limit notice per app, the closed-app
+curtain keeping its kind current, Enter to submit on the PIN pad. Turning on a time limit already asks for notifications
+(since PR #75), so that note was out of date. Left on purpose, because each needs a phone first or could lock someone out:
+- PBKDF2 at about 600k with a versioned format: a slower check on old phones, and a mistake would stop every saved PIN
+  from working. Needs timing on a low-end phone and a migration test.
+- BIOMETRIC_STRONG with a key tied to the journal: a product choice, and it needs a phone with a fingerprint to test.
+- The Blur preview in Settings matching the real cover: it is a drawing, and matching it needs the two side by side on a
+  phone.
 
 ## Needs a phone test (cover button, 2026-12-13)
 

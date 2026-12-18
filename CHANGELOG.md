@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Close-out before the final build (2026-12-18)
+The open items from the skills sweep, settled where it was safe without a phone. Not built with Gradle, not on a device.
+- **Time-limit warning:** each app has its own notice, so a second app's warning no longer replaces the first one's.
+- **Closed-app curtain:** remembers what it is up for while it stays up, so a curtain that went up for a closed app and
+  stayed while a daily limit ran out comes down once the limit no longer applies.
+- **PIN pad:** Enter on a hardware keyboard presses OK (or Next in setup), with the same rules as the button.
+
 ### Agent skills sweep, round 10 (2026-12-18)
 Skills: ux-audit and council, on what round 9's audit left. No existing copy reworded. Not built with Gradle, not on a device.
 - **Personal note:** Remove asks first, like removing a journal voice note (a removed note cannot be brought back).
