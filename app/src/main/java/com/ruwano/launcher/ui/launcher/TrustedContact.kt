@@ -133,7 +133,16 @@ internal fun TrustedContactCard(
             who = t
         }
     }
-    androidx.compose.runtime.LaunchedEffect(pickRequest) { if (pickRequest > 0 && !callOnly) runCatching { pick.launch(Unit) } }
+    // Only a new request opens the picker. The card is built again when the page moves between its two frames (a
+    // break starting or ending on this page): keyed on the value alone, the effect ran again with the old request and
+    // the contact picker opened by itself.
+    var pickHandled by remember { androidx.compose.runtime.mutableIntStateOf(pickRequest) }
+    androidx.compose.runtime.LaunchedEffect(pickRequest) {
+        if (pickRequest != pickHandled) {
+            pickHandled = pickRequest
+            if (!callOnly) runCatching { pick.launch(Unit) }
+        }
+    }
     fun open(intent: Intent) {
         // No phone app or WhatsApp to take it: said, so a hard moment's tap never does nothing.
         runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.onFailure {
