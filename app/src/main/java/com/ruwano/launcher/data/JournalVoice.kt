@@ -302,13 +302,22 @@ class VoiceFocus(context: Context, onLoss: () -> Unit) {
     }
 }
 
-/** A player for one note; [onEnd] runs when it finishes. Null when the sound cannot be played. */
-fun voicePlayer(bytes: ByteArray, onEnd: () -> Unit): MediaPlayer? {
+/**
+ * A player for one note; [onEnd] runs when it finishes, [onError] when it fails while playing (the player is then
+ * unusable: the caller releases it and says so). Null when the sound cannot be played.
+ */
+fun voicePlayer(bytes: ByteArray, onEnd: () -> Unit, onError: () -> Unit): MediaPlayer? {
     val p = MediaPlayer()
     return try {
         p.setAudioAttributes(voiceSound)
         p.setDataSource(BytesSource(bytes))
         p.setOnCompletionListener { onEnd() }
+        // Handled here, so Android does not also report it as the note ending.
+        p.setOnErrorListener { _, what, extra ->
+            Log.e(TAG, "Voice note stopped with an error: $what/$extra")
+            onError()
+            true
+        }
         p.prepare()
         p
     } catch (e: Exception) {
