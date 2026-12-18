@@ -214,7 +214,8 @@ fun JournalPage(onBack: () -> Unit) {
                             if (e.voice != null) {
                                 Icon(
                                     MicIcon,
-                                    contentDescription = voiceNoteLabel,
+                                    // A note with no words already reads "Voice note" as its text: said once, not twice.
+                                    contentDescription = if (e.text.isBlank()) null else voiceNoteLabel,
                                     tint = RuwanoMuted,
                                     modifier = Modifier.size(16.dp).align(androidx.compose.ui.Alignment.CenterVertically),
                                 )

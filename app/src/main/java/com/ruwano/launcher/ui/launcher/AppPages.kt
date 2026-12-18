@@ -105,10 +105,12 @@ fun HiddenAppsPage(apps: List<AppInfo>, prefs: AppPrefs, onShow: (AppInfo) -> Un
                     }
                 }
                 if (due[app.packageName] != null) {
+                    // TalkBack names the app, as on "Show": "Cancel" repeats on every waiting row.
+                    val cancelLabel = stringResource(R.string.a11y_action_for, stringResource(R.string.cancel), app.label)
                     TextButton(
                         shape = com.ruwano.launcher.ui.RuwanoButtonShape,
                         onClick = { com.ruwano.launcher.data.UnhideWaits.cancel(context, app.packageName) },
-                        modifier = Modifier.heightIn(min = 48.dp),
+                        modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = cancelLabel },
                     ) {
                         Text(stringResource(R.string.cancel), color = RuwanoAccent)
                     }

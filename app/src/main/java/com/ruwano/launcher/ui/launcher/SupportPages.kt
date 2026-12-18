@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -161,7 +162,14 @@ fun SupportPage(
                 Spacer(Modifier.height(12.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     AppPrefs.STEP_AWAY_MINUTES.forEach { m ->
-                        TonalButton(quantityString(R.plurals.away_minutes_short, m.toLong()), { awayAsk = m }, Modifier.weight(1f), compact = true)
+                        // TalkBack hears the whole word: the short label ("15 min", Arabic "15 د") was read as letters.
+                        val spoken = quantityString(R.plurals.away_minutes, m.toLong())
+                        TonalButton(
+                            quantityString(R.plurals.away_minutes_short, m.toLong()),
+                            { awayAsk = m },
+                            Modifier.weight(1f).semantics { contentDescription = spoken },
+                            compact = true,
+                        )
                     }
                 }
             }
