@@ -88,6 +88,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -1385,7 +1386,8 @@ internal fun AppListScreen(
                         stringResource(R.string.recent_title),
                         style = MaterialTheme.typography.labelMedium,
                         color = RuwanoAccent,
-                        modifier = Modifier.padding(top = 4.dp, bottom = 4.dp),
+                        // A heading, like every section label: TalkBack can jump from Recent to the full list.
+                        modifier = Modifier.padding(top = 4.dp, bottom = 4.dp).semantics { heading() },
                     )
                 }
                 items(recent, key = { "recent-" + it.packageName }, contentType = { "app" }) { app ->
