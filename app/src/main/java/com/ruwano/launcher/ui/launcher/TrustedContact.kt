@@ -164,7 +164,10 @@ internal fun TrustedContactCard(
             // person at once (owner, 2026-12-17). Both are rare, so they live in the menu beside the name: the card shows
             // one thing to do, Call, and Remove takes two deliberate taps.
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                Text(t.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = RuwanoLightGray)
+                // A contact with no name shows its number: isolated as one left-to-right unit (LRI ... PDI), so on an
+                // Arabic page "+20 100 123 4567" keeps its order instead of its groups being reversed.
+                val shown = if (t.name == t.number) "\u2066" + t.number + "\u2069" else t.name
+                Text(shown, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = RuwanoLightGray)
                 if (!callOnly) {
                     var menu by remember { mutableStateOf(false) }
                     androidx.compose.foundation.layout.Box {
