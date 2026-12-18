@@ -464,7 +464,8 @@ private fun JournalEditor(
             recordingSince = recordingSince,
             notStored = notStored,
             onRecord = {
-                if (recorder.start(onLimit = { finishRecording(false) })) {
+                // A call or another app taking the sound stops it as Stop does: what was said so far is kept.
+                if (recorder.start(onLimit = { finishRecording(false) }, onInterrupt = { finishRecording(false) })) {
                     recordingSince = android.os.SystemClock.elapsedRealtime()
                     true
                 } else {
