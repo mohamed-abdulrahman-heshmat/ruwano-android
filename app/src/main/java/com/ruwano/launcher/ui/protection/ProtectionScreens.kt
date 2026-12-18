@@ -169,6 +169,15 @@ fun PinPromptScreen(
                 }
             }
         }
+        // Checking the PIN takes a moment on a slow phone: the same thin bar as setup says the tap was heard, instead of
+        // a greyed OK and a silent wait.
+        if (ui.saving) {
+            androidx.compose.material3.LinearProgressIndicator(
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                color = RuwanoAccent,
+                trackColor = com.ruwano.launcher.ui.RuwanoSurface,
+            )
+        }
         // The same footer as setup: Back and the way on are both full buttons (an arrow and a small OK before).
         com.ruwano.launcher.ui.FooterButtons(
             primaryLabel = stringResource(R.string.prompt_ok),
