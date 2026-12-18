@@ -1183,6 +1183,8 @@ private fun StatusChecks(actions: ProtectionActions) {
     val batteryLimited = remember(refresh) {
         context.getSystemService(android.os.PowerManager::class.java)?.isIgnoringBatteryOptimizations(context.packageName) == false
     }
+    // Ruwano's own alerts (the filter or the screen cover stopped, a wait ended): off in Android, nothing says so.
+    val alertsOn = remember(refresh) { com.ruwano.launcher.data.alertsAllowed(context) }
     val guard = actions.guard
     SectionTitle(stringResource(R.string.status_title))
     com.ruwano.launcher.ui.RuwanoCard(padded = true) {
@@ -1219,6 +1221,20 @@ private fun StatusChecks(actions: ProtectionActions) {
                     context.startActivity(
                         android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
                             .setData(android.net.Uri.parse("package:" + context.packageName))
+                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                    )
+                    SystemScreens.noteOpened()
+                }
+            }
+        }
+        StatusLine(stringResource(if (alertsOn) R.string.alerts_ok else R.string.alerts_off_note), ok = alertsOn)
+        if (!alertsOn) {
+            StatusFix(R.string.alerts_fix) {
+                actions.onSystemScreen()
+                runCatching {
+                    context.startActivity(
+                        android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                            .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
                             .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
                     )
                     SystemScreens.noteOpened()
