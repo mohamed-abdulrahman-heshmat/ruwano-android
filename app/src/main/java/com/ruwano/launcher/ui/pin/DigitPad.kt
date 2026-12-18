@@ -3,6 +3,7 @@ package com.ruwano.launcher.ui.pin
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.content.res.Configuration
 import android.view.Window
 import android.view.WindowManager
 import androidx.compose.foundation.background
@@ -27,11 +28,27 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.key.Key as HardKey
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -57,9 +74,25 @@ import com.ruwano.launcher.ui.quantityString
  */
 @Composable
 fun DigitPad(onDigit: (Char) -> Unit, onDelete: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    // A hardware keyboard or a remote's number keys type into the same pad: the same onDigit and onDelete as a tap,
+    // so every PIN rule, wrong-try count and wait applies unchanged, and nothing is typed while the pad is disabled.
+    // Focus is only asked for when the phone reports such keys: a touch-only phone is left exactly as it was.
+    val keys = remember { FocusRequester() }
+    val hasKeys = LocalConfiguration.current.hasHardwareKeys()
+    LaunchedEffect(hasKeys) { if (hasKeys) keys.requestFocus() }
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         // Phone-sized in landscape and on a tablet too: a pad stretched across the screen put 1 and 3 a hand apart.
-        Column(modifier.fillMaxWidth().wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = PAD_MAX_WIDTH)) {
+        Column(
+            modifier
+                .fillMaxWidth()
+                .wrapContentWidth(Alignment.CenterHorizontally)
+                .widthIn(max = PAD_MAX_WIDTH)
+                // Before the focus target, so it sees the keys while the pad (or one of its keys) has focus. A plain
+                // focus target, not focusable(): it adds nothing TalkBack would stop on.
+                .onKeyEvent { event -> enabled && padKey(event, onDigit, onDelete) }
+                .focusRequester(keys)
+                .focusTarget(),
+        ) {
             for (row in listOf(listOf(1, 2, 3), listOf(4, 5, 6), listOf(7, 8, 9))) {
                 Row(Modifier.fillMaxWidth()) {
                     for (n in row) {
@@ -105,6 +138,37 @@ private fun RowScope.Key(text: String?, description: String, enabled: Boolean, o
         }
     }
 }
+
+/**
+ * A digit (top row or number pad) or Backspace from a hardware keyboard or remote, sent as the matching tap. A held
+ * key's repeats are taken and dropped, so holding a key types one digit. Anything with Shift, Ctrl, Alt or Meta, and
+ * every other key (Back, arrows, Enter), is left to the system and to focus moves.
+ */
+private fun padKey(event: KeyEvent, onDigit: (Char) -> Unit, onDelete: () -> Unit): Boolean {
+    val modified = event.isShiftPressed || event.isCtrlPressed || event.isAltPressed || event.isMetaPressed
+    val digit = DIGIT_KEYS.indexOf(event.key).takeIf { it >= 0 } ?: NUMPAD_KEYS.indexOf(event.key).takeIf { it >= 0 }
+    val delete = event.key == HardKey.Backspace
+    if (event.type != KeyEventType.KeyDown || modified || (digit == null && !delete)) return false
+    if (event.nativeKeyEvent.repeatCount == 0) {
+        if (digit != null) onDigit('0' + digit) else onDelete()
+    }
+    return true
+}
+
+private val DIGIT_KEYS = listOf(
+    HardKey.Zero, HardKey.One, HardKey.Two, HardKey.Three, HardKey.Four,
+    HardKey.Five, HardKey.Six, HardKey.Seven, HardKey.Eight, HardKey.Nine,
+)
+
+private val NUMPAD_KEYS = listOf(
+    HardKey.NumPad0, HardKey.NumPad1, HardKey.NumPad2, HardKey.NumPad3, HardKey.NumPad4,
+    HardKey.NumPad5, HardKey.NumPad6, HardKey.NumPad7, HardKey.NumPad8, HardKey.NumPad9,
+)
+
+/** A keyboard that is plugged in and not slid away, or a D-pad (a TV remote). */
+private fun Configuration.hasHardwareKeys(): Boolean =
+    (keyboard != Configuration.KEYBOARD_NOKEYS && hardKeyboardHidden != Configuration.HARDKEYBOARDHIDDEN_YES) ||
+        (navigation == Configuration.NAVIGATION_DPAD && navigationHidden != Configuration.NAVIGATIONHIDDEN_YES)
 
 private val KEY_HEIGHT = 80.dp
 
