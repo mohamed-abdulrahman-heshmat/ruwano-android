@@ -125,6 +125,8 @@ object TimeLimits {
             if (!restart && !(e.resumed && e.pkg != c)) return
             since.remove(c)
             if (!restart) add(c, startMs, e.atMs)
+            // Its own leave, reported later (split screen), must not count it again from midnight in [take].
+            seen += c
             carried = null
         }
 
