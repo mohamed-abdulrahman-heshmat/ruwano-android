@@ -65,14 +65,19 @@ object SecureScreen {
  * When the screen is covered whole because it cannot be seen ([SecureScreen]). Under that cover the frame shows
  * the cover, so nothing tells when the secure window is gone. The cover comes down when another screen of an app
  * comes to the front (Android's usage events: going back from WhatsApp's photo is one), when the app reports a
- * scroll (a photo page does not scroll; the page under a closed dialog may), and after [peekMs] to
- * look again, for a secure window that went away without another screen coming (a dialog). It goes up again when
+ * scroll (a photo page does not scroll; the page under a closed dialog may), and after a while to look again,
+ * for a secure window that went away without another screen coming (a dialog): [knownPeekMs] when screens coming
+ * to the front are heard, else [peekMs]. Looking again shows the secure screen for a moment when it is still there. It goes up again when
  * the screen is still black once the frame no longer shows it ([next]'s `settled`).
  *
  * The screen must stay black for [holdMs] first: a screen that is black for a moment while it opens is not covered
  * whole for ten seconds.
  */
-class SecureCover(private val holdMs: Long = HOLD_MS, private val peekMs: Long = PEEK_MS) {
+class SecureCover(
+    private val holdMs: Long = HOLD_MS,
+    private val peekMs: Long = PEEK_MS,
+    private val knownPeekMs: Long = KNOWN_PEEK_MS,
+) {
     /** True while the whole screen is covered. */
     var up = false
         private set
@@ -89,7 +94,8 @@ class SecureCover(private val holdMs: Long = HOLD_MS, private val peekMs: Long =
      */
     fun next(blank: Boolean, settled: Boolean, now: Long, wall: Long, screenWall: Long, scrolledAt: Long = 0L): Boolean {
         if (up) {
-            if (screenWall > upWall || scrolledAt > upAt || now - upAt >= peekMs) {
+            val peek = if (screenWall > 0) knownPeekMs else peekMs
+            if (screenWall > upWall || scrolledAt > upAt || now - upAt >= peek) {
                 up = false
                 blankSince = -1L
             }
@@ -117,5 +123,6 @@ class SecureCover(private val holdMs: Long = HOLD_MS, private val peekMs: Long =
     companion object {
         const val HOLD_MS = 150L
         const val PEEK_MS = 10_000L
+        const val KNOWN_PEEK_MS = 30_000L
     }
 }

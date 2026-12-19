@@ -60,7 +60,7 @@ class SecureScreenTest {
 
     @Test
     fun theCoverGoesUpOnlyAfterTheScreenStaysBlack() {
-        val s = SecureCover(holdMs = 150, peekMs = 10_000)
+        val s = SecureCover(holdMs = 150, peekMs = 10_000, knownPeekMs = 30_000)
         assertFalse(s.next(blank = true, settled = true, now = 1_000, wall = 50_000, screenWall = 0))
         assertFalse(s.next(blank = true, settled = true, now = 1_100, wall = 50_100, screenWall = 0))
         assertTrue(s.next(blank = true, settled = true, now = 1_150, wall = 50_150, screenWall = 0))
@@ -68,7 +68,7 @@ class SecureScreenTest {
 
     @Test
     fun aMomentOfBlackIsNotCovered() {
-        val s = SecureCover(holdMs = 150, peekMs = 10_000)
+        val s = SecureCover(holdMs = 150, peekMs = 10_000, knownPeekMs = 30_000)
         s.next(blank = true, settled = true, now = 1_000, wall = 50_000, screenWall = 0)
         s.next(blank = false, settled = true, now = 1_100, wall = 50_100, screenWall = 0)
         assertFalse(s.next(blank = true, settled = true, now = 1_200, wall = 50_200, screenWall = 0))
@@ -76,13 +76,13 @@ class SecureScreenTest {
 
     @Test
     fun aFrameThatStillShowsACoverIsNotJudged() {
-        val s = SecureCover(holdMs = 0, peekMs = 10_000)
+        val s = SecureCover(holdMs = 0, peekMs = 10_000, knownPeekMs = 30_000)
         assertFalse(s.next(blank = true, settled = false, now = 1_000, wall = 50_000, screenWall = 0))
     }
 
     @Test
     fun anotherScreenTakesTheCoverDown() {
-        val s = SecureCover(holdMs = 0, peekMs = 10_000)
+        val s = SecureCover(holdMs = 0, peekMs = 10_000, knownPeekMs = 30_000)
         assertTrue(s.next(blank = true, settled = true, now = 1_000, wall = 50_000, screenWall = 49_900))
         // The screen that opened before the cover went up is the secure one: it keeps the cover.
         assertTrue(s.next(blank = true, settled = true, now = 1_500, wall = 50_500, screenWall = 49_900))
@@ -91,7 +91,7 @@ class SecureScreenTest {
 
     @Test
     fun theCoverComesDownToLookAgain() {
-        val s = SecureCover(holdMs = 0, peekMs = 10_000)
+        val s = SecureCover(holdMs = 0, peekMs = 10_000, knownPeekMs = 30_000)
         assertTrue(s.next(blank = true, settled = true, now = 1_000, wall = 50_000, screenWall = 0))
         assertTrue(s.next(blank = false, settled = true, now = 10_999, wall = 59_999, screenWall = 0))
         assertFalse(s.next(blank = false, settled = true, now = 11_000, wall = 60_000, screenWall = 0))
@@ -100,15 +100,23 @@ class SecureScreenTest {
     }
 
     @Test
+    fun withScreensHeardItLooksAgainLater() {
+        val s = SecureCover(holdMs = 0, peekMs = 10_000, knownPeekMs = 30_000)
+        assertTrue(s.next(blank = true, settled = true, now = 1_000, wall = 50_000, screenWall = 49_900))
+        assertTrue(s.next(blank = false, settled = true, now = 30_999, wall = 79_999, screenWall = 49_900))
+        assertFalse(s.next(blank = false, settled = true, now = 31_000, wall = 80_000, screenWall = 49_900))
+    }
+
+    @Test
     fun aScrollTakesTheCoverDown() {
-        val s = SecureCover(holdMs = 0, peekMs = 10_000)
+        val s = SecureCover(holdMs = 0, peekMs = 10_000, knownPeekMs = 30_000)
         assertTrue(s.next(blank = true, settled = true, now = 1_000, wall = 50_000, screenWall = 0, scrolledAt = 900))
         assertFalse(s.next(blank = true, settled = true, now = 1_500, wall = 50_500, screenWall = 0, scrolledAt = 1_400))
     }
 
     @Test
     fun resetTakesItDown() {
-        val s = SecureCover(holdMs = 0, peekMs = 10_000)
+        val s = SecureCover(holdMs = 0, peekMs = 10_000, knownPeekMs = 30_000)
         s.next(blank = true, settled = true, now = 1_000, wall = 50_000, screenWall = 0)
         s.reset()
         assertFalse(s.up)

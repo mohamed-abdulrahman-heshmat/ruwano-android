@@ -453,7 +453,13 @@ class ScreenCoverService : Service() {
         val heard = ScrollFeed.lastHeardNanos / NANOS_PER_MS
         val up = secure.next(blank, settled, android.os.SystemClock.elapsedRealtime(), System.currentTimeMillis(), FrontApp.screenAt, heard)
         secureUp = up
-        if (!up) return false
+        val whole = listOf(SecureScreen.AREA)
+        if (!up) {
+            // Down now, at once: a tick that rests would leave it up while nothing could take it down any more (the
+            // frame shows the cover, so no change of the screen is seen under it).
+            if (wasUp && shown == whole) show(frame, emptyList(), settings)
+            return false
+        }
         if (!wasUp) {
             // What was found belongs to the screen before; under the cover nothing can be found.
             seen = emptyList()
@@ -461,7 +467,6 @@ class ScreenCoverService : Service() {
             tracker.newScreen()
             if (diagnostics()) Log.i(DIAG_TAG, "screen cannot be seen: covered whole")
         }
-        val whole = listOf(SecureScreen.AREA)
         // A plain fill, whatever the style: a picture of a black screen would be a black screen.
         if (changed || shown != whole) show(frame, whole, settings.copy(style = CoverStyle.Gray))
         return true

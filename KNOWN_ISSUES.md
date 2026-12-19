@@ -35,8 +35,8 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
   - The screen cover sees nothing in a window marked secure (WhatsApp's profile photos, incognito tabs, many video
     apps): screen sharing shows it black. Since 2026-12-19 such a screen is covered whole instead, so a secure video
     app the cover works in shows only the gray cover. A secure dialog that closes without another screen coming to
-    the front keeps the cover up to 10 seconds; a secure screen that stays open shows for a moment every 10 seconds,
-    when the cover comes down to look again.
+    the front keeps the cover up to 30 seconds (10 without Usage access); a secure screen that stays open shows for a
+    moment that often, when the cover comes down to look again.
   - Android's own "Stop sharing" control ends the screen cover at any time.
     The wait guards Ruwano's own switch only.
   - A picture-in-picture window, a chat bubble or a freeform window over Ruwano's Home is not looked at by the screen
