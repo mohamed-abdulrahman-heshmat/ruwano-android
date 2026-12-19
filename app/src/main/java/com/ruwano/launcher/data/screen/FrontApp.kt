@@ -32,6 +32,13 @@ object FrontApp {
     /** When [pkg] came to the front, on the wall clock. */
     private var at = 0L
 
+    /**
+     * When a screen of any app last came to the front, on the wall clock (0 before the first read). Another screen
+     * of the same app counts too: the cover over a screen it cannot see comes down then (core SecureCover).
+     */
+    @Volatile var screenAt = 0L
+        private set
+
     /** Usage events are read up to here; the next read starts a little before. */
     private var readTo = 0L
     private var usageCheckedAt = 0L
@@ -115,6 +122,7 @@ object FrontApp {
             lastWhy = "older"
             return null
         }
+        screenAt = maxOf(screenAt, atMs)
         val before = pkg
         val app = isApp(context, reported)
         val keyboard = isKeyboard(context, reported)

@@ -361,6 +361,7 @@
     <string name="tile_label">Ruwano</string>
     <string name="tile_on">Website filter on</string>
     <string name="tile_off">Website filter off</string>
+    <string name="cover_unseen_note">Ruwano cannot see this screen, so it is covered. Go back to see the app.</string>
     <string name="cover_tile_label">Screen cover</string>
     <string name="cover_tile_off">Tap to turn on</string>
     <string name="cover_tile_on_hint">On. Tap to turn off</string>

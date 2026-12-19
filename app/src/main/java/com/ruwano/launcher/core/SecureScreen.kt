@@ -1,0 +1,128 @@
+package com.ruwano.launcher.core
+
+/**
+ * A window marked secure reaches the screen cover as pure black: Android leaves it out of every screen share.
+ * WhatsApp marks its profile photos so (the photo opened from a chat or from the chat list, and the contact page),
+ * and so do incognito tabs and many video apps. The cover found no face there and the photo stayed open
+ * (owner's phone, 2026-12-19). What cannot be seen is covered whole instead ([SecureCover]).
+ *
+ * Pure, so it is unit-tested.
+ */
+object SecureScreen {
+    /** A pixel whose red, green and blue are all at most this is black as a secure window is. */
+    const val DARK = 3
+
+    /**
+     * The share of the looked-at pixels that must be black. Not all: the cover button and a cover that has not come
+     * down yet can be in the frame. A page of an app in black theme still has text and icons on it: at least a few
+     * hundredths of its pixels are not black.
+     */
+    const val SHARE = 0.98f
+
+    /** Every [STEP]th pixel of every [STEP]th row is looked at. */
+    const val STEP = 4
+
+    /** The bottom of the frame left out, as a share of its height: the navigation bar, which a share still shows. */
+    const val BOTTOM_BAR = 0.08f
+
+    /** The cover over a screen that cannot be seen: the whole screen. Its score tells it from the explicit one. */
+    val AREA = CoverArea(0f, 0f, 1f, 1f, score = 0f, kind = CoverKind.Person)
+
+    /**
+     * Whether the frame ([pixels], [w] x [h], ARGB) shows a secure window: almost every pixel below the status bar
+     * ([skipTop] rows) and above the navigation bar is black. Pixels under [covered] (Ruwano's own covers, which
+     * the frame shows) are not looked at.
+     */
+    fun blank(pixels: IntArray, w: Int, h: Int, skipTop: Int, covered: List<CoverArea> = emptyList()): Boolean {
+        if (w <= 0 || h <= 0 || pixels.size < w * h) return false
+        val top = skipTop.coerceIn(0, h)
+        val bottom = (h * (1 - BOTTOM_BAR)).toInt().coerceIn(top, h)
+        var looked = 0
+        var dark = 0
+        var y = top
+        while (y < bottom) {
+            val fy = y.toFloat() / h
+            var x = 0
+            while (x < w) {
+                val fx = x.toFloat() / w
+                if (covered.none { fx >= it.left && fx < it.right && fy >= it.top && fy < it.bottom }) {
+                    looked++
+                    val p = pixels[y * w + x]
+                    if ((p shr 16 and 0xff) <= DARK && (p shr 8 and 0xff) <= DARK && (p and 0xff) <= DARK) dark++
+                }
+                x += STEP
+            }
+            y += STEP
+        }
+        // Covers over most of the frame leave too little to tell.
+        val all = ((bottom - top + STEP - 1) / STEP) * ((w + STEP - 1) / STEP)
+        if (looked < all / 2) return false
+        return dark >= looked * SHARE
+    }
+}
+
+/**
+ * When the screen is covered whole because it cannot be seen ([SecureScreen]). Under that cover the frame shows
+ * the cover, so nothing tells when the secure window is gone. The cover comes down when another screen of an app
+ * comes to the front (Android's usage events: going back from WhatsApp's photo is one), when the app reports a
+ * scroll (a photo page does not scroll; the page under a closed dialog may), and after a while to look again,
+ * for a secure window that went away without another screen coming (a dialog): [knownPeekMs] when screens coming
+ * to the front are heard, else [peekMs]. Looking again shows the secure screen for a moment when it is still there. It goes up again when
+ * the screen is still black once the frame no longer shows it ([next]'s `settled`).
+ *
+ * The screen must stay black for [holdMs] first: a screen that is black for a moment while it opens is not covered
+ * whole for ten seconds.
+ */
+class SecureCover(
+    private val holdMs: Long = HOLD_MS,
+    private val peekMs: Long = PEEK_MS,
+    private val knownPeekMs: Long = KNOWN_PEEK_MS,
+) {
+    /** True while the whole screen is covered. */
+    var up = false
+        private set
+
+    private var blankSince = -1L
+    private var upAt = 0L
+    private var upWall = 0L
+
+    /**
+     * One tick: [blank] is what the frame shows, [settled] whether it no longer shows a cover that came down. [now]
+     * is the running clock, [wall] the phone's date and [screenWall] when a screen of an app last came to the front,
+     * on that date (0 when not known), both in ms. [scrolledAt] is when the app last reported a scroll, on the
+     * running clock (0 when never). Returns [up].
+     */
+    fun next(blank: Boolean, settled: Boolean, now: Long, wall: Long, screenWall: Long, scrolledAt: Long = 0L): Boolean {
+        if (up) {
+            val peek = if (screenWall > 0) knownPeekMs else peekMs
+            if (screenWall > upWall || scrolledAt > upAt || now - upAt >= peek) {
+                up = false
+                blankSince = -1L
+            }
+            return up
+        }
+        if (!blank || !settled) {
+            blankSince = -1L
+            return false
+        }
+        if (blankSince < 0) blankSince = now
+        if (now - blankSince >= holdMs) {
+            up = true
+            upAt = now
+            upWall = wall
+            blankSince = -1L
+        }
+        return up
+    }
+
+    fun reset() {
+        up = false
+        blankSince = -1L
+    }
+
+    companion object {
+        const val HOLD_MS = 150L
+        const val PEEK_MS = 10_000L
+        const val KNOWN_PEEK_MS = 30_000L
+    }
+}

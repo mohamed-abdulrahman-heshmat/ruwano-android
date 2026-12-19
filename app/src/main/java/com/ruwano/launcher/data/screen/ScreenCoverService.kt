@@ -32,6 +32,7 @@ import com.ruwano.launcher.core.CoverPass
 import com.ruwano.launcher.core.CoverPlaces
 import com.ruwano.launcher.core.CoverRules
 import com.ruwano.launcher.core.CoverSettings
+import com.ruwano.launcher.core.CoverStyle
 import com.ruwano.launcher.core.CoverTracker
 import com.ruwano.launcher.core.CoverWho
 import com.ruwano.launcher.core.FaceLook
@@ -40,6 +41,8 @@ import com.ruwano.launcher.core.JudgeLevel
 import com.ruwano.launcher.core.OpenView
 import com.ruwano.launcher.core.PeopleJudge
 import com.ruwano.launcher.core.ScrollShift
+import com.ruwano.launcher.core.SecureCover
+import com.ruwano.launcher.core.SecureScreen
 import com.ruwano.launcher.core.StaticBands
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -67,6 +70,12 @@ class ScreenCoverService : Service() {
     private val tracker = CoverTracker()
     private val pacing = CoverPacing()
     private val ghosts = CoverGhosts()
+
+    /** The whole screen covered because it cannot be seen ([SecureScreen]). Loop thread. */
+    private val secure = SecureCover()
+
+    /** [secure] is up, for [frontWatch] on its own thread: it then reads the screens that come to the front. */
+    @Volatile private var secureUp = false
     private var judge: PeopleJudgeWorker? = null
 
     // The fields below belong to the capture loop thread.
@@ -404,14 +413,10 @@ class ScreenCoverService : Service() {
         var changed = settings != lastSettings || away || host != lastHost
         lastHost = host
         away = false
-        var relook = false
         lastSettings = settings
         if (fresh != null && differs(fresh.bitmap)) changed = true
-        // What a cover hid is looked at on the first frame that shows the screen without it.
-        if (revealed && settled) {
-            relook = true
-            revealed = false
-        }
+        if (coverUnseen(frame, settings, settled, changed)) return
+        val relook = relookNow(settled)
         val answers = w?.answers ?: 0
         val waiting = owed || answers != appliedAnswers || w?.isBusy == true
         val turns = detector?.turns(frame.bitmap.width, frame.bitmap.height) ?: 1
@@ -425,6 +430,46 @@ class ScreenCoverService : Service() {
         if (changed || relook) adultChecked = false
         appliedAnswers = answers
         owed = step(frame, settings, changed, looked)
+    }
+
+    /** What a cover hid is looked at on the first frame that shows the screen without it. */
+    private fun relookNow(settled: Boolean): Boolean {
+        if (!revealed || !settled) return false
+        revealed = false
+        return true
+    }
+
+    /**
+     * A screen that cannot be seen ([SecureScreen]) is covered whole, and nothing is looked for under that cover.
+     * True while it is up. When it comes down the step after it draws the covers of what is found again: the
+     * cover coming down counts as a cover taken away, so what it hid is looked at on the first frame without it.
+     */
+    private fun coverUnseen(frame: Frame, settings: CoverSettings, settled: Boolean, changed: Boolean): Boolean {
+        val b = frame.bitmap
+        val skipTop = statusBarPx * b.height / screenH.coerceAtLeast(1)
+        val covered = shown.filter { it != SecureScreen.AREA } + ghosts.areas
+        val blank = pixels.size == b.width * b.height && SecureScreen.blank(pixels, b.width, b.height, skipTop, covered)
+        val wasUp = secure.up
+        val heard = ScrollFeed.lastHeardNanos / NANOS_PER_MS
+        val up = secure.next(blank, settled, android.os.SystemClock.elapsedRealtime(), System.currentTimeMillis(), FrontApp.screenAt, heard)
+        secureUp = up
+        val whole = listOf(SecureScreen.AREA)
+        if (!up) {
+            // Down now, at once: a tick that rests would leave it up while nothing could take it down any more (the
+            // frame shows the cover, so no change of the screen is seen under it).
+            if (wasUp && shown == whole) show(frame, emptyList(), settings)
+            return false
+        }
+        if (!wasUp) {
+            // What was found belongs to the screen before; under the cover nothing can be found.
+            seen = emptyList()
+            looks.invalidate()
+            tracker.newScreen()
+            if (diagnostics()) Log.i(DIAG_TAG, "screen cannot be seen: covered whole")
+        }
+        // A plain fill, whatever the style: a picture of a black screen would be a black screen.
+        if (changed || shown != whole) show(frame, whole, settings.copy(style = CoverStyle.Gray))
+        return true
     }
 
     /**
@@ -687,10 +732,16 @@ class ScreenCoverService : Service() {
     private fun followCovers(w: Int, h: Int, covered: List<CoverArea>): Boolean {
         // At most FOLLOW_MAX searches (10-40 ms each); covers past them stay where they are until the next look.
         if (tracker.movableCount == 0) return false
+        // A screen that cannot be seen ([SecureScreen]) has nothing to follow: each search failed through every
+        // size of a pinch, and two covers held the loop for 4 s while a WhatsApp profile photo was open (owner's
+        // phone, 2026-12-19).
+        if (SecureScreen.blank(pixels, w, h, statusBarPx * h / screenH.coerceAtLeast(1), covered)) return false
         val t0 = android.os.SystemClock.elapsedRealtime()
         val maxX = w / 4
         val maxY = h / 6
         val unknown = tracker.followSteps(FOLLOW_MAX) { a ->
+            // Past the budget the rest stay unknown: the loop does not stand still while faces may be open.
+            if (android.os.SystemClock.elapsedRealtime() - t0 > FOLLOW_BUDGET_MS) return@followSteps null
             val box = CoverRules.cover(a)
             val by = CoverFollow.track(prevPixels, pixels, w, h, box, covered, maxX, maxY) ?: return@followSteps null
             // A pinch grows or shrinks the cover about the centre it was searched around, with its face.
@@ -774,6 +825,8 @@ class ScreenCoverService : Service() {
             revealed = false
             owed = false
             movedUnder = false
+            secure.reset()
+            secureUp = false
             looks.invalidate()
             tracker.reset()
             pacing.reset()
@@ -811,6 +864,8 @@ class ScreenCoverService : Service() {
             val awake = power.isInteractive
             if (!limited) {
                 here = true
+                // The cover over a screen it cannot see comes down when another screen comes to the front.
+                if (awake && secureUp) FrontApp.poll(this@ScreenCoverService)
             } else if (awake) {
                 val front = if (FrontApp.poll(this@ScreenCoverService)) FrontApp.pkg else null
                 val next = CoverPlaces.covers(settings, front)
@@ -825,7 +880,7 @@ class ScreenCoverService : Service() {
             }
             // The cover button stays while the cover works here, to turn it off (owner's phone test, 2026-12-13).
             CoverBubble.on(this@ScreenCoverService, awake && here && !OwnScreens.showing && !frontLock.locked())
-            frontLoop.postDelayed(this, if (limited && awake) FRONT_READ_MS else FRONT_IDLE_MS)
+            frontLoop.postDelayed(this, if ((limited || secureUp) && awake) FRONT_READ_MS else FRONT_IDLE_MS)
         }
     }
 
@@ -1293,6 +1348,9 @@ class ScreenCoverService : Service() {
 
         /** Covers [followCovers] looks for per frame at most: each search costs 10-40 ms on a phone. */
         private const val FOLLOW_MAX = 4
+
+        /** How long [followCovers] may search on one frame; one search that tried every pinch size took 2 s. */
+        private const val FOLLOW_BUDGET_MS = 300L
 
         /** A face this much inside a cover that is up counts as covered now ([chooseByGender]). */
         private const val STICKY_INSIDE = 0.6f
