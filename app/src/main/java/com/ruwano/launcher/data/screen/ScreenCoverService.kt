@@ -732,10 +732,16 @@ class ScreenCoverService : Service() {
     private fun followCovers(w: Int, h: Int, covered: List<CoverArea>): Boolean {
         // At most FOLLOW_MAX searches (10-40 ms each); covers past them stay where they are until the next look.
         if (tracker.movableCount == 0) return false
+        // A screen that cannot be seen ([SecureScreen]) has nothing to follow: each search failed through every
+        // size of a pinch, and two covers held the loop for 4 s while a WhatsApp profile photo was open (owner's
+        // phone, 2026-12-19).
+        if (SecureScreen.blank(pixels, w, h, statusBarPx * h / screenH.coerceAtLeast(1), covered)) return false
         val t0 = android.os.SystemClock.elapsedRealtime()
         val maxX = w / 4
         val maxY = h / 6
         val unknown = tracker.followSteps(FOLLOW_MAX) { a ->
+            // Past the budget the rest stay unknown: the loop does not stand still while faces may be open.
+            if (android.os.SystemClock.elapsedRealtime() - t0 > FOLLOW_BUDGET_MS) return@followSteps null
             val box = CoverRules.cover(a)
             val by = CoverFollow.track(prevPixels, pixels, w, h, box, covered, maxX, maxY) ?: return@followSteps null
             // A pinch grows or shrinks the cover about the centre it was searched around, with its face.
@@ -1342,6 +1348,9 @@ class ScreenCoverService : Service() {
 
         /** Covers [followCovers] looks for per frame at most: each search costs 10-40 ms on a phone. */
         private const val FOLLOW_MAX = 4
+
+        /** How long [followCovers] may search on one frame; one search that tried every pinch size took 2 s. */
+        private const val FOLLOW_BUDGET_MS = 300L
 
         /** A face this much inside a cover that is up counts as covered now ([chooseByGender]). */
         private const val STICKY_INSIDE = 0.6f

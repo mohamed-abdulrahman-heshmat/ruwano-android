@@ -10,6 +10,9 @@
   down when another screen comes to the front (going back), when the app reports a scroll, and after 30 seconds
   (10 without Usage access) to look again; it goes up again at once if the screen is still black. Black-theme pages still show text, so they are not covered. On the owner's phone
   (2026-12-19): up 0.4 s after a WhatsApp profile photo opened, down 0.5 s after going back.
+- **Cover follow:** following covers on a frame that cannot be seen is skipped, and following stops after 0.3 s on one
+  frame. On a black frame each search had tried every pinch size: two covers held the capture loop for 4 s, so the
+  whole cover went up 5 s late (owner's phone, 2026-12-19).
 
 ### Faster face finding (2026-12-19)
 - **Face detector:** runs on XNNPACK, the engine in ONNX Runtime tuned for phone processors (already inside the ONNX
