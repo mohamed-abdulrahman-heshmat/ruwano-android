@@ -103,6 +103,17 @@ data class AppPrefs(
         }
 
     /**
+     * Undo of a removed favorite: [pkg] back at [at], the place it had on Home. Nothing changes when it is a favorite
+     * again already or Home is full meanwhile.
+     */
+    fun restoreFavorite(pkg: String, at: Int): AppPrefs =
+        if (pkg in favorites || favorites.size >= MAX_FAVORITES) {
+            this
+        } else {
+            copy(favorites = favorites.toMutableList().apply { add(at.coerceIn(0, size), pkg) })
+        }
+
+    /**
      * Moves a favorite one place up on Home: above the favorite shown before it ([shown], Home's order). A saved
      * favorite that Home does not show (paused out of the list, not approved) is passed over, so the move is seen.
      */

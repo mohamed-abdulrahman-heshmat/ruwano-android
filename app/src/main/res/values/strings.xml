@@ -288,6 +288,8 @@
     <string name="approved_confirm_approve">Approve</string>
     <string name="approved_confirm_hide">Hide</string>
     <string name="clear_search">Clear search</string>
+    <string name="favorite_removed">Removed from favorites</string>
+    <string name="undo">Undo</string>
     <string name="dns_filter_running">Running</string>
     <string name="dns_filter_unchecked">On. Not checked yet.</string>
     <string name="dns_filter_not_running">Not running yet</string>
@@ -409,6 +411,7 @@
     <string name="journal_loading">Opening the journal…</string>
     <string name="journal_edit">Edit entry</string>
     <string name="journal_empty">No entries yet.</string>
+    <string name="journal_empty_hint">Write how your day is going, in words or a voice note. It stays on this phone, encrypted.</string>
     <string name="journal_mood">How do you feel? (optional)</string>
     <string name="journal_placeholder">Write what is on your mind.</string>
     <string name="journal_save">Save</string>

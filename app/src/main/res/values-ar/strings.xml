@@ -294,6 +294,8 @@
     <string name="approved_confirm_approve">موافقة</string>
     <string name="approved_confirm_hide">إخفاء</string>
     <string name="clear_search">مسح البحث</string>
+    <string name="favorite_removed">أُزيل من المفضلة</string>
+    <string name="undo">تراجع</string>
     <string name="dns_filter_running">يعمل</string>
     <string name="dns_filter_unchecked">مفعّل. لم يُفحص بعد.</string>
     <string name="dns_filter_not_running">لا يعمل بعد</string>
@@ -415,6 +417,7 @@
     <string name="journal_loading">جارٍ فتح اليوميات…</string>
     <string name="journal_edit">تعديل التدوينة</string>
     <string name="journal_empty">لا توجد تدوينات بعد.</string>
+    <string name="journal_empty_hint">اكتب كيف يمضي يومك، بالكلمات أو بملاحظة صوتية. تبقى على هذا الهاتف، مشفّرة.</string>
     <string name="journal_mood">كيف تشعر؟ (اختياري)</string>
     <string name="journal_placeholder">اكتب ما يدور في بالك.</string>
     <string name="journal_save">حفظ</string>

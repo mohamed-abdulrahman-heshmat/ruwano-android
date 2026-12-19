@@ -152,6 +152,12 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
   test: open a photo full screen and leave it for a minute; the cover should stay. If it still drops at 10 s, logcat
   tag `RuwanoCover` will show whether the line was `blind-recheck` or something else.
 
+## Small UX touches, 2026-12-19
+
+- Needs a phone test: search the app list for something that is not there and tap Clear search; take an app off Home
+  favorites, then tap Undo (it comes back in its place) and once let the note go by itself; open an empty journal. In
+  Arabic too, and with TalkBack (the favorites note is read when it appears).
+
 ## Faster face finding (XNNPACK), 2026-12-19
 
 - Needs a phone test: open a feed with many faces and watch how fast covers come up compared with before; faces must

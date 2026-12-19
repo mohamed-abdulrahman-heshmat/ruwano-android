@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Small UX touches from Pencil and Paper's articles (2026-12-19)
+Owner's pick of three ideas (empty states; user control and freedom). Not built with Gradle, not on a device.
+- **App list:** a search that finds nothing offers "Clear search" under "No apps found".
+- **Home favorites:** taking an app off favorites shows "Removed from favorites" with Undo for a few seconds; Undo puts
+  it back in its old place.
+- **Journal:** with no entries yet, a line says what the journal is for and that it stays on the phone, encrypted.
+
 ### Screens the cover cannot see are covered whole (2026-12-19)
 - **Secure screens:** an app can mark a screen secure, and Android then shows it to the screen cover as pure black.
   WhatsApp does this for profile photos (opened from a chat or from the chat list) and for the contact page, so the
