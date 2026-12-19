@@ -20,8 +20,12 @@ import kotlin.math.min
  * Pure, so it can be unit-tested with a picture and the same picture moved.
  */
 object CoverFollow {
-    /** The content that was at (x, y) is now at (x + [dx], y + [dy]); pixels of the frame given to [track]. */
-    class Move(val dx: Int, val dy: Int)
+    /**
+     * The content that was at (x, y) is now at (x + [dx], y + [dy]); pixels of the frame given to [track]. With a
+     * [scale] other than 1 the page was pinched: what was at p is now at c + (dx, dy) + scale * (p - c), c being the
+     * cover's centre on the frame before.
+     */
+    class Move(val dx: Int, val dy: Int, val scale: Float = 1f)
 
     private const val K = 4
     private const val MIN_SAMPLES = 40
@@ -29,6 +33,17 @@ object CoverFollow {
     private const val STILL = 3f
     private const val GOOD = 12f
     private const val MAX_SAMPLES = 2500
+
+    /** Sizes tried for a pinch, when no plain move fits: one frame of a pinch rarely changes the size by more. */
+    private val SCALES = floatArrayOf(0.8f, 0.86f, 0.91f, 0.95f, 1.05f, 1.1f, 1.16f, 1.25f)
+
+    /** Fewer samples for a pinch: six sizes cost six times as much as a move. */
+    private const val SCALED_SAMPLES = 500
+    private const val FINE_SCALE = 0.03f
+    private const val FINE_SCALE_STEP = 0.01f
+
+    /** A move that fits less well than this is also tried as a pinch: one frame of a slow pinch looks like a move. */
+    private const val TRY_PINCH = 3f
 
     /**
      * How [area] (the cover as drawn, fractions of the frame) moved between [prev] and [cur], two [w] x [h] ARGB
@@ -99,7 +114,8 @@ object CoverFollow {
             val dy = key / width - ry
             if ((abs(dx - bestX) > 3 || abs(dy - bestY) > 3) && s < second) second = s
         }
-        if (best > still * 0.5f || best > GOOD || second < best * 1.2f + 1f) return null
+        val coarse = Coarse(a, b, lw, lh, low, lb, still)
+        if (best > still * 0.5f || best > GOOD || second < best * 1.2f + 1f) return pinched(coarse, prev, cur, w, h, box, masks, margin, maxX, maxY)?.first
         // The real pixels, a few around the coarse answer.
         val fx = IntArray(MAX_SAMPLES)
         val fy = IntArray(MAX_SAMPLES)
@@ -139,9 +155,182 @@ object CoverFollow {
                 }
             }
         }
-        if (bestF == Float.MAX_VALUE || bestF > GOOD) return null
-        if (abs(fdx) > maxX || abs(fdy) > maxY) return null
+        if (bestF == Float.MAX_VALUE || bestF > GOOD || abs(fdx) > maxX || abs(fdy) > maxY) {
+            return pinched(coarse, prev, cur, w, h, box, masks, margin, maxX, maxY)?.first
+        }
+        // A move that fits only roughly may be one step of a slow pinch: the cover then also has to grow, or the face
+        // grows out from under it frame by frame. The pinch is taken only when it fits clearly better.
+        if (bestF > TRY_PINCH) {
+            val pinch = pinched(coarse, prev, cur, w, h, box, masks, margin, maxX, maxY)
+            if (pinch != null && pinch.second < bestF * 0.8f) return pinch.first
+        }
         return Move(fdx, fdy)
+    }
+
+    /** What the coarse search of [track] already has: both frames at a quarter size, the masks and the samples. */
+    private class Coarse(
+        val a: IntArray, val b: IntArray, val lw: Int, val lh: Int, val low: List<IntArray>, val lb: IntArray, val still: Float,
+    )
+
+    /**
+     * No plain move fits: the page may have been pinched (a photo zoomed in or out). Before, the cover then stayed
+     * where it was at its old size while the face grew out from under it, open until the next look found it, 5 to
+     * 19 s on the owner's phone (2026-12-18). The same search with the samples placed at each of [SCALES] about the
+     * cover's centre; the same rules for a sure answer as a move. Null when no size fits clearly; else the move and
+     * how well it fits on the real pixels.
+     */
+    @Suppress("LongMethod", "CyclomaticComplexMethod", "ReturnCount", "LongParameterList", "NestedBlockDepth")
+    private fun pinched(
+        c: Coarse, prev: IntArray, cur: IntArray, w: Int, h: Int, box: IntArray, masks: List<IntArray>, moveMargin: Int,
+        maxX: Int, maxY: Int,
+    ): Pair<Move, Float>? {
+        // A wider ring than for a move: a size shows only over distance (5 % is 2 px at 40 px from the centre).
+        val margin = max(moveMargin, max(box[2] - box[0], box[3] - box[1]))
+        val l0 = max(0, (box[0] - margin) / K)
+        val t0 = max(0, (box[1] - margin) / K)
+        val r0 = min(c.lw, (box[2] + margin + K - 1) / K)
+        val b0 = min(c.lh, (box[3] + margin + K - 1) / K)
+        val cstep = max(1, kotlin.math.sqrt(((r0 - l0) * (b0 - t0)).toFloat() / SCALED_SAMPLES).toInt())
+        val sx = IntArray(SCALED_SAMPLES * 2)
+        val sy = IntArray(SCALED_SAMPLES * 2)
+        val sv = IntArray(SCALED_SAMPLES * 2)
+        var n = 0
+        var y0 = t0
+        while (y0 < b0 && n < sx.size) {
+            var x0 = l0
+            while (x0 < r0 && n < sx.size) {
+                if (!(x0 >= c.lb[0] && x0 < c.lb[2] && y0 >= c.lb[1] && y0 < c.lb[3]) && !under(c.low, x0, y0)) {
+                    sx[n] = x0
+                    sy[n] = y0
+                    sv[n] = c.a[y0 * c.lw + x0]
+                    n++
+                }
+                x0 += cstep
+            }
+            y0 += cstep
+        }
+        if (n < MIN_SAMPLES) return null
+        val cx = (box[0] + box[2]) / 2f / K
+        val cy = (box[1] + box[3]) / 2f / K
+        val rx = maxX / K
+        val ry = maxY / K
+        var best = Float.MAX_VALUE
+        var bestX = 0
+        var bestY = 0
+        var bestS = 0
+        // The best score of every size, and where: a size whose best is far from the winner's is its rival.
+        val perScale = FloatArray(SCALES.size) { Float.MAX_VALUE }
+        val perX = IntArray(SCALES.size)
+        val perY = IntArray(SCALES.size)
+        for (si in SCALES.indices) {
+            val sc = SCALES[si]
+            var dy = -ry
+            while (dy <= ry) {
+                var dx = -rx
+                while (dx <= rx) {
+                    val sc0 = scaledSad(sx, sy, sv, n, 1, c.b, c.lw, c.lh, c.low, cx, cy, dx.toFloat(), dy.toFloat(), sc, false)
+                    if (sc0 < perScale[si]) {
+                        perScale[si] = sc0
+                        perX[si] = dx
+                        perY[si] = dy
+                    }
+                    dx += 2
+                }
+                dy += 2
+            }
+            if (perScale[si] < best) {
+                best = perScale[si]
+                bestX = perX[si]
+                bestY = perY[si]
+                bestS = si
+            }
+        }
+        if (best == Float.MAX_VALUE || best > c.still * 0.5f || best > GOOD) return null
+        // A clear winner: no other size scores nearly as well somewhere else, nor the winning size two steps away.
+        for (si in SCALES.indices) {
+            if (si == bestS) continue
+            val far = abs(perX[si] - bestX) > 3 || abs(perY[si] - bestY) > 3
+            if (far && perScale[si] < best * 1.2f + 1f) return null
+        }
+        // The real pixels, a few around the coarse answer and its size.
+        val fl = max(0, box[0] - margin)
+        val ft = max(0, box[1] - margin)
+        val fr = min(w, box[2] + margin)
+        val fb = min(h, box[3] + margin)
+        val fstep = max(3, kotlin.math.sqrt(((fr - fl) * (fb - ft)).toFloat() / SCALED_SAMPLES).toInt())
+        val fx = IntArray(SCALED_SAMPLES * 2)
+        val fy = IntArray(SCALED_SAMPLES * 2)
+        val fv = IntArray(SCALED_SAMPLES * 2)
+        var m = 0
+        var yy = ft
+        while (yy < fb && m < fx.size) {
+            var xx = fl
+            while (xx < fr && m < fx.size) {
+                if (!(xx >= box[0] && xx < box[2] && yy >= box[1] && yy < box[3]) && !under(masks, xx, yy)) {
+                    fx[m] = xx
+                    fy[m] = yy
+                    fv[m] = luma(prev[yy * w + xx])
+                    m++
+                }
+                xx += fstep
+            }
+            yy += fstep
+        }
+        if (m < MIN_SAMPLES) return null
+        val fcx = (box[0] + box[2]) / 2f
+        val fcy = (box[1] + box[3]) / 2f
+        var bestF = Float.MAX_VALUE
+        var fdx = bestX * K
+        var fdy = bestY * K
+        var fs = SCALES[bestS]
+        var sc = SCALES[bestS] - FINE_SCALE
+        while (sc <= SCALES[bestS] + FINE_SCALE + FINE_SCALE_STEP / 2) {
+            var dy = bestY * K - 2 * K
+            while (dy <= bestY * K + 2 * K) {
+                var dx = bestX * K - 2 * K
+                while (dx <= bestX * K + 2 * K) {
+                    val v = scaledSad(fx, fy, fv, m, 1, cur, w, h, masks, fcx, fcy, dx.toFloat(), dy.toFloat(), sc, true)
+                    if (v < bestF) {
+                        bestF = v
+                        fdx = dx
+                        fdy = dy
+                        fs = sc
+                    }
+                    dx += 2
+                }
+                dy += 2
+            }
+            sc += FINE_SCALE_STEP
+        }
+        if (bestF == Float.MAX_VALUE || bestF > GOOD || abs(fdx) > maxX || abs(fdy) > maxY) return null
+        return Move(fdx, fdy, fs) to bestF
+    }
+
+    /**
+     * [sad] for a pinch: sample i (every [stride]-th) is looked for at (cx, cy) + (dx, dy) + scale * (p - (cx, cy)).
+     * The same rules: outside the frame or under a cover is not counted, and under 60 % left cannot be judged.
+     */
+    @Suppress("LongParameterList") // hot loop: plain arrays, no wrapper objects
+    private fun scaledSad(
+        sx: IntArray, sy: IntArray, sv: IntArray, n: Int, stride: Int, cur: IntArray, cw: Int, ch: Int,
+        covers: List<IntArray>, cx: Float, cy: Float, dx: Float, dy: Float, scale: Float, raw: Boolean,
+    ): Float {
+        var total = 0L
+        var count = 0
+        var used = 0
+        var i = 0
+        while (i < n) {
+            used++
+            val x = (cx + dx + scale * (sx[i] - cx) + 0.5f).toInt()
+            val y = (cy + dy + scale * (sy[i] - cy) + 0.5f).toInt()
+            if (x >= 0 && y >= 0 && x < cw && y < ch && !under(covers, x, y)) {
+                val v = if (raw) luma(cur[y * cw + x]) else cur[y * cw + x]
+                total += abs(sv[i] - v)
+                count++
+            }
+            i += stride
+        }
+        return if (count * 10 < used * 6) Float.MAX_VALUE else total.toFloat() / count
     }
 
     /** [pixels] at a quarter of their size in each direction (the average of each K x K block), as brightness. */

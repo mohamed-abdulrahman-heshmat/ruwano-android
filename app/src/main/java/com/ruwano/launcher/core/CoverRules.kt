@@ -195,6 +195,35 @@ object CoverRules {
         )
     }
 
+    /**
+     * How the content around a cover moved, as [CoverFollow] measured it: shares of the picture right and down, and
+     * [scale] for a pinch, about ([cx], [cy]) (the cover's centre before the move, shares of the picture).
+     */
+    class Step(val dx: Float, val dy: Float, val scale: Float = 1f, val cx: Float = 0f, val cy: Float = 0f)
+
+    /**
+     * [a] after the page moved by [step]: moved as [moveBy] when nothing was zoomed, else every edge goes where the
+     * content under it went (a zoom about the cover's centre, then the move). Null when it left the screen. The whole
+     * screen does not move.
+     */
+    fun moveBy(a: CoverArea, step: Step): CoverArea? {
+        if (step.scale == 1f) return moveBy(a, step.dx, step.dy)
+        if (a.area >= WHOLE_AREA) return a
+        fun x(v: Float) = step.cx + step.dx + step.scale * (v - step.cx)
+        fun y(v: Float) = step.cy + step.dy + step.scale * (v - step.cy)
+        val left = x(a.left)
+        val right = x(a.right)
+        val top = y(a.top)
+        val bottom = y(a.bottom)
+        if (right <= 0f || left >= 1f || bottom <= 0f || top >= 1f) return null
+        val photo = a.photo?.let { Extent(x(it.left), y(it.top), x(it.right), y(it.bottom)) }
+            ?.takeUnless { it.right <= 0f || it.left >= 1f || it.bottom <= 0f || it.top >= 1f }
+        return a.copy(
+            left = left.coerceAtLeast(0f), right = right.coerceAtMost(1f),
+            top = top.coerceAtLeast(0f), bottom = bottom.coerceAtMost(1f), photo = photo,
+        )
+    }
+
     fun cornerRadius(w: Float, h: Float): Int {
         val s = min(w, h)
         return min(min(max(0.1f * s, 10f), 40f), s / 2f).roundToInt()
@@ -363,7 +392,11 @@ class CoverTracker(private val grid: Int = 16, private val cellDiff: Int = 24) {
      * cover that left the screen goes. Its ring is learnt again at the new place. Returns how many stayed
      * because their move was not known; the whole-screen cover is not counted (it does not move).
      */
-    fun follow(max: Int = Int.MAX_VALUE, move: (CoverArea) -> Pair<Float, Float>?): Int {
+    fun follow(max: Int = Int.MAX_VALUE, move: (CoverArea) -> Pair<Float, Float>?): Int =
+        followSteps(max) { a -> move(a)?.let { CoverRules.Step(it.first, it.second) } }
+
+    /** [follow], with a zoom as well as a move ([CoverRules.Step]): a pinched photo's covers grow or shrink with it. */
+    fun followSteps(max: Int = Int.MAX_VALUE, move: (CoverArea) -> CoverRules.Step?): Int {
         // Each cover found moves; one past [max] searches, or not found, stays where it was and is counted. All or
         // nothing left every cover behind on a page with more than [max] faces swiped sideways, and the faces showed
         // until the next look (code review, 2026-12-16). Searching stops at the budget, not at the first miss.
@@ -376,8 +409,8 @@ class CoverTracker(private val grid: Int = 16, private val cellDiff: Int = 24) {
                 unknown++
                 return@mapNotNull h
             }
-            if (by.first == 0f && by.second == 0f) return@mapNotNull h
-            val moved = CoverRules.moveBy(h.area, by.first, by.second) ?: return@mapNotNull null
+            if (by.dx == 0f && by.dy == 0f && by.scale == 1f) return@mapNotNull h
+            val moved = CoverRules.moveBy(h.area, by) ?: return@mapNotNull null
             Held(moved, h.confirmedAt, IntArray(h.ring.size) { UNKNOWN }, 0, h.leaving)
         }
         return unknown

@@ -139,6 +139,23 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
 - Approved apps while the list loads, after a load error (Retry), and with a search that finds nothing.
 - Tap the time-limit warning: Ruwano opens.
 
+## Photo cover, after the 2026-12-18 phone test
+
+- Needs a phone test: zoom a photo in and out slowly and quickly, and drag it while zoomed. The cover should grow,
+  shrink and move with the face. Watch that scrolling a feed is not slower than before (a pinch is now also tried
+  when a move fits only roughly).
+- The cover that once stopped by itself after about 10 s: the likely cause, the recheck after 10 s when covers hide
+  nearly the whole screen (`BLIND_HOLD_MS`), now waits up to a minute when the app reported no scroll. Needs a phone
+  test: open a photo full screen and leave it for a minute; the cover should stay. If it still drops at 10 s, logcat
+  tag `RuwanoCover` will show whether the line was `blind-recheck` or something else.
+
+## Faster face finding (XNNPACK), 2026-12-19
+
+- Needs a phone test: open a feed with many faces and watch how fast covers come up compared with before; faces must
+  stay covered. Logcat tag `Ruwano` says once "Face detector: XNNPACK" or "plain engine", and a fallback line if
+  XNNPACK failed. Checked in the cloud only: the call compiles, the ONNX Runtime package Ruwano ships has XNNPACK in
+  it, and the fallback runs the model on a build without XNNPACK.
+
 ## Needs a phone test (skills sweep, rounds 5 to 10, 2026-12-18)
 
 - Blur cover over a page that scrolls and over a video for a few minutes: it stays a blur of the page, not a dark

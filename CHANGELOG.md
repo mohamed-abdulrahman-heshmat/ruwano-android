@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+### Faster face finding (2026-12-19)
+- **Face detector:** runs on XNNPACK, the engine in ONNX Runtime tuned for phone processors (already inside the ONNX
+  Runtime that Ruwano ships, so no new library). Same model and same faces; looks should come faster. Where XNNPACK
+  cannot load, or fails on a look, the detector goes back to the plain engine by itself and the look is done again
+  there. Not built with Gradle, not on a device.
+
+### Agent skills, round 11 (2026-12-19)
+Skills: aldefy compose-expert (production crash playbook, deprecated patterns), skydoves compose-performance-skills.
+Most of what they check was already in place (list keys, lifecycle-aware collection, R8). Not built with Gradle, not on
+a device.
+- **Journal:** a damaged journal file with one entry id on two lines no longer crashes the journal page each time it
+  opens; the first line is kept.
+
+### Photo cover follows a pinch (2026-12-19)
+- **Zoom:** a cover over a photo that is zoomed in or out now grows or shrinks and moves with the face. Before, it
+  stayed at its old place and size until the next look, and faces showed for 5 to 19 seconds (owner's phone test,
+  2026-12-18). Not built with Gradle, not on a device.
+- **Full-screen photo:** covers that hide the whole page no longer come down for a recheck after 10 seconds when the
+  app reported no scroll meanwhile; they stay up to a minute. The recheck showed the face until the next look, and the
+  cover seemed to stop by itself (owner's phone test, 2026-12-18). Android 9 and newer, with the scroll helper on.
+
 ### Close-out before the final build (2026-12-18)
 The open items from the skills sweep, settled where it was safe without a phone. Not built with Gradle, not on a device.
 - **Time-limit warning:** each app has its own notice, so a second app's warning no longer replaces the first one's.

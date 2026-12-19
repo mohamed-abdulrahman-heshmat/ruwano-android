@@ -5,6 +5,7 @@ import ai.onnxruntime.OrtEnvironment
 import ai.onnxruntime.OrtSession
 import android.content.Context
 import android.graphics.Bitmap
+import android.util.Log
 import com.ruwano.launcher.core.CoverArea
 import com.ruwano.launcher.core.FaceFinder
 import java.io.FileInputStream
@@ -21,23 +22,53 @@ import kotlin.math.roundToInt
  */
 class FaceNet(context: Context) {
     private val env: OrtEnvironment = OrtEnvironment.getEnvironment()
-    private val session: OrtSession
+    private val model = context.assets.openFd(MODEL).use { fd ->
+        FileInputStream(fd.fileDescriptor).use { it.channel.map(FileChannel.MapMode.READ_ONLY, fd.startOffset, fd.declaredLength) }
+    }
+
+    /**
+     * True while the detector runs on XNNPACK, ONNX Runtime's engine tuned for phone processors (built into the
+     * runtime Ruwano already ships, so no new library). The model is plain float numbers, so its answers are the same
+     * faces; only how fast they come changes. Where XNNPACK cannot load or fails on a look, the detector goes back to
+     * the plain engine for good and the look is done again there: the cover never stops for it.
+     */
+    private var fast = true
+    private var session: OrtSession = runCatching { env.createSession(model, options(fast = true)) }
+        .getOrElse { e ->
+            Log.w(TAG, "Face detector: XNNPACK could not load, using the plain engine", e)
+            fast = false
+            env.createSession(model, options(fast = false))
+        }
 
     init {
-        val model = context.assets.openFd(MODEL).use { fd ->
-            FileInputStream(fd.fileDescriptor).use { it.channel.map(FileChannel.MapMode.READ_ONLY, fd.startOffset, fd.declaredLength) }
+        Log.i(TAG, if (fast) "Face detector: XNNPACK" else "Face detector: plain engine")
+    }
+
+    private fun options(fast: Boolean) = OrtSession.SessionOptions().apply {
+        if (fast) {
+            // XNNPACK keeps its own pool of THREADS; the session's pool stays at one so the two do not fight for cores.
+            setIntraOpNumThreads(1)
+            addXnnpack(mapOf("intra_op_num_threads" to THREADS.toString()))
+        } else {
+            setIntraOpNumThreads(THREADS)
         }
-        session = env.createSession(
-            model,
-            OrtSession.SessionOptions().apply {
-                setIntraOpNumThreads(THREADS)
-                // Idle pool threads sleep instead of spinning: three models run beside MediaPipe and LiteRT.
-                addConfigEntry("session.intra_op.allow_spinning", "0")
-                setCPUArenaAllocator(false)
-                setMemoryPatternOptimization(false)
-                setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
-            },
-        )
+        // Idle pool threads sleep instead of spinning: three models run beside MediaPipe and LiteRT.
+        addConfigEntry("session.intra_op.allow_spinning", "0")
+        setCPUArenaAllocator(false)
+        setMemoryPatternOptimization(false)
+        setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
+    }
+
+    /** One run of the detector; a failure on XNNPACK moves to the plain engine and runs again there. */
+    private fun <T> runModel(input: OnnxTensor, read: (OrtSession.Result) -> T): T = try {
+        session.run(mapOf(session.inputNames.first() to input)).use(read)
+    } catch (e: ai.onnxruntime.OrtException) {
+        if (!fast) throw e
+        Log.w(TAG, "Face detector: XNNPACK failed on a look, using the plain engine", e)
+        fast = false
+        runCatching { session.close() }
+        session = env.createSession(model, options(fast = false))
+        session.run(mapOf(session.inputNames.first() to input)).use(read)
     }
 
     private val data = FloatArray(3 * FaceFinder.INPUT * FaceFinder.INPUT)
@@ -65,17 +96,17 @@ class FaceNet(context: Context) {
             scaled.recycle()
         }
         val values = FloatBuffer.wrap(data, 0, 3 * padW * padH)
-        OnnxTensor.createTensor(env, values, longArrayOf(1, 3, padH.toLong(), padW.toLong())).use { input ->
-            session.run(mapOf(session.inputNames.first() to input)).use { r ->
+        val boxes = OnnxTensor.createTensor(env, values, longArrayOf(1, 3, padH.toLong(), padW.toLong())).use { input ->
+            runModel(input) { r ->
                 fun out(from: Int): List<FloatArray> = (from until from + 3).map { i ->
                     val t = r.get(i) as OnnxTensor
                     val b = t.floatBuffer
                     FloatArray(b.remaining()).also { b.get(it) }
                 }
-                val boxes = FaceFinder.decode(out(CLS), out(OBJ), out(BBOX), width = padW)
-                return FaceFinder.toAreas(boxes, region.copy(w = w, h = h), frame.width, frame.height)
+                FaceFinder.decode(out(CLS), out(OBJ), out(BBOX), width = padW)
             }
         }
+        return FaceFinder.toAreas(boxes, region.copy(w = w, h = h), frame.width, frame.height)
     }
 
     /** The picture in the detector's order: blue, green, red planes of 0..255, black where the picture ends. */
@@ -102,6 +133,7 @@ class FaceNet(context: Context) {
     companion object {
         const val MODEL = "models/face_detector_yunet.onnx"
         private const val THREADS = 4
+        private const val TAG = "Ruwano"
 
         // The outputs, in the order the file lists them: three class, three object, three box, three landmark grids.
         private const val CLS = 0

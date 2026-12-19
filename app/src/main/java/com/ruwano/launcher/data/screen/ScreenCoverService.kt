@@ -690,10 +690,11 @@ class ScreenCoverService : Service() {
         val t0 = android.os.SystemClock.elapsedRealtime()
         val maxX = w / 4
         val maxY = h / 6
-        val unknown = tracker.follow(FOLLOW_MAX) { a ->
+        val unknown = tracker.followSteps(FOLLOW_MAX) { a ->
             val box = CoverRules.cover(a)
-            val by = CoverFollow.track(prevPixels, pixels, w, h, box, covered, maxX, maxY) ?: return@follow null
-            by.dx.toFloat() / w to by.dy.toFloat() / h
+            val by = CoverFollow.track(prevPixels, pixels, w, h, box, covered, maxX, maxY) ?: return@followSteps null
+            // A pinch grows or shrinks the cover about the centre it was searched around, with its face.
+            CoverRules.Step(by.dx.toFloat() / w, by.dy.toFloat() / h, by.scale, (box.left + box.right) / 2f, (box.top + box.bottom) / 2f)
         }
         if (diagnostics()) Log.i(DIAG_TAG, "follow unknown=$unknown ms=${android.os.SystemClock.elapsedRealtime() - t0}")
         return unknown == 0
@@ -743,6 +744,13 @@ class ScreenCoverService : Service() {
         val now = android.os.SystemClock.elapsedRealtime()
         if (blindSince == 0L) blindSince = now
         if (now - blindSince < BLIND_HOLD_MS) return false
+        // The app said nothing scrolled since the page went out of sight (a photo opened full screen and left as it
+        // is): the covers stay up longer. A recheck takes them down, and a face under its own cover is never found
+        // again, so the face showed until the next look; on the owner's phone the cover seemed to stop by itself after
+        // about 10 s (2026-12-18). Without the app's word (Android 8, or the scroll helper off) it stays 10 s.
+        val quiet = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P && ScrollFeed.isConnected &&
+            ScrollFeed.lastHeardNanos < blindSince * NANOS_PER_MS
+        if (quiet && now - blindSince < BLIND_QUIET_HOLD_MS) return false
         logOpen("blind-recheck", open)
         blindSince = 0L
         looks.invalidate()
@@ -1298,6 +1306,10 @@ class ScreenCoverService : Service() {
 
         /** Covers that leave nothing of the page open are looked at again after this long (see differs()). */
         private const val BLIND_HOLD_MS = 10_000L
+
+        /** [BLIND_HOLD_MS] when the app reported no scroll meanwhile. */
+        private const val BLIND_QUIET_HOLD_MS = 60_000L
+        private const val NANOS_PER_MS = 1_000_000L
 
         /** How often the app in front is read from usage events, for covering in chosen apps only. */
         private const val FRONT_READ_MS = 250L
