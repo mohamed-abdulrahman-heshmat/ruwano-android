@@ -13,16 +13,21 @@ import android.graphics.PixelFormat
 import android.graphics.RectF
 import android.os.Build
 import android.provider.Settings
+import android.text.Layout
+import android.text.StaticLayout
+import android.text.TextPaint
 import android.util.Log
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
+import androidx.core.graphics.withTranslation
 import com.ruwano.launcher.core.CoverArea
 import com.ruwano.launcher.core.CoverPicture
 import com.ruwano.launcher.core.CoverRules
 import com.ruwano.launcher.core.CoverSettings
 import com.ruwano.launcher.core.CoverStyle
 import com.ruwano.launcher.core.PictureCut
+import com.ruwano.launcher.core.SecureScreen
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -182,7 +187,9 @@ class CoverWindows(private val app: Context) {
                     }
                     .onFailure { refused = true }
             }
-            view.set(RectF(x.toFloat(), y.toFloat(), (x + w).toFloat(), (y + h).toFloat()), pictures.getOrNull(i), settings)
+            // The cover over a screen Ruwano cannot see says why the screen is covered.
+            val note = if (d == SecureScreen.AREA) context.getString(com.ruwano.launcher.R.string.cover_unseen_note) else null
+            view.set(RectF(x.toFloat(), y.toFloat(), (x + w).toFloat(), (y + h).toFloat()), pictures.getOrNull(i), settings, note)
             // Moving a window asks Android to lay it out again, which took up to 0.17 s a frame for a few covers on
             // the owner's phone. A cover that stays where it is only draws its new picture.
             val moved = old == null || old.isAt(x, y, w, h) || runCatching { wm.updateViewLayout(old, lp) }.isSuccess
@@ -244,6 +251,12 @@ class CoverWindows(private val app: Context) {
         private var picture = blocks
         private var pixels: Bitmap? = null
         private val at = IntArray(4) { -1 }
+        private val words = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            textSize = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, NOTE_SP, context.resources.displayMetrics)
+        }
+        private var note: StaticLayout? = null
+        private var noteText: String? = null
 
         fun isAt(x: Int, y: Int, w: Int, h: Int) = at[0] == x && at[1] == y && at[2] == w && at[3] == h
 
@@ -255,7 +268,7 @@ class CoverWindows(private val app: Context) {
         }
 
         /** Prepares the cover here, once per frame, so drawing allocates nothing. [image] was made on the capture loop. */
-        fun set(r: RectF, image: Bitmap?, settings: CoverSettings) {
+        fun set(r: RectF, image: Bitmap?, settings: CoverSettings, text: String? = null) {
             local.set(0f, 0f, r.width(), r.height())
             val corner = CoverRules.cornerRadius(local.width(), local.height()).toFloat()
             clip.rewind()
@@ -272,6 +285,14 @@ class CoverWindows(private val app: Context) {
                     pixels = image
                 }
             }
+            val width = (r.width() * NOTE_WIDTH).toInt()
+            if (text == null || width <= 0) {
+                note = null
+                noteText = null
+            } else if (text != noteText || note?.width != width) {
+                noteText = text
+                note = StaticLayout.Builder.obtain(text, 0, text.length, words, width).setAlignment(Layout.Alignment.ALIGN_CENTER).build()
+            }
             invalidate()
         }
 
@@ -280,10 +301,14 @@ class CoverWindows(private val app: Context) {
             canvas.clipPath(clip)
             val p = pixels
             if (p == null || p.isRecycled) canvas.drawRect(local, fill) else canvas.drawBitmap(p, null, local, picture)
+            val n = note ?: return
+            canvas.withTranslation((local.width() - n.width) / 2, (local.height() - n.height) / 2) { n.draw(this) }
         }
 
         private companion object {
             val GRAY = Color.rgb(107, 114, 128)
+            const val NOTE_SP = 18f
+            const val NOTE_WIDTH = 0.8f
         }
 
         override fun onDetachedFromWindow() {

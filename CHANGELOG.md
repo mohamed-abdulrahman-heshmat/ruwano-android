@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Screens the cover cannot see are covered whole (2026-12-19)
+- **Secure screens:** an app can mark a screen secure, and Android then shows it to the screen cover as pure black.
+  WhatsApp does this for profile photos (opened from a chat or from the chat list) and for the contact page, so the
+  cover found no face there and the photo stayed open (owner's phone test, 2026-12-19). Now a screen that stays black
+  for 0.15 s in an app the cover works in is covered whole, in plain gray, with a line that says why. The cover comes
+  down when another screen comes to the front (going back), and after 10 seconds to look again; it goes up again at
+  once if the screen is still black. Black-theme pages still show text, so they are not covered. Built and tested on
+  the computer; not yet tested on a device.
+
 ### Faster face finding (2026-12-19)
 - **Face detector:** runs on XNNPACK, the engine in ONNX Runtime tuned for phone processors (already inside the ONNX
   Runtime that Ruwano ships, so no new library). Same model and same faces; looks should come faster. Where XNNPACK
