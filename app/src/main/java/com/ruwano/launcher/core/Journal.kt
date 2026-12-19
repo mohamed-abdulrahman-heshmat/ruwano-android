@@ -62,7 +62,9 @@ object JournalCodec {
             val voice = p.getOrNull(4)?.takeIf { JournalVoiceName.valid(it) }
             JournalEntry(id, at, mood, unescape(p[3]), voice, if (voice != null) p[5].toLongOrNull() ?: 0 else 0)
         }
-        return Journal(list.sortedByDescending { it.atMs })
+        // One entry per id: the journal's list is keyed by id, and two lines with one id (a damaged or half-merged file)
+        // crashed the journal page each time it opened. The first line wins, as delete and save treat an id as one entry.
+        return Journal(list.distinctBy { it.id }.sortedByDescending { it.atMs })
     }
 
     fun escape(s: String) = buildString {

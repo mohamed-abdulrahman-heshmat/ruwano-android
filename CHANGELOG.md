@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Agent skills, round 11 (2026-12-19)
+Skills: aldefy compose-expert (production crash playbook, deprecated patterns), skydoves compose-performance-skills.
+Most of what they check was already in place (list keys, lifecycle-aware collection, R8). Not built with Gradle, not on
+a device.
+- **Journal:** a damaged journal file with one entry id on two lines no longer crashes the journal page each time it
+  opens; the first line is kept.
+
 ### Photo cover follows a pinch (2026-12-19)
 - **Zoom:** a cover over a photo that is zoomed in or out now grows or shrinks and moves with the face. Before, it
   stayed at its old place and size until the next look, and faces showed for 5 to 19 seconds (owner's phone test,
