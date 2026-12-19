@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Photo cover follows a pinch (2026-12-19)
+- **Zoom:** a cover over a photo that is zoomed in or out now grows or shrinks and moves with the face. Before, it
+  stayed at its old place and size until the next look, and faces showed for 5 to 19 seconds (owner's phone test,
+  2026-12-18). Not built with Gradle, not on a device.
+
 ### Close-out before the final build (2026-12-18)
 The open items from the skills sweep, settled where it was safe without a phone. Not built with Gradle, not on a device.
 - **Time-limit warning:** each app has its own notice, so a second app's warning no longer replaces the first one's.

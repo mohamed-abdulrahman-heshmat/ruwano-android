@@ -690,10 +690,11 @@ class ScreenCoverService : Service() {
         val t0 = android.os.SystemClock.elapsedRealtime()
         val maxX = w / 4
         val maxY = h / 6
-        val unknown = tracker.follow(FOLLOW_MAX) { a ->
+        val unknown = tracker.followSteps(FOLLOW_MAX) { a ->
             val box = CoverRules.cover(a)
-            val by = CoverFollow.track(prevPixels, pixels, w, h, box, covered, maxX, maxY) ?: return@follow null
-            by.dx.toFloat() / w to by.dy.toFloat() / h
+            val by = CoverFollow.track(prevPixels, pixels, w, h, box, covered, maxX, maxY) ?: return@followSteps null
+            // A pinch grows or shrinks the cover about the centre it was searched around, with its face.
+            CoverRules.Step(by.dx.toFloat() / w, by.dy.toFloat() / h, by.scale, (box.left + box.right) / 2f, (box.top + box.bottom) / 2f)
         }
         if (diagnostics()) Log.i(DIAG_TAG, "follow unknown=$unknown ms=${android.os.SystemClock.elapsedRealtime() - t0}")
         return unknown == 0

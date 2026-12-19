@@ -139,6 +139,15 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
 - Approved apps while the list loads, after a load error (Retry), and with a search that finds nothing.
 - Tap the time-limit warning: Ruwano opens.
 
+## Photo cover, after the 2026-12-18 phone test
+
+- Needs a phone test: zoom a photo in and out slowly and quickly, and drag it while zoomed. The cover should grow,
+  shrink and move with the face. Watch that scrolling a feed is not slower than before (a pinch is now also tried
+  when a move fits only roughly).
+- Still open: the cover once stopped by itself after about 10 s. A likely cause is the recheck after 10 s when covers
+  hide nearly the whole screen (`BLIND_HOLD_MS` in `ScreenCoverService.movedUnderCovers`): the covers come down to be
+  looked at again. Logcat tag `RuwanoCover`, line `blind-recheck`, at that moment would confirm it.
+
 ## Needs a phone test (skills sweep, rounds 5 to 10, 2026-12-18)
 
 - Blur cover over a page that scrolls and over a video for a few minutes: it stays a blur of the page, not a dark
