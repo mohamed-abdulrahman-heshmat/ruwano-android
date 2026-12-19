@@ -149,6 +149,13 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
   test: open a photo full screen and leave it for a minute; the cover should stay. If it still drops at 10 s, logcat
   tag `RuwanoCover` will show whether the line was `blind-recheck` or something else.
 
+## Faster face finding (XNNPACK), 2026-12-19
+
+- Needs a phone test: open a feed with many faces and watch how fast covers come up compared with before; faces must
+  stay covered. Logcat tag `Ruwano` says once "Face detector: XNNPACK" or "plain engine", and a fallback line if
+  XNNPACK failed. Checked in the cloud only: the call compiles, the ONNX Runtime package Ruwano ships has XNNPACK in
+  it, and the fallback runs the model on a build without XNNPACK.
+
 ## Needs a phone test (skills sweep, rounds 5 to 10, 2026-12-18)
 
 - Blur cover over a page that scrolls and over a video for a few minutes: it stays a blur of the page, not a dark

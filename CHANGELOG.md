@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Faster face finding (2026-12-19)
+- **Face detector:** runs on XNNPACK, the engine in ONNX Runtime tuned for phone processors (already inside the ONNX
+  Runtime that Ruwano ships, so no new library). Same model and same faces; looks should come faster. Where XNNPACK
+  cannot load, or fails on a look, the detector goes back to the plain engine by itself and the look is done again
+  there. Not built with Gradle, not on a device.
+
 ### Agent skills, round 11 (2026-12-19)
 Skills: aldefy compose-expert (production crash playbook, deprecated patterns), skydoves compose-performance-skills.
 Most of what they check was already in place (list keys, lifecycle-aware collection, R8). Not built with Gradle, not on
