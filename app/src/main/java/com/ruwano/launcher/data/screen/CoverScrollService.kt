@@ -48,9 +48,6 @@ class CoverScrollService : AccessibilityService() {
         // The size of a scroll is in the event from Android 9 on; before, the cover measures the pixels.
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return
         if (event == null || event.eventType != AccessibilityEvent.TYPE_VIEW_SCROLLED || !ScreenCoverService.running.value) return
-        val dy = event.scrollDeltaY
-        // 0 is no move; -1 with no position either is how Android says the report has no number (a list that just began).
-        if (dy == 0 || (dy == NOT_SET && event.scrollY == NOT_SET)) return
         val pkg = event.packageName?.toString() ?: return
         // Only the apps chosen for the cover are heard (none chosen: the cover works in every app).
         val apps = CoverSettingsStore.loaded(applicationContext).value.apps
@@ -58,6 +55,11 @@ class CoverScrollService : AccessibilityService() {
         // The event's own time is on the uptime clock; the cover's frames are on the elapsed-realtime clock.
         val sinceEventMs = SystemClock.uptimeMillis() - event.eventTime
         val at = SystemClock.elapsedRealtimeNanos() - sinceEventMs.coerceAtLeast(0) * NANOS_PER_MS
+        // Any scroll counts as a sign that the page moved, sideways too: see ScreenCoverService.movedUnderCovers.
+        ScrollFeed.heard(at)
+        val dy = event.scrollDeltaY
+        // 0 is no move; -1 with no position either is how Android says the report has no number (a list that just began).
+        if (dy == 0 || (dy == NOT_SET && event.scrollY == NOT_SET)) return
         ScrollFeed.report(at, pkg, dy)
         // Never app or screen names in the log (privacy promise), even in a debug log.
         if (Log.isLoggable(TAG, Log.DEBUG)) Log.d(TAG, "dy=$dy late=${sinceEventMs}ms")

@@ -16,6 +16,18 @@ object ScrollFeed {
     var isConnected = false
         private set
 
+    /**
+     * When the front app last reported any scroll, up, down or sideways ([android.os.SystemClock.elapsedRealtimeNanos];
+     * 0 before the first). The cover asks it when its covers hide the whole page and so cannot see the page move.
+     */
+    @Volatile
+    var lastHeardNanos = 0L
+        private set
+
+    fun heard(atNanos: Long) {
+        lastHeardNanos = atNanos
+    }
+
     fun connected(on: Boolean) {
         isConnected = on
         if (!on) timeline.clear()

@@ -144,9 +144,10 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
 - Needs a phone test: zoom a photo in and out slowly and quickly, and drag it while zoomed. The cover should grow,
   shrink and move with the face. Watch that scrolling a feed is not slower than before (a pinch is now also tried
   when a move fits only roughly).
-- Still open: the cover once stopped by itself after about 10 s. A likely cause is the recheck after 10 s when covers
-  hide nearly the whole screen (`BLIND_HOLD_MS` in `ScreenCoverService.movedUnderCovers`): the covers come down to be
-  looked at again. Logcat tag `RuwanoCover`, line `blind-recheck`, at that moment would confirm it.
+- The cover that once stopped by itself after about 10 s: the likely cause, the recheck after 10 s when covers hide
+  nearly the whole screen (`BLIND_HOLD_MS`), now waits up to a minute when the app reported no scroll. Needs a phone
+  test: open a photo full screen and leave it for a minute; the cover should stay. If it still drops at 10 s, logcat
+  tag `RuwanoCover` will show whether the line was `blind-recheck` or something else.
 
 ## Needs a phone test (skills sweep, rounds 5 to 10, 2026-12-18)
 

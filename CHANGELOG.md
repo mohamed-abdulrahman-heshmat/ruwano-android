@@ -6,6 +6,9 @@
 - **Zoom:** a cover over a photo that is zoomed in or out now grows or shrinks and moves with the face. Before, it
   stayed at its old place and size until the next look, and faces showed for 5 to 19 seconds (owner's phone test,
   2026-12-18). Not built with Gradle, not on a device.
+- **Full-screen photo:** covers that hide the whole page no longer come down for a recheck after 10 seconds when the
+  app reported no scroll meanwhile; they stay up to a minute. The recheck showed the face until the next look, and the
+  cover seemed to stop by itself (owner's phone test, 2026-12-18). Android 9 and newer, with the scroll helper on.
 
 ### Close-out before the final build (2026-12-18)
 The open items from the skills sweep, settled where it was safe without a phone. Not built with Gradle, not on a device.
