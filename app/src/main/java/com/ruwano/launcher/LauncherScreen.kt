@@ -74,6 +74,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -89,6 +90,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -202,6 +204,9 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
     // The Ready page's bedtime line asks to turn bedtime on with its usual hours.
     var bedtimeAsk by rememberSaveable { mutableStateOf(false) }
     var menuApp by remember { mutableStateOf<AppInfo?>(null) }
+
+    // A favorite just taken off Home, with the place it had: the short note at the bottom offers Undo.
+    var removedFavorite by remember { mutableStateOf<Pair<String, Int>?>(null) }
     var languageOpen by remember { mutableStateOf(false) }
     var pausedApp by remember { mutableStateOf<AppInfo?>(null) }
     // An app marked "Breathe before it opens", with how it opens once the breath is over.
@@ -744,7 +749,10 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                     menuApp = null
                 },
                 onFavorite = {
+                    val wasAt = prefs.favorites.indexOf(app.packageName)
                     AppPrefsStore.update { it.toggleFavorite(app.packageName) }
+                    // A wrong tap took it off Home with nothing said: now a short note says so and offers Undo.
+                    removedFavorite = if (wasAt >= 0) app.packageName to wasAt else null
                     menuApp = null
                 },
                 onPause = { d ->
@@ -873,8 +881,51 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                 },
             )
         }
+        removedFavorite?.let { (pkg, at) ->
+            FavoriteUndoBar(
+                key = pkg,
+                onUndo = {
+                    AppPrefsStore.update { it.restoreFavorite(pkg, at) }
+                    removedFavorite = null
+                },
+                onGone = { removedFavorite = null },
+            )
+        }
     }
 }
+
+/**
+ * "Removed from favorites" with Undo, at the bottom of Home for a few seconds after a favorite was taken off (Pencil
+ * and Paper, user control and freedom). TalkBack reads it when it appears. Undo puts the app back at its old place.
+ */
+@Composable
+private fun androidx.compose.foundation.layout.BoxScope.FavoriteUndoBar(key: String, onUndo: () -> Unit, onGone: () -> Unit) {
+    LaunchedEffect(key) {
+        delay(UNDO_SHOWN_MS)
+        onGone()
+    }
+    Row(
+        Modifier
+            .align(Alignment.BottomCenter)
+            .padding(16.dp)
+            .fillMaxWidth()
+            .clip(com.ruwano.launcher.ui.RuwanoButtonShape)
+            .background(com.ruwano.launcher.ui.RuwanoSurface)
+            .padding(start = 16.dp, end = 8.dp)
+            .semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            stringResource(R.string.favorite_removed),
+            style = MaterialTheme.typography.bodyMedium,
+            color = com.ruwano.launcher.ui.RuwanoWhite,
+            modifier = Modifier.weight(1f),
+        )
+        com.ruwano.launcher.ui.TextAction(stringResource(R.string.undo), onClick = onUndo)
+    }
+}
+
+private const val UNDO_SHOWN_MS = 6_000L
 
 private fun startSafely(context: Context, intent: Intent, missing: Int? = null) {
     try {
@@ -1460,11 +1511,15 @@ internal fun AppListScreen(
                                 Spacer(Modifier.height(20.dp))
                                 com.ruwano.launcher.ui.PrimaryButton(stringResource(R.string.protection_approved), onOpenProtection)
                             }
-                            else -> Text(
-                                stringResource(R.string.no_apps_found),
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = RuwanoLightGray,
-                            )
+                            else -> {
+                                Text(stringResource(R.string.no_apps_found), style = MaterialTheme.typography.bodyLarge, color = RuwanoLightGray)
+                                // A search that found nothing offers the way back to the whole list (Pencil and Paper,
+                                // empty states), not only the small cross at the end of the search field.
+                                if (query.isNotBlank()) {
+                                    Spacer(Modifier.height(8.dp))
+                                    com.ruwano.launcher.ui.TextAction(stringResource(R.string.clear_search)) { query = "" }
+                                }
+                            }
                         }
                     }
                 }

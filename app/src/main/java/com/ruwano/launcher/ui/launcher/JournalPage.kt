@@ -200,12 +200,21 @@ fun JournalPage(onBack: () -> Unit) {
         LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
             if (journal.entries.isEmpty()) {
                 item(contentType = "empty") {
-                    Text(
-                        stringResource(R.string.journal_empty),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = RuwanoLightGray,
-                        modifier = Modifier.padding(top = 16.dp),
-                    )
+                    androidx.compose.foundation.layout.Column {
+                        Text(
+                            stringResource(R.string.journal_empty),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = RuwanoLightGray,
+                            modifier = Modifier.padding(top = 16.dp),
+                        )
+                        // What the journal is for and where it is kept, before the first entry (Pencil and Paper, empty states).
+                        Text(
+                            stringResource(R.string.journal_empty_hint),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = RuwanoMuted,
+                            modifier = Modifier.padding(top = 8.dp),
+                        )
+                    }
                 }
             }
             itemsIndexed(journal.entries, key = { _, e -> e.id }, contentType = { _, _ -> "entry" }) { index, e ->
