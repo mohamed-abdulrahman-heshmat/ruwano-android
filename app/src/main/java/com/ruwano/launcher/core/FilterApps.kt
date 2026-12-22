@@ -15,9 +15,10 @@ object FilterApps {
      * a lookup of its own.
      *
      * @param chosen the person's choice, or the suggested apps while nothing was chosen.
-     * @return null when no browser was found, which means Android did not answer: the filter then works in every app,
-     * never in fewer than it should.
+     * @param browsers empty on a phone without a browser (the owner's has none): the filter then works in the chosen
+     * apps only, and a browser joins when it is installed. Null when Android did not answer.
+     * @return null when the browsers are not known: the filter then works in every app, never in fewer than it should.
      */
-    fun covered(own: String, browsers: Set<String>, chosen: Set<String>, linksClosed: Set<String>): Set<String>? =
-        if (browsers.isEmpty()) null else browsers + chosen + linksClosed + own
+    fun covered(own: String, browsers: Set<String>?, chosen: Set<String>, linksClosed: Set<String>): Set<String>? =
+        browsers?.let { it + chosen + linksClosed + own }
 }

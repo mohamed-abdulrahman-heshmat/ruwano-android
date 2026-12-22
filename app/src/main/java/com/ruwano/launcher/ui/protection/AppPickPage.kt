@@ -61,7 +61,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /** What the filter's page needs from Android: the browsers, always filtered, and the apps suggested until one chooses. */
-private class FilterFacts(val browsers: Set<String>, val suggested: Set<String>)
+private class FilterFacts(val browsers: Set<String>?, val suggested: Set<String>)
 
 /** "Apps it filters", on the website filter's card: how many, and the page that changes them. */
 @Composable
@@ -82,8 +82,8 @@ internal fun FilterAppsRow() {
         title = stringResource(R.string.filter_apps_title),
         summary = when {
             ready == null || apps.isEmpty() -> stringResource(R.string.loading_apps)
-            // Android named no browser: the filter then works in every app (see FilterApps).
-            ready.browsers.isEmpty() -> stringResource(R.string.filter_apps_all)
+            // Android did not name the browsers: the filter then works in every app (see FilterApps).
+            ready.browsers == null -> stringResource(R.string.filter_apps_all)
             else -> quantityString(R.plurals.filter_apps_summary, count.toLong())
         },
     ) { open = true }

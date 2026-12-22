@@ -13,10 +13,11 @@ object FilterScope {
     fun suggested(context: Context, apps: List<AppInfo>): Set<String> =
         CoverSuggestions.of(context, apps) + apps.map { it.packageName }.filter { it in FilterApps.ALWAYS_SUGGESTED }
 
-    fun browsers(context: Context): Set<String> =
+    /** The browsers on the phone, none on a phone without one; null when Android did not answer. */
+    fun browsers(context: Context): Set<String>? =
         runCatching { CoverSuggestions.browsers(context) }
             .onFailure { Log.w(TAG, "Could not read the browsers: " + it.javaClass.simpleName) }
-            .getOrDefault(emptySet())
+            .getOrNull()
 
     /** The apps the filter works in now; null means every app (Android did not answer). */
     fun now(context: Context): Set<String>? {

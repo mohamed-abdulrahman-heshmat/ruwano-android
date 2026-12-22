@@ -20,7 +20,12 @@ class FilterAppsTest {
     }
 
     @Test fun noAnswerAboutBrowsersMeansEveryApp() {
-        assertNull(FilterApps.covered("me", emptySet(), setOf("com.social"), emptySet()))
+        assertNull(FilterApps.covered("me", null, setOf("com.social"), emptySet()))
+    }
+
+    @Test fun aPhoneWithoutABrowserFiltersTheChosenAppsOnly() {
+        assertEquals(setOf("me", "com.social"), FilterApps.covered("me", emptySet(), setOf("com.social"), emptySet()))
+        assertEquals(setOf("me"), FilterApps.covered("me", emptySet(), emptySet(), emptySet()))
     }
 
     @Test fun theFirstChangeStartsFromTheSuggestedApps() {
