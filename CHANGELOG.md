@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+### The covers follow a scroll (2026-12-22)
+Phone test of the cover on the owner's phone (Infinix X650C, Android 9) in DPC. 886 unit tests, 0 failed, 19 screenshot
+tests skipped; detekt, ktlint and lint pass. The same three swipes were recorded before and after: faces were open for
+about 3.5 to 4 seconds after a swipe, now mostly for about 1 second or less. What is left is in `KNOWN_ISSUES.md`.
+- **Fixed: covers did not follow a scroll in Flutter apps.** They report where the list is, not how far it moved, and
+  Ruwano read that as a move of 1 pixel. The move is now the difference between two places.
+- **Fixed: nothing was covered for up to 3.4 seconds** while Ruwano searched for where the covers belong. The search now
+  stops at its limit of 0.3 seconds.
+- **Fixed: covers stood still while the page scrolled** when they hid most of it. Ruwano now goes by the app's own word
+  then, makes up for reports that come late, and forgets in time where old covers were.
+- **Fixed: covers slid to their place** instead of being there. Android's move animation is off for them.
+- **Faster:** a long look at a page that has scrolled on ends early, and a quick look at the new page starts.
+- Checked on still pictures: all six faces on the page were covered, the first about 3 seconds after turning on.
+- The privacy policy and the Play answers say that the cover helper also uses where a list is and how long it is.
+
 ### The cover sees under itself on Android 14 and later (2026-12-22)
 Owner's user test: everyone complained about the cover. Fifteen open-source apps with the same feature were compared at
 code level (`docs/research/screen-cover-competitors.md`). Built, unit tests and static checks pass; not on a device.

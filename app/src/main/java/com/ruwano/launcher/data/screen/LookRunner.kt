@@ -47,6 +47,23 @@ internal class LookRunner(
     /** Runs a task on the look's thread, for a picture that is made ready there. */
     val executor = java.util.concurrent.Executor { handler.post(it) }
     var scrolled = 0f
+        private set
+
+    /** Where the page was when the look under way began, and whether that look may be ended for a newer one ([moved]). */
+    private var startedFrom = 0f
+    private var mayStop = false
+
+    @Volatile private var stopAsked = false
+
+    /**
+     * The page went on by [share] of the screen's height. A full look at a page that stood still ends then, at its next
+     * step: a quick one at the page as it is now finds the faces that came in. It used to run to its end first, and those
+     * faces were open for up to 1.8 s (owner's phone, 2026-12-22).
+     */
+    fun moved(share: Float) {
+        scrolled += share
+        if (mayStop && kotlin.math.abs(scrolled - startedFrom) > 0.05f) stopAsked = true
+    }
 
     /** As [epoch] and [invalidatedAt], for another screen only ([leave]): what a look found there is never shown here. */
     var places = 0
@@ -63,23 +80,32 @@ internal class LookRunner(
 
     fun invalidate() {
         epoch++
+        if (mayStop) stopAsked = true
         invalidatedAt = android.os.SystemClock.elapsedRealtimeNanos()
     }
 
     /**
      * Looks at [frame] (held until the look is done); [early] gets the faces as soon as they are found, [done] all. False
-     * when no look was started: [done] is then not called.
+     * when no look was started: [done] is then not called. [stoppable]: the look ends early when the page moves on
+     * ([moved]); [done] then gets null.
      */
-    fun start(frame: Frame, who: CoverWho, quick: Boolean, early: (List<CoverArea>) -> Unit, done: (List<CoverArea>) -> Unit): Boolean {
+    fun start(
+        frame: Frame, who: CoverWho, quick: Boolean, stoppable: Boolean = false,
+        early: (List<CoverArea>) -> Unit, done: (List<CoverArea>?) -> Unit,
+    ): Boolean {
         if (closed) return false
         val det = detector() ?: return false
         looking = true
         startedAt = android.os.SystemClock.uptimeMillis()
+        startedFrom = scrolled
+        mayStop = stoppable
+        stopAsked = false
         frame.retain()
         val posted = handler.post {
-            var found: List<CoverArea> = emptyList()
+            var found: List<CoverArea>? = emptyList()
             try {
-                found = det.find(frame.bitmap, who, quick, null) { faces -> loop.post { early(faces) } }
+                found = det.find(frame.bitmap, who, quick, if (stoppable) ({ stopAsked }) else null) { faces -> loop.post { early(faces) } }
+                if (det.stopped) found = null
                 if (det.broken) loop.post { onBroken() }
             } catch (e: RuntimeException) {
                 Log.w("Ruwano", "Look failed", e)
@@ -96,6 +122,7 @@ internal class LookRunner(
             }
             loop.post {
                 looking = false
+                mayStop = false
                 done(found)
             }
         }
@@ -103,6 +130,7 @@ internal class LookRunner(
         if (!posted) {
             frame.release()
             looking = false
+            mayStop = false
         }
         return posted
     }

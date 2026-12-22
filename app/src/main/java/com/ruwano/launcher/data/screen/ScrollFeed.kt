@@ -1,5 +1,6 @@
 package com.ruwano.launcher.data.screen
 
+import com.ruwano.launcher.core.PageFollow
 import com.ruwano.launcher.core.ScrollTimeline
 
 /**
@@ -44,5 +45,15 @@ object ScrollFeed {
     /** How far the page moved between two moments, in screen pixels (up positive); null when it is not known. */
     fun moved(fromNanos: Long, toNanos: Long): Double? = if (isConnected) timeline.moved(fromNanos, toNanos) else null
 
+    /** Where the page was at two frames, for [PageFollow], in frame pixels: [scale] of a screen pixel each. */
+    fun word(fromNanos: Long, toNanos: Long, scale: Double): PageFollow.Word {
+        if (!isConnected) return PageFollow.Word(timeline.line, null, null, false)
+        val recent = toNanos - lastHeardNanos < RECENT_NANOS
+        return PageFollow.Word(timeline.line, timeline.offsetAt(fromNanos)?.times(scale), timeline.offsetAt(toNanos)?.times(scale), recent)
+    }
+
     fun reset() = timeline.clear()
+
+    /** A report comes at most this late: they wait for the main thread, up to 0.4 s behind the covers' own drawing. */
+    private const val RECENT_NANOS = 500_000_000L
 }

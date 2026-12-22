@@ -125,9 +125,24 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
 - Front app: any class named like
   "Recents" keeps the app before it; Gboard's GIF search over Ruwano's own screens is not looked at; an app shown over
   the lock screen is not looked at (`LookRunner`).
-- Right after a rotation an old-orientation cover can show until the next frame; the system's scroll report is
-  matched to the time a frame is read, not drawn.
+- Right after a rotation an old-orientation cover can show until the next frame.
 - A new consent given just as the cover is stopping can be dropped.
+
+## Screen cover while scrolling: open from the phone test (2026-12-22)
+
+Owner's Android 9 phone, DPC's page of experts, three swipes, recorded and read frame by frame.
+
+- A face that scrolls in stays open until the next look finds it: about 0.3 to 1.3 seconds on this phone.
+- During the swipe itself the covers run up to about 0.3 seconds behind their faces: drawing several covers takes this
+  phone 0.15 to 0.4 seconds.
+- On Android 9 to 13 a cover comes down over a still page now and then to look under it, and its face can show for a
+  moment (once in the last recording, two faces, under 0.7 seconds).
+- After scrolling back up, covers can hide the drawings of Android's Back, Home and Recents buttons. Covers take no
+  touches, so the buttons should still work; not tried.
+- Covers over text or an empty part of the page can stay after a scroll until the page moves again.
+- DPC marks its video page as secure, so on this phone the whole page is covered, and for under 10 seconds more after
+  going back.
+- Not tried on a phone: a moving video with people in it, WhatsApp with this version, and Android 10 and later.
 
 ## Needs a phone test (cover on and off from the button, 2026-12-13)
 

@@ -177,6 +177,13 @@ class CoverGhosts(private val maxWaitNs: Long = MAX_WAIT_NS) {
         done = change
     }
 
+    /** When the windows showed change number [change] or a later one; 0 while they do not. */
+    fun drawnAt(change: Int): Long {
+        // done before doneNs, as in [settled].
+        val applied = done
+        return if (applied >= change) doneNs else 0L
+    }
+
     /**
      * Lets go of each cover that came down once the frames show the screen without it: the newest frame
      * ([frameNs], null when there is no new one) was drawn after that cover was gone, or its wait is over.
@@ -324,6 +331,10 @@ object ScrollShift {
     @Volatile var lastStill: Float = 1f
         private set
 
+    /** The last two frames showed too little of the page to tell whether it moved; [lastStill] is then 0. */
+    @Volatile var lastBlind: Boolean = false
+        private set
+
     /** The row method takes every [ROW_STEP]th row. */
     const val ROW_STEP = 2
     private const val MIN_OPEN = 0.9f
@@ -345,6 +356,7 @@ object ScrollShift {
         if (limit < ROW_STEP) return null
         val byEdges = ByEdges.estimate(sa, sb, h, limit)
         lastStill = ByEdges.still
+        lastBlind = ByEdges.blind
         if (byEdges != null) {
             lastWhy = ""
             return byEdges
@@ -374,6 +386,10 @@ object ScrollShift {
         /** The share of edges that match with no shift, on the last [estimate]. */
         var still = 0f
             private set
+
+        /** Too few edges were open to say. */
+        var blind = false
+            private set
         private const val STEP = 2
         private const val EDGE = 10f
         private const val MATCH = 8f
@@ -394,7 +410,9 @@ object ScrollShift {
             // The edge blocks of each frame, by the row's parity: a shift visits only the rows it compares.
             val listA = Array(STEP) { p -> ea.indices.filter { ea[it] && (it / BLOCKS) % STEP == p }.toIntArray() }
             val listB = Array(STEP) { p -> eb.indices.filter { eb[it] && (it / BLOCKS) % STEP == p }.toIntArray() }
-            val still = score(sa, sb, ea, listA, listB, rows, 0) ?: 0f
+            val inPlace = score(sa, sb, ea, listA, listB, rows, 0)
+            blind = inPlace == null
+            val still = inPlace ?: 0f
             this.still = still
             val scores = FloatArray(2 * limit + 1) { -1f }
             var best = 0

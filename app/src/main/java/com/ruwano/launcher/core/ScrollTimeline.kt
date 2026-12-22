@@ -71,8 +71,16 @@ class ScrollTimeline(private val windowNanos: Long = WINDOW_NANOS) {
         return b - a
     }
 
+    /** Changes whenever the positions start anew ([clear]): one from before says nothing about one from after. */
+    @Volatile
+    var line = 0
+        private set
+
     @Synchronized
-    fun clear() = points.clear()
+    fun clear() {
+        points.clear()
+        line++
+    }
 
     private companion object {
         const val KEEP = 96

@@ -9,6 +9,7 @@ import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
 import android.view.accessibility.AccessibilityEvent
+import com.ruwano.launcher.core.ScrollPlaces
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
@@ -20,8 +21,9 @@ import kotlinx.coroutines.launch
  * - the covers are its windows where Android draws only those fully (Android 12 and later, [CoverHost]);
  * - it takes a picture of the app under the covers (Android 14 and later, after a yes in Ruwano, [ClearView]).
  *
- * It tells the screen cover how far a page scrolled. A list tells Android how far it moved (a number of pixels), and
- * Android passes that on to accessibility services; this reads that one number, and the name of the app it came from.
+ * It tells the screen cover how far a page scrolled. A list tells Android how far it moved (a number of pixels) or where
+ * it is now, and how long it is, and Android passes that on to accessibility services; this reads those numbers, whether
+ * the kind of view is named ([ScrollPlaces]), and the name of the app they came from.
  * It never asks for the content of any window, no text and no description. It is
  * declared with the window capability only because Android sends list scrolls to services that have it. Only the apps
  * chosen for the cover are heard, and only while the cover runs.
@@ -31,6 +33,7 @@ import kotlinx.coroutines.launch
  */
 class CoverScrollService : AccessibilityService() {
     private val scope = kotlinx.coroutines.MainScope()
+    private val places = ScrollPlaces()
 
     private fun info(coverOn: Boolean, clear: Boolean) = AccessibilityServiceInfo().apply {
         // Scrolls only. Content-changed events (an experiment) sent every change in every app to the main thread.
@@ -72,9 +75,15 @@ class CoverScrollService : AccessibilityService() {
         val at = SystemClock.elapsedRealtimeNanos() - sinceEventMs.coerceAtLeast(0) * NANOS_PER_MS
         // Any scroll counts as a sign that the page moved, sideways too: see ScreenCoverService.movedUnderCovers.
         ScrollFeed.heard(at)
-        val dy = event.scrollDeltaY
-        // 0 is no move; -1 with no position either is how Android says the report has no number (a list that just began).
-        if (dy == 0 || (dy == NOT_SET && event.scrollY == NOT_SET)) return
+        val screen = resources.displayMetrics
+        val dy = places.moved(
+            ScrollPlaces.Report(
+                pkg, named = !event.className.isNullOrEmpty(), delta = event.scrollDeltaY, place = event.scrollY,
+                furthest = event.maxScrollY, items = event.itemCount,
+            ),
+            screen.density, screen.heightPixels,
+        )
+        if (dy == 0) return
         ScrollFeed.report(at, pkg, dy)
         // Never app or screen names in the log (privacy promise), even in a debug log.
         if (Log.isLoggable(TAG, Log.DEBUG)) Log.d(TAG, "dy=$dy late=${sinceEventMs}ms")
@@ -108,7 +117,6 @@ class CoverScrollService : AccessibilityService() {
         }
 
         private const val TAG = "RuwanoScroll"
-        private const val NOT_SET = -1
         private const val NANOS_PER_MS = 1_000_000L
     }
 }

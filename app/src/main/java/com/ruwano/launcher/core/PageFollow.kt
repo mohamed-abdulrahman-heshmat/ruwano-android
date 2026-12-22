@@ -1,0 +1,107 @@
+package com.ruwano.launcher.core
+
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.roundToInt
+
+/**
+ * How far the page moved between two frames, from the two that can tell: the app's own word on where its list is
+ * ([ScrollTimeline]) and the pixels ([ScrollShift]).
+ *
+ * The app's word is exact but can come late, after the frame that already shows the move. Asked only for the stretch
+ * between two frames, a late word was lost and the covers stayed that much behind for good (owner's phone, 2026-12-22).
+ * So the place the covers were moved to is kept, and each frame asks how far the page is from there: what comes late is
+ * made up on the next frame, and what the pixels already told is not counted twice.
+ *
+ * Pure, so it is unit-tested. One thread only. All in frame pixels, up positive.
+ */
+class PageFollow {
+    /**
+     * What the app said. [before] and [now]: where the page was at the two frames, null when not known. [line] changes
+     * when places start anew (another app). [recent]: the app reported a scroll a moment ago, so more may be on its way.
+     */
+    class Word(val line: Int, val before: Double?, val now: Double?, val recent: Boolean)
+
+    private var at: Double? = null
+    private var line = 0
+    private var parted = false
+    private var waits = 0
+
+    /** How far the app says the page is from where the covers were moved to; 0 when it says nothing. */
+    fun told(word: Word): Int {
+        val now = word.now ?: return 0
+        val from = (if (word.line == line) at else null) ?: word.before ?: return 0
+        return (now - from).roundToInt()
+    }
+
+    /** The covers follow the app's word ([told]) without asking the pixels. */
+    fun take(word: Word): Int {
+        val by = told(word)
+        settle(word, by)
+        parted = false
+        waits = 0
+        return by
+    }
+
+    /**
+     * The move to the new frame; 0 when the page stayed, null when nobody can tell. [pixels] is what the picture says
+     * (null: not sure), and [still] the share of it that did not move at all. [covered]: the covers hide most of the
+     * page, so the parts that show say little about the rest.
+     */
+    @Suppress("ReturnCount") // one case after the other, each as it is explained
+    fun move(word: Word, pixels: Int?, still: Float, covered: Boolean = false): Int? {
+        val told = told(word)
+        if (told == 0) {
+            // Most of the page moved and the app has not said how far yet: the next frame knows.
+            if (pixels == null && word.recent && still < STAYED && waits < MAX_WAITS) {
+                waits++
+                settle(word, 0)
+                return 0
+            }
+            waits = 0
+            settle(word, pixels ?: 0)
+            return pixels
+        }
+        waits = 0
+        // The app's word is about one list, not always the page: a comment sheet over the feed scrolls too, and moving
+        // every cover by it left the faces of the feed open.
+        if (pixels == null && still >= STAYED && !covered) {
+            at = word.now
+            return 0
+        }
+        if (pixels != null && abs(pixels - told) > max(SLACK, abs(told) / 2)) {
+            // They disagree. Once, it may be a late word; again, it is about another list.
+            if (parted) at = word.now else settle(word, pixels)
+            parted = true
+            return pixels
+        }
+        return take(word)
+    }
+
+    /** The covers were moved another way, or belong to a page that is gone: the next word counts from its own frame. */
+    fun forget() {
+        at = null
+        parted = false
+    }
+
+    /** The covers moved by [by]. With no word on its way nothing is owed: a list that never reports adds up to nothing. */
+    private fun settle(word: Word, by: Int) {
+        val from = (if (word.line == line) at else null) ?: word.before
+        line = word.line
+        at = if (word.now == null || from == null || !word.recent) word.now else from + by
+    }
+
+    companion object {
+        /**
+         * A page whose edges stay in place this much or more did not move as a whole ([ScrollShift.lastStill]):
+         * 0.9-1.0 on a still page, 0.05-0.25 after a swipe on the owner's phone.
+         */
+        const val STAYED = 0.5f
+
+        /** How far the app's word and the pixels may differ and still be the same scroll. */
+        private const val SLACK = 4
+
+        /** Frames in a row (about 0.1 s each) that wait for a late word. */
+        private const val MAX_WAITS = 3
+    }
+}

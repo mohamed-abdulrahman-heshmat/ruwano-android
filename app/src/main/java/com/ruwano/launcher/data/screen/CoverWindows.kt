@@ -132,6 +132,14 @@ class CoverWindows(private val app: Context) {
         }
 
         private const val BLUR_RADIUS = 2
+
+        /** WindowManager.LayoutParams.PRIVATE_FLAG_NO_MOVE_ANIMATION, the same number on Android 8 to 13. */
+        private const val NO_MOVE_ANIMATION = 0x40
+
+        private val privateFlags: java.lang.reflect.Field? by lazy {
+            runCatching { WindowManager.LayoutParams::class.java.getField("privateFlags") }
+                .onFailure { Log.w(TAG, "Covers slide to their place on this phone") }.getOrNull()
+        }
     }
 
     private val views = ArrayList<CoverView>()
@@ -227,12 +235,28 @@ class CoverWindows(private val app: Context) {
         gravity = Gravity.TOP or Gravity.LEFT
         this.x = x
         this.y = y
+        moveAtOnce(this)
         if (Build.VERSION.SDK_INT >= 30) {
             setFitInsetsTypes(0)
             layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
         } else if (Build.VERSION.SDK_INT >= 28) {
             layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
         }
+    }
+
+    /**
+     * Android slides a window that moves to its new place over about a quarter of a second. A cover then ran behind its
+     * face all through a scroll, and slid across the page when it went to another face (owner's phone, 2026-12-22).
+     * Android 14 has a call for it; before, the same switch is a field that is not in the public API. Where it cannot be
+     * set the covers slide, as before.
+     */
+    private fun moveAtOnce(lp: WindowManager.LayoutParams) {
+        if (Build.VERSION.SDK_INT >= 34) {
+            lp.setCanPlayMoveAnimation(false)
+            return
+        }
+        val flags = privateFlags ?: return
+        runCatching { flags.setInt(lp, flags.getInt(lp) or NO_MOVE_ANIMATION) }
     }
 
     @SuppressLint("ViewConstructor")
