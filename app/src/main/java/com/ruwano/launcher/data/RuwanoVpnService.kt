@@ -377,8 +377,15 @@ class RuwanoVpnService : VpnService() {
         AppPrefsStore.init(applicationContext)
         val p = AppPrefsStore.prefs.value
         return (p.closeSharing && SharingApps.closes(name)) || (p.closeAi && AiSites.closes(name)) ||
-            com.ruwano.launcher.core.LinkSites.closes(name, GuardState.linksClosedInFront)
+            com.ruwano.launcher.core.LinkSites.closes(name, GuardState.linksClosedInFront) && inUse()
     }
+
+    /**
+     * Someone is looking at the app in front. With the phone locked the app stays the one in front, and the social apps lost
+     * their sites, with their messages, until it was unlocked.
+     */
+    private fun inUse(): Boolean = getSystemService(android.os.PowerManager::class.java)?.isInteractive != false &&
+        getSystemService(android.app.KeyguardManager::class.java)?.isKeyguardLocked != true
 
     /** [name] is closed in some app, though not in the one that asks now: that app must not get the answer from Android's memory. */
     private fun closedSomewhere(name: String): Boolean =

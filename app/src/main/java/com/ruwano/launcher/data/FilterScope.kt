@@ -24,8 +24,10 @@ object FilterScope {
         AppPrefsStore.init(context)
         val prefs = AppPrefsStore.prefs.value
         val chosen = prefs.filterApps ?: run {
-            // An empty list of apps is an answer that did not come, not a phone with no apps.
-            val apps = AppCatalog.apps.value.ifEmpty { runCatching { AppRepository.loadApps(context) }.getOrDefault(emptyList()) }
+            // Asked anew: the list kept in memory is read again only after this look, and an app installed a moment ago was
+            // left out of the filter until the next change. An empty list is an answer that did not come, not a phone with
+            // no apps.
+            val apps = runCatching { AppRepository.loadApps(context) }.getOrDefault(emptyList()).ifEmpty { AppCatalog.apps.value }
             if (apps.isEmpty()) return null
             suggested(context, apps)
         }

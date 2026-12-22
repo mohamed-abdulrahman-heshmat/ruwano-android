@@ -303,7 +303,7 @@ and the Play Console answers say so.
   app without the covers. See `docs/research/screen-cover-competitors.md`.
 - It is in the optional second service (now "Cover helper"), not in the Settings guard. The guard's promise that it
   reads names only (D-14) stays true.
-- It takes no picture before a yes to a new notice. People who turned the service on before are asked again.
+- It takes no picture before a yes to a new notice. People who turned the service on before see the new notice in the cover's settings; until they accept it, no picture is taken.
 - **Owner action before the next upload:** paste the new declaration text from `store/play-console-answers.md`
   section 2, publish the new privacy policy, and show the new notice in the review video (script B).
 - **Risk:** Play looks closely at accessibility services that take pictures. If Play objects, delete `res/xml-v34`,

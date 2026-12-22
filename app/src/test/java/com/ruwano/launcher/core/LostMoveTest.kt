@@ -81,7 +81,7 @@ class LostMoveTest {
         val tracker = CoverTracker()
         val cells = IntArray(256) { 200 }
         fun face(top: Float, guessed: Boolean) = CoverArea(
-            0.2f, top, 0.3f, top + 0.06f, 0.9f, CoverKind.Face, photo = Extent(0.06f, top - 0.01f, 0.46f, top + 0.11f), guessed = guessed,
+            0.2f, top, 0.3f, top + 0.06f, 0.9f, CoverKind.Face, photo = Extent(0.06f, top - 0.01f, 0.46f, top + 0.11f, 255, 255), guessed = guessed,
         )
         val own = face(0.32f, guessed = false)
         val second = face(0.40f, guessed = true)

@@ -108,12 +108,17 @@ class AwaitedMove {
     var takenAt = Long.MAX_VALUE
         private set
 
+    /** The change took what stays of the app away too: another page, unless the app calls it a scroll after all. */
+    var otherPage = false
+        private set
+
     val on: Boolean get() = since != NONE
     val whole: Boolean get() = changedAt != NONE
 
-    fun wait(whole: Boolean, now: Long) {
+    fun wait(whole: Boolean, now: Long, otherPage: Boolean = false) {
         if (!on) since = now
         if (!whole) return
+        if (otherPage) this.otherPage = true
         changedAt = now
         takenAt = Long.MAX_VALUE
     }
@@ -125,12 +130,18 @@ class AwaitedMove {
         return true
     }
 
+    /** The page was seen to scroll: it is the same one. */
+    fun scrolled() {
+        otherPage = false
+    }
+
     fun over(now: Long): Boolean = on && now - since >= LATEST_MS
 
     fun end() {
         since = NONE
         changedAt = NONE
         takenAt = Long.MAX_VALUE
+        otherPage = false
     }
 
     private companion object {

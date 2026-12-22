@@ -516,20 +516,16 @@ class ScreenCoverService : Service() {
         if (!lately.arrived(System.nanoTime(), ghosts)) return false
         unchecked = false
         val wrong = tracker.settle { if (righted && !it.guessed) CoverTracker.Place(0f, seen = false) else placeOf(it, b) }
-        // The page confirmed these: what was found says so too, or the next step would make them guesses again.
-        val sure = tracker.current.filterNot { it.guessed }.toSet()
-        seen = seen.map { f -> f.copy(guessed = false).takeIf { it in sure } ?: f }
+        confirmSeen()
         if (wrong.isEmpty()) return false
-        if (diagnostics()) {
-            val how = wrong.joinToString { (from, to) -> if (to == null) "gone" else "${((to.top - from.top) * b.height).toInt()}" }
-            Log.i(DIAG_TAG, "covers astray after a scroll: $how")
-        }
+        logAstray(wrong, b.height)
         seen = seen.mapNotNull { f -> wrong.firstOrNull { CoverRules.overlap(it.first, f) > SAME_AREA }?.let { return@mapNotNull it.second } ?: f }
         judge?.memory?.unsure()
         // Those that moved are looked at once more where they are now: a wrong move would stay for as long as the page stands.
         unchecked = !righted && wrong.any { (from, to) -> to != null && to.top != from.top }
         // A look that runs now sees the covers where they were: the part of a photo that stuck out would get a cover of its own.
-        rightMoves = (if (righted) rightMoves else emptyList()) + wrong.flatMap { listOfNotNull(it.first, it.second) }
+        // Not those that go: the face that this look finds there is the one to cover.
+        rightMoves = (if (righted) rightMoves else emptyList()) + wrong.flatMap { (from, to) -> if (to == null) emptyList() else listOf(from, to) }
         rightedAt = frameAt
         righted = true
         if (wrong.any { it.second == null }) {
@@ -537,6 +533,21 @@ class ScreenCoverService : Service() {
             movedUnder = true
         }
         return true
+    }
+
+    /**
+     * The page confirmed some covers: what was found says so too, or the next step would make them guesses again. By place: the
+     * tracker's own carry more, such as what was judged about the person.
+     */
+    private fun confirmSeen() {
+        val sure = tracker.current.filterNot { it.guessed }
+        seen = seen.map { f -> if (f.guessed && sure.any { it.kind == f.kind && CoverRules.overlap(it, f) > SAME_AREA }) f.copy(guessed = false) else f }
+    }
+
+    private fun logAstray(wrong: List<Pair<CoverArea, CoverArea?>>, h: Int) {
+        if (!diagnostics()) return
+        val how = wrong.joinToString { (from, to) -> if (to == null) "gone" else "${((to.top - from.top) * h).toInt()}" }
+        Log.i(DIAG_TAG, "covers astray after a scroll: $how")
     }
 
     /** The covers [astray] moved since the last scroll, where they were and where they are, and the frame that told it. */
@@ -1045,13 +1056,13 @@ class ScreenCoverService : Service() {
             blindSince = 0L
             // Covers that just came down can still be in either frame, in place while the page moves.
             val measured = followScroll(fresh.width, fresh.height, covered + ghosts.areas)
-            val other = whole && !measured && !barsStay(fresh.width, fresh.height)
+            // A move that waits for the app's word counts as measured, by 0: it can still be another page.
+            val other = whole && (page.waiting || !measured) && !barsStay(fresh.width, fresh.height)
             // A long scroll changes most of the screen too, but its covers moved with their faces: they are not
             // the covers of another screen. Before, they came down two looks later while their faces, under them
             // and so not found again, stayed (emulator, 0.6.8).
             if (page.waiting) {
-                awaited.wait(whole, nowMs())
-                if (other) otherPage = true
+                awaited.wait(whole, nowMs(), other)
                 // Another page perhaps: what was found on this one is not given to the tracker again.
                 if (whole) {
                     seen = emptyList()
@@ -1091,6 +1102,7 @@ class ScreenCoverService : Service() {
         val changedAt = awaited.changedAt
         val takenAt = awaited.takenAt
         val whole = awaited.whole
+        val otherPage = awaited.otherPage
         awaited.end()
         page.forget()
         if (diagnostics()) Log.i(DIAG_TAG, "scroll never told, whole=$whole looked=${takenAt != Long.MAX_VALUE}")
@@ -1100,7 +1112,6 @@ class ScreenCoverService : Service() {
         }
         // The covers of the page before come down on the next look; those a look at this page put up already stay.
         if (otherPage) pageGone()
-        otherPage = false
         tracker.newScreen(takenAt)
         if (takenAt == Long.MAX_VALUE) {
             judge?.memory?.unsure()
@@ -1201,9 +1212,6 @@ class ScreenCoverService : Service() {
     private fun barsStay(w: Int, h: Int): Boolean =
         bars.inBoth(prevPixels, pixels, w, h, lately.mayShow(prevNs, ghosts) + shown, statusBarPx * h / screenH.coerceAtLeast(1))
 
-    /** The change that [awaited] waits for took the app's bars away too: it was another page, unless the app calls it a scroll. */
-    private var otherPage = false
-
     private fun learnBars(w: Int, h: Int, dy: Int) =
         bars.moved(prevPixels, pixels, w, h, lately.mayShow(prevNs, ghosts) + shown, dy, statusBarPx * h / screenH.coerceAtLeast(1))
 
@@ -1214,7 +1222,7 @@ class ScreenCoverService : Service() {
         righted = false
         movedAt = nowMs()
         scrolledAt = frameAt
-        otherPage = false
+        if (dy != 0) awaited.scrolled()
         looks.moved(share)
         tracker.shift(share)
         rightMoves = rightMoves.mapNotNull { CoverRules.shift(it, share) }
@@ -1519,7 +1527,8 @@ class ScreenCoverService : Service() {
         val before = lastPictures.takeIf { clean == null && picturesFor === shown && shown.isNotEmpty() }
         val made = if (covers.isEmpty()) null else CoverWindows.pictures(covers, sw, sh, clean ?: frame.bitmap, SCALE, settings, before)
         val pictures: List<Bitmap?> = made?.bitmaps ?: emptyList()
-        if (CoverRules.uncovers(shown, covers)) revealed = true
+        // A clear picture has seen what is under them: asked again after each, two looks that differ a little took turns for good.
+        if (clean == null && CoverRules.uncovers(shown, covers)) revealed = true
         val change = ghosts.changing(shown, covers)
         shown = covers
         lastPictures = made

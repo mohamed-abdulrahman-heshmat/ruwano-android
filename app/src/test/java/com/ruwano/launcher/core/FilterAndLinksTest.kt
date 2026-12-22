@@ -91,6 +91,9 @@ class InAppLinksTest {
         assertTrue(InAppLinks.isWebScreen("com.facebook.browser.lite.BrowserLiteActivity"))
         assertTrue(InAppLinks.isWebScreen("com.pichillilorenzo.flutter_inappwebview.InAppBrowserActivity"))
         assertFalse(InAppLinks.isWebScreen("com.example.webview.MainActivity"))
+        for (viewer in listOf("PhotoBrowserActivity", "ImageBrowserActivity", "FileBrowserActivity", "MediaBrowserActivity")) {
+            assertFalse(viewer, InAppLinks.isWebScreen("com.example.$viewer"))
+        }
         assertFalse(InAppLinks.isWebScreen("com.example.MainActivity"))
         assertFalse(InAppLinks.isWebScreen(null))
     }

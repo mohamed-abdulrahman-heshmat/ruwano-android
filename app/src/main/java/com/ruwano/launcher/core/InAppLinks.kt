@@ -13,12 +13,15 @@ object InAppLinks {
         "BrowserLite",
     )
 
+    /** Screens that show files or pictures and are named like a browser (com.example.PhotoBrowserActivity). */
+    private val viewer = Regex("(file|folder|media|photo|image|picture|gallery|album|video)s?Browser", RegexOption.IGNORE_CASE)
+
     private val handOver = listOf("IntentDispatcher", "ChromeLauncher", "IntentReceiver")
 
     /** An app's own screen for web pages. The simple name only: a Java package named "webview" is not a match. */
     fun isWebScreen(className: String?): Boolean {
         val simple = className?.substringAfterLast('.') ?: return false
-        return webScreens.any { simple.contains(it, ignoreCase = true) }
+        return webScreens.any { simple.contains(it, ignoreCase = true) } && !viewer.containsMatchIn(simple)
     }
 
     /**

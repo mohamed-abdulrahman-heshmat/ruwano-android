@@ -37,6 +37,18 @@ class QuickLooksTest {
 class AwaitedMoveTest {
     private val awaited = AwaitedMove()
 
+    @Test fun `a page that opened right after a scroll is another one until the page is seen to scroll`() {
+        awaited.wait(whole = true, now = 0L, otherPage = true)
+        // The frames after it wait too, and tell nothing new.
+        awaited.wait(whole = false, now = 100L)
+        assertTrue(awaited.otherPage)
+        awaited.scrolled()
+        assertFalse(awaited.otherPage)
+        awaited.wait(whole = true, now = 200L, otherPage = true)
+        awaited.end()
+        assertFalse(awaited.otherPage)
+    }
+
     @Test
     fun `the wait ends by the clock although no frame comes`() {
         assertFalse(awaited.over(5_000))

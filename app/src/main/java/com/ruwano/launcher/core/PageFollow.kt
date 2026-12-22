@@ -87,11 +87,7 @@ class PageFollow {
         waits = 0
         // The app's word is about one list, not always the page: a comment sheet over the feed scrolls too, and moving
         // every cover by it left the faces of the feed open.
-        if (pixels == null && still >= STAYED && !covered && !late && !isPage(word)) {
-            at = word.now
-            refusedMs = null
-            return 0
-        }
+        if (pixels == null && still >= STAYED && !covered && !late && notTaken(word, still)) return 0
         if (pixels != null && abs(pixels - told) > max(SLACK, abs(told) / 2)) {
             // They disagree. Once, it may be a late word; again, it is about another list, unless this list was the page a
             // moment ago: then the pixels are wrong, and going by them left the covers 45 pixels off for good.
@@ -106,6 +102,23 @@ class PageFollow {
             sameMs = word.atMs
         }
         return by
+    }
+
+    /**
+     * The page looks still ([still]) and [word] says it moved: true when the covers do not go by it. The word is let go, but for
+     * the list that was the page a moment ago: on a frame newer than its last report the word is a guess that it goes on, and
+     * when all of it stands still it had stopped. The covers jumped off such a page by up to 105 pixels (council review,
+     * 2026-12-23). The next frame has a better word.
+     */
+    private fun notTaken(word: Word, still: Float): Boolean {
+        if (!isPage(word)) {
+            at = word.now
+            refusedMs = null
+            return true
+        }
+        if (still < STANDS) return false
+        refused(word)
+        return true
     }
 
     /**
@@ -178,6 +191,9 @@ class PageFollow {
          * 0.9-1.0 on a still page, 0.05-0.25 after a swipe on the owner's phone.
          */
         const val STAYED = 0.5f
+
+        /** A page of which this much or more is still did not move at all. */
+        private const val STANDS = 0.9f
 
         /** How far the app's word and the pixels may differ and still be the same scroll. */
         const val SLACK = 4

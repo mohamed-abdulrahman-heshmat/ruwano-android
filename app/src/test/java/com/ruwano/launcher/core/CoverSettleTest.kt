@@ -10,7 +10,7 @@ class CoverSettleTest {
 
     private fun face(x: Float, top: Float, bottom: Float, guessed: Boolean = true) = CoverArea(
         x + 0.15f, top + 0.02f, x + 0.27f, top + 0.06f, 0.9f, CoverKind.Face,
-        photo = Extent(x, top, x + 0.4f, bottom, 255, -1), guessed = guessed,
+        photo = Extent(x, top, x + 0.4f, bottom, 255, 255), guessed = guessed,
     )
 
     private fun tracker(vararg areas: CoverArea) = CoverTracker().apply { update(cells, areas.toList(), 0L) }
@@ -93,6 +93,32 @@ class CoverSettleTest {
         assertTrue(t.current.first { it.photo == old.photo }.guessed)
         val now = new.copy(guessed = false)
         assertEquals(listOf(now), t.update(cells, listOf(now), 100L))
+    }
+
+    @Test fun `of two guesses that the page both shows the one found last stays`() {
+        val new = face(0.06f, 0.313f, 0.430f)
+        val old = face(0.06f, 0.374f, 0.491f)
+        val t = tracker(old)
+        t.update(cells, listOf(new), 100L)
+        assertEquals(old to null, t.settle { right }.single())
+        assertEquals(listOf(new), t.update(cells, emptyList(), 200L))
+    }
+
+    @Test fun `two people in one picture both keep a cover`() {
+        // No edge of the picture was seen: each face has a part of it, and the parts overlap.
+        fun part(top: Float, guessed: Boolean) =
+            CoverArea(0.4f, top, 0.5f, top + 0.08f, 0.9f, CoverKind.Face, photo = Extent(0.2f, top - 0.16f, 0.7f, top + 0.24f), guessed = guessed)
+        val first = part(0.3f, guessed = false)
+        val second = part(0.5f, guessed = true)
+        assertTrue(CoverRules.sharesPhoto(first, second))
+        assertEquals(2, tracker(second).update(cells, listOf(first), 100L).size)
+        assertTrue(tracker(first, second).settle { unknown }.isEmpty())
+        assertTrue(tracker(first, second.copy()).settle { right }.isEmpty())
+        // Side by side in one that was cut short at an old cover: its edges above and below say nothing about the other.
+        val left = face(0.06f, 0.3f, 0.42f, guessed = false)
+        val beside = left.copy(left = 0.50f, right = 0.62f, photo = left.photo!!.copy(left = 0.3f, right = 0.9f), guessed = true)
+        assertTrue(CoverRules.sharesPhoto(left, beside))
+        assertEquals(2, tracker(beside).update(cells, listOf(left), 100L).size)
     }
 
     @Test fun `two faces in one photo stay sure of their place`() {

@@ -28,8 +28,9 @@ Guardian mode ("Protecting a child") for B1, and one set up in Self-lock mode fo
 ### B1. Guardian mode (parental control)
 
 1. Protection page (enter the PIN) > "Settings guard" > "Turn on settings guard".
-2. **Must see** the dialog "Before you turn on Settings Guard". Scroll it slowly: it says the service receives
-   only app and screen names, cannot read the screen, saves and sends nothing, and lists what it covers in
+2. **Must see** the dialog "Before you turn on Settings Guard". Scroll it slowly: it says the service uses
+   only app and screen names and, in apps whose links are closed, the kind of the part in use; that it does not read
+   the text on the screen, saves and sends nothing; and it lists what it covers in
    child mode, including the Android settings screens that can switch protection off, and that it never
    covers the uninstall screen. Pause on the list.
 3. Tap "Not now" once (nothing opens), then turn on again and tap "Continue to Accessibility settings".
@@ -53,6 +54,23 @@ Guardian mode ("Protecting a child") for B1, and one set up in Self-lock mode fo
 5. Open Android Settings > Accessibility. **Must see** the screen open normally, with no Ruwano page; turn
    "Ruwano" off there. **Must see** it go off at once.
 6. Open Android Settings > VPN directly. **Must see** it open normally.
+
+### B3. Links inside apps (Settings Guard)
+
+1. Protection page > "Also close" > "Links inside apps". Tick an app that opens web pages inside itself.
+2. **Must see** the dialog "Before you close links inside an app". Pause on it. Tap "Not now" once (**must see** the app stay
+   unticked), tick it again, then tap "Continue".
+3. Open that app and a link in it. **Must see** the app go back by itself and the note "Links are closed inside ...".
+
+### B4. Cover helper (second AccessibilityService, optional)
+
+Use a phone with Android 14 or later: only there does the service take pictures.
+
+1. Screen cover settings > "Cover helper". **Must see** the dialog "Before you turn on the cover helper": pictures of the
+   open app without the covers, looked at on this phone only, dropped at once, never saved or sent. Pause on it.
+2. Tap "Not now" once (nothing opens), then "Continue". **Must see** Android's accessibility settings; turn on "Ruwano
+   screen cover helper"; accept Android's own warning.
+3. Turn the screen cover on (section D) and scroll a page with photos of people. **Must see** the covers move with it.
 
 ## C. App watcher (usage access, foreground service: specialUse)
 

@@ -1,4 +1,4 @@
-# Network requests made by Ruwano 0.6.14
+# Network requests made by Ruwano after 0.6.14
 
 Source: a search of the code on `main` (`core/DohClient.kt`, `core/DnsRules.kt`, `data/RuwanoVpnService.kt`,
 `data/FilterCheck.kt`), the manifest and the release dependency list. No analytics, crash reporting, ads,
@@ -10,7 +10,7 @@ for it is left.
 
 | # | To | When | What is sent | How often | Protection |
 |---|----|------|--------------|-----------|------------|
-| 1 | `https://family.cloudflare-dns.com/dns-query`, reached at `1.1.1.3`, backups `2606:4700:4700::1113`, `1.0.0.3`, `2606:4700:4700::1003` (Cloudflare for Families), TCP port 443 | Only while the website filter is on | Each DNS lookup made on the phone by any app: the site name and the record type, as a DNS-over-HTTPS POST (RFC 8484). Headers: `Host`, `Content-Type`, `Accept`, `Content-Length` only. No `User-Agent`, no cookie, no identifier. Pages, addresses after the name, and content never pass through Ruwano. | Every lookup that is not already remembered. One lookup of `cloudflare.com` each time the filter starts, to check that the resolver answers. | **Encrypted (TLS).** The certificate must be valid for `family.cloudflare-dns.com`. The resolver is reached by IP address, so no plain lookup is made to find it. No fallback to plain DNS: if the resolver cannot be reached, apps get an error answer (SERVFAIL). Cloudflare sees the phone's IP address, as with any DNS resolver. |
+| 1 | `https://family.cloudflare-dns.com/dns-query`, reached at `1.1.1.3`, backups `2606:4700:4700::1113`, `1.0.0.3`, `2606:4700:4700::1003` (Cloudflare for Families), TCP port 443 | Only while the website filter is on | Each DNS lookup made by the apps the filter works in (`core/FilterApps.kt`): every browser, the apps the person chose or the suggested ones, the apps whose links are closed, and Ruwano itself; by any app only when Android does not tell Ruwano which browsers the phone has. It holds the site name and the record type, as a DNS-over-HTTPS POST (RFC 8484). Headers: `Host`, `Content-Type`, `Accept`, `Content-Length` only. No `User-Agent`, no cookie, no identifier. Pages, addresses after the name, and content never pass through Ruwano. | Every lookup that is not already remembered. One lookup of `cloudflare.com` each time the filter starts, to check that the resolver answers. | **Encrypted (TLS).** The certificate must be valid for `family.cloudflare-dns.com`. The resolver is reached by IP address, so no plain lookup is made to find it. No fallback to plain DNS: if the resolver cannot be reached, apps get an error answer (SERVFAIL). Cloudflare sees the phone's IP address, as with any DNS resolver. |
 
 Safe search: lookups for Google, Bing and YouTube hosts are answered with the addresses of
 `forcesafesearch.google.com`, `strict.bing.com` and `restrict.youtube.com`. These are lookups sent to the same

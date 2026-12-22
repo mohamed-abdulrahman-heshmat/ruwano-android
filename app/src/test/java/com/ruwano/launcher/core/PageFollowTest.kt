@@ -89,8 +89,13 @@ class PageFollowTest {
         assertEquals(138, follow.move(word(0.0, 138.0, ms = 1_000), pixels = null, still = 0f))
         assertEquals(-38, follow.move(word(138.0, 100.0, ms = 1_130), pixels = null, still = 0f))
         assertEquals(49, follow.move(word(100.0, 149.0, ms = 1_250), pixels = null, still = 0.75f))
+        // The page stopped dead and something else on it changed: the word is a guess that it goes on.
+        assertEquals(0, follow.move(word(149.0, 249.0, ms = 1_350), pixels = null, still = 1f))
+        // The report that comes says where it stopped: nothing is owed, or only what is left.
+        assertEquals(0, follow.told(word(149.0, 149.0, ms = 1_400)))
+        assertEquals(12, follow.move(word(249.0, 161.0, ms = 1_450), pixels = null, still = 0.75f))
         // Later it can be a sheet over the page again.
-        assertEquals(0, follow.move(word(149.0, 249.0, ms = 3_000), pixels = null, still = 0.75f))
+        assertEquals(0, follow.move(word(249.0, 349.0, ms = 3_000), pixels = null, still = 0.75f))
     }
 
     @Test

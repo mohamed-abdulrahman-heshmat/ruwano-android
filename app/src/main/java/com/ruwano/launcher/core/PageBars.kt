@@ -128,12 +128,16 @@ class PageBars {
      */
     private fun isBar(y: Int): Boolean = far[y] >= ROW_FAR && score[y] > 0 && stays[y] >= RARE * changes[y]
 
-    /** What of [cover] is over the page; null when all of it is under a bar. [of]: the finding it covers. */
+    /**
+     * What of [cover] is over the page; null when all of it is under a bar. [of]: the finding it covers. Where a look found a
+     * face, all of the face stays covered: a bar that hides on a scroll is known for two moves more, and the face that came in
+     * its place was cut open until the page moved again (council review, 2026-12-23). A cover that a scroll carried is cut.
+     */
     fun clip(cover: CoverArea, of: CoverArea): CoverArea? {
         val onPage = min(of.bottom, bottom) - max(of.top, top)
         if (!of.carried && onPage < IN_PAGE * of.height) return cover
-        val t = max(cover.top, top)
-        val b = min(cover.bottom, bottom)
+        val t = max(cover.top, if (of.carried) top else min(top, of.top))
+        val b = min(cover.bottom, if (of.carried) bottom else max(bottom, of.bottom))
         return if (b - t < MIN_LEFT) null else if (t == cover.top && b == cover.bottom) cover else cover.copy(top = t, bottom = b)
     }
 

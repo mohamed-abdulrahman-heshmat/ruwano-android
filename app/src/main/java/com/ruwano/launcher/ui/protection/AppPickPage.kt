@@ -53,6 +53,7 @@ import com.ruwano.launcher.ui.RuwanoLightGray
 import com.ruwano.launcher.ui.RuwanoMuted
 import com.ruwano.launcher.ui.RuwanoWhite
 import com.ruwano.launcher.ui.launcher.AppRow
+import com.ruwano.launcher.ui.launcher.DisclosureDialog
 import com.ruwano.launcher.ui.launcher.GroupLabel
 import com.ruwano.launcher.ui.pageBody
 import com.ruwano.launcher.ui.quantityString
@@ -89,8 +90,11 @@ internal fun FilterAppsRow() {
             ready == null || apps.isEmpty() -> stringResource(R.string.loading_apps)
             // Android did not name the browsers: the filter then works in every app (see FilterApps).
             ready.browsers == null -> stringResource(R.string.filter_apps_all)
+            // On, and it filters nothing: said as it is.
+            count == 0 -> stringResource(R.string.filter_apps_none)
             else -> quantityString(R.plurals.filter_apps_summary, count.toLong())
         },
+        warn = ready?.browsers != null && apps.isNotEmpty() && count == 0,
     ) { open = true }
     if (open && ready != null) {
         AppPickPage(
@@ -129,6 +133,12 @@ internal fun LinksClosedRow() {
         },
         warn = needsGuard,
     ) { open = true }
+    // The app whose links are closed first, until the notice is agreed to.
+    var asking by rememberSaveable { mutableStateOf<String?>(null) }
+    val save = { pkg: String, on: Boolean ->
+        AppPrefsStore.update { it.setLinksClosed(pkg, on) }
+        RuwanoVpnService.appsChanged()
+    }
     if (open) {
         // A browser is not offered: closing the links inside it would close the browser.
         val asked by produceState<BrowserFacts?>(null, apps) { value = withContext(Dispatchers.IO) { BrowserFacts(FilterScope.browsers(context)) } }
@@ -138,12 +148,23 @@ internal fun LinksClosedRow() {
             hint = stringResource(R.string.links_closed_hint),
             chosen = chosen,
             hidden = ready.browsers.orEmpty() - chosen,
-            onToggle = { pkg, on ->
-                AppPrefsStore.update { it.setLinksClosed(pkg, on) }
-                RuwanoVpnService.appsChanged()
-            },
+            onToggle = { pkg, on -> if (on && chosen.isEmpty()) asking = pkg else save(pkg, on) },
             onClose = { open = false },
         )
+        // Play's Accessibility policy: a new use of the Settings guard starts with a notice and a clear yes. Someone who
+        // turned the guard on before it could do this never saw the guard's own notice with it.
+        asking?.let { pkg ->
+            DisclosureDialog(
+                title = stringResource(R.string.links_closed_disclosure_title),
+                body = stringResource(R.string.links_closed_disclosure_body),
+                continueLabel = stringResource(R.string.strong_guard_continue),
+                onContinue = {
+                    asking = null
+                    save(pkg, true)
+                },
+                onDismiss = { asking = null },
+            )
+        }
     }
 }
 

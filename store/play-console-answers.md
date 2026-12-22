@@ -146,7 +146,8 @@ Use `store/network-requests.md` as the source.
   and the face under a cover cannot be checked. It then also asks for the list of windows
   (`flagRetrieveInteractiveWindows`) and uses only their type, place, size and order. The picture is examined in
   memory by the on-device models and dropped. No picture is taken before the user accepts the in-app disclosure;
-  users who turned the service on before this version are asked again. Secure windows are refused by Android.
+  users who turned the service on before this version see the new notice in the cover's settings, and no picture is
+  taken until they accept it. Secure windows are refused by Android.
 - `canRetrieveWindowContent="true"` is set in its config. **To check on a phone before submitting:** whether
   `scrollDeltaY` still arrives with it set to false. If it does, set it to false (audit B3). If it does not, say
   in the declaration that the flag is needed only to receive the scroll numbers and that the service never reads

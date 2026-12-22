@@ -71,6 +71,24 @@ class PhotoSizesTest {
         for (moving in listOf(true, false)) assertSame(tall, sizes().fit(tall, moving))
     }
 
+    @Test fun `photos of one column are as high as they are`() {
+        // A feed: two of one height by chance, then a higher one that goes on under the tabs.
+        fun post(top: Float, bottom: Float, below: Int = 255) =
+            card(0f, top, bottom, below = below).let { it.copy(photo = it.photo!!.copy(right = 1f)) }
+        val next = post(0.40f, 0.87f, below = PhotoBounds.UNDER).copy(top = 0.42f, bottom = 0.50f)
+        for (moving in listOf(true, false)) assertSame(next, sizes(listOf(post(0f, 0.34f), post(0.4f, 0.74f))).fit(next, moving))
+        // A wall of pictures: two of three alike is chance.
+        val wall = listOf(card(0.06f, 0f, 0.2f), card(0.54f, 0f, 0.2f), card(0.06f, 0.25f, 0.6f))
+        val under = card(0.54f, 0.40f, 0.87f, below = PhotoBounds.UNDER).copy(top = 0.42f, bottom = 0.50f)
+        assertSame(under, sizes(wall).fit(under, moving = false))
+    }
+
+    @Test fun `an edge that was not seen is known on a black page too`() {
+        val dark = seen.map { a -> a.copy(photo = a.photo!!.copy(above = 0, below = 0)) }
+        val under = card(0.54f, 0.486f, 0.669f, above = PhotoBounds.UNDER, below = 0)
+        assertEquals(0.549f, sizes(dark).fit(under, moving = false).photo!!.top, 0.002f)
+    }
+
     @Test fun `one photo seen again after a scroll is still one photo`() {
         val under = card(0.06f, 0.40f, 0.60f, above = PhotoBounds.UNDER)
         val sizes = PhotoSizes()

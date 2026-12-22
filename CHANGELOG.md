@@ -2,6 +2,37 @@
 
 ## Unreleased
 
+### Council review of the whole branch (2026-12-23)
+Four reviewers read the branch, each from another side: privacy and policy, the filter and links, the correctness of the
+cover, and one who argued against its design. Each finding was checked in the code before it was fixed. 962 unit tests, 0
+failed, 19 screenshot tests skipped; detekt, ktlint and lint pass. The cover was tried on one phone (Infinix X650C, Android 9)
+in one app (DPC): in both runs every whole photo was covered once the page stood still, with the names, buttons and search
+field free. A profile opened right after a scroll had its photo covered in full. The fixes to the filter, the links and the
+notices have not been tried on a phone.
+
+Cover:
+- **Fixed: a feed of one column.** Two photos of the same height by chance no longer decide the height of the next one,
+  which could move its cover off the face. Heights are learnt only where photos stand side by side, and only when three
+  quarters of them agree.
+- **Fixed: a face cut open by a bar that is gone.** When the title bar of an app hides, or another page opens right after a
+  scroll, Ruwano still cut covers where the bar had been. A face that was found is now always covered in full.
+- **Fixed: two people in one picture.** The cover of one of them no longer goes because the other one has a cover.
+- **Fixed: Women or Men only.** A cover that the page had confirmed no longer turns into a guess at the next step.
+- **Fixed: a face half open after a scroll** was left out of the very look that should have covered it.
+- **Fixed: two covers over one photo** could both stay for as long as the page stood. The one found last stays now.
+- **Fixed: covers that jumped off a page** that had stopped suddenly.
+- **Fixed on Android 14 and later:** two looks that differed a little no longer take turns without end on a still page.
+- **Fixed: black pages.** An edge of a photo that was not seen no longer counts as seen in a black dark theme.
+
+Filter and links:
+- **Fixed: social apps lost their sites while the phone was locked,** and messages with them, when their links are closed.
+- **Fixed: a browser installed a moment ago** joins the filter at once.
+- **Fixed: screens that show photos or files** and have "Browser" in their name are no longer closed as web pages.
+- **Changed: "Apps it filters" says so** when no app is chosen and the filter does nothing.
+- **Changed: closing links inside apps explains itself first** and starts only after Continue, also for people who already
+  had the Settings guard on.
+- **Changed: notices and store answers** now name everything the guard, the cover and the filter do.
+
 ### Faster face finding and a second review of the cover (2026-12-23)
 The cover code was reviewed once more; nine faults were fixed, then four more that the phone runs showed. 957 unit tests, 0
 failed, 19 screenshot tests skipped; detekt, ktlint and lint pass. Tried on one phone (Infinix X650C, Android 9) in one app

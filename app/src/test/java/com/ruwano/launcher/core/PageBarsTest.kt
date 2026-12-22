@@ -145,11 +145,17 @@ class PageBarsTest {
         assertEquals(0.88f, bars.bottom, 1e-6f)
     }
 
-    @Test fun `a face cut by a bar is covered on the page only`() {
+    @Test fun `all of a face that a look found stays covered, its photo ends at the bar`() {
+        // A bar that hid on a scroll is still known, and the face that came in its place was cut open.
         scroll(0, 20)
         scroll(20, 40)
-        val cut = cover(0.05f, 0.2f, carried = false)
-        assertEquals(0.10f, bars.clip(cut, cut)!!.top, 1e-6f)
+        val face = cover(0.07f, 0.2f, carried = false)
+        assertEquals(0.07f, bars.clip(cover(0.02f, 0.3f), face)!!.top, 1e-6f)
+        // Carried by a scroll it goes under the bar with the page.
+        assertEquals(0.10f, bars.clip(cover(0.02f, 0.3f), face.copy(carried = true))!!.top, 1e-6f)
+        val low = cover(0.8f, 0.9f, carried = false)
+        assertEquals(0.9f, bars.clip(cover(0.7f, 0.95f), low)!!.bottom, 1e-6f)
+        assertEquals(0.88f, bars.clip(cover(0.7f, 0.95f), cover(0.75f, 0.85f, carried = false))!!.bottom, 1e-6f)
     }
 
     @Test fun `a scroll marks what it moved`() {

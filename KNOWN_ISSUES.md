@@ -149,13 +149,26 @@ Owner's Android 9 phone, DPC's page of experts, three swipes, recorded and read 
 - The cover of a face in the header of an app (which does not scroll) goes with the page on a scroll, until the next look.
 - The rows of an app that do not scroll are known after two moves of the page. In the first scroll covers can pass over the
   search field.
-- All of this was tried in one app (DPC) on one phone.
+- All of this was tried in one app (DPC) on one phone. The rules about photo edges, bars and equal heights were made from
+  that app's page. Before the cover is recommended for other apps, try a feed of one column (Instagram or Facebook), an app
+  whose title bar hides on a scroll, WhatsApp and an app with a black theme.
+- When the check after a scroll cannot tell where a cover belongs, the cover comes down and the face can show until the next
+  look. The same goes for all covers at the first scroll of some lists, whose first report does not say how far they moved.
+- After a tap on a card the covers of the old page lay over the new one while it loaded: 1.6 seconds in the recording.
+- The cover of a small round photo is wider than the photo: on the profile page in DPC it hid the first letters of the name.
+- A cover can stand about 10 pixels (of 800) over a title or search bar when its face was found partly under the bar.
 - DPC marks its video page as secure, so on this phone the whole page is covered, and for under 10 seconds more after
   going back.
 - Not tried on a phone: a moving video with people in it, WhatsApp with this version, and Android 10 and later.
 - From the review of 2026-12-22, checked by unit tests or by reading only: a page opened right after a scroll, a swipe to
   the side over full-width photos, a sheet that scrolls over a page, a look that fails for lack of memory (Android 14+),
   and the first tick on "Apps it filters" on a slow start.
+- From the council review of 2026-12-23, checked by unit tests or by reading only: a bar that hides on a scroll, two people
+  in one picture, Women or Men only, black pages, and the clear looks of Android 14 and later.
+- Filter and links, not tried on a phone: the sites of social apps while the phone is locked, a browser installed while the
+  filter is on, the "Apps it filters" row with no app chosen, and the notice before links inside apps are closed.
+- After the update from 0.6.14 the filter works in browsers and the suggested apps only, before in every app. The app does
+  not say so by itself; it shows on "Apps it filters" (owner's decision).
 - Links inside apps: closing a browser tab that was left open with Home, and a Facebook link in a chosen app just after
   Facebook was used in a browser. The owner's phone has no browser, so neither can be tried there.
 

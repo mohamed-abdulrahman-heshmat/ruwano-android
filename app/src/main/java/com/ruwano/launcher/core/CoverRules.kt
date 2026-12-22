@@ -166,6 +166,23 @@ object CoverRules {
     /** Whether the covers of [a] and [b] lie on one photo. */
     fun sharesPhoto(a: CoverArea, b: CoverArea): Boolean = inside(cover(a), cover(b)) > ONE_PHOTO
 
+    /**
+     * Whether the guess [a] cannot be right because of [b]: it lies partly over the photo of [b], and that photo was seen to end
+     * on the side where [a] goes on. Two faces in one picture whose edges were not seen, or side by side in one that was cut
+     * short, are two people: the second one's cover went, and the face was open until the next look (council review, 2026-12-23).
+     */
+    fun clash(a: CoverArea, b: CoverArea): Boolean {
+        val p = b.photo ?: return false
+        val within = a.width * IN_SIDES
+        if (a.left + within < p.left || a.right - within > p.right) return false
+        val (ca, cb) = cover(a) to cover(b)
+        val ends = if (ca.top + ca.bottom >= cb.top + cb.bottom) p.below else p.above
+        return ends >= 0 && sharesPhoto(a, b)
+    }
+
+    /** A photo's side can lie this far inside the box of its face. */
+    private const val IN_SIDES = 0.3f
+
     /** Two photos that share more than this of the smaller one are not both where their covers are. */
     private const val ONE_PHOTO = 0.15f
 
@@ -421,7 +438,7 @@ class CoverTracker(private val grid: Int = 16, private val cellDiff: Int = 24) {
             // Faces only: a small photo lies inside the cover of a whole person, whose body then opened.
             a.kind == CoverKind.Face && a.carried && found.any { it.photo != null && CoverRules.hidden(a, listOf(CoverRules.cover(it)), DOUBLE) } ||
             // A guess from the moving page, over a photo that a look at the page as it stands now found.
-            a.kind == CoverKind.Face && a.guessed && found.any { !it.guessed && it.photo != null && sharesPhoto(a, it) } ||
+            a.kind == CoverKind.Face && a.guessed && found.any { !it.guessed && CoverRules.clash(a, it) } ||
             // The whole screen is held by whoever asked for it, never by a ring (it has none).
             a.area >= WHOLE
 
@@ -546,7 +563,11 @@ class CoverTracker(private val grid: Int = 16, private val cellDiff: Int = 24) {
             val b = other.area
             // Two guesses: the one the page confirms is right (two covers for one face, owner's phone, 2026-12-22).
             val known = places[j].by != null && (!b.guessed && places[j].seen || !places[i].seen && (places[j].seen || !b.guessed))
-            j != i && known && b.photo != null && b.area < WHOLE && sharesPhoto(a, b)
+            j != i && b.area < WHOLE && (
+                known && CoverRules.clash(a, b.copy(photo = places[j].photo ?: b.photo)) ||
+                    // Both guesses, and the page shows both: the one found last ([held] begins with it) went with fewer moves.
+                    i > j && b.guessed && places[i].seen && contested(i, j, places)
+                )
         }
     }
 
@@ -555,16 +576,16 @@ class CoverTracker(private val grid: Int = 16, private val cellDiff: Int = 24) {
      * wrong, and each hides the side that would tell which. It stays a guess, so the next look decides. Taken for right before,
      * it lay over the name and the button for as long as the page stood (owner's phone, 2026-12-23).
      */
-    private fun contested(i: Int, places: List<Place>): Boolean {
-        val a = held[i].area.photo ?: return false
-        return held.withIndex().any { (j, other) ->
-            val b = other.area.photo
-            j != i && b != null && places[j].by != null && places[j].seen && other.area.area < WHOLE &&
-                abs(a.top - b.top) > APART && abs(a.bottom - b.bottom) > APART && sharesPhoto(held[i].area, other.area)
-        }
-    }
+    private fun contested(i: Int, places: List<Place>): Boolean = held.indices.any { it != i && contested(i, it, places) }
 
-    private fun sharesPhoto(a: CoverArea, b: CoverArea) = CoverRules.sharesPhoto(a, b)
+    private fun contested(i: Int, j: Int, places: List<Place>): Boolean {
+        val a = held[i].area.photo ?: return false
+        val b = held[j].area.photo ?: return false
+        return places[j].by != null && places[j].seen && held[j].area.area < WHOLE &&
+            // Whole photos: of a picture without edges each face has a part, and those can overlap.
+            minOf(a.above, a.below, b.above, b.below) >= 0 &&
+            abs(a.top - b.top) > APART && abs(a.bottom - b.bottom) > APART && CoverRules.sharesPhoto(held[i].area, held[j].area)
+    }
 
     /** How many covers could move with the page (not the whole screen). */
     val movableCount: Int get() = held.count { it.area.area < WHOLE }

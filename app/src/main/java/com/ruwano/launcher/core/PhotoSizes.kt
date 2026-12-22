@@ -45,8 +45,9 @@ class PhotoSizes {
     }
 
     private fun high(p: Extent, a: CoverArea, rule: Rule, moving: Boolean): Extent? {
-        val top = abs(p.above - rule.page) <= GREY
-        val bottom = abs(p.below - rule.page) <= GREY
+        // Below 0 is an edge that was not seen, also next to the black page of a dark theme.
+        val top = p.above >= 0 && abs(p.above - rule.page) <= GREY
+        val bottom = p.below >= 0 && abs(p.below - rule.page) <= GREY
         // Known by its size now, both edges tell where it is on a still page ([PhotoBounds.beside]).
         val fromTop = p.copy(bottom = p.top + rule.height, above = rule.page, below = rule.page)
         val fromBottom = p.copy(top = p.bottom - rule.height, above = rule.page, below = rule.page)
@@ -82,10 +83,15 @@ class PhotoSizes {
 
     fun reset() = whole.clear()
 
-    /** What most photos as wide as [p] had in common; null when fewer than two were seen or they differ (a feed). */
+    /**
+     * What nearly all photos as wide as [p] had in common; null when fewer than two were seen or they differ. Only where
+     * photos stand side by side: in a feed of one column, or a chat, each is as high as its picture, and two alike by chance
+     * cut the next one short; the check on the still page then moved its cover off the face (council review, 2026-12-23).
+     */
     private fun rule(p: Extent): Rule? {
+        if (p.right - p.left > SIDE_BY_SIDE) return null
         val alike = whole.map { it.photo }.filter { near(it.right - it.left, p.right - p.left) }
-        val most = most(alike) { x, y -> near(high(x), high(y)) } ?: return null
+        val most = most(alike) { x, y -> near(high(x), high(y)) }?.takeIf { it.size >= alike.size * NEARLY_ALL } ?: return null
         val greys = most.flatMap { listOf(it.above, it.below) }.sorted()
         return Rule(most.map(::high).sorted()[most.size / 2], greys[greys.size / 2])
     }
@@ -108,5 +114,11 @@ class PhotoSizes {
         const val GREY = 2
 
         const val IN_FACE = 0.3f
+
+        /** A photo wider than this has none beside it. */
+        const val SIDE_BY_SIDE = 0.5f
+
+        /** This share of the photos has to be of one height: a wall of pictures has a few alike by chance. */
+        const val NEARLY_ALL = 0.75f
     }
 }
