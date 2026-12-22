@@ -2,6 +2,32 @@
 
 ## Unreleased
 
+### Faster face finding and a second review of the cover (2026-12-23)
+The cover code was reviewed once more; nine faults were fixed, then four more that the phone runs showed. 957 unit tests, 0
+failed, 19 screenshot tests skipped; detekt, ktlint and lint pass. Tried on one phone (Infinix X650C, Android 9) in one app
+(DPC), with the same swipes. In the two runs of this version every whole photo with a face was covered once the page
+stood still. What stayed open was a strip of a photo cut off by the search field or the tabs, once with the lower half of a
+face in it. After the very first scroll one cover lay over the search field. What is left is in `KNOWN_ISSUES.md`.
+- **Faster: finding faces.** The face model now uses 8-bit numbers (the same YuNet from OpenCV Zoo, no new library). On the
+  phone a quick look takes 109 ms instead of about 300, and finds as many faces: on 630 real faces 12 to 70 pixels wide both
+  found the same share within 1 point, with 2 false finds instead of 3. In the app a quick look takes 106 to 177 ms, before
+  230 to 340. Finding whole people is as slow as it was (about 1 second), so the page settles only a little sooner.
+- **Fixed: covers 28 to 49 pixels beside their faces after a scroll.** Covers that hide most of the page made its last bit
+  of scrolling look like none, and Ruwano did not believe the app's report of it.
+- **Fixed: a cover over a name and a button that stayed there.** Two covers part of a photo apart are no longer both taken
+  for right; the next look decides.
+- **Fixed: faces open for half a second more after a cover was moved.** The look that was running is kept; only what it
+  found on the moved photos is left out.
+- **Fixed: photos cut off by the search field or the tabs** are no longer taken for whole ones, which moved covers off
+  the face.
+- **Fixed: sizes learnt from other photos.** One photo seen twice no longer makes a rule, a tall photo is not cut to its
+  neighbours' height, and a small picture does not get the width of a wide one.
+- **Fixed: whole people.** Their cover no longer goes when only their face is found, or when the photo's cover is cut back
+  beside a face that gets none.
+- **Fixed: apps that do not report scrolls.** A face found while such a page moves is checked again when it stops, and
+  covers that followed a sideways swipe stay up.
+- **Fixed: a title bar that is gone** no longer cuts covers at the top of the next page.
+
 ### Last audit of the cover (2026-12-23)
 All of the new cover code was read again and tried on the phone after each fix, with the same swipes in DPC (Infinix X650C,
 Android 9). Runs of the version below still showed covers over the search field, covers over names and buttons, and once
@@ -128,10 +154,8 @@ Owner's pick of three ideas (empty states; user control and freedom). Not built 
   whole cover went up 5 s late (owner's phone, 2026-12-19).
 
 ### Faster face finding (2026-12-19)
-- **Face detector:** runs on XNNPACK, the engine in ONNX Runtime tuned for phone processors (already inside the ONNX
-  Runtime that Ruwano ships, so no new library). Same model and same faces; looks should come faster. Where XNNPACK
-  cannot load, or fails on a look, the detector goes back to the plain engine by itself and the look is done again
-  there. Not built with Gradle, not on a device.
+- **Face detector:** ran on XNNPACK, the engine in ONNX Runtime tuned for phone processors. Measured on a phone on
+  2026-12-23, the 8-bit model on the plain engine is about three times as fast, so XNNPACK is out again (see the top).
 
 ### Agent skills, round 11 (2026-12-19)
 Skills: aldefy compose-expert (production crash playbook, deprecated patterns), skydoves compose-performance-skills.

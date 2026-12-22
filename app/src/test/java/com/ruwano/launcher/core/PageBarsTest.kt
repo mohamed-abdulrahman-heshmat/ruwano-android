@@ -73,6 +73,29 @@ class PageBarsTest {
         val title = frame(210).also { for (i in 8 * w until 20 * w) it[i] = 7 }
         assertFalse(stay(frame(40), title))
         assertFalse(stay(frame(40), IntArray(w * h) { 3 }))
+        // Hardly a title at all beside high tabs: it is asked on its own.
+        val low = PageBars()
+        fun thin(at: Int) = frame(at).also { for (y in 16 until 20) for (x in 0 until w) it[y * w + x] = 5000 + (y + at) * 31 + x }
+        low.moved(thin(0), thin(20), w, h, emptyList(), 20, skipTop = 8)
+        low.moved(thin(20), thin(40), w, h, emptyList(), 20, skipTop = 8)
+        assertEquals(0.08f, low.top, 1e-6f)
+        val gone = thin(210).also { for (i in 8 * w until 16 * w) it[i] = 7 }
+        assertFalse(low.inBoth(thin(40), gone, w, h, emptyList(), skipTop = 8))
+        assertTrue(low.inBoth(thin(40), thin(210), w, h, emptyList(), skipTop = 8))
+    }
+
+    @Test fun `a photo that ends at a bar goes on under it`() {
+        val a = cover(0.8f, 0.87f).copy(photo = Extent(0.1f, 0.78f, 0.5f, 0.88f, 255, 255))
+        assertSame(a, bars.seen(a))
+        scroll(0, 20)
+        scroll(20, 40)
+        assertEquals(listOf(255, PhotoBounds.UNDER), bars.seen(a).photo!!.let { listOf(it.above, it.below) })
+        val high = a.copy(photo = a.photo!!.copy(top = 0.105f, bottom = 0.3f))
+        assertEquals(listOf(PhotoBounds.UNDER, 255), bars.seen(high).photo!!.let { listOf(it.above, it.below) })
+        for (p in listOf(a.photo!!.copy(top = 0.4f, bottom = 0.5f), a.photo!!.copy(top = 0.02f, bottom = 0.08f))) {
+            val b = a.copy(photo = p)
+            assertSame(b, bars.seen(b))
+        }
     }
 
     @Test fun `rows under a cover are never taken for a bar`() {

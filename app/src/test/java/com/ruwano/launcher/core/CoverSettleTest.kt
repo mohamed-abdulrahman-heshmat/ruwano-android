@@ -74,6 +74,50 @@ class CoverSettleTest {
         assertEquals(2, tracker(face(0.06f, 0.42f, 0.54f)).update(cells, listOf(now), 100L).size)
     }
 
+    @Test fun `a look that saw the covers before they were put right keeps the other faces it found`() {
+        val from = face(0.06f, 0.66f, 0.78f)
+        val to = face(0.06f, 0.63f, 0.74f)
+        val strip = face(0.06f, 0.63f, 0.66f)
+        val other = face(0.54f, 0.35f, 0.47f)
+        assertEquals(listOf(other), CoverRules.besideMoved(listOf(strip, other), listOf(from, to)))
+        val all = listOf(strip, other)
+        assertTrue(CoverRules.besideMoved(all, emptyList()) === all)
+    }
+
+    @Test fun `of two covers part of a photo apart none is sure, and the next look decides`() {
+        // The owner's phone, 2026-12-23: each hid the side of the other that would have told which one was wrong.
+        val old = face(0.06f, 0.374f, 0.491f, guessed = false)
+        val new = face(0.06f, 0.313f, 0.430f)
+        val t = tracker(old, new)
+        assertEquals(new to null, t.settle { right }.single())
+        assertTrue(t.current.first { it.photo == old.photo }.guessed)
+        val now = new.copy(guessed = false)
+        assertEquals(listOf(now), t.update(cells, listOf(now), 100L))
+    }
+
+    @Test fun `two faces in one photo stay sure of their place`() {
+        val a = face(0.06f, 0.30f, 0.42f)
+        val b = a.copy(left = 0.30f, right = 0.40f)
+        val t = tracker(a, b)
+        t.settle { right }
+        assertTrue(t.current.none { it.guessed })
+    }
+
+    @Test fun `a whole person keeps the cover when a small photo of the face is found`() {
+        val person = CoverArea(0.30f, 0.20f, 0.70f, 0.80f, 0.8f, CoverKind.Person, carried = true, guessed = true)
+        val now = face(0.30f, 0.22f, 0.30f, guessed = false)
+        assertEquals(listOf(now, person), tracker(person).update(cells, listOf(now), 100L))
+        assertTrue(tracker(person, now).settle { if (it == now) right else unknown }.isEmpty())
+    }
+
+    @Test fun `a person whose photo's cover is cut back beside an open face keeps a cover`() {
+        val woman = CoverArea(0.30f, 0.32f, 0.40f, 0.38f, 0.9f, CoverKind.Face, photo = Extent(0.1f, 0.3f, 0.9f, 0.6f))
+        val man = CoverArea(0.55f, 0.32f, 0.65f, 0.38f, 0.9f, CoverKind.Face)
+        val body = CoverArea(0.22f, 0.31f, 0.58f, 0.6f, 0.8f, CoverKind.Person)
+        assertEquals(listOf(woman), CoverRules.drawn(listOf(woman, body)))
+        assertEquals(listOf(woman, body), CoverRules.drawn(listOf(woman, body), uncovered = listOf(man)))
+    }
+
     @Test fun `a person in the photo of a covered face gets no cover of its own`() {
         val f = face(0.54f, 0.74f, 0.86f)
         val person = CoverArea(0.60f, 0.74f, 0.86f, 0.86f, 0.61f, CoverKind.Person)

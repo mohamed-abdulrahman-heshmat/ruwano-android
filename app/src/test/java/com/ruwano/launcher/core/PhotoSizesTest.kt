@@ -55,14 +55,37 @@ class PhotoSizesTest {
 
     @Test fun `a photo that seems whole and is longer than the others ends where the others do`() {
         // The owner's phone, 2026-12-23: an old cover hid the gap to the card above, and the photo took in its button.
-        val long = card(0.06f, 0.580f, 0.767f, above = 254).copy(top = 0.66f, bottom = 0.74f)
+        val long = card(0.06f, 0.580f, 0.767f, above = 200).copy(top = 0.66f, bottom = 0.74f)
         assertEquals(0.647f, sizes().fit(long, moving = true).photo!!.top, 0.002f)
         // Neither edge was seen: the end the face is in.
         val unseen = long.copy(photo = long.photo!!.copy(above = 251, below = -1), top = 0.60f, bottom = 0.68f)
         assertEquals(0.70f, sizes().fit(unseen, moving = true).photo!!.bottom, 0.002f)
         // The face can be in either end of it: nobody knows.
-        val middle = card(0.06f, 0.580f, 0.767f).copy(top = 0.66f, bottom = 0.69f)
+        val middle = card(0.06f, 0.580f, 0.767f, above = 200, below = 200).copy(top = 0.66f, bottom = 0.69f)
         assertSame(middle, sizes().fit(middle, moving = true))
+    }
+
+    @Test fun `a photo whose two edges were seen is as high as it is`() {
+        // The first picture of an article above a row of small ones: cut to their height, its cover left the face later.
+        val tall = card(0.06f, 0.40f, 0.75f).copy(top = 0.42f, bottom = 0.50f)
+        for (moving in listOf(true, false)) assertSame(tall, sizes().fit(tall, moving))
+    }
+
+    @Test fun `one photo seen again after a scroll is still one photo`() {
+        val under = card(0.06f, 0.40f, 0.60f, above = PhotoBounds.UNDER)
+        val sizes = PhotoSizes()
+        sizes.learn(listOf(card(0.06f, 0.35f, 0.47f)), scrolled = 0f)
+        sizes.learn(listOf(card(0.06f, 0.30f, 0.42f)), scrolled = 0.05f)
+        assertSame(under, sizes.fit(under, moving = true))
+        // The next one of the page, where the first one was.
+        sizes.learn(listOf(card(0.06f, 0.35f, 0.47f)), scrolled = 0.28f)
+        assertEquals(0.48f, sizes.fit(under, moving = true).photo!!.top, 0.002f)
+    }
+
+    @Test fun `a small picture at the side of the column keeps its own width`() {
+        val wide = listOf(0.1f, 0.5f).map { y -> card(0.06f, y, y + 0.3f).let { it.copy(photo = it.photo!!.copy(right = 0.94f)) } }
+        val small = CoverArea(0.08f, 0.82f, 0.16f, 0.87f, 0.9f, CoverKind.Face, photo = Extent(0.06f, 0.81f, 0.18f, 0.88f, 255, 255))
+        assertSame(small, sizes(wide).fit(small, moving = true))
     }
 
     @Test fun `a side that an old cover hid is where the photos above and below have it`() {

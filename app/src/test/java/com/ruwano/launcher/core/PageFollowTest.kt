@@ -84,6 +84,16 @@ class PageFollowTest {
     }
 
     @Test
+    fun `the last bit of a scroll is taken although covers hide most of the page`() {
+        // The owner's phone, 2026-12-23: 138 up and 38 back moved the whole page, then 49 with three quarters of it still.
+        assertEquals(138, follow.move(word(0.0, 138.0, ms = 1_000), pixels = null, still = 0f))
+        assertEquals(-38, follow.move(word(138.0, 100.0, ms = 1_130), pixels = null, still = 0f))
+        assertEquals(49, follow.move(word(100.0, 149.0, ms = 1_250), pixels = null, still = 0.75f))
+        // Later it can be a sheet over the page again.
+        assertEquals(0, follow.move(word(149.0, 249.0, ms = 3_000), pixels = null, still = 0.75f))
+    }
+
+    @Test
     fun `a word that was waited for is taken although the page stands by now`() {
         follow.move(word(0.0, 40.0), pixels = null, still = 0.1f)
         assertFalse(follow.waiting)

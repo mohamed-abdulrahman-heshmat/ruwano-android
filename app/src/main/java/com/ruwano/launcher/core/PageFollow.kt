@@ -34,6 +34,9 @@ class PageFollow {
     /** In this scroll the page itself moved when the app said its list did: the two are the same. */
     private var sameList = false
 
+    /** The last frame on which [sameList] was seen. */
+    private var sameMs = 0L
+
     /** The last [move] was 0 only because the app's word on it may still be on its way. */
     val waiting: Boolean get() = waits > 0
 
@@ -84,7 +87,7 @@ class PageFollow {
         waits = 0
         // The app's word is about one list, not always the page: a comment sheet over the feed scrolls too, and moving
         // every cover by it left the faces of the feed open.
-        if (pixels == null && still >= STAYED && !covered && !late) {
+        if (pixels == null && still >= STAYED && !covered && !late && !isPage(word)) {
             at = word.now
             refusedMs = null
             return 0
@@ -98,9 +101,18 @@ class PageFollow {
             return pixels
         }
         val by = take(word)
-        if (still < STAYED && word.recent) sameList = true
+        if (still < STAYED && word.recent) {
+            sameList = true
+            sameMs = word.atMs
+        }
         return by
     }
+
+    /**
+     * The list [word] is about was the page a moment ago, so it is the page: under covers that hide most of it the last bit of
+     * a scroll looks still, and letting that go left every cover 28-49 pixels off (owner's phone, 2026-12-23).
+     */
+    private fun isPage(word: Word): Boolean = sameList && word.line == line && word.atMs - sameMs <= SAME_MS
 
     /**
      * The app and the pixels disagree, and the pixels are the ones that are wrong: this list was the page a moment ago, or
@@ -172,6 +184,9 @@ class PageFollow {
 
         /** The screen shows a move at most this long after the app reported it. */
         private const val LATE_MS = 400L
+
+        /** A scroll that goes on moves the page again within this time. */
+        private const val SAME_MS = 400L
 
         /** Frames in a row (about 0.1 s each) that wait for a late word. */
         private const val MAX_WAITS = 3

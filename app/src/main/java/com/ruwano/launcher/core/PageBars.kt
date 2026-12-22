@@ -3,6 +3,7 @@ package com.ruwano.launcher.core
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
 
 /**
  * The bars of an app that lie over its page: a title and a search field above, tabs and the phone's own buttons below.
@@ -83,8 +84,24 @@ class PageBars {
     fun inBoth(a: IntArray, b: IntArray, w: Int, h: Int, covered: List<CoverArea>, skipTop: Int): Boolean {
         if (far.size != h || a.size != w * h || b.size != w * h) return false
         val open = openRows(h, covered)
-        val rows = (skipTop.coerceIn(0, h) until h).filter { open[it] && (it < top * h || it >= bottom * h) }
-        return rows.size >= MIN_BAR * h && rows.count { same(a, b, w, it) } >= IN_BOTH * rows.size
+        val from = skipTop.coerceIn(0, h)
+        // Each on its own: high tabs that stay do not make up for a title that is gone. One under a cover says nothing.
+        val both = listOf(from until (top * h).roundToInt(), (bottom * h).roundToInt() until h).map { bar -> bar.filter { open[it] } }
+            .filter { it.size >= MIN_SEEN * h }
+        return both.isNotEmpty() && both.all { bar -> bar.count { same(a, b, w, it) } >= IN_BOTH * bar.size }
+    }
+
+    /**
+     * [a] with an edge of its photo that lies at a bar marked as not seen ([PhotoBounds.UNDER]): the photo goes on under the
+     * bar. The bar's plain colour was taken for the page, and the check after the next scroll then moved the cover to the part
+     * that came out, off the face, instead of making it longer.
+     */
+    fun seen(a: CoverArea): CoverArea {
+        val p = a.photo ?: return a
+        if (p.bottom <= top || p.top >= bottom) return a
+        val above = if (top > 0f && p.top <= top + AT_BAR) PhotoBounds.UNDER else p.above
+        val below = if (bottom < 1f && p.bottom >= bottom - AT_BAR) PhotoBounds.UNDER else p.below
+        return if (above == p.above && below == p.below) a else a.copy(photo = p.copy(above = above, below = below))
     }
 
     /** The rows of a frame [h] high that hold none of [covered]. */
@@ -140,6 +157,12 @@ class PageBars {
 
         /** The bars are still there when this share of their rows is. */
         const val IN_BOTH = 0.7f
+
+        /** A bar with fewer open rows than this says nothing about whether it is still there (shares of the height). */
+        const val MIN_SEEN = 0.015f
+
+        /** A photo that ends this near to a bar goes on under it. */
+        const val AT_BAR = 0.012f
 
         /** A row is part of a bar when it stayed while the page went this far. */
         const val ROW_FAR = 0.04f

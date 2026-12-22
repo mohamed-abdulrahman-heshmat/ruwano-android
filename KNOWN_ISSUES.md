@@ -132,15 +132,19 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
 
 Owner's Android 9 phone, DPC's page of experts, three swipes, recorded and read frame by frame.
 
-- A face that scrolls in stays open until the next look finds it: about 0.3 to 1.3 seconds on this phone.
+- A face that scrolls in stays open until the next look finds it: about 0.3 to 1.3 seconds on this phone. The page settled
+  0.9 to 1.6 seconds after the start of a swipe in the last two recordings.
+- A photo cut off by the search field or the tabs can stay open while its face is mostly hidden: the detector does not find
+  half a face. In the last two recordings that was chins and hair, and once the lower half of a face.
 - During the swipe itself the covers run up to about 0.3 seconds behind their faces: drawing several covers takes this
   phone 0.15 to 0.4 seconds.
 - On Android 9 to 13 a cover comes down over a still page now and then to look under it, and its face can show for a
   moment.
 - A face is looked for again when its cover is beside a pale photo and the way back is not clear, so it can show for a moment.
-- A cover can sit about 15 pixels (of 800) beside its photo until the page moves again, and a small part of the photo away
-  from the face then stays open. Seen in the last recording on one photo with a black background.
-- Right after a scroll a cover can be in a wrong place for about half a second, until the second check puts it right.
+- A cover can end about 10 pixels (of 800) short of its photo until the page moves again: hair at the top edge stayed open on
+  one photo in the last recording.
+- Right after a scroll a cover can be a few pixels off for about half a second, until the second check puts it right. After
+  the first scroll of a list it was 28 pixels.
 - The blocks of a cover can show colors of the page beside the photo: its picture was taken while the page moved.
 - The cover of a face in the header of an app (which does not scroll) goes with the page on a scroll, until the next look.
 - The rows of an app that do not scroll are known after two moves of the page. In the first scroll covers can pass over the
@@ -199,12 +203,11 @@ Owner's Android 9 phone, DPC's page of experts, three swipes, recorded and read 
   favorites, then tap Undo (it comes back in its place) and once let the note go by itself; open an empty journal. In
   Arabic too, and with TalkBack (the favorites note is read when it appears).
 
-## Faster face finding (XNNPACK), 2026-12-19
+## Faster face finding (8-bit model), 2026-12-23
 
-- Needs a phone test: open a feed with many faces and watch how fast covers come up compared with before; faces must
-  stay covered. Logcat tag `Ruwano` says once "Face detector: XNNPACK" or "plain engine", and a fallback line if
-  XNNPACK failed. Checked in the cloud only: the call compiles, the ONNX Runtime package Ruwano ships has XNNPACK in
-  it, and the fallback runs the model on a build without XNNPACK.
+- Measured on one phone with a slow processor (MT6765, Android 9). Newer phones were not measured; the 8-bit model may gain
+  less there. How it was measured: `tools/face-judge/README.md`.
+- Finding whole people still takes about 0.75 to 1.25 seconds on that phone, and is now the slowest part of a full look.
 
 ## Needs a phone test (cover helper, 2026-12-22)
 

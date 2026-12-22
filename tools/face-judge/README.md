@@ -1,7 +1,7 @@
 # The face judge and the face detector
 
 `app/src/main/assets/models/face_judge.onnx` tells a woman's face from a man's and a child's from an adult's;
-`face_detector_yunet.onnx` finds the faces. This folder is how they were chosen, trained and measured, so the
+`face_detector_yunet_int8.onnx` finds the faces. This folder is how they were chosen, trained and measured, so the
 numbers in CHANGELOG can be reproduced. Python 3.12; the phone steps need USB debugging and the ONNX Runtime
 Android AAR (see `tools/clip-int8/README.md` for how `Embed.java` is built and run: `Bench.java` and `Run.java`
 here are built and run the same way).
@@ -42,7 +42,19 @@ A child is the first two age groups (0-9): `FaceJudgeModel` adds them.
 
 ## Detector
 
-YuNet (OpenCV Zoo `face_detection_yunet_2023mar.onnx`, MIT, 232 KB) takes 640 x 640. It is run in two bands of the
-screen at 1.5 times (about 2 x 200 ms on the phone) for a full look, and on the whole screen at 0.8 for a quick
-one. The 8-bit file of the same model runs in 149 ms a pass where the 32-bit one takes 200 ms; its accuracy was not
-checked (a PC without VNNI gives wrong 8-bit answers, see `tools/clip-int8`), so the 32-bit file is used.
+YuNet (OpenCV Zoo `face_detection_yunet_2023mar_int8.onnx`, MIT, 100 KB) takes 640 x 640; `yunet_dyn.py` lets it take
+a picture of any size. It is run in two bands of the screen at 1.5 times for a full look, and on the whole screen at 0.8
+for a quick one. Up to 2026-12-23 the 32-bit file was used, as the accuracy of the 8-bit one was not checked (a PC without
+VNNI gives wrong 8-bit answers, see `tools/clip-int8`). Checked on the owner's phone itself, with `DetectBench.java` and
+`DetectCmp.java`:
+
+| | 32-bit, XNNPACK (before) | 8-bit, plain engine |
+|---|---|---|
+| quick look, 288 x 640 | 308 ms | 109 ms |
+| processor time of it | 446 ms | 392 ms |
+| faces found of 12, 16, 20, 26, 34, 48, 70 pixels (90 each) | 41, 74, 83, 93, 98, 98, 95 in 100 | 41, 73, 84, 93, 98, 98, 96 in 100 |
+| false faces on 90 pages | 3 | 2 |
+
+The accuracy of the 32-bit file was measured on the plain engine. Threads that spin between the parts of a run
+(`session.intra_op.allow_spinning`) save 100 ms on the 32-bit file for twice the processor time, and nothing on the 8-bit
+one.

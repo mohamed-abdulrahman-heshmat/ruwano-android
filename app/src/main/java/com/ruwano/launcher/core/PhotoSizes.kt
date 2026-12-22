@@ -12,13 +12,21 @@ import kotlin.math.abs
 class PhotoSizes {
     private class Rule(val height: Float, val page: Int)
 
-    private val whole = ArrayDeque<Extent>()
+    /** A photo that was seen, and how far down its page it begins. */
+    private class Seen(val photo: Extent, val at: Float)
 
-    /** Remembers the photos of [found] whose edges above and below were both seen against the page; the same one counts once. */
-    fun learn(found: List<CoverArea>) {
+    private val whole = ArrayDeque<Seen>()
+
+    /**
+     * Remembers the photos of [found] whose edges above and below were both seen against the page, which had gone up by
+     * [scrolled] (shares of the screen's height). The same one counts once, also when the page went on since: one photo seen
+     * twice made a rule for all.
+     */
+    fun learn(found: List<CoverArea>, scrolled: Float = 0f) {
         for (p in found.mapNotNull { it.photo }) {
-            if (p.above < 0 || p.below < 0 || p in whole) continue
-            whole.addLast(p)
+            val at = p.top + scrolled
+            if (p.above < 0 || p.below < 0 || whole.any { near(it.photo.left, p.left) && abs(it.at - at) < high(p) / 2 }) continue
+            whole.addLast(Seen(p, at))
             if (whole.size > KEEP) whole.removeFirst()
         }
     }
@@ -26,8 +34,8 @@ class PhotoSizes {
     /**
      * [a] with the edge of its photo that was not seen put where its neighbours have it: it was under a cover
      * ([PhotoBounds.UNDER]), or what lies there is not the grey of this page. On a page that stands still ([moving] false) the
-     * second only makes a photo shorter: there it can be one that ends at the app's tabs. One that seems whole and is longer
-     * than the others ran over the gap to the card beside it, which an old cover hid.
+     * second only makes a photo shorter: there it can be one that ends at the app's tabs. One whose two edges were both seen
+     * is as high as it is: a page can have photos of more than one height.
      */
     fun fit(a: CoverArea, moving: Boolean): CoverArea {
         val found = a.photo ?: return a
@@ -45,9 +53,10 @@ class PhotoSizes {
         val fits = listOf(fromTop, fromBottom).filter { holds(it, a) }
         val hidden = p.above == PhotoBounds.UNDER || p.below == PhotoBounds.UNDER
         return when {
+            top && bottom -> null
             // Too long: the end that the face is in, or if it can be in both, the one that was seen.
-            high(p) > rule.height + SAME -> fits.singleOrNull() ?: if (top == bottom || fits.isEmpty()) null else if (top) fromTop else fromBottom
-            top == bottom || !moving && !hidden -> null
+            high(p) > rule.height + SAME -> fits.singleOrNull() ?: if (!top && !bottom || fits.isEmpty()) null else if (top) fromTop else fromBottom
+            !top && !bottom || !moving && !hidden -> null
             else -> if (top) fromTop else fromBottom
         }
     }
@@ -55,11 +64,15 @@ class PhotoSizes {
     /** The grey of the page around photos as wide as that of [a]; -1 when it is not known. */
     fun page(a: CoverArea): Int = a.photo?.let { rule(it) }?.page ?: -1
 
-    /** [p] with both sides of the photos above and below it, when it has one of them: the other was under a cover. */
+    /**
+     * [p] with both sides of the photos above and below it, when it has one of them: the other was under a cover. Not one that
+     * is much narrower: that is a small picture at the side of the column, with a name beside it.
+     */
     private fun inColumn(p: Extent, a: CoverArea): Extent {
-        val column = whole.filter { near(it.left, p.left) || near(it.right, p.right) }
+        val column = whole.map { it.photo }.filter { near(it.left, p.left) || near(it.right, p.right) }
         val most = most(column) { x, y -> near(x.left, y.left) && near(x.right, y.right) } ?: return p
         val one = most.first()
+        if (p.right - p.left < (one.right - one.left) / 2) return p
         return if (one.left > a.left || one.right < a.right) p else p.copy(left = one.left, right = one.right)
     }
 
@@ -71,7 +84,7 @@ class PhotoSizes {
 
     /** What most photos as wide as [p] had in common; null when fewer than two were seen or they differ (a feed). */
     private fun rule(p: Extent): Rule? {
-        val alike = whole.filter { near(it.right - it.left, p.right - p.left) }
+        val alike = whole.map { it.photo }.filter { near(it.right - it.left, p.right - p.left) }
         val most = most(alike) { x, y -> near(high(x), high(y)) } ?: return null
         val greys = most.flatMap { listOf(it.above, it.below) }.sorted()
         return Rule(most.map(::high).sorted()[most.size / 2], greys[greys.size / 2])
