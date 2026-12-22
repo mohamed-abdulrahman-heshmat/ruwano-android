@@ -114,13 +114,15 @@ class PeopleDetector(private val context: Context) {
      *
      * [stopIf] is asked before each model run (a full look makes 15-20 on a tall screen, 1.2-2.7 s on the
      * owner's phone): when it says yes, the look ends there and [stopped] is set. The faces come first and the
-     * person model, the slowest, last; [onFaces] gets the faces of a full look before the person model runs.
+     * person model, the slowest, last; [onFaces] gets the faces of a full look before the person model runs. [covers]: the
+     * covers that [bitmap] shows, for the edges of the photos.
      */
     fun find(
         bitmap: Bitmap,
         who: CoverWho = CoverWho.Both,
         quick: Boolean = false,
         stopIf: (() -> Boolean)? = null,
+        covers: List<CoverArea> = emptyList(),
         onFaces: ((List<CoverArea>) -> Unit)? = null,
     ): List<CoverArea> {
         val w = bitmap.width
@@ -129,6 +131,7 @@ class PeopleDetector(private val context: Context) {
         peopleOnly = who == CoverWho.People
         if (w < 8 || h < 8) return emptyList()
         this.stopIf = stopIf
+        coversIn = covers
         faceNs = 0L
         faceRuns = 0
         personNs = 0L
@@ -217,6 +220,7 @@ class PeopleDetector(private val context: Context) {
         out += withPhotos(frame, merged)
     }
 
+    private var coversIn: List<CoverArea> = emptyList()
     private var argb = IntArray(0)
     private var luma = IntArray(0)
 
@@ -234,7 +238,7 @@ class PeopleDetector(private val context: Context) {
         }
         frame.getPixels(argb, 0, w, 0, 0, w, h)
         PhotoBounds.lumaOf(argb, luma)
-        return faces.map { it.copy(photo = PhotoBounds.of(luma, w, h, it)) }
+        return faces.map { it.copy(photo = PhotoBounds.of(luma, w, h, it, coversIn)) }
     }
 
     /**

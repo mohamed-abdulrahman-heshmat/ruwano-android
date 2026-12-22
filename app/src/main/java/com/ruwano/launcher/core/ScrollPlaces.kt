@@ -20,11 +20,16 @@ class ScrollPlaces {
     private var last: Report? = null
     private var lastAcross: Pair<String, Int>? = null
 
+    /** The report [moved] was asked about last is of a move that nobody can tell: the first place of a list ([LostMove]). */
+    var lost = false
+        private set
+
     /**
      * The move of [r] in screen pixels (up positive), or 0 when it cannot be told or there is none. [density]: pixels
      * in one of the units Flutter counts in. [longest]: a jump of more than this is another list, not a move.
      */
     fun moved(r: Report, density: Float, longest: Int): Int {
+        lost = false
         if (r.delta != NOT_SET) {
             // Kept too: the -1 of a later report can be a true distance, told from "not set" by the place before it.
             if (r.place != NOT_SET) last = r
@@ -35,7 +40,10 @@ class ScrollPlaces {
         last = r
         // A list that never says where it is (always 0) and moved back by one pixel: the -1 is the distance.
         if (r.named && r.place == 0 && (before == null || before.place == 0)) return r.delta
-        if (before == null) return 0
+        if (before == null) {
+            lost = true
+            return 0
+        }
         val scale = if (r.named) 1f else density
         // Between rounded places, not a rounded difference: the rounding then never adds up over a long scroll.
         val by = (r.place * scale).roundToInt() - (before.place * scale).roundToInt()

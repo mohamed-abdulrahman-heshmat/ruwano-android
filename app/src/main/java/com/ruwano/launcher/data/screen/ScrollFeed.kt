@@ -29,6 +29,15 @@ object ScrollFeed {
         lastHeardNanos = atNanos
     }
 
+    /** When the front app last reported a move without its size ([com.ruwano.launcher.core.LostMove]); 0: never. */
+    @Volatile
+    var lostNanos = 0L
+        private set
+
+    fun lost(atNanos: Long) {
+        lostNanos = atNanos
+    }
+
     @Volatile
     private var lastAcrossNanos = 0L
 
@@ -63,6 +72,11 @@ object ScrollFeed {
         val recent = toNanos - lastHeardNanos < RECENT_NANOS
         return PageFollow.Word(timeline.line, timeline.offsetAt(fromNanos)?.times(scale), timeline.offsetAt(toNanos)?.times(scale), recent, ms)
     }
+
+    /** The line of places that is current, and where the page was at [atNanos] as is known by now, [scale] of a screen pixel each. */
+    val line: Int get() = timeline.line
+
+    fun placeAt(atNanos: Long, scale: Double): Double? = if (isConnected) timeline.offsetAt(atNanos)?.times(scale) else null
 
     fun reset() = timeline.clear()
 

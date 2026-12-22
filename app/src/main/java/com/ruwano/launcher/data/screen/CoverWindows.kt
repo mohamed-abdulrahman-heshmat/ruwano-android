@@ -25,6 +25,7 @@ import com.ruwano.launcher.core.CoverArea
 import com.ruwano.launcher.core.CoverPicture
 import com.ruwano.launcher.core.CoverRules
 import com.ruwano.launcher.core.CoverSettings
+import com.ruwano.launcher.core.CoverSlots
 import com.ruwano.launcher.core.CoverStyle
 import com.ruwano.launcher.core.PictureCut
 import com.ruwano.launcher.core.SecureScreen
@@ -175,7 +176,10 @@ class CoverWindows(private val app: Context) {
     fun show(covers: List<CoverArea>, screenW: Int, screenH: Int, pictures: List<Bitmap?>, settings: CoverSettings = CoverSettings()): Boolean {
         val wm = ready() ?: return false
         val context = host ?: return false
-        while (views.size > covers.size) runCatching { wm.removeView(views.removeAt(views.size - 1)) }
+        val slots = CoverSlots.match(views.map { it.area }, covers)
+        val before = views.toList()
+        views.clear()
+        before.filterIndexed { i, _ -> i !in slots }.forEach { runCatching { wm.removeView(it) } }
         var refused = false
         covers.forEachIndexed { i, d ->
             val at = place(d, screenW, screenH)
@@ -184,7 +188,7 @@ class CoverWindows(private val app: Context) {
             val w = at.width()
             val h = at.height()
             val lp = params(x, y, w, h)
-            val old = views.getOrNull(i)
+            val old = before.getOrNull(slots[i])?.also { views += it }
             val view = old ?: CoverView(context).also { v ->
                 runCatching { wm.addView(v, lp) }
                     .onSuccess {
@@ -202,6 +206,7 @@ class CoverWindows(private val app: Context) {
             // the owner's phone. A cover that stays where it is only draws its new picture.
             val moved = old == null || old.isAt(x, y, w, h) || runCatching { wm.updateViewLayout(old, lp) }.isSuccess
             if (moved) view.placed(x, y, w, h)
+            view.area = d
         }
         // A cover that Android did not take as the guard's window must not leave a face open: the covers are drawn
         // again as Ruwano's own windows.
@@ -275,6 +280,9 @@ class CoverWindows(private val app: Context) {
         private var picture = blocks
         private var pixels: Bitmap? = null
         private val at = IntArray(4) { -1 }
+
+        /** The cover it shows ([CoverSlots]). */
+        var area: CoverArea? = null
         private val words = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.WHITE
             textSize = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, NOTE_SP, context.resources.displayMetrics)

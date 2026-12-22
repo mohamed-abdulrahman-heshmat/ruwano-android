@@ -86,6 +86,7 @@ class CoverScrollService : AccessibilityService() {
             ),
             screen.density, screen.heightPixels,
         )
+        if (places.lost) ScrollFeed.lost(at)
         if (dy == 0) return
         ScrollFeed.report(at, pkg, dy)
         // Never app or screen names in the log (privacy promise), even in a debug log.

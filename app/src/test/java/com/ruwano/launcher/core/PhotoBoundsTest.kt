@@ -78,6 +78,100 @@ class PhotoBoundsTest {
         assertTrue("bottom ${low.bottom * h}", low.bottom * h <= 0.93f * h + 1)
     }
 
+    /** Cards of a white page, each with a light photo (a wall of 224) of a person in a white shirt with a dark tie. */
+    private fun cards(vararg tops: Int): IntArray {
+        val g = IntArray(w * h) { 255 }
+        fun fill(l: Int, t: Int, r: Int, b: Int, grey: Int) {
+            for (y in t until minOf(b, h)) for (x in l until r) g[y * w + x] = grey
+        }
+        for (t in tops) {
+            fill(22, t, 167, t + 94, 224)
+            fill(76, t + 4, 115, t + 60, 120)
+            fill(45, t + 62, 145, t + 94, 245)
+            fill(90, t + 62, 98, t + 94, 30)
+            // The name under the photo and the button under it.
+            for (x in 60 until 150 step 3) fill(x, t + 104, x + 1, t + 112, 60)
+            fill(22, t + 157, 167, t + 190, 243)
+        }
+        return g
+    }
+
+    @Test fun aLightPhotoOnAWhiteCardEndsAtItsOwnEdges() {
+        // The owner's phone, 2026-12-22: the cover of the middle photo took in the cards above and below it.
+        val e = PhotoBounds.of(cards(150, 372, 594), w, h, face(76, 376, 115, 432))!!
+        near(22, e.left, w)
+        near(372, e.top, h)
+        near(167, e.right, w)
+        near(466, e.bottom, h)
+    }
+
+    @Test fun aHeadThatBeginsAboveItsPhotoDoesNotReachTheCardAbove() {
+        // The owner's phone, 2026-12-22: the box of a head at the very top of the photo began a little above it.
+        for (above in listOf(0, 3, 8)) {
+            val e = PhotoBounds.of(cards(150, 372, 594), w, h, face(76, 372 - above, 115, 432))!!
+            near(372, e.top, h)
+            near(466, e.bottom, h)
+        }
+    }
+
+    @Test fun aPhotoEndsAtACoverThatHidesItsEdge() {
+        // An old cover, 26 pixels too high, over the top of the photo and the button above it.
+        val g = cards(150, 372, 594)
+        for (y in 300 until 376) for (x in 22 until 167) g[y * w + x] = if ((x / 18 + y / 18) % 2 == 0) 120 else 140
+        val old = CoverArea(22f / w, 300f / h, 167f / w, 376f / h, 0.9f, CoverKind.Face)
+        val e = PhotoBounds.of(g, w, h, face(76, 380, 115, 432), listOf(old))!!
+        near(376, e.top, h)
+        near(466, e.bottom, h)
+        assertEquals(-1, e.above)
+        assertEquals(255, e.below)
+    }
+
+    @Test fun aPhotoHalfUnderTheTabsKeepsItsOwnSides() {
+        val g = cards(638)
+        // The app's tabs from row 692 on, with a sign under the photo.
+        for (y in 692 until h) for (x in 0 until w) g[y * w + x] = if (y in 705..720 && x in 90..104) 90 else 255
+        val e = PhotoBounds.of(g, w, h, face(74, 650, 117, 722))!!
+        near(22, e.left, w)
+        near(167, e.right, w)
+    }
+
+    @Test fun aCoverBesideItsPhotoAfterAScrollFindsTheWayBack() {
+        val grey = cards(150, 372, 594)
+        val argb = IntArray(grey.size) { val v = grey[it]; (0xFF shl 24) or (v shl 16) or (v shl 8) or v }
+        val f = face(76, 376, 115, 432)
+        val found = f.copy(photo = PhotoBounds.of(grey, w, h, f))
+        assertEquals(255, found.photo!!.above)
+        assertEquals(255, found.photo!!.below)
+        fun beside(by: Int, others: List<CoverArea> = emptyList(), from: Float = 0f): Int? {
+            val a = CoverRules.shift(found, by.toFloat() / h)!!
+            return PhotoBounds.beside(argb, w, h, a, others, from, 1f)
+        }
+        // Where it belongs, or a pixel or two off.
+        assertEquals(0, beside(0))
+        assertEquals(0, beside(2))
+        // The owner's phone, 2026-12-22: 19 and 53 pixels too low (below 0), and 53 too high. At 40, 53 and -60 the button of a
+        // card is beside the other edge of the cover, and that does not hide the way back.
+        for (by in listOf(-60, -53, -19, 40, 53, 60)) assertEquals("$by", by.toFloat(), beside(by)!!.toFloat(), 2f)
+        // Too high, and only the white shirt sticks out below: a card's button is as pale, so the way back is not known.
+        assertEquals(null, beside(19))
+        // The side that shows the photo is under another cover, or under the app's title: nothing can be said.
+        assertEquals(0, beside(-53, listOf(CoverRules.cover(found))))
+        assertEquals(0, beside(-53, from = 0.55f))
+    }
+
+    @Test fun aPlainWallBehindTheHeadIsNotThePage() {
+        // A photo of 280 x 400 with one flat wall all around the head and the shoulders: the wall is part of it.
+        val g = IntArray(w * h) { 255 }
+        for (y in 200 until 600) for (x in 40 until 320) g[y * w + x] = 200
+        for (y in 280 until 350) for (x in 150 until 210) g[y * w + x] = 120
+        for (y in 350 until 600) for (x in 180 - (y - 350) / 2 until 180 + (y - 350) / 2) if (x in 40 until 320) g[y * w + x] = 60
+        val e = PhotoBounds.of(g, w, h, face(150, 280, 210, 350))!!
+        near(40, e.left, w)
+        near(200, e.top, h)
+        near(320, e.right, w)
+        near(600, e.bottom, h)
+    }
+
     @Test fun aTinyFaceIsNotJudged() {
         assertNull(PhotoBounds.of(page(intArrayOf(40, 200, 320, 600)), w, h, face(150, 280, 154, 284)))
     }

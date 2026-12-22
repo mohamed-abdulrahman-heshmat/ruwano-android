@@ -92,7 +92,7 @@ class PageFollow {
         if (pixels != null && abs(pixels - told) > max(SLACK, abs(told) / 2)) {
             // They disagree. Once, it may be a late word; again, it is about another list, unless this list was the page a
             // moment ago: then the pixels are wrong, and going by them left the covers 45 pixels off for good.
-            if (parted && sameList) return take(word)
+            if (appIsRight(word, told, pixels, still)) return take(word)
             if (parted) at = word.now else settle(word, pixels)
             parted = true
             return pixels
@@ -100,6 +100,17 @@ class PageFollow {
         val by = take(word)
         if (still < STAYED && word.recent) sameList = true
         return by
+    }
+
+    /**
+     * The app and the pixels disagree, and the pixels are the ones that are wrong: this list was the page a moment ago, or
+     * the whole page moved and the pixels say the other way. Cards that look alike took them to the card before (told 117,
+     * pixels -174, owner's phone, 2026-12-22), and every cover jumped the wrong way for a moment. A word that is only the
+     * small rest of a move that is still on its way does not count.
+     */
+    private fun appIsRight(word: Word, told: Int, pixels: Int, still: Float): Boolean {
+        val otherWay = (told < 0) != (pixels < 0) && abs(told) >= abs(pixels) / 2
+        return parted && sameList || otherWay && still < STAYED && word.recent
     }
 
     /**
@@ -112,6 +123,12 @@ class PageFollow {
         if (at == null || word.line != line) at = word.before
         line = word.line
     }
+
+    /**
+     * Where the covers were moved to and the line it is on, kept with a look at this frame: the app's word on a frame gets
+     * better afterwards ([late]). Null when the covers do not go by it.
+     */
+    fun place(): Pair<Int, Double>? = if (refusedMs != null) null else at?.let { line to it }
 
     /** The covers were moved another way, or belong to a page that is gone: the next word counts from its own frame. */
     fun forget() {
@@ -133,13 +150,25 @@ class PageFollow {
 
     companion object {
         /**
+         * How far the page really was from where the covers stood ([place]) on an earlier frame: [then] is what the app says
+         * about that frame now, on [line]. The place of a frame newer than the last report is a guess at the pace before it; a
+         * slowing page was up to 75 pixels off it, and a face found on that frame kept that error for good (owner's phone,
+         * 2026-12-22). 0 when nothing better is known; [most]: more than this is another list.
+         */
+        fun late(place: Pair<Int, Double>?, line: Int, then: Double?, most: Double): Double {
+            if (place == null || then == null || place.first != line) return 0.0
+            val by = place.second - then
+            return if (abs(by) > most) 0.0 else by
+        }
+
+        /**
          * A page whose edges stay in place this much or more did not move as a whole ([ScrollShift.lastStill]):
          * 0.9-1.0 on a still page, 0.05-0.25 after a swipe on the owner's phone.
          */
         const val STAYED = 0.5f
 
         /** How far the app's word and the pixels may differ and still be the same scroll. */
-        private const val SLACK = 4
+        const val SLACK = 4
 
         /** The screen shows a move at most this long after the app reported it. */
         private const val LATE_MS = 400L

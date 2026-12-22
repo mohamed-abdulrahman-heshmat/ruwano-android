@@ -43,9 +43,12 @@ import com.ruwano.launcher.core.JudgeLevel
 import com.ruwano.launcher.core.LateLooks
 import com.ruwano.launcher.core.LatelyCovered
 import com.ruwano.launcher.core.LookHow
+import com.ruwano.launcher.core.LostMove
 import com.ruwano.launcher.core.OpenView
+import com.ruwano.launcher.core.PageBars
 import com.ruwano.launcher.core.PageFollow
 import com.ruwano.launcher.core.PeopleJudge
+import com.ruwano.launcher.core.PhotoBounds
 import com.ruwano.launcher.core.QuickLooks
 import com.ruwano.launcher.core.ScrollShift
 import com.ruwano.launcher.core.SecureCover
@@ -416,6 +419,7 @@ class ScreenCoverService : Service() {
         }
         windows?.clear()
         loop.post {
+            bars.reset()
             tracker.reset()
             judge?.memory?.reset()
             pacing.reset()
@@ -480,7 +484,65 @@ class ScreenCoverService : Service() {
     /** Whether [fresh], the frame this tick brought (null: none), shows a change, or a wait for the app's word ended. */
     private fun pageChanged(fresh: Grabbed?, frame: Frame): Boolean {
         val differs = fresh != null && differs(fresh)
-        return endWait(frame.bitmap.height, noFrame = fresh == null) || differs
+        return endWait(frame.bitmap.height, noFrame = fresh == null) or differs or lostMove() || astray(frame.bitmap)
+    }
+
+    /** The covers went with a scroll, or were found during one, and have not been checked since ([astray]). */
+    private var unchecked = false
+
+    /** The covers were put right since the last scroll. Once is enough: again and again would open the faces each time. */
+    private var righted = false
+
+    /**
+     * The page stands still after a scroll: a cover that is not at the edges of its photo ([PhotoBounds.beside]) moves there,
+     * or goes on the next look when the way is not seen. Whatever made the scroll be counted wrong, the covers are right again
+     * a moment after it.
+     */
+    private fun astray(b: Bitmap): Boolean {
+        if (!unchecked || righted || ghosts.pending || page.waiting || pixels.size != b.width * b.height) return false
+        if (nowMs() - maxOf(ScrollFeed.lastHeardNanos, frameAt) / NANOS_PER_MS < SETTLED_MS) return false
+        unchecked = false
+        val wrong = tracker.settle { a ->
+            val drawn = bars.clip(CoverRules.cover(a), a) ?: return@settle 0f
+            val others = shown.filterNot { CoverRules.overlap(it, drawn) > SAME_AREA }
+            val by = PhotoBounds.beside(pixels, b.width, b.height, a, others, bars.top, bars.bottom)
+            if (diagnostics()) {
+                val edges = "%.3f-%.3f photo=%.3f-%.3f".format(drawn.top, drawn.bottom, a.photo?.top ?: 0f, a.photo?.bottom ?: 0f)
+                Log.i(DIAG_TAG, "settle x=%.2f $edges page=${a.photo?.above}/${a.photo?.below} by=$by".format(drawn.left))
+            }
+            by?.let { it.toFloat() / b.height }
+        }
+        if (wrong.isEmpty()) return false
+        if (diagnostics()) {
+            val how = wrong.joinToString { (from, to) -> if (to == null) "gone" else "${((to.top - from.top) * b.height).toInt()}" }
+            Log.i(DIAG_TAG, "covers astray after a scroll: $how")
+        }
+        seen = seen.mapNotNull { f -> wrong.firstOrNull { CoverRules.overlap(it.first, f) > SAME_AREA }?.let { return@mapNotNull it.second } ?: f }
+        judge?.memory?.unsure()
+        righted = true
+        // A look that runs now sees the covers where they were: the part of a photo that stuck out would get a cover of its own.
+        looks.invalidate()
+        if (wrong.any { it.second == null }) movedUnder = true
+        return true
+    }
+
+    private val lost = LostMove()
+
+    private fun sawMove(dy: Int?, fromPixels: Int?, still: Float) {
+        val measured = fromPixels != null && dy != null && kotlin.math.abs(dy - fromPixels) <= PageFollow.SLACK
+        lost.saw(prevAt, frameAt, moved = (dy ?: 0) != 0 || still < PageFollow.STAYED, measured)
+    }
+
+    /**
+     * The page went somewhere without the covers and nobody can say how far ([LostMove]): they come down on the look after
+     * the next one unless found again, and that look takes a face half under one of them for a face.
+     */
+    private fun lostMove(): Boolean {
+        if (!lost.missed(ScrollFeed.lostNanos)) return false
+        if (diagnostics()) Log.i(DIAG_TAG, "scroll lost: the first report of a list")
+        pageMovedUnderCovers()
+        tracker.newScreen()
+        return true
     }
 
     /** A look put off ([waited]) is still to be done, as the same kind of look, in a tick or two. */
@@ -537,6 +599,7 @@ class ScreenCoverService : Service() {
             // What was found belongs to the screen before; under the cover nothing can be found.
             seen = emptyList()
             looks.leave()
+            bars.reset()
             tracker.newScreen()
             if (diagnostics()) Log.i(DIAG_TAG, "screen cannot be seen: covered whole")
         }
@@ -755,7 +818,7 @@ class ScreenCoverService : Service() {
             }
         }
         // What lies under a cover is the cover, not the screen: it is not found a second time.
-        val raw = detector?.find(bitmap, looksFor(settings), quick, stopIf, early).orEmpty()
+        val raw = detector?.find(bitmap, looksFor(settings), quick, stopIf, inFrame + ghosts.areas, early).orEmpty()
         if (detector?.stopped == true) {
             // Found on a page that moved since: the next pass follows the move and looks quickly.
             lastFound = "stopped"
@@ -834,10 +897,11 @@ class ScreenCoverService : Service() {
         val epoch = looks.epoch
         val place = looks.places
         val from = looks.scrolled
+        val at = LookPlace(page.place(), frameAt, frame.bitmap.height)
         looks.start(
-            frame, looksFor(settings), quick, stoppable,
+            frame, looksFor(settings), quick, stoppable, inFrame + ghosts.areas,
             early = { faces ->
-                guarded { if (current(epoch, place)) takeIn(faces, inFrame, share, from, replace = false, early = true) }
+                guarded { if (current(epoch, place)) takeIn(faces, inFrame, share, from, replace = false, early = true, at) }
             },
             done = { raw ->
                 if (!stopped) {
@@ -854,7 +918,7 @@ class ScreenCoverService : Service() {
                         if (!here) {
                             lastFound = "dropped"
                         } else {
-                            takeIn(raw, inFrame, share, from, replace = awaited.saw(t0, nowMs()) || changed, early = false)
+                            takeIn(raw, inFrame, share, from, replace = awaited.saw(t0, nowMs()) || changed, early = false, at)
                             movedUnder = false
                         }
                     }
@@ -878,12 +942,27 @@ class ScreenCoverService : Service() {
     /** Whether what a look found that started at [epoch] and [place] is still shown ([LateLooks]). */
     private fun current(epoch: Int, place: Int): Boolean = !stopped && late.usable(epoch != looks.epoch, place != looks.places)
 
-    /** Puts what a look found on the screen as it was ([from]) into [seen], moved to where the page is now. */
-    private fun takeIn(areas: List<CoverArea>, inFrame: List<CoverArea>, share: Float, from: Float, replace: Boolean, early: Boolean) {
+    /** Where the covers stood on the frame of a look ([PageFollow.place]), and when that frame, [h] high, was on the screen. */
+    private class LookPlace(val place: Pair<Int, Double>?, val frameAt: Long, val h: Int)
+
+    /** How far off [at] was, as the app's word on that frame is by now ([PageFollow.late]), as a share of the height. */
+    private fun lateWord(at: LookPlace): Float {
+        val then = ScrollFeed.placeAt(at.frameAt - SCREEN_LAG_NANOS, at.h.toDouble() / screenH.coerceAtLeast(1))
+        return (PageFollow.late(at.place, ScrollFeed.line, then, at.h * LATE_WORD_MAX) / at.h).toFloat()
+    }
+
+    /** Puts what a look found on the screen as it was ([from], [at]) into [seen], moved to where the page is now. */
+    private fun takeIn(
+        areas: List<CoverArea>, inFrame: List<CoverArea>, share: Float, from: Float, replace: Boolean, early: Boolean, at: LookPlace,
+    ) {
         val notUnder = areas.filterNot { CoverRules.hidden(it, inFrame, share) }
         val found = notUnder.filterNot { ghosts.hides(it) }
-        val delta = looks.scrolled - from
-        val here = if (delta == 0f) found else found.mapNotNull { CoverRules.shift(it, delta) }
+        val better = lateWord(at)
+        val delta = looks.scrolled - from + better
+        if (better != 0f && found.isNotEmpty() && diagnostics()) Log.i(DIAG_TAG, "found on a moving page: ${(better * at.h).toInt()} off")
+        val moving = at.frameAt - ScrollFeed.lastHeardNanos < MOVING_NANOS
+        if (found.isNotEmpty() && moving) unchecked = true
+        val here = found.mapNotNull { (if (delta == 0f) it else CoverRules.shift(it, delta))?.copy(guessed = moving) }
         seen = if (replace) here else (seen + here).distinct().takeLast(MAX_SEEN)
         if (!early) lastFound = "found=${areas.size}-under${areas.size - notUnder.size}-ghost${notUnder.size - found.size}"
         val frame = held ?: return
@@ -935,6 +1014,7 @@ class ScreenCoverService : Service() {
             } else if (whole && !measured) {
                 awaited.end()
                 looks.invalidate()
+                bars.reset()
                 tracker.newScreen()
             }
             return true
@@ -973,6 +1053,7 @@ class ScreenCoverService : Service() {
             return true
         }
         // The covers of the page before come down on the next look; those a look at this page put up already stay.
+        bars.reset()
         tracker.newScreen(takenAt)
         if (takenAt == Long.MAX_VALUE) {
             judge?.memory?.unsure()
@@ -1020,6 +1101,7 @@ class ScreenCoverService : Service() {
             covered = open != null && OpenView.mostlyCovered(open, w, h) && OpenView.moved(open),
         )
         lastShift = dy ?: 0
+        sawMove(dy, fromPixels, still)
         if (told != 0 && dy == told) awaited.end()
         if (diagnostics()) {
             val ms = android.os.SystemClock.elapsedRealtime() - t0
@@ -1045,13 +1127,22 @@ class ScreenCoverService : Service() {
             }
             return false
         }
+        learnBars(w, h, covered, dy)
         movePage(dy, h)
         return true
     }
 
+    /** What of the app stays while its page moves ([PageBars]). */
+    private val bars = PageBars()
+
+    private fun learnBars(w: Int, h: Int, covered: List<CoverArea>, dy: Int) =
+        bars.moved(prevPixels, pixels, w, h, covered + shown, dy, statusBarPx * h / screenH.coerceAtLeast(1))
+
     /** The page moved by [dy] pixels of a frame [h] high: the covers, the answers and what was found move with it. */
     private fun movePage(dy: Int, h: Int) {
         val share = dy.toFloat() / h
+        unchecked = true
+        righted = false
         looks.moved(share)
         tracker.shift(share)
         judge?.memory?.shift(share)
@@ -1083,6 +1174,8 @@ class ScreenCoverService : Service() {
         awaited.end()
         if (diagnostics()) Log.i(DIAG_TAG, "scroll dy=$told under covers")
         blindSince = 0L
+        lost.saw(prevAt, frameAt, moved = true, measured = false)
+        learnBars(w, h, covered, told)
         movePage(told, h)
         return true
     }
@@ -1144,6 +1237,7 @@ class ScreenCoverService : Service() {
             logOpen("moved-under-covers", open)
             blindSince = 0L
             looks.invalidate()
+            bars.reset()
             tracker.newScreen()
             judge?.memory?.reset()
             seen = emptyList()
@@ -1180,6 +1274,7 @@ class ScreenCoverService : Service() {
         logOpen("blind-recheck", open)
         blindSince = 0L
         looks.invalidate()
+        bars.reset()
         tracker.newScreen()
         seen = emptyList()
         return true
@@ -1208,6 +1303,7 @@ class ScreenCoverService : Service() {
             looks.leave()
             page.forget()
             awaited.end()
+            bars.reset()
             tracker.reset()
             pacing.reset()
             // Answers kept by place belong to the screen that was left: one could pass to another face at the same place.
@@ -1296,7 +1392,8 @@ class ScreenCoverService : Service() {
         logDebug(kept, toJudge.size, found.size, adult.size, now)
         // The faces that get no cover: a photo that reaches one of them stops short of it.
         val apart = kept.filter { f -> f.kind == CoverKind.Face && found.none { CoverRules.same(it, f, SAME_AREA) } }
-        val covers = tracker.update(grid(frame.bitmap), found, now, looked).map { if (it.area >= WHOLE_SCREEN) it else CoverRules.cover(it, apart) }
+        val covers = tracker.update(grid(frame.bitmap), found, now, looked)
+            .mapNotNull { if (it.area >= WHOLE_SCREEN) it else bars.clip(CoverRules.cover(it, apart), it) }
         // The same covers over the same screen are already up: drawing them again would only make Android
         // send a new frame, and the loop would never rest.
         if (changed || covers != shown) show(frame, covers, settings, sight?.bitmap)
@@ -1498,7 +1595,9 @@ class ScreenCoverService : Service() {
             DIAG_TAG,
             "detectMs=$lastDetectMs ${detector?.lastStats} open=$open shift=$lastShift hiddenWaiting=$lastHiddenWaiting ready=${w?.ready} judge=$judging " +
                 "host=${if (windows?.byGuard == true) "guard" else "app"} " +
-                "covers=$covers adult=$adult kept=$seen",
+                "covers=$covers adult=$adult kept=$seen " +
+                "drawn=${shown.joinToString { "[%.2f,%.2f,%.2f,%.2f]".format(it.left, it.top, it.right, it.bottom) }} " +
+                "page=%.2f-%.2f".format(bars.top, bars.bottom),
         )
     }
 
@@ -1682,6 +1781,7 @@ class ScreenCoverService : Service() {
             bitmaps.clear()
             judge?.close()
             // On the loop thread, which may be inside the tracker right now: it is not safe across threads.
+            bars.reset()
             tracker.reset()
             worker.quitSafely()
         }
@@ -1708,6 +1808,21 @@ class ScreenCoverService : Service() {
         private const val UNDRAWN_MS = 5_000L
         private const val TAG = "Ruwano"
         private const val SCALE = 0.5f
+
+        /** A page that has not changed for this long after a scroll stands still. */
+        private const val SETTLED_MS = 250L
+
+        /** A frame this soon after a scroll report may still show the page moving. */
+        private const val MOVING_NANOS = 500_000_000L
+
+        /**
+         * The picture is this much behind the app's word on its list: drawing it and sending it here takes 2-3 screen turns.
+         * Faces found during a scroll were 18 pixels off at a slow pace and 50 at a fast one (owner's phone, 2026-12-22).
+         */
+        private const val SCREEN_LAG_NANOS = 40_000_000L
+
+        /** The app's word on a frame changes by at most this share of the height afterwards. */
+        private const val LATE_WORD_MAX = 0.25
         private const val GRID = 16
         private const val MAX_SEEN = 400
         private const val ADULT_PEOPLE = 3

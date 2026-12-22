@@ -100,11 +100,11 @@ internal class LookRunner(
     /**
      * Looks at [frame] (held until the look is done); [early] gets the faces as soon as they are found, [done] all. False
      * when no look was started: [done] is then not called. [stoppable]: the look ends early when the page moves on
-     * ([moved]); [done] then gets null. It gets null for a look that failed too ([failures]): it says nothing about who is
+     * ([moved]); [done] then gets null. [covers]: those that [frame] shows. It gets null for a look that failed too ([failures]): it says nothing about who is
      * there, and an empty list would take covers down over people.
      */
     fun start(
-        frame: Frame, who: CoverWho, quick: Boolean, stoppable: Boolean = false,
+        frame: Frame, who: CoverWho, quick: Boolean, stoppable: Boolean = false, covers: List<CoverArea> = emptyList(),
         early: (List<CoverArea>) -> Unit, done: (List<CoverArea>?) -> Unit,
     ): Boolean {
         if (closed) return false
@@ -120,7 +120,8 @@ internal class LookRunner(
             var found: List<CoverArea>? = null
             var failed = true
             try {
-                found = det.find(frame.bitmap, who, quick, if (stoppable) ({ stopAsked }) else null) { faces -> loop.post { early(faces) } }
+                val stop = if (stoppable) ({ stopAsked }) else null
+                found = det.find(frame.bitmap, who, quick, stop, covers) { faces -> loop.post { early(faces) } }
                 failed = false
                 if (det.stopped) found = null
                 if (det.broken) loop.post { onBroken() }

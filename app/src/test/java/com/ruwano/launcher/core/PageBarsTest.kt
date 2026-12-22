@@ -1,0 +1,105 @@
+package com.ruwano.launcher.core
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
+import org.junit.Test
+
+class PageBarsTest {
+    private val w = 90
+    private val h = 200
+    private val bars = PageBars()
+
+    /** A page scrolled to [at] between a bar of 20 rows above and one of 24 below; the clock in the first 8 rows runs. */
+    private fun frame(at: Int, clock: Int = at): IntArray = IntArray(w * h) { i ->
+        val y = i / w
+        val x = i % w
+        when {
+            y < 8 -> if (x < 20) clock * 7 + x else 0
+            y < 20 -> 1000 + x
+            y >= h - 24 -> 2000 + x
+            else -> 5000 + (y + at) * 31 + x
+        }
+    }
+
+    private fun scroll(from: Int, to: Int, covered: List<CoverArea> = emptyList()) =
+        bars.moved(frame(from), frame(to), w, h, covered, to - from, skipTop = 8)
+
+    private fun cover(top: Float, bottom: Float, carried: Boolean = true) =
+        CoverArea(0.1f, top, 0.5f, bottom, 0.9f, CoverKind.Face, carried = carried)
+
+    @Test fun `a cover carried under a bar is cut at the page, and goes when all of it is there`() {
+        scroll(0, 20)
+        scroll(20, 40)
+        assertEquals(0.10f, bars.top, 1e-6f)
+        assertEquals(0.88f, bars.bottom, 1e-6f)
+        val c = cover(0.8f, 1f)
+        assertEquals(0.88f, bars.clip(c, c)!!.bottom, 1e-6f)
+        assertNull(bars.clip(cover(0.9f, 1f), c))
+        val inside = cover(0.3f, 0.5f)
+        assertSame(inside, bars.clip(inside, inside))
+    }
+
+    @Test fun `a face that a look found in a bar keeps its cover`() {
+        scroll(0, 20)
+        scroll(20, 40)
+        val avatar = cover(0.05f, 0.09f, carried = false)
+        assertSame(avatar, bars.clip(avatar, avatar))
+    }
+
+    @Test fun `one move does not make a bar, and another page starts anew`() {
+        scroll(0, 40)
+        assertEquals(1f, bars.bottom, 0f)
+        scroll(40, 60)
+        assertEquals(0.88f, bars.bottom, 1e-6f)
+        bars.reset()
+        assertEquals(0f, bars.top, 0f)
+        assertEquals(1f, bars.bottom, 0f)
+    }
+
+    @Test fun `rows under a cover are never taken for a bar`() {
+        val low = listOf(cover(0.7f, 0.95f))
+        scroll(0, 20, low)
+        scroll(20, 40, low)
+        // Only the 9 rows below the cover are known not to move.
+        assertEquals(0.955f, bars.bottom, 1e-6f)
+    }
+
+    @Test fun `a cover that lay on a bar for a while does not keep the bar from being learnt`() {
+        val low = listOf(cover(0.7f, 0.95f))
+        scroll(0, 20, low)
+        scroll(20, 40, low)
+        scroll(40, 60)
+        scroll(60, 80)
+        assertEquals(0.88f, bars.bottom, 1e-6f)
+    }
+
+    @Test fun `a cover left on a bar does not hide it once it was seen, and one late frame does not undo it`() {
+        scroll(0, 20)
+        // From here on a cover lies on the bar above and on the one below.
+        val on = listOf(cover(0.06f, 0.2f), cover(0.8f, 0.95f))
+        scroll(20, 40, on)
+        scroll(40, 60, on)
+        assertEquals(0.10f, bars.top, 1e-6f)
+        assertEquals(0.88f, bars.bottom, 1e-6f)
+        scroll(60, 80)
+        scroll(80, 100)
+        // A frame that still shows a cover on the bar, which nobody says is there.
+        val late = frame(120).also { for (i in 15 * w until 18 * w) it[i] = 7 }
+        bars.moved(frame(100), late, w, h, emptyList(), 20, skipTop = 8)
+        assertEquals(0.10f, bars.top, 1e-6f)
+    }
+
+    @Test fun `a face cut by a bar is covered on the page only`() {
+        scroll(0, 20)
+        scroll(20, 40)
+        val cut = cover(0.05f, 0.2f, carried = false)
+        assertEquals(0.10f, bars.clip(cut, cut)!!.top, 1e-6f)
+    }
+
+    @Test fun `a scroll marks what it moved`() {
+        val found = cover(0.3f, 0.5f, carried = false)
+        assertEquals(true, CoverRules.shift(found, 0.1f)!!.carried)
+        assertEquals(false, CoverRules.shift(found, 0f)!!.carried)
+    }
+}

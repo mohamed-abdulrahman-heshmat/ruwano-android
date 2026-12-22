@@ -38,9 +38,9 @@ class PageFollowTest {
     @Test
     fun `a wrong answer of the pixels is put right by the next word`() {
         assertEquals(-100, follow.move(word(0.0, -100.0), pixels = -100, still = 0.1f))
-        // Rows that repeat every 221 pixels: the pixels are one row off.
-        assertEquals(36, follow.move(word(-100.0, -285.0), pixels = 36, still = 0.1f))
-        assertEquals(-271, follow.move(word(-285.0, -335.0), pixels = null, still = 0.1f))
+        // Rows that repeat every 221 pixels: the pixels are one row off, the same way as the page.
+        assertEquals(-20, follow.move(word(-100.0, -341.0), pixels = -20, still = 0.1f))
+        assertEquals(-271, follow.move(word(-341.0, -391.0), pixels = null, still = 0.1f))
     }
 
     @Test
@@ -115,5 +115,26 @@ class PageFollowTest {
         assertEquals(30, follow.take(word(0.0, 30.0, line = 2)))
         follow.forget()
         assertEquals(5, follow.told(word(30.0, 35.0, line = 2)))
+    }
+
+    @Test
+    fun `cards that look alike do not turn the covers the wrong way`() {
+        assertEquals(117, follow.move(word(0.0, 117.0), pixels = -174, still = 0.01f))
+        // A page that mostly stands still goes by the pixels, as before.
+        follow.forget()
+        assertEquals(-30, follow.move(word(0.0, 117.0), pixels = -30, still = 0.8f))
+    }
+
+    @Test
+    fun `a face found on a frame whose place was a guess is moved by what the guess was off`() {
+        // A slowing page: the covers were taken to 378, and the reports that came later say it was at 312 then.
+        follow.take(word(0.0, 378.0))
+        val place = follow.place()
+        assertEquals(66.0, PageFollow.late(place, line = 1, then = 312.0, most = 200.0), 0.0)
+        assertEquals(0.0, PageFollow.late(place, line = 1, then = 100.0, most = 200.0), 0.0)
+        assertEquals(0.0, PageFollow.late(place, line = 2, then = 312.0, most = 200.0), 0.0)
+        assertEquals(0.0, PageFollow.late(place, line = 1, then = null, most = 200.0), 0.0)
+        follow.refused(word(378.0, 420.0))
+        assertEquals(null, follow.place())
     }
 }

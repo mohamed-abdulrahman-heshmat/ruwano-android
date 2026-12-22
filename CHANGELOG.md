@@ -2,12 +2,29 @@
 
 ## Unreleased
 
+### Covers all over the page after a scroll (2026-12-22)
+The owner saw it on the phone after the review below had said the covers were right. They were not: recordings of the same
+three swipes in DPC (Infinix X650C, Android 9) showed covers 20 to 75 pixels beside their faces, over names, buttons, the
+search field and the tabs. 929 unit tests, 0 failed, 19 screenshot tests skipped; detekt, ktlint and lint pass. In the last
+two recordings every face was covered once the page stood still, and the search field and the tabs stayed free. What is left
+is in `KNOWN_ISSUES.md`.
+- **Fixed: covers beside their faces.** A face found while the page moves was placed by a guess, and stayed wrong. The place
+  is now put right when the app reports it, and once more against the edges of the photo when the page stands still.
+- **Fixed: covers over the search field and the tabs.** Ruwano learns which rows of an app stay while its page scrolls and
+  cuts the covers there, also when a cover already lies on them.
+- **Fixed: covers twice as tall as the photo.** The search for a photo's edge ran on into the next card on light photos, on
+  photos partly under another cover, and when the head touches the top of its photo.
+- **Fixed: two covers for one face** after a fast scroll. The one whose place was a guess goes.
+- **Fixed: covered faces showed for about 0.2 seconds when a new face was found.** Every cover moved on to another window.
+  Each cover now keeps its own.
+- **Fixed: the first scroll of a list** left the covers behind, as the app's first report says no distance.
+
 ### Review of the whole round before the merge (2026-12-22)
 Every change since 0.6.14 was read again and twelve faults were fixed, each rule with a unit test where it has no Android
 in it. 903 unit tests, 0 failed, 19 screenshot tests skipped; detekt, ktlint and lint pass. On the owner's phone (Infinix
 X650C, Android 9) the three swipes in DPC were recorded five times. The first three showed a fault of this review's own (a
-scroll could lose its first 50 pixels) and one from before; both are fixed, and in the last two recordings the covers
-rested on their faces after each swipe. The other fixes were not tried on a phone (see `KNOWN_ISSUES.md`).
+scroll could lose its first 50 pixels) and one from before; both are fixed. This note first said that the covers
+rested on their faces in the last two recordings; that was wrong (see the section above). The other fixes were not tried on a phone (see `KNOWN_ISSUES.md`).
 - **Cover, moving video:** small faces and whole people are looked for again at the latest after twelve quick looks. Covers
   that moved all the time used to put that look off for good.
 - **Cover, scrolling:** a page opened right after a scroll is seen as a new page within half a second; a swipe to the side

@@ -136,10 +136,14 @@ Owner's Android 9 phone, DPC's page of experts, three swipes, recorded and read 
 - During the swipe itself the covers run up to about 0.3 seconds behind their faces: drawing several covers takes this
   phone 0.15 to 0.4 seconds.
 - On Android 9 to 13 a cover comes down over a still page now and then to look under it, and its face can show for a
-  moment (once in the last recording, two faces, under 0.7 seconds).
-- After scrolling back up, covers can hide the drawings of Android's Back, Home and Recents buttons. Covers take no
-  touches, so the buttons should still work; not tried.
-- Covers over text or an empty part of the page can stay after a scroll until the page moves again.
+  moment.
+- A face is looked for again when its cover is beside a pale photo and the way back is not clear, so it can show for a moment.
+- A cover can reach up to about 50 pixels (of 800) past its photo, over the button of the card above or part of a name, until
+  the page moves again. Seen in the last recording, mostly after the first scroll once the cover is turned on. A small part of
+  a photo away from the face can stay open the same way.
+- The rows of an app that do not scroll are known after two moves of the page. In the first scroll covers can pass over the
+  search field.
+- All of this was tried in one app (DPC) on one phone.
 - DPC marks its video page as secure, so on this phone the whole page is covered, and for under 10 seconds more after
   going back.
 - Not tried on a phone: a moving video with people in it, WhatsApp with this version, and Android 10 and later.
