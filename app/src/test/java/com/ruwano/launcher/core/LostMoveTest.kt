@@ -87,10 +87,10 @@ class LostMoveTest {
         val second = face(0.40f, guessed = true)
         val far = face(0.60f, guessed = true)
         tracker.update(cells, listOf(own, second, far), 0)
-        assertEquals(listOf(second to null), tracker.settle { 0f })
+        assertEquals(listOf(second to null), tracker.settle { CoverTracker.Place(0f, seen = false) })
         assertEquals(listOf(own, far), tracker.update(cells, emptyList(), 100))
         // One that is a little off moves to its photo.
-        assertEquals(1, tracker.settle { if (it.top > 0.5f) 0.02f else 0f }.size)
+        assertEquals(1, tracker.settle { CoverTracker.Place(if (it.top > 0.5f) 0.02f else 0f, seen = true) }.size)
         assertEquals(0.62f, tracker.current.last().top, 1e-4f)
     }
 

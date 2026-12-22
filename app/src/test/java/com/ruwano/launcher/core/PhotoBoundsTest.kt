@@ -122,7 +122,7 @@ class PhotoBoundsTest {
         val e = PhotoBounds.of(g, w, h, face(76, 380, 115, 432), listOf(old))!!
         near(376, e.top, h)
         near(466, e.bottom, h)
-        assertEquals(-1, e.above)
+        assertEquals(PhotoBounds.UNDER, e.above)
         assertEquals(255, e.below)
     }
 
@@ -142,21 +142,51 @@ class PhotoBoundsTest {
         val found = f.copy(photo = PhotoBounds.of(grey, w, h, f))
         assertEquals(255, found.photo!!.above)
         assertEquals(255, found.photo!!.below)
-        fun beside(by: Int, others: List<CoverArea> = emptyList(), from: Float = 0f): Int? {
-            val a = CoverRules.shift(found, by.toFloat() / h)!!
-            return PhotoBounds.beside(argb, w, h, a, others, from, 1f)
-        }
+        fun place(by: Int, others: List<CoverArea> = emptyList(), from: Float = 0f) =
+            PhotoBounds.beside(argb, w, h, CoverRules.shift(found, by.toFloat() / h)!!, others, from, 1f)
+        fun beside(by: Int) = place(by).by
         // Where it belongs, or a pixel or two off.
         assertEquals(0, beside(0))
         assertEquals(0, beside(2))
         // The owner's phone, 2026-12-22: 19 and 53 pixels too low (below 0), and 53 too high. At 40, 53 and -60 the button of a
         // card is beside the other edge of the cover, and that does not hide the way back.
         for (by in listOf(-60, -53, -19, 40, 53, 60)) assertEquals("$by", by.toFloat(), beside(by)!!.toFloat(), 2f)
+        // The rim of a photo as pale as that: 4 pixels off is moved back, not taken down.
+        for (by in listOf(3, 4, 6, 8)) assertEquals("$by", by.toFloat(), beside(by)!!.toFloat(), 4f)
         // Too high, and only the white shirt sticks out below: a card's button is as pale, so the way back is not known.
         assertEquals(null, beside(19))
         // The side that shows the photo is under another cover, or under the app's title: nothing can be said.
-        assertEquals(0, beside(-53, listOf(CoverRules.cover(found))))
-        assertEquals(0, beside(-53, from = 0.55f))
+        assertEquals(0, place(-53, listOf(CoverRules.cover(found))).by)
+        assertEquals(0, place(-53, from = 0.55f).by)
+        // Right and seen to be right is not the same as nobody can tell.
+        assertEquals(PhotoBounds.Place(0, seen = true), place(0))
+        assertEquals(PhotoBounds.Place(0, seen = false), place(0, from = 0.9f))
+    }
+
+    @Test fun anEdgeThatWasUnderACoverIsFoundWhenThePageStandsStill() {
+        // The photo is 372..466. Found with its top, or both its ends, under covers that are gone now.
+        val grey = cards(150, 372, 594)
+        val argb = IntArray(grey.size) { val v = grey[it]; (0xFF shl 24) or (v shl 16) or (v shl 8) or v }
+        val f = face(76, 390, 115, 432)
+        val sides = PhotoBounds.of(grey, w, h, f)!!
+        fun place(top: Int, bottom: Int, above: Int, below: Int, by: Int = 0): PhotoBounds.Place {
+            val a = f.copy(photo = sides.copy(top = top.toFloat() / h, bottom = bottom.toFloat() / h, above = above, below = below))
+            return PhotoBounds.beside(argb, w, h, CoverRules.shift(a, by.toFloat() / h)!!, emptyList(), 0f, 1f, page = 255)
+        }
+        val top = place(385, 466, PhotoBounds.UNDER, 255)
+        assertEquals(0, top.by)
+        near(372, top.photo!!.top, h)
+        near(466, top.photo!!.bottom, h)
+        // Below, only the white shirt sticks out: it could be a button, so that edge stays unknown.
+        val both = place(385, 440, PhotoBounds.UNDER, PhotoBounds.UNDER)
+        near(372, both.photo!!.top, h)
+        assertEquals(listOf(255, PhotoBounds.UNDER), both.photo!!.let { listOf(it.above, it.below) })
+        // 40 pixels too high as well: the edge that was seen says so, and the cover and the photo move down by that.
+        val high = place(385, 466, PhotoBounds.UNDER, 255, by = 40)
+        assertEquals(40f, high.by!!.toFloat(), 3f)
+        // It ends at the photo: nothing to add, and it is known now.
+        val right = sides.copy(top = 372f / h, bottom = 466f / h, above = 255, below = 255)
+        assertEquals(PhotoBounds.Place(0, seen = true, photo = right), place(372, 466, PhotoBounds.UNDER, 255))
     }
 
     @Test fun aPlainWallBehindTheHeadIsNotThePage() {

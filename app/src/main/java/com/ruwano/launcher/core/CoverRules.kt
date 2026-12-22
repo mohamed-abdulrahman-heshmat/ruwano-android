@@ -9,7 +9,7 @@ enum class CoverKind { Face, Person }
 
 /**
  * A rectangle of the picture, edges as fractions (0..1) of it; may reach past the screen after a scroll. [above], [below]:
- * the grey of the plain page right there when it was found, or -1 when there was none ([PhotoBounds.beside]).
+ * the grey of the plain page right there when it was found, or less than 0 when there was none ([PhotoBounds.beside]).
  */
 data class Extent(val left: Float, val top: Float, val right: Float, val bottom: Float, val above: Int = -1, val below: Int = -1)
 
@@ -162,6 +162,18 @@ object CoverRules {
         }
         return p
     }
+
+    /**
+     * [held] without the people that lie in the photo of a covered face: the photo's cover hides them, and their own, grown a
+     * little, stuck out of it over the name below (owner's phone, 2026-12-23). Only what is drawn: such a person is still held.
+     */
+    fun drawn(held: List<CoverArea>): List<CoverArea> {
+        val photos = held.filter { it.kind == CoverKind.Face && it.photo != null }.map { cover(it) }
+        if (photos.isEmpty()) return held
+        return held.filterNot { it.kind == CoverKind.Person && it.area < WHOLE_AREA && hidden(it, photos, IN_PHOTO) }
+    }
+
+    private const val IN_PHOTO = 0.9f
 
     /** Grow an area a little so hair and chin are covered too. */
     fun grow(d: CoverArea, f: Float = 0.12f): CoverArea = d.copy(
@@ -318,7 +330,7 @@ object CoverTiles {
  */
 class CoverTracker(private val grid: Int = 16, private val cellDiff: Int = 24) {
     /** [ring] is the screen as it was when the cover went up; -1 marks a cell not seen without a cover yet. */
-    private class Held(val area: CoverArea, var confirmedAt: Long, val ring: IntArray, var movedFrames: Int = 0, var leaving: Int = STAYS) {
+    private class Held(var area: CoverArea, var confirmedAt: Long, val ring: IntArray, var movedFrames: Int = 0, var leaving: Int = STAYS) {
         /** Clear looks in a row that saw nobody here ([clearLook]). */
         var missed = 0
     }
@@ -360,13 +372,7 @@ class CoverTracker(private val grid: Int = 16, private val cellDiff: Int = 24) {
         var ring = 0
         val kept = held.filter { h ->
             when {
-                // Found again: the new finding takes its place.
-                found.any { CoverRules.overlap(it, h.area) > SAME } -> false
-                // A scroll brought it here a little off, and the photo it is on has a cover of its own now: two covers over
-                // one photo hid the name and the button beside it (owner's phone, 2026-12-22). Its place stays covered.
-                h.area.carried && found.any { it.photo != null && CoverRules.hidden(h.area, listOf(CoverRules.cover(it)), DOUBLE) } -> false
-                // The whole screen is held by whoever asked for it, never by a ring (it has none).
-                h.area.area >= WHOLE -> false
+                replaced(h.area, found) -> false
                 // Held long enough: it goes unless a look now shows the page around it as it was. A face under its own
                 // cover is never found again (it is hidden), so on a still page with something moving elsewhere (a GIF,
                 // an ad) the cover came down every 30 seconds and the face showed until the next look.
@@ -390,6 +396,18 @@ class CoverTracker(private val grid: Int = 16, private val cellDiff: Int = 24) {
         held = (found.map { Held(it, now, cells.copyOf()) } + kept).take(CoverRules.MAX_AREAS)
         return current
     }
+
+    /** Whether [found], the covers of this look, take the place of the held cover [a]. */
+    private fun replaced(a: CoverArea, found: List<CoverArea>): Boolean =
+        // Found again: the new finding takes its place.
+        found.any { CoverRules.overlap(it, a) > SAME } ||
+            // A scroll brought it here a little off, and the photo it is on has a cover of its own now: two covers over
+            // one photo hid the name and the button beside it (owner's phone, 2026-12-22). Its place stays covered.
+            a.carried && found.any { it.photo != null && CoverRules.hidden(a, listOf(CoverRules.cover(it)), DOUBLE) } ||
+            // A guess from the moving page, over a photo that a look at the page as it stands now found.
+            a.guessed && found.any { !it.guessed && it.photo != null && sharesPhoto(a, it) } ||
+            // The whole screen is held by whoever asked for it, never by a ring (it has none).
+            a.area >= WHOLE
 
     /**
      * The screen is a different one (see [FrameCells.newScreen]). Call before [update] with the first frame
@@ -474,29 +492,49 @@ class CoverTracker(private val grid: Int = 16, private val cellDiff: Int = 24) {
     }
 
     /**
-     * The page stands still after a scroll and [by] says how far each cover is from its photo (a share of the height, down
-     * positive; 0: it is right). It moves there, and its ring is learnt anew; one that [by] cannot tell (null) goes on the
-     * next look unless found again. So does one whose place was a guess ([CoverArea.guessed]) and that lies partly over the
-     * cover of a photo known to be there: photos do not overlap, and a face found in a fast scroll left a second cover over
-     * the name and the button below it (owner's phone, 2026-12-22). Returns the covers that were not right, each with its new
-     * place or null.
+     * What a page that stands still shows of a cover: [by], how far it is from its photo (a share of the height, down
+     * positive; 0: it is right or nobody can tell; null: it is wrong and the way is not known), and whether that was [seen].
+     * [photo]: its photo as it is known now, when that is another.
      */
-    fun settle(by: (CoverArea) -> Float?): List<Pair<CoverArea, CoverArea?>> {
+    data class Place(val by: Float?, val seen: Boolean, val photo: Extent? = null)
+
+    /**
+     * The page stands still after a scroll and [place] says where each cover is. It moves to its photo, and its ring is learnt
+     * anew; one whose way is not known goes on the next look unless found again. So does one whose place was a guess
+     * ([CoverArea.guessed]) and that lies partly over the cover of a photo known to be there: photos do not overlap, and a face
+     * found in a fast scroll left a second cover over the name and the button below it (owner's phone, 2026-12-22). A place that
+     * was seen is no guess any more; one that had to move is a guess until the next check. Returns the covers that were not
+     * right, each with its new place or null.
+     */
+    fun settle(place: (CoverArea) -> Place): List<Pair<CoverArea, CoverArea?>> {
+        val places = held.map { if (it.area.area >= WHOLE) RIGHT else place(it.area) }
+        val doubled = held.indices.map { doubled(it, places) }
         val wrong = ArrayList<Pair<CoverArea, CoverArea?>>()
-        held = held.map { h ->
-            val dy = if (h.area.area >= WHOLE) 0f else if (doubled(h.area)) null else by(h.area)
-            if (dy == 0f) return@map h
-            val moved = dy?.let { CoverRules.shift(h.area, -it) }
+        held = held.mapIndexed { i, h ->
+            val dy = if (doubled[i]) null else places[i].by
+            val right = places[i].by == 0f && (places[i].seen || !h.area.guessed)
+            val known = h.area.copy(guessed = !right, photo = places[i].photo ?: h.area.photo)
+            if (dy == 0f && known.photo == h.area.photo) return@mapIndexed h.also { it.area = known }
+            val moved = dy?.let { if (it == 0f) known else CoverRules.shift(known, -it) }
             wrong += h.area to moved
             if (moved == null) h.also { it.leaving = 0 } else Held(moved, h.confirmedAt, IntArray(h.ring.size) { UNKNOWN }, 0, h.leaving)
         }
         return wrong
     }
 
-    private fun doubled(a: CoverArea): Boolean = a.guessed && held.any {
-        !it.area.guessed && it.area.photo != null && it.area.area < WHOLE &&
-            CoverRules.inside(CoverRules.cover(a), CoverRules.cover(it.area)) > OVERLAPS
+    /** Whether the place of cover [i] is a guess that the page did not confirm, over a photo whose place is known. */
+    private fun doubled(i: Int, places: List<Place>): Boolean {
+        val a = held[i].area
+        if (!a.guessed) return false
+        return held.withIndex().any { (j, other) ->
+            val b = other.area
+            // Two guesses: the one the page confirms is right (two covers for one face, owner's phone, 2026-12-22).
+            val known = places[j].by != null && (!b.guessed && places[j].seen || !places[i].seen && (places[j].seen || !b.guessed))
+            j != i && known && b.photo != null && b.area < WHOLE && sharesPhoto(a, b)
+        }
     }
+
+    private fun sharesPhoto(a: CoverArea, b: CoverArea) = CoverRules.inside(CoverRules.cover(a), CoverRules.cover(b)) > OVERLAPS
 
     /** How many covers could move with the page (not the whole screen). */
     val movableCount: Int get() = held.count { it.area.area < WHOLE }
@@ -551,6 +589,7 @@ class CoverTracker(private val grid: Int = 16, private val cellDiff: Int = 24) {
         /** Two photos that share more than this of the smaller one are not both where their covers are. */
         const val OVERLAPS = 0.15f
         const val WHOLE = 0.99f
+        val RIGHT = Place(0f, seen = true)
 
         /** A cover and a finding that share this much of the smaller one are about the same person. */
         const val THERE = 0.3f

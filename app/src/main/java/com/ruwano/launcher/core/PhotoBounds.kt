@@ -51,6 +51,9 @@ object PhotoBounds {
     private const val PAGE_NOISE = 0.04f
     private const val PHOTO_LINE = 0.7f
 
+    /** [Extent.above] and [Extent.below] when that side of the photo lay under a cover the picture shows. */
+    const val UNDER = -2
+
     /** The part of a side looked at for the page, each way from the face's middle: in faces, and at least this many pixels of 360. */
     private const val PAGE_WINDOW = 0.8f
     private const val PAGE_WINDOW_AT_360 = 20f
@@ -69,6 +72,7 @@ object PhotoBounds {
     private const val PHOTO_OFF = 20
     private const val PALE = 0.35f
     private const val NO_PHOTO = -1
+    private const val THIN = 10
 
     /** The edge of a photo can lie this far inside the box of its face. */
     private const val IN_FACE = 0.3f
@@ -127,10 +131,10 @@ object PhotoBounds {
         return cut.copy(above = above, below = below)
     }
 
-    /** The grey of row [y] along [cover] when it is the plain page; -1 when it is not, or shows one of [covers]. */
+    /** The grey of row [y] along [cover] when it is the plain page; [UNDER] when it shows one of [covers], else -1. */
     private fun page(luma: IntArray, w: Int, h: Int, cover: CoverArea, y: Int, covers: List<CoverArea>): Int {
         val at = y.toFloat() / h
-        if (covers.any { at in it.top..it.bottom && it.left < cover.right && it.right > cover.left }) return -1
+        if (covers.any { at in it.top..it.bottom && it.left < cover.right && it.right > cover.left }) return UNDER
         val xs = middle(cover, w)
         if (y !in 0 until h || xs.isEmpty()) return -1
         val page = luma[y * w + (xs.first + xs.last) / 2]
@@ -208,26 +212,38 @@ object PhotoBounds {
     }
 
     /**
-     * How far (pixels, down positive) the cover of [face] is from its photo on the frame [argb]: 0 when it is right or nobody
-     * can tell, null when it is beside the photo and the way back is not seen. A scroll counted a little wrong left covers
+     * Where a cover is: [by] pixels (down positive) from its photo, 0 when it is right or nobody can tell, null when it is
+     * beside the photo and the way back is not seen. [seen]: the page or the photo's edge shows beside it, so that is known.
+     * [photo]: the photo with an edge that was under a cover when it was found and shows now.
+     */
+    data class Place(val by: Int?, val seen: Boolean, val photo: Extent? = null)
+
+    /**
+     * How far the cover of [face] is from its photo on the frame [argb] ([Place]). A scroll counted a little wrong left covers
      * half over their faces for as long as the page stood still (owner's phone, 2026-12-22). The photo had the plain page
      * above and below its cover when it was found ([Extent.above]): where the photo shows there now, it sticks out on that
      * side, and its edge is where the page begins again. A side under another cover ([others]), or outside [from]..[to] where
-     * the app's bars are, says nothing.
+     * the app's bars are, says nothing. An edge that was not seen ([UNDER]) is looked for with the grey of the other side, or
+     * the [page]'s.
      */
-    fun beside(argb: IntArray, w: Int, h: Int, face: CoverArea, others: List<CoverArea>, from: Float, to: Float): Int? {
-        val photo = face.photo ?: return 0
-        if (argb.size != w * h) return 0
+    fun beside(
+        argb: IntArray, w: Int, h: Int, face: CoverArea, others: List<CoverArea>, from: Float, to: Float, page: Int = -1,
+    ): Place {
+        val photo = face.photo ?: return UNKNOWN
+        if (argb.size != w * h) return UNKNOWN
         val cover = CoverRules.cover(face)
         val lines = Lines(argb, w, h, middle(cover, w), others.filter { it.left < cover.right && it.right > cover.left }, from, to)
         val top = (cover.top * h).toInt() - OUTSIDE
         val bottom = (cover.bottom * h).toInt() + OUTSIDE
         val reach = (cover.height * h).toInt()
-        val up = if (lines.off(top, photo.above) > STRAYED) lines.pageFrom(top, -1, reach, photo.above) else 0
-        val down = if (lines.off(bottom, photo.below) > STRAYED) lines.pageFrom(bottom, 1, reach, photo.below) else 0
-        if (up == null || down == null) return null
+        if (photo.above == UNDER || photo.below == UNDER) return uncovered(lines, photo, top, bottom, reach, page)
+        val offUp = lines.off(top, photo.above)
+        val offDown = lines.off(bottom, photo.below)
+        val up = if (offUp > STRAYED) lines.pageFrom(top, -1, reach, photo.above) else 0
+        val down = if (offDown > STRAYED) lines.pageFrom(bottom, 1, reach, photo.below) else 0
+        if (up == null || down == null) return Place(null, seen = true)
         // The line between the photo and the page is a mix of both.
-        return when {
+        val by = when {
             up == 0 && down == 0 -> 0
             // Only something as pale as a card's button: it could be a white shirt too, so nobody knows the way.
             up <= 0 && down <= 0 -> null
@@ -236,6 +252,35 @@ object PhotoBounds {
             down > up * CLEARLY -> bottom + down - 1 - (photo.bottom * h).roundToInt()
             else -> null
         }
+        return Place(by, seen = offUp >= 0f || offDown >= 0f)
+    }
+
+    private val UNKNOWN = Place(0, seen = false)
+
+    /**
+     * [photo] had an edge under a cover, and ends there or at the face. That cover is gone now: what sticks out until the page
+     * begins is the rest of the photo. A side that was seen says how far the cover is from its place, as in [beside].
+     */
+    private fun uncovered(lines: Lines, photo: Extent, top: Int, bottom: Int, reach: Int, page: Int): Place {
+        val h = lines.h
+        val grey = max(photo.above, photo.below).takeIf { it >= 0 } ?: page
+        val up = lines.sticksOut(top, -1, reach, if (photo.above == UNDER) grey else photo.above)
+        val down = lines.sticksOut(bottom, 1, reach, if (photo.below == UNDER) grey else photo.below)
+        val by = when {
+            photo.above >= 0 && up != null && up > 0 -> top - up + 2 - (photo.top * h).roundToInt()
+            photo.below >= 0 && down != null && down > 0 -> bottom + down - 1 - (photo.bottom * h).roundToInt()
+            else -> 0
+        }
+        // The edges on this frame; the cover moves by [by] with its photo.
+        val back = by.toFloat() / h
+        var found = photo
+        if (photo.above == UNDER && up != null) {
+            found = found.copy(top = if (up > 0) (top - up + 2f) / h - back else photo.top, above = grey)
+        }
+        if (photo.below == UNDER && down != null) {
+            found = found.copy(bottom = if (down > 0) (bottom + down - 1f) / h - back else photo.bottom, below = grey)
+        }
+        return Place(by, seen = up != null || down != null, photo = found.takeIf { it != photo })
     }
 
     /** The lines of a frame above and below a cover, along [xs]; those under [others] or outside [from]..[to] say nothing. */
@@ -252,16 +297,23 @@ object PhotoBounds {
         fun off(y: Int, page: Int, by: Int = PAGE_OFF): Float =
             if (page < 0 || !open(y)) -1f else xs.count { abs(greyOf(argb[y * w + it]) - page) > by }.toFloat() / xs.count()
 
+        /** How many lines of a photo there are from [start] until the [page] begins, 0 when it is right there; null: not known. */
+        fun sticksOut(start: Int, step: Int, reach: Int, page: Int): Int? {
+            val share = off(start, page)
+            return if (share < 0f) null else if (share <= STRAYED) 0 else pageFrom(start, step, reach, page)?.takeIf { it > 0 }
+        }
+
         /**
          * How many lines from [start], going [step], the [page] begins, at most [reach]; null when that is not seen, and
-         * [NO_PHOTO] when what sticks out until there is as pale as the button of a card.
+         * [NO_PHOTO] when what sticks out until there is as pale as the button of a card, and not much thinner than one: the
+         * pale rim of three photos, 4 pixels off, took their covers down (owner's phone, 2026-12-23).
          */
         fun pageFrom(start: Int, step: Int, reach: Int, page: Int): Int? {
             var photo = false
             for (n in 0..reach) {
                 val share = off(start + n * step, page)
                 if (share < 0f) return null
-                if (share <= PAGE_AGAIN) return if (photo) n else NO_PHOTO
+                if (share <= PAGE_AGAIN) return if (photo || n < THIN) n else NO_PHOTO
                 photo = photo || off(start + n * step, page, PHOTO_OFF) > PALE
             }
             return null

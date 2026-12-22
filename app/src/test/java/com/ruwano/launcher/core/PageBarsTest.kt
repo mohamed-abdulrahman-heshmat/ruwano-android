@@ -1,8 +1,10 @@
 package com.ruwano.launcher.core
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PageBarsTest {
@@ -57,6 +59,22 @@ class PageBarsTest {
         assertEquals(1f, bars.bottom, 0f)
     }
 
+    @Test fun `the bars are known again after a swipe that changes most of the screen, not on another page`() {
+        fun stay(a: IntArray, b: IntArray, covered: List<CoverArea> = emptyList()) = bars.inBoth(a, b, w, h, covered, skipTop = 8)
+        // Nothing learnt yet.
+        assertFalse(stay(frame(0), frame(170)))
+        scroll(0, 20)
+        scroll(20, 40)
+        assertTrue(stay(frame(40), frame(210)))
+        // A cover over one of them hides it: the other one tells.
+        assertTrue(stay(frame(40), frame(210), listOf(cover(0.05f, 0.09f))))
+        assertFalse(stay(frame(40), frame(210), listOf(cover(0f, 1f))))
+        // Another page with the same tabs below and its own title above, and another app.
+        val title = frame(210).also { for (i in 8 * w until 20 * w) it[i] = 7 }
+        assertFalse(stay(frame(40), title))
+        assertFalse(stay(frame(40), IntArray(w * h) { 3 }))
+    }
+
     @Test fun `rows under a cover are never taken for a bar`() {
         val low = listOf(cover(0.7f, 0.95f))
         scroll(0, 20, low)
@@ -88,6 +106,20 @@ class PageBarsTest {
         val late = frame(120).also { for (i in 15 * w until 18 * w) it[i] = 7 }
         bars.moved(frame(100), late, w, h, emptyList(), 20, skipTop = 8)
         assertEquals(0.10f, bars.top, 1e-6f)
+        // Nor do two, once it stayed for longer.
+        for (at in 100..240 step 20) scroll(at, at + 20)
+        for (i in 0..1) bars.moved(frame(260), late, w, h, emptyList(), 20, skipTop = 8)
+        assertEquals(0.10f, bars.top, 1e-6f)
+    }
+
+    @Test fun `a bar that goes away is let go after three moves`() {
+        for (at in 0..200 step 20) scroll(at, at + 20)
+        assertEquals(0.10f, bars.top, 1e-6f)
+        // The page fills its place, as under the address bar of a browser.
+        fun full(at: Int) = frame(at).also { for (i in 8 * w until 20 * w) it[i] = 5000 + (i / w + at) * 31 + i % w }
+        for (at in 220..260 step 20) bars.moved(full(at), full(at + 20), w, h, emptyList(), 20, skipTop = 8)
+        assertEquals(0f, bars.top, 0f)
+        assertEquals(0.88f, bars.bottom, 1e-6f)
     }
 
     @Test fun `a face cut by a bar is covered on the page only`() {

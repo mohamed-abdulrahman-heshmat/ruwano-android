@@ -21,6 +21,9 @@ class PageBars {
     private var far = FloatArray(0)
     private var stays = IntArray(0)
     private var changes = IntArray(0)
+
+    /** Goes up by one with each move that a row stayed in, to [SURE] at most, and down by two with each that changed it. */
+    private var score = IntArray(0)
     private var moves = 0
     private var went = 0f
 
@@ -54,13 +57,34 @@ class PageBars {
             far = FloatArray(h)
             stays = IntArray(h)
             changes = IntArray(h)
+            score = IntArray(h)
         }
         val share = abs(dy).toFloat() / h
         for (y in from until h) if (stayed[y]) far[y] += share
-        for (y in from until h) if (stayed[y]) stays[y]++ else if (open[y]) changes[y]++
+        for (y in from until h) {
+            if (stayed[y]) {
+                stays[y]++
+                score[y] = min(score[y] + 1, SURE)
+            } else if (open[y]) {
+                changes[y]++
+                score[y] = max(score[y] - 2, 0)
+            }
+        }
         moves++
         went += share
         if (moves >= MIN_MOVES && went >= MIN_FAR) measure(h, from)
+    }
+
+    /**
+     * Whether the bars learnt so far are in both frames [a] and [b]: most of the screen changed between them, by a fast swipe
+     * or because another page opened. Forgotten at every fast swipe, the bars were covered again until the page had gone on
+     * for a while (owner's phone, 2026-12-23).
+     */
+    fun inBoth(a: IntArray, b: IntArray, w: Int, h: Int, covered: List<CoverArea>, skipTop: Int): Boolean {
+        if (far.size != h || a.size != w * h || b.size != w * h) return false
+        val open = openRows(h, covered)
+        val rows = (skipTop.coerceIn(0, h) until h).filter { open[it] && (it < top * h || it >= bottom * h) }
+        return rows.size >= MIN_BAR * h && rows.count { same(a, b, w, it) } >= IN_BOTH * rows.size
     }
 
     /** The rows of a frame [h] high that hold none of [covered]. */
@@ -80,10 +104,12 @@ class PageBars {
     }
 
     /**
-     * Row [y] stayed while the page went on. One change against several stays is a frame that showed a cover late. An empty
-     * row of the page can pass for a bar once: a face that this leaves open is found by the next look, and is not cut then.
+     * Row [y] stayed while the page went on. A change now and then is a frame that showed a cover late: two of them made the
+     * search field part of the page again (owner's phone, 2026-12-23). A bar that goes away changes in every move, and is let
+     * go after three. An empty row of the page can pass for a bar once: a face that this leaves open is found by the next look,
+     * and is not cut then.
      */
-    private fun isBar(y: Int): Boolean = far[y] >= ROW_FAR && (changes[y] == 0 || (changes[y] == 1 && stays[y] > 2))
+    private fun isBar(y: Int): Boolean = far[y] >= ROW_FAR && score[y] > 0 && stays[y] >= RARE * changes[y]
 
     /** What of [cover] is over the page; null when all of it is under a bar. [of]: the finding it covers. */
     fun clip(cover: CoverArea, of: CoverArea): CoverArea? {
@@ -112,8 +138,15 @@ class PageBars {
         const val MIN_MOVES = 2
         const val MIN_FAR = 0.12f
 
+        /** The bars are still there when this share of their rows is. */
+        const val IN_BOTH = 0.7f
+
         /** A row is part of a bar when it stayed while the page went this far. */
         const val ROW_FAR = 0.04f
+
+        /** The most [score] a row can have, and how many times as often as it changes a bar's row stays. */
+        const val SURE = 6
+        const val RARE = 3
 
         /** A face with less of its height than this on the page is one in the bar. */
         const val IN_PAGE = 0.25f

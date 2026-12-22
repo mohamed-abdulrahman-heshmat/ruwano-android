@@ -128,7 +128,7 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
 - Right after a rotation an old-orientation cover can show until the next frame.
 - A new consent given just as the cover is stopping can be dropped.
 
-## Screen cover while scrolling: open from the phone test (2026-12-22)
+## Screen cover while scrolling: open from the phone test (2026-12-23)
 
 Owner's Android 9 phone, DPC's page of experts, three swipes, recorded and read frame by frame.
 
@@ -138,9 +138,11 @@ Owner's Android 9 phone, DPC's page of experts, three swipes, recorded and read 
 - On Android 9 to 13 a cover comes down over a still page now and then to look under it, and its face can show for a
   moment.
 - A face is looked for again when its cover is beside a pale photo and the way back is not clear, so it can show for a moment.
-- A cover can reach up to about 50 pixels (of 800) past its photo, over the button of the card above or part of a name, until
-  the page moves again. Seen in the last recording, mostly after the first scroll once the cover is turned on. A small part of
-  a photo away from the face can stay open the same way.
+- A cover can sit about 15 pixels (of 800) beside its photo until the page moves again, and a small part of the photo away
+  from the face then stays open. Seen in the last recording on one photo with a black background.
+- Right after a scroll a cover can be in a wrong place for about half a second, until the second check puts it right.
+- The blocks of a cover can show colors of the page beside the photo: its picture was taken while the page moved.
+- The cover of a face in the header of an app (which does not scroll) goes with the page on a scroll, until the next look.
 - The rows of an app that do not scroll are known after two moves of the page. In the first scroll covers can pass over the
   search field.
 - All of this was tried in one app (DPC) on one phone.

@@ -23,6 +23,23 @@ class LatelyCoveredTest {
         ghosts.applied(second, 5400 * ms)
         assertEquals(at(0.5f) + at(0.3f), lately.places(5450 * ms, ghosts))
         assertEquals(at(0.3f), lately.places(5600 * ms, ghosts))
+        // A slow phone can still show it there.
+        assertEquals(at(0.5f) + at(0.3f), lately.mayShow(5600 * ms, ghosts))
+        assertEquals(at(0.3f), lately.mayShow(5700 * ms, ghosts))
+    }
+
+    @Test
+    fun `the covers are checked on a picture that shows them where they are`() {
+        assertEquals(true, lately.arrived(1000 * ms, ghosts))
+        ghosts.applied(show(emptyList(), at(0.5f)), 1000 * ms)
+        val move = show(at(0.5f), at(0.3f))
+        // Asked for, not drawn; drawn, but a slow phone can still show the old place; there.
+        assertEquals(false, lately.arrived(5000 * ms, ghosts))
+        ghosts.applied(move, 5400 * ms)
+        assertEquals(false, lately.arrived(5600 * ms, ghosts))
+        assertEquals(true, lately.arrived(5700 * ms, ghosts))
+        // Asking changed nothing for a frame that is older.
+        assertEquals(at(0.5f) + at(0.3f), lately.places(5450 * ms, ghosts))
     }
 
     @Test

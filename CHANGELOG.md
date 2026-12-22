@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+### Last audit of the cover (2026-12-23)
+All of the new cover code was read again and tried on the phone after each fix, with the same swipes in DPC (Infinix X650C,
+Android 9). Runs of the version below still showed covers over the search field, covers over names and buttons, and once
+part of an open face. 947 unit tests, 0 failed, 19 screenshot tests skipped; detekt, ktlint and lint pass. In the last two
+recordings every face was covered at each of the six stops, and the search field, the tabs, the names and the buttons were
+free. What is left is in `KNOWN_ISSUES.md`.
+- **Fixed: the cause of most wrong covers.** On a slow phone a picture taken during a scroll still shows the covers at their
+  old places. Ruwano took those for part of a photo or for a page that changed. It now leaves out every place where the
+  picture may still show a cover, and checks the covers only on a picture that shows them where they are.
+- **Fixed: a cover that was moved wrongly stayed there.** A cover that had to move is checked once more after it.
+- **Fixed: the search field covered again after a fast swipe.** One late picture no longer makes Ruwano forget which rows of
+  an app stay while its page scrolls.
+- **Fixed: covers longer or shorter than their photo.** Photos on a page are mostly equally high: a cover whose photo was
+  partly hidden takes the height of the others.
+- **Fixed: a cover for a person inside a photo that is covered already** stuck out over the name below.
+- **Fixed: covers that a thin light rim around a photo took down** after a small swipe.
+
 ### Covers all over the page after a scroll (2026-12-22)
 The owner saw it on the phone after the review below had said the covers were right. They were not: recordings of the same
 three swipes in DPC (Infinix X650C, Android 9) showed covers 20 to 75 pixels beside their faces, over names, buttons, the

@@ -24,12 +24,32 @@ class LatelyCovered {
     }
 
     /** All places to leave out for two frames, the older of which was on the screen at [frameNs]; [ghosts] knows what was drawn. */
-    fun places(frameNs: Long, ghosts: CoverGhosts): List<CoverArea> {
-        sets.removeAll { s ->
-            if (s.leaves != 0 && s.goneNs == 0L) s.goneNs = ghosts.drawnAt(s.leaves)
-            s.goneNs != 0L && frameNs > s.goneNs + SETTLE_NS
-        }
-        return sets.flatMap { it.covers }
+    fun places(frameNs: Long, ghosts: CoverGhosts): List<CoverArea> = shownAt(frameNs, ghosts, SETTLE_NS)
+
+    /**
+     * All places where the frame that was on the screen at [frameNs] may show a cover, on a slow phone too. The edges of a
+     * photo are looked for on it, and a cover that was not known to be there hid the gap to the next card: the photo took in
+     * the name and the button between them (owner's phone, 2026-12-23).
+     */
+    fun mayShow(frameNs: Long, ghosts: CoverGhosts): List<CoverArea> = shownAt(frameNs, ghosts, SLOW_NS)
+
+    /**
+     * Whether a picture of the screen as it is at [nowNs] shows the covers where they are, on a slow phone too. A check of the
+     * covers on an earlier one took their old places for a photo that stuck out, and moved them off it (owner's phone, 2026-12-23).
+     */
+    fun arrived(nowNs: Long, ghosts: CoverGhosts): Boolean {
+        learnGone(ghosts)
+        return sets.all { it.leaves == 0 || it.goneNs != 0L && nowNs > it.goneNs + SLOW_NS }
+    }
+
+    private fun learnGone(ghosts: CoverGhosts) {
+        for (s in sets) if (s.leaves != 0 && s.goneNs == 0L) s.goneNs = ghosts.drawnAt(s.leaves)
+    }
+
+    private fun shownAt(frameNs: Long, ghosts: CoverGhosts, settle: Long): List<CoverArea> {
+        learnGone(ghosts)
+        sets.removeAll { it.goneNs != 0L && frameNs > it.goneNs + SLOW_NS }
+        return sets.filter { it.goneNs == 0L || frameNs <= it.goneNs + settle }.flatMap { it.covers }
     }
 
     fun clear() = sets.clear()
@@ -40,5 +60,6 @@ class LatelyCovered {
 
         /** From the moment a window is told to move until the screen shows it: a few frames, on a slow phone. */
         const val SETTLE_NS = 100_000_000L
+        const val SLOW_NS = 250_000_000L
     }
 }
