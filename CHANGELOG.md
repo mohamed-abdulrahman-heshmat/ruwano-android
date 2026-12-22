@@ -4,7 +4,7 @@
 
 ### The cover sees under itself on Android 14 and later (2026-12-22)
 Owner's user test: everyone complained about the cover. Fifteen open-source apps with the same feature were compared at
-code level (`docs/research/screen-cover-competitors.md`). Not built with Gradle, not on a device.
+code level (`docs/research/screen-cover-competitors.md`). Built, unit tests and static checks pass; not on a device.
 - **The cause:** a shared screen shows Ruwano's own covers, so a covered face was not found again. Covers stayed over
   nothing, or came down over a face to look.
 - **Android 14 and later:** with the cover helper on, Ruwano looks at a picture of the app without the covers. A cover
@@ -18,7 +18,7 @@ code level (`docs/research/screen-cover-competitors.md`). Not built with Gradle,
   before it takes any picture.
 
 ### The filter works in chosen apps; links inside apps can close (2026-12-22)
-Owner's user test. Not built with Gradle, not on a device.
+Owner's user test. Built, unit tests and static checks pass; not on a device.
 - **Website filter:** it works in every browser and in the apps chosen under "Apps it filters", no longer in every app.
   Until someone chooses, these are the browsers, Google's search and the apps the screen cover suggests. This also
   changes phones that already run the filter. A new browser joins by itself. The filter does not stop while the list

@@ -87,7 +87,7 @@ internal object ClearView {
             }
 
             override fun onFailure(errorCode: Int) {
-                if (Log.isLoggable(DIAG_TAG, Log.DEBUG)) Log.i(DIAG_TAG, "clear picture failed code=$errorCode")
+                if (Log.isLoggable(DIAG_TAG, Log.DEBUG)) Log.d(DIAG_TAG, "clear picture failed code=$errorCode")
                 val secure = errorCode == AccessibilityService.ERROR_TAKE_SCREENSHOT_SECURE_WINDOW
                 deliver(Shot(null, null, target.over, SystemClock.elapsedRealtimeNanos(), secure))
             }

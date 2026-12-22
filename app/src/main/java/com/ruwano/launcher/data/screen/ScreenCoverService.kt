@@ -458,15 +458,18 @@ class ScreenCoverService : Service() {
             CoverPass.Detect -> look(frame, settings, changed, fresher)
             CoverPass.Reuse -> false
         }
-        if (waited) {
-            // Still to be done, as the same kind of look, in a tick or two.
-            waited = false
-            pacing.postponed()
-            changedMeanwhile = changedMeanwhile || fresher
-        }
+        keepWaiting(fresher)
         if (changed || relook) adultChecked = false
         appliedAnswers = answers
         owed = step(frame, settings, changed, looked)
+    }
+
+    /** A look put off ([waited]) is still to be done, as the same kind of look, in a tick or two. */
+    private fun keepWaiting(fresher: Boolean) {
+        if (!waited) return
+        waited = false
+        pacing.postponed()
+        changedMeanwhile = changedMeanwhile || fresher
     }
 
     /** What a cover hid is looked at on the first frame that shows the screen without it. */
@@ -1009,6 +1012,11 @@ class ScreenCoverService : Service() {
             blindSince = 0L
             return false
         }
+        return blindTooLong(open)
+    }
+
+    /** The rest of [movedUnderCovers], for a page of which nothing is open: whether the covers are looked at again now. */
+    private fun blindTooLong(open: OpenView.Change): Boolean {
         // Nothing of the page is open, so a scroll cannot be seen at all. The covers are looked at again after a
         // while instead of staying for good. Android sends frames only when something on the screen changed.
         val now = android.os.SystemClock.elapsedRealtime()

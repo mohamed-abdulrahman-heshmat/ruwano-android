@@ -178,7 +178,7 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
 
 ## Needs a phone test (cover helper, 2026-12-22)
 
-Not compiled, no test run, not on a device yet. The clean picture cannot be tried on the owner's Android 9 phone: it
+Built, unit tests and static checks pass; not on a device yet. The clean picture cannot be tried on the owner's Android 9 phone: it
 needs a phone or an emulator with Android 14 or later.
 
 - Android 14+: turn on the cover and the cover helper. A covered face that stays keeps its cover for minutes; close the
