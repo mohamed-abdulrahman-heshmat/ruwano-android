@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### The filter works in chosen apps; links inside apps can close (2026-12-22)
+Owner's user test. Not built with Gradle, not on a device.
+- **Website filter:** it works in every browser and in the apps chosen under "Apps it filters", no longer in every app.
+  Until someone chooses, these are the browsers, Google's search and the apps the screen cover suggests. This also
+  changes phones that already run the filter. A new browser joins by itself. The filter does not stop while the list
+  changes. It is ready before an app opens, so no first second goes unfiltered; the key icon stays while it is on.
+- **Links inside apps:** new under "Also close", off until apps are chosen. When a chosen app opens a link in a browser
+  tab or in its own web page screen, the Settings guard goes back to the app and says why. It needs the Settings guard
+  and reads screen names only. The chosen apps are in the filter too.
+- The notices, the privacy page and the Play answers say what the filter covers and that the guard can go back.
+
 ### Small UX touches from Pencil and Paper's articles (2026-12-19)
 Owner's pick of three ideas (empty states; user control and freedom). Not built with Gradle, not on a device.
 - **App list:** a search that finds nothing offers "Clear search" under "No apps found".

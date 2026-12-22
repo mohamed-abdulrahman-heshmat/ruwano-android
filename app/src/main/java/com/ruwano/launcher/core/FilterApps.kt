@@ -1,0 +1,23 @@
+package com.ruwano.launcher.core
+
+/**
+ * The apps the website filter works in ([AppPrefs.filterApps]). Android gives the filter only the lookups of these
+ * apps; every other app goes on as if there were no filter. Pure, so it is unit-tested.
+ */
+object FilterApps {
+    /** Google's search app: it opens web results itself, and the filter is what keeps SafeSearch on there. */
+    val ALWAYS_SUGGESTED = setOf("com.google.android.googlequicksearchbox", "com.google.android.apps.searchlite")
+
+    /**
+     * Every browser is always in it, chosen or not: a browser left out, or a new one, would be the way around the
+     * filter. The apps whose in-app browser is closed are in it too: a page drawn inside an app that Ruwano cannot
+     * recognize is then at least filtered. Ruwano itself is in it, because the check that lookups reach the filter is
+     * a lookup of its own.
+     *
+     * @param chosen the person's choice, or the suggested apps while nothing was chosen.
+     * @return null when no browser was found, which means Android did not answer: the filter then works in every app,
+     * never in fewer than it should.
+     */
+    fun covered(own: String, browsers: Set<String>, chosen: Set<String>, linksClosed: Set<String>): Set<String>? =
+        if (browsers.isEmpty()) null else browsers + chosen + linksClosed + own
+}

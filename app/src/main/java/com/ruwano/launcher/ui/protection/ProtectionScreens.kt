@@ -890,6 +890,7 @@ private fun StrongLayerSection(
         ok = if (!prefs.dnsEnabled || (dnsRunning && lookupsReach == null)) null else dnsRunning && !bypassed && offAt == null,
         description = stringResource(R.string.dns_filter_subtitle),
     ) {
+        FilterAppsRow()
         if (!prefs.dnsEnabled || !dnsRunning) {
             ActionButton(stringResource(R.string.fix_vpn), true, primary = prefs.dnsEnabled, onClick = enableDns)
         }
@@ -1141,6 +1142,8 @@ private fun ClosedChoices() {
             },
             hint = quantityString(R.plurals.closed_ai_hint, com.ruwano.launcher.core.AiSites.domains.size.toLong()),
         )
+        Spacer(Modifier.height(12.dp))
+        LinksClosedRow()
     }
 }
 

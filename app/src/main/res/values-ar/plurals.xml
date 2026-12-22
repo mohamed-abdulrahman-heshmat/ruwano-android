@@ -98,4 +98,20 @@
         <item quantity="many">%1$d دقيقة</item>
         <item quantity="other">%1$d دقيقة</item>
     </plurals>
+    <plurals name="filter_apps_summary">
+        <item quantity="zero">%1$d تطبيق، منها المتصفحات</item>
+        <item quantity="one">تطبيق واحد، منها المتصفحات</item>
+        <item quantity="two">تطبيقان، منها المتصفحات</item>
+        <item quantity="few">%1$d تطبيقات، منها المتصفحات</item>
+        <item quantity="many">%1$d تطبيقًا، منها المتصفحات</item>
+        <item quantity="other">%1$d تطبيق، منها المتصفحات</item>
+    </plurals>
+    <plurals name="links_closed_summary">
+        <item quantity="zero">مغلقة في %1$d تطبيق</item>
+        <item quantity="one">مغلقة في تطبيق واحد</item>
+        <item quantity="two">مغلقة في تطبيقين</item>
+        <item quantity="few">مغلقة في %1$d تطبيقات</item>
+        <item quantity="many">مغلقة في %1$d تطبيقًا</item>
+        <item quantity="other">مغلقة في %1$d تطبيق</item>
+    </plurals>
 </resources>

@@ -1,0 +1,43 @@
+package com.ruwano.launcher.data
+
+import android.content.Context
+import android.util.Log
+import com.ruwano.launcher.AppRepository
+import com.ruwano.launcher.core.AppInfo
+import com.ruwano.launcher.core.FilterApps
+import com.ruwano.launcher.data.screen.CoverSuggestions
+
+/** Reads which apps the website filter works in (see [FilterApps]). Not on the main thread: it asks about each app. */
+object FilterScope {
+    /** The apps the filter works in while the person has not chosen: the ones the screen cover suggests, and Google's search. */
+    fun suggested(context: Context, apps: List<AppInfo>): Set<String> =
+        CoverSuggestions.of(context, apps) + apps.map { it.packageName }.filter { it in FilterApps.ALWAYS_SUGGESTED }
+
+    fun browsers(context: Context): Set<String> =
+        runCatching { CoverSuggestions.browsers(context) }
+            .onFailure { Log.w(TAG, "Could not read the browsers: " + it.javaClass.simpleName) }
+            .getOrDefault(emptySet())
+
+    /** The apps the filter works in now; null means every app (Android did not answer). */
+    fun now(context: Context): Set<String>? {
+        AppPrefsStore.init(context)
+        val prefs = AppPrefsStore.prefs.value
+        val chosen = prefs.filterApps ?: run {
+            // An empty list of apps is an answer that did not come, not a phone with no apps.
+            val apps = AppCatalog.apps.value.ifEmpty { runCatching { AppRepository.loadApps(context) }.getOrDefault(emptyList()) }
+            if (apps.isEmpty()) return null
+            suggested(context, apps)
+        }
+        return FilterApps.covered(context.packageName, browsers(context), chosen, prefs.linksClosedIn)
+    }
+
+    /**
+     * A newly installed app of the suggested kinds joins a list the person chose, as it does for the screen cover:
+     * otherwise a new app of the same kind was a way around it.
+     */
+    fun joinIfSuggested(context: Context, pkg: String, label: String) {
+        if (AppPrefsStore.prefs.value.filterApps == null) return
+        if (pkg !in suggested(context, listOf(AppInfo(packageName = pkg, label = label)))) return
+        AppPrefsStore.update { p -> p.filterApps?.let { p.copy(filterApps = it + pkg) } ?: p }
+    }
+}

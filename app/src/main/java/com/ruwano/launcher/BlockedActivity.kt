@@ -56,6 +56,9 @@ enum class BlockKind {
 
     /** An app where adult content is shared (Telegram, Discord, ...), closed by the "Also close" switch. */
     Closed,
+
+    /** A web page opened inside an app whose links are closed, and going back did not close it. */
+    InAppLink,
 }
 
 /**
@@ -142,6 +145,8 @@ class BlockedActivity : ComponentActivity() {
                 if (label != null) stringResource(R.string.limit_title, label) else stringResource(R.string.limit_title_plain)
             BlockKind.Closed ->
                 if (label != null) stringResource(R.string.blocked_closed_title, label) else stringResource(R.string.overlay_unavailable)
+            BlockKind.InAppLink ->
+                if (label != null) stringResource(R.string.links_closed_toast, label) else stringResource(R.string.overlay_unavailable)
         }
         // Urge lines and breathing are for the person in Self-lock mode, at an app or link they closed. A child at the
         // end of a game's daily time, or at an app the filter's state closed, is not having an urge (council review).
@@ -168,6 +173,7 @@ class BlockedActivity : ComponentActivity() {
             }
             BlockKind.Gate -> stringResource(if (r.guardian) R.string.blocked_gate_body_guardian else R.string.blocked_gate_body)
             BlockKind.Closed -> stringResource(if (r.guardian) R.string.blocked_closed_body_guardian else R.string.blocked_closed_body_self)
+            BlockKind.InAppLink -> stringResource(R.string.links_closed_body)
             // Android's settings screens are covered in Guardian mode only.
             BlockKind.Settings -> {
                 // During the removal wait the guard stays on, but the person may not have the PIN ("Forgot PIN").

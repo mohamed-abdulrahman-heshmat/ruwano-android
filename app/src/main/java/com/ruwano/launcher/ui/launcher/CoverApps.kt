@@ -421,7 +421,7 @@ private fun LazyListScope.rows(apps: List<AppInfo>, chosen: Set<String>, toggle:
     items(apps, key = { it.packageName }, contentType = { "app" }) { app -> AppRow(app, app.packageName in chosen) { toggle(app.packageName, it) } }
 
 @Composable
-private fun GroupLabel(text: String, action: @Composable () -> Unit = {}) {
+internal fun GroupLabel(text: String, action: @Composable () -> Unit = {}) {
     Row(
         Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 4.dp).heightIn(min = 32.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -433,22 +433,23 @@ private fun GroupLabel(text: String, action: @Composable () -> Unit = {}) {
 }
 
 @Composable
-private fun AppRow(app: AppInfo, checked: Boolean, onToggle: (Boolean) -> Unit) {
+internal fun AppRow(app: AppInfo, checked: Boolean, enabled: Boolean = true, onToggle: (Boolean) -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
-            .toggleable(value = checked, role = Role.Checkbox, onValueChange = onToggle)
+            .toggleable(value = checked, enabled = enabled, role = Role.Checkbox, onValueChange = onToggle)
             .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Checkbox(
             checked = checked,
             onCheckedChange = null,
+            enabled = enabled,
             colors = ruwanoCheckboxColors(),
         )
         Spacer(Modifier.width(12.dp))
         AppIcon(app.packageName, app.label)
-        Text(app.label, style = MaterialTheme.typography.titleMedium, color = RuwanoWhite, modifier = Modifier.weight(1f))
+        Text(app.label, style = MaterialTheme.typography.titleMedium, color = if (enabled) RuwanoWhite else RuwanoMuted, modifier = Modifier.weight(1f))
     }
 }

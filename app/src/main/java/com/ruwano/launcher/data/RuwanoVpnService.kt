@@ -29,7 +29,8 @@ import javax.net.ssl.SSLSocket
 import javax.net.ssl.SSLSocketFactory
 
 /**
- * The DNS-VPN (brief 8.1). It routes only one fake DNS address through the tunnel, so every other packet
+ * The DNS-VPN (brief 8.1). It works in the browsers and the chosen apps only ([FilterScope]); for every other app it
+ * is not there. It routes only one fake DNS address through the tunnel, so every other packet
  * leaves the phone untouched. Each name lookup is checked against [DnsRules] and then asked of the disclosed
  * filtering resolver. Nothing is logged or stored: a query is read, answered and forgotten.
  */
@@ -52,6 +53,34 @@ class RuwanoVpnService : VpnService() {
 
     /** Which run of the tunnel is current: a reader of an earlier run ends even when a new run set [running] again. */
     @Volatile private var generation = 0
+
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
+
+    /** Reads the filter's apps, one read at a time. */
+    private val scopeReader = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "ruwano-filter-apps").apply { isDaemon = true } }
+
+    /** The first tunnel waits for the list of its apps. Main thread only. */
+    private var opening = false
+
+    /** Counts every stop: a list of apps read for a filter that was stopped meanwhile is not used. */
+    @Volatile private var stops = 0
+
+    /** The apps the open tunnel works in; null when it works in every app. Main thread only. */
+    private var scope: Set<String>? = null
+
+    /** Apps installed since the last look: Android has to be given them again, also when the list reads the same. */
+    private val installed = HashSet<String>()
+
+    private val reviewScope = Runnable {
+        val fresh = installed.toSet()
+        installed.clear()
+        readScope { next ->
+            if (!running || (next == scope && (next == null || fresh.none { it in next }))) return@readScope
+            val fd = establish(next)
+            // Refused: the open tunnel goes on with the apps it has.
+            if (fd == null) Log.w(TAG, "The filter's apps could not be changed") else swapTunnel(fd, next)
+        }
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -101,10 +130,46 @@ class RuwanoVpnService : VpnService() {
     }
 
     private fun startTunnel() {
-        if (running) return
-        doh.reopen()
-        val fd = try {
+        if (running || opening) return
+        opening = true
+        readScope { next ->
+            opening = false
+            if (!running) openTunnel(next)
+        }
+    }
+
+    /** Reads the filter's apps off the main thread, then runs [then] on it, unless the filter was stopped meanwhile. */
+    private fun readScope(then: (Set<String>?) -> Unit) {
+        val asked = stops
+        val app = applicationContext
+        try {
+            scopeReader.execute {
+                // Not readable: every app is filtered, never fewer than the person chose.
+                val next = runCatching { FilterScope.now(app) }
+                    .onFailure { Log.w(TAG, "The filter's apps could not be read: " + it.javaClass.simpleName) }
+                    .getOrNull()
+                main.post { if (asked == stops) then(next) }
+            }
+        } catch (e: java.util.concurrent.RejectedExecutionException) {
+            Log.d(TAG, "Filter ended; its apps are not read", e)
+        }
+    }
+
+    /** Limits the tunnel to [apps]. An app that is not on the phone is passed over. */
+    private fun Builder.onlyFor(apps: Set<String>?): Builder = apply {
+        apps?.forEach { pkg ->
+            try {
+                addAllowedApplication(pkg)
+            } catch (expected: android.content.pm.PackageManager.NameNotFoundException) {
+                // Removed since it was chosen; it joins again when it is installed ([appsChanged]).
+            }
+        }
+    }
+
+    private fun establish(apps: Set<String>?): ParcelFileDescriptor? =
+        try {
             Builder()
+                .onlyFor(apps)
                 .setSession("Ruwano")
                 .addAddress(CLIENT_IP, 32)
                 .addDnsServer(DNS_IP)
@@ -128,6 +193,28 @@ class RuwanoVpnService : VpnService() {
             Log.e(TAG, "DNS filter tunnel could not be created", e)
             null
         }
+
+    /**
+     * The chosen apps changed: [fd] takes over from the open tunnel, which Android retires when the new one is
+     * established. The filter never stops in between, and nothing reads "not running".
+     */
+    private fun swapTunnel(fd: ParcelFileDescriptor, apps: Set<String>?) {
+        val old = tun
+        val run = ++generation
+        tun = fd
+        scope = apps
+        synchronized(writeLock) {
+            runCatching { out?.close() }
+            out = FileOutputStream(fd.fileDescriptor)
+        }
+        runCatching { old?.close() }.onFailure { Log.w(TAG, "Closing the earlier tunnel failed", it) }
+        reader = Thread({ readLoop(FileInputStream(fd.fileDescriptor), run) }, "ruwano-dns").also { it.start() }
+        checkLookupsSoon()
+    }
+
+    private fun openTunnel(apps: Set<String>?) {
+        doh.reopen()
+        val fd = establish(apps)
         if (fd == null) {
             VpnStatus.stopped(revoked = false)
             // Consent taken back, or another VPN took the slot: said now, not at the next check up to 15 minutes later.
@@ -136,6 +223,7 @@ class RuwanoVpnService : VpnService() {
             return
         }
         tun = fd
+        scope = apps
         out = FileOutputStream(fd.fileDescriptor)
         // Lookups wait on the network, not the processor. A page asks for dozens of names at once; with four
         // threads the last ones waited for the first. Not more threads than the connections the resolver
@@ -474,6 +562,8 @@ class RuwanoVpnService : VpnService() {
     override fun onDestroy() {
         if (live === this) live = null
         shutdown()
+        main.removeCallbacks(reviewScope)
+        scopeReader.shutdownNow()
         super.onDestroy()
     }
 
@@ -481,6 +571,8 @@ class RuwanoVpnService : VpnService() {
     @Synchronized
     private fun shutdown() {
         running = false
+        stops++
+        opening = false
         unwatchNetwork()
         // Under the write lock: no reply is written while the stream closes.
         synchronized(writeLock) {
@@ -515,6 +607,21 @@ class RuwanoVpnService : VpnService() {
         fun stopRunning() {
             live?.stopFilter()
         }
+
+        /**
+         * The apps on the phone or the chosen ones changed: the filter looks again which apps it works in, and changes
+         * only when that is different. [added] is an app that was just installed. A burst of changes is one look.
+         */
+        fun appsChanged(added: String? = null) {
+            val s = live ?: return
+            s.main.post {
+                if (added != null) s.installed += added
+                s.main.removeCallbacks(s.reviewScope)
+                s.main.postDelayed(s.reviewScope, SCOPE_SETTLE_MS)
+            }
+        }
+
+        private const val SCOPE_SETTLE_MS = 500L
 
         // Only how soon an idle loop notices it should stop; a packet wakes it at once. Fewer wake-ups when idle.
         private const val POLL_MS = 2_000

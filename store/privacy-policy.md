@@ -6,15 +6,16 @@ For version 0.6.14. It matches `store/network-requests.md` and the code on `main
 ## Short version
 
 Ruwano has no accounts, no ads, no analytics and no crash reporting. It keeps its settings on your phone.
-One thing leaves the phone, and only while you have the website filter on: the names of the sites your phone
-looks up, sent encrypted to a filtering DNS service. Nothing else is sent.
+One thing leaves the phone, and only while you have the website filter on: the names of the sites that your
+browsers and the apps you chose look up, sent encrypted to a filtering DNS service. Nothing else is sent.
 
 ## What leaves your phone
 
 ### Website filter (only while it is on)
 
-Every app asks a "DNS resolver" for the address of a site before connecting. While the website filter is on,
-Ruwano sends these questions (the site name, for example `example.com`, and the record type) to **Cloudflare
+Every app asks a "DNS resolver" for the address of a site before connecting. While the website filter is on, it
+works in every browser and in the apps chosen for it (in every app only when Android does not tell Ruwano which
+apps are browsers). Ruwano sends the questions of these apps (the site name, for example `example.com`, and the record type) to **Cloudflare
 for Families** (`family.cloudflare-dns.com`, at `1.1.1.3` and `1.0.0.3`, or their IPv6 addresses) instead of
 your internet provider's resolver. Ruwano uses Android's VPN service for this: the VPN carries only these
 lookups. Your other traffic does not pass through Ruwano.
@@ -48,7 +49,8 @@ screen opens, Ruwano shows what the permission lets it see and what it does with
   is sent.
 - **Settings Guard** (accessibility service). When a window changes, it uses only the name of the app and the
   name of the screen. It covers apps that are not available, and only in Guardian mode the Android settings
-  screens that would switch the protection off and the install screens. On Android 12 and later it also draws
+  screens that would switch the protection off and the install screens. In the apps whose links you closed, it
+  goes back when the app opens its own browser. On Android 12 and later it also draws
   the screen cover's blocks while the cover runs, because Android shows them fully only from this service. It
   does not read the text on the screen or what you type, and nothing is stored or sent.
 - **Notifications** (only with "Quiet notifications" on). Android gives Ruwano each new notification. Ruwano

@@ -50,4 +50,12 @@
         <item quantity="one">%1$d minute</item>
         <item quantity="other">%1$d minutes</item>
     </plurals>
+    <plurals name="filter_apps_summary">
+        <item quantity="one">%1$d app, browsers included</item>
+        <item quantity="other">%1$d apps, browsers included</item>
+    </plurals>
+    <plurals name="links_closed_summary">
+        <item quantity="one">Closed in %1$d app</item>
+        <item quantity="other">Closed in %1$d apps</item>
+    </plurals>
 </resources>
