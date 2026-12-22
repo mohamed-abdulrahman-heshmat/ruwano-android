@@ -354,7 +354,8 @@ class RuwanoVpnService : VpnService() {
             if (closedByChoice(q.name)) {
                 DnsPacket.refuse(query, q, DnsPacket.RCODE_NXDOMAIN)
             } else {
-                forward(query) ?: DnsPacket.refuse(query, q, DnsPacket.RCODE_SERVFAIL)
+                forward(query, if (closedSomewhere(q.name)) LINK_TTL_SECONDS else MAX_TTL_SECONDS)
+                    ?: DnsPacket.refuse(query, q, DnsPacket.RCODE_SERVFAIL)
             }
         is DnsDecision.Rewrite -> rewrite(query, q, d.target)
         DnsDecision.Canary -> DnsPacket.answer(
@@ -378,6 +379,10 @@ class RuwanoVpnService : VpnService() {
         return (p.closeSharing && SharingApps.closes(name)) || (p.closeAi && AiSites.closes(name)) ||
             com.ruwano.launcher.core.LinkSites.closes(name, GuardState.linksClosedInFront)
     }
+
+    /** [name] is closed in some app, though not in the one that asks now: that app must not get the answer from Android's memory. */
+    private fun closedSomewhere(name: String): Boolean =
+        AppPrefsStore.prefs.value.linksClosedIn.isNotEmpty() && com.ruwano.launcher.core.LinkSites.has(name)
 
     private fun rewrite(query: ByteArray, q: DnsQuestion, target: String): ByteArray {
         // Only address lookups are rewritten; other types (for example HTTPS records) get an empty answer.
@@ -465,9 +470,9 @@ class RuwanoVpnService : VpnService() {
      * Asks the filtering resolver, encrypted (DNS over HTTPS). There is no plain fallback: when the resolver
      * cannot be reached the caller answers SERVFAIL.
      */
-    private fun forward(query: ByteArray): ByteArray? {
+    private fun forward(query: ByteArray, ttlSeconds: Long = MAX_TTL_SECONDS): ByteArray? {
         val answer = try {
-            doh.resolve(query)?.let { DnsPacket.capTtl(it, MAX_TTL_SECONDS) }
+            doh.resolve(query)?.let { DnsPacket.capTtl(it, ttlSeconds) }
         } catch (e: RuntimeException) {
             Log.w(TAG, "Lookup failed: ${e.javaClass.simpleName}")
             null
@@ -636,6 +641,9 @@ class RuwanoVpnService : VpnService() {
 
         /** Answers are kept by the phone at most this long, so a change of rules takes effect within minutes. */
         private const val MAX_TTL_SECONDS = 120L
+
+        /** The same for a site that is closed in some apps and open in others: long enough for one page to load. */
+        private const val LINK_TTL_SECONDS = 5L
 
         /** A private (ULA) address, only so IPv6 routes can be added to the tunnel. */
         private const val CLIENT_IP_V6 = "fd72:7577:616e::1"

@@ -1,7 +1,9 @@
 package com.ruwano.launcher.core
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ScrollPlacesTest {
@@ -12,6 +14,33 @@ class ScrollPlacesTest {
 
     private fun named(delta: Int, place: Int) =
         places.moved(ScrollPlaces.Report("app", named = true, delta = delta, place = place, furthest = 5000, items = 9), 2f, 1600)
+
+    @Test
+    fun `a true move of one pixel back is told from the last place, not from one long ago`() {
+        assertEquals(0, named(-1, 100))
+        assertEquals(800, named(800, 900))
+        assertEquals(-1, named(-1, 899))
+    }
+
+    @Test
+    fun `after a reset the first report is compared with nothing`() {
+        flutter(100)
+        places.reset()
+        assertEquals(0, flutter(600))
+        assertEquals(4, flutter(602))
+    }
+
+    @Test
+    fun `a move to the side is told from a move up or down`() {
+        assertTrue(places.across("app", delta = 40, place = 0))
+        assertFalse(places.across("app", delta = 0, place = 0))
+        // Vertical lists of Flutter and of web pages: no distance, and no place across or always the same one.
+        assertFalse(places.across("app", delta = -1, place = -1))
+        assertFalse(places.across("app", delta = -1, place = 0))
+        assertTrue(places.across("app", delta = -1, place = 360))
+        assertFalse(places.across("app", delta = -1, place = 360))
+        assertFalse(places.across("other", delta = -1, place = 0))
+    }
 
     @Test
     fun `a flutter list moves by the difference of its places, in screen pixels`() {

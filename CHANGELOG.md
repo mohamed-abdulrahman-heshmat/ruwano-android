@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+### Review of the whole round before the merge (2026-12-22)
+Every change since 0.6.14 was read again and twelve faults were fixed, each rule with a unit test where it has no Android
+in it. 903 unit tests, 0 failed, 19 screenshot tests skipped; detekt, ktlint and lint pass. On the owner's phone (Infinix
+X650C, Android 9) the three swipes in DPC were recorded five times. The first three showed a fault of this review's own (a
+scroll could lose its first 50 pixels) and one from before; both are fixed, and in the last two recordings the covers
+rested on their faces after each swipe. The other fixes were not tried on a phone (see `KNOWN_ISSUES.md`).
+- **Cover, moving video:** small faces and whole people are looked for again at the latest after twelve quick looks. Covers
+  that moved all the time used to put that look off for good.
+- **Cover, scrolling:** a page opened right after a scroll is seen as a new page within half a second; a swipe to the side
+  is no longer taken for a page that stood still; a scroll of a sheet over the page is not added to the page's next scroll;
+  covers no longer end 45 pixels beside their faces when the pixels and the app disagree;
+  a move of one pixel back is no longer read as a jump; the first scroll after turning the cover on starts fresh.
+- **Cover, other:** a look that failed (a phone short of memory) no longer counts as "nobody there"; places of covers that
+  were never drawn are watched again.
+- **Links inside apps:** a browser tab left open with Home is closed when its app is opened again. Facebook and similar
+  sites no longer open from the phone's memory of another app's lookup: while any app has its links closed, those answers
+  are kept for 5 seconds.
+- **Apps it filters:** a tick made while the app list loads no longer drops the suggested apps.
+- **Notices:** the cover helper's notices name all the numbers it uses, in both languages.
+
 ### The covers follow a scroll (2026-12-22)
 Phone test of the cover on the owner's phone (Infinix X650C, Android 9) in DPC. 886 unit tests, 0 failed, 19 screenshot
 tests skipped; detekt, ktlint and lint pass. The same three swipes were recorded before and after: faces were open for

@@ -56,6 +56,92 @@ class CoverPacing {
 }
 
 /**
+ * Which looks on a changing screen are quick ones (the large faces, about 0.25 s on a slow phone) and which are full (small
+ * faces and whole people too, 1-2 s). A screen that never stops gets a full one after [IN_A_ROW] quick ones.
+ *
+ * Covers that move or shrink ask for a quick look at what they hid ([revealed]). On a film they do so at nearly every step,
+ * and the full look never came. So those only go on up to [SINCE_FULL] quick ones after the last full look; on a page that
+ * scrolls they always go on, since the faces that come in matter more there than small ones.
+ */
+class QuickLooks {
+    private var inARow = 0
+    private var sinceFull = 0
+
+    /** Whether the look that starts now is a quick one. [fresh]: the screen changed; [scrolling]: because the page moved. */
+    fun next(fresh: Boolean, scrolling: Boolean): Boolean {
+        val quick = fresh && inARow < IN_A_ROW && (scrolling || sinceFull < SINCE_FULL)
+        if (quick) {
+            inARow++
+            if (!scrolling) sinceFull++
+        } else {
+            inARow = 0
+            sinceFull = 0
+        }
+        return quick
+    }
+
+    /** A cover came down or moved: what it hid is looked at quickly, however many quick looks went before. */
+    fun revealed() {
+        inARow = 0
+    }
+
+    private companion object {
+        const val IN_A_ROW = 4
+        const val SINCE_FULL = 12
+    }
+}
+
+/**
+ * A move of the page that was not measured because the app's word on it may come late ([PageFollow.waiting]). A page that
+ * then stands still gives no more frames, so the wait has to end by the clock: with the late word ([told]), or as a page
+ * that changed and nobody knows how ([over]). Before, it never ended, and a page opened right after a scroll was taken
+ * for the old one. Times in milliseconds since any fixed start.
+ */
+class AwaitedMove {
+    private var since = NONE
+
+    /** When the whole screen changed with it ([whole]): perhaps no scroll at all, but another page. */
+    var changedAt = NONE
+        private set
+
+    /** When the first look that saw that page was taken in: covers from then on belong to it. */
+    var takenAt = Long.MAX_VALUE
+        private set
+
+    val on: Boolean get() = since != NONE
+    val whole: Boolean get() = changedAt != NONE
+
+    fun wait(whole: Boolean, now: Long) {
+        if (!on) since = now
+        if (!whole) return
+        changedAt = now
+        takenAt = Long.MAX_VALUE
+    }
+
+    /** A look that began at [began] is taken in [now]: whether it saw the page after the change. */
+    fun saw(began: Long, now: Long): Boolean {
+        if (!whole || began < changedAt) return false
+        if (takenAt == Long.MAX_VALUE) takenAt = now
+        return true
+    }
+
+    fun over(now: Long): Boolean = on && now - since >= LATEST_MS
+
+    fun end() {
+        since = NONE
+        changedAt = NONE
+        takenAt = Long.MAX_VALUE
+    }
+
+    private companion object {
+        const val NONE = Long.MIN_VALUE
+
+        /** An app's report comes at most this late (see ScrollFeed). */
+        const val LATEST_MS = 500L
+    }
+}
+
+/**
  * Tells whether two frames show the same screen. Each frame is cut into [GRID] x [GRID] cells and every pixel
  * of a cell goes into the number of that cell, so any change shows. Cells under the covers Ruwano drew are
  * left out: the capture sees the covers too, and redrawing one must not count as the screen changing.

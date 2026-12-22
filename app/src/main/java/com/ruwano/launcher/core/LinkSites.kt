@@ -11,7 +11,9 @@ package com.ruwano.launcher.core
  */
 object LinkSites {
     /** [sites] of one company, and how the package names of its own apps start: those need their sites to work. */
-    private class Group(val sites: List<String>, val ownApps: List<String>)
+    private class Group(val sites: List<String>, val ownApps: List<String>) {
+        fun has(host: String) = sites.any { host == it || host.endsWith(".$it") }
+    }
 
     private val groups = listOf(
         Group(
@@ -33,12 +35,19 @@ object LinkSites {
         Group(listOf("vk.com"), listOf("com.vkontakte.")),
     )
 
+    /**
+     * Whether [name] is one of these sites, whoever asks. Android keeps an answer and gives it to the next app without
+     * asking the filter, so these answers must be short-lived while any app has its links closed.
+     */
+    fun has(name: String): Boolean {
+        val host = name.trim('.').lowercase()
+        return groups.any { it.has(host) }
+    }
+
     /** Whether [name] is closed while [app], an app whose links are closed, is in front; null: no such app is. */
     fun closes(name: String, app: String?): Boolean {
         app ?: return false
         val host = name.trim('.').lowercase()
-        return groups.any { g ->
-            g.ownApps.none { app.startsWith(it) } && g.sites.any { host == it || host.endsWith(".$it") }
-        }
+        return groups.any { g -> g.ownApps.none { app.startsWith(it) } && g.has(host) }
     }
 }

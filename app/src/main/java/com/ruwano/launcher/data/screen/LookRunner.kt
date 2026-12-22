@@ -78,6 +78,19 @@ internal class LookRunner(
         leftAt = invalidatedAt
     }
 
+    /** The whole page changed, by a scroll or for another one: a full look at it as it was ends, as in [moved]. */
+    fun hurry() {
+        if (mayStop) stopAsked = true
+    }
+
+    /** When the look under way started ([android.os.SystemClock.elapsedRealtime]); null when none runs. */
+    var beganAt: Long? = null
+        private set
+
+    /** Looks in a row that failed: an error, or no memory. What they would have found is not known. */
+    var failures = 0
+        private set
+
     fun invalidate() {
         epoch++
         if (mayStop) stopAsked = true
@@ -87,7 +100,8 @@ internal class LookRunner(
     /**
      * Looks at [frame] (held until the look is done); [early] gets the faces as soon as they are found, [done] all. False
      * when no look was started: [done] is then not called. [stoppable]: the look ends early when the page moves on
-     * ([moved]); [done] then gets null.
+     * ([moved]); [done] then gets null. It gets null for a look that failed too ([failures]): it says nothing about who is
+     * there, and an empty list would take covers down over people.
      */
     fun start(
         frame: Frame, who: CoverWho, quick: Boolean, stoppable: Boolean = false,
@@ -97,14 +111,17 @@ internal class LookRunner(
         val det = detector() ?: return false
         looking = true
         startedAt = android.os.SystemClock.uptimeMillis()
+        beganAt = android.os.SystemClock.elapsedRealtime()
         startedFrom = scrolled
         mayStop = stoppable
         stopAsked = false
         frame.retain()
         val posted = handler.post {
-            var found: List<CoverArea>? = emptyList()
+            var found: List<CoverArea>? = null
+            var failed = true
             try {
                 found = det.find(frame.bitmap, who, quick, if (stoppable) ({ stopAsked }) else null) { faces -> loop.post { early(faces) } }
+                failed = false
                 if (det.stopped) found = null
                 if (det.broken) loop.post { onBroken() }
             } catch (e: RuntimeException) {
@@ -122,7 +139,9 @@ internal class LookRunner(
             }
             loop.post {
                 looking = false
+                beganAt = null
                 mayStop = false
+                failures = if (failed) failures + 1 else 0
                 done(found)
             }
         }
@@ -130,6 +149,7 @@ internal class LookRunner(
         if (!posted) {
             frame.release()
             looking = false
+            beganAt = null
             mayStop = false
         }
         return posted

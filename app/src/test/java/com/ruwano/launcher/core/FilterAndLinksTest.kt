@@ -74,6 +74,8 @@ class LinkSitesTest {
 
     @Test fun aSocialAppKeepsItsOwnSites() {
         assertFalse(LinkSites.closes("graph.facebook.com", "com.facebook.katana"))
+        assertTrue(LinkSites.has("graph.facebook.com."))
+        assertFalse(LinkSites.has("notfacebook.com"))
         assertFalse(LinkSites.closes("graph.facebook.com", "com.instagram.android"))
         assertTrue(LinkSites.closes("www.linkedin.com", "com.facebook.katana"))
     }
@@ -127,6 +129,55 @@ class InAppLinksTest {
         assertEquals(EVENTS, InAppLinks.opener(EVENTS, "com.home", "com.android.quickstep.RecentsActivity"))
         // The browser itself opened: its pages are not an in-app browser of the app before.
         assertEquals(CHROME, InAppLinks.opener(EVENTS, CHROME, "org.chromium.chrome.browser.ChromeTabbedActivity"))
+    }
+
+    @Test fun aTabLeftOpenStillBelongsToItsAppAfterHome() {
+        val tabs = LinkTabs()
+        tabs.screen(EVENTS, "com.example.events.MainActivity")
+        assertEquals(null, tabs.owner)
+        tabs.screen(CHROME, TAB)
+        assertEquals(EVENTS, tabs.owner)
+        tabs.home()
+        assertEquals(null, tabs.owner)
+        tabs.screen(CHROME, TAB)
+        assertEquals(EVENTS, tabs.owner)
+        assertTrue(closes(setOf(EVENTS), CHROME, TAB, tabs.owner))
+    }
+
+    @Test fun aTabThatWentIsForgotten() {
+        val tabs = LinkTabs()
+        tabs.screen(EVENTS, "com.example.events.MainActivity")
+        tabs.screen(CHROME, TAB)
+        tabs.screen(EVENTS, "com.example.events.MainActivity")
+        tabs.home()
+        tabs.screen(CHROME, TAB)
+        assertEquals(null, tabs.owner)
+    }
+
+    @Test fun withTabsOpenInTwoAppsTheOneOpenedFromHomeOwnsIt() {
+        val tabs = LinkTabs()
+        for (app in listOf(EVENTS, "com.other")) {
+            tabs.screen(app, "$app.MainActivity")
+            tabs.screen(CHROME, TAB)
+            assertEquals(app, tabs.owner)
+            tabs.home()
+        }
+        tabs.screen(CHROME, TAB, launched = EVENTS)
+        assertEquals(EVENTS, tabs.owner)
+        // Recents gives no name: the app that was in front before it, then the last tab seen.
+        tabs.screen("com.home", "com.android.quickstep.RecentsActivity")
+        tabs.screen(CHROME, TAB)
+        assertEquals(EVENTS, tabs.owner)
+    }
+
+    @Test fun aNewTabOfAnotherAppIsItsOwn() {
+        val tabs = LinkTabs()
+        tabs.screen(EVENTS, "com.example.events.MainActivity")
+        tabs.screen(CHROME, TAB)
+        tabs.home()
+        tabs.screen("com.other", "com.other.MainActivity")
+        tabs.screen(CHROME, TAB)
+        assertEquals("com.other", tabs.owner)
     }
 
     @Test fun onlyChosenAppsAndNeverTheirStartScreen() {

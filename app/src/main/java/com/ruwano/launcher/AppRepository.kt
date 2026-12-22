@@ -116,6 +116,7 @@ object AppRepository {
         try {
             val intent = context.packageManager.getLaunchIntentForPackage(app.packageName) ?: return
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            com.ruwano.launcher.data.GuardState.launched = app.packageName
             context.startActivity(intent)
         } catch (e: Exception) {
             // Not the error itself: its message names the app.

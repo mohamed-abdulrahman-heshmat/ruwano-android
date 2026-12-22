@@ -1,13 +1,16 @@
 package com.ruwano.launcher.core
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PageFollowTest {
     private val follow = PageFollow()
 
-    private fun word(before: Double?, now: Double?, recent: Boolean = true, line: Int = 1) = PageFollow.Word(line, before, now, recent)
+    private fun word(before: Double?, now: Double?, recent: Boolean = true, line: Int = 1, ms: Long = 0) =
+        PageFollow.Word(line, before, now, recent, ms)
 
     @Test
     fun `the app's word moves the covers when the pixels cannot tell`() {
@@ -52,6 +55,42 @@ class PageFollowTest {
         assertEquals(10, follow.move(word(0.0, 100.0), pixels = 10, still = 0.1f))
         assertEquals(10, follow.move(word(100.0, 200.0), pixels = 10, still = 0.1f))
         assertEquals(0, follow.told(word(200.0, 200.0)))
+    }
+
+    @Test
+    fun `a word refused at the start of a scroll is still owed when the screen shows it`() {
+        follow.take(word(0.0, 0.0))
+        follow.refused(word(0.0, 20.0, ms = 1_000))
+        follow.refused(word(20.0, 55.0, ms = 1_100))
+        assertEquals(130, follow.move(word(55.0, 130.0, ms = 1_200), pixels = null, still = 0.1f))
+    }
+
+    @Test
+    fun `a sheet that scrolls over a page is not added to the next scroll of the page`() {
+        follow.take(word(0.0, 0.0))
+        follow.refused(word(0.0, 200.0, ms = 1_000))
+        follow.refused(word(200.0, 300.0, ms = 1_100))
+        assertEquals(0, follow.told(word(300.0, 300.0, ms = 1_600)))
+        assertEquals(100, follow.move(word(300.0, 400.0, ms = 5_000), pixels = null, still = 0.1f))
+        assertEquals(30, follow.told(word(400.0, 430.0, ms = 5_100)))
+    }
+
+    @Test
+    fun `when the list is the page, the app is right about it and not the pixels`() {
+        assertEquals(-60, follow.move(word(0.0, -60.0), pixels = null, still = 0.0f))
+        assertEquals(-65, follow.move(word(-60.0, -59.0), pixels = -65, still = 0.1f))
+        assertEquals(27, follow.move(word(-59.0, -98.0), pixels = -18, still = 0.1f))
+        assertEquals(0, follow.told(word(-98.0, -98.0)))
+    }
+
+    @Test
+    fun `a word that was waited for is taken although the page stands by now`() {
+        follow.move(word(0.0, 40.0), pixels = null, still = 0.1f)
+        assertFalse(follow.waiting)
+        assertEquals(0, follow.move(word(40.0, 40.0), pixels = null, still = 0.1f))
+        assertTrue(follow.waiting)
+        assertEquals(60, follow.move(word(100.0, 100.0), pixels = null, still = 0.9f))
+        assertFalse(follow.waiting)
     }
 
     @Test

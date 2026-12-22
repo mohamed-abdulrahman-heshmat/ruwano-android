@@ -143,6 +143,11 @@ Owner's Android 9 phone, DPC's page of experts, three swipes, recorded and read 
 - DPC marks its video page as secure, so on this phone the whole page is covered, and for under 10 seconds more after
   going back.
 - Not tried on a phone: a moving video with people in it, WhatsApp with this version, and Android 10 and later.
+- From the review of 2026-12-22, checked by unit tests or by reading only: a page opened right after a scroll, a swipe to
+  the side over full-width photos, a sheet that scrolls over a page, a look that fails for lack of memory (Android 14+),
+  and the first tick on "Apps it filters" on a slow start.
+- Links inside apps: closing a browser tab that was left open with Home, and a Facebook link in a chosen app just after
+  Facebook was used in a browser. The owner's phone has no browser, so neither can be tried there.
 
 ## Needs a phone test (cover on and off from the button, 2026-12-13)
 

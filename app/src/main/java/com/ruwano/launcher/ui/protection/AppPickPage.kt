@@ -63,6 +63,9 @@ import kotlinx.coroutines.withContext
 /** What the filter's page needs from Android: the browsers, always filtered, and the apps suggested until one chooses. */
 private class FilterFacts(val browsers: Set<String>?, val suggested: Set<String>)
 
+/** The browsers on the phone, as [FilterScope.browsers] gives them, once it was asked. */
+private class BrowserFacts(val browsers: Set<String>?)
+
 /** "Apps it filters", on the website filter's card: how many, and the page that changes them. */
 @Composable
 internal fun FilterAppsRow() {
@@ -71,6 +74,8 @@ internal fun FilterAppsRow() {
     val apps by AppCatalog.apps.collectAsStateWithLifecycle()
     var open by rememberSaveable { mutableStateOf(false) }
     val facts by produceState<FilterFacts?>(null, apps) {
+        // An empty list is one that is not loaded yet: nothing is suggested from it, and the first tick would save that.
+        if (apps.isEmpty()) return@produceState
         value = withContext(Dispatchers.IO) { FilterFacts(FilterScope.browsers(context), FilterScope.suggested(context, apps)) }
     }
     val ready = facts
@@ -126,12 +131,13 @@ internal fun LinksClosedRow() {
     ) { open = true }
     if (open) {
         // A browser is not offered: closing the links inside it would close the browser.
-        val browsers by produceState<Set<String>?>(null, apps) { value = withContext(Dispatchers.IO) { FilterScope.browsers(context) } }
+        val asked by produceState<BrowserFacts?>(null, apps) { value = withContext(Dispatchers.IO) { BrowserFacts(FilterScope.browsers(context)) } }
+        val ready = asked ?: return
         AppPickPage(
             title = stringResource(R.string.links_closed_title),
             hint = stringResource(R.string.links_closed_hint),
             chosen = chosen,
-            hidden = browsers.orEmpty() - chosen,
+            hidden = ready.browsers.orEmpty() - chosen,
             onToggle = { pkg, on ->
                 AppPrefsStore.update { it.setLinksClosed(pkg, on) }
                 RuwanoVpnService.appsChanged()

@@ -29,6 +29,17 @@ object ScrollFeed {
         lastHeardNanos = atNanos
     }
 
+    @Volatile
+    private var lastAcrossNanos = 0L
+
+    /** The front app reported a move to the side. */
+    fun across(atNanos: Long) {
+        lastAcrossNanos = atNanos
+    }
+
+    /** Whether a move to the side was reported so lately that the frame of [atNanos] can show it. */
+    fun heardAcross(atNanos: Long): Boolean = lastAcrossNanos != 0L && atNanos - lastAcrossNanos < RECENT_NANOS
+
     fun connected(on: Boolean) {
         isConnected = on
         if (!on) timeline.clear()
@@ -47,9 +58,10 @@ object ScrollFeed {
 
     /** Where the page was at two frames, for [PageFollow], in frame pixels: [scale] of a screen pixel each. */
     fun word(fromNanos: Long, toNanos: Long, scale: Double): PageFollow.Word {
-        if (!isConnected) return PageFollow.Word(timeline.line, null, null, false)
+        val ms = toNanos / 1_000_000L
+        if (!isConnected) return PageFollow.Word(timeline.line, null, null, false, ms)
         val recent = toNanos - lastHeardNanos < RECENT_NANOS
-        return PageFollow.Word(timeline.line, timeline.offsetAt(fromNanos)?.times(scale), timeline.offsetAt(toNanos)?.times(scale), recent)
+        return PageFollow.Word(timeline.line, timeline.offsetAt(fromNanos)?.times(scale), timeline.offsetAt(toNanos)?.times(scale), recent, ms)
     }
 
     fun reset() = timeline.clear()

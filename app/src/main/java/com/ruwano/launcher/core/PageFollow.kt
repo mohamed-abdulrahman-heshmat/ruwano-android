@@ -19,19 +19,35 @@ class PageFollow {
     /**
      * What the app said. [before] and [now]: where the page was at the two frames, null when not known. [line] changes
      * when places start anew (another app). [recent]: the app reported a scroll a moment ago, so more may be on its way.
+     * [atMs]: when the later frame was on the screen.
      */
-    class Word(val line: Int, val before: Double?, val now: Double?, val recent: Boolean)
+    class Word(val line: Int, val before: Double?, val now: Double?, val recent: Boolean, val atMs: Long = 0L)
 
     private var at: Double? = null
     private var line = 0
     private var parted = false
     private var waits = 0
 
+    /** The first frame since the covers last moved whose word was [refused]; null: none was. */
+    private var refusedMs: Long? = null
+
+    /** In this scroll the page itself moved when the app said its list did: the two are the same. */
+    private var sameList = false
+
+    /** The last [move] was 0 only because the app's word on it may still be on its way. */
+    val waiting: Boolean get() = waits > 0
+
     /** How far the app says the page is from where the covers were moved to; 0 when it says nothing. */
     fun told(word: Word): Int {
         val now = word.now ?: return 0
-        val from = (if (word.line == line) at else null) ?: word.before ?: return 0
+        val from = from(word) ?: return 0
         return (now - from).roundToInt()
+    }
+
+    /** The place the covers were moved to. What was refused is owed only as long as the screen can still be behind. */
+    private fun from(word: Word): Double? {
+        val stale = refusedMs?.let { word.atMs - it > LATE_MS } == true
+        return (if (word.line == line && !stale) at else null) ?: word.before
     }
 
     /** The covers follow the app's word ([told]) without asking the pixels. */
@@ -40,6 +56,7 @@ class PageFollow {
         settle(word, by)
         parted = false
         waits = 0
+        refusedMs = null
         return by
     }
 
@@ -51,6 +68,8 @@ class PageFollow {
     @Suppress("ReturnCount") // one case after the other, each as it is explained
     fun move(word: Word, pixels: Int?, still: Float, covered: Boolean = false): Int? {
         val told = told(word)
+        // The word is then about the frames before, whatever this one shows.
+        val late = waiting
         if (told == 0) {
             // Most of the page moved and the app has not said how far yet: the next frame knows.
             if (pixels == null && word.recent && still < STAYED && waits < MAX_WAITS) {
@@ -65,28 +84,49 @@ class PageFollow {
         waits = 0
         // The app's word is about one list, not always the page: a comment sheet over the feed scrolls too, and moving
         // every cover by it left the faces of the feed open.
-        if (pixels == null && still >= STAYED && !covered) {
+        if (pixels == null && still >= STAYED && !covered && !late) {
             at = word.now
+            refusedMs = null
             return 0
         }
         if (pixels != null && abs(pixels - told) > max(SLACK, abs(told) / 2)) {
-            // They disagree. Once, it may be a late word; again, it is about another list.
+            // They disagree. Once, it may be a late word; again, it is about another list, unless this list was the page a
+            // moment ago: then the pixels are wrong, and going by them left the covers 45 pixels off for good.
+            if (parted && sameList) return take(word)
             if (parted) at = word.now else settle(word, pixels)
             parted = true
             return pixels
         }
-        return take(word)
+        val by = take(word)
+        if (still < STAYED && word.recent) sameList = true
+        return by
+    }
+
+    /**
+     * The app's word was not taken: the page stands still, and another list may have moved over it. At the start of a scroll
+     * the screen is only behind the word, so it stays owed for a moment ([LATE_MS]); then it is let go, or it would be added
+     * to the next real scroll.
+     */
+    fun refused(word: Word) {
+        if (refusedMs == null) refusedMs = word.atMs
+        if (at == null || word.line != line) at = word.before
+        line = word.line
     }
 
     /** The covers were moved another way, or belong to a page that is gone: the next word counts from its own frame. */
     fun forget() {
         at = null
         parted = false
+        waits = 0
+        refusedMs = null
+        sameList = false
     }
 
     /** The covers moved by [by]. With no word on its way nothing is owed: a list that never reports adds up to nothing. */
     private fun settle(word: Word, by: Int) {
-        val from = (if (word.line == line) at else null) ?: word.before
+        val from = from(word)
+        refusedMs = null
+        if (word.line != line || !word.recent) sameList = false
         line = word.line
         at = if (word.now == null || from == null || !word.recent) word.now else from + by
     }
@@ -100,6 +140,9 @@ class PageFollow {
 
         /** How far the app's word and the pixels may differ and still be the same scroll. */
         private const val SLACK = 4
+
+        /** The screen shows a move at most this long after the app reported it. */
+        private const val LATE_MS = 400L
 
         /** Frames in a row (about 0.1 s each) that wait for a late word. */
         private const val MAX_WAITS = 3

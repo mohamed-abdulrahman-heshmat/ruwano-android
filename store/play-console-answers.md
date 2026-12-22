@@ -155,8 +155,8 @@ Use `store/network-requests.md` as the source.
 - Declaration text (add to the form after the Settings Guard text):
 
 > A second optional service, the cover helper, serves the user's screen cover, only while the cover runs and in
-> the apps the user chose for it. It uses how far a list scrolled (a number of pixels), or where the list is and how
-> long it is, so the covers move with the picture, and it draws the covers. On Android 14 and later, after the user agrees in the app, it takes pictures of
+> the apps the user chose for it. It uses how far a list scrolled (a number of pixels), or where the list is, how
+> long it is and how many items it has, so the covers move with the picture, and it draws the covers. On Android 14 and later, after the user agrees in the app, it takes pictures of
 > the app window in front, without the covers, to find faces, people and explicit images under them. Each picture is
 > examined in memory on the device and dropped at once; none is stored or sent. It does not read text or input and
 > performs no action. A prominent disclosure with an explicit continue action is shown

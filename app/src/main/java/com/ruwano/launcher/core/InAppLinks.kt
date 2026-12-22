@@ -34,11 +34,16 @@ object InAppLinks {
      */
     fun opener(current: String?, pkg: String, className: String?): String? = when {
         SettingsGuard.isInAppBrowserTab(className) -> current
-        className != null && className.substringAfterLast('.').contains("Recents", ignoreCase = true) -> current
-        // The browser's own screen that hands a link on to its tab.
-        className != null && handOver.any { className.substringAfterLast('.').contains(it, ignoreCase = true) } -> current
+        passesBy(className) -> current
         else -> pkg
     }
+
+    fun isRecents(className: String?): Boolean =
+        className != null && className.substringAfterLast('.').contains("Recents", ignoreCase = true)
+
+    /** Recents, or the browser's own screen that hands a link on to its tab: neither is an app being used. */
+    fun passesBy(className: String?): Boolean =
+        isRecents(className) || className != null && handOver.any { className.substringAfterLast('.').contains(it, ignoreCase = true) }
 
     /**
      * Whether the screen that came to the front is the in-app browser of a chosen app.
@@ -49,6 +54,60 @@ object InAppLinks {
         chosen.isEmpty() || isStartScreen -> false
         SettingsGuard.isInAppBrowserTab(className) -> opener != null && opener in chosen
         else -> pkg in chosen && isWebScreen(className)
+    }
+}
+
+/**
+ * The app the browser tab in front belongs to. Going to Home leaves a tab open in its app: opening the app again brings
+ * the tab back, with Ruwano in front before it and not the app. So an app whose tab was not seen to go is remembered,
+ * until one of its own screens comes to the front. Pure, so it is unit-tested. One thread only.
+ */
+class LinkTabs {
+    /** The app in front before ([InAppLinks.opener]). */
+    private var opener: String? = null
+
+    /** Apps with a tab that may still be open, the last one seen at the end. */
+    private val left = LinkedHashSet<String>()
+
+    /** Home or Recents was in front since: what comes now may be an app where the person left it. */
+    private var away = false
+
+    /** Whose tab is in front; null when none is, or nobody can tell. */
+    var owner: String? = null
+        private set
+
+    /** One of Ruwano's own screens came to the front. */
+    fun home() {
+        opener = null
+        owner = null
+        away = true
+    }
+
+    /** The screen [className] of [pkg] came to the front. [launched]: the app last opened from Ruwano's Home. */
+    fun screen(pkg: String, className: String?, launched: String? = null) {
+        val before = opener
+        val next = InAppLinks.opener(before, pkg, className)
+        if (SettingsGuard.isInAppBrowserTab(className)) {
+            val app = if (away) listOf(launched, before).firstOrNull { it in left } ?: left.lastOrNull() ?: before else before
+            opener = app
+            owner = app
+            away = false
+            if (app != null) {
+                left.remove(app)
+                left.add(app)
+            }
+            return
+        }
+        owner = null
+        opener = next
+        when {
+            // Recents, or the browser's own screen that hands a link on.
+            InAppLinks.passesBy(className) -> if (InAppLinks.isRecents(className)) away = true
+            else -> {
+                away = false
+                left.remove(pkg)
+            }
+        }
     }
 }
 

@@ -63,6 +63,9 @@ object GuardState {
     /** The app in front when its links are closed, else null. Read by the website filter ([com.ruwano.launcher.core.LinkSites]). */
     @Volatile internal var linksClosedInFront: String? = null
 
+    /** The app last opened from Ruwano's Home, until the guard sees the next screen ([com.ruwano.launcher.core.LinkTabs]). */
+    @Volatile internal var launched: String? = null
+
     /** The guard instance that marked itself connected last. */
     private var owner: Any? = null
 
@@ -631,8 +634,8 @@ class SettingsGuardService : AccessibilityService() {
     /** The last screen (activity) that came to the front: not the keyboard, a dialog or a cover. Main thread only. */
     private var screenInFront: Pair<String, String?>? = null
 
-    /** The app a browser tab in front would belong to ([InAppLinks.opener]). Main thread only. */
-    private var linkOpener: String? = null
+    /** The app a browser tab in front belongs to. Main thread only. */
+    private val linkTabs = com.ruwano.launcher.core.LinkTabs()
 
     /** The in-app browser that is being closed, the app it is in, and how often Back was pressed. Main thread only. */
     private var closingLink: Pair<String, String?>? = null
@@ -650,9 +653,9 @@ class SettingsGuardService : AccessibilityService() {
         if (chosen.isEmpty() || closingLink != null || screenInFront != (pkg to className)) return
         if (!InAppLinks.isWebScreen(className) && !SettingsGuard.isInAppBrowserTab(className)) return
         val starts = runCatching { packageManager.getLaunchIntentForPackage(pkg)?.component?.className }.getOrNull() == className
-        if (!InAppLinks.closes(chosen, pkg, className, linkOpener, starts)) return
+        if (!InAppLinks.closes(chosen, pkg, className, linkTabs.owner, starts)) return
         closingLink = pkg to className
-        closingFor = if (SettingsGuard.isInAppBrowserTab(className)) linkOpener else pkg
+        closingFor = if (SettingsGuard.isInAppBrowserTab(className)) linkTabs.owner else pkg
         closingInGuardian = guardian
         linkBacks = 0
         pressLinkBack()
@@ -723,7 +726,8 @@ class SettingsGuardService : AccessibilityService() {
             if (isActivityOf(pkg, cls) == true) {
                 forgetJudged()
                 screenInFront = null
-                linkOpener = null
+                linkTabs.home()
+                GuardState.launched = null
                 watchDrawnPages()
             }
             return
@@ -732,8 +736,12 @@ class SettingsGuardService : AccessibilityService() {
         if (isActivityOf(pkg, screenClass) == true) {
             screenInFront = pkg to screenClass
             watchDrawnPages()
-            // A system screen over an app (a permission question, the list of apps to open a link with) is not an app.
-            if (apps.isEmpty() || pkg in apps) linkOpener = InAppLinks.opener(linkOpener, pkg, screenClass)
+            // A system screen over an app (a permission question, the list of apps to open a link with) is not an app; Recents
+            // is drawn by the phone's own home app, which is not in the list either, and it does lead to another app.
+            if (apps.isEmpty() || pkg in apps || InAppLinks.isRecents(screenClass)) {
+                linkTabs.screen(pkg, screenClass, GuardState.launched)
+                GuardState.launched = null
+            }
         }
         // An app chosen for the screen cover opened while the cover is off: a reminder (see CoverReminder).
         val appContext = applicationContext

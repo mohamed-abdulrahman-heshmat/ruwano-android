@@ -18,13 +18,18 @@ class ScrollPlaces {
     class Report(val app: String, val named: Boolean, val delta: Int, val place: Int, val furthest: Int, val items: Int)
 
     private var last: Report? = null
+    private var lastAcross: Pair<String, Int>? = null
 
     /**
      * The move of [r] in screen pixels (up positive), or 0 when it cannot be told or there is none. [density]: pixels
      * in one of the units Flutter counts in. [longest]: a jump of more than this is another list, not a move.
      */
     fun moved(r: Report, density: Float, longest: Int): Int {
-        if (r.delta != NOT_SET) return r.delta
+        if (r.delta != NOT_SET) {
+            // Kept too: the -1 of a later report can be a true distance, told from "not set" by the place before it.
+            if (r.place != NOT_SET) last = r
+            return r.delta
+        }
         if (r.place == NOT_SET) return 0
         val before = last?.takeIf { sameList(it, r) }
         last = r
@@ -37,8 +42,21 @@ class ScrollPlaces {
         return if (abs(by) > longest) 0 else by
     }
 
+    /**
+     * Whether a report of [app] is about a move to the side: [delta] is its distance, [place] where it is now. One pixel to
+     * the left looks like "not set" and is let go.
+     */
+    fun across(app: String, delta: Int, place: Int): Boolean {
+        val before = lastAcross
+        if (place != NOT_SET) lastAcross = app to place
+        if (delta != 0 && delta != NOT_SET) return true
+        if (place == NOT_SET) return false
+        return if (before?.first == app) before.second != place else place != 0
+    }
+
     fun reset() {
         last = null
+        lastAcross = null
     }
 
     /** A list that loads more gets longer or gets more items; one where both differ is another list of the app. */

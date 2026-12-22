@@ -54,6 +54,8 @@ class CoverScrollService : AccessibilityService() {
         val agreed = CoverSettingsStore.clearAgreed
         serviceInfo = info(running.value, agreed.value)
         scope.launch { combine(running, agreed) { on, clear -> info(on, clear) }.collect { serviceInfo = it } }
+        // Lists scroll on unheard while the cover is off: the places from before tell nothing about the first scroll after.
+        scope.launch { running.collect { places.reset() } }
         ScrollFeed.connected(true)
         CoverHost.helperUp(this)
         ClearView.up(this)
@@ -75,6 +77,7 @@ class CoverScrollService : AccessibilityService() {
         val at = SystemClock.elapsedRealtimeNanos() - sinceEventMs.coerceAtLeast(0) * NANOS_PER_MS
         // Any scroll counts as a sign that the page moved, sideways too: see ScreenCoverService.movedUnderCovers.
         ScrollFeed.heard(at)
+        if (places.across(pkg, event.scrollDeltaX, event.scrollX)) ScrollFeed.across(at)
         val screen = resources.displayMetrics
         val dy = places.moved(
             ScrollPlaces.Report(

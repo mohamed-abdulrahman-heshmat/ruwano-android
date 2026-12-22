@@ -384,10 +384,11 @@ class CoverTracker(private val grid: Int = 16, private val cellDiff: Int = 24) {
      * The screen is a different one (see [FrameCells.newScreen]). Call before [update] with the first frame
      * of the new screen: the covers that are up then belong to the old one and come down on the look after
      * this one, unless they are found again. The ring alone cannot tell: where covers overlap it is hidden,
-     * and two screens can be equally bright around a cover.
+     * and two screens can be equally bright around a cover. Covers found from [before] on, by a look that already saw the
+     * new screen, belong to it and stay.
      */
-    fun newScreen() {
-        held.forEach { if (it.leaving == STAYS) it.leaving = 1 }
+    fun newScreen(before: Long = Long.MAX_VALUE) {
+        held.forEach { if (it.leaving == STAYS && it.confirmedAt < before) it.leaving = 1 }
     }
 
     /**
