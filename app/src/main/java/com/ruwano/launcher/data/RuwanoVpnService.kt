@@ -368,11 +368,15 @@ class RuwanoVpnService : VpnService() {
         )
     }
 
-    /** The sites of [SharingApps] (on by default) and of [AiSites] (opt-in), while the person keeps them closed. */
+    /**
+     * The sites of [SharingApps] (on by default) and of [AiSites] (opt-in), while the person keeps them closed, and of
+     * [com.ruwano.launcher.core.LinkSites] while an app whose links are closed is in front.
+     */
     private fun closedByChoice(name: String): Boolean {
         AppPrefsStore.init(applicationContext)
         val p = AppPrefsStore.prefs.value
-        return (p.closeSharing && SharingApps.closes(name)) || (p.closeAi && AiSites.closes(name))
+        return (p.closeSharing && SharingApps.closes(name)) || (p.closeAi && AiSites.closes(name)) ||
+            com.ruwano.launcher.core.LinkSites.closes(name, GuardState.linksClosedInFront)
     }
 
     private fun rewrite(query: ByteArray, q: DnsQuestion, target: String): ByteArray {

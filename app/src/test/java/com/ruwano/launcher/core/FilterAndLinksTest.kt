@@ -56,6 +56,29 @@ class FilterAppsTest {
     }
 }
 
+/** Social sites closed while an app whose links are closed is in front. */
+class LinkSitesTest {
+    @Test fun closedOnlyWhileAChosenAppIsInFront() {
+        assertTrue(LinkSites.closes("www.facebook.com", EVENTS))
+        assertTrue(LinkSites.closes("m.facebook.com.", EVENTS))
+        assertTrue(LinkSites.closes("LinkedIn.com", EVENTS))
+        assertFalse(LinkSites.closes("www.facebook.com", app = null))
+    }
+
+    @Test fun otherSitesAndNamesThatOnlyLookAlikeStayOpen() {
+        assertFalse(LinkSites.closes("digital-products.online", EVENTS))
+        assertFalse(LinkSites.closes("netflix.com", EVENTS))
+        assertFalse(LinkSites.closes("notfacebook.com", EVENTS))
+        assertFalse(LinkSites.closes("www.youtube.com", EVENTS))
+    }
+
+    @Test fun aSocialAppKeepsItsOwnSites() {
+        assertFalse(LinkSites.closes("graph.facebook.com", "com.facebook.katana"))
+        assertFalse(LinkSites.closes("graph.facebook.com", "com.instagram.android"))
+        assertTrue(LinkSites.closes("www.linkedin.com", "com.facebook.katana"))
+    }
+}
+
 /** Closing the browser inside chosen apps. */
 class InAppLinksTest {
     private fun closes(chosen: Set<String>, pkg: String, cls: String?, opener: String? = null, start: Boolean = false) =
@@ -68,6 +91,28 @@ class InAppLinksTest {
         assertFalse(InAppLinks.isWebScreen("com.example.webview.MainActivity"))
         assertFalse(InAppLinks.isWebScreen("com.example.MainActivity"))
         assertFalse(InAppLinks.isWebScreen(null))
+    }
+
+    @Test fun aPageDrawnInsideAScreenIsToldByTheWholeKind() {
+        assertTrue(InAppLinks.isWebPart("android.webkit.WebView"))
+        assertFalse(InAppLinks.isWebPart("android.widget.EditText"))
+        assertFalse(InAppLinks.isWebPart("com.example.WebViewHolder"))
+        assertFalse(InAppLinks.isWebPart(null))
+    }
+
+    @Test fun aDrawnPageThatSlidesAwayIsNotGoneBackFromTwice() {
+        val backs = PageBacks(most = 3, settleMs = 600)
+        backs.pressed(now = 1_000)
+        assertEquals(PageBacks.Next.Wait, backs.seen(now = 1_300))
+    }
+
+    @Test fun aDrawnPageThatIsStillThereGetsBackAgainAndThenThePage() {
+        val backs = PageBacks(most = 2, settleMs = 600)
+        backs.pressed(now = 1_000)
+        assertEquals(PageBacks.Next.BackAgain, backs.seen(now = 2_600))
+        backs.pressed(now = 2_600)
+        assertEquals(PageBacks.Next.Wait, backs.seen(now = 2_900))
+        assertEquals(PageBacks.Next.GiveUp, backs.seen(now = 4_200))
     }
 
     @Test fun aBrowserTabBelongsToTheAppBeforeIt() {

@@ -17,8 +17,19 @@ code level (`docs/research/screen-cover-competitors.md`). Built, unit tests and 
 - **"Exact scroll tracking" is now "Cover helper"**, with new notices. People who already use it are asked once more
   before it takes any picture.
 
+### Phone test of the filter and of links inside apps (2026-12-22)
+Owner's phone (Infinix X650C, Android 9), with the DPC app from the user test. 866 unit tests, 0 failed, 19 screenshot
+tests skipped; detekt, ktlint and lint pass.
+- **Fixed: the filter worked in every app on a phone without a browser.** "No browser" was taken for "Android did not
+  answer". Checked on the phone: Android lists only the chosen apps, Play Store and Ruwano for the filter.
+- **Fixed: DPC's links stayed open.** DPC draws web pages inside its own screen, with no screen name to go by. Now the
+  filter closes Facebook, Instagram, LinkedIn, X, TikTok and similar sites while a chosen app is in front, and the
+  Settings guard goes back when a web page in it is touched. Checked: a LinkedIn link did not load, and the first touch
+  went back to the event with "Links are closed inside DPC". DPC's own event page opened and closed on the first touch.
+- The notices, the privacy page and the Play answers say that the guard also uses the kind of the part in use.
+
 ### The filter works in chosen apps; links inside apps can close (2026-12-22)
-Owner's user test. Built, unit tests and static checks pass; not on a device.
+Owner's user test. Built, unit tests and static checks pass; the phone test is above.
 - **Website filter:** it works in every browser and in the apps chosen under "Apps it filters", no longer in every app.
   Until someone chooses, these are the browsers, Google's search and the apps the screen cover suggests. This also
   changes phones that already run the filter. A new browser joins by itself. The filter does not stop while the list

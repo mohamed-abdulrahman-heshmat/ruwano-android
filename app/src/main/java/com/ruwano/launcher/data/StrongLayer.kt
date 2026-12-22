@@ -60,6 +60,9 @@ object GuardState {
     /** Where the PIN holder was heading when the "not available" page stopped them (see PendingScreen). */
     val pending = PendingTargets { SystemClock.elapsedRealtime() }
 
+    /** The app in front when its links are closed, else null. Read by the website filter ([com.ruwano.launcher.core.LinkSites]). */
+    @Volatile internal var linksClosedInFront: String? = null
+
     /** The guard instance that marked itself connected last. */
     private var owner: Any? = null
 
@@ -79,6 +82,7 @@ object GuardState {
         if (owner != null && owner !== who) return
         owner = null
         _connected.value = false
+        linksClosedInFront = null
     }
 }
 
@@ -581,6 +585,7 @@ class SettingsGuardService : AccessibilityService() {
         reminders.shutdownNow()
         forgetJudged()
         recheckHandler.removeCallbacks(linkBack)
+        drawnPages.stop()
         super.onDestroy()
     }
 
@@ -661,10 +666,7 @@ class SettingsGuardService : AccessibilityService() {
         if (screenInFront != target) {
             // Gone. Back is never pressed on another screen.
             closingLink = null
-            if (app != null) {
-                val text = getString(com.ruwano.launcher.R.string.links_closed_toast, app.label)
-                android.widget.Toast.makeText(this, text, android.widget.Toast.LENGTH_LONG).show()
-            }
+            tellLinkClosed(app)
             return
         }
         // The first Back can only put the keyboard away, or go to the page before in the same browser.
@@ -677,6 +679,26 @@ class SettingsGuardService : AccessibilityService() {
         recheckHandler.postDelayed(linkBack, LINK_BACK_MS)
     }
 
+    private fun tellLinkClosed(app: AppInfo?) {
+        app ?: return
+        val text = getString(com.ruwano.launcher.R.string.links_closed_toast, app.label)
+        android.widget.Toast.makeText(this, text, android.widget.Toast.LENGTH_LONG).show()
+    }
+
+    /** Web pages a chosen app draws inside its own screen, which has an ordinary name. */
+    private val drawnPages = DrawnPages(
+        service = this,
+        inFront = { screenInFront?.first },
+        closing = { tellLinkClosed(apps[it]) },
+        stuck = { block(BlockKind.InAppLink, LockEngineProvider.get(this).mode == Mode.Guardian, apps[it]) },
+    )
+
+    private fun watchDrawnPages() {
+        val app = screenInFront?.first?.takeIf { it in AppPrefsStore.prefs.value.linksClosedIn }
+        GuardState.linksClosedInFront = app
+        drawnPages.watch(app)
+    }
+
     /** Cover reminders run here, off the main thread that handles window events. */
     private val reminders = java.util.concurrent.Executors.newSingleThreadExecutor { Thread(it, "ruwano-guard-bg") }
 
@@ -685,7 +707,11 @@ class SettingsGuardService : AccessibilityService() {
         // Proof that Android has this service connected. Before this, the mark came only from onServiceConnected
         // and could be missing after an update while the guard worked (phone test of 0.6.14, Android 9).
         if (!GuardState.connected.value) GuardState.markConnected(this)
-        if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
+        if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+            // The screen's own page ([closeInAppLink]) is closed by its name already.
+            if (closingLink == null) drawnPages.event(event)
+            return
+        }
         val pkg = event.packageName?.toString() ?: return
         if (pkg == packageName) {
             // Back in Ruwano's own screen ends a Settings pass whose step was taken, as the watcher does; without the
@@ -698,12 +724,14 @@ class SettingsGuardService : AccessibilityService() {
                 forgetJudged()
                 screenInFront = null
                 linkOpener = null
+                watchDrawnPages()
             }
             return
         }
         val screenClass = event.className?.toString()
         if (isActivityOf(pkg, screenClass) == true) {
             screenInFront = pkg to screenClass
+            watchDrawnPages()
             // A system screen over an app (a permission question, the list of apps to open a link with) is not an app.
             if (apps.isEmpty() || pkg in apps) linkOpener = InAppLinks.opener(linkOpener, pkg, screenClass)
         }

@@ -52,9 +52,10 @@ screen opens, Ruwano shows what the permission lets it see and what it does with
   use the screen cover only in the apps you chose. Nothing of this is stored beyond today's totals, and nothing
   is sent.
 - **Settings Guard** (accessibility service). When a window changes, it uses only the name of the app and the
-  name of the screen. It covers apps that are not available, and only in Guardian mode the Android settings
+  name of the screen. While an app whose links you closed is in front, it also uses the kind of the part of the
+  screen in use (for example "web page"). It covers apps that are not available, and only in Guardian mode the Android settings
   screens that would switch the protection off and the install screens. In the apps whose links you closed, it
-  goes back when the app opens its own browser. On Android 12 and later it also draws
+  goes back when the app opens a web page inside itself. On Android 12 and later it also draws
   the screen cover's blocks while the cover runs, because Android shows them fully only from this service. It
   does not read the text on the screen or what you type, and nothing is stored or sent.
 - **Notifications** (only with "Quiet notifications" on). Android gives Ruwano each new notification. Ruwano

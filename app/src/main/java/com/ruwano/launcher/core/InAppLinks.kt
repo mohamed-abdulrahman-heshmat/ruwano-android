@@ -2,8 +2,8 @@ package com.ruwano.launcher.core
 
 /**
  * Closing the browser inside chosen apps ([AppPrefs.linksClosedIn]). Matched by screen class name only, like the rest
- * of the settings guard (D-14): a page drawn inside a screen with an ordinary name is not seen. Pure, so it is
- * unit-tested.
+ * of the settings guard (D-14), and by the kind of the part in use for a page drawn inside a screen with an ordinary
+ * name ([isWebPart]). Pure, so it is unit-tested.
  */
 object InAppLinks {
     /** Parts of the names apps and their libraries give the screen that shows a web page. */
@@ -20,6 +20,12 @@ object InAppLinks {
         val simple = className?.substringAfterLast('.') ?: return false
         return webScreens.any { simple.contains(it, ignoreCase = true) }
     }
+
+    /**
+     * A web page drawn inside an app's own screen: Android names the kind of the part that takes the focus. The whole
+     * name, because every web view gives this one, also one an app has made its own version of.
+     */
+    fun isWebPart(className: String?): Boolean = className == "android.webkit.WebView"
 
     /**
      * The app a browser tab would belong to, after the screen [className] of [pkg] came to the front. A browser tab
@@ -43,5 +49,30 @@ object InAppLinks {
         chosen.isEmpty() || isStartScreen -> false
         SettingsGuard.isInAppBrowserTab(className) -> opener != null && opener in chosen
         else -> pkg in chosen && isWebScreen(className)
+    }
+}
+
+/**
+ * Going back from a web page an app draws inside its own screen. The screen's name stays the same when the page is gone,
+ * so the page's own signs of life tell it: one that still shows itself [settleMs] after Back is still there. A page can
+ * hold on to Back (LinkedIn's loads itself again each time, phone test of 2026-12-22), so Back is pressed at most [most]
+ * times. Times are in milliseconds since any fixed start.
+ */
+class PageBacks(private val most: Int, private val settleMs: Long) {
+    enum class Next { Wait, BackAgain, GiveUp }
+
+    private var backs = 0
+    private var pressedAt = 0L
+
+    fun pressed(now: Long) {
+        backs++
+        pressedAt = now
+    }
+
+    /** The page took the focus or changed. While it slides away it still does, so the first moments do not count. */
+    fun seen(now: Long): Next = when {
+        now - pressedAt < settleMs -> Next.Wait
+        backs >= most -> Next.GiveUp
+        else -> Next.BackAgain
     }
 }

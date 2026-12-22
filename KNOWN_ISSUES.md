@@ -32,9 +32,13 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
 - The website filter works in browsers and the chosen apps only (owner, 2026-12-22). An app that is not chosen is not
   filtered, also when it shows web pages. Android's key icon stays while the filter is on, and another VPN cannot run
   beside it.
-- "Links inside apps" closes a page by its screen's name. An app that draws web pages inside a screen with an ordinary
-  name (many Flutter and React Native apps) is not caught; the filter still works there. Not checked yet: the DPC app
-  from the owner's user test, where a Facebook link opened inside the app.
+- "Links inside apps" closes a page by its screen's name. An app that draws web pages inside its own screen (many
+  Flutter and React Native apps, DPC for one) is caught only when the page is touched: until then a page that is not on
+  the social list (`core/LinkSites`) can be read. Reading the window would not help: DPC's page is not in it as a web
+  page. A page that holds on to Back is covered after three touches within 30 seconds (not seen on a phone yet).
+- In those apps an ad or an article made as a web page also goes back when touched, and signing in with Facebook or
+  another site on the list stops working. While such an app is in front, the sites are closed for every app in the filter.
+- Not checked: a Facebook link itself in DPC (none was found; LinkedIn was used), and "Links inside apps" in Arabic.
 - To check on a phone: change the filter's apps while it runs (lookups keep working, no "filter is off" notice),
   install a browser while it runs (it is filtered at once), close a Custom Tab and a WebView screen in a chosen app.
 - A browser set to a custom DNS-over-HTTPS address that is not on the list and not named "doh."/"dot." goes around
