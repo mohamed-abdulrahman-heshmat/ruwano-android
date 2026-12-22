@@ -29,6 +29,11 @@ class CoverPacing {
         }
     }
 
+    /** The look [next] asked for was put off to a later tick: it is still to be done. */
+    fun postponed() {
+        if (looks > 0) looks--
+    }
+
     fun reset() {
         looks = 0
     }

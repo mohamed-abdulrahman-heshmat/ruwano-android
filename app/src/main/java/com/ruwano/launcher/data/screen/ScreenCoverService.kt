@@ -22,6 +22,7 @@ import android.util.Log
 import android.view.WindowManager
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
+import com.ruwano.launcher.core.ClearPacing
 import com.ruwano.launcher.core.CoverArea
 import com.ruwano.launcher.core.CoverFollow
 import com.ruwano.launcher.core.CoverGender
@@ -38,6 +39,8 @@ import com.ruwano.launcher.core.CoverWho
 import com.ruwano.launcher.core.FaceLook
 import com.ruwano.launcher.core.FrameCells
 import com.ruwano.launcher.core.JudgeLevel
+import com.ruwano.launcher.core.LateLooks
+import com.ruwano.launcher.core.LookHow
 import com.ruwano.launcher.core.OpenView
 import com.ruwano.launcher.core.PeopleJudge
 import com.ruwano.launcher.core.ScrollShift
@@ -151,6 +154,34 @@ class ScreenCoverService : Service() {
     /** When the last two frames were taken (a clock in nanoseconds), to ask [ScrollFeed] how far the page moved between them. */
     private var prevAt = 0L
     private var frameAt = 0L
+
+    /** When to look at a picture without the covers in it ([ClearView], Android 14 and later). */
+    private val clear = ClearPacing()
+
+    /** Whether a look the page changed under is still shown (a film that never stops moving). */
+    private val late = LateLooks()
+
+    /** The picture asked for and not come yet (0: none); a later number makes an older answer void. */
+    @Volatile private var clearAsk = 0
+    private var clearAsks = 0
+
+    /**
+     * The next tick looks without the covers although the page is still: covers are up that only an ordinary look has
+     * seen since the page moved ([clearOwed]), or a cover seemed to have nobody under it ([clearDoubt], a full look).
+     */
+    private var clearOwed = false
+    private var clearDoubt = false
+
+    /** [look] put the look off to a later tick ([LookHow.Wait]). */
+    private var waited = false
+
+    /** Whether the window under the cover of [secure] still cannot be seen, from a picture of it; null: not known. */
+    private var windowUnseen: Boolean? = null
+    private var unseenAskedAt = 0L
+
+    /** When that answer took the cover down, and until when it is not asked again because the screen was still black. */
+    private var unseenDownAt = 0L
+    private var unseenDistrustUntil = 0L
 
     /** The covers on the screen now. */
     private var shown: List<CoverArea> = emptyList()
@@ -382,7 +413,7 @@ class ScreenCoverService : Service() {
             lately.clear()
             ghosts.reset()
             movedUnder = false
-            looks.invalidate()
+            looks.leave()
         }
     }
 
@@ -427,6 +458,12 @@ class ScreenCoverService : Service() {
             CoverPass.Detect -> look(frame, settings, changed, fresher)
             CoverPass.Reuse -> false
         }
+        if (waited) {
+            // Still to be done, as the same kind of look, in a tick or two.
+            waited = false
+            pacing.postponed()
+            changedMeanwhile = changedMeanwhile || fresher
+        }
         if (changed || relook) adultChecked = false
         appliedAnswers = answers
         owed = step(frame, settings, changed, looked)
@@ -434,6 +471,10 @@ class ScreenCoverService : Service() {
 
     /** What a cover hid is looked at on the first frame that shows the screen without it. */
     private fun relookNow(settled: Boolean): Boolean {
+        if (clearOwed || clearDoubt) {
+            clearOwed = false
+            return true
+        }
         if (!revealed || !settled) return false
         revealed = false
         return true
@@ -451,8 +492,15 @@ class ScreenCoverService : Service() {
         val blank = pixels.size == b.width * b.height && SecureScreen.blank(pixels, b.width, b.height, skipTop, covered)
         val wasUp = secure.up
         val heard = ScrollFeed.lastHeardNanos / NANOS_PER_MS
-        val up = secure.next(blank, settled, android.os.SystemClock.elapsedRealtime(), System.currentTimeMillis(), FrontApp.screenAt, heard)
+        if (wasUp) askUnseen(b) else windowUnseen = null
+        val up = secure.next(
+            blank, settled, android.os.SystemClock.elapsedRealtime(), System.currentTimeMillis(), FrontApp.screenAt, heard, windowUnseen,
+        )
         secureUp = up
+        val at = nowMs()
+        if (wasUp && !up && windowUnseen == false) unseenDownAt = at
+        // Down on its word and black again: the two pictures disagree on this screen, and the cover would blink.
+        if (!wasUp && up && unseenDownAt > 0 && at - unseenDownAt < UNSEEN_KEEP_MS) unseenDistrustUntil = at + UNSEEN_DISTRUST_MS
         val whole = listOf(SecureScreen.AREA)
         if (!up) {
             // Down now, at once: a tick that rests would leave it up while nothing could take it down any more (the
@@ -463,7 +511,7 @@ class ScreenCoverService : Service() {
         if (!wasUp) {
             // What was found belongs to the screen before; under the cover nothing can be found.
             seen = emptyList()
-            looks.invalidate()
+            looks.leave()
             tracker.newScreen()
             if (diagnostics()) Log.i(DIAG_TAG, "screen cannot be seen: covered whole")
         }
@@ -496,7 +544,152 @@ class ScreenCoverService : Service() {
      */
     private fun decide(changed: Boolean, waiting: Boolean, turns: Int, settled: Boolean): CoverPass {
         val decision = pacing.next(changed, waiting, turns)
-        return if (decision == CoverPass.Detect && revealed && !settled) CoverPass.Reuse else decision
+        // A picture without the covers has no such cover in it: nothing to wait for.
+        return if (decision == CoverPass.Detect && revealed && !settled && !clear.due(clearReady(), nowMs())) CoverPass.Reuse else decision
+    }
+
+    private fun nowMs() = android.os.SystemClock.elapsedRealtime()
+
+    /** Debug builds: a file named no_clear in the cache folder leaves the clear looks out, to compare. */
+    private fun clearReady(): Boolean = ClearView.ready() && asyncLooks() && !(debuggable && java.io.File(cacheDir, "no_clear").exists())
+
+    /**
+     * Clear looks work here: an ordinary look then only adds covers, and leaves it to them to take covers down, because
+     * it cannot see the face under a cover.
+     */
+    private fun clearLeads(): Boolean = clear.trusted(clearReady(), nowMs()) && shown.isNotEmpty()
+
+    /**
+     * Asks for a picture of the app without the covers; [use] gets it on this thread. No look starts meanwhile
+     * ([LookRunner.asking]). An app that does not answer in [CLEAR_WAIT_MS] is given up for now. False: not asked.
+     */
+    private fun askClear(like: Bitmap, use: (ClearView.Shot) -> Unit): Boolean {
+        val id = ++clearAsks
+        clearAsk = id
+        looks.asking = true
+        clear.asked(nowMs())
+        fun over(shot: ClearView.Shot) {
+            if (id != clearAsk) {
+                shot.bitmap?.let(bitmaps::give)
+                return
+            }
+            clearAsk = 0
+            looks.asking = false
+            if (stopped) shot.bitmap?.recycle() else guarded { use(shot) }
+        }
+        val want = ClearView.Want(screenW, screenH, like.width, like.height, bitmaps)
+        val asked = ClearView.shoot(want, looks.executor, wanted = { id == clearAsk && !stopped }) { shot -> loop.post { over(shot) } }
+        if (asked) {
+            loop.postDelayed({ if (id == clearAsk) over(ClearView.Shot(null, null, emptyList(), 0L)) }, CLEAR_WAIT_MS)
+        } else {
+            clearAsk = 0
+            looks.asking = false
+            clear.done(false, nowMs())
+        }
+        return asked
+    }
+
+    /**
+     * The cover over a screen that cannot be seen is up: asks Android whether the window under it still cannot be seen,
+     * so the cover comes down when it can, and does not come down only to find out.
+     */
+    private fun askUnseen(like: Bitmap) {
+        val now = nowMs()
+        // The answer is only as good as the last one: without new ones the old rules decide.
+        if (now - unseenAskedAt > UNSEEN_KEEP_MS) windowUnseen = null
+        // A film may stay on for hours: asked once a second, not as often as for a look.
+        if (now < unseenDistrustUntil || looks.running || now - unseenAskedAt < UNSEEN_ASK_MS || !clear.due(clearReady(), now)) return
+        unseenAskedAt = now
+        val w = like.width
+        val h = like.height
+        val asked = askClear(like) { shot ->
+            val px = shot.pixels
+            // Not marked secure, and still black: the film in it is protected, not the window.
+            windowUnseen = when {
+                shot.secure -> true
+                px != null -> SecureScreen.blank(px, w, h, statusBarPx * h / screenH.coerceAtLeast(1))
+                else -> null
+            }
+            shot.bitmap?.let(bitmaps::give)
+            clear.done(windowUnseen != null, nowMs())
+        }
+        if (!asked) windowUnseen = null
+    }
+
+    /**
+     * A look at the app without the covers ([ClearView]): everyone on the page is found, under a cover or not. What it
+     * finds is moved by the scroll since the picture was taken, as in [lookAsync]. False when no picture can be had; the
+     * look then goes the ordinary way.
+     */
+    private fun lookClear(frame: Frame, settings: CoverSettings, replace: Boolean, quick: Boolean): Boolean = askClear(frame.bitmap) { shot ->
+        val bitmap = shot.bitmap
+        val px = shot.pixels
+        clear.done(bitmap != null, nowMs())
+        if (bitmap == null || px == null) {
+            // None came: the next tick looks the ordinary way ([ClearPacing.done]).
+            changedMeanwhile = true
+            return@askClear
+        }
+        val left = shot.atNanos < looks.leftAt
+        if (!late.usable(shot.atNanos < looks.invalidatedAt, left)) {
+            // Of the screen before this one: the next tick looks again.
+            bitmaps.give(bitmap)
+            late.done(changed = true, left = left)
+            changedMeanwhile = true
+            return@askClear
+        }
+        val t0 = nowMs()
+        val epoch = looks.epoch
+        val place = looks.places
+        val from = looks.scrolled + scrolledUntil(shot.atNanos)
+        val clearFrame = Frame(bitmap, bitmaps::give)
+        val sight = Sight(bitmap, px, shot.over)
+        val started = looks.start(
+            clearFrame, looksFor(settings), quick,
+            early = { faces -> guarded { if (current(epoch, place)) takeInClear(faces, sight, from, replace = false, last = false, full = false) } },
+            done = { raw ->
+                if (!stopped) {
+                    guarded {
+                        lastDetectMs = nowMs() - t0
+                        val here = current(epoch, place)
+                        late.done(epoch != looks.epoch, place != looks.places)
+                        if (!here) {
+                            lastFound = "dropped"
+                        } else {
+                            takeInClear(raw, sight, from, replace, last = true, full = !quick)
+                            movedUnder = false
+                        }
+                    }
+                }
+                clearFrame.release()
+            },
+        )
+        if (!started) clearFrame.release()
+    }
+
+    /** How far the page went from the newest frame to [atNanos], as a share of the screen's height (up positive). */
+    private fun scrolledUntil(atNanos: Long): Float {
+        val px = if (atNanos >= frameAt) ScrollFeed.moved(frameAt, atNanos) else ScrollFeed.moved(atNanos, frameAt)?.unaryMinus()
+        return ((px ?: 0.0) / screenH.coerceAtLeast(1)).toFloat()
+    }
+
+    /** What a step looks at, and what lies [over] the app in it: the keyboard on a clear picture, else the covers. */
+    private class Sight(val bitmap: Bitmap, val pixels: IntArray, val over: List<CoverArea>)
+
+    /** [takeIn] for a clear look: nothing in the picture is a cover, only what is under the keyboard is left out. */
+    private fun takeInClear(areas: List<CoverArea>, sight: Sight, from: Float, replace: Boolean, last: Boolean, full: Boolean) {
+        val open = areas.filterNot { CoverRules.hidden(it, sight.over, HIDDEN_SHARE) }
+        val delta = looks.scrolled - from
+        val moved = if (delta == 0f) open else open.mapNotNull { CoverRules.shift(it, delta) }
+        val now = CoverRules.steady(moved, tracker.current)
+        seen = if (replace) now else (seen + now).distinct().takeLast(MAX_SEEN)
+        val frame = held ?: return
+        if (last) lastFound = "clear found=${areas.size}-under${areas.size - open.size}"
+        val turns = detector?.turns(frame.bitmap.width, frame.bitmap.height) ?: 1
+        if (last) clearDoubt = tracker.clearLook(seen, turns, full)
+        // Pictures are cut from it, and faces judged on it, only where they are now.
+        val still = kotlin.math.abs(delta) * frame.bitmap.height < 1f
+        owed = step(frame, CoverSettingsStore.settings.value, false, last, sight.takeIf { still })
     }
 
     /**
@@ -508,7 +701,7 @@ class ScreenCoverService : Service() {
      * still gets a full look after [QUICK_IN_A_ROW] quick ones.
      */
     private fun look(frame: Frame, settings: CoverSettings, changed: Boolean, fresh: Boolean): Boolean {
-        if (asyncLooks()) return lookAsync(frame, settings, changed, fresh)
+        if (asyncLooks()) return lookSoon(frame, settings, changed, fresh)
         val bitmap = frame.bitmap
         val t0 = android.os.SystemClock.elapsedRealtime()
         val quick = fresh && quickInARow < QUICK_IN_A_ROW
@@ -550,6 +743,27 @@ class ScreenCoverService : Service() {
         return true
     }
 
+    /**
+     * Starts the look: without the covers in the picture when they are up and Android gives one ([ClearPacing]), else on
+     * the shared frame.
+     */
+    private fun lookSoon(frame: Frame, settings: CoverSettings, changed: Boolean, fresh: Boolean): Boolean {
+        val coversUp = shown.isNotEmpty() || ghosts.pending
+        val ready = coversUp && clearReady()
+        val how = clear.how(ready, coversUp, changed, nowMs())
+        if (how == LookHow.Wait) {
+            waited = true
+            return false
+        }
+        val quick = fresh && quickInARow < QUICK_IN_A_ROW && !clearDoubt
+        clearDoubt = false
+        quickInARow = if (quick) quickInARow + 1 else 0
+        // A clear look tells all that is there: what an earlier look found on a page that changed since is let go.
+        if (how == LookHow.Clear && lookClear(frame, settings, changed || fresh, quick)) return false
+        clearOwed = clear.usable(ready, nowMs())
+        return lookAsync(frame, settings, changed, quick)
+    }
+
     /** Debug builds: a file named sync_look in the cache folder brings back the look that holds the capture loop. */
     private fun asyncLooks(): Boolean = !(debuggable && java.io.File(cacheDir, "sync_look").exists())
 
@@ -580,27 +794,29 @@ class ScreenCoverService : Service() {
     /**
      * [look] on the runner's thread: the frame is held for the look, the capture loop goes on ticking, and what the
      * look finds is moved by the scroll that happened meanwhile ([LookRunner.scrolled]) before it joins [seen]. A
-     * look whose screen changed for good meanwhile ([LookRunner.epoch]) is let go. The faces of a full look are
+     * look whose screen changed for good meanwhile ([LookRunner.epoch]) is let go, but not one after the other
+     * ([LateLooks]). The faces of a full look are
      * taken in as soon as they are found, as before, so their covers go up before the person model has run.
      */
-    private fun lookAsync(frame: Frame, settings: CoverSettings, changed: Boolean, fresh: Boolean): Boolean {
+    private fun lookAsync(frame: Frame, settings: CoverSettings, changed: Boolean, quick: Boolean): Boolean {
         val t0 = android.os.SystemClock.elapsedRealtime()
-        val quick = fresh && quickInARow < QUICK_IN_A_ROW
-        quickInARow = if (quick) quickInARow + 1 else 0
         val share = if (movedUnder) MOVED_UNDER_SHARE else HIDDEN_SHARE
         val inFrame = shown
         val epoch = looks.epoch
+        val place = looks.places
         val from = looks.scrolled
         looks.start(
             frame, looksFor(settings), quick,
             early = { faces ->
-                guarded { if (epoch == looks.epoch && !stopped) takeIn(faces, inFrame, share, from, replace = false, early = true) }
+                guarded { if (current(epoch, place)) takeIn(faces, inFrame, share, from, replace = false, early = true) }
             },
             done = { raw ->
                 if (!stopped) {
                     guarded {
                         lastDetectMs = android.os.SystemClock.elapsedRealtime() - t0
-                        if (epoch != looks.epoch) {
+                        val here = current(epoch, place)
+                        late.done(epoch != looks.epoch, place != looks.places)
+                        if (!here) {
                             lastFound = "dropped"
                         } else {
                             takeIn(raw, inFrame, share, from, replace = changed, early = false)
@@ -613,6 +829,9 @@ class ScreenCoverService : Service() {
         return false
     }
 
+    /** Whether what a look found that started at [epoch] and [place] is still shown ([LateLooks]). */
+    private fun current(epoch: Int, place: Int): Boolean = !stopped && late.usable(epoch != looks.epoch, place != looks.places)
+
     /** Puts what a look found on the screen as it was ([from]) into [seen], moved to where the page is now. */
     private fun takeIn(areas: List<CoverArea>, inFrame: List<CoverArea>, share: Float, from: Float, replace: Boolean, early: Boolean) {
         val notUnder = areas.filterNot { CoverRules.hidden(it, inFrame, share) }
@@ -622,7 +841,7 @@ class ScreenCoverService : Service() {
         seen = if (replace) here else (seen + here).distinct().takeLast(MAX_SEEN)
         if (!early) lastFound = "found=${areas.size}-under${areas.size - notUnder.size}-ghost${notUnder.size - found.size}"
         val frame = held ?: return
-        owed = step(frame, CoverSettingsStore.settings.value, false, !early)
+        owed = step(frame, CoverSettingsStore.settings.value, false, !early && !clearLeads())
     }
 
     /**
@@ -794,6 +1013,12 @@ class ScreenCoverService : Service() {
         // while instead of staying for good. Android sends frames only when something on the screen changed.
         val now = android.os.SystemClock.elapsedRealtime()
         if (blindSince == 0L) blindSince = now
+        if (clear.usable(clearReady(), nowMs())) {
+            // What is under the covers can be seen: looked at often, and no cover comes down for it.
+            if (now - blindSince < BLIND_CLEAR_MS) return false
+            blindSince = now
+            return true
+        }
         if (now - blindSince < BLIND_HOLD_MS) return false
         // The app said nothing scrolled since the page went out of sight (a photo opened full screen and left as it
         // is): the covers stay up longer. A recheck takes them down, and a face under its own cover is never found
@@ -827,7 +1052,10 @@ class ScreenCoverService : Service() {
             movedUnder = false
             secure.reset()
             secureUp = false
-            looks.invalidate()
+            windowUnseen = null
+            clearOwed = false
+            clearDoubt = false
+            looks.leave()
             tracker.reset()
             pacing.reset()
             // Answers kept by place belong to the screen that was left: one could pass to another face at the same place.
@@ -884,25 +1112,29 @@ class ScreenCoverService : Service() {
         }
     }
 
-    /** Chooses and shows the covers for [seen]. Returns true when a later tick has something left to do. */
-    private fun step(frame: Frame, settings: CoverSettings, changed: Boolean, looked: Boolean): Boolean {
-        val bitmap = frame.bitmap
+    /**
+     * Chooses and shows the covers for [seen]. Returns true when a later tick has something left to do. With [sight]
+     * (the same page without the covers) faces under a cover are judged and checked too, and the covers' pictures are
+     * of what is there.
+     */
+    private fun step(frame: Frame, settings: CoverSettings, changed: Boolean, looked: Boolean, sight: Sight? = null): Boolean {
+        // The covers on the screen, and those that may still be in this frame, are left out of every look.
+        val view = sight ?: Sight(frame.bitmap, pixels, shown + ghosts.areas)
+        val bitmap = view.bitmap
         // Ages and cadences on the running clock: a date set back or forward never freezes or ends a cover.
         val now = android.os.SystemClock.elapsedRealtime()
         val level = PeopleJudge.levelOf(settings.sensitivity)
         val kept = CoverRules.keep(seen, settings.sensitivity.strictness)
         val w = judge
-        // An answer stays only while its place looks the same on the frames that show it (see JudgeMemory). The
-        // covers on the screen, and those that may still be in this frame, are left out of every look.
-        val inFrame = shown + ghosts.areas
-        val lookAt = { a: CoverArea -> FaceLook.of(pixels, bitmap.width, bitmap.height, a, inFrame) }
-        if (settings.gender != CoverGender.All) lastVerified = w?.memory?.verify(now, { CoverRules.hidden(it, inFrame) }, lookAt) ?: 0
+        // An answer stays only while its place looks the same on the frames that show it (see JudgeMemory).
+        val lookAt = { a: CoverArea -> FaceLook.of(view.pixels, bitmap.width, bitmap.height, a, view.over) }
+        if (settings.gender != CoverGender.All) lastVerified = w?.memory?.verify(now, { CoverRules.hidden(it, view.over) }, lookAt) ?: 0
         val (chosen, toJudge) = chooseByGender(kept, lookAt, settings, level, bitmap.width, now)
         val byKind = PeopleJudge.byWho(chosen, settings.who)
         val people = kept.filter { PeopleJudge.personCounts(it) }
         // Only what this frame shows is cut out for CLIP. Under a cover the frame shows the cover, and an answer
         // about a cover is about nobody; such a face keeps its cover until the screen shows it again.
-        val open = toJudge.filterNot { CoverRules.hidden(it, shown, UNDER_COVER) || ghosts.hides(it) }
+        val open = toJudge.filterNot { notSeen(it, sight) }
         lastHiddenWaiting = toJudge.size - open.size
         if (open.isNotEmpty()) w?.offer(bitmap, open, open.map(lookAt))
         val checkAdult = settings.adult && w != null && w.adultDue(now)
@@ -912,15 +1144,19 @@ class ScreenCoverService : Service() {
         logDebug(kept, toJudge.size, found.size, adult.size, now)
         // The faces that get no cover: a photo that reaches one of them stops short of it.
         val apart = kept.filter { f -> f.kind == CoverKind.Face && found.none { CoverRules.same(it, f, SAME_AREA) } }
-        val covers = tracker.update(grid(bitmap), found, now, looked).map { if (it.area >= WHOLE_SCREEN) it else CoverRules.cover(it, apart) }
+        val covers = tracker.update(grid(frame.bitmap), found, now, looked).map { if (it.area >= WHOLE_SCREEN) it else CoverRules.cover(it, apart) }
         // The same covers over the same screen are already up: drawing them again would only make Android
         // send a new frame, and the loop would never rest.
-        if (changed || covers != shown) show(frame, covers, settings)
+        if (changed || covers != shown) show(frame, covers, settings, sight?.bitmap)
         // Owed: the explicit check of this screen, and the end of a whole-screen cover (it comes down after a
         // while to look again, which only a tick can do). Pictures waiting for CLIP keep the loop going through
         // the worker being busy.
         return settings.adult && w != null && (w.adultAvailable && !adultChecked || w.wholeCovered(now))
     }
+
+    /** Whether [a] cannot be judged now: a cover lies over it, or on a clear picture ([sight]) the keyboard does. */
+    private fun notSeen(a: CoverArea, sight: Sight?): Boolean =
+        if (sight != null) CoverRules.hidden(a, sight.over, UNDER_COVER) else CoverRules.hidden(a, shown, UNDER_COVER) || ghosts.hides(a)
 
     /** Counts screen turns; see [show]. */
     private val turns = java.util.concurrent.atomic.AtomicInteger(0)
@@ -950,7 +1186,8 @@ class ScreenCoverService : Service() {
     private var lastPictures: CoverPictures? = null
     private var picturesFor: List<CoverArea>? = null
 
-    private fun show(frame: Frame, covers: List<CoverArea>, settings: CoverSettings) {
+    /** [clean]: the page without the covers, to cut the covers' pictures from; null cuts them from [frame]. */
+    private fun show(frame: Frame, covers: List<CoverArea>, settings: CoverSettings, clean: Bitmap? = null) {
         // The turn first: a screen turn from here on drops this draw ([drawLatest]). The pictures before anything is
         // marked as shown, so a failure while they are made leaves the next step to draw again.
         val turn = turns.get()
@@ -958,8 +1195,8 @@ class ScreenCoverService : Service() {
         val sh = screenH
         // The last pictures, while the covers they were made for are still the ones on the screen: anything that took
         // the covers down or dropped their draw set [shown] to another list, and the frame then shows no cover there.
-        val before = lastPictures.takeIf { picturesFor === shown && shown.isNotEmpty() }
-        val made = if (covers.isEmpty()) null else CoverWindows.pictures(covers, sw, sh, frame.bitmap, SCALE, settings, before)
+        val before = lastPictures.takeIf { clean == null && picturesFor === shown && shown.isNotEmpty() }
+        val made = if (covers.isEmpty()) null else CoverWindows.pictures(covers, sw, sh, clean ?: frame.bitmap, SCALE, settings, before)
         val pictures: List<Bitmap?> = made?.bitmaps ?: emptyList()
         if (CoverRules.uncovers(shown, covers)) revealed = true
         val change = ghosts.changing(shown, covers)
@@ -1364,6 +1601,16 @@ class ScreenCoverService : Service() {
 
         /** Covers that leave nothing of the page open are looked at again after this long (see differs()). */
         private const val BLIND_HOLD_MS = 10_000L
+
+        /** The same when the page under the covers can be seen ([ClearView]): nothing comes down for it. */
+        private const val BLIND_CLEAR_MS = 1_500L
+
+        private const val UNSEEN_ASK_MS = 1_000L
+        private const val UNSEEN_KEEP_MS = 5_000L
+        private const val UNSEEN_DISTRUST_MS = 60_000L
+
+        /** How long an app may take to give a picture of its window; one that hangs never does. */
+        private const val CLEAR_WAIT_MS = 800L
 
         /** [BLIND_HOLD_MS] when the app reported no scroll meanwhile. */
         private const val BLIND_QUIET_HOLD_MS = 60_000L

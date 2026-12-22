@@ -127,24 +127,33 @@ Use `store/network-requests.md` as the source.
   phones; other users or guest mode are not covered unless Ruwano is the device owner; safe mode starts the
   phone without Ruwano. The Guardian disclosure in the app says all three (0.6.14).
 
-### Second accessibility service: exact scroll tracking (`CoverScrollService`, 0.6.13)
+### Second accessibility service: cover helper (`CoverScrollService`, 0.6.13; pictures since the next version)
 
 - Optional, off by default, only for the screen cover. `isAccessibilityTool="false"`.
 - Events: `typeViewScrolled` only. It uses the scroll distance in pixels (`scrollDeltaY`) of the apps chosen for
-  the cover, while the cover runs, so the covers move with the picture between frames. It reads no text,
-  pictures or input, performs no action, stores and sends nothing.
+  the cover, while the cover runs, so the covers move with the picture between frames. It reads no text or
+  input, performs no action, stores and sends nothing.
+- Android 12 and later: it draws the cover's blocks (`TYPE_ACCESSIBILITY_OVERLAY`, not touchable) when Settings Guard
+  is off, for the same reason as Settings Guard does (above), and with the same risk.
+- Android 14 and later: `canTakeScreenshot="true"` (only in `res/xml-v34`). While the user's screen cover runs, it takes
+  a picture of the app window in front (`takeScreenshotOfWindow`), because a shared screen shows Ruwano's own covers
+  and the face under a cover cannot be checked. It then also asks for the list of windows
+  (`flagRetrieveInteractiveWindows`) and uses only their type, place, size and order. The picture is examined in
+  memory by the on-device models and dropped. No picture is taken before the user accepts the in-app disclosure;
+  users who turned the service on before this version are asked again. Secure windows are refused by Android.
 - `canRetrieveWindowContent="true"` is set in its config. **To check on a phone before submitting:** whether
   `scrollDeltaY` still arrives with it set to false. If it does, set it to false (audit B3). If it does not, say
   in the declaration that the flag is needed only to receive the scroll numbers and that the service never reads
-  a window.
-- In-app disclosure (0.6.14): a dialog "Before you turn on exact scroll tracking" with "Continue to
-  Accessibility", shown before Android's Accessibility settings open.
+  a window's text or content tree. On Android 14 and later the list of windows needs it too, so it stays true there.
+- In-app disclosure (0.6.14): a dialog "Before you turn on the cover helper" with "Continue", shown before Android's Accessibility settings open.
 - Declaration text (add to the form after the Settings Guard text):
 
-> A second optional service, exact scroll tracking, helps the user's screen cover. It receives scroll events
-> only, and uses only how far a list scrolled (a number of pixels) in the apps the user chose for the cover,
-> while the cover runs, so the covers move with the picture. It does not read text, pictures or input, performs
-> no action, and stores and sends nothing. A prominent disclosure with an explicit continue action is shown
+> A second optional service, the cover helper, serves the user's screen cover, only while the cover runs and in
+> the apps the user chose for it. It uses how far a list scrolled (a number of pixels), so the covers move with the
+> picture, and it draws the covers. On Android 14 and later, after the user agrees in the app, it takes pictures of
+> the app window in front, without the covers, to find faces, people and explicit images under them. Each picture is
+> examined in memory on the device and dropped at once; none is stored or sent. It does not read text or input and
+> performs no action. A prominent disclosure with an explicit continue action is shown
 > before Android's settings open.
 - Risk: none known after the Guardian-only change; see section 0.
 
@@ -253,6 +262,6 @@ type when the app does not qualify). If review asks, move `RuwanoVpnService` to 
   disabling a service. The owner decided: Android settings screens are covered in Guardian mode only
   (`OWNER_DECISIONS.md`).
 - **Open (NEEDS OWNER):** the VPN sentence in the store listing; the privacy policy address.
-- **Open (phone test):** `canRetrieveWindowContent` of the scroll service (section 2).
+- **Open (phone test):** `canRetrieveWindowContent` of the cover helper below Android 14 (section 2).
 - **Risk, kept and disclosed:** the accessibility overlay for the cover's blocks on Android 12+ (section 0).
   If review objects, turn it off with `CoverHost.ACCESSIBILITY_COVERS_FROM` (audit B7).

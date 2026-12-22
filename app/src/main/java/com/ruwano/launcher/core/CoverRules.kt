@@ -224,6 +224,22 @@ object CoverRules {
         )
     }
 
+    /**
+     * [found] by a clear look, each kept at the place of the cover that is up over it while the two are nearly the same.
+     * A detector gives a slightly different box each time; without this the covers trembled over a still picture. What
+     * may be left out ([STEADY]) is less than the margin a cover has around its face ([grow]).
+     */
+    fun steady(found: List<CoverArea>, up: List<CoverArea>): List<CoverArea> = found.map { f ->
+        val h = up.filter { it.kind == f.kind && it.area < WHOLE_AREA }.maxByOrNull { overlap(it, f) }
+        if (h == null || overlap(h, f) < STEADY || (h.photo == null && f.photo != null)) {
+            f
+        } else {
+            f.copy(left = h.left, top = h.top, right = h.right, bottom = h.bottom, photo = h.photo)
+        }
+    }
+
+    private const val STEADY = 0.8f
+
     fun cornerRadius(w: Float, h: Float): Int {
         val s = min(w, h)
         return min(min(max(0.1f * s, 10f), 40f), s / 2f).roundToInt()
@@ -294,7 +310,10 @@ object CoverTiles {
  */
 class CoverTracker(private val grid: Int = 16, private val cellDiff: Int = 24) {
     /** [ring] is the screen as it was when the cover went up; -1 marks a cell not seen without a cover yet. */
-    private class Held(val area: CoverArea, var confirmedAt: Long, val ring: IntArray, var movedFrames: Int = 0, var leaving: Int = STAYS)
+    private class Held(val area: CoverArea, var confirmedAt: Long, val ring: IntArray, var movedFrames: Int = 0, var leaving: Int = STAYS) {
+        /** Clear looks in a row that saw nobody here ([clearLook]). */
+        var missed = 0
+    }
 
     private var previous: IntArray? = null
     private var held: List<Held> = emptyList()
@@ -416,6 +435,32 @@ class CoverTracker(private val grid: Int = 16, private val cellDiff: Int = 24) {
         return unknown
     }
 
+    /**
+     * A look on a picture without the covers saw people at [there] ([ClearWindows]). A cover with nobody under it comes
+     * down after [limit] such looks in a row: one look does not search every piece of the screen for whole people. A
+     * quick look (not [full]) finds only faces of some size, so it says nothing about the other covers. Call before
+     * [update]. True while a cover waits for one more full look to be sure.
+     */
+    fun clearLook(there: List<CoverArea>, limit: Int, full: Boolean = true): Boolean {
+        var doubt = false
+        held = held.filter { h ->
+            when {
+                h.area.area >= WHOLE -> true
+                there.any { CoverRules.inside(it, h.area) > THERE } -> {
+                    h.missed = 0
+                    true
+                }
+                !full && (h.area.kind != CoverKind.Face || h.area.height < QUICK_SEES) -> true
+                ++h.missed >= limit -> false
+                else -> {
+                    doubt = true
+                    true
+                }
+            }
+        }
+        return doubt && full
+    }
+
     /** How many covers could move with the page (not the whole screen). */
     val movableCount: Int get() = held.count { it.area.area < WHOLE }
 
@@ -463,6 +508,12 @@ class CoverTracker(private val grid: Int = 16, private val cellDiff: Int = 24) {
     private companion object {
         const val SAME = 0.1f
         const val WHOLE = 0.99f
+
+        /** A cover and a finding that share this much of the smaller one are about the same person. */
+        const val THERE = 0.3f
+
+        /** A face this tall (a share of the screen's height) is found by a quick look too. */
+        const val QUICK_SEES = 0.06f
         const val UNKNOWN = -1
         const val STAYS = -1
 

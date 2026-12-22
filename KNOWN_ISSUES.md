@@ -44,7 +44,10 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
     apps): screen sharing shows it black. Since 2026-12-19 such a screen is covered whole instead, so a secure video
     app the cover works in shows only the gray cover. A secure dialog that closes without another screen coming to
     the front keeps the cover up to 30 seconds (10 without Usage access); a secure screen that stays open shows for a
-    moment that often, when the cover comes down to look again.
+    moment that often, when the cover comes down to look again. Android 14 and later with the cover helper on: neither
+    happens, Ruwano asks Android about the window once a second.
+  - Android 9 to 13: the shared screen contains Ruwano's own covers, and Android has no way to leave them out. Whether a
+    covered face is still there stays a guess from the page around it (`docs/research/screen-cover-competitors.md`).
   - Android's own "Stop sharing" control ends the screen cover at any time.
     The wait guards Ruwano's own switch only.
   - A picture-in-picture window, a chat bubble or a freeform window over Ruwano's Home is not looked at by the screen
@@ -172,6 +175,22 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
   stay covered. Logcat tag `Ruwano` says once "Face detector: XNNPACK" or "plain engine", and a fallback line if
   XNNPACK failed. Checked in the cloud only: the call compiles, the ONNX Runtime package Ruwano ships has XNNPACK in
   it, and the fallback runs the model on a build without XNNPACK.
+
+## Needs a phone test (cover helper, 2026-12-22)
+
+Not compiled, no test run, not on a device yet. The clean picture cannot be tried on the owner's Android 9 phone: it
+needs a phone or an emulator with Android 14 or later.
+
+- Android 14+: turn on the cover and the cover helper. A covered face that stays keeps its cover for minutes; close the
+  photo and the cover goes within about a second. Logcat tag `RuwanoCover` says `clear found=`. A debug build with a file
+  `no_clear` in its cache folder leaves the clean pictures out, to compare.
+- Android 14+: with a dialog, split screen, the keyboard, the notification shade and picture-in-picture open, covers go
+  on as before. WhatsApp's profile photo stays covered without a flash and opens up after going back.
+- Android 14+, updated from a version with "Exact scroll tracking" on: no picture is taken until the new notice is
+  accepted. The helper stays on after the update.
+- Android 12 and 13 with the helper on and the Settings guard off: a black cover shows no trace of the face.
+- Any version, also Android 9: a full-screen video with people and a moving camera gets covers.
+- Battery and heat after 15 minutes of scrolling with the helper on.
 
 ## Needs a phone test (skills sweep, rounds 5 to 10, 2026-12-18)
 

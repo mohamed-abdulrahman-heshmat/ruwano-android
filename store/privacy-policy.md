@@ -40,9 +40,13 @@ screen opens, Ruwano shows what the permission lets it see and what it does with
   draw covers over them, only while one of the apps you chose for the cover is on the screen (in every app
   when you chose none, or while it cannot tell which app is open). Pictures are never saved, recorded, logged
   or sent. Android asks for your permission to share the screen each time the cover starts.
-- **Exact scroll tracking** (a second accessibility service, optional, for the screen cover). It uses only how
-  far a list scrolled (a number of pixels), in the apps chosen for the cover, so the covers move with the
-  picture. It does not read text, pictures or what you type, and nothing is stored or sent.
+- **Cover helper** (a second accessibility service, optional, for the screen cover). It works only while the
+  screen cover is on, in the apps where the cover works. It uses how far a list scrolled (a number of pixels), so
+  the covers move with the picture, and on Android 12 and later it draws the covers, so they hide fully. On
+  Android 14 and later, after you agree in Ruwano, it also takes pictures of the open app without the covers, and
+  uses the place and size of the open windows to know which one to look at. Ruwano looks at each picture in memory,
+  on the phone, only to find faces, people and explicit pictures under the covers, and drops it at once. Pictures
+  are never saved, recorded, logged or sent. The helper does not read text or what you type.
 - **Which app is open** (usage access). With the app watcher on, Ruwano reads which app is in front and how
   long each app was in front today, to close apps that are not available, to keep daily time limits, and to
   use the screen cover only in the apps you chose. Nothing of this is stored beyond today's totals, and nothing

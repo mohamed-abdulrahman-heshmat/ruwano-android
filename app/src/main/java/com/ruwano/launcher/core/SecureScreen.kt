@@ -90,12 +90,23 @@ class SecureCover(
      * One tick: [blank] is what the frame shows, [settled] whether it no longer shows a cover that came down. [now]
      * is the running clock, [wall] the phone's date and [screenWall] when a screen of an app last came to the front,
      * on that date (0 when not known), both in ms. [scrolledAt] is when the app last reported a scroll, on the
-     * running clock (0 when never). Returns [up].
+     * running clock (0 when never). [unseen] is what a picture of the window under the cover told ([ClearWindows],
+     * Android 14 and later): true, it still cannot be seen, and the cover need not come down to find out; false, it
+     * can be seen now; null, not known. Returns [up].
      */
-    fun next(blank: Boolean, settled: Boolean, now: Long, wall: Long, screenWall: Long, scrolledAt: Long = 0L): Boolean {
+    fun next(
+        blank: Boolean,
+        settled: Boolean,
+        now: Long,
+        wall: Long,
+        screenWall: Long,
+        scrolledAt: Long = 0L,
+        unseen: Boolean? = null,
+    ): Boolean {
         if (up) {
             val peek = if (screenWall > 0) knownPeekMs else peekMs
-            if (screenWall > upWall || scrolledAt > upAt || now - upAt >= peek) {
+            val peekDue = unseen != true && now - upAt >= peek
+            if (unseen == false || screenWall > upWall || scrolledAt > upAt || peekDue) {
                 up = false
                 blankSince = -1L
             }

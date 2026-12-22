@@ -121,4 +121,24 @@ class SecureScreenTest {
         s.reset()
         assertFalse(s.up)
     }
+
+    @Test
+    fun aPictureOfTheWindowUnderItSparesThePeek() {
+        val c = SecureCover()
+        c.next(blank = true, settled = true, now = 0, wall = 0, screenWall = 0)
+        assertTrue(c.next(blank = true, settled = true, now = 200, wall = 200, screenWall = 0))
+        // Still secure: the cover stays past the time it came down before to look again.
+        assertTrue(c.next(blank = false, settled = true, now = 60_000, wall = 60_000, screenWall = 0, unseen = true))
+        // It can be seen now: down at once.
+        assertFalse(c.next(blank = false, settled = true, now = 60_100, wall = 60_100, screenWall = 0, unseen = false))
+    }
+
+    @Test
+    fun anotherScreenTakesItDownWhateverThePictureSaid() {
+        val c = SecureCover()
+        c.next(blank = true, settled = true, now = 0, wall = 1_000, screenWall = 500)
+        c.next(blank = true, settled = true, now = 200, wall = 1_200, screenWall = 500)
+        assertTrue(c.up)
+        assertFalse(c.next(blank = false, settled = true, now = 400, wall = 1_400, screenWall = 1_300, unseen = true))
+    }
 }

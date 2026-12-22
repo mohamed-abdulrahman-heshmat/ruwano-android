@@ -296,3 +296,15 @@ and the Play Console answers say so.
   Guardian mode. The guardian loosens at once behind the PIN, and Guardian pages show no countdown, so such a
   wait could only end protection unseen.
 
+## The cover helper looks under the covers (2026-12-22)
+
+- The owner asked for the best solution found in open-source apps after every tester complained about the cover. The
+  choice is Hisn's and Dechainer's way: on Android 14 and later an accessibility service takes a picture of the open
+  app without the covers. See `docs/research/screen-cover-competitors.md`.
+- It is in the optional second service (now "Cover helper"), not in the Settings guard. The guard's promise that it
+  reads names only (D-14) stays true.
+- It takes no picture before a yes to a new notice. People who turned the service on before are asked again.
+- **Owner action before the next upload:** paste the new declaration text from `store/play-console-answers.md`
+  section 2, publish the new privacy policy, and show the new notice in the review video (script B).
+- **Risk:** Play looks closely at accessibility services that take pictures. If Play objects, delete `res/xml-v34`,
+  return false from `ClearView.supported`, and go back to the older texts: the cover then works as on Android 12 and 13.

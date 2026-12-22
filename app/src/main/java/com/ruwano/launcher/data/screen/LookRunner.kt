@@ -25,26 +25,55 @@ internal class LookRunner(
     @Volatile private var startedAt = 0L
 
     /** A look that has not come back for [STUCK_MS]: a native hang. No new face would be looked for again. */
-    fun stuck(nowUptime: Long): Boolean = running && startedAt > 0 && nowUptime - startedAt > 15_000L
+    fun stuck(nowUptime: Long): Boolean = looking && startedAt > 0 && nowUptime - startedAt > 15_000L
 
     private val thread = HandlerThread("ruwano-detect").apply { start() }
     private val handler = Handler(thread.looper)
 
-    var running = false
-        private set
+    /** A look runs now. */
+    private var looking = false
+
+    /** A picture was asked for, for the next look ([ClearView]); no other look starts meanwhile. */
+    var asking = false
+
+    val running: Boolean get() = looking || asking
     var epoch = 0
         private set
+
+    /** When [epoch] last changed, on the clock of the frames: a picture taken before that is of the screen before. */
+    var invalidatedAt = 0L
+        private set
+
+    /** Runs a task on the look's thread, for a picture that is made ready there. */
+    val executor = java.util.concurrent.Executor { handler.post(it) }
     var scrolled = 0f
+
+    /** As [epoch] and [invalidatedAt], for another screen only ([leave]): what a look found there is never shown here. */
+    var places = 0
+        private set
+    var leftAt = 0L
+        private set
+
+    /** The screen is another one, or is covered whole: the look that runs is about what is gone. */
+    fun leave() {
+        invalidate()
+        places++
+        leftAt = invalidatedAt
+    }
 
     fun invalidate() {
         epoch++
+        invalidatedAt = android.os.SystemClock.elapsedRealtimeNanos()
     }
 
-    /** Looks at [frame] (held until the look is done); [early] gets the faces as soon as they are found, [done] all. */
-    fun start(frame: Frame, who: CoverWho, quick: Boolean, early: (List<CoverArea>) -> Unit, done: (List<CoverArea>) -> Unit) {
-        if (closed) return
-        val det = detector() ?: return
-        running = true
+    /**
+     * Looks at [frame] (held until the look is done); [early] gets the faces as soon as they are found, [done] all. False
+     * when no look was started: [done] is then not called.
+     */
+    fun start(frame: Frame, who: CoverWho, quick: Boolean, early: (List<CoverArea>) -> Unit, done: (List<CoverArea>) -> Unit): Boolean {
+        if (closed) return false
+        val det = detector() ?: return false
+        looking = true
         startedAt = android.os.SystemClock.uptimeMillis()
         frame.retain()
         val posted = handler.post {
@@ -66,15 +95,16 @@ internal class LookRunner(
                 frame.release()
             }
             loop.post {
-                running = false
+                looking = false
                 done(found)
             }
         }
         // The thread already ended (closed between the check and here): the frame is let go now (audit R17).
         if (!posted) {
             frame.release()
-            running = false
+            looking = false
         }
+        return posted
     }
 
     @Volatile private var closed = false
