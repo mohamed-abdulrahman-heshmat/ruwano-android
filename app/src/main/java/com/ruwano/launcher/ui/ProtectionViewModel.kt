@@ -114,6 +114,8 @@ data class ProtectionUi(
     val unlockedApp: String? = null,
     /** Guardian: an Android screen to open now, because the PIN was entered to reach it (see PendingScreen). */
     val pendingScreen: PendingScreen? = null,
+    /** Guardian: the approved-apps list opens on this app's name, because the PIN was entered from its closed page. */
+    val approveApp: String? = null,
 )
 
 /**
@@ -540,6 +542,7 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
                 route = if (heading == PendingScreen.ApprovedApps && s.mode == Mode.Guardian) Route.ApprovedApps else Route.Protection,
                 removal = removalOf(e), lockSeconds = 0,
                 pendingScreen = heading.takeIf { it.passKind != null },
+                approveApp = if (heading == PendingScreen.ApprovedApps) GuardState.pending.takenApp else null,
             )
         }
 
@@ -607,7 +610,8 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
 
     fun openApprovedApps() {
         _ui.update {
-            if (it.route == Route.Protection && it.mode == Mode.Guardian && !it.saving) it.copy(route = Route.ApprovedApps) else it
+            if (it.route != Route.Protection || it.mode != Mode.Guardian || it.saving) return@update it
+            it.copy(route = Route.ApprovedApps, approveApp = null)
         }
     }
 

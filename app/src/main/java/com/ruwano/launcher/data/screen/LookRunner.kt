@@ -25,32 +25,105 @@ internal class LookRunner(
     @Volatile private var startedAt = 0L
 
     /** A look that has not come back for [STUCK_MS]: a native hang. No new face would be looked for again. */
-    fun stuck(nowUptime: Long): Boolean = running && startedAt > 0 && nowUptime - startedAt > 15_000L
+    fun stuck(nowUptime: Long): Boolean = looking && startedAt > 0 && nowUptime - startedAt > 15_000L
 
     private val thread = HandlerThread("ruwano-detect").apply { start() }
     private val handler = Handler(thread.looper)
 
-    var running = false
-        private set
+    /** A look runs now. */
+    private var looking = false
+
+    /** A picture was asked for, for the next look ([ClearView]); no other look starts meanwhile. */
+    var asking = false
+
+    val running: Boolean get() = looking || asking
     var epoch = 0
         private set
+
+    /** When [epoch] last changed, on the clock of the frames: a picture taken before that is of the screen before. */
+    var invalidatedAt = 0L
+        private set
+
+    /** Runs a task on the look's thread, for a picture that is made ready there. */
+    val executor = java.util.concurrent.Executor { handler.post(it) }
     var scrolled = 0f
+        private set
+
+    /** Where the page was when the look under way began, and whether that look may be ended for a newer one ([moved]). */
+    private var startedFrom = 0f
+    private var mayStop = false
+
+    @Volatile private var stopAsked = false
+
+    /**
+     * The page went on by [share] of the screen's height. A full look at a page that stood still ends then, at its next
+     * step: a quick one at the page as it is now finds the faces that came in. It used to run to its end first, and those
+     * faces were open for up to 1.8 s (owner's phone, 2026-12-22).
+     */
+    fun moved(share: Float) {
+        scrolled += share
+        if (mayStop && kotlin.math.abs(scrolled - startedFrom) > 0.05f) stopAsked = true
+    }
+
+    /** As [epoch] and [invalidatedAt], for another screen only ([leave]): what a look found there is never shown here. */
+    var places = 0
+        private set
+    var leftAt = 0L
+        private set
+
+    /** The screen is another one, or is covered whole: the look that runs is about what is gone. */
+    fun leave() {
+        invalidate()
+        places++
+        leftAt = invalidatedAt
+    }
+
+    /** The whole page changed, by a scroll or for another one: a full look at it as it was ends, as in [moved]. */
+    fun hurry() {
+        if (mayStop) stopAsked = true
+    }
+
+    /** When the look under way started ([android.os.SystemClock.elapsedRealtime]); null when none runs. */
+    var beganAt: Long? = null
+        private set
+
+    /** Looks in a row that failed: an error, or no memory. What they would have found is not known. */
+    var failures = 0
+        private set
 
     fun invalidate() {
         epoch++
+        if (mayStop) stopAsked = true
+        invalidatedAt = android.os.SystemClock.elapsedRealtimeNanos()
     }
 
-    /** Looks at [frame] (held until the look is done); [early] gets the faces as soon as they are found, [done] all. */
-    fun start(frame: Frame, who: CoverWho, quick: Boolean, early: (List<CoverArea>) -> Unit, done: (List<CoverArea>) -> Unit) {
-        if (closed) return
-        val det = detector() ?: return
-        running = true
+    /**
+     * Looks at [frame] (held until the look is done); [early] gets the faces as soon as they are found, [done] all. False
+     * when no look was started: [done] is then not called. [stoppable]: the look ends early when the page moves on
+     * ([moved]); [done] then gets null. [covers]: those that [frame] shows. It gets null for a look that failed too ([failures]): it says nothing about who is
+     * there, and an empty list would take covers down over people.
+     */
+    fun start(
+        frame: Frame, who: CoverWho, quick: Boolean, stoppable: Boolean = false, covers: List<CoverArea> = emptyList(),
+        early: (List<CoverArea>) -> Unit, done: (List<CoverArea>?) -> Unit,
+    ): Boolean {
+        if (closed) return false
+        val det = detector() ?: return false
+        looking = true
         startedAt = android.os.SystemClock.uptimeMillis()
+        beganAt = android.os.SystemClock.elapsedRealtime()
+        startedFrom = scrolled
+        mayStop = stoppable
+        stopAsked = false
         frame.retain()
         val posted = handler.post {
-            var found: List<CoverArea> = emptyList()
+            var found: List<CoverArea>? = null
+            var failed = true
             try {
-                found = det.find(frame.bitmap, who, quick, null) { faces -> loop.post { early(faces) } }
+                val stop = if (stoppable) ({ stopAsked }) else null
+                found = det.find(frame.bitmap, who, quick, stop, covers) { faces -> loop.post { early(faces) } }
+                failed = false
+                if (det.stopped) found = null
                 if (det.broken) loop.post { onBroken() }
             } catch (e: RuntimeException) {
                 Log.w("Ruwano", "Look failed", e)
@@ -66,15 +139,21 @@ internal class LookRunner(
                 frame.release()
             }
             loop.post {
-                running = false
+                looking = false
+                beganAt = null
+                mayStop = false
+                failures = if (failed) failures + 1 else 0
                 done(found)
             }
         }
         // The thread already ended (closed between the check and here): the frame is let go now (audit R17).
         if (!posted) {
             frame.release()
-            running = false
+            looking = false
+            beganAt = null
+            mayStop = false
         }
+        return posted
     }
 
     @Volatile private var closed = false
@@ -133,6 +212,42 @@ internal class LockWatch(private val context: Context) {
 
     private companion object {
         const val CHECK_MS = 500L
+    }
+}
+
+/**
+ * Diagnostics only: which part of a tick of the cover loop took long, and whether the tick itself came late. While a tick
+ * takes half a second the page goes on without its covers.
+ */
+internal class Laps {
+    private val parts = StringBuilder()
+    private var beganAt = 0L
+    private var markedAt = 0L
+    private var endedAt = 0L
+
+    fun begin() {
+        beganAt = android.os.SystemClock.uptimeMillis()
+        markedAt = beganAt
+        parts.setLength(0)
+    }
+
+    /** The part of the tick that is over now was [what]. */
+    fun mark(what: String) {
+        val now = android.os.SystemClock.uptimeMillis()
+        parts.append(' ').append(what).append('=').append(now - markedAt)
+        markedAt = now
+    }
+
+    /** A line about a tick that took long or began long after the last one ended; null for any other. */
+    fun told(): String? {
+        val now = android.os.SystemClock.uptimeMillis()
+        val gap = if (endedAt == 0L) 0L else beganAt - endedAt
+        endedAt = now
+        return if (now - beganAt < SLOW_MS && gap < SLOW_MS) null else "tick slow ms=${now - beganAt} since=$gap$parts"
+    }
+
+    private companion object {
+        const val SLOW_MS = 300L
     }
 }
 

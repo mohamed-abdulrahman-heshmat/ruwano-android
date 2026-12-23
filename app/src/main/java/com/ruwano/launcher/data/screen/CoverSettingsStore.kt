@@ -17,11 +17,27 @@ object CoverSettingsStore {
 
     val settings: StateFlow<CoverSettings> = _settings.asStateFlow()
 
+    private const val CLEAR_AGREED = "clear_agreed"
+    private val _clearAgreed = MutableStateFlow(false)
+
+    /**
+     * The person read that the cover helper sees the app under the covers (Android 14 and later, [ClearView]) and went
+     * on. Someone who turned the helper on when it only heard scrolls has not: it takes no picture until they agree.
+     */
+    val clearAgreed: StateFlow<Boolean> = _clearAgreed.asStateFlow()
+
+    fun agreeClear(context: Context) {
+        init(context)
+        _clearAgreed.value = true
+        prefs(context).edit { putBoolean(CLEAR_AGREED, true) }
+    }
+
     fun init(context: Context) {
         if (loaded) return
         synchronized(this) {
             if (loaded) return
             _settings.value = CoverSettings.decode(prefs(context).getString(KEY, null))
+            _clearAgreed.value = prefs(context).getBoolean(CLEAR_AGREED, false)
             loaded = true
         }
     }

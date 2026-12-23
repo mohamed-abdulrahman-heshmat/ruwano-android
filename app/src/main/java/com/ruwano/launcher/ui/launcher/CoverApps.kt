@@ -39,7 +39,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.Lifecycle
@@ -54,6 +53,9 @@ import com.ruwano.launcher.data.AppCatalog
 import com.ruwano.launcher.data.GuardState
 import com.ruwano.launcher.data.StrongLayer
 import com.ruwano.launcher.data.SystemScreens
+import com.ruwano.launcher.data.screen.ClearView
+import com.ruwano.launcher.data.screen.CoverHost
+import com.ruwano.launcher.data.screen.CoverScrollService
 import com.ruwano.launcher.data.screen.CoverSettingsStore
 import com.ruwano.launcher.data.screen.CoverSuggestions
 import com.ruwano.launcher.ui.AppIcon
@@ -86,7 +88,7 @@ internal fun CoverAppsBlock(s: CoverSettings, running: Boolean, onChoose: () -> 
     // Back from Android's Usage access screen: read it again.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { refresh++ }
     val usage = remember(refresh) { StrongLayer.hasUsageAccess(context) }
-    var disclose by rememberSaveable { mutableStateOf(false) }
+    val askUsage = rememberUsageAccessAsk(onSystemScreen)
     val labels = remember(apps, s.apps) {
         apps.filter { it.packageName in s.apps }.map { it.label }.sortedWith(String.CASE_INSENSITIVE_ORDER)
     }
@@ -126,76 +128,71 @@ internal fun CoverAppsBlock(s: CoverSettings, running: Boolean, onChoose: () -> 
                 stringResource(R.string.cover_front_unknown),
                 style = MaterialTheme.typography.bodyMedium, color = RuwanoAmber, modifier = Modifier.padding(top = 8.dp),
             )
-            com.ruwano.launcher.ui.TextAction(stringResource(R.string.cover_front_allow)) { disclose = true }
+            com.ruwano.launcher.ui.TextAction(stringResource(R.string.cover_front_allow), onClick = askUsage)
         }
-    }
-    if (disclose) {
-        // Android's Usage access screen is reached only through this notice (the same one as on Protection).
-        DisclosureDialog(
-            title = stringResource(R.string.usage_disclosure_title),
-            body = stringResource(R.string.usage_disclosure_body),
-            continueLabel = stringResource(R.string.usage_disclosure_continue),
-            onContinue = {
-                disclose = false
-                // In child mode the Settings guard closes this Android screen; the guardian, behind the PIN here,
-                // gets a short window to use it.
-                GuardState.pass.grant(GuardPass.Kind.UsageAccess, GuardPass.USAGE_MS)
-                onSystemScreen()
-                if (!SystemScreens.open(context, SystemScreens.usageAccess(context))) {
-                    android.widget.Toast.makeText(context, R.string.screen_not_available, android.widget.Toast.LENGTH_LONG).show()
-                }
-            },
-            onDismiss = { disclose = false },
-        )
     }
 }
 
 /**
- * Turns on the cover's scroll service ([com.ruwano.launcher.data.screen.CoverScrollService]), which lets the
- * cover follow a scroll exactly. Android's Accessibility screen is closed in child mode; the guardian, behind the PIN
- * here, gets a short window to use it, like the usage-access screen.
+ * Turns on the cover helper ([com.ruwano.launcher.data.screen.CoverScrollService]) and says what it does on this Android
+ * version: it follows a scroll exactly, from Android 12 it draws covers that hide fully, and from Android 14 it looks
+ * under them. Someone who turned it on before it could look agrees to that here first. Android's Accessibility screen is
+ * closed in child mode; the guardian, behind the PIN here, gets a short window to use it, like the usage-access screen.
  */
 @Composable
 internal fun CoverScrollRow(onSystemScreen: () -> Unit = {}) {
     val context = LocalContext.current
     var refresh by remember { mutableIntStateOf(0) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { refresh++ }
-    val on = remember(refresh) { com.ruwano.launcher.data.screen.CoverScrollService.enabled(context) }
-    val inset = com.ruwano.launcher.ui.LocalRowInset.current
-    if (on) {
-        Text(
-            stringResource(R.string.cover_scroll_on),
-            style = MaterialTheme.typography.bodyMedium,
-            color = RuwanoMuted,
-            modifier = Modifier.padding(start = inset, top = 12.dp, bottom = 4.dp),
-        )
+    val on = remember(refresh) { CoverScrollService.enabled(context) }
+    val agreed by CoverSettingsStore.clearAgreed.collectAsStateWithLifecycle()
+    val guard by GuardState.connected.collectAsStateWithLifecycle()
+    val looksUnder = ClearView.supported
+    if (on && (agreed || !looksUnder)) {
+        HelperNote(R.string.cover_scroll_on, top = 12.dp)
         return
     }
     // Play's Accessibility policy: a prominent disclosure and a clear yes before Android's screen, not only the hint.
     var disclose by rememberSaveable { mutableStateOf(false) }
-    MenuRow(stringResource(R.string.cover_scroll_turn_on)) { disclose = true }
+    MenuRow(stringResource(if (on) R.string.cover_scroll_agree else R.string.cover_scroll_turn_on)) { disclose = true }
     if (disclose) {
         DisclosureDialog(
             title = stringResource(R.string.scroll_disclosure_title),
-            body = stringResource(R.string.scroll_disclosure_body),
+            body = stringResource(if (looksUnder) R.string.scroll_disclosure_body_clear else R.string.scroll_disclosure_body),
             continueLabel = stringResource(R.string.scroll_disclosure_continue),
             onContinue = {
                 disclose = false
-                GuardState.pass.grant(GuardPass.Kind.Accessibility, GuardPass.ACCESSIBILITY_MS)
-                onSystemScreen()
-                if (!SystemScreens.open(context, SystemScreens.accessibility())) {
-                    android.widget.Toast.makeText(context, R.string.screen_not_available, android.widget.Toast.LENGTH_LONG).show()
+                if (looksUnder) CoverSettingsStore.agreeClear(context)
+                if (!on) {
+                    GuardState.pass.grant(GuardPass.Kind.Accessibility, GuardPass.ACCESSIBILITY_MS)
+                    onSystemScreen()
+                    if (!SystemScreens.open(context, SystemScreens.accessibility())) {
+                        android.widget.Toast.makeText(context, R.string.screen_not_available, android.widget.Toast.LENGTH_LONG).show()
+                    }
                 }
             },
             onDismiss = { disclose = false },
         )
     }
+    val hint = when {
+        on -> R.string.cover_scroll_agree_hint
+        looksUnder -> R.string.cover_scroll_hint_clear
+        CoverHost.needsService -> R.string.cover_scroll_hint_solid
+        else -> R.string.cover_scroll_hint
+    }
+    HelperNote(hint)
+    // The Settings guard draws full covers too; with neither, a face shows through and nothing said so.
+    if (!on && !guard && CoverHost.needsService) HelperNote(R.string.cover_scroll_faint, color = RuwanoAmber)
+}
+
+@Composable
+private fun HelperNote(text: Int, color: androidx.compose.ui.graphics.Color = RuwanoMuted, top: androidx.compose.ui.unit.Dp = 0.dp) {
+    val inset = com.ruwano.launcher.ui.LocalRowInset.current
     Text(
-        stringResource(R.string.cover_scroll_hint),
-        fontSize = 14.sp,
-        lineHeight = 19.sp,
-        color = RuwanoMuted,
-        modifier = Modifier.padding(start = inset, end = inset, bottom = 8.dp),
+        stringResource(text),
+        style = MaterialTheme.typography.bodyMedium,
+        color = color,
+        modifier = Modifier.padding(start = inset, end = inset, top = top, bottom = 8.dp),
     )
 }
 
@@ -421,7 +418,7 @@ private fun LazyListScope.rows(apps: List<AppInfo>, chosen: Set<String>, toggle:
     items(apps, key = { it.packageName }, contentType = { "app" }) { app -> AppRow(app, app.packageName in chosen) { toggle(app.packageName, it) } }
 
 @Composable
-private fun GroupLabel(text: String, action: @Composable () -> Unit = {}) {
+internal fun GroupLabel(text: String, action: @Composable () -> Unit = {}) {
     Row(
         Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 4.dp).heightIn(min = 32.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -433,22 +430,23 @@ private fun GroupLabel(text: String, action: @Composable () -> Unit = {}) {
 }
 
 @Composable
-private fun AppRow(app: AppInfo, checked: Boolean, onToggle: (Boolean) -> Unit) {
+internal fun AppRow(app: AppInfo, checked: Boolean, enabled: Boolean = true, onToggle: (Boolean) -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
-            .toggleable(value = checked, role = Role.Checkbox, onValueChange = onToggle)
+            .toggleable(value = checked, enabled = enabled, role = Role.Checkbox, onValueChange = onToggle)
             .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Checkbox(
             checked = checked,
             onCheckedChange = null,
+            enabled = enabled,
             colors = ruwanoCheckboxColors(),
         )
         Spacer(Modifier.width(12.dp))
         AppIcon(app.packageName, app.label)
-        Text(app.label, style = MaterialTheme.typography.titleMedium, color = RuwanoWhite, modifier = Modifier.weight(1f))
+        Text(app.label, style = MaterialTheme.typography.titleMedium, color = if (enabled) RuwanoWhite else RuwanoMuted, modifier = Modifier.weight(1f))
     }
 }

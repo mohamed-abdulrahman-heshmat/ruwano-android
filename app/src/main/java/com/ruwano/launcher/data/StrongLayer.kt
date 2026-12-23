@@ -33,6 +33,8 @@ import com.ruwano.launcher.core.Decision
 import com.ruwano.launcher.core.ForegroundPolicy
 import com.ruwano.launcher.core.ForegroundVerdict
 import com.ruwano.launcher.core.GuardPass
+import com.ruwano.launcher.core.InAppLinks
+import com.ruwano.launcher.core.LinkClosing
 import com.ruwano.launcher.core.Mode
 import com.ruwano.launcher.core.PendingScreen
 import com.ruwano.launcher.core.PendingTargets
@@ -59,6 +61,12 @@ object GuardState {
     /** Where the PIN holder was heading when the "not available" page stopped them (see PendingScreen). */
     val pending = PendingTargets { SystemClock.elapsedRealtime() }
 
+    /** The app in front when its links are closed, else null. Read by the website filter ([com.ruwano.launcher.core.LinkSites]). */
+    @Volatile internal var linksClosedInFront: String? = null
+
+    /** The app last opened from Ruwano's Home, until the guard sees the next screen ([com.ruwano.launcher.core.LinkTabs]). */
+    @Volatile internal var launched: String? = null
+
     /** The guard instance that marked itself connected last. */
     private var owner: Any? = null
 
@@ -78,6 +86,7 @@ object GuardState {
         if (owner != null && owner !== who) return
         owner = null
         _connected.value = false
+        linksClosedInFront = null
     }
 }
 
@@ -579,6 +588,8 @@ class SettingsGuardService : AccessibilityService() {
         com.ruwano.launcher.data.screen.CoverHost.guardDown(this)
         reminders.shutdownNow()
         forgetJudged()
+        recheckHandler.removeCallbacks(linkBack)
+        drawnPages.stop()
         super.onDestroy()
     }
 
@@ -621,6 +632,78 @@ class SettingsGuardService : AccessibilityService() {
         recheckHandler.removeCallbacks(recheck)
     }
 
+    /** The last screen (activity) that came to the front: not the keyboard, a dialog or a cover. Main thread only. */
+    private var screenInFront: Pair<String, String?>? = null
+
+    /** The app a browser tab in front belongs to. Main thread only. */
+    private val linkTabs = com.ruwano.launcher.core.LinkTabs()
+
+    /** The in-app browser that is being closed, and the app it is in. Main thread only. */
+    private val closingLink = LinkClosing(LINK_BACKS)
+    private var closingFor: String? = null
+    private var closingInGuardian = false
+
+    private val linkBack = Runnable { pressLinkBack() }
+
+    /**
+     * Closes the browser inside a chosen app by going back, as the person would, so the app itself stays open. A page
+     * over it instead would leave the browser waiting in the app: it came back each time the app was opened.
+     */
+    private fun closeInAppLink(pkg: String, className: String?, guardian: Boolean) {
+        val screen = pkg to className
+        if (closingLink.on || screenInFront != screen || !isClosedLink(screen)) return
+        closingLink.start(screen)
+        closingFor = if (SettingsGuard.isInAppBrowserTab(className)) linkTabs.owner else pkg
+        closingInGuardian = guardian
+        pressLinkBack()
+    }
+
+    /** Whether [screen] is a browser inside an app whose links are closed. */
+    private fun isClosedLink(screen: Pair<String, String?>): Boolean {
+        val (pkg, className) = screen
+        val chosen = AppPrefsStore.prefs.value.linksClosedIn
+        if (chosen.isEmpty() || !InAppLinks.isWebScreen(className) && !SettingsGuard.isInAppBrowserTab(className)) return false
+        val starts = runCatching { packageManager.getLaunchIntentForPackage(pkg)?.component?.className }.getOrNull() == className
+        return InAppLinks.closes(chosen, pkg, className, linkTabs.owner, starts)
+    }
+
+    private fun pressLinkBack() {
+        if (!closingLink.on) return
+        val app = closingFor?.let { apps[it] }
+        // The first Back can only put the keyboard away, or go to the page before in the same browser.
+        when (closingLink.next(screenInFront, ::isClosedLink)) {
+            LinkClosing.Next.Closed -> tellLinkClosed(app)
+            LinkClosing.Next.GiveUp -> block(BlockKind.InAppLink, closingInGuardian, app)
+            LinkClosing.Next.Back ->
+                if (performGlobalAction(GLOBAL_ACTION_BACK)) {
+                    recheckHandler.postDelayed(linkBack, LINK_BACK_MS)
+                } else {
+                    closingLink.stop()
+                    block(BlockKind.InAppLink, closingInGuardian, app)
+                }
+        }
+    }
+
+    private fun tellLinkClosed(app: AppInfo?) {
+        app ?: return
+        val text = getString(com.ruwano.launcher.R.string.links_closed_toast, app.label)
+        android.widget.Toast.makeText(this, text, android.widget.Toast.LENGTH_LONG).show()
+    }
+
+    /** Web pages a chosen app draws inside its own screen, which has an ordinary name. */
+    private val drawnPages = DrawnPages(
+        service = this,
+        inFront = { screenInFront?.first },
+        closing = { tellLinkClosed(apps[it]) },
+        stuck = { block(BlockKind.InAppLink, LockEngineProvider.get(this).mode == Mode.Guardian, apps[it]) },
+    )
+
+    private fun watchDrawnPages() {
+        val app = screenInFront?.first?.takeIf { it in AppPrefsStore.prefs.value.linksClosedIn }
+        GuardState.linksClosedInFront = app
+        drawnPages.watch(app)
+    }
+
     /** Cover reminders run here, off the main thread that handles window events. */
     private val reminders = java.util.concurrent.Executors.newSingleThreadExecutor { Thread(it, "ruwano-guard-bg") }
 
@@ -629,7 +712,11 @@ class SettingsGuardService : AccessibilityService() {
         // Proof that Android has this service connected. Before this, the mark came only from onServiceConnected
         // and could be missing after an update while the guard worked (phone test of 0.6.14, Android 9).
         if (!GuardState.connected.value) GuardState.markConnected(this)
-        if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
+        if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+            // The screen's own page ([closeInAppLink]) is closed by its name already.
+            if (!closingLink.on) drawnPages.event(event)
+            return
+        }
         val pkg = event.packageName?.toString() ?: return
         if (pkg == packageName) {
             // Back in Ruwano's own screen ends a Settings pass whose step was taken, as the watcher does; without the
@@ -638,8 +725,25 @@ class SettingsGuardService : AccessibilityService() {
             if (cls == MainActivity::class.java.name) SystemScreenPass.inFront(false, true)
             // A Ruwano screen is in front now, the "not available" page too: judging the app behind it again opened that
             // page again every few seconds while it was up (code review, 2026-12-16). Cover windows are not screens.
-            if (isActivityOf(pkg, cls) == true) forgetJudged()
+            if (isActivityOf(pkg, cls) == true) {
+                forgetJudged()
+                screenInFront = null
+                linkTabs.home()
+                GuardState.launched = null
+                watchDrawnPages()
+            }
             return
+        }
+        val screenClass = event.className?.toString()
+        if (isActivityOf(pkg, screenClass) == true) {
+            screenInFront = pkg to screenClass
+            watchDrawnPages()
+            // A system screen over an app (a permission question, the list of apps to open a link with) is not an app; Recents
+            // is drawn by the phone's own home app, which is not in the list either, and it does lead to another app.
+            if (apps.isEmpty() || pkg in apps || InAppLinks.isRecents(screenClass)) {
+                linkTabs.screen(pkg, screenClass, GuardState.launched)
+                GuardState.launched = null
+            }
         }
         // An app chosen for the screen cover opened while the cover is off: a reminder (see CoverReminder).
         val appContext = applicationContext
@@ -754,13 +858,12 @@ class SettingsGuardService : AccessibilityService() {
         val gate = com.ruwano.launcher.core.Gate.healthy(prefs.dnsEnabled, VpnStatus.running.value, VpnStatus.lookupsReachFilter.value == false)
         val app = apps[pkg]
         when (judge(pkg, className, apps, homesToCover(this, pkg, otherHomes), mode, gate, now, prefs)) {
-            ForegroundVerdict.Ignore -> {
-                // This runs on the main thread: use the last counts and refresh them in the background.
-                val limit = limitOf(pkg, apps, prefs, now, className)
-                if (limit != null && TimeLimits.state(limit, UsageToday.usedMsCached(this, pkg)) == TimeLimits.State.Used) {
+            ForegroundVerdict.Ignore ->
+                if (timeUsedUp(pkg, limitOf(pkg, apps, prefs, now, className), app?.label ?: pkg)) {
                     block(BlockKind.TimeUp, guardian, app)
+                } else {
+                    closeInAppLink(pkg, className, guardian)
                 }
-            }
             ForegroundVerdict.TimeUp -> block(BlockKind.TimeUp, guardian, app)
             ForegroundVerdict.OtherHome -> block(BlockKind.OtherHome, guardian)
             ForegroundVerdict.Paused -> block(BlockKind.Paused, guardian, app, pausedUntilOf(pkg, prefs, now))
@@ -771,6 +874,20 @@ class SettingsGuardService : AccessibilityService() {
                 block(kind, guardian, app, screen = if (kind == BlockKind.App) PendingScreen.ApprovedApps else PendingScreen.None)
             }
         }
+    }
+
+    /**
+     * True when [pkg] has used its time today. This runs on the main thread: the last counts, refreshed in the background.
+     * The few minutes left are said here too: only the app watcher did, so with the guard alone the app closed in the middle
+     * of use with no word (council, 2026-12-23).
+     */
+    private fun timeUsedUp(pkg: String, limitMin: Int?, label: String): Boolean {
+        val state = TimeLimits.state(limitMin ?: return false, UsageToday.usedMsCached(this, pkg))
+        // Off the main thread: it reads disk.
+        if (state is TimeLimits.State.Warn) {
+            reminders.execute { runCatching { UsageToday.warnOnce(applicationContext, pkg, label, state.leftMs) } }
+        }
+        return state == TimeLimits.State.Used
     }
 
     /**
@@ -1025,3 +1142,7 @@ private fun Context.limitOf(
 /** How often the settings guard judges the open app again while the screen is on. */
 // 5 s, not 2: it runs on the main thread Ruwano's own screens use, all day in every app (code review, 2026-12-16).
 private const val RECHECK_MS = 5_000L
+
+/** How often Back is pressed at most to close a browser inside an app, and how long its screen has to go away each time. */
+private const val LINK_BACKS = 3
+private const val LINK_BACK_MS = 700L

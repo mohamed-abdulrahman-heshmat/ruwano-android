@@ -33,7 +33,7 @@ object WaitClock {
         // the moment the date was set right again (the next save came from the old, higher mark).
         val lowered = GuardedClock.lowered(last, now, elapsed, boot)
         if (lowered || last == null || last.boot != boot || elapsed - last.elapsedMs >= SAVE_EVERY_MS || elapsed < last.elapsedMs) {
-            save(app, ClockMark(now, elapsed, boot))
+            save(app, GuardedClock.mark(last, wall, elapsed, boot))
         }
         return now
     }

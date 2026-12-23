@@ -54,6 +54,19 @@ class CoverPacingTest {
 }
 
 class CoverGhostsTest {
+    @Test
+    fun `with one window the time to the first frame without the cover is known`() {
+        val g = CoverGhosts()
+        val up = listOf(CoverArea(0.1f, 0.1f, 0.5f, 0.3f, 0.9f, CoverKind.Face))
+        g.applied(g.changing(up, emptyList()), 1000 * ms)
+        assertEquals(false, g.settled(1010 * ms, 1040 * ms, atOnce = true))
+        assertEquals(true, g.settled(1025 * ms, 1040 * ms, atOnce = true))
+        // No frame came: the page stands still, and the last one shows it.
+        g.applied(g.changing(up, emptyList()), 2000 * ms)
+        assertEquals(false, g.settled(null, 2100 * ms, atOnce = true))
+        assertEquals(true, g.settled(null, 2200 * ms, atOnce = true))
+    }
+
     private val cover = CoverArea(0.1f, 0.1f, 0.3f, 0.3f, 0.9f, CoverKind.Face)
     private val under = CoverArea(0.12f, 0.12f, 0.28f, 0.28f, 0.5f, CoverKind.Face)
     private val elsewhere = CoverArea(0.6f, 0.6f, 0.8f, 0.8f, 0.5f, CoverKind.Face)
@@ -235,6 +248,22 @@ class FrameCellsTest {
         assertFalse(CoverRules.hidden(cover(0.2f, 0.2f, 0.4f, 0.8f), listOf(a)))
         assertFalse(CoverRules.hidden(cover(0.6f, 0.6f, 0.8f, 0.8f), listOf(a)))
         assertFalse(CoverRules.hidden(a, emptyList()))
+    }
+
+    @Test
+    fun aPageThatKeepsMovingDoesNotHoldTheLoop() {
+        // Each frame is waited for until it is drawn, and by then the next one is there: on and on.
+        var clock = 0L
+        var given = 0
+        val dropped = ArrayList<Int>()
+        val got = NewestFrame.take(next = { clock += 16; if (++given < 60) given else null }, drop = { dropped += it }, now = { clock })
+        assertEquals(1, got)
+        assertEquals(emptyList<Int>(), dropped)
+        // Frames that wait already are gone through, and each but the newest is given back.
+        val waiting = ArrayDeque(listOf(1, 2, 3))
+        assertEquals(3, NewestFrame.take(next = { clock += 1; waiting.removeFirstOrNull() }, drop = { dropped += it }, now = { clock }))
+        assertEquals(listOf(1, 2), dropped)
+        assertEquals(null, NewestFrame.take(next = { null as Int? }, drop = { dropped += it }, now = { clock }))
     }
 
     @Test

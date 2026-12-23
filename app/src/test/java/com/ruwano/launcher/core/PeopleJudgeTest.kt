@@ -2,6 +2,7 @@ package com.ruwano.launcher.core
 
 import ai.onnxruntime.OnnxTensor
 import ai.onnxruntime.OrtEnvironment
+import ai.onnxruntime.TensorInfo
 import java.io.File
 import java.nio.FloatBuffer
 import org.junit.Assert.assertEquals
@@ -48,8 +49,12 @@ class PeopleJudgeTest {
         val veiled = person(0.1f, 0.1f, 0.4f, 0.9f, 0.75f)
         val man = person(0.5f, 0.1f, 0.8f, 0.9f, 0.2f)
         assertEquals(listOf(veiled), PeopleJudge.select(listOf(veiled, man), CoverGender.Women, JudgeLevel.Balanced, w))
-        // Body bar is higher than the face bar: 0.55 is not enough at Balanced (0.6).
-        assertTrue(PeopleJudge.select(listOf(person(0.1f, 0.1f, 0.4f, 0.9f, 0.55f)), CoverGender.Women, JudgeLevel.Balanced, w).isEmpty())
+        // At Relaxed a body needs a clearer answer (0.7) than a face (0.6): the model is wrong about bodies more often.
+        assertTrue(PeopleJudge.select(listOf(person(0.1f, 0.1f, 0.4f, 0.9f, 0.65f)), CoverGender.Women, JudgeLevel.Relaxed, w).isEmpty())
+        assertEquals(1, PeopleJudge.select(listOf(face(0.1f, 0.1f, 0.2f, 0.2f, 0.65f)), CoverGender.Women, JudgeLevel.Relaxed, w).size)
+        // At Balanced the likelier answer decides, for both.
+        assertEquals(1, PeopleJudge.select(listOf(person(0.1f, 0.1f, 0.4f, 0.9f, 0.55f)), CoverGender.Women, JudgeLevel.Balanced, w).size)
+        assertTrue(PeopleJudge.select(listOf(person(0.1f, 0.1f, 0.4f, 0.9f, 0.45f)), CoverGender.Women, JudgeLevel.Balanced, w).isEmpty())
     }
 
     @Test fun aPersonWithAFaceIsDecidedByTheFace() {
@@ -68,6 +73,31 @@ class PeopleJudgeTest {
         assertEquals(listOf(woman), PeopleJudge.select(listOf(woman, man, both), CoverGender.Women, JudgeLevel.Balanced, w))
     }
 
+    @Test fun aDoubtfulBodyAroundFourPhotosIsNotCoveredForOneOfThem() {
+        // The owner's phone, 2026-12-23: a "body" of 0.43 around a grid of photos, one of which had a cover.
+        val grid = person(0.02f, 0.29f, 0.98f, 0.72f, null).copy(score = 0.43f)
+        val men = listOf(face(0.07f, 0.32f, 0.46f, 0.52f, 0.01f), face(0.59f, 0.58f, 0.92f, 0.72f, 0.05f))
+        val up = listOf(face(0.52f, 0.30f, 0.97f, 0.50f, 0.95f))
+        for (level in JudgeLevel.entries) {
+            assertTrue(PeopleJudge.select(men + grid, CoverGender.Women, level, w, held = true).isEmpty())
+        }
+        // Nor when no face in it is found, all of them being under covers: it does not have one itself.
+        assertFalse(PeopleJudge.coveredNow(grid, up, w))
+        assertTrue(PeopleJudge.coveredNow(grid, listOf(grid), w))
+        // A face, and a body that counts, are held by the cover of that face.
+        assertTrue(PeopleJudge.coveredNow(face(0.55f, 0.32f, 0.9f, 0.5f, 0.45f), up, w))
+        assertTrue(PeopleJudge.coveredNow(person(0.5f, 0.28f, 1f, 0.9f, null), up, w))
+    }
+
+    @Test fun aDoubtfulBodyWaitsWithItsFace() {
+        val body = person(0.1f, 0.1f, 0.4f, 0.9f, null).copy(score = 0.43f)
+        fun covered(female: Float?) =
+            body in PeopleJudge.select(listOf(face(0.2f, 0.15f, 0.3f, 0.25f, female), body), CoverGender.Women, JudgeLevel.Balanced, w)
+        assertTrue(covered(null))
+        assertTrue(covered(0.95f))
+        assertFalse(covered(0.05f))
+    }
+
     @Test fun anUnsureFaceLeansOnItsBody() {
         // The face alone (0.47) is under the bar; with a clearly female body it is a woman.
         val f = face(0.2f, 0.15f, 0.3f, 0.25f, 0.47f)
@@ -76,17 +106,69 @@ class PeopleJudgeTest {
         assertTrue(PeopleJudge.select(listOf(f), CoverGender.Women, JudgeLevel.Balanced, w).isEmpty())
     }
 
+    @Test fun highestCoversMoreThanHighAndHighMoreThanLow() {
+        val leansToMan = face(0.1f, 0.1f, 0.2f, 0.2f, 0.3f)
+        val leansToWoman = face(0.5f, 0.1f, 0.6f, 0.2f, 0.55f)
+        val both = listOf(leansToMan, leansToWoman)
+        assertEquals(both, PeopleJudge.select(both, CoverGender.Women, JudgeLevel.Strict, w))
+        assertEquals(listOf(leansToWoman), PeopleJudge.select(both, CoverGender.Women, JudgeLevel.Balanced, w))
+        assertTrue(PeopleJudge.select(both, CoverGender.Women, JudgeLevel.Relaxed, w).isEmpty())
+        // A face that is neither is covered at Strict for both choices; a clear man never is for "Women".
+        assertEquals(both, PeopleJudge.select(both, CoverGender.Men, JudgeLevel.Strict, w))
+        assertTrue(PeopleJudge.select(listOf(face(0.1f, 0.1f, 0.2f, 0.2f, 0.1f)), CoverGender.Women, JudgeLevel.Strict, w).isEmpty())
+    }
+
+    @Test fun aCoverThatIsUpStaysALittlePastTheBar() {
+        for (choice in listOf(CoverGender.Women, CoverGender.Men)) {
+            fun at(female: Float) = face(0.1f, 0.1f, 0.2f, 0.2f, if (choice == CoverGender.Women) female else 1 - female)
+            fun covered(female: Float, held: Boolean) = PeopleJudge.select(listOf(at(female)), choice, JudgeLevel.Balanced, w, held).isNotEmpty()
+            assertFalse(covered(0.45f, held = false))
+            assertTrue(covered(0.45f, held = true))
+            assertFalse(covered(0.38f, held = true))
+        }
+        val body = person(0.1f, 0.1f, 0.4f, 0.9f, 0.45f)
+        assertTrue(PeopleJudge.select(listOf(body), CoverGender.Women, JudgeLevel.Balanced, w, held = true).isNotEmpty())
+    }
+
+    @Test fun onlyAnUnsureFaceIsAskedAgain() {
+        assertTrue(PeopleJudge.unsure(0.5f, 0.01f))
+        assertTrue(PeopleJudge.unsure(0.8f, null))
+        assertTrue(PeopleJudge.unsure(0.2f, 0.01f))
+        assertTrue(PeopleJudge.unsure(0.91f, 0.01f))
+        assertFalse(PeopleJudge.unsure(0.93f, 0.01f))
+        assertFalse(PeopleJudge.unsure(0.07f, 0.01f))
+        // A child is covered for neither choice: a second answer would change nothing.
+        assertFalse(PeopleJudge.unsure(0.5f, 0.6f))
+    }
+
+    @Test fun theSecondLookIsTheMeanOfBothAnswers() {
+        // The larger model is sure where the face model was not: it decides.
+        assertTrue(PeopleJudge.secondLook(0.4f, 0.95f) > 0.7f)
+        assertTrue(PeopleJudge.secondLook(0.6f, 0.05f) < 0.3f)
+        assertEquals(0.5f, PeopleJudge.secondLook(0.5f, 0.5f), 0.001f)
+        // Equally sure of opposite answers: neither wins.
+        assertEquals(0.5f, PeopleJudge.secondLook(0.2f, 0.8f), 0.001f)
+        // An answer at the very end stays a number.
+        assertTrue(PeopleJudge.secondLook(0.5f, 0f) in 0f..0.1f)
+        assertTrue(PeopleJudge.secondLook(0.5f, 1f) in 0.9f..1f)
+    }
+
+    @Test fun facesAreTakenBeforeFacesAskedAgainAndBodies() {
+        val waiting = listOf(JudgeTurn.Body, JudgeTurn.FaceAgain, JudgeTurn.Face, JudgeTurn.Face, JudgeTurn.Body)
+        assertEquals(2, PeopleJudge.nextUp(waiting))
+        assertEquals(1, PeopleJudge.nextUp(waiting.filter { it != JudgeTurn.Face }))
+        // The oldest of its kind.
+        assertEquals(0, PeopleJudge.nextUp(listOf(JudgeTurn.Body, JudgeTurn.Body)))
+        // Too many wait: a body goes before any face, the oldest of its kind first.
+        assertEquals(1, PeopleJudge.letGo(listOf(JudgeTurn.Face, JudgeTurn.Body, JudgeTurn.Body, JudgeTurn.FaceAgain)))
+        assertEquals(0, PeopleJudge.letGo(listOf(JudgeTurn.Face, JudgeTurn.Face)))
+    }
+
     @Test fun tinyFacesFollowTheLevel() {
         val tiny = face(0.1f, 0.1f, 0.12f, 0.12f, 0.9f) // 10 px wide
         assertFalse(PeopleJudge.faceCounts(tiny, w))
         assertTrue(PeopleJudge.select(listOf(tiny), CoverGender.Women, JudgeLevel.Balanced, w).isEmpty())
         assertEquals(1, PeopleJudge.select(listOf(tiny), CoverGender.Women, JudgeLevel.Strict, w).size)
-    }
-
-    @Test fun faceRegionIsWidenedByHalf() {
-        val r = PeopleJudge.region(face(0.4f, 0.4f, 0.6f, 0.6f, null))
-        assertEquals(0.3f, r.left, 1e-5f)
-        assertEquals(0.7f, r.bottom, 1e-5f)
     }
 
     @Test fun memoryKeepsAnswersWhileTheAreaStays() {
@@ -108,41 +190,25 @@ class PeopleJudgeTest {
         assertFalse(AdultRule.adult(floatArrayOf(1f), JudgeLevel.Strict))
     }
 
-    @Test fun clipTextParsesAndScores() {
-        val n = 64
-        fun v(x: Float) = FloatArray(n) { x }
-        val text = buildString {
-            for ((k, a) in listOf("female" to v(1f), "male" to v(-1f), "bodyFemale" to v(1f), "bodyMale" to v(-1f), "faceW" to v(1f), "childW" to v(0f))) {
-                append(k).append(' ').append(a.joinToString(" ")).append('\n')
-            }
-            append("faceB 0\nchildB 0\n")
-        }
-        val t = ClipText.parse(text)!!
-        assertTrue(t.femaleFrom(v(1f), body = false) > 0.99f)
-        assertTrue(t.femaleFrom(v(-1f), body = true) < 0.01f)
-        assertEquals(0.5f, t.childFrom(v(1f))!!, 1e-6f)
-        assertNull(ClipText.parse("female 1 2"))
-    }
-
-    /** The shipped CLIP file and text file work together on the JVM build of the same ONNX Runtime. */
-    @Test fun shippedClipRunsAndGivesAnAnswer() {
-        val model = File("src/main/assets/models/clip_vision_int8.onnx")
-        val textFile = File("src/main/assets/models/clip_text.txt")
-        if (!model.exists()) return
-        val text = assertNotNull(ClipText.parse(textFile.readText())).let { ClipText.parse(textFile.readText())!! }
+    /** Both shipped judges take the picture the app sends and answer as it reads them, on the JVM build of the same ONNX Runtime. */
+    @Test fun theShippedJudgesAnswerAsTheAppReadsThem() {
         val env = OrtEnvironment.getEnvironment()
-        env.createSession(model.readBytes()).use { s ->
-            val px = IntArray(ClipInput.SIZE * ClipInput.SIZE) { i -> if ((i / 7) % 2 == 0) 0xFFC08060.toInt() else 0xFF203040.toInt() }
-            val data = FloatArray(3 * px.size)
-            ClipInput.normalize(px, data, 0)
-            OnnxTensor.createTensor(env, FloatBuffer.wrap(data), longArrayOf(1, 3, 224, 224)).use { input ->
-                s.run(mapOf("pixel_values" to input)).use { r ->
-                    val out = (r.get("image_embeds").get() as OnnxTensor).floatBuffer
-                    val emb = FloatArray(out.remaining()) { out.get(it) }
-                    assertEquals(text.size, emb.size)
-                    assertTrue(emb.all { it.isFinite() })
-                    val p = text.femaleFrom(emb, body = false)
-                    assertTrue(p in 0f..1f)
+        for (name in listOf("face_judge", "people_judge")) {
+            val model = File("src/main/assets/models/$name.onnx")
+            assertTrue(name, model.exists())
+            env.createSession(model.readBytes()).use { s ->
+                // The app reads the side from the file too, and cuts at 224: a net that takes more would see an enlarged picture.
+                val side = (s.inputInfo.values.first().info as TensorInfo).shape.last().toInt()
+                assertTrue(name, side in 96..224)
+                val data = FloatArray(3 * side * side) { i -> if ((i / 7) % 2 == 0) 0.75f else 0.2f }
+                OnnxTensor.createTensor(env, FloatBuffer.wrap(data), longArrayOf(1, 3, side.toLong(), side.toLong())).use { input ->
+                    s.run(mapOf(s.inputNames.first() to input)).use { r ->
+                        val b = (r.get(0) as OnnxTensor).floatBuffer
+                        val out = FloatArray(b.remaining()) { b.get(it) }
+                        assertEquals(name, 10, out.size)
+                        assertTrue(name, out.all { it in 0f..1f })
+                        assertEquals(name, 1f, out.drop(1).sum(), 1e-3f)
+                    }
                 }
             }
         }
@@ -180,12 +246,59 @@ class CoverTrackerTest {
         val man = face(0.6f, 0.6f, 0.8f, 0.8f)
         t.update(grid(100), listOf(woman, man), 0)
         t.update(grid(100), emptyList(), 100)
-        // CLIP clears the man: his cover comes down and the pixels under it change.
+        // The judge clears the man: his cover comes down and the pixels under it change.
         t.drop { it == man }
         repeat(5) { i ->
             val cells = grid(100, 0.55f, 0.5f, 0.85f, 0.85f, value = 200 - i * 20)
             assertEquals(listOf(woman), t.update(cells, emptyList(), 200L + i * 100))
         }
+    }
+
+    @Test fun aBodyIsNotJudgedWhenItsFacesAreClear() {
+        val body = CoverArea(0.05f, 0.3f, 0.45f, 0.7f, 0.9f, CoverKind.Person)
+        val man = face(0.15f, 0.35f, 0.35f, 0.45f).copy(female = 0.03f, child = 0f)
+        assertTrue(PeopleJudge.toldByFace(body, listOf(body, man)))
+        assertTrue(PeopleJudge.toldByFace(body, listOf(man.copy(female = 0.4f, child = 0.8f))))
+        assertFalse("not clear: the body has a say", PeopleJudge.toldByFace(body, listOf(man.copy(female = 0.3f))))
+        assertFalse("not judged yet", PeopleJudge.toldByFace(body, listOf(man, man.copy(female = null, child = null))))
+        assertFalse("somebody else's face", PeopleJudge.toldByFace(body, listOf(face(0.6f, 0.35f, 0.8f, 0.45f).copy(female = 0.03f))))
+        assertFalse(PeopleJudge.toldByFace(man, listOf(man)))
+        // Clear means the same for a face and a body at every level and choice.
+        for (level in JudgeLevel.entries) for (choice in listOf(CoverGender.Women, CoverGender.Men)) for (female in listOf(0.11f, 0.89f)) {
+            assertNotNull(PeopleJudge.verdict(female, 0f))
+            val byFace = PeopleJudge.select(listOf(body, man.copy(female = female)), choice, level, 720).any { it.kind == CoverKind.Person }
+            val byBody = PeopleJudge.select(listOf(body.copy(female = female, child = 0f)), choice, level, 720).isNotEmpty()
+            assertEquals(byBody, byFace)
+        }
+    }
+
+    @Test fun aCoverKeepsThePictureOfItsFaceWhereverItMoves() {
+        val t = CoverTracker()
+        val man = face(0.1f, 0.5f, 0.3f, 0.6f).copy(picture = 4L)
+        t.update(grid(100), listOf(man), 0)
+        t.shift(0.1f)
+        t.follow { 0f to 0.02f }
+        t.settle { CoverTracker.Place(0.01f, seen = true) }
+        assertEquals(4L, t.current.single().picture)
+        assertTrue(t.current.single().top < 0.45f)
+    }
+
+    @Test fun coversOfAnotherChoiceWaitForAnAnswerAgain() {
+        val t = CoverTracker()
+        val fromEveryone = face(0.1f, 0.5f, 0.3f, 0.6f)
+        val woman = face(0.6f, 0.5f, 0.8f, 0.6f).copy(female = 0.9f, child = 0f, picture = 4L)
+        val whole = CoverArea(0f, 0f, 1f, 1f, 1f, CoverKind.Person)
+        t.update(grid(100), listOf(fromEveryone, woman, whole), 0)
+        t.askAgain()
+        assertEquals(listOf(fromEveryone.copy(picture = PeopleJudge.NO_PICTURE), woman.copy(female = null, child = null), whole), t.current)
+    }
+
+    @Test fun aFindingGivenAgainCountsOnceAndKeepsItsNewestPicture() {
+        val a = face(0.1f, 0.5f, 0.3f, 0.6f)
+        val b = face(0.6f, 0.5f, 0.8f, 0.6f)
+        val joined = CoverRules.join(listOf(a.copy(picture = 9L)), listOf(a.copy(picture = 4L), b), 10)
+        assertEquals(listOf(a.copy(picture = 9L), b), joined)
+        assertEquals(1, CoverRules.join(listOf(a), listOf(b), 1).size)
     }
 
     @Test fun movementFarAwayKeepsTheCoverMovementAroundItClearsIt() {
@@ -241,12 +354,17 @@ class CoverTrackerTest {
         val old = face(0.1f, 0.1f, 0.3f, 0.3f)
         val moved = face(0.1f, 0.35f, 0.3f, 0.55f)
         t.update(grid(100), listOf(old), 0)
+        assertFalse(t.leaving)
         // A swipe that could not be measured: ticks that only wait for a clean frame do not take the cover down.
         t.newScreen()
+        assertTrue(t.leaving)
         repeat(3) { i -> assertEquals(listOf(old), t.update(grid(40), emptyList(), 100L + i * 100, looked = false)) }
         // The first look at the moved page finds the face at its new place: it is covered before the old one goes.
         assertEquals(listOf(moved, old), t.update(grid(40), listOf(moved), 500))
+        assertTrue(t.leaving)
         assertEquals(listOf(moved), t.update(grid(40), emptyList(), 600))
+        // Only covers of this page are up: the looks need not be quick any more.
+        assertFalse(t.leaving)
     }
 
     @Test fun aRingThatChangedTakesTheCoverDownOnlyOnLooks() {

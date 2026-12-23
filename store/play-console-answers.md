@@ -33,7 +33,7 @@ Items marked **NEEDS OWNER** are decisions or facts only the owner has.
 | Only tools for people with disabilities may set `isAccessibilityTool="true"` | `isAccessibilityTool="false"`. | **Fits.** |
 | Prominent in-app disclosure and consent: in the app, in normal use, says what data is accessed and how it is used, needs an affirmative action, separate from other disclosures | Dialog "Before you turn on Settings Guard" with its own continue action, shown before Android's accessibility settings. One text per mode, each listing exactly what is covered in that mode. | **Fits**, a reviewer decides whether the Protection page counts as "normal use". |
 | Declaration form and a video | Script B. | To record. |
-| No autonomous actions: nothing that plans and executes actions on its own | The service performs no taps, gestures or input. One fixed rule: "this screen opened, show Ruwano's page over it". Its only action: if Ruwano's page cannot open, it goes to the Home screen once (`performGlobalAction(GLOBAL_ACTION_HOME)`). `canRetrieveWindowContent="false"`. | **Fits.** |
+| No autonomous actions: nothing that plans and executes actions on its own | The service performs no taps, gestures or input. Fixed rules: "this screen opened, show Ruwano's page over it", and in apps the person or guardian picked by hand, it goes back (`GLOBAL_ACTION_BACK`, at most three times) when an app whose links the person or guardian closed opens a web page inside itself. Its other action: if Ruwano's page cannot open, it goes to the Home screen once (`performGlobalAction(GLOBAL_ACTION_HOME)`). `canRetrieveWindowContent="false"`. | **Fits.** |
 | Cannot be used to "change user settings without their permission" | It changes no setting. | **Fits.** |
 | Cannot "Change user settings without their permission or prevent the ability for users to disable or uninstall any app or service unless authorized by a parent or guardian through a parental control app or by authorized administrators through enterprise management software" (exact wording, answer/16558241) | **Guardian mode** (set up by a parent behind a PIN): covers Android's screens for Accessibility, Device admin apps, VPN and the VPN disconnect dialog, Private DNS, Developer options, Usage access, Display over other apps, other users and the guest, Reset options and Erase all data, and the default home app choice. **Self-lock mode: covers no Android settings screen at all**, and does not turn the filter back on after "Disconnect". In both modes it never covers the uninstall screen itself. In Guardian mode, while Ruwano is a device admin, it also covers Android's screen that turns off Ruwano's device admin (`DeviceAdminAdd`), which Android opens from Uninstall in App info: to uninstall, the parent turns protection off in Ruwano first. In Guardian mode it stays on during the removal wait ("Forgot PIN" starts that wait without the PIN); the way out needs none of the covered screens, because Finish releases the device admin itself. | **Fits.** Guardian mode is the parent/guardian exception of a parental control app. Self-lock mode does not use the exception, because it prevents nothing in Android's settings. |
 | Cannot "Work around Android built-in platform security controls, privacy controls and notifications" | It does not dismiss or hide system dialogs or notifications. (The separate opt-in Notification access listener removes notifications only of apps the person or guardian made unavailable, never system or call notifications; see section 5.) Settings screens are covered in Guardian mode only, under the exception above. On Android 12 and later, while the person's screen cover runs, it draws the cover's blocks as its own windows: Android draws such blocks from a normal app at 80% opacity, so faces showed through. The blocks lie only over faces and people the cover found and never take a touch. | **Fits, with a risk:** a reviewer could read the blocks as going around the 80% limit that protects taps. The declaration states it. If Play objects, one constant (`CoverHost.ACCESSIBILITY_COVERS_FROM`) turns it off. |
@@ -75,9 +75,13 @@ Use `store/network-requests.md` as the source.
   class name and the window's title (the event's first text item). The title is used only in Guardian mode, only
   for Android Settings windows, to recognise a guarded page that opens under the generic `SubSettings` class: it
   is compared on the phone with Android Settings' own page titles and Ruwano's own service names.
+  Only while an app whose links the person closed is in front, the service also asks for `typeViewFocused`, and for
+  a few seconds after going back `typeWindowContentChanged`. From these it reads the package name and the class name
+  of the part (is it `android.webkit.WebView`), nothing else; a focus event can carry the text of a field, which
+  Ruwano does not read.
   `canRetrieveWindowContent="false"`: it cannot read the window's content, fields or what is typed.
 - What it does depends on the mode the person chose at setup. It performs no taps, gestures or input in any
-  mode; its only action is going to the Home screen once if Ruwano's page cannot open. Deterministic rule: "this screen opened, show Ruwano's 'not available' page over it".
+  mode. It has two actions: it goes back (`GLOBAL_ACTION_BACK`, at most three times) when an app whose links the person or guardian closed opens a web page inside itself, and it goes to the Home screen once if Ruwano's page cannot open. Deterministic rule: "this screen opened, show Ruwano's 'not available' page over it".
   - **Guardian mode (parental control, set up by a parent behind a PIN):** covers apps that are not available
     (not approved, paused, out of daily time, or closed while the website filter is not running), also when
     opened from inside another app; Android's screens that can
@@ -106,10 +110,11 @@ Use `store/network-requests.md` as the source.
 **Text for the declaration form** (paste; about 1,800 characters; check the form's limit):
 
 > Ruwano is a parental control and self-control launcher. Its accessibility service, Settings Guard, is
-> optional and off by default. It uses window-changed events only (package name, screen class name and, for
-> Android Settings windows in parental control mode, the window title, to recognise a settings page);
+> optional and off by default. It uses window-changed events (package name, screen class name and, for
+> Android Settings windows in parental control mode, the window title, to recognise a settings page) and, only while an app whose links the user closed is in
+> front, the class name of the focused or changed part, to recognise a web page;
 > canRetrieveWindowContent is false, so it does not read screen content or input. It changes no setting and
-> performs no taps or input; its only action is going to the Home screen once if Ruwano's page cannot open. When a screen that Ruwano must not show comes to the front, it opens
+> performs no taps or input. It has two actions: it goes back when an app whose links the user closed opens a web page inside itself, and it goes to the Home screen once if Ruwano's page cannot open. When a screen that Ruwano must not show comes to the front, it opens
 > Ruwano's own page saying why. In parental control mode, set up by a parent behind a PIN, this includes
 > Android's screens that could switch the protection off (Accessibility, Device admin, VPN, Private DNS,
 > Developer options, Usage access, Display over other apps, other users, Reset options, home app choice) and
@@ -127,24 +132,35 @@ Use `store/network-requests.md` as the source.
   phones; other users or guest mode are not covered unless Ruwano is the device owner; safe mode starts the
   phone without Ruwano. The Guardian disclosure in the app says all three (0.6.14).
 
-### Second accessibility service: exact scroll tracking (`CoverScrollService`, 0.6.13)
+### Second accessibility service: cover helper (`CoverScrollService`, 0.6.13; pictures since the next version)
 
 - Optional, off by default, only for the screen cover. `isAccessibilityTool="false"`.
 - Events: `typeViewScrolled` only. It uses the scroll distance in pixels (`scrollDeltaY`) of the apps chosen for
-  the cover, while the cover runs, so the covers move with the picture between frames. It reads no text,
-  pictures or input, performs no action, stores and sends nothing.
+  the cover, while the cover runs, so the covers move with the picture between frames. Some apps (Flutter) give no
+  distance; for them it uses where the list is, its length and number of items (`scrollY`, `maxScrollY`, `itemCount`)
+  and whether the kind of view is named. It reads no text or input, performs no action, stores and sends nothing.
+- Android 12 and later: it draws the cover's blocks (`TYPE_ACCESSIBILITY_OVERLAY`, not touchable) when Settings Guard
+  is off, for the same reason as Settings Guard does (above), and with the same risk.
+- Android 14 and later: `canTakeScreenshot="true"` (only in `res/xml-v34`). While the user's screen cover runs, it takes
+  a picture of the app window in front (`takeScreenshotOfWindow`), because a shared screen shows Ruwano's own covers
+  and the face under a cover cannot be checked. It then also asks for the list of windows
+  (`flagRetrieveInteractiveWindows`) and uses only their type, place, size and order. The picture is examined in
+  memory by the on-device models and dropped. No picture is taken before the user accepts the in-app disclosure;
+  users who turned the service on before this version see the new notice in the cover's settings, and no picture is
+  taken until they accept it. Secure windows are refused by Android.
 - `canRetrieveWindowContent="true"` is set in its config. **To check on a phone before submitting:** whether
   `scrollDeltaY` still arrives with it set to false. If it does, set it to false (audit B3). If it does not, say
   in the declaration that the flag is needed only to receive the scroll numbers and that the service never reads
-  a window.
-- In-app disclosure (0.6.14): a dialog "Before you turn on exact scroll tracking" with "Continue to
-  Accessibility", shown before Android's Accessibility settings open.
+  a window's text or content tree. On Android 14 and later the list of windows needs it too, so it stays true there.
+- In-app disclosure (0.6.14): a dialog "Before you turn on the cover helper" with "Continue", shown before Android's Accessibility settings open.
 - Declaration text (add to the form after the Settings Guard text):
 
-> A second optional service, exact scroll tracking, helps the user's screen cover. It receives scroll events
-> only, and uses only how far a list scrolled (a number of pixels) in the apps the user chose for the cover,
-> while the cover runs, so the covers move with the picture. It does not read text, pictures or input, performs
-> no action, and stores and sends nothing. A prominent disclosure with an explicit continue action is shown
+> A second optional service, the cover helper, serves the user's screen cover, only while the cover runs and in
+> the apps the user chose for it. It uses how far a list scrolled (a number of pixels), or where the list is, how
+> long it is and how many items it has, so the covers move with the picture, and it draws the covers. On Android 14 and later, after the user agrees in the app, it takes pictures of
+> the app window in front, without the covers, to find faces, people and explicit images under them. Each picture is
+> examined in memory on the device and dropped at once; none is stored or sent. It does not read text or input and
+> performs no action. A prominent disclosure with an explicit continue action is shown
 > before Android's settings open.
 - Risk: none known after the Guardian-only change; see section 0.
 
@@ -198,8 +214,9 @@ type when the app does not qualify). If review asks, move `RuwanoVpnService` to 
 - Notification access (`BIND_NOTIFICATION_LISTENER_SERVICE`, `QuietNotificationService`, new in 0.6.14): opt-in
   "Quiet notifications" in General settings. In-app disclosure "Before you allow notification access" with an
   explicit continue action, shown before Android's Notification access screen. It reads only the sending
-  package and whether the notification is a call, and cancels notifications of apps that are hidden, paused or
-  closed in Ruwano. It never reads notification text, and stores and sends nothing. Calls, system parts Ruwano
+  package and whether the notification is a call, and cancels notifications of apps that are hidden or
+  closed in Ruwano or paused for longer than a day; those of apps out of time today, or whose pause ends within a day, are
+  snoozed until then. It never reads notification text, and stores and sends nothing. Calls, system parts Ruwano
   does not list and Ruwano's own notices are never removed. The person turns it off with the
   switch or in Android settings. Data safety: nothing collected (processed on the device only).
 - `SYSTEM_ALERT_WINDOW`: draws the covers over other apps. No form; describe in the listing.
@@ -253,6 +270,6 @@ type when the app does not qualify). If review asks, move `RuwanoVpnService` to 
   disabling a service. The owner decided: Android settings screens are covered in Guardian mode only
   (`OWNER_DECISIONS.md`).
 - **Open (NEEDS OWNER):** the VPN sentence in the store listing; the privacy policy address.
-- **Open (phone test):** `canRetrieveWindowContent` of the scroll service (section 2).
+- **Open (phone test):** `canRetrieveWindowContent` of the cover helper below Android 14 (section 2).
 - **Risk, kept and disclosed:** the accessibility overlay for the cover's blocks on Android 12+ (section 0).
   If review objects, turn it off with `CoverHost.ACCESSIBILITY_COVERS_FROM` (audit B7).

@@ -97,6 +97,21 @@ class CoverFollowPinchTest {
     }
 
     @Test
+    fun theSearchEndsWhenTheFirstCoversAreNotFound() {
+        val t = CoverTracker()
+        val cells = IntArray(16 * 16)
+        val faces = (0 until 5).map { CoverArea(0.1f, it * 0.18f, 0.3f, it * 0.18f + 0.1f, 1f, CoverKind.Face) }
+        t.update(cells, faces, 0L)
+        var asked = 0
+        assertEquals(5, t.followSteps(giveUpAfter = 2) { asked++.let { null } })
+        assertEquals(2, asked)
+        // One that is found keeps the search going for the others.
+        asked = 0
+        assertEquals(4, t.followSteps(giveUpAfter = 2) { if (asked++ == 1) CoverRules.Step(0f, 0.01f) else null })
+        assertEquals(5, asked)
+    }
+
+    @Test
     fun theTrackerGrowsItsCoverWithAPinch() {
         val t = CoverTracker()
         val cells = IntArray(16 * 16)

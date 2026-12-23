@@ -18,7 +18,7 @@ Legend: **Have** = already in Ruwano. **Added** = added in this branch. **Not ta
 | Social media (all) | **Added** | Optional site pack "Social media". |
 | Shopping apps and sites | Removed in 0.6.6 | Not related to adult content (owner decision). |
 | Gambling | Removed in 0.6.6 | Not related to adult content (owner decision). Dating and hook-up sites stay closed. |
-| Block in-app browsers | **Added** | Settings guard closes in-app browser tabs (Custom Tabs), matched by class name (D-14). Web views drawn inside an app cannot be seen by class name, so they are not covered. |
+| Block in-app browsers | **Added** | In the apps the person picks, Settings guard goes back when a browser tab (Custom Tab) or a screen named as a web page opens, matched by class name (D-14). A web view drawn inside a screen with an ordinary name is known by the class name of the part that takes the focus. The website filter works in these apps too. |
 | Block unsupported browsers | Have (Guardian) | Guardian allowlist: a browser opens only if the guardian approved it. Self-lock: hide the browser. |
 | Search results filtering | Have | SafeSearch rewrites. |
 | Reels / Shorts only, Instagram Search, Snapchat Stories, image search | Not taken | They live inside one app screen; Ruwano would have to read on-screen content, which D-14 rules out. The whole app can be closed or time-limited instead. |

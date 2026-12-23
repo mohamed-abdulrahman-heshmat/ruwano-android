@@ -1,0 +1,35 @@
+people_judge.onnx: the picture half of TinyCLIP (ViT-M/32, trained on LAION-400M; Wu et al., 2023, "TinyCLIP: CLIP
+Distillation via Affinity Mimicking and Weight Inheritance", ICCV 2023), MIT License, in the implementation of Ross
+Wightman and the pytorch-image-models authors (Apache License 2.0,
+https://www.apache.org/licenses/LICENSE-2.0). Trained further by the Ruwano authors to tell a woman from a man and a
+child from an adult, and stored in 8 bits.
+
+Trained further on
+- FairFace (Karkkainen and Joo, 2021, "FairFace: Face Attribute Dataset for Balanced Race, Gender, and Age for Bias
+  Measurement and Mitigation", WACV 2021), licensed CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+- pictures of Open Images (Google), listed there as licensed CC BY 2.0: https://creativecommons.org/licenses/by/2.0/
+  with the labels of its MIAP extension (Schumann et al., 2021, "A Step Toward More Inclusive People Annotations for
+  Fairness", AIES 2021), licensed CC BY 4.0
+The pictures are not part of the app; only the trained numbers are. The training recipe is in tools/face-judge.
+
+MIT License
+
+Copyright (c) Microsoft Corporation.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

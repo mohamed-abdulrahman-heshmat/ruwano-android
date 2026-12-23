@@ -173,7 +173,7 @@ fun RootRouter(homeSignal: Int, vm: ProtectionViewModel = viewModel()) {
             } else {
                 ProtectionScreen(ui = ui, actions = actions)
             }
-            Route.ApprovedApps -> ApprovedAppsRoute(onBack = vm::onBack)
+            Route.ApprovedApps -> ApprovedAppsRoute(onBack = vm::onBack, find = ui.approveApp, onSystemScreen = vm::expectSystemScreen)
             Route.Activity -> com.ruwano.launcher.ui.protection.ActivityPage(onBack = vm::onBack)
             Route.FinishRemoval -> FinishRemovalScreen(ui = ui, onFinish = vm::finishRemoval, onBack = vm::onBack)
             Route.Launcher -> launcherState.SaveableStateProvider("launcher") {
@@ -194,6 +194,7 @@ fun RootRouter(homeSignal: Int, vm: ProtectionViewModel = viewModel()) {
                         unlockedApp = ui.unlockedApp,
                         onAppOptions = vm::openAppOptions,
                         onAppOptionsDone = vm::closeAppOptions,
+                        onSystemScreen = vm::expectSystemScreen,
                     ),
                 )
             }

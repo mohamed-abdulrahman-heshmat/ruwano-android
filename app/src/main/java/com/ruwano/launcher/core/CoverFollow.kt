@@ -48,10 +48,15 @@ object CoverFollow {
     /**
      * How [area] (the cover as drawn, fractions of the frame) moved between [prev] and [cur], two [w] x [h] ARGB
      * frames; [covers] (everything drawn) and [area] itself are left out of both. [maxX] and [maxY] are the
-     * furthest it can have moved, in pixels. Null when it cannot be told for sure.
+     * furthest it can have moved, in pixels. Null when it cannot be told for sure, or when [late] said so: it is asked
+     * before each row of places, because one search took 2-3 s on the owner's phone (2026-12-22) and nothing was
+     * covered meanwhile.
      */
-    @Suppress("LongMethod", "CyclomaticComplexMethod", "ReturnCount") // one search in two passes; kept in one place as written
-    fun track(prev: IntArray, cur: IntArray, w: Int, h: Int, area: CoverArea, covers: List<CoverArea>, maxX: Int, maxY: Int): Move? {
+    @Suppress("LongMethod", "CyclomaticComplexMethod", "ReturnCount", "LongParameterList") // one search in two passes; kept in one place
+    fun track(
+        prev: IntArray, cur: IntArray, w: Int, h: Int, area: CoverArea, covers: List<CoverArea>, maxX: Int, maxY: Int,
+        late: () -> Boolean = { false },
+    ): Move? {
         if (w < 16 * K || h < 16 * K || prev.size != w * h || cur.size != w * h) return null
         val lw = w / K
         val lh = h / K
@@ -96,6 +101,7 @@ object CoverFollow {
         val width = 2 * rx + 1
         val scores = FloatArray(width * (2 * ry + 1))
         for (dy in -ry..ry) {
+            if (late()) return null
             for (dx in -rx..rx) {
                 val s = sad(sx, sy, sv, n, b, lw, lh, low, dx, dy)
                 scores[(dy + ry) * width + (dx + rx)] = s
@@ -114,7 +120,7 @@ object CoverFollow {
             val dy = key / width - ry
             if ((abs(dx - bestX) > 3 || abs(dy - bestY) > 3) && s < second) second = s
         }
-        val coarse = Coarse(a, b, lw, lh, low, lb, still)
+        val coarse = Coarse(a, b, lw, lh, low, lb, still, late)
         if (best > still * 0.5f || best > GOOD || second < best * 1.2f + 1f) return pinched(coarse, prev, cur, w, h, box, masks, margin, maxX, maxY)?.first
         // The real pixels, a few around the coarse answer.
         val fx = IntArray(MAX_SAMPLES)
@@ -146,6 +152,7 @@ object CoverFollow {
         var fdx = bestX * K
         var fdy = bestY * K
         for (dy in bestY * K - K..bestY * K + K) {
+            if (late()) return null
             for (dx in bestX * K - K..bestX * K + K) {
                 val s = sad(fx, fy, fv, m, cur, w, h, full, dx, dy, true)
                 if (s < bestF) {
@@ -170,6 +177,7 @@ object CoverFollow {
     /** What the coarse search of [track] already has: both frames at a quarter size, the masks and the samples. */
     private class Coarse(
         val a: IntArray, val b: IntArray, val lw: Int, val lh: Int, val low: List<IntArray>, val lb: IntArray, val still: Float,
+        val late: () -> Boolean,
     )
 
     /**
@@ -226,6 +234,7 @@ object CoverFollow {
             val sc = SCALES[si]
             var dy = -ry
             while (dy <= ry) {
+                if (c.late()) return null
                 var dx = -rx
                 while (dx <= rx) {
                     val sc0 = scaledSad(sx, sy, sv, n, 1, c.b, c.lw, c.lh, c.low, cx, cy, dx.toFloat(), dy.toFloat(), sc, false)
@@ -287,6 +296,7 @@ object CoverFollow {
         while (sc <= SCALES[bestS] + FINE_SCALE + FINE_SCALE_STEP / 2) {
             var dy = bestY * K - 2 * K
             while (dy <= bestY * K + 2 * K) {
+                if (c.late()) return null
                 var dx = bestX * K - 2 * K
                 while (dx <= bestX * K + 2 * K) {
                     val v = scaledSad(fx, fy, fv, m, 1, cur, w, h, masks, fcx, fcy, dx.toFloat(), dy.toFloat(), sc, true)

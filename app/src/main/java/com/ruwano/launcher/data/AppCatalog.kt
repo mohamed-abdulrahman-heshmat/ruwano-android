@@ -65,6 +65,10 @@ object AppCatalog {
                                     val added = runCatching {
                                         com.ruwano.launcher.data.screen.CoverSuggestions.addIfSuggested(c, pkg, label)
                                     }.getOrDefault(false)
+                                    runCatching { FilterScope.joinIfSuggested(c, pkg, label) }
+                                        .onFailure { Log.w(TAG, "Could not update the filter's apps: " + it.javaClass.simpleName) }
+                                    // Again, after the list changed: the first request may have read it before.
+                                    RuwanoVpnService.appsChanged(pkg)
                                     if (added) {
                                         val text = c.getString(com.ruwano.launcher.R.string.cover_auto_added, label)
                                         android.os.Handler(android.os.Looper.getMainLooper()).post {
@@ -95,6 +99,8 @@ object AppCatalog {
                             // The class only: a message could name the app (no app names in the log).
                             .onFailure { Log.w(TAG, "Could not update the cover's apps: " + it.javaClass.simpleName) }
                     }
+                    // A new browser joins the filter; a removed app that came back has to be given to it again.
+                    if (pkg != null) RuwanoVpnService.appsChanged(pkg.takeIf { action == Intent.ACTION_PACKAGE_ADDED && !update })
                     refresh(app)
                 }
             }

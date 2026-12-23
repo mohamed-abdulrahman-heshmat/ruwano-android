@@ -222,7 +222,7 @@ dependencies {
     // Runs the explicit-picture model ("Cover people on screen"). LiteRT is TensorFlow Lite's successor; its
     // native code supports 16 KB memory pages, which Google Play requires.
     implementation("com.google.ai.edge.litert:litert:1.4.2")
-    // Runs CLIP, which judges women and men ("Cover people on screen"): the same model as Ruwano for Windows.
+    // Runs the face detector and the two networks that judge women and men ("Cover people on screen").
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.22.0")
     testImplementation("com.microsoft.onnxruntime:onnxruntime:1.22.0")
 

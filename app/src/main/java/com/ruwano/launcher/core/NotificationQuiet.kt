@@ -41,4 +41,19 @@ object NotificationQuiet {
         if ((prefs.stepAwayActive(nowMs) || bedtimeNow) && !isAlarm) return true
         return AppVisibility.decide(app, prefs, mode, gateHealthy, nowMs) != Decision.Open
     }
+
+    /**
+     * How long the notification of an app that is closed only for a while is set aside, so that it is there when the app
+     * opens again; null when it is removed instead. A message that came while an app was paused for an hour, or after its
+     * time was up, was gone for good (council, 2026-12-23). Longer than a day is old news: removed, as for a hidden app.
+     *
+     * @param opensOtherwise nothing else closes the app: not hidden, approved, the gate open.
+     * @param pausedLeftMs the rest of its pause; 0 when none runs.
+     * @param limitLeftMs the time until its daily time starts again; 0 when it is not used up.
+     * @param holdLeftMs the rest of a break or bedtime; 0 when none runs.
+     */
+    fun setAsideMs(opensOtherwise: Boolean, pausedLeftMs: Long, limitLeftMs: Long, holdLeftMs: Long): Long? =
+        maxOf(pausedLeftMs, limitLeftMs, holdLeftMs).takeIf { opensOtherwise && it in 1..MAX_ASIDE_MS }
+
+    private const val MAX_ASIDE_MS = 24 * 3_600_000L
 }

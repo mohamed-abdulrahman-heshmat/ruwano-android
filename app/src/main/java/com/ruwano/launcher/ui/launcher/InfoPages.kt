@@ -102,19 +102,38 @@ private const val OPEN_SOURCE_PARTS =
         "• Guava: Apache License 2.0; Protocol Buffers: BSD 3-Clause License\n" +
         "• YuNet face detector (Shiqi Yu): MIT License\n" +
         "• NSFW image model (Infinite Red): MIT License\n" +
-        "• CLIP image model (OpenAI): MIT License\n" +
+        "• People judge: TinyCLIP (Microsoft): MIT License; trained further by the Ruwano authors on FairFace " +
+        "(Karkkainen and Joo, 2021, CC BY 4.0) and Open Images with its MIAP labels (Google, CC BY 2.0 and 4.0)\n" +
         "• Face judge: MobileNetV3 by Ross Wightman and the pytorch-image-models authors (Apache License 2.0), " +
-        "trained by the Ruwano authors on FairFace (Karkkainen and Joo, 2021, CC BY 4.0)\n" +
+        "trained by the Ruwano authors on FairFace\n" +
         "• Readex Pro font: SIL Open Font License 1.1\n" +
         "Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0"
 
 private val LICENSE_FILES = listOf(
     "models/face_detector_yunet.LICENSE.txt",
     "models/adult_detector.LICENSE.txt",
-    "models/clip_vision_int8.LICENSE.txt",
+    "models/people_judge.LICENSE.txt",
     "models/face_judge.LICENSE.txt",
     "ReadexPro-OFL.txt",
 )
+
+/** "Just for today" as a quick settings button, one swipe away in any app. Android 13 and later can add it on a tap. */
+@Composable
+private fun rememberTileAction(): HelpAction? {
+    val context = LocalContext.current
+    if (android.os.Build.VERSION.SDK_INT < 33) return null
+    val label = stringResource(R.string.settings_support)
+    return HelpAction(R.string.help_tile_button) {
+        runCatching {
+            context.getSystemService(android.app.StatusBarManager::class.java)?.requestAddTileService(
+                android.content.ComponentName(context, com.ruwano.launcher.data.SupportTileService::class.java),
+                label,
+                android.graphics.drawable.Icon.createWithResource(context, R.drawable.ic_tile_support),
+                context.mainExecutor,
+            ) {}
+        }
+    }
+}
 
 @Composable
 fun HelpPage(onBack: () -> Unit, guardian: Boolean = false) {
@@ -143,6 +162,8 @@ fun HelpPage(onBack: () -> Unit, guardian: Boolean = false) {
     // buttons stood apart from both answers and read as the page's main actions (owner's review, 2026-12-03).
     // In child mode the child's own menu has no app page (it can stop Ruwano): a parent opens these instead.
     val items = listOf(
+        // First: the one answer that is needed in a hurry.
+        Triple(R.string.help_q_urge, R.string.help_a_urge, rememberTileAction()),
         Triple(R.string.help_q1, R.string.help_a1, null),
         Triple(R.string.help_q2, R.string.help_a2, null),
         Triple(R.string.help_q3, R.string.help_a3, null),

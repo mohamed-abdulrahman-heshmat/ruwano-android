@@ -862,6 +862,10 @@ private fun StrongLayerSection(
     val lookupsReach by VpnStatus.lookupsReachFilter.collectAsStateWithLifecycle()
     // Running, but the phone's lookups go around it: the same truth as Settings, never a green "Running".
     val bypassed = dnsRunning && lookupsReach == false
+    // Running, but its lookups get no answer (a network that closes the filter service, or none at all): browsers open
+    // nothing, and "Running" beside that sent the person looking elsewhere (council, 2026-12-23).
+    val resolverReach by VpnStatus.resolverReachable.collectAsStateWithLifecycle()
+    val unreachable = dnsRunning && resolverReach == false
     val enableDns = rememberDnsEnabler()
     val offAt = prefs.dnsOffAtMs
     val watcherOffAt = remember(refresh) { StrongLayer.watcherOffAt(context) }
@@ -882,14 +886,21 @@ private fun StrongLayerSection(
             // P-02: a pending turn-off is the state, not a footnote under "On".
             offAt != null -> turningOffIn(offAt - now)
             bypassed -> stringResource(R.string.dns_filter_private_dns)
+            unreachable -> stringResource(R.string.dns_filter_unreachable)
             // Running, but the check could not answer (no connection yet): not "Running" and not a fault.
             dnsRunning && lookupsReach == null -> stringResource(R.string.dns_filter_unchecked)
             dnsRunning -> stringResource(R.string.dns_filter_running)
             else -> stringResource(R.string.dns_filter_not_running)
         },
-        ok = if (!prefs.dnsEnabled || (dnsRunning && lookupsReach == null)) null else dnsRunning && !bypassed && offAt == null,
+        ok = when {
+            !prefs.dnsEnabled -> null
+            unreachable -> false
+            dnsRunning && lookupsReach == null -> null
+            else -> dnsRunning && !bypassed && offAt == null
+        },
         description = stringResource(R.string.dns_filter_subtitle),
     ) {
+        FilterAppsRow()
         if (!prefs.dnsEnabled || !dnsRunning) {
             ActionButton(stringResource(R.string.fix_vpn), true, primary = prefs.dnsEnabled, onClick = enableDns)
         }
@@ -1141,6 +1152,8 @@ private fun ClosedChoices() {
             },
             hint = quantityString(R.plurals.closed_ai_hint, com.ruwano.launcher.core.AiSites.domains.size.toLong()),
         )
+        Spacer(Modifier.height(12.dp))
+        LinksClosedRow()
     }
 }
 

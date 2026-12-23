@@ -16,16 +16,19 @@ object CoverSuggestions {
     /** Not on the main thread: it asks Android about each app. */
     fun of(context: Context, apps: List<AppInfo>): Set<String> {
         val pm = context.packageManager
-        val browsers = runCatching {
-            pm.queryIntentActivities(Intent(Intent.ACTION_VIEW, Uri.parse(ANY_PAGE)).addCategory(Intent.CATEGORY_BROWSABLE), PackageManager.MATCH_ALL)
-                .mapTo(HashSet()) { it.activityInfo.packageName }
-        }.getOrDefault(emptySet())
+        val browsers = runCatching { browsers(context) }.getOrDefault(emptySet())
         return apps.mapNotNullTo(LinkedHashSet()) { app ->
             val p = app.packageName
             val category = runCatching { pm.getApplicationInfo(p, 0).category }.getOrDefault(ApplicationInfo.CATEGORY_UNDEFINED)
             p.takeIf { it in browsers || it in KNOWN || category in PICTURE_CATEGORIES }
         }
     }
+
+    /** The apps that open any web page. */
+    fun browsers(context: Context): Set<String> =
+        context.packageManager
+            .queryIntentActivities(Intent(Intent.ACTION_VIEW, Uri.parse(ANY_PAGE)).addCategory(Intent.CATEGORY_BROWSABLE), PackageManager.MATCH_ALL)
+            .mapTo(HashSet()) { it.activityInfo.packageName }
 
     /**
      * A-01: a newly installed app of the suggested kinds joins the cover by itself, once the person uses the cover

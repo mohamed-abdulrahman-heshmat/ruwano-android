@@ -9,13 +9,22 @@ import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
 import android.view.accessibility.AccessibilityEvent
+import com.ruwano.launcher.core.ScrollPlaces
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 /**
- * Tells the screen cover how far a page scrolled. A list tells Android how far it moved (a number of pixels), and
- * Android passes that on to accessibility services; this reads that one number, and the name of the app it came from.
- * It does not read the screen: it never asks for the content of any window, no text, no description, no picture. It is
+ * The cover helper: an optional service for what the screen cover cannot do by itself. It does three things, each only
+ * for the cover:
+ * - it hears how far a list scrolled (Android 9 and later), below;
+ * - the covers are its windows where Android draws only those fully (Android 12 and later, [CoverHost]);
+ * - it takes a picture of the app under the covers (Android 14 and later, after a yes in Ruwano, [ClearView]).
+ *
+ * It tells the screen cover how far a page scrolled. A list tells Android how far it moved (a number of pixels) or where
+ * it is now, and how long it is, and Android passes that on to accessibility services; this reads those numbers, whether
+ * the kind of view is named ([ScrollPlaces]), and the name of the app they came from.
+ * It never asks for the content of any window, no text and no description. It is
  * declared with the window capability only because Android sends list scrolls to services that have it. Only the apps
  * chosen for the cover are heard, and only while the cover runs.
  *
@@ -24,21 +33,32 @@ import kotlinx.coroutines.launch
  */
 class CoverScrollService : AccessibilityService() {
     private val scope = kotlinx.coroutines.MainScope()
+    private val places = ScrollPlaces()
 
-    private fun info(coverOn: Boolean) = AccessibilityServiceInfo().apply {
+    private fun info(coverOn: Boolean, clear: Boolean) = AccessibilityServiceInfo().apply {
         // Scrolls only. Content-changed events (an experiment) sent every change in every app to the main thread.
         // None at all while the cover is off (audit F11): Android then sends this service nothing.
         eventTypes = if (coverOn) AccessibilityEvent.TYPE_VIEW_SCROLLED else 0
         feedbackType = AccessibilityServiceInfo.FEEDBACK_GENERIC
         // Lists that a screen reader does not need (a grid of thumbnails) report only with this.
         flags = AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS
+        // Which windows are on the screen, their place and size, to know which one the clear picture is of. Asked for only
+        // while the cover runs and only with the person's yes.
+        if (coverOn && clear && ClearView.supported) flags = flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
         notificationTimeout = 0
     }
 
     override fun onServiceConnected() {
-        serviceInfo = info(ScreenCoverService.running.value)
-        scope.launch { ScreenCoverService.running.collect { on -> serviceInfo = info(on) } }
-        ScrollFeed.connected(true)
+        CoverSettingsStore.init(this)
+        val running = ScreenCoverService.running
+        val agreed = CoverSettingsStore.clearAgreed
+        serviceInfo = info(running.value, agreed.value)
+        scope.launch { combine(running, agreed) { on, clear -> info(on, clear) }.collect { serviceInfo = it } }
+        // Lists scroll on unheard while the cover is off: the places from before tell nothing about the first scroll after.
+        scope.launch { running.collect { places.reset() } }
+        ScrollFeed.up(this)
+        CoverHost.helperUp(this)
+        ClearView.up(this)
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
@@ -57,9 +77,17 @@ class CoverScrollService : AccessibilityService() {
         val at = SystemClock.elapsedRealtimeNanos() - sinceEventMs.coerceAtLeast(0) * NANOS_PER_MS
         // Any scroll counts as a sign that the page moved, sideways too: see ScreenCoverService.movedUnderCovers.
         ScrollFeed.heard(at)
-        val dy = event.scrollDeltaY
-        // 0 is no move; -1 with no position either is how Android says the report has no number (a list that just began).
-        if (dy == 0 || (dy == NOT_SET && event.scrollY == NOT_SET)) return
+        if (places.across(pkg, event.scrollDeltaX, event.scrollX)) ScrollFeed.across(at)
+        val screen = resources.displayMetrics
+        val dy = places.moved(
+            ScrollPlaces.Report(
+                pkg, named = !event.className.isNullOrEmpty(), delta = event.scrollDeltaY, place = event.scrollY,
+                furthest = event.maxScrollY, items = event.itemCount,
+            ),
+            screen.density, screen.heightPixels,
+        )
+        if (places.lost) ScrollFeed.lost(at)
+        if (dy == 0) return
         ScrollFeed.report(at, pkg, dy)
         // Never app or screen names in the log (privacy promise), even in a debug log.
         if (Log.isLoggable(TAG, Log.DEBUG)) Log.d(TAG, "dy=$dy late=${sinceEventMs}ms")
@@ -67,14 +95,20 @@ class CoverScrollService : AccessibilityService() {
 
     override fun onInterrupt() = Unit
 
+    private fun gone() {
+        ScrollFeed.down(this)
+        CoverHost.helperDown(this)
+        ClearView.down(this)
+    }
+
     override fun onUnbind(intent: android.content.Intent?): Boolean {
-        ScrollFeed.connected(false)
+        gone()
         return super.onUnbind(intent)
     }
 
     override fun onDestroy() {
         scope.cancel()
-        ScrollFeed.connected(false)
+        gone()
         super.onDestroy()
     }
 
@@ -87,7 +121,6 @@ class CoverScrollService : AccessibilityService() {
         }
 
         private const val TAG = "RuwanoScroll"
-        private const val NOT_SET = -1
         private const val NANOS_PER_MS = 1_000_000L
     }
 }

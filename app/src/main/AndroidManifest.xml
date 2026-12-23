@@ -161,7 +161,8 @@
                 android:resource="@xml/settings_guard" />
         </service>
 
-        <!-- How far a page scrolled in the apps chosen for the screen cover (a number, no content), so the cover follows it exactly. -->
+        <!-- The cover helper: how far a page scrolled, covers that hide fully (Android 12+), and pictures of the app under the
+             covers (Android 14+, after a yes in Ruwano). Only while the screen cover runs. -->
         <service
             android:name=".data.screen.CoverScrollService"
             android:exported="true"

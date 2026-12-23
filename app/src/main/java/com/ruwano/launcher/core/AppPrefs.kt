@@ -79,6 +79,10 @@ data class AppPrefs(
      * like breathing, not a rule that closes anything.
      */
     val breatheFirst: Set<String> = emptySet(),
+    /** The apps the website filter works in, beside every browser ([FilterApps]). Null: not chosen, the suggested ones. */
+    val filterApps: Set<String>? = null,
+    /** Opt-in: links do not open inside these apps ([InAppLinks]). */
+    val linksClosedIn: Set<String> = emptySet(),
 ) {
     companion object {
         const val MAX_FAVORITES = 8
@@ -139,6 +143,8 @@ data class AppPrefs(
         stepAwayMinutes = null,
         dnsEnabled = false,
         dnsOffAtMs = null,
+        filterApps = null,
+        linksClosedIn = emptySet(),
         closeSharingOffAtMs = null,
         closeAiOffAtMs = null,
         dailyLimitMin = emptyMap(),
@@ -147,6 +153,12 @@ data class AppPrefs(
         bedtimePending = null,
         bedtimePendingAtMs = null,
     )
+
+    /**
+     * While protection is turned off: nothing is closed. [closeSharing] is a standing choice that comes back with protection,
+     * but Telegram, X and the others stayed missing from Ruwano on a phone whose page said "nothing is closed".
+     */
+    fun whileOff(): AppPrefs = copy(closeSharing = false)
 
     fun hide(pkg: String) = copy(hidden = hidden + pkg, favorites = favorites - pkg)
     fun unhide(pkg: String) = copy(hidden = hidden - pkg)
@@ -348,12 +360,21 @@ data class AppPrefs(
 
     fun cancelDnsOff(): AppPrefs = copy(dnsOffAtMs = null)
 
+    /** Puts [pkg] under the filter or takes it out. The first change starts from [suggested], the list shown until then. */
+    fun setFilterApp(pkg: String, on: Boolean, suggested: Set<String>): AppPrefs {
+        val now = filterApps ?: suggested
+        return copy(filterApps = if (on) now + pkg else now - pkg)
+    }
+
+    fun setLinksClosed(pkg: String, closed: Boolean): AppPrefs =
+        copy(linksClosedIn = if (closed) linksClosedIn + pkg else linksClosedIn - pkg)
+
     /** Asks for a breath before [pkg] opens from Ruwano, or stops asking. */
     fun setBreatheFirst(pkg: String, on: Boolean): AppPrefs = copy(breatheFirst = if (on) breatheFirst + pkg else breatheFirst - pkg)
 
     /**
-     * Drop what only made sense for an installed app (favorites, seen, approval), and expired pauses. Hide, pause and
-     * daily limits stay for an app that is gone: removing and reinstalling an app, or turning it off and on in
+     * Drop what only made sense for an installed app (favorites, seen, approval), and expired pauses. Hide, pause,
+     * daily limits, the filter's apps and closed links stay for an app that is gone: removing and reinstalling an app, or turning it off and on in
      * Android settings, must not clear them without the wait. They are a few bytes each.
      * Approval is dropped: a reinstalled app is new to the guardian, the safe direction.
      */
@@ -395,6 +416,9 @@ object AppPrefsCodec {
         appendLine("bedwait=" + (p.bedtimePending?.let { bedtimeText(it) + ":" + (p.bedtimePendingAtMs ?: 0L) } ?: ""))
         appendLine("plimit=" + p.pendingLimit.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value.minutes}:${it.value.atMs}" })
         appendLine("breathe=" + p.breatheFirst.sorted().joinToString(","))
+        // No line at all while nothing was chosen: an empty line means that the person took every app out.
+        p.filterApps?.let { appendLine("fapps=" + it.sorted().joinToString(",")) }
+        appendLine("nolinks=" + p.linksClosedIn.sorted().joinToString(","))
         appendLine("limit=" + p.dailyLimitMin.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value}" })
     }
 
@@ -471,6 +495,8 @@ object AppPrefsCodec {
             bedtimePending = bedtimeWaitOf(map["bedwait"])?.first,
             bedtimePendingAtMs = bedtimeWaitOf(map["bedwait"])?.second,
             breatheFirst = list("breathe").toSet(),
+            filterApps = if ("fapps" in map) list("fapps").toSet() else null,
+            linksClosedIn = list("nolinks").toSet(),
             pendingLimit = list("plimit").mapNotNull {
                 val parts = it.split(':')
                 val m = parts.getOrNull(parts.size - 2)?.toIntOrNull()

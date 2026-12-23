@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -157,13 +158,16 @@ fun ApprovedAppsPage(
     /** Reading the installed apps failed; [onRetry] reads them again. */
     loadError: Throwable? = null,
     onRetry: () -> Unit = {},
+    /** The app to show first, by name: the PIN was entered from its closed page, and the whole list hid it again. */
+    find: String? = null,
+    onSystemScreen: () -> Unit = {},
 ) {
     // Read again every 30 seconds too, so a pause or limit that ended while the page is open is not shown as still on.
     val tick = com.ruwano.launcher.ui.rememberTick()
     val clockContext = LocalContext.current
     val nowMs = remember(tick, prefs) { com.ruwano.launcher.data.WaitClock.now(clockContext) }
     // Saveable: the search survives a rotation.
-    var query by rememberSaveable { mutableStateOf("") }
+    var query by rememberSaveable { mutableStateOf(find.orEmpty()) }
     val searchFocus = androidx.compose.ui.platform.LocalFocusManager.current
     var limitApp by remember { mutableStateOf<AppInfo?>(null) }
     // Approve all / Clear all ask first: one tap must not change dozens of apps, Phone and Settings included.
@@ -174,13 +178,16 @@ fun ApprovedAppsPage(
             a.label, prefs.limitFor(a.packageName, nowMs),
             onPick = { onLimit(a, it); limitApp = null },
             onDismiss = { limitApp = null },
+            onSystemScreen = onSystemScreen,
         )
     }
-    // An app of SharingApps stays closed even when approved, so it is not offered here.
-    val candidates = remember(apps, prefs.closeSharing) {
-        com.ruwano.launcher.core.AppListModel.sorted(
-            apps.filter { !(prefs.closeSharing && it.packageName in com.ruwano.launcher.core.SharingApps.packages) },
-        )
+    // An app of SharingApps stays closed even when approved, so it is not offered here. A search for it says why.
+    val sharing = remember(apps, prefs.closeSharing) {
+        apps.filter { prefs.closeSharing && it.packageName in com.ruwano.launcher.core.SharingApps.packages }
+    }
+    val candidates = remember(apps, sharing) { com.ruwano.launcher.core.AppListModel.sorted(apps - sharing.toSet()) }
+    val closedFound = remember(sharing, query) {
+        if (query.isBlank()) emptyList() else com.ruwano.launcher.core.AppListModel.search(sharing, query)
     }
     val shown = remember(candidates, query) { com.ruwano.launcher.core.AppListModel.search(candidates, query) }
     val approvedCount = remember(candidates, prefs.allowed) { candidates.count { it.packageName in prefs.allowed } }
@@ -233,6 +240,20 @@ fun ApprovedAppsPage(
             value = query,
             onValueChange = { query = it },
             placeholder = { Text(stringResource(R.string.search_apps)) },
+            // The way to the whole list when the page opened on one app.
+            trailingIcon = if (query.isEmpty()) {
+                null
+            } else {
+                {
+                    androidx.compose.material3.IconButton(onClick = { query = "" }) {
+                        androidx.compose.material3.Icon(
+                            androidx.compose.material.icons.Icons.Outlined.Close,
+                            stringResource(R.string.clear_search),
+                            tint = RuwanoLightGray,
+                        )
+                    }
+                }
+            },
             singleLine = true,
             textStyle = androidx.compose.material3.LocalTextStyle.current.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Content),
             // A name typed to find an app, not a word to correct. The keyboard's search key puts the keyboard away, so the
@@ -299,11 +320,22 @@ fun ApprovedAppsPage(
                 }
             }
         }
+        // The apps the website filter really works in. None until that is read, so no note comes and goes.
+        val filtered by androidx.compose.runtime.produceState<Set<String>?>(
+            emptySet(), candidates, prefs.dnsEnabled, prefs.filterApps, prefs.linksClosedIn,
+        ) {
+            value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                if (prefs.dnsEnabled) com.ruwano.launcher.data.FilterScope.now(context) else emptySet()
+            }
+        }
         LazyColumn(Modifier.fillMaxSize()) {
             items(shown, key = { it.packageName }, contentType = { "app" }) { app ->
                 val checked = app.packageName in prefs.allowed
-                val warning = when (app.packageName) {
-                    in openContentPackages -> R.string.approved_warn_open
+                val warning = when {
+                    // The filter closes these sites in Guardian mode whatever is approved (owner's list): the app opened
+                    // empty, and nothing said why (council, 2026-12-23).
+                    com.ruwano.launcher.core.GuardianSites.closedFor(app.packageName, prefs.dnsEnabled, filtered) -> R.string.approved_warn_sites
+                    app.packageName in openContentPackages -> R.string.approved_warn_open
                     else -> null
                 }
                 Row(
@@ -360,7 +392,10 @@ fun ApprovedAppsPage(
             }
             // An empty list says why, as the app list does: still loading, could not be read (with Retry), or a search
             // that found nothing. Before, the page showed "0 of 0" over a blank space.
-            if (shown.isEmpty()) {
+            items(closedFound, key = { "closed-" + it.packageName }, contentType = { "closed" }) { app ->
+                ClosedAppNote(app.label, stringResource(R.string.blocked_closed_body_self), onProtection = null)
+            }
+            if (shown.isEmpty() && closedFound.isEmpty()) {
                 item(key = "empty", contentType = "empty") {
                     Column(Modifier.fillMaxWidth().padding(top = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         when {
@@ -418,7 +453,7 @@ private fun phoneRoles(context: android.content.Context): Set<String> {
 
 /** Loads the installed apps and the saved choices for [ApprovedAppsPage]. */
 @Composable
-fun ApprovedAppsRoute(onBack: () -> Unit) {
+fun ApprovedAppsRoute(onBack: () -> Unit, find: String? = null, onSystemScreen: () -> Unit = {}) {
     val context = LocalContext.current
     val apps by com.ruwano.launcher.data.AppCatalog.apps.collectAsStateWithLifecycle()
     val prefs by com.ruwano.launcher.data.AppPrefsStore.prefs.collectAsStateWithLifecycle()
@@ -459,6 +494,8 @@ fun ApprovedAppsRoute(onBack: () -> Unit) {
         loading = catalogLoading,
         loadError = catalogLoadError,
         onRetry = { com.ruwano.launcher.data.AppCatalog.refresh(context) },
+        find = find,
+        onSystemScreen = onSystemScreen,
     )
     }
 }

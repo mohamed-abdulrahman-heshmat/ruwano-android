@@ -64,4 +64,23 @@ class PendingTargetsTest {
             assertEquals("$s", 0L, s.passMs)
         }
     }
+
+    @Test fun theApprovedListOpensOnTheAppThatWasClosed() {
+        targets.set(PendingScreen.ApprovedApps, "Calculator")
+        assertEquals(PendingScreen.ApprovedApps, targets.take())
+        assertEquals("Calculator", targets.takenApp)
+        // Asked again with nothing pending: the old name is not used a second time.
+        targets.take()
+        assertNull(targets.takenApp)
+    }
+
+    @Test fun anAppNameTooOldOrForAnotherScreenIsDropped() {
+        targets.set(PendingScreen.ApprovedApps, "Calculator")
+        now += PendingTargets.TTL_MS + 1
+        targets.take()
+        assertNull(targets.takenApp)
+        targets.set(PendingScreen.Overlay, "Calculator")
+        targets.take()
+        assertNull(targets.takenApp)
+    }
 }

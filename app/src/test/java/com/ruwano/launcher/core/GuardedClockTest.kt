@@ -64,8 +64,32 @@ class GuardedClockTest {
     @Test fun aRunningClockThatGoesBackAddsNothing() {
         val mark = ClockMark(guardedMs = 10_000_000, elapsedMs = 5_000, boot = "b")
         assertEquals(10_000_000L, GuardedClock.now(mark, wallMs = 20_000_000, elapsedMs = 1_000, boot = "b"))
-        // Never ahead of the phone's date either.
-        assertEquals(9_000_000L, GuardedClock.now(mark, wallMs = 9_000_000, elapsedMs = 1_000, boot = "b"))
+        // A date that went back across the restart is a lost clock: the time stays where it was.
+        assertEquals(10_000_000L, GuardedClock.now(mark, wallMs = 9_000_000, elapsedMs = 1_000, boot = "b"))
+    }
+
+    @Test fun aFlatBatteryDoesNotStretchAWaitByYears() {
+        val before = GuardedClock.mark(null, start, 5 * hour, "bc1")
+        val until = start + hour / 2 // a break of 30 minutes
+        // The phone starts again with the date it left the factory with.
+        var m = GuardedClock.mark(before, 0L, 20_000, "bc2")
+        assertEquals(start, m.guardedMs)
+        m = requireNotNull(GuardedClock.decode(GuardedClock.encode(m)))
+        // The break goes on as the phone runs, on the wrong date too, and nothing reads as a date set back by hand.
+        val later = GuardedClock.now(m, 10 * 60_000L, 20_000 + 10 * 60_000L, "bc2")
+        assertEquals(start + 10 * 60_000L, later)
+        assertFalse(GuardedClock.lowered(m, later, 20_000 + 10 * 60_000L, "bc2"))
+        // The network sets the date right: no jump, and the wrong start is forgotten.
+        m = GuardedClock.mark(m, start + 3 * hour, 20_000 + 20 * 60_000L, "bc2")
+        assertEquals(start + 20 * 60_000L, m.guardedMs)
+        assertEquals(0L, m.behindMs)
+        assertTrue(GuardedClock.now(m, start + 4 * hour, 20_000 + 31 * 60_000L, "bc2") >= until)
+    }
+
+    @Test fun aDateSetBackByHandAfterALostClockStillCounts() {
+        val lost = GuardedClock.mark(GuardedClock.mark(null, start, 5 * hour, "bc1"), 0L, 1_000, "bc2")
+        val right = GuardedClock.mark(lost, start + hour, 2_000, "bc2")
+        assertEquals(start - day, GuardedClock.now(right, start - day, 3_000, "bc2"))
     }
 
     @Test fun aDateSetBackByLessThanASecondIsNotLowered() {

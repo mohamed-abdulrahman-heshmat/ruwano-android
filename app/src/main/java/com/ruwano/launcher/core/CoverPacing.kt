@@ -6,7 +6,7 @@ enum class CoverPass { Detect, Reuse, Rest }
 /**
  * Keeps the cover loop from doing the same work twice. Looking for people is the costly part (the screen is
  * looked at in pieces, see [CoverTiles]), so a screen that did not change is looked at only until every piece
- * had its turn. After that the loop only goes on while an answer is still owed (CLIP or the explicit-picture
+ * had its turn. After that the loop only goes on while an answer is still owed (a judge's or the explicit-picture
  * check is working), and rests until the screen changes.
  */
 class CoverPacing {
@@ -29,6 +29,11 @@ class CoverPacing {
         }
     }
 
+    /** The look [next] asked for was put off to a later tick: it is still to be done. */
+    fun postponed() {
+        if (looks > 0) looks--
+    }
+
     fun reset() {
         looks = 0
     }
@@ -47,6 +52,126 @@ class CoverPacing {
                 else -> base
             }
         }
+    }
+}
+
+/**
+ * Which looks on a changing screen are quick ones (the large faces, about 0.25 s on a slow phone) and which are full (small
+ * faces and whole people too, 1-2 s). A screen that never stops gets a full one after [IN_A_ROW] quick ones.
+ *
+ * Covers that move or shrink ask for a quick look at what they hid ([revealed]). On a film they do so at nearly every step,
+ * and the full look never came. So those only go on up to [SINCE_FULL] quick ones after the last full look; on a page that
+ * scrolls they always go on, since the faces that come in matter more there than small ones.
+ */
+class QuickLooks {
+    private var inARow = 0
+    private var sinceFull = 0
+
+    /** Whether the look that starts now is a quick one. [fresh]: the screen changed; [scrolling]: because the page moved. */
+    fun next(fresh: Boolean, scrolling: Boolean): Boolean {
+        val quick = fresh && inARow < IN_A_ROW && (scrolling || sinceFull < SINCE_FULL)
+        if (quick) {
+            inARow++
+            if (!scrolling) sinceFull++
+        } else {
+            inARow = 0
+            sinceFull = 0
+        }
+        return quick
+    }
+
+    /** A cover came down or moved: what it hid is looked at quickly, however many quick looks went before. */
+    fun revealed() {
+        inARow = 0
+    }
+
+    private companion object {
+        const val IN_A_ROW = 4
+        const val SINCE_FULL = 12
+    }
+}
+
+/**
+ * A move of the page that was not measured because the app's word on it may come late ([PageFollow.waiting]). A page that
+ * then stands still gives no more frames, so the wait has to end by the clock: with the late word ([told]), or as a page
+ * that changed and nobody knows how ([over]). Before, it never ended, and a page opened right after a scroll was taken
+ * for the old one. Times in milliseconds since any fixed start.
+ */
+class AwaitedMove {
+    private var since = NONE
+
+    /** When the whole screen changed with it ([whole]): perhaps no scroll at all, but another page. */
+    var changedAt = NONE
+        private set
+
+    /** When the first look that saw that page was taken in: covers from then on belong to it. */
+    var takenAt = Long.MAX_VALUE
+        private set
+
+    /** The change took what stays of the app away too: another page, unless the app calls it a scroll after all. */
+    var otherPage = false
+        private set
+
+    val on: Boolean get() = since != NONE
+    val whole: Boolean get() = changedAt != NONE
+
+    fun wait(whole: Boolean, now: Long, otherPage: Boolean = false) {
+        if (!on) since = now
+        if (!whole) return
+        if (otherPage) this.otherPage = true
+        changedAt = now
+        takenAt = Long.MAX_VALUE
+    }
+
+    /** A look that began at [began] is taken in [now]: whether it saw the page after the change. */
+    fun saw(began: Long, now: Long): Boolean {
+        if (!whole || began < changedAt) return false
+        if (takenAt == Long.MAX_VALUE) takenAt = now
+        return true
+    }
+
+    /** The page was seen to scroll: it is the same one. */
+    fun scrolled() {
+        otherPage = false
+    }
+
+    fun over(now: Long): Boolean = on && now - since >= LATEST_MS
+
+    fun end() {
+        since = NONE
+        changedAt = NONE
+        takenAt = Long.MAX_VALUE
+        otherPage = false
+    }
+
+    private companion object {
+        const val NONE = Long.MIN_VALUE
+
+        /** An app's report comes at most this late (see ScrollFeed). */
+        const val LATEST_MS = 500L
+    }
+}
+
+/**
+ * Takes the newest frame of a screen that is being drawn all the time. Android's own acquireLatestImage takes the next one
+ * for as long as there is a next one, and each is waited for until it is drawn. While a page scrolls at 60 frames a second a
+ * newer one has come by then, every time: the cover loop stood still for 0.3-0.7 s until the page rested, and the women who
+ * scrolled in were open (owner's phone, 2026-12-23).
+ */
+object NewestFrame {
+    /** Frames that wait are gone through in less; a wait for one that is still being drawn takes longer. */
+    private const val ENOUGH_MS = 8L
+
+    /** [next] takes the next frame that waits (null: none does), [drop] gives one back, [now] is a clock in milliseconds. */
+    fun <T : Any> take(next: () -> T?, drop: (T) -> Unit, now: () -> Long): T? {
+        val began = now()
+        var frame = next() ?: return null
+        while (now() - began < ENOUGH_MS) {
+            val newer = next() ?: return frame
+            drop(frame)
+            frame = newer
+        }
+        return frame
     }
 }
 
@@ -157,6 +282,9 @@ class CoverGhosts(private val maxWaitNs: Long = MAX_WAIT_NS) {
 
     @Volatile private var done = 0
 
+    /** The last changes that were drawn, and when: written by the main thread, read by the loop. */
+    private val drawn = ArrayDeque<Pair<Int, Long>>()
+
     val pending: Boolean get() = ghosts.isNotEmpty()
 
     /** The covers on screen go from [before] to [after]. Returns the number to hand to [applied]. */
@@ -168,16 +296,24 @@ class CoverGhosts(private val maxWaitNs: Long = MAX_WAIT_NS) {
 
     /** The cover windows now show what change number [change] asked for. */
     fun applied(change: Int, nowNs: Long) {
+        synchronized(drawn) {
+            drawn.addLast(change to nowNs)
+            if (drawn.size > DRAWN) drawn.removeFirst()
+        }
         doneNs = nowNs
         done = change
     }
 
+    /** When the windows first showed change number [change] or a later one; 0 while they do not. */
+    fun drawnAt(change: Int): Long = synchronized(drawn) { drawn.firstOrNull { it.first >= change }?.second ?: 0L }
+
     /**
      * Lets go of each cover that came down once the frames show the screen without it: the newest frame
      * ([frameNs], null when there is no new one) was drawn after that cover was gone, or its wait is over.
-     * True when none is left.
+     * True when none is left. [atOnce]: all covers are drawn in one window ([LatelyCovered.atOnce]), so the time from a drawing to
+     * the first frame that shows it is known, and that frame always comes.
      */
-    fun settled(frameNs: Long?, nowNs: Long): Boolean {
+    fun settled(frameNs: Long?, nowNs: Long, atOnce: Boolean = false): Boolean {
         if (ghosts.isEmpty()) return true
         // done is read before doneNs: doneNs is then the time of that change or of a later one, never earlier.
         val applied = done
@@ -188,7 +324,8 @@ class CoverGhosts(private val maxWaitNs: Long = MAX_WAIT_NS) {
         ghosts = ghosts.filterNot { g ->
             if (g.change > applied) return@filterNot false
             if (g.goneNs == 0L) g.goneNs = at
-            (drawn != null && drawn >= g.goneNs) || nowNs - g.goneNs > maxWaitNs
+            val sure = if (atOnce) SHOWN_AFTER_NS else 0L
+            (drawn != null && drawn >= g.goneNs + sure) || nowNs - g.goneNs > if (atOnce) SURELY_SHOWN_NS else maxWaitNs
         }
         return ghosts.isEmpty()
     }
@@ -200,9 +337,14 @@ class CoverGhosts(private val maxWaitNs: Long = MAX_WAIT_NS) {
         ghosts = emptyList()
     }
 
-    private companion object {
-        const val MAX_WAIT_NS = 1_500_000_000L
-        const val TRUSTED_NS = 10_000_000_000L
+    companion object {
+        private const val MAX_WAIT_NS = 1_500_000_000L
+        private const val DRAWN = 16
+
+        /** One window: 20 ms after the drawing a frame shows it (see [LatelyCovered]); none after this long: the last one did. */
+        const val SHOWN_AFTER_NS = 22_000_000L
+        const val SURELY_SHOWN_NS = 150_000_000L
+        private const val TRUSTED_NS = 10_000_000_000L
     }
 }
 
@@ -288,8 +430,8 @@ object OpenView {
 /**
  * How far the page scrolled up or down between two frames, when that can be told for sure.
  *
- * CLIP's answers (woman or man) are kept by place on the screen. After a scroll every face is somewhere else,
- * so the answers were lost and every face waited for CLIP again, covered meanwhile; on a slow phone that took
+ * The answers (woman or man) are kept by place on the screen. After a scroll every face is somewhere else,
+ * so the answers were lost and every face waited to be judged again, covered meanwhile; on a slow phone that took
  * seconds after each scroll (owner's phone, 2026-11-16). With the shift known, the answers and the covers move
  * with the page.
  *
@@ -319,6 +461,20 @@ object ScrollShift {
     @Volatile var lastStill: Float = 1f
         private set
 
+    /**
+     * The last two frames show one page that stood still: nearly every edge is where it was, though every pixel may differ
+     * a little. An app draws its photos sharper once a scroll ends, and that changed every cell of the screen
+     * ([FrameCells.newScreen] compares them to the bit): it was taken for another page, and the covers of a page that
+     * stood still came down for up to a second (owner's phone, 2026-12-23).
+     */
+    val lastSamePage: Boolean get() = lastStill >= SAME_PAGE
+
+    private const val SAME_PAGE = 0.9f
+
+    /** The last two frames showed too little of the page to tell whether it moved; [lastStill] is then 0. */
+    @Volatile var lastBlind: Boolean = false
+        private set
+
     /** The row method takes every [ROW_STEP]th row. */
     const val ROW_STEP = 2
     private const val MIN_OPEN = 0.9f
@@ -330,16 +486,29 @@ object ScrollShift {
      * The shift in pixels (positive: the page moved up, as when scrolling down), or null when it cannot be
      * told for sure or there is none. [a] and [b] are [w] x [h] ARGB frames; [covers] are left out. The frames
      * compared are 0.1-0.3 s apart while the screen moves, so a page does not move more than [maxShift] between
-     * two; a feed whose posts look alike would otherwise also fit a shift of one post, in either direction.
+     * two; a feed whose posts look alike would otherwise also fit a shift of one post, in either direction. [going]: how far
+     * the page went a moment ago, or 0. A swipe goes on the same way, so when a shift the other way fits about as well, it
+     * is left out. Before, such a move was not known, and every cover came down (owner's phone, 2026-12-23).
      */
-    fun estimate(a: IntArray, b: IntArray, w: Int, h: Int, covers: List<CoverArea>, maxShift: Int = h / 3): Int? {
+    @Suppress("LongParameterList") // two frames, their size, and what is known of them
+    fun estimate(
+        a: IntArray,
+        b: IntArray,
+        w: Int,
+        h: Int,
+        covers: List<CoverArea>,
+        maxShift: Int = h / 3,
+        going: Int = 0,
+        coversB: List<CoverArea> = covers,
+    ): Int? {
         if (w < BLOCKS || h < ROW_STEP * 40 || a.size != w * h || b.size != w * h) return null
         val sa = signatureAt(a, w, h, covers, 1)
-        val sb = signatureAt(b, w, h, covers, 1)
+        val sb = signatureAt(b, w, h, coversB, 1)
         val limit = maxShift.coerceAtMost(h / 2)
         if (limit < ROW_STEP) return null
-        val byEdges = ByEdges.estimate(sa, sb, h, limit)
+        val byEdges = ByEdges.estimate(sa, sb, h, limit, going) { shifts -> SameCards.pick(shifts, a, b, w, h, sa, sb) }
         lastStill = ByEdges.still
+        lastBlind = ByEdges.blind
         if (byEdges != null) {
             lastWhy = ""
             return byEdges
@@ -349,6 +518,42 @@ object ScrollShift {
         lastWhy = if (byRows != null) "" else "edges(${ByEdges.why}) rows(${ByRows.why})"
         return byRows
     }
+
+    /**
+     * Whether what shows between the covers says that the page stood still. Asked when [estimate] could not tell: covers that
+     * hide most of a page leave it too few edges, and a page of which hardly anything changed is taken for the app's own bars
+     * ([StaticBands], so give the [covers] without them). Such a page was taken for one that moved, and every cover came down
+     * for up to a second: 19 of 56 times in five recordings (owner's phone, 2026-12-23). The edges must lie in several places
+     * of the middle of the screen: bars at the top and bottom, or one floating button, stay while the page moves.
+     */
+    fun stood(a: IntArray, b: IntArray, w: Int, h: Int, covers: List<CoverArea>): Boolean {
+        if (w < BLOCKS || h < ROW_STEP * 40 || a.size != w * h || b.size != w * h) return false
+        val sa = signatureAt(a, w, h, covers, ROW_STEP)
+        val sb = signatureAt(b, w, h, covers, ROW_STEP)
+        val rows = h / ROW_STEP
+        val matched = IntArray(PLACES * BLOCKS)
+        var n = 0
+        for (i in (rows * MIDDLE_TOP).toInt() * BLOCKS until (rows * MIDDLE_BOTTOM).toInt() * BLOCKS) {
+            val open = sa[i] >= 0f && sb[i] >= 0f && sa[i + BLOCKS] >= 0f && sb[i + BLOCKS] >= 0f
+            if (!open || maxOf(kotlin.math.abs(sa[i] - sa[i + BLOCKS]), kotlin.math.abs(sb[i] - sb[i + BLOCKS])) < STOOD_EDGE) continue
+            n++
+            if (kotlin.math.abs(sa[i] - sb[i]) <= STOOD_MATCH && kotlin.math.abs(sa[i + BLOCKS] - sb[i + BLOCKS]) <= STOOD_MATCH) {
+                matched[i / BLOCKS * PLACES / rows * BLOCKS + i % BLOCKS]++
+            }
+        }
+        val heights = (0 until PLACES).count { p -> (0 until BLOCKS).any { matched[p * BLOCKS + it] > 0 } }
+        return matched.sum() >= n * SAME_PAGE && heights >= STOOD_HEIGHTS && matched.count { it > 0 } >= STOOD_PLACES
+    }
+
+    private const val PLACES = 8
+    private const val MIDDLE_TOP = 0.16f
+    private const val MIDDLE_BOTTOM = 0.88f
+    private const val STOOD_EDGE = 10f
+    private const val STOOD_MATCH = 8f
+
+    /** A floating button lies in four of them at most, and a header that stays in the middle of the page at one height. */
+    private const val STOOD_PLACES = 5
+    private const val STOOD_HEIGHTS = 2
 
     /** Every [ROW_STEP]th row of a one-row-per-pixel signature. */
     private fun everyOther(s: FloatArray, rows: Int): FloatArray = FloatArray(rows * BLOCKS) { i ->
@@ -369,6 +574,10 @@ object ScrollShift {
         /** The share of edges that match with no shift, on the last [estimate]. */
         var still = 0f
             private set
+
+        /** Too few edges were open to say. */
+        var blind = false
+            private set
         private const val STEP = 2
         private const val EDGE = 10f
         private const val MATCH = 8f
@@ -383,39 +592,72 @@ object ScrollShift {
         /** Shifts this close to the best (in pixels) are the same answer, not a second one. */
         private const val NEAR = 6
 
-        fun estimate(sa: FloatArray, sb: FloatArray, rows: Int, limit: Int): Int? {
+        /** [pick]: asked which of several shifts that fit about as well is the right one; null when it cannot tell. */
+        fun estimate(sa: FloatArray, sb: FloatArray, rows: Int, limit: Int, going: Int = 0, pick: (List<Int>) -> Int? = { null }): Int? {
             val ea = edges(sa, rows)
             val eb = edges(sb, rows)
             // The edge blocks of each frame, by the row's parity: a shift visits only the rows it compares.
             val listA = Array(STEP) { p -> ea.indices.filter { ea[it] && (it / BLOCKS) % STEP == p }.toIntArray() }
             val listB = Array(STEP) { p -> eb.indices.filter { eb[it] && (it / BLOCKS) % STEP == p }.toIntArray() }
-            val still = score(sa, sb, ea, listA, listB, rows, 0) ?: 0f
-            this.still = still
+            val inPlace = score(sa, sb, ea, listA, listB, rows, 0)
+            blind = inPlace == null
+            still = inPlace ?: 0f
+            val found = Found(limit, still)
+            // Every pixel: an edge lines up at one shift only, so every other shift would miss half of them.
+            for (d in -limit..limit) if (d != 0) score(sa, sb, ea, listA, listB, rows, d)?.let { found.saw(d, it) }
+            // Cards that look alike: what is in them says which one it is, also when the edges fit another card a little better, or
+            // when the finger has turned back and the way it went before says otherwise.
+            if (!found.weak) pick(peaks(found.scores, limit, found.score))?.let { return it }
+            if (going != 0 && found.unclear) found.only(if (going > 0) 1..limit else -limit..-1)
+            why = "best=${found.best} score=%.2f still=%.2f edges=%d/%d".format(found.score, still, listA.sumOf { it.size }, listB.sumOf { it.size })
+            if (!found.weak && !found.unclear) return found.best
+            why = (if (found.weak) "weak " else "ambiguous ") + why
+            return null
+        }
+
+        /** How well each shift up to [limit] fits, and the best of them; [still]: how well no shift does. */
+        private class Found(private val limit: Int, private val still: Float) {
+            /** By the shift plus [limit]; -1: not known, or left out. */
             val scores = FloatArray(2 * limit + 1) { -1f }
             var best = 0
-            var bestScore = still
-            fun tryShift(d: Int) {
-                if (d == 0 || d < -limit || d > limit || scores[d + limit] >= 0f) return
-                val v = score(sa, sb, ea, listA, listB, rows, d) ?: return
-                scores[d + limit] = v
-                if (v > bestScore) {
-                    bestScore = v
-                    best = d
+                private set
+            var score = still
+                private set
+
+            /** The best fits too badly, or hardly better than no shift. */
+            val weak: Boolean get() = best == 0 || score < MIN_SCORE || score - still < MIN_GAIN || score < still * MIN_RATIO
+
+            /** Another shift fits about as well. */
+            val unclear: Boolean get() = ambiguous(scores, limit, best, score, NEAR, MARGIN)
+
+            fun saw(shift: Int, fits: Float) {
+                scores[shift + limit] = fits
+                if (fits > score) {
+                    score = fits
+                    best = shift
                 }
             }
-            // Every pixel: an edge lines up at one shift only, so every other shift would miss half of them.
-            for (d in -limit..limit) tryShift(d)
-            why = "best=$best score=%.2f still=%.2f edges=%d/%d".format(bestScore, still, listA.sumOf { it.size }, listB.sumOf { it.size })
-            if (best == 0 || bestScore < MIN_SCORE || bestScore - still < MIN_GAIN || bestScore < still * MIN_RATIO) {
-                why = "weak $why"
-                return null
+
+            /** Leaves out all shifts but those in [way]. */
+            fun only(way: IntRange) {
+                for (d in -limit..limit) if (d !in way) scores[d + limit] = -1f
+                best = way.maxBy { scores[it + limit] }
+                score = scores[best + limit]
             }
-            if (ambiguous(scores, limit, best, bestScore, NEAR, MARGIN)) {
-                why = "ambiguous $why"
-                return null
-            }
-            return best
         }
+
+        /** The shifts that score at least [PEAK] of the best, the best first; of those next to each other the better one. */
+        private fun peaks(scores: FloatArray, limit: Int, bestScore: Float): List<Int> {
+            val out = ArrayList<Int>()
+            for (i in scores.indices.filter { scores[it] > bestScore * PEAK && it != limit }.sortedByDescending { scores[it] }) {
+                if (out.none { kotlin.math.abs(it - (i - limit)) <= NEAR }) out.add(i - limit)
+                if (out.size == MAX_PEAKS) break
+            }
+            return out
+        }
+
+        private const val PEAK = 0.45f
+        private const val MAX_PEAKS = 6
 
         private fun edges(s: FloatArray, rows: Int) = BooleanArray(rows * BLOCKS) { i ->
             if (i / BLOCKS + STEP >= rows) return@BooleanArray false
@@ -474,6 +716,57 @@ object ScrollShift {
         private const val HIDDEN = 0
         private const val MATCHED = 1
         private const val DIFFERENT = 2
+    }
+
+    /**
+     * Cards that look alike (a feed, a grid of photos) fit as well one card further. Their edges are the same; what is in
+     * them is not: the pixels of the photos and names that show tell which of a few shifts is the right one. Before, such a
+     * move was not known, the covers looked for their surroundings for up to 0.3 s, and then all came down in the middle of the
+     * swipe (owner's phone, 2026-12-23).
+     */
+    internal object SameCards {
+        /** Every [STEP]th pixel of every [STEP]th row, where the picture is not plain. */
+        private const val STEP = 3
+        private const val PLAIN = 12
+        private const val SAME = 30
+        private const val MIN_PIXELS = 150
+        private const val MIN_SHARE = 0.55f
+        private const val MIN_LEAD = 0.12f
+
+        @Suppress("LongParameterList") // Two frames, each with its size and its blocks.
+        fun pick(shifts: List<Int>, a: IntArray, b: IntArray, w: Int, h: Int, sa: FloatArray, sb: FloatArray): Int? {
+            val rated = shifts.map { it to share(it, a, b, w, h, sa, sb) }.sortedByDescending { it.second }
+            val best = rated.firstOrNull() ?: return null
+            val next = rated.getOrNull(1)?.second ?: 0f
+            if (best.second < MIN_SHARE || best.second - next < MIN_LEAD) return null
+            // The edges can fit as well one pixel beside it; the pixels then say which.
+            return listOf(best.first, best.first - 1, best.first + 1).maxBy { if (it == best.first) best.second else share(it, a, b, w, h, sa, sb) }
+        }
+
+        /** Share of the open pixels of [a] with detail that [b] shows again [d] rows further up; -1 with too few to say. */
+        @Suppress("LongParameterList") // As above.
+        private fun share(d: Int, a: IntArray, b: IntArray, w: Int, h: Int, sa: FloatArray, sb: FloatArray): Float {
+            var n = 0
+            var same = 0
+            for (y in maxOf(1, d) until minOf(h - 1, h + d) step STEP) {
+                for (x in 1 until w - 1 step STEP) {
+                    val block = x * BLOCKS / w
+                    if (sa[y * BLOCKS + block] < 0f || sb[(y - d) * BLOCKS + block] < 0f) continue
+                    val p = a[y * w + x]
+                    if (far(p, a[y * w + x - 1]) < PLAIN && far(p, a[(y - 1) * w + x]) < PLAIN) continue
+                    n++
+                    if (far(p, b[(y - d) * w + x]) <= SAME) same++
+                }
+            }
+            return if (n < MIN_PIXELS) -1f else same.toFloat() / n
+        }
+
+        /** The largest difference of one of the colors. */
+        private fun far(p: Int, q: Int): Int = maxOf(
+            kotlin.math.abs(((p shr 16) and 0xFF) - ((q shr 16) and 0xFF)),
+            kotlin.math.abs(((p shr 8) and 0xFF) - ((q shr 8) and 0xFF)),
+            kotlin.math.abs((p and 0xFF) - (q and 0xFF)),
+        )
     }
 
     /** Compares all blocks of the rows with detail, every [ROW_STEP] rows (the way used before 0.6.8). */

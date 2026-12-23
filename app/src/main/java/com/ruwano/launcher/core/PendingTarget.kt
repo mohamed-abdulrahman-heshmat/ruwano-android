@@ -46,11 +46,18 @@ enum class PendingScreen {
  */
 class PendingTargets(private val nowMs: () -> Long) {
     private var screen: PendingScreen = PendingScreen.None
+    private var app: String? = null
     private var at = 0L
 
+    /** The name of the app the last [take] was about, for the approved-apps list; null when it was about none. */
+    @Volatile var takenApp: String? = null
+        private set
+
+    /** @param appLabel the name of the app that was closed, so the list opens on it. */
     @Synchronized
-    fun set(target: PendingScreen) {
+    fun set(target: PendingScreen, appLabel: String? = null) {
         screen = target
+        app = appLabel
         at = nowMs()
     }
 
@@ -59,7 +66,9 @@ class PendingTargets(private val nowMs: () -> Long) {
     fun take(): PendingScreen {
         val fresh = screen != PendingScreen.None && nowMs() - at in 0..TTL_MS
         val result = if (fresh) screen else PendingScreen.None
+        takenApp = app.takeIf { result == PendingScreen.ApprovedApps }
         screen = PendingScreen.None
+        app = null
         return result
     }
 

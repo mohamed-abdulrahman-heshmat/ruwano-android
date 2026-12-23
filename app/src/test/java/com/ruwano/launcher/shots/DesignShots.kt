@@ -12,6 +12,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
 import com.ruwano.launcher.HomeScreen
 import com.ruwano.launcher.core.AppInfo
@@ -69,13 +74,16 @@ class DesignShots {
         AppInfo("Calendar", "com.google.android.calendar"),
     )
 
-    private fun shot(name: String, content: @Composable () -> Unit) {
+    private fun shot(name: String, act: () -> Unit = {}, content: @Composable () -> Unit) {
         compose.setContent {
             RuwanoTheme { Box(Modifier.fillMaxSize().background(RuwanoBlack)) { content() } }
         }
         compose.waitForIdle()
+        act()
+        compose.waitForIdle()
         // Drawn in software straight from the window: PixelCopy (captureToImage) never answers under Robolectric.
-        val view = compose.activity.window.decorView
+        // A page that is a dialog is a window of its own: the last one opened is the one on top.
+        val view = (org.robolectric.shadows.ShadowDialog.getLatestDialog()?.window ?: compose.activity.window).decorView
         val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
         view.draw(Canvas(bitmap))
         val dir = File(System.getProperty("ruwano.shotsDir") ?: "build/design-shots").apply { mkdirs() }
@@ -172,6 +180,159 @@ class DesignShots {
         ProtectionScreen(ProtectionUi(mode = Mode.Guardian, removal = RemovalStatus.Counting(30 * 3_600_000L)), actions())
     }
 
+    /** Apps on the pretend phone, one of them a browser, and the cover set to women. Then a tap on [row], and on [then]. */
+    private fun open(row: Int?, then: Int?): () -> Unit = {
+        val context = compose.activity
+        val pm = org.robolectric.Shadows.shadowOf(context.packageManager)
+        listOf("Chrome", "Instagram", "TikTok", "WhatsApp", "YouTube").forEach { app ->
+            val activity = android.content.ComponentName("com.example." + app.lowercase(), "Main")
+            pm.addActivityIfNotPresent(activity).nonLocalizedLabel = app
+            pm.addIntentFilterForActivity(
+                activity,
+                android.content.IntentFilter(android.content.Intent.ACTION_MAIN).apply { addCategory(android.content.Intent.CATEGORY_LAUNCHER) },
+            )
+        }
+        com.ruwano.launcher.data.AppCatalog.refresh(context)
+        com.ruwano.launcher.data.screen.CoverSettingsStore.update(context) {
+            it.copy(gender = com.ruwano.launcher.core.CoverGender.Women, apps = setOf("com.example.chrome", "com.example.tiktok"))
+        }
+        val until = System.nanoTime() + 5_000_000_000L
+        while (com.ruwano.launcher.data.AppCatalog.apps.value.size < 5 && System.nanoTime() < until) Thread.sleep(50)
+        compose.waitForIdle()
+        if (row != null) compose.onNodeWithText(context.getString(row)).performScrollTo().performClick()
+        fun settle() = repeat(5) {
+            Thread.sleep(100)
+            compose.waitForIdle()
+        }
+        settle()
+        if (then != null) {
+            compose.onNodeWithText(context.getString(then)).performClick()
+            settle()
+        }
+    }
+
+    /** The Protection page whole, on a very tall screen, after a tap on [row]: a page it opens is the picture then. */
+    private fun protectionLong(name: String, row: Int?, then: Int? = null) = shot(name, act = open(row, then)) {
+        ProtectionScreen(ProtectionUi(mode = Mode.Test, guardOn = true), actions())
+    }
+
+    @Config(qualifiers = LONG)
+    @Test
+    fun protectionWhole() = protectionLong("31-protection-whole", null)
+
+    @Config(qualifiers = LONG)
+    @Test
+    fun coverOptions() = protectionLong("33-cover-options", com.ruwano.launcher.R.string.cover_options)
+
+    @Test fun coverApps() = protectionLong("34-cover-apps", com.ruwano.launcher.R.string.cover_apps_title)
+
+    @Test fun filterApps() = protectionLong("35-filter-apps", com.ruwano.launcher.R.string.filter_apps_title)
+
+    @Test
+    fun linksClosedMore() =
+        protectionLong("40-links-closed-more", com.ruwano.launcher.R.string.links_closed_title, com.ruwano.launcher.R.string.pick_more)
+
+    @Test fun linksClosed() = protectionLong("36-links-closed", com.ruwano.launcher.R.string.links_closed_title)
+
+    @Config(qualifiers = "ar-$PHONE")
+    @Test
+    fun filterAppsArabic() = protectionLong("37-filter-apps-ar", com.ruwano.launcher.R.string.filter_apps_title)
+
+    @Config(qualifiers = "ar-$PHONE")
+    @Test
+    fun linksClosedArabic() = protectionLong("38-links-closed-ar", com.ruwano.launcher.R.string.links_closed_title)
+
+    @Test fun coverHelper() = protectionLong("39-cover-helper", com.ruwano.launcher.R.string.cover_scroll_turn_on)
+
+    @Config(qualifiers = "ar-$LONG")
+    @Test
+    fun protectionWholeArabic() = protectionLong("32-protection-whole-ar", com.ruwano.launcher.R.string.cover_options)
+
+    /** The app list with a search that finds only an app the "adult content" switch keeps closed. */
+    private fun searchClosed(name: String) = shot(
+        name,
+        act = {
+            compose.onNode(androidx.compose.ui.test.hasSetTextAction()).performTextInput("tele")
+            compose.waitForIdle()
+        },
+    ) {
+        com.ruwano.launcher.AppListScreen(
+            apps = favorites, recent = emptyList(), loading = false, loadError = null, mode = Mode.Guardian,
+            onOpenApp = {}, onLongPressApp = {}, onSettings = {}, onOpenProtection = {},
+            closedApps = listOf(AppInfo("Telegram", "org.telegram.messenger")),
+        )
+    }
+
+    @Test fun searchForAClosedApp() = searchClosed("41-search-closed")
+
+    @Config(qualifiers = "ar-$PHONE")
+    @Test
+    fun searchForAClosedAppArabic() = searchClosed("42-search-closed-ar")
+
+    /** The approved list opened on one app from its closed page, with an app whose sites the filter closes. */
+    @Test fun approvedOnOneApp() = shot("43-approved-find") {
+        com.ruwano.launcher.ui.launcher.ApprovedAppsPage(
+            apps = favorites + AppInfo("Pinterest", "com.pinterest"),
+            prefs = AppPrefs(dnsEnabled = true, allowed = setOf("com.pinterest")),
+            onToggle = { _, _ -> }, onSetAll = { _, _ -> }, onResume = {}, onBack = {},
+            find = "Pinterest",
+        )
+    }
+
+    @Test fun limitWithoutUsageAccess() = shot("44-limit") {
+        com.ruwano.launcher.ui.launcher.LimitDialog("YouTube", null, onPick = {}, onDismiss = {}, onProtection = {})
+    }
+
+    @Config(qualifiers = "ar-$PHONE")
+    @Test
+    fun limitWithoutUsageAccessArabic() = shot("45-limit-ar") {
+        com.ruwano.launcher.ui.launcher.LimitDialog("YouTube", null, onPick = {}, onDismiss = {}, onProtection = {})
+    }
+
+    private fun breakQuestion(name: String) = shot(
+        name,
+        act = {
+            val half = compose.activity.resources.getQuantityString(com.ruwano.launcher.R.plurals.away_minutes, 30, 30)
+            compose.onNodeWithContentDescription(half).performScrollTo().performClick()
+            compose.waitForIdle()
+        },
+    ) {
+        SupportPage(
+            prefs = AppPrefs(), nowMs = now, onStepAway = {}, onStartCounter = {}, onBack = {},
+            breakEndsEarly = true, onProtection = {},
+        )
+    }
+
+    @Test fun breakAsked() = breakQuestion("46-break")
+
+    @Config(qualifiers = "ar-$PHONE")
+    @Test
+    fun breakAskedArabic() = breakQuestion("47-break-ar")
+
+    private fun gate(name: String, bypassed: Boolean) = shot(name) {
+        com.ruwano.launcher.ui.launcher.GateClosedDialog(bypassed = bypassed, onTurnOn = {}, onProtection = {}, onDismiss = {})
+    }
+
+    @Test fun gateFilterOff() = gate("48-gate-off", bypassed = false)
+
+    @Config(qualifiers = "ar-$PHONE")
+    @Test
+    fun gatePrivateDnsArabic() = gate("49-gate-dns-ar", bypassed = true)
+
+    private fun help(name: String, question: Int) = shot(
+        name,
+        act = {
+            compose.onNodeWithText(compose.activity.getString(question)).performClick()
+            compose.waitForIdle()
+        },
+    ) { com.ruwano.launcher.ui.launcher.HelpPage(onBack = {}) }
+
+    @Test fun helpUrge() = help("50-help", com.ruwano.launcher.R.string.help_q_urge)
+
+    @Config(qualifiers = "ar-$PHONE")
+    @Test
+    fun helpUrgeArabic() = help("51-help-ar", com.ruwano.launcher.R.string.help_q_urge)
+
     @Test fun pinWrong() = shot("29-pin-wrong") {
         PinPromptScreen(
             ProtectionUi(pinEntry = "1234", pinError = com.ruwano.launcher.ui.PinError.Wrong),
@@ -224,3 +385,4 @@ class DesignShots {
 }
 
 private const val PHONE = "w411dp-h891dp-xxhdpi"
+private const val LONG = "w411dp-h4600dp-hdpi"

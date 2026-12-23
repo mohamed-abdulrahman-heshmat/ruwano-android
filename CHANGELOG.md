@@ -2,6 +2,287 @@
 
 ## Unreleased
 
+### Last look before this version goes up (council and code review, 2026-12-23)
+Three reviewers and a code review read every change since 0.6.14. No crash and no lost data were found. Seven faults were, and
+are fixed. 1043 unit tests, 0 failed, 40 screenshot tests skipped; detekt, ktlint and lint pass.
+On the owner's phone (Android 9) this version was installed twice: the filter came back by itself each time, and the covers
+follow a scroll as before (women open 7.3% of the time, two recordings). The other fixes were not seen on a phone.
+- **Fixed: another VPN taking over at the moment the filter's app list changed could leave browsers without internet.** A stop
+  and a change of the list now wait for each other.
+- **The filter no longer waits for the list of its apps when it starts.** It waited until the names of all apps were read. It
+  now opens with the list of the last time, kept on the phone only, and brings it up to date right after. After an install
+  it was up 0.6 s (no list kept yet) and 0.7 s (with the list) after Ruwano's process started: no gain was seen there. A
+  restart of the phone, where the names are read cold, was not measured.
+- **Fixed: a web page could stay open under the words "links are closed"** when the first page handed on to a second one.
+- **Fixed: the covers could stop following a scroll exactly after the cover helper was turned off and on,** until the next restart.
+- **Fixed: the approved list gave the note "it may open empty" to the wrong apps.** It asks for the apps that the filter really
+  works in.
+- **"Quiet notifications" says what really happens:** messages of an app paused for longer than a day are removed, and ending a
+  pause early does not bring its messages back sooner.
+
+### Screen cover in a scroll: faces open for less time (2026-12-23)
+Measured on the owner's phone (Android 9) with a picture of labelled people and the same swipes each time. The women the model
+knows were open for 15.0% of the time they were on the screen before, and for about 8% now (14 recordings). On a page that
+stands still: 8.2 s in a recording before, about 2 s now. How it was measured, and what is left, is in `KNOWN_ISSUES.md`. 1035 unit tests, 0 failed, 40 screenshot
+tests skipped; detekt, ktlint and lint pass.
+- **All covers are drawn in one clear window** while the Settings guard or the cover helper runs. Android took 0.2-0.3 s to
+  place eight separate ones, and the faces were open for that long.
+- **Fixed: the cover stood still for 0.3-0.7 s on a page that kept moving.** It waited for a frame newer than the newest one.
+- **Fixed: a move that nothing could measure was searched for 0.2 s each time.** It gives up after 0.1 s unless it has found one.
+- **Fixed: one row of cards was taken for the next** when they look alike. The photos of the faces themselves are asked first.
+- **Fixed: a face stayed open for 2-3 s on a page that stood still,** until the page moved again. Covers that had come down were
+  still counted as being in the picture.
+
+### Do the features do what they say? (council, 2026-12-23)
+Three reviewers read the whole app and a benchmark of 20 others: does each feature really work, what is missing, and one who
+argued against the design. Each finding below was checked in the code first. 1021 unit tests, 0 failed, 40 screenshot
+tests skipped; detekt, ktlint and lint pass. The changed pages were looked at as pictures drawn on the laptop, some in both
+languages. What still needs a phone is in `KNOWN_ISSUES.md`.
+- **Fixed: a break of 30 minutes could last for years.** After a flat battery some phones start with an old date. Ruwano's guarded
+  time went back with it, and a break, a pause or a wait that was running froze there, with every app closed. Now it goes on
+  from where it was.
+- **Fixed: a daily limit that never ran out.** Without Android's usage access Ruwano cannot count the time, and nothing said so.
+  The limit's own page says it now and opens the permission.
+- **Fixed: "every app closes" was not true without Settings guard or the app watcher:** an app opened from recent apps stayed open
+  in a break, at bedtime, paused or hidden. Those pages now say so where you set them.
+- **Fixed: no warning before the time was up** when only Settings guard was on. The app closed in the middle of use.
+- **Fixed: the filter said "Running" while browsers could open nothing,** because the network does not let it reach its service.
+- **Fixed: Telegram, X, Reddit and the like stayed missing after protection was turned off.** So did their notifications.
+- **Fixed: a tap that did nothing:** the clock, the date or the trusted person's WhatsApp, when that app is not available. The
+  page that says why opens now.
+- **Fixed: messages of a paused app, or one out of time, were lost** with "Quiet notifications" on. They come back when
+  the pause or the day is over. Removed as before: those of hidden and closed apps, and of an app paused for longer than a day.
+- **The filter went off with a Guardian: one tap turns it on again,** without the PIN, from the page that says apps are closed.
+  When Private DNS goes around it, the page says that instead.
+- **From a closed app's page the PIN leads to that app** in the approved list, not to the top of a long list.
+- **A search for a closed app says that it is closed** and why. Telegram gave "No apps found".
+- **The approved list says when an app would open empty** because the filter closes its sites with a Guardian (Pinterest, for one).
+- **"You cannot end it early" is gone from the trial,** where a break ends in one tap.
+- **Help is easier to find:** Settings says "Help now" beside "Just for today", the tutorial names it, and the first answer
+  in Help tells how to have it in the phone's quick settings. Android 13 and later add the button on a tap.
+- Clearer Arabic for "Guardian unlock" and for the setup step before the PIN.
+- **The women and men model stays as it is.** Training it further, for portraits cut at the hair, made no difference larger than
+  chance (`tools/face-judge/README.md`).
+
+### Women and men told apart (2026-12-23)
+Measured on the owner's phone (Infinix X650C) with labelled faces the model was not trained on, put on pages of 360 x 800: of the same
+411 people over ten, 95 in 100 were told right, 89 before; with the larger model that came later the same day, 94 in 100 of 750 others. How, and what is not measured: `tools/face-judge/README.md`.
+996 unit tests, 0 failed, 29 screenshot tests skipped; detekt, ktlint and lint pass. "Women" was tried live on that phone in
+two apps. In DPC, which shows men only, they are open on a page that stands still, on posters with small faces too. In Files,
+on a picture of 28 labelled people, women are covered and men open once judged, except those the model is wrong about. After
+a scroll a new face is covered for about half a second until it is judged; the longest was 1.6 s. Not tried live: "Men", and
+changing the choice while covers are up.
+- **Fixed: a photo cut off by the edge of the screen stayed half open** when a scroll brought the rest of it. Its cover now
+  takes in the rest as soon as a frame shows it.
+- **Fixed: the cover of a small photo or a round profile picture took in the names and pictures around it,** 4 to 18 times
+  its size. It is about as large as the picture now (measured on 200 pictures on test pages).
+- **Fixed: one doubtful "body" could cover four photos** for as long as the page stood, when one of them had a cover.
+- **Fixed: a woman could come open for two seconds after a scroll** when her cover had lost its answer. A face found on a
+  moving page is now cut out and judged unless it is recognised by its look, and no cover comes down while a long look runs.
+- **Covers keep up better after a fast swipe:** a search for the page's move that failed is not repeated on every frame,
+  and it stops after 0.2 seconds instead of 0.3. In 89 searches on the phone, none that took longer found every cover's place.
+- **Fixed: covers came down for up to a second on a page that had stopped moving.** Some apps draw their photos sharper
+  once a scroll ends. Every part of the screen changed a little, and Ruwano took it for another page. It now also checks
+  whether the edges on the page are where they were. On the owner's phone this moment came four times in one recording and
+  the covers stayed. The time women are open after a swipe did not get measurably shorter with these two changes: see
+  `KNOWN_ISSUES.md`.
+- **Fixed: with Women chosen, men stayed covered after a scroll** for as long as the page stood. The answer about a face
+  could only be used once the face was seen again, and its own cover hid it. Now the answer goes with the face and its cover.
+- **Fixed: faces were cut out of the wrong picture in a scroll,** the newest one instead of the one they were found in. Half
+  a face was judged, and a man came out as a woman.
+- **A face that was judged is known again in a scroll** by how it looks, so its cover does not come and go. Another person
+  passes for it about once in a thousand (30,000 pairs of a man and a woman).
+- **A body follows its face** when the face is clear, and is not judged by itself: 0.4 to 0.8 s less on that phone.
+- **Faces no longer wait for the check for explicit pictures** to finish.
+- **Fixed: another choice of people** also counts for the covers that are up.
+- **Fixed: the face was cut out too wide** before it was judged, so it came out smaller than the model knows.
+- **New: a face the model is unsure of gets a second look** by the larger model before anything is decided. It stays covered
+  until then.
+- **A new larger model in the place of CLIP,** trained for this one question: TinyCLIP (Microsoft, MIT), trained further on FairFace
+  and Open Images. It answers for people whose face does not show and for faces the small model is unsure of. On the same
+  pictures, none of which it learned from: 87 in 100 people told right (83 before), 91.5 in 100 faces in ordinary photos
+  (90.3 before). On faces cut off at the hair it is not better: 94.3 on the phone's test pages, 94.9 with CLIP.
+  One answer takes 0.17 s on that phone by itself (0.44 before), about 0.27 s while the cover runs (0.49 before).
+- **More people without a clear face are covered:** at "High" 88 in 100 of the chosen ones (70 before), and 13 in 100 of the others by
+  mistake (9 before).
+- **Fixed: one cover over three profile pictures.** A photo whose end is not seen now stops where the next photo begins. In a
+  list, the cover of a woman under a see-through bar took in the man below her and half of the next one, and stayed.
+- **The app is about 50 MB smaller** (release APK 102 MB): the new model has 45 MB, CLIP had 94.
+- **Fixed: "Highest" did almost the same as "High".** It now covers more of the chosen people (95 women in 100 against 91)
+  and more of the others by mistake (9 or 10 men in 100 against 4 or 5).
+- **Faces are judged before bodies,** so a face no longer waits for every body found before it.
+- **A cover that is up no longer comes and goes** when the answer wavers around the bar.
+
+Pages:
+- **Cover options say what is chosen** while closed ("Women · Faces and people · Pixelate"). They sit
+  right under "Apps to cover", above the reminder and the cover helper.
+- **Which people:** says that the phone guesses and can be wrong, that children are not covered with Women or Men, and that
+  everyone is covered until it has guessed. **Detection sensitivity** says which mistake it trades for which.
+- **Links inside apps:** the finer points are folded under "More about this", so the apps show at once.
+
+### Council review of the whole branch (2026-12-23)
+Four reviewers read the branch, each from another side: privacy and policy, the filter and links, the correctness of the
+cover, and one who argued against its design. Each finding was checked in the code before it was fixed. 962 unit tests, 0
+failed, 19 screenshot tests skipped; detekt, ktlint and lint pass. The cover was tried on one phone (Infinix X650C, Android 9)
+in one app (DPC): in both runs every whole photo was covered once the page stood still, with the names, buttons and search
+field free. A profile opened right after a scroll had its photo covered in full. The fixes to the filter, the links and the
+notices have not been tried on a phone.
+
+Cover:
+- **Fixed: a feed of one column.** Two photos of the same height by chance no longer decide the height of the next one,
+  which could move its cover off the face. Heights are learnt only where photos stand side by side, and only when three
+  quarters of them agree.
+- **Fixed: a face cut open by a bar that is gone.** When the title bar of an app hides, or another page opens right after a
+  scroll, Ruwano still cut covers where the bar had been. A face that was found is now always covered in full.
+- **Fixed: two people in one picture.** The cover of one of them no longer goes because the other one has a cover.
+- **Fixed: Women or Men only.** A cover that the page had confirmed no longer turns into a guess at the next step.
+- **Fixed: a face half open after a scroll** was left out of the very look that should have covered it.
+- **Fixed: two covers over one photo** could both stay for as long as the page stood. The one found last stays now.
+- **Fixed: covers that jumped off a page** that had stopped suddenly.
+- **Fixed on Android 14 and later:** two looks that differed a little no longer take turns without end on a still page.
+- **Fixed: black pages.** An edge of a photo that was not seen no longer counts as seen in a black dark theme.
+
+Filter and links:
+- **Fixed: social apps lost their sites while the phone was locked,** and messages with them, when their links are closed.
+- **Fixed: a browser installed a moment ago** joins the filter at once.
+- **Fixed: screens that show photos or files** and have "Browser" in their name are no longer closed as web pages.
+- **Changed: "Apps it filters" says so** when no app is chosen and the filter does nothing.
+- **Changed: closing links inside apps explains itself first** and starts only after Continue, also for people who already
+  had the Settings guard on.
+- **Changed: notices and store answers** now name everything the guard, the cover and the filter do.
+
+### Faster face finding and a second review of the cover (2026-12-23)
+The cover code was reviewed once more; nine faults were fixed, then four more that the phone runs showed. 957 unit tests, 0
+failed, 19 screenshot tests skipped; detekt, ktlint and lint pass. Tried on one phone (Infinix X650C, Android 9) in one app
+(DPC), with the same swipes. In the two runs of this version every whole photo with a face was covered once the page
+stood still. What stayed open was a strip of a photo cut off by the search field or the tabs, once with the lower half of a
+face in it. After the very first scroll one cover lay over the search field. What is left is in `KNOWN_ISSUES.md`.
+- **Faster: finding faces.** The face model now uses 8-bit numbers (the same YuNet from OpenCV Zoo, no new library). On the
+  phone a quick look takes 109 ms instead of about 300, and finds as many faces: on 630 real faces 12 to 70 pixels wide both
+  found the same share within 1 point, with 2 false finds instead of 3. In the app a quick look takes 106 to 177 ms, before
+  230 to 340. Finding whole people is as slow as it was (about 1 second), so the page settles only a little sooner.
+- **Fixed: covers 28 to 49 pixels beside their faces after a scroll.** Covers that hide most of the page made its last bit
+  of scrolling look like none, and Ruwano did not believe the app's report of it.
+- **Fixed: a cover over a name and a button that stayed there.** Two covers part of a photo apart are no longer both taken
+  for right; the next look decides.
+- **Fixed: faces open for half a second more after a cover was moved.** The look that was running is kept; only what it
+  found on the moved photos is left out.
+- **Fixed: photos cut off by the search field or the tabs** are no longer taken for whole ones, which moved covers off
+  the face.
+- **Fixed: sizes learnt from other photos.** One photo seen twice no longer makes a rule, a tall photo is not cut to its
+  neighbours' height, and a small picture does not get the width of a wide one.
+- **Fixed: whole people.** Their cover no longer goes when only their face is found, or when the photo's cover is cut back
+  beside a face that gets none.
+- **Fixed: apps that do not report scrolls.** A face found while such a page moves is checked again when it stops, and
+  covers that followed a sideways swipe stay up.
+- **Fixed: a title bar that is gone** no longer cuts covers at the top of the next page.
+
+### Last audit of the cover (2026-12-23)
+All of the new cover code was read again and tried on the phone after each fix, with the same swipes in DPC (Infinix X650C,
+Android 9). Runs of the version below still showed covers over the search field, covers over names and buttons, and once
+part of an open face. 947 unit tests, 0 failed, 19 screenshot tests skipped; detekt, ktlint and lint pass. In the last two
+recordings every face was covered at each of the six stops, and the search field, the tabs, the names and the buttons were
+free. What is left is in `KNOWN_ISSUES.md`.
+- **Fixed: the cause of most wrong covers.** On a slow phone a picture taken during a scroll still shows the covers at their
+  old places. Ruwano took those for part of a photo or for a page that changed. It now leaves out every place where the
+  picture may still show a cover, and checks the covers only on a picture that shows them where they are.
+- **Fixed: a cover that was moved wrongly stayed there.** A cover that had to move is checked once more after it.
+- **Fixed: the search field covered again after a fast swipe.** One late picture no longer makes Ruwano forget which rows of
+  an app stay while its page scrolls.
+- **Fixed: covers longer or shorter than their photo.** Photos on a page are mostly equally high: a cover whose photo was
+  partly hidden takes the height of the others.
+- **Fixed: a cover for a person inside a photo that is covered already** stuck out over the name below.
+- **Fixed: covers that a thin light rim around a photo took down** after a small swipe.
+
+### Covers all over the page after a scroll (2026-12-22)
+The owner saw it on the phone after the review below had said the covers were right. They were not: recordings of the same
+three swipes in DPC (Infinix X650C, Android 9) showed covers 20 to 75 pixels beside their faces, over names, buttons, the
+search field and the tabs. 929 unit tests, 0 failed, 19 screenshot tests skipped; detekt, ktlint and lint pass. In the last
+two recordings every face was covered once the page stood still, and the search field and the tabs stayed free. What is left
+is in `KNOWN_ISSUES.md`.
+- **Fixed: covers beside their faces.** A face found while the page moves was placed by a guess, and stayed wrong. The place
+  is now put right when the app reports it, and once more against the edges of the photo when the page stands still.
+- **Fixed: covers over the search field and the tabs.** Ruwano learns which rows of an app stay while its page scrolls and
+  cuts the covers there, also when a cover already lies on them.
+- **Fixed: covers twice as tall as the photo.** The search for a photo's edge ran on into the next card on light photos, on
+  photos partly under another cover, and when the head touches the top of its photo.
+- **Fixed: two covers for one face** after a fast scroll. The one whose place was a guess goes.
+- **Fixed: covered faces showed for about 0.2 seconds when a new face was found.** Every cover moved on to another window.
+  Each cover now keeps its own.
+- **Fixed: the first scroll of a list** left the covers behind, as the app's first report says no distance.
+
+### Review of the whole round before the merge (2026-12-22)
+Every change since 0.6.14 was read again and twelve faults were fixed, each rule with a unit test where it has no Android
+in it. 903 unit tests, 0 failed, 19 screenshot tests skipped; detekt, ktlint and lint pass. On the owner's phone (Infinix
+X650C, Android 9) the three swipes in DPC were recorded five times. The first three showed a fault of this review's own (a
+scroll could lose its first 50 pixels) and one from before; both are fixed. This note first said that the covers
+rested on their faces in the last two recordings; that was wrong (see the section above). The other fixes were not tried on a phone (see `KNOWN_ISSUES.md`).
+- **Cover, moving video:** small faces and whole people are looked for again at the latest after twelve quick looks. Covers
+  that moved all the time used to put that look off for good.
+- **Cover, scrolling:** a page opened right after a scroll is seen as a new page within half a second; a swipe to the side
+  is no longer taken for a page that stood still; a scroll of a sheet over the page is not added to the page's next scroll;
+  covers no longer end 45 pixels beside their faces when the pixels and the app disagree;
+  a move of one pixel back is no longer read as a jump; the first scroll after turning the cover on starts fresh.
+- **Cover, other:** a look that failed (a phone short of memory) no longer counts as "nobody there"; places of covers that
+  were never drawn are watched again.
+- **Links inside apps:** a browser tab left open with Home is closed when its app is opened again. Facebook and similar
+  sites no longer open from the phone's memory of another app's lookup: while any app has its links closed, those answers
+  are kept for 5 seconds.
+- **Apps it filters:** a tick made while the app list loads no longer drops the suggested apps.
+- **Notices:** the cover helper's notices name all the numbers it uses, in both languages.
+
+### The covers follow a scroll (2026-12-22)
+Phone test of the cover on the owner's phone (Infinix X650C, Android 9) in DPC. 886 unit tests, 0 failed, 19 screenshot
+tests skipped; detekt, ktlint and lint pass. The same three swipes were recorded before and after: faces were open for
+about 3.5 to 4 seconds after a swipe, now mostly for about 1 second or less. What is left is in `KNOWN_ISSUES.md`.
+- **Fixed: covers did not follow a scroll in Flutter apps.** They report where the list is, not how far it moved, and
+  Ruwano read that as a move of 1 pixel. The move is now the difference between two places.
+- **Fixed: nothing was covered for up to 3.4 seconds** while Ruwano searched for where the covers belong. The search now
+  stops at its limit of 0.3 seconds.
+- **Fixed: covers stood still while the page scrolled** when they hid most of it. Ruwano now goes by the app's own word
+  then, makes up for reports that come late, and forgets in time where old covers were.
+- **Fixed: covers slid to their place** instead of being there. Android's move animation is off for them.
+- **Faster:** a long look at a page that has scrolled on ends early, and a quick look at the new page starts.
+- Checked on still pictures: all six faces on the page were covered, the first about 3 seconds after turning on.
+- The privacy policy and the Play answers say that the cover helper also uses where a list is and how long it is.
+
+### The cover sees under itself on Android 14 and later (2026-12-22)
+Owner's user test: everyone complained about the cover. Fifteen open-source apps with the same feature were compared at
+code level (`docs/research/screen-cover-competitors.md`). Built, unit tests and static checks pass; not on a device.
+- **The cause:** a shared screen shows Ruwano's own covers, so a covered face was not found again. Covers stayed over
+  nothing, or came down over a face to look.
+- **Android 14 and later:** with the cover helper on, Ruwano looks at a picture of the app without the covers. A cover
+  stays while its face is there and goes when it is gone. A secure screen stays covered without the moment it showed
+  every 30 seconds. The picture is looked at in memory and dropped.
+- **Android 12 and later:** the cover helper also draws the covers, so they hide fully. Before, without the Settings
+  guard, Android drew them at 80% and a face showed faintly. The cover settings now say so.
+- **Every version:** a film that fills the screen and moves all the time is covered. Before, each frame threw away the
+  look that was running, so on a slower phone nobody in it was covered.
+- **"Exact scroll tracking" is now "Cover helper"**, with new notices. People who already use it are asked once more
+  before it takes any picture.
+
+### Phone test of the filter and of links inside apps (2026-12-22)
+Owner's phone (Infinix X650C, Android 9), with the DPC app from the user test. 866 unit tests, 0 failed, 19 screenshot
+tests skipped; detekt, ktlint and lint pass.
+- **Fixed: the filter worked in every app on a phone without a browser.** "No browser" was taken for "Android did not
+  answer". Checked on the phone: Android lists only the chosen apps, Play Store and Ruwano for the filter.
+- **Fixed: DPC's links stayed open.** DPC draws web pages inside its own screen, with no screen name to go by. Now the
+  filter closes Facebook, Instagram, LinkedIn, X, TikTok and similar sites while a chosen app is in front, and the
+  Settings guard goes back when a web page in it is touched. Checked: a LinkedIn link did not load, and the first touch
+  went back to the event with "Links are closed inside DPC". DPC's own event page opened and closed on the first touch.
+- The notices, the privacy page and the Play answers say that the guard also uses the kind of the part in use.
+
+### The filter works in chosen apps; links inside apps can close (2026-12-22)
+Owner's user test. Built, unit tests and static checks pass; the phone test is above.
+- **Website filter:** it works in every browser and in the apps chosen under "Apps it filters", no longer in every app.
+  Until someone chooses, these are the browsers, Google's search and the apps the screen cover suggests. This also
+  changes phones that already run the filter. A new browser joins by itself. The filter does not stop while the list
+  changes. It is ready before an app opens, so no first second goes unfiltered; the key icon stays while it is on.
+- **Links inside apps:** new under "Also close", off until apps are chosen. When a chosen app opens a link in a browser
+  tab or in its own web page screen, the Settings guard goes back to the app and says why. It needs the Settings guard
+  and reads screen names only. The chosen apps are in the filter too.
+- The notices, the privacy page and the Play answers say what the filter covers and that the guard can go back.
+
 ### Small UX touches from Pencil and Paper's articles (2026-12-19)
 Owner's pick of three ideas (empty states; user control and freedom). Not built with Gradle, not on a device.
 - **App list:** a search that finds nothing offers "Clear search" under "No apps found".
@@ -22,10 +303,8 @@ Owner's pick of three ideas (empty states; user control and freedom). Not built 
   whole cover went up 5 s late (owner's phone, 2026-12-19).
 
 ### Faster face finding (2026-12-19)
-- **Face detector:** runs on XNNPACK, the engine in ONNX Runtime tuned for phone processors (already inside the ONNX
-  Runtime that Ruwano ships, so no new library). Same model and same faces; looks should come faster. Where XNNPACK
-  cannot load, or fails on a look, the detector goes back to the plain engine by itself and the look is done again
-  there. Not built with Gradle, not on a device.
+- **Face detector:** ran on XNNPACK, the engine in ONNX Runtime tuned for phone processors. Measured on a phone on
+  2026-12-23, the 8-bit model on the plain engine is about three times as fast, so XNNPACK is out again (see the top).
 
 ### Agent skills, round 11 (2026-12-19)
 Skills: aldefy compose-expert (production crash playbook, deprecated patterns), skydoves compose-performance-skills.

@@ -25,6 +25,7 @@ import com.ruwano.launcher.core.CoverArea
 import com.ruwano.launcher.core.CoverPicture
 import com.ruwano.launcher.core.CoverRules
 import com.ruwano.launcher.core.CoverSettings
+import com.ruwano.launcher.core.CoverSlots
 import com.ruwano.launcher.core.CoverStyle
 import com.ruwano.launcher.core.PictureCut
 import com.ruwano.launcher.core.SecureScreen
@@ -32,10 +33,14 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 
 /**
- * One small window per covered area, so taps outside the covers still reach the app underneath. Each cover
- * shows the area as large pixel blocks, taken from the last screen capture. The windows are Ruwano's own, or
- * the Settings guard's where only those are drawn fully ([CoverHost]). The windows are used on the main thread
- * only; their pictures are made beforehand on the capture loop's thread ([pictures]).
+ * The covers on the screen. Each shows its area as large pixel blocks, taken from the last screen capture.
+ *
+ * While the Settings guard or the cover helper runs, all covers are drawn in one window of that service, a clear sheet as
+ * large as the screen ([Sheet]): touches go through it. Each cover used to be a window of its own, and Android lays out
+ * every window that comes or moves by itself: with eight covers a drawing took 0.2-0.3 s on the owner's phone, while
+ * the faces were open (2026-12-23). Without such a service each cover is still a small window of Ruwano's own ([CoverHost]).
+ *
+ * The windows are used on the main thread only; the pictures are made beforehand on the capture loop's thread ([pictures]).
  */
 class CoverWindows(private val app: Context) {
     companion object {
@@ -132,9 +137,21 @@ class CoverWindows(private val app: Context) {
         }
 
         private const val BLUR_RADIUS = 2
+
+        /** A sheet without covers goes after this long: a layer as large as the screen costs a little battery. */
+        private const val EMPTY_MS = 5_000L
+
+        /** WindowManager.LayoutParams.PRIVATE_FLAG_NO_MOVE_ANIMATION, the same number on Android 8 to 13. */
+        private const val NO_MOVE_ANIMATION = 0x40
+
+        private val privateFlags: java.lang.reflect.Field? by lazy {
+            runCatching { WindowManager.LayoutParams::class.java.getField("privateFlags") }
+                .onFailure { Log.w(TAG, "Covers slide to their place on this phone") }.getOrNull()
+        }
     }
 
     private val views = ArrayList<CoverView>()
+    private var sheet: Sheet? = null
     private var host: Context? = null
     private var wm: WindowManager? = null
 
@@ -148,7 +165,7 @@ class CoverWindows(private val app: Context) {
 
     /** Where the covers go now ([CoverHost]). Covers drawn at the other place come down first. */
     private fun ready(): WindowManager? {
-        val guard = CoverHost.guard()?.takeIf { CoverHost.changes != guardRefused }
+        val guard = CoverHost.sheet()?.takeIf { CoverHost.changes != guardRefused }
         val want = guard ?: app
         if (want !== host) {
             clear()
@@ -167,7 +184,17 @@ class CoverWindows(private val app: Context) {
     fun show(covers: List<CoverArea>, screenW: Int, screenH: Int, pictures: List<Bitmap?>, settings: CoverSettings = CoverSettings()): Boolean {
         val wm = ready() ?: return false
         val context = host ?: return false
-        while (views.size > covers.size) runCatching { wm.removeView(views.removeAt(views.size - 1)) }
+        if (byGuard) {
+            if (showSheet(wm, context, covers, screenW, screenH, pictures, settings)) return true
+            // Android did not take the service's window: a face must not stay open, so Ruwano's own windows cover it.
+            Log.w(TAG, "Cover window refused for the service; using Ruwano's own")
+            guardRefused = CoverHost.changes
+            return show(covers, screenW, screenH, pictures, settings)
+        }
+        val slots = CoverSlots.match(views.map { it.area }, covers)
+        val before = views.toList()
+        views.clear()
+        before.filterIndexed { i, _ -> i !in slots }.forEach { runCatching { wm.removeView(it) } }
         var refused = false
         covers.forEachIndexed { i, d ->
             val at = place(d, screenW, screenH)
@@ -176,41 +203,82 @@ class CoverWindows(private val app: Context) {
             val w = at.width()
             val h = at.height()
             val lp = params(x, y, w, h)
-            val old = views.getOrNull(i)
+            val old = before.getOrNull(slots[i])?.also { views += it }
             val view = old ?: CoverView(context).also { v ->
                 runCatching { wm.addView(v, lp) }
                     .onSuccess {
                         views += v
-                        // Drawn above the cover button: the button goes back on top (the guard's windows are above
-                        // it whatever is done, and touches pass through covers to it anyway).
-                        if (!byGuard) CoverBubble.raiseOver(android.graphics.Rect(x, y, x + w, y + h))
+                        // Drawn above the cover button: the button goes back on top.
+                        CoverBubble.raiseOver(android.graphics.Rect(x, y, x + w, y + h))
                     }
                     .onFailure { refused = true }
             }
-            // The cover over a screen Ruwano cannot see says why the screen is covered.
-            val note = if (d == SecureScreen.AREA) context.getString(com.ruwano.launcher.R.string.cover_unseen_note) else null
-            view.set(RectF(x.toFloat(), y.toFloat(), (x + w).toFloat(), (y + h).toFloat()), pictures.getOrNull(i), settings, note)
+            view.set(w, h, pictures.getOrNull(i), settings, note(context, d))
             // Moving a window asks Android to lay it out again, which took up to 0.17 s a frame for a few covers on
             // the owner's phone. A cover that stays where it is only draws its new picture.
             val moved = old == null || old.isAt(x, y, w, h) || runCatching { wm.updateViewLayout(old, lp) }.isSuccess
             if (moved) view.placed(x, y, w, h)
+            view.area = d
         }
-        // A cover that Android did not take as the guard's window must not leave a face open: the covers are drawn
-        // again as Ruwano's own windows.
-        if (refused && byGuard) {
-            Log.w(TAG, "Cover window refused for the settings guard; using Ruwano's own")
-            guardRefused = CoverHost.changes
-            return show(covers, screenW, screenH, pictures, settings)
-        }
-        // Ruwano's own window refused too (some makers limit drawing over apps): a face is open, which the caller must
+        // Ruwano's own window refused (some makers limit drawing over apps): a face is open, which the caller must
         // know, or the cover would say it is on while it covers nothing.
         return !refused
     }
 
-    /** A window the guard took away with it (it was turned off) is already gone: removing it fails quietly. */
+    /** The cover over a screen Ruwano cannot see says why the screen is covered. */
+    private fun note(context: Context, d: CoverArea): String? =
+        if (d == SecureScreen.AREA) context.getString(com.ruwano.launcher.R.string.cover_unseen_note) else null
+
+    private fun showSheet(
+        wm: WindowManager,
+        context: Context,
+        covers: List<CoverArea>,
+        screenW: Int,
+        screenH: Int,
+        pictures: List<Bitmap?>,
+        settings: CoverSettings,
+    ): Boolean {
+        sheet?.takeIf { it.gone || it.wide != screenW || it.high != screenH }?.let(::drop)
+        val s = sheet ?: Sheet(context, screenW, screenH).also { v ->
+            runCatching { wm.addView(v, params(0, 0, screenW, screenH)) }.onFailure { return false }
+            sheet = v
+            CoverBubble.raise()
+        }
+        s.removeCallbacks(dropEmpty)
+        s.set(covers.map { place(it, screenW, screenH) }, covers.map { note(context, it) }, pictures, settings)
+        return true
+    }
+
+    /**
+     * All covers come down at once. The sheet stays a little while, clear: the next covers are mostly due in a moment, and a
+     * window that is there already shows them sooner.
+     */
+    fun empty() {
+        val s = sheet ?: return clear()
+        s.set(emptyList(), emptyList(), emptyList(), CoverSettings())
+        s.removeCallbacks(dropEmpty)
+        s.postDelayed(dropEmpty, EMPTY_MS)
+    }
+
+    private val dropEmpty = Runnable { sheet?.let(::drop) }
+
+    private fun drop(s: Sheet) {
+        s.removeCallbacks(dropEmpty)
+        runCatching { wm?.removeView(s) }
+        sheet = null
+    }
+
+    /** Runs [then] once what [show] or [empty] last asked for is being drawn, at the latest after [DRAWN_BY_MS]. */
+    fun whenDrawn(then: Runnable) {
+        val s = sheet
+        if (s == null) then.run() else s.whenDrawn(then)
+    }
+
+    /** A window the service took away with it (it was turned off) is already gone: removing it fails quietly. */
     fun clear() {
         views.forEach { runCatching { wm?.removeView(it) } }
         views.clear()
+        sheet?.let(::drop)
     }
 
     private fun params(x: Int, y: Int, w: Int, h: Int) = WindowManager.LayoutParams(
@@ -227,6 +295,7 @@ class CoverWindows(private val app: Context) {
         gravity = Gravity.TOP or Gravity.LEFT
         this.x = x
         this.y = y
+        moveAtOnce(this)
         if (Build.VERSION.SDK_INT >= 30) {
             setFitInsetsTypes(0)
             layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
@@ -235,8 +304,113 @@ class CoverWindows(private val app: Context) {
         }
     }
 
+    /**
+     * Android slides a window that moves to its new place over about a quarter of a second. A cover then ran behind its
+     * face all through a scroll, and slid across the page when it went to another face (owner's phone, 2026-12-22).
+     * Android 14 has a call for it; before, the same switch is a field that is not in the public API. Where it cannot be
+     * set the covers slide, as before.
+     */
+    private fun moveAtOnce(lp: WindowManager.LayoutParams) {
+        if (Build.VERSION.SDK_INT >= 34) {
+            lp.setCanPlayMoveAnimation(false)
+            return
+        }
+        val flags = privateFlags ?: return
+        runCatching { flags.setInt(lp, flags.getInt(lp) or NO_MOVE_ANIMATION) }
+    }
+
+    /** The one window all covers are drawn in, [wide] x [high] screen pixels. */
+    @SuppressLint("ViewConstructor")
+    private class Sheet(context: Context, val wide: Int, val high: Int) : View(context) {
+        private class Placed(val x: Float, val y: Float, val drawing: CoverDrawing)
+
+        private var placed: List<Placed> = emptyList()
+        private var waiting: Runnable? = null
+
+        /** The service took it away. */
+        var gone = false
+            private set
+
+        private val late = Runnable { drawn() }
+
+        fun set(at: List<android.graphics.Rect>, notes: List<String?>, pictures: List<Bitmap?>, settings: CoverSettings) {
+            val old = placed
+            placed = at.mapIndexed { i, r ->
+                val drawing = old.getOrNull(i)?.drawing ?: CoverDrawing(context)
+                drawing.set(r.width(), r.height(), pictures.getOrNull(i), settings, notes.getOrNull(i))
+                Placed(r.left.toFloat(), r.top.toFloat(), drawing)
+            }
+            invalidate()
+        }
+
+        fun whenDrawn(then: Runnable) {
+            waiting = then
+            removeCallbacks(late)
+            postDelayed(late, DRAWN_BY_MS)
+        }
+
+        private fun drawn() {
+            removeCallbacks(late)
+            val then = waiting ?: return
+            waiting = null
+            then.run()
+        }
+
+        override fun onDraw(canvas: Canvas) {
+            super.onDraw(canvas)
+            for (p in placed) canvas.withTranslation(p.x, p.y) { p.drawing.draw(this) }
+            drawn()
+        }
+
+        override fun onDetachedFromWindow() {
+            super.onDetachedFromWindow()
+            gone = true
+            drawn()
+        }
+
+        private companion object {
+            /** A screen that is off draws nothing: what waits for the drawing goes on then. */
+            const val DRAWN_BY_MS = 200L
+        }
+    }
+
+    /** A window of its own for one cover. */
     @SuppressLint("ViewConstructor")
     private class CoverView(context: Context) : View(context) {
+        private val drawing = CoverDrawing(context)
+        private val at = IntArray(4) { -1 }
+
+        /** The cover it shows ([CoverSlots]). */
+        var area: CoverArea? = null
+
+        fun isAt(x: Int, y: Int, w: Int, h: Int) = at[0] == x && at[1] == y && at[2] == w && at[3] == h
+
+        fun placed(x: Int, y: Int, w: Int, h: Int) {
+            at[0] = x
+            at[1] = y
+            at[2] = w
+            at[3] = h
+        }
+
+        fun set(w: Int, h: Int, image: Bitmap?, settings: CoverSettings, text: String?) {
+            drawing.set(w, h, image, settings, text)
+            invalidate()
+        }
+
+        override fun onDraw(canvas: Canvas) {
+            super.onDraw(canvas)
+            drawing.draw(canvas)
+        }
+
+        override fun onDetachedFromWindow() {
+            super.onDetachedFromWindow()
+            // Not recycled: Android takes a window down later. The pictures are small; memory frees them.
+            drawing.forget()
+        }
+    }
+
+    /** How one cover looks, drawn from its top left corner. */
+    private class CoverDrawing(private val context: Context) {
         private val local = RectF()
         private val clip = Path()
         private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = GRAY }
@@ -250,7 +424,6 @@ class CoverWindows(private val app: Context) {
         private val noColor = ColorMatrixColorFilter(ColorMatrix().apply { setSaturation(0f) })
         private var picture = blocks
         private var pixels: Bitmap? = null
-        private val at = IntArray(4) { -1 }
         private val words = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.WHITE
             textSize = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, NOTE_SP, context.resources.displayMetrics)
@@ -258,18 +431,9 @@ class CoverWindows(private val app: Context) {
         private var note: StaticLayout? = null
         private var noteText: String? = null
 
-        fun isAt(x: Int, y: Int, w: Int, h: Int) = at[0] == x && at[1] == y && at[2] == w && at[3] == h
-
-        fun placed(x: Int, y: Int, w: Int, h: Int) {
-            at[0] = x
-            at[1] = y
-            at[2] = w
-            at[3] = h
-        }
-
         /** Prepares the cover here, once per frame, so drawing allocates nothing. [image] was made on the capture loop. */
-        fun set(r: RectF, image: Bitmap?, settings: CoverSettings, text: String? = null) {
-            local.set(0f, 0f, r.width(), r.height())
+        fun set(w: Int, h: Int, image: Bitmap?, settings: CoverSettings, text: String?) {
+            local.set(0f, 0f, w.toFloat(), h.toFloat())
             val corner = CoverRules.cornerRadius(local.width(), local.height()).toFloat()
             clip.rewind()
             clip.addRoundRect(local, corner, corner, Path.Direction.CW)
@@ -285,7 +449,7 @@ class CoverWindows(private val app: Context) {
                     pixels = image
                 }
             }
-            val width = (r.width() * NOTE_WIDTH).toInt()
+            val width = (w * NOTE_WIDTH).toInt()
             if (text == null || width <= 0) {
                 note = null
                 noteText = null
@@ -293,11 +457,13 @@ class CoverWindows(private val app: Context) {
                 noteText = text
                 note = StaticLayout.Builder.obtain(text, 0, text.length, words, width).setAlignment(Layout.Alignment.ALIGN_CENTER).build()
             }
-            invalidate()
         }
 
-        override fun onDraw(canvas: Canvas) {
-            super.onDraw(canvas)
+        fun forget() {
+            pixels = null
+        }
+
+        fun draw(canvas: Canvas) {
             canvas.clipPath(clip)
             val p = pixels
             if (p == null || p.isRecycled) canvas.drawRect(local, fill) else canvas.drawBitmap(p, null, local, picture)
@@ -309,13 +475,6 @@ class CoverWindows(private val app: Context) {
             val GRAY = Color.rgb(107, 114, 128)
             const val NOTE_SP = 18f
             const val NOTE_WIDTH = 0.8f
-        }
-
-        override fun onDetachedFromWindow() {
-            super.onDetachedFromWindow()
-            // Not recycled: Android takes a window down later, and when the guard refused a cover the same pictures
-            // are already on the windows drawn in its place. They are small; memory frees them.
-            pixels = null
         }
     }
 }

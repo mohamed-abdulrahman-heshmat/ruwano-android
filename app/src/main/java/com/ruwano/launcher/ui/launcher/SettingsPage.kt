@@ -31,7 +31,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ruwano.launcher.R
 import com.ruwano.launcher.core.Mode
@@ -80,7 +79,8 @@ fun SettingsPage(
         )
         // First: the page that helps in a hard moment is the one to find fastest (and not on Home, where others see it).
         RuwanoCard {
-            MenuRow(stringResource(R.string.settings_support), onSupport)
+            // Its name alone does not say that this is the help: the row does (council, 2026-12-23).
+            MenuRow(stringResource(R.string.settings_support), stringResource(R.string.settings_support_value), onSupport)
             CardDivider()
             MenuRow(stringResource(R.string.settings_protection), modeName, onProtection)
         }
@@ -318,12 +318,14 @@ internal fun CoverSection(onSystemScreen: () -> Unit = {}) {
     // default before, and most people want it where they meet pictures, not in their bank or calendar.
     val label = stringResource(R.string.cover_title)
     ScreenCoverRow(disclose, { disclose = it }, label, onSystemScreen) { if (s.apps.isEmpty()) picking = PICK_TO_START else disclose = true }
-    // C-10: the reminder sits with the switch it is about. Turning it off covers less, so it waits like the rest (C-02).
-    CoverRemindRow(s) { f -> com.ruwano.launcher.data.screen.CoverSettingsStore.request(context, f) }
-    CoverScrollRow(onSystemScreen)
+    // First what the person decides: where the cover works, then whom it covers. The reminder and the helper support that;
+    // above it, they pushed the choice of people out of sight.
     val running by com.ruwano.launcher.data.screen.ScreenCoverService.running.collectAsStateWithLifecycle()
     CoverAppsBlock(s, running, onChoose = { picking = PICK_TO_CHANGE }, onSystemScreen = onSystemScreen)
-    CoverOptions()
+    CoverOptions(s)
+    // C-10: turning the reminder off covers less, so it waits like the rest (C-02).
+    CoverRemindRow(s) { f -> com.ruwano.launcher.data.screen.CoverSettingsStore.request(context, f) }
+    CoverScrollRow(onSystemScreen)
     if (picking != PICK_NONE) {
         val starting = picking == PICK_TO_START
         CoverAppsDialog(starting) { done ->
@@ -343,12 +345,9 @@ private const val PICK_TO_START = 2
  * cover at once; one that covers less waits in Delay lock (C-02).
  */
 @Composable
-private fun CoverOptions() {
+private fun CoverOptions(s: com.ruwano.launcher.core.CoverSettings) {
     val context = androidx.compose.ui.platform.LocalContext.current
     var open by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
-    ExpandRow(stringResource(if (open) R.string.cover_options_hide else R.string.cover_options), open) { open = !open }
-    if (!open) return
-    val s by remember(context) { com.ruwano.launcher.data.screen.CoverSettingsStore.loaded(context) }.collectAsStateWithLifecycle()
     // C-02: a choice that covers less waits in Delay lock (X-01); the rest apply at once.
     // Read again when the choices change (a waiting change applied) and every half minute (cancelled or missed
     // elsewhere), so a change that no longer waits does not stay on this screen.
@@ -358,11 +357,25 @@ private fun CoverOptions() {
         pendingAt = com.ruwano.launcher.data.screen.CoverSettingsStore.request(context, f)
     }
 
+    // Closed, the row says what is chosen. A choice that waits is said too: the old one alone looked as if the tap was lost.
+    val waits = pendingAt
+    ExpandRow(
+        stringResource(if (open) R.string.cover_options_hide else R.string.cover_options),
+        open,
+        summary = when {
+            open -> null
+            waits != null -> stringResource(R.string.pending_cover_options, pendingLeft(waits))
+            else -> coverSummary(s)
+        },
+        summaryColor = if (waits != null) RuwanoAmber else RuwanoMuted,
+    ) { open = !open }
+    if (!open) return
+
     // Inside a card whose rows pad themselves, the choices take the card's inset as a block, and their own rows
     // sit flush within it.
     val inset = com.ruwano.launcher.ui.LocalRowInset.current
     androidx.compose.runtime.CompositionLocalProvider(com.ruwano.launcher.ui.LocalRowInset provides 0.dp) {
-        Column(Modifier.fillMaxWidth().padding(start = inset + 4.dp, end = inset, bottom = 8.dp)) {
+        Column(Modifier.fillMaxWidth().padding(start = inset, end = inset, bottom = 8.dp)) {
             pendingAt?.let { at ->
                 PendingNote(stringResource(R.string.pending_cover_options, pendingLeft(at)), R.string.pending_cancel_options) {
                     com.ruwano.launcher.data.screen.CoverSettingsStore.cancelPending(context)
@@ -372,19 +385,19 @@ private fun CoverOptions() {
 
             OptionsGroup(R.string.cover_group_catch)
             OptionLabel(R.string.cover_gender, R.string.cover_gender_note)
-            Segments(listOf(R.string.cover_gender_all, R.string.cover_gender_women, R.string.cover_gender_men), s.gender.ordinal) { i ->
+            Segments(GENDER_LABELS, s.gender.ordinal) { i ->
                 change { it.copy(gender = com.ruwano.launcher.core.CoverGender.entries[i]) }
             }
             OptionLabel(R.string.cover_who)
             // C-04: three long answers read better as radio rows than as squeezed segments.
             Column(Modifier.selectableGroup()) {
-                listOf(R.string.cover_who_both, R.string.cover_who_faces, R.string.cover_who_people).forEachIndexed { i, label ->
+                WHO_LABELS.forEachIndexed { i, label ->
                     RadioLine(stringResource(label), s.who.ordinal == i) {
                         change { it.copy(who = com.ruwano.launcher.core.CoverWho.entries[i]) }
                     }
                 }
             }
-            OptionLabel(R.string.cover_sens, R.string.cover_sens_hint)
+            OptionLabel(R.string.cover_sens, sensitivityHint(s.gender))
             Segments(
                 listOf(R.string.cover_sens_highest, R.string.cover_sens_high, R.string.cover_sens_low),
                 s.sensitivity.ordinal,
@@ -402,10 +415,7 @@ private fun CoverOptions() {
             OptionsGroup(R.string.cover_group_looks)
             CoverPreview(s)
             OptionLabel(R.string.cover_style)
-            Segments(
-                listOf(R.string.cover_style_pixelate, R.string.cover_style_blur, R.string.cover_style_black, R.string.cover_style_gray),
-                s.style.ordinal,
-            ) { i -> change { it.copy(style = com.ruwano.launcher.core.CoverStyle.entries[i]) } }
+            Segments(STYLE_LABELS, s.style.ordinal) { i -> change { it.copy(style = com.ruwano.launcher.core.CoverStyle.entries[i]) } }
             val pictured = s.style == com.ruwano.launcher.core.CoverStyle.Pixelate || s.style == com.ruwano.launcher.core.CoverStyle.Blur
             if (pictured) {
                 CoverStrength(s.strength) { v -> change { it.copy(strength = v) } }
@@ -418,24 +428,55 @@ private fun CoverOptions() {
     }
 }
 
+/** The names of the choices, in the order of their enums. */
+private val GENDER_LABELS = listOf(R.string.cover_gender_all, R.string.cover_gender_women, R.string.cover_gender_men)
+private val WHO_LABELS = listOf(R.string.cover_who_both, R.string.cover_who_faces, R.string.cover_who_people)
+private val STYLE_LABELS =
+    listOf(R.string.cover_style_pixelate, R.string.cover_style_blur, R.string.cover_style_black, R.string.cover_style_gray)
+
+/** What is chosen, for the closed row: "Women · Faces and people · Blur". */
+@Composable
+private fun coverSummary(s: com.ruwano.launcher.core.CoverSettings): String = stringResource(
+    R.string.cover_options_summary,
+    stringResource(GENDER_LABELS[s.gender.ordinal]),
+    stringResource(WHO_LABELS[s.who.ordinal]),
+    stringResource(STYLE_LABELS[s.style.ordinal]),
+)
+
+/** With women or men chosen, a higher sensitivity trades one mistake for the other, and says which. */
+private fun sensitivityHint(g: com.ruwano.launcher.core.CoverGender): Int = when (g) {
+    com.ruwano.launcher.core.CoverGender.All -> R.string.cover_sens_hint
+    com.ruwano.launcher.core.CoverGender.Women -> R.string.cover_sens_hint_women
+    com.ruwano.launcher.core.CoverGender.Men -> R.string.cover_sens_hint_men
+}
+
 /**
  * A row that opens and closes a part of this page in place: an arrow that points down (up when open), never the
  * side chevron, which means "opens another page". TalkBack hears whether it is open.
  */
 @Composable
-private fun ExpandRow(text: String, open: Boolean, onClick: () -> Unit) {
+internal fun ExpandRow(
+    text: String,
+    open: Boolean,
+    summary: String? = null,
+    summaryColor: androidx.compose.ui.graphics.Color = RuwanoMuted,
+    onClick: () -> Unit,
+) {
     val inset = com.ruwano.launcher.ui.LocalRowInset.current
     val state = stringResource(if (open) R.string.state_expanded else R.string.state_collapsed)
     androidx.compose.foundation.layout.Row(
         Modifier
             .fillMaxWidth()
-            .heightIn(min = 52.dp)
+            .heightIn(min = 56.dp)
             .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
             .semantics { stateDescription = state }
-            .padding(horizontal = inset, vertical = 14.dp),
+            .padding(horizontal = inset, vertical = 10.dp),
         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
     ) {
-        Text(text, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp), color = RuwanoWhite, modifier = Modifier.weight(1f))
+        Column(Modifier.weight(1f)) {
+            Text(text, style = MaterialTheme.typography.titleMedium, color = RuwanoWhite)
+            if (summary != null) Text(summary, style = MaterialTheme.typography.bodyMedium, color = summaryColor)
+        }
         androidx.compose.material3.Icon(
             if (open) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
             contentDescription = null,
