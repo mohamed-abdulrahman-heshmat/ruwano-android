@@ -33,8 +33,12 @@ object CoverHost {
 
     fun helperDown(service: AccessibilityService) = moving { if (helper?.get() === service) helper = null }
 
-    /** The service to draw the covers with (the guard first), or null for Ruwano's own windows. */
-    fun guard(): Context? = if (Build.VERSION.SDK_INT >= ACCESSIBILITY_COVERS_FROM) place() else null
+    /**
+     * The service whose one window all covers are drawn in ([CoverWindows]), on any Android version, or null when none runs.
+     * Only a service's window can be as large as the screen: Android takes it for one that hides nothing from the person,
+     * while an app's own window that large would keep other apps' questions ("Allow?") from being answered.
+     */
+    fun sheet(): Context? = place()
 
     /** Whether this Android version draws covers fully only as a service's windows. */
     val needsService: Boolean get() = Build.VERSION.SDK_INT >= ACCESSIBILITY_COVERS_FROM

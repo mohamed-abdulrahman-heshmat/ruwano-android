@@ -412,6 +412,9 @@ class CoverTracker(private val grid: Int = 16, private val cellDiff: Int = 24) {
 
     val current: List<CoverArea> get() = held.map { it.area }
 
+    /** Covers of a page that is gone are up still, and come down on the next look or the one after ([newScreen]). */
+    val leaving: Boolean get() = held.any { it.leaving != STAYS }
+
     /** Diagnostics only: why held covers went on the last [update] (held over 30 s, new screen, ring). */
     var lastLetGo: String = ""
         private set
@@ -512,19 +515,25 @@ class CoverTracker(private val grid: Int = 16, private val cellDiff: Int = 24) {
         followSteps(max) { a -> move(a)?.let { CoverRules.Step(it.first, it.second) } }
 
     /** [follow], with a zoom as well as a move ([CoverRules.Step]): a pinched photo's covers grow or shrink with it. */
-    fun followSteps(max: Int = Int.MAX_VALUE, move: (CoverArea) -> CoverRules.Step?): Int {
+    fun followSteps(max: Int = Int.MAX_VALUE, giveUpAfter: Int = Int.MAX_VALUE, move: (CoverArea) -> CoverRules.Step?): Int {
         // Each cover found moves; one past [max] searches, or not found, stays where it was and is counted. All or
         // nothing left every cover behind on a page with more than [max] faces swiped sideways, and the faces showed
-        // until the next look (code review, 2026-12-16). Searching stops at the budget, not at the first miss.
+        // until the next look (code review, 2026-12-16). Searching stops at the budget, not at the first miss: only when the
+        // first [giveUpAfter] were all missed did the page go further than is searched. The rest would only take the time in
+        // which it goes further still.
         var unknown = 0
         var searched = 0
+        var found = 0
         held = held.mapNotNull { h ->
             if (h.area.area >= WHOLE) return@mapNotNull h
-            val by = if (searched++ < max) move(h.area) else null
+            val go = searched < max && (found > 0 || searched < giveUpAfter)
+            searched++
+            val by = if (go) move(h.area) else null
             if (by == null) {
                 unknown++
                 return@mapNotNull h
             }
+            found++
             if (by.dx == 0f && by.dy == 0f && by.scale == 1f) return@mapNotNull h
             val moved = CoverRules.moveBy(h.area, by) ?: return@mapNotNull null
             Held(moved, h.confirmedAt, IntArray(h.ring.size) { UNKNOWN }, 0, h.leaving)

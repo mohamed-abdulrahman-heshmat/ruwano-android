@@ -74,6 +74,7 @@ in what was cloned, and tpeapp is a monitoring app, not a cover.
 | Own time limit, a longer pause after each failure | Perde, Guard, Hisn | `ScreenCoverService.askClear` (0.8 s), `ClearPacing` |
 | Ask the system whether a window is secure | Guard | `SecureCover.next(unseen)`: the whole-screen cover need not come down to look |
 | Covers in an accessibility window (Android 12+) | Shade, Hisn, Veila and others | `CoverHost`: the cover helper draws them when the Settings guard is off |
+| All covers drawn in one clear window as large as the screen | Shade | `CoverWindows.Sheet`, while the Settings guard or the cover helper runs. Without them each cover is still a small window of its own |
 | Shared screen as the fast source, clean picture as the judge | none does both | Android allows one window picture in a third of a second; the shared screen reacts in between and follows scrolls |
 
 Ruwano also fixes a fault of its own that the comparison brought up. When a film filled the screen and moved all the time,

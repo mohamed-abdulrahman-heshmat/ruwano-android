@@ -94,12 +94,22 @@ object CoverBubble {
         runCatching {
             wm.removeView(v)
             wm.addView(v, v.lp)
+            // Taking it out of its window let go of it ([BubbleView.onDetachedFromWindow]).
+            view = v
             // Its waiting fade went with the window.
             v.setOn(v.on)
         }.onFailure {
             view = null
             Log.w(TAG, "Cover button could not be raised", it)
         }
+    }
+
+    /** The covers' sheet was just added ([CoverWindows]): the button goes into a window of the same service, above it. */
+    fun raise() {
+        val v = view ?: return
+        val on = v.on
+        remove()
+        add(v.context.applicationContext, on)
     }
 
     private fun add(app: Context, on: Boolean) {
@@ -113,11 +123,14 @@ object CoverBubble {
             addFailedAt = SystemClock.elapsedRealtime()
             return
         }
-        val wm = app.getSystemService(WindowManager::class.java) ?: return
+        val service = CoverHost.sheet()
+        val wm = (service ?: app).getSystemService(WindowManager::class.java) ?: return
         val density = app.resources.displayMetrics.density
         val size = (SIZE_DP * density).roundToInt()
         val lp = WindowManager.LayoutParams(
-            size, size, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            size, size,
+            // A service's window, as the covers' sheet is while one runs: Ruwano's own would lie under the covers.
+            if (service != null) WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY else WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             // Not FLAG_LAYOUT_IN_SCREEN: placed below the status bar, where a drag to the top could not hide it under
             // a bar that takes the touches (design audit, 2026-12-13).
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
@@ -303,6 +316,8 @@ object CoverBubble {
             removeCallbacks(hold)
             removeCallbacks(fade)
             super.onDetachedFromWindow()
+            // Not by [remove]: the service it belonged to was turned off. The cover's watch puts it back.
+            if (view === this) view = null
         }
 
         private companion object {

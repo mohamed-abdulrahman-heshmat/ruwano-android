@@ -215,6 +215,42 @@ internal class LockWatch(private val context: Context) {
     }
 }
 
+/**
+ * Diagnostics only: which part of a tick of the cover loop took long, and whether the tick itself came late. While a tick
+ * takes half a second the page goes on without its covers.
+ */
+internal class Laps {
+    private val parts = StringBuilder()
+    private var beganAt = 0L
+    private var markedAt = 0L
+    private var endedAt = 0L
+
+    fun begin() {
+        beganAt = android.os.SystemClock.uptimeMillis()
+        markedAt = beganAt
+        parts.setLength(0)
+    }
+
+    /** The part of the tick that is over now was [what]. */
+    fun mark(what: String) {
+        val now = android.os.SystemClock.uptimeMillis()
+        parts.append(' ').append(what).append('=').append(now - markedAt)
+        markedAt = now
+    }
+
+    /** A line about a tick that took long or began long after the last one ended; null for any other. */
+    fun told(): String? {
+        val now = android.os.SystemClock.uptimeMillis()
+        val gap = if (endedAt == 0L) 0L else beganAt - endedAt
+        endedAt = now
+        return if (now - beganAt < SLOW_MS && gap < SLOW_MS) null else "tick slow ms=${now - beganAt} since=$gap$parts"
+    }
+
+    private companion object {
+        const val SLOW_MS = 300L
+    }
+}
+
 /** Whether the diagnostic lines are on: a debug build, or the log tag set to DEBUG. Read at most once a second. */
 internal class DiagSwitch(private val tag: String) {
     private var checkedAt = 0L

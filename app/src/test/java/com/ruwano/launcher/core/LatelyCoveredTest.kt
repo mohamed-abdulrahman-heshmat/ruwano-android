@@ -42,6 +42,61 @@ class LatelyCoveredTest {
         assertEquals(at(0.5f) + at(0.3f), lately.places(5450 * ms, ghosts))
     }
 
+    private fun atOnce(before: List<CoverArea>, after: List<CoverArea>): Int =
+        ghosts.changing(before, after).also { lately.show(after, it, atOnce = true) }
+
+    @Test
+    fun `with one window a frame shows the covers that were drawn when it was taken`() {
+        ghosts.applied(atOnce(emptyList(), at(0.5f)), 1000 * ms)
+        ghosts.applied(atOnce(at(0.5f), at(0.4f)), 1120 * ms)
+        ghosts.applied(atOnce(at(0.4f), at(0.3f)), 1240 * ms)
+        assertEquals(at(0.5f), lately.inFrame(1110 * ms, ghosts))
+        assertEquals(at(0.4f), lately.inFrame(1230 * ms, ghosts))
+        assertEquals(at(0.3f), lately.inFrame(1350 * ms, ghosts))
+        // Two frames are compared outside the covers of both, not of every place in between.
+        assertEquals(at(0.5f) + at(0.3f), lately.places(1110 * ms, ghosts, 1350 * ms))
+        // Drawn so shortly before the frame that it can show either.
+        assertEquals(at(0.5f) + at(0.4f), lately.inFrame(1145 * ms, ghosts))
+        // Asked for, not drawn: no frame shows it yet.
+        atOnce(at(0.3f), at(0.2f))
+        assertEquals(at(0.3f), lately.inFrame(1400 * ms, ghosts))
+        assertEquals(false, lately.arrived(1400 * ms, ghosts))
+    }
+
+    @Test
+    fun `with one window covers that came down are not looked for any more`() {
+        ghosts.applied(atOnce(emptyList(), at(0.5f)), 1000 * ms)
+        ghosts.applied(atOnce(at(0.5f), emptyList()), 1200 * ms)
+        assertEquals(emptyList<CoverArea>(), lately.inFrame(1250 * ms, ghosts))
+        assertEquals(true, lately.arrived(1250 * ms, ghosts))
+    }
+
+    @Test
+    fun `on a still page the last picture shows the last change`() {
+        ghosts.applied(atOnce(emptyList(), at(0.5f)), 1000 * ms)
+        ghosts.applied(atOnce(at(0.5f), at(0.1f)), 1200 * ms)
+        // The last frame came so shortly after the change that it can show either, and the page stands still: no other comes.
+        val frame = 1216 * ms
+        assertEquals(at(0.5f) + at(0.1f), lately.inFrame(frame, ghosts))
+        assertEquals(at(0.5f) + at(0.1f), lately.inNewest(frame, 1240 * ms, ghosts))
+        assertEquals(at(0.1f), lately.inNewest(frame, 1400 * ms, ghosts))
+        assertEquals(at(0.1f), lately.inNewest(1225 * ms, 1240 * ms, ghosts))
+        // It came before the change could be seen: the next one is still to come.
+        assertEquals(at(0.5f), lately.inNewest(1205 * ms, 1400 * ms, ghosts))
+    }
+
+    @Test
+    fun `each change keeps the time it was drawn at`() {
+        val first = ghosts.changing(emptyList(), at(0.5f))
+        val second = ghosts.changing(at(0.5f), at(0.4f))
+        val third = ghosts.changing(at(0.4f), at(0.3f))
+        assertEquals(0L, ghosts.drawnAt(first))
+        ghosts.applied(first, 1000 * ms)
+        // The second was replaced before it was drawn: the third shows what it asked for and more.
+        ghosts.applied(third, 1200 * ms)
+        assertEquals(listOf(1000 * ms, 1200 * ms, 1200 * ms), listOf(first, second, third).map(ghosts::drawnAt))
+    }
+
     @Test
     fun `the covers that are up are never let go`() {
         ghosts.applied(show(emptyList(), at(0.5f)), 1000 * ms)

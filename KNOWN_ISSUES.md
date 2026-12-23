@@ -66,12 +66,23 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
 
 ## Screen cover: women open for a moment after a swipe (measured 2026-12-23)
 
-- Files on the owner's phone, "Women" chosen, a picture of 14 labelled people, the same swipes each time: women were open for
-  20% of the time they were on the screen (four recordings of the code before the last two changes) and 22% (five after):
-  no difference that can be told from chance. Between swipes, on a page that stands still, about 11% in both.
-- More than a third of that last part is two women the model is often wrong about (F 2, a blurred photo with glasses, and F 9,
-  glasses). The rest is mostly 0.5 to 1 second after a swipe: covers that lost their place come down so that the page under
-  them can be seen, and are put up again after the next look.
+- Files on the owner's phone (Android 9), "Women" chosen, a picture of 14 labelled people moved by the same swipes, 24 seconds
+  each time. Five of its seven women (the model knows the other two badly) were open for 15.0% of the time they were on the
+  screen in three recordings before the changes of this evening, and for about 8% after them: 7.7% in six recordings, and 8.4% in eight
+  of the final version, which does the same with tidier code. One recording can say 5% and the next 14% with nothing changed, so
+  only several together count. On a page that stands still the open times of these women together went from 8.2 s to about 2 s
+  in a recording.
+- What took the time, and is fixed: each cover was a window of its own, and Android took 0.2-0.3 s to place eight of them; on a
+  page that moved without a rest the loop waited 0.3-0.7 s for a frame newer than the newest; a move that nothing could measure
+  was searched for 0.2 s in vain; and rows of cards that look alike were taken for one another.
+- What is left: a face that scrolls in is open until a look finds it, mostly 0.3 to 0.9 s on this phone. Covers whose place is lost come
+  down so that the page under them can be seen. And a wrong answer stays while the page stands: once in about four
+  recordings a woman was open for 2 to 4 s because the model was in doubt about that one picture of her.
+- The two women the model is often wrong about: F 2, a blurred photo with glasses, and F 9, glasses. F 4 is now and then
+  just under the bar. A face cut off by the top edge is told right less often; asking the larger model every time did not
+  make that better (1,400 faces cut in several ways, on a computer).
+- Android 14 and later can take a picture of the page without the covers, so no cover has to come down there to look under it.
+  That path is checked by unit tests only: no phone newer than Android 9 was tried.
 - This page is a hard one: a picture that is moved reports no scrolling, so Ruwano has only the pixels to go by. Lists in
   apps mostly do report it. The same measurement in a list has not been made.
 
@@ -156,8 +167,8 @@ Owner's Android 9 phone, DPC's page of experts, three swipes, recorded and read 
   0.9 to 1.6 seconds after the start of a swipe in the last two recordings.
 - A photo cut off by the search field or the tabs can stay open while its face is mostly hidden: the detector does not find
   half a face. In the last two recordings that was chins and hair, and once the lower half of a face.
-- During the swipe itself the covers run up to about 0.3 seconds behind their faces: drawing several covers takes this
-  phone 0.15 to 0.4 seconds.
+- During the swipe itself the covers run behind their faces. It was up to 0.3 seconds while each cover was a window of its own;
+  all are drawn in one window since 2026-12-23, and it was not measured again in this app.
 - On Android 9 to 13 a cover comes down over a still page now and then to look under it, and its face can show for a
   moment.
 - A face is looked for again when its cover is beside a pale photo and the way back is not clear, so it can show for a moment.

@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+### Screen cover in a scroll: faces open for less time (2026-12-23)
+Measured on the owner's phone (Android 9) with a picture of labelled people and the same swipes each time. The women the model
+knows were open for 15.0% of the time they were on the screen before, and for about 8% now (14 recordings). On a page that
+stands still: 8.2 s in a recording before, about 2 s now. How it was measured, and what is left, is in `KNOWN_ISSUES.md`. 1035 unit tests, 0 failed, 40 screenshot
+tests skipped; detekt, ktlint and lint pass.
+- **All covers are drawn in one clear window** while the Settings guard or the cover helper runs. Android took 0.2-0.3 s to
+  place eight separate ones, and the faces were open for that long.
+- **Fixed: the cover stood still for 0.3-0.7 s on a page that kept moving.** It waited for a frame newer than the newest one.
+- **Fixed: a move that nothing could measure was searched for 0.2 s each time.** It gives up after 0.1 s unless it has found one.
+- **Fixed: one row of cards was taken for the next** when they look alike. The photos of the faces themselves are asked first.
+- **Fixed: a face stayed open for 2-3 s on a page that stood still,** until the page moved again. Covers that had come down were
+  still counted as being in the picture.
+
 ### Do the features do what they say? (council, 2026-12-23)
 Three reviewers read the whole app and a benchmark of 20 others: does each feature really work, what is missing, and one who
 argued against the design. Each finding below was checked in the code first. 1021 unit tests, 0 failed, 40 screenshot

@@ -141,6 +141,11 @@ Tried and not taken:
   94.4 and 94.4 on light, dark and text pages, 91.0 against 91.5 on the 1,500 test faces in ordinary photos, 85.5 against 85.7 on
   people. The mean of the two models' weights: the same, no difference larger than chance.
 - The small judge trained the same way: stopped at 70 in 100, behind the one in the app on portraits cut tight.
+- A wider cut for the larger judge (margin 0.45, the small one kept at 0.05), which costs no time: on 9,000 faces in photos 185
+  more right and 114 fewer. On 2,400 faces cut close by the edge of a card 24 more right and 36 fewer, and a point fewer women
+  found. Margin 0.30: 146 and 95, on cards 26 and 27. Better only where the photo goes on around the face; left as it was.
+- A second cut (mirrored, or shifted) for faces that both judges leave in doubt (one in ten): 64 in 100 of them right in place
+  of 62 with both judges mirrored, 69 with a wider and shifted cut, which has the fault above, for 0.25 s and more each.
 
 ## Detector
 

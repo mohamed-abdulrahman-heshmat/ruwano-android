@@ -135,6 +135,122 @@ class ScrollShiftTest {
         assertFalse(ScrollShift.lastSamePage)
     }
 
+    /** Covers over most of a page: two columns of photos, with a gap of 24 pixels between two rows. */
+    private val mostlyCovered = (0 until 4).flatMap { r ->
+        listOf(0f to 0.44f, 0.56f to 1f).map { (l, e) -> CoverArea(l, r * 200f / h, e, (r * 200 + 176f) / h, 0.9f, CoverKind.Face) }
+    }
+
+    @Test
+    fun aStillPageMostlyUnderCoversStood() {
+        // One line changed (a button that fades), the rest is the same to the bit.
+        val a = page(0)
+        val b = page(0)
+        for (x in 170 until 190) b[400 * w + x] = 0xFF000000.toInt()
+        assertTrue(ScrollShift.stood(a, b, w, h, mostlyCovered))
+        // The same page, a little further.
+        assertFalse(ScrollShift.stood(page(0), page(7), w, h, mostlyCovered))
+        assertFalse(ScrollShift.stood(page(0), comments(0), w, h, mostlyCovered))
+    }
+
+    @Test
+    fun barsAndAButtonSayNothingAboutThePage() {
+        // Covers hide the page but for the bars at the top and bottom and a round button at the side.
+        val white = { IntArray(w * h) { -1 } }
+        val a = white()
+        val bars = page(0)
+        for (i in a.indices) if (i / w < 100 || i / w >= 740) a[i] = bars[i]
+        for (y in 300 until 348) for (x in 300 until 348) a[y * w + x] = bars[y * w + x]
+        assertFalse(ScrollShift.stood(a, a.copyOf(), w, h, emptyList()))
+        // Nothing to see at all.
+        assertFalse(ScrollShift.stood(white(), white(), w, h, emptyList()))
+    }
+
+    @Test
+    fun aPageThatCreptOnDidNotStand() {
+        for (d in 2..6) assertFalse("$d", ScrollShift.stood(page(0), page(d), w, h, emptyList()))
+    }
+
+    @Test
+    fun eachFrameIsReadOutsideItsOwnCovers() {
+        // Covers that went up with the page by 60: together, the places of both frames hide nearly all of it.
+        fun covers(up: Int) = (0 until 4).map { r ->
+            CoverArea(0f, (r * 200 + 80 - up) / h.toFloat(), 1f, (r * 200 + 220 - up) / h.toFloat(), 0.9f, CoverKind.Face)
+        }
+        fun shot(scroll: Int) = page(scroll).also { p ->
+            for (c in covers(scroll)) {
+                val rows = (c.top * h).toInt().coerceAtLeast(0) until (c.bottom * h).toInt().coerceAtMost(h)
+                for (y in rows) for (x in 0 until w) p[y * w + x] = (0xFF000000 or (y / 20 * 0x0A0B0CL)).toInt()
+            }
+        }
+        assertNull(ScrollShift.estimate(shot(0), shot(60), w, h, covers(0) + covers(60)))
+        val own = ScrollShift.estimate(shot(0), shot(60), w, h, covers(0), coversB = covers(60))!!
+        assertTrue("$own", own in 58..62)
+    }
+
+    @Test
+    fun aSwipeOverCardsThatLookAlikeGoesOnTheSameWay() {
+        // The same card every 240 pixels: up by 80 looks like down by 160.
+        val card = page(0)
+        fun cards(scroll: Int) = IntArray(w * h) { i -> card[((i / w + scroll) % 240) * w + i % w] }
+        val a = cards(200)
+        val b = cards(280)
+        assertNull(ScrollShift.estimate(a, b, w, h, emptyList()))
+        assertEquals(80, ScrollShift.estimate(a, b, w, h, emptyList(), going = 60))
+        assertEquals(-80, ScrollShift.estimate(b, a, w, h, emptyList(), going = -60))
+        // A move that is clear is not turned around.
+        assertEquals(-60, ScrollShift.estimate(page(60), page(0), w, h, emptyList(), going = 40))
+    }
+
+    /** A feed of cards with the same frame every 240 pixels; [photos]: what is in each card is its own. */
+    private fun feed(scroll: Int, photos: Boolean) = IntArray(w * h) { i ->
+        val y = i / w + scroll
+        val x = i % w
+        val card = y / 240
+        val inCard = y % 240
+        // The frame and the lines under a photo are the same on every card. The photo is as bright as the next one, and only its
+        // pixels tell the two apart: upright stripes, each card with its light ones in another place.
+        val v = when {
+            inCard in 40 until 160 && x in 60 until 300 ->
+                if (photos && (x + 5 * card) % 15 < 5) 140 else 80
+            inCard < 12 -> 20
+            inCard in 180 until 190 && x < 250 -> 40
+            inCard in 204 until 212 && x < 150 -> 60
+            else -> 245
+        }
+        (0xFF shl 24) or (v shl 16) or (v shl 8) or v
+    }
+
+    @Test
+    fun thePhotosInCardsThatLookAlikeTellHowFarThePageWent() {
+        // The first frames of a swipe: which way it goes is not known yet. The frames of the cards fit up by 80 and down by 160.
+        for (d in listOf(40, 80, 150)) {
+            assertEquals(d.toFloat(), ScrollShift.estimate(feed(200, true), feed(200 + d, true), w, h, emptyList())!!.toFloat(), 1f)
+            assertEquals(-d.toFloat(), ScrollShift.estimate(feed(200 + d, true), feed(200, true), w, h, emptyList())!!.toFloat(), 1f)
+        }
+        // The way it went before does not outweigh what shows.
+        assertEquals(80, ScrollShift.estimate(feed(200, true), feed(280, true), w, h, emptyList(), going = -60))
+        // Cards that are the same in every pixel say nothing.
+        assertNull(ScrollShift.estimate(feed(200, false), feed(280, false), w, h, emptyList()))
+    }
+
+    @Test
+    fun aPageOfWhichOnePhotoShowsHasNotMovedWhenThatPhotoStays() {
+        // Everything under covers but one small photo, drawn a little sharper, as at the end of a swipe.
+        val covers = listOf(
+            CoverArea(0f, 0f, 1f, 0.5f, 0.9f, CoverKind.Face), CoverArea(0f, 0.54f, 1f, 1f, 0.9f, CoverKind.Face),
+            CoverArea(0.2f, 0.4f, 1f, 0.6f, 0.9f, CoverKind.Face),
+        )
+        val a = page(0)
+        val b = IntArray(a.size) { i -> a[i] + (1 + (i * 31 + i / w) % 3) * 0x010101 }
+        assertNull(ScrollShift.estimate(a, b, w, h, covers))
+        assertTrue(ScrollShift.lastBlind)
+        assertFalse(OpenView.moved(OpenView.compare(a, b, w, h, covers)))
+        // The page went on: what shows is another part of it.
+        ScrollShift.estimate(a, page(40), w, h, covers)
+        assertTrue(ScrollShift.lastBlind)
+        assertTrue(OpenView.moved(OpenView.compare(a, page(40), w, h, covers)))
+    }
+
     @Test
     fun answersMoveWithThePage() {
         val memory = JudgeMemory()

@@ -354,12 +354,17 @@ class CoverTrackerTest {
         val old = face(0.1f, 0.1f, 0.3f, 0.3f)
         val moved = face(0.1f, 0.35f, 0.3f, 0.55f)
         t.update(grid(100), listOf(old), 0)
+        assertFalse(t.leaving)
         // A swipe that could not be measured: ticks that only wait for a clean frame do not take the cover down.
         t.newScreen()
+        assertTrue(t.leaving)
         repeat(3) { i -> assertEquals(listOf(old), t.update(grid(40), emptyList(), 100L + i * 100, looked = false)) }
         // The first look at the moved page finds the face at its new place: it is covered before the old one goes.
         assertEquals(listOf(moved, old), t.update(grid(40), listOf(moved), 500))
+        assertTrue(t.leaving)
         assertEquals(listOf(moved), t.update(grid(40), emptyList(), 600))
+        // Only covers of this page are up: the looks need not be quick any more.
+        assertFalse(t.leaving)
     }
 
     @Test fun aRingThatChangedTakesTheCoverDownOnlyOnLooks() {
