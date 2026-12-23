@@ -163,6 +163,12 @@ Owner's Android 9 phone, DPC's page of experts, three swipes, recorded and read 
 - From the review of 2026-12-22, checked by unit tests or by reading only: a page opened right after a scroll, a swipe to
   the side over full-width photos, a sheet that scrolls over a page, a look that fails for lack of memory (Android 14+),
   and the first tick on "Apps it filters" on a slow start.
+- Women or Men: how well they are told apart was measured on the phone with test pages (95 in 100 of the faces found, see
+  `tools/face-judge/README.md`). The choice itself was not switched on on the phone, as it is behind the PIN. Not measured:
+  women in a veil by themselves, a person whose face does not show, and real feeds. About one woman in ten stays uncovered
+  at "High", one in twenty at "Highest".
+- The version with the second look and the new order of the cover's settings is installed, and was not tried on the screen:
+  the phone was locked.
 - From the council review of 2026-12-23, checked by unit tests or by reading only: a bar that hides on a scroll, two people
   in one picture, Women or Men only, black pages, and the clear looks of Android 14 and later.
 - Filter and links, not tried on a phone: the sites of social apps while the phone is locked, a browser installed while the

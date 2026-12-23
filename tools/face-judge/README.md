@@ -39,6 +39,42 @@ A child is the first two age groups (0-9): `FaceJudgeModel` adds them.
 - `pack.py`, `phone_eval.sh`, `phone_score.py`: the judge's answers on the phone itself for 1500 FairFace faces,
   clean and at 32 pixels, with the time of each run.
 - `Bench.java <model> <side> <threads> <runs>`: time of one model on the phone, random input.
+- `EndToEnd.java <pages> <first face> <answers.csv>`, then `end_to_end.py <answers.csv> <bar of Highest>`: the whole way
+  on the phone with the app's own classes: labelled faces on pages of 360 x 800, found, cut, judged, and asked again.
+  Put `app/build/tmp/kotlin-classes/debug/com/ruwano/launcher/core/*.class` into the same dex. About 1.4 s a page.
+- `margin_cut.py`, `margin_run.py`: the same pages on a computer, each face cut with nine margins.
+
+## Women and men on the phone (2026-12-23)
+
+The first numbers of the judge were measured on FairFace pictures as they are. The app cuts the face itself, and that cut
+was wrong: YuNet's box is as high as a whole FairFace picture (width 0.80, height 1.02 of it; the box is as large on real
+photos), and 0.3 more was added on each side. The face came out smaller than any the network was trained on.
+
+| margin | -0.05 | 0 | 0.05 | 0.10 | 0.15 | 0.30 (before) |
+|---|---|---|---|---|---|---|
+| right, in 100 (1,467 faces found) | 93.7 | 93.3 | 93.3 | 93.1 | 93.1 | 90.4 |
+
+What the face model is unsure of (one face in ten, six in ten of its mistakes) is asked again of CLIP, and the mean of
+both counts. On faces cut exactly, over ten years old, sharp and at 32 pixels (1,288), that takes the mistakes from 5.9 to
+4.9 in 100 (95 % interval of the gain: 0.7 to 1.9). On those faces, chosen ones covered / others covered by mistake, the
+mean of "Women" and "Men": Low 92 / 4, High 94 / 4, Highest 96 / 10. "Highest" had a bar of 0.42 and covered hardly anyone
+more than "High"; it is 0.25 now.
+
+End to end on the owner's phone (180 pages, 900 faces, of which 500 the same before and after):
+
+| | before | after |
+|---|---|---|
+| found | 97.6 in 100 | 97.3 |
+| told right, of those found | 90.7 | 94.9 |
+| the same 411 people over ten, told right | 88.8 | 95.4 (29 corrected, 2 newly wrong) |
+| High, "Women": women covered / men too | 88.8 / 8.7 | 90.5 / 2.7 |
+| High, "Men": men covered / women too | 86.5 / 7.0 | 90.5 / 6.0 |
+| Highest, "Women" | 89.9 / 10.3 | 94.3 / 10.2 |
+| Highest, "Men" | 87.7 / 8.4 | 91.3 / 12.2 |
+| time: face model, asked again | 74 ms, - | 77 ms, 439 ms for one face in ten |
+
+What is not covered at High is a face that was not found, one taken for a child (13 in 100 of those from 10 to 19 are), or
+one told wrong. Not measured: women in a veil by themselves, a person whose face does not show, and real feeds.
 
 ## Detector
 

@@ -54,6 +54,7 @@ import com.ruwano.launcher.ui.RuwanoMuted
 import com.ruwano.launcher.ui.RuwanoWhite
 import com.ruwano.launcher.ui.launcher.AppRow
 import com.ruwano.launcher.ui.launcher.DisclosureDialog
+import com.ruwano.launcher.ui.launcher.ExpandRow
 import com.ruwano.launcher.ui.launcher.GroupLabel
 import com.ruwano.launcher.ui.pageBody
 import com.ruwano.launcher.ui.quantityString
@@ -146,6 +147,7 @@ internal fun LinksClosedRow() {
         AppPickPage(
             title = stringResource(R.string.links_closed_title),
             hint = stringResource(R.string.links_closed_hint),
+            more = stringResource(R.string.links_closed_more),
             chosen = chosen,
             hidden = ready.browsers.orEmpty() - chosen,
             onToggle = { pkg, on -> if (on && chosen.isEmpty()) asking = pkg else save(pkg, on) },
@@ -190,6 +192,7 @@ private fun PickRow(title: String, summary: String, warn: Boolean = false, onOpe
  * A page of its own to tick apps on. The ones ticked when it opened come first and stay there, so a row does not jump
  * away under the finger. Each tick is saved at once.
  *
+ * @param more the finer points, closed under [hint] until asked for: open, they pushed the apps off the screen.
  * @param fixed shown ticked, under [fixedLabel], and not changeable.
  * @param hidden not offered at all.
  */
@@ -203,12 +206,14 @@ private fun AppPickPage(
     fixed: Set<String> = emptySet(),
     fixedLabel: String = "",
     hidden: Set<String> = emptySet(),
+    more: String? = null,
 ) {
     val context = LocalContext.current
     val all by AppCatalog.apps.collectAsStateWithLifecycle()
     val apps = remember(all, hidden) { AppListModel.sorted(all.filter { it.packageName != context.packageName && it.packageName !in hidden }) }
     val firstChosen = remember { chosen }
     var query by rememberSaveable { mutableStateOf("") }
+    var moreOpen by rememberSaveable { mutableStateOf(false) }
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         // Read inside the dialog: it is a window of its own, with its own focus.
         val focus = LocalFocusManager.current
@@ -236,12 +241,13 @@ private fun AppPickPage(
                     if (found.isEmpty()) item(key = "empty", contentType = "empty") { EmptyLine() }
                 } else {
                     item(key = "hint", contentType = "hint") {
-                        Text(
-                            hint,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = RuwanoLightGray,
-                            modifier = Modifier.padding(vertical = 12.dp),
-                        )
+                        Column {
+                            HintText(hint)
+                            if (more != null) {
+                                ExpandRow(stringResource(R.string.pick_more), moreOpen) { moreOpen = !moreOpen }
+                                if (moreOpen) HintText(more)
+                            }
+                        }
                     }
                     if (mine.isNotEmpty()) {
                         item(key = "group:chosen", contentType = "group") { GroupLabel(stringResource(R.string.cover_apps_chosen_group)) }
@@ -252,7 +258,10 @@ private fun AppPickPage(
                         pickRows(always, chosen, fixed, onToggle)
                     }
                     if (rest.isNotEmpty()) {
-                        item(key = "group:others", contentType = "group") { GroupLabel(stringResource(R.string.cover_apps_others)) }
+                        // "Other apps" says something only under a first group.
+                        if (mine.isNotEmpty() || always.isNotEmpty()) {
+                            item(key = "group:others", contentType = "group") { GroupLabel(stringResource(R.string.cover_apps_others)) }
+                        }
                         pickRows(rest, chosen, fixed, onToggle)
                     }
                     if (apps.isEmpty()) item(key = "empty", contentType = "empty") { EmptyLine() }
@@ -261,6 +270,14 @@ private fun AppPickPage(
         }
     }
 }
+
+@Composable
+private fun HintText(text: String) = Text(
+    text,
+    style = MaterialTheme.typography.bodyMedium,
+    color = RuwanoLightGray,
+    modifier = Modifier.padding(vertical = 12.dp),
+)
 
 @Composable
 private fun EmptyLine() = Text(

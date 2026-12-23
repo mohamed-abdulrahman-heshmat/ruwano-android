@@ -76,6 +76,59 @@ class PeopleJudgeTest {
         assertTrue(PeopleJudge.select(listOf(f), CoverGender.Women, JudgeLevel.Balanced, w).isEmpty())
     }
 
+    @Test fun highestCoversMoreThanHighAndHighMoreThanLow() {
+        val leansToMan = face(0.1f, 0.1f, 0.2f, 0.2f, 0.3f)
+        val leansToWoman = face(0.5f, 0.1f, 0.6f, 0.2f, 0.55f)
+        val both = listOf(leansToMan, leansToWoman)
+        assertEquals(both, PeopleJudge.select(both, CoverGender.Women, JudgeLevel.Strict, w))
+        assertEquals(listOf(leansToWoman), PeopleJudge.select(both, CoverGender.Women, JudgeLevel.Balanced, w))
+        assertTrue(PeopleJudge.select(both, CoverGender.Women, JudgeLevel.Relaxed, w).isEmpty())
+        // A face that is neither is covered at Strict for both choices; a clear man never is for "Women".
+        assertEquals(both, PeopleJudge.select(both, CoverGender.Men, JudgeLevel.Strict, w))
+        assertTrue(PeopleJudge.select(listOf(face(0.1f, 0.1f, 0.2f, 0.2f, 0.1f)), CoverGender.Women, JudgeLevel.Strict, w).isEmpty())
+    }
+
+    @Test fun aCoverThatIsUpStaysALittlePastTheBar() {
+        for (choice in listOf(CoverGender.Women, CoverGender.Men)) {
+            fun at(female: Float) = face(0.1f, 0.1f, 0.2f, 0.2f, if (choice == CoverGender.Women) female else 1 - female)
+            fun covered(female: Float, held: Boolean) = PeopleJudge.select(listOf(at(female)), choice, JudgeLevel.Balanced, w, held).isNotEmpty()
+            assertFalse(covered(0.45f, held = false))
+            assertTrue(covered(0.45f, held = true))
+            assertFalse(covered(0.38f, held = true))
+        }
+        val body = person(0.1f, 0.1f, 0.4f, 0.9f, 0.55f)
+        assertTrue(PeopleJudge.select(listOf(body), CoverGender.Women, JudgeLevel.Balanced, w, held = true).isNotEmpty())
+    }
+
+    @Test fun onlyAnUnsureFaceIsAskedAgain() {
+        assertTrue(PeopleJudge.unsure(0.5f, 0.01f))
+        assertTrue(PeopleJudge.unsure(0.8f, null))
+        assertTrue(PeopleJudge.unsure(0.2f, 0.01f))
+        assertFalse(PeopleJudge.unsure(0.83f, 0.01f))
+        assertFalse(PeopleJudge.unsure(0.17f, 0.01f))
+        // A child is covered for neither choice: a second answer would change nothing.
+        assertFalse(PeopleJudge.unsure(0.5f, 0.6f))
+    }
+
+    @Test fun theSecondLookIsTheMeanOfBothAnswers() {
+        // CLIP is sure where the face model was not: it decides.
+        assertTrue(PeopleJudge.secondLook(0.4f, 0.95f) > 0.7f)
+        assertTrue(PeopleJudge.secondLook(0.6f, 0.05f) < 0.3f)
+        // Two halves stay near one half, a little towards a woman for CLIP's lean to a man.
+        assertEquals(0.537f, PeopleJudge.secondLook(0.5f, 0.5f), 0.001f)
+        // An answer at the very end stays a number.
+        assertTrue(PeopleJudge.secondLook(0.5f, 0f) in 0f..0.1f)
+        assertTrue(PeopleJudge.secondLook(0.5f, 1f) in 0.9f..1f)
+    }
+
+    @Test fun facesAreTakenBeforeFacesAskedAgainAndBodies() {
+        val waiting = listOf(JudgeTurn.Body, JudgeTurn.FaceAgain, JudgeTurn.Face, JudgeTurn.Face, JudgeTurn.Body)
+        assertEquals(2, PeopleJudge.nextUp(waiting))
+        assertEquals(1, PeopleJudge.nextUp(waiting.filter { it != JudgeTurn.Face }))
+        // The oldest of its kind.
+        assertEquals(0, PeopleJudge.nextUp(listOf(JudgeTurn.Body, JudgeTurn.Body)))
+    }
+
     @Test fun tinyFacesFollowTheLevel() {
         val tiny = face(0.1f, 0.1f, 0.12f, 0.12f, 0.9f) // 10 px wide
         assertFalse(PeopleJudge.faceCounts(tiny, w))

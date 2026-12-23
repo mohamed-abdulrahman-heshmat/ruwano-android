@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+### Women and men told apart (2026-12-23)
+Measured on the owner's phone (Infinix X650C) with labelled faces the model was not trained on, put on pages of 360 x 800: of the same
+411 people over ten, 95 in 100 are told right, 89 before. How, and what is not measured: `tools/face-judge/README.md`.
+977 unit tests, 0 failed, 29 screenshot tests skipped; detekt, ktlint and lint pass. The choice of Women or Men itself has
+not been tried live on a phone.
+- **Fixed: the face was cut out too wide** before it was judged, so it came out smaller than the model knows.
+- **New: a face the model is unsure of gets a second look** by the larger model before anything is decided. It stays covered
+  until then. That is one face in ten, 0.4 s each on that phone.
+- **Fixed: "Highest" did almost the same as "High".** It now covers more of the chosen people (94 women in 100 against 90)
+  and more of the others by mistake (10 men in 100 against 3).
+- **Faces are judged before bodies,** so a face no longer waits for every body found before it.
+- **A cover that is up no longer comes and goes** when the answer wavers around the bar.
+
+Pages:
+- **Cover options say what is chosen** while closed ("Women · Faces and people · Pixelate"), or that a change waits. They sit
+  right under "Apps to cover", above the reminder and the cover helper.
+- **Which people:** says that the phone guesses and can be wrong, that children are not covered with Women or Men, and that
+  everyone is covered until it has guessed. **Detection sensitivity** says which mistake it trades for which.
+- **Links inside apps:** the finer points are folded under "More about this", so the apps show at once.
+
 ### Council review of the whole branch (2026-12-23)
 Four reviewers read the branch, each from another side: privacy and policy, the filter and links, the correctness of the
 cover, and one who argued against its design. Each finding was checked in the code before it was fixed. 962 unit tests, 0

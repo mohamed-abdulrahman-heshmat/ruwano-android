@@ -71,8 +71,13 @@ class FaceJudgeModel(context: Context) {
         const val MODEL = "models/face_judge.onnx"
         const val SIZE = 128
 
-        /** How far the picture reaches past the detector's face box on each side, in widths of the box. */
-        const val MARGIN = 0.3f
+        /**
+         * How far the picture reaches past the detector's face box on each side, in lengths of its longer side. The
+         * detector's box already takes in the hair and the chin: it is as tall as a whole FairFace picture (measured on
+         * pasted portraits and on real photos alike). With 0.3 more around it the face came out smaller than any the
+         * network was trained on: right for 90 of 100 faces on test pages, and for 93 with this (1,467 faces, 2026-12-23).
+         */
+        const val MARGIN = 0.05f
         private const val THREADS = 4
 
         fun available(context: Context): Boolean = runCatching { context.assets.openFd(MODEL).close() }.isSuccess

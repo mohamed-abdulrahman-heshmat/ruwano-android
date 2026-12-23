@@ -7,9 +7,11 @@ import kotlin.math.min
 import kotlin.math.sqrt
 
 /**
- * How strictly women and men are told apart. The numbers are those of Ruwano for Windows, measured there on
- * 2,522 labelled pictures (FairFace, COCO, women in hijab): at Balanced 94 % of women's faces covered and
- * 2.8 % of men's covered by mistake.
+ * How strictly women and men are told apart. Measured with the phone's own models on 1,288 labelled faces of people
+ * over ten (FairFace, sharp and shrunk to 32 pixels, 2026-12-23), as "of the chosen ones covered / of the others
+ * covered by mistake", the mean of the "Women" and the "Men" choice: Relaxed 92 % / 4 %, Balanced 94 % / 4 %, Strict
+ * 96 % / 10 %. On whole test pages looked at by the phone, where a face is also missed or taken for a child: 88 / 3,
+ * 90 / 4 and 93 / 11 (900 faces, see tools/face-judge). The bars for a person without a face are those of Ruwano for Windows.
  */
 enum class JudgeLevel { Relaxed, Balanced, Strict }
 
@@ -94,14 +96,18 @@ class ClipText(
     }
 }
 
+/** The kinds of picture that wait for a judge, in the order they are taken: see [PeopleJudge.nextUp]. */
+enum class JudgeTurn { Face, FaceAgain, Body }
+
 /**
  * Who gets a cover when only women or only men are chosen. A port of Ruwano for Windows' rules (logic.js
  * faceReason and personReason), with the same numbers:
- *  - a face counts when it is at least [FACE_MIN_PX] wide; it is judged with a 50 % wider crop (hair, scarf);
+ *  - a face counts when it is at least [FACE_MIN_PX] wide; it is judged by the small face model;
  *  - a child's face or body is never covered for being a woman or a man (CHILD_AT);
  *  - a face CLIP is unsure of is judged together with the body it belongs to;
  *  - a person whose face does not count is judged on the whole body;
- *  - at Strict, a face that is neither clearly a woman nor clearly a man is covered.
+ *  - at Strict, a face that is neither clearly a woman nor clearly a man is covered;
+ *  - a face the small face model is unsure of is asked again of CLIP before anything is decided ([secondLook]).
  * On the phone, a face or person that counts but has not been judged yet is covered until it is.
  */
 object PeopleJudge {
@@ -114,6 +120,18 @@ object PeopleJudge {
     const val PERSON_MIN_REL = 0.1f
     const val HOLD_FACE_SHARE = 0.3f
 
+    /**
+     * The face model's answer is taken alone from these log-odds on (0.82 sure). Six in ten of its mistakes are among
+     * the one face in ten below it.
+     */
+    private const val SURE_ALONE = 1.5
+
+    /** CLIP's face layer leans to "man" by about this much on the faces the face model is unsure of. */
+    private const val CLIP_LEAN = 0.3
+
+    /** Whoever is covered now stays covered until this much (in log-odds) past the bar: see [select]. */
+    private const val HOLD = 0.35
+
     private const val FUSE_FACE_WEIGHT = 0.5
     private const val FUSE_FACE_ALONE = 0.25
     private const val FUSE_FACE_SURE = 2.0
@@ -121,7 +139,8 @@ object PeopleJudge {
     fun faceThreshold(level: JudgeLevel): Float = when (level) {
         JudgeLevel.Relaxed -> 0.6f
         JudgeLevel.Balanced -> 0.5f
-        JudgeLevel.Strict -> 0.42f
+        // 0.42 covered hardly anyone more than Balanced (94 % against 93 %), so "Highest" was no real choice.
+        JudgeLevel.Strict -> 0.25f
     }
 
     fun personThreshold(level: JudgeLevel): Float = when (level) {
@@ -136,46 +155,60 @@ object PeopleJudge {
         CoverSensitivity.Low -> JudgeLevel.Relaxed
     }
 
+    /** Whether the face model's answer needs [secondLook]. A child is covered for neither choice, so it does not. */
+    fun unsure(female: Float, child: Float?): Boolean = (child ?: 0f) < CHILD_AT && kotlin.math.abs(logOdds(female)) < SURE_ALONE
+
+    /**
+     * The answer for a face the face model was [unsure] of, with CLIP's answer about the same picture: the mean of
+     * both. The two models err on different faces: on the unsure ones each alone is right 67 times in 100, both together
+     * 77 times. Of all faces, that takes the mistakes from 5.9 to 4.9 in 100 (1,288 faces, sharp and at 32 pixels,
+     * 2026-12-23).
+     */
+    fun secondLook(face: Float, clip: Float): Float = (1 / (1 + exp(-(logOdds(face) + logOdds(clip) + CLIP_LEAN) / 2))).toFloat()
+
+    /**
+     * Which waiting picture is judged next: a face first (70 ms, and the face decides for the whole person), then a
+     * face that is asked again, then a body; the oldest of its kind. In turn of arrival a face waited for every body
+     * before it, at 0.4 s each. [turns] must not be empty.
+     */
+    fun nextUp(turns: List<JudgeTurn>): Int = turns.indices.minBy { turns[it].ordinal }
+
     /** [frameW] is the width of the picture the boxes are fractions of, in pixels. */
     fun faceCounts(f: CoverArea, frameW: Int): Boolean = f.kind == CoverKind.Face && f.width * frameW >= FACE_MIN_PX
 
     fun personCounts(p: CoverArea): Boolean = p.kind == CoverKind.Person && p.score >= PERSON_MIN_SCORE && p.height >= PERSON_MIN_REL
 
-    /** The covers for [choice]. With [CoverGender.All] everything found is covered, judged or not. */
-    fun select(areas: List<CoverArea>, choice: CoverGender, level: JudgeLevel, frameW: Int): List<CoverArea> {
+    /**
+     * The covers for [choice]. With [CoverGender.All] everything found is covered, judged or not. [held]: these are
+     * covered now, and stay so a little past the bar ([HOLD]): an answer that wavers around it (0.49, 0.52, 0.48 on
+     * three crops of one face) must not make a cover come and go.
+     */
+    fun select(areas: List<CoverArea>, choice: CoverGender, level: JudgeLevel, frameW: Int, held: Boolean = false): List<CoverArea> {
         if (choice == CoverGender.All) return areas
+        val hold = if (held) HOLD else 0.0
         val faces = areas.filter { faceCounts(it, frameW) }
         val people = areas.filter { personCounts(it) }
         return areas.filter { a ->
             when {
-                faceCounts(a, frameW) -> faceCovered(a, people, choice, level)
-                personCounts(a) -> personCovered(a, faces, people, choice, level)
+                faceCounts(a, frameW) -> faceCovered(a, people, choice, logOdds(faceThreshold(level)) - hold)
+                personCounts(a) -> personCovered(a, faces, people, choice, level, hold)
                 // Too small to judge: left alone, as on Windows; at Strict, covered.
-                else -> level == JudgeLevel.Strict
+                else -> level == JudgeLevel.Strict || held
             }
         }
     }
 
-    private fun faceCovered(f: CoverArea, people: List<CoverArea>, choice: CoverGender, level: JudgeLevel): Boolean {
+    /** [bar]: the log-odds of being a woman (or, turned round, a man) from which this face is covered. */
+    private fun faceCovered(f: CoverArea, people: List<CoverArea>, choice: CoverGender, bar: Double): Boolean {
         val fp = f.female ?: return true // not judged yet: covered until it is
         if ((f.child ?: 0f) >= CHILD_AT) return false
-        val t = faceThreshold(level)
         val z = logOdds(fp)
-        val tz = logOdds(t)
         val body = if (kotlin.math.abs(z) < FUSE_FACE_SURE) bodyOf(f, people) else null
-        val female: Boolean
-        val male: Boolean
-        if (body?.female != null) {
-            val both = FUSE_FACE_WEIGHT * z + (1 - FUSE_FACE_WEIGHT) * logOdds(body.female)
-            female = max(both, z - FUSE_FACE_ALONE) >= tz
-            male = min(both, z + FUSE_FACE_ALONE) <= -tz
-        } else {
-            female = fp >= t
-            male = fp <= 1 - t
-        }
+        val both = body?.female?.let { FUSE_FACE_WEIGHT * z + (1 - FUSE_FACE_WEIGHT) * logOdds(it) }
+        // With a bar under one half (Strict) a face that is neither passes both ways.
         return when (choice) {
-            CoverGender.Women -> female || (level == JudgeLevel.Strict && !male)
-            CoverGender.Men -> male || (level == JudgeLevel.Strict && !female)
+            CoverGender.Women -> (if (both == null) z else max(both, z - FUSE_FACE_ALONE)) >= bar
+            CoverGender.Men -> (if (both == null) z else min(both, z + FUSE_FACE_ALONE)) <= -bar
             CoverGender.All -> true
         }
     }
@@ -186,18 +219,19 @@ object PeopleJudge {
         people: List<CoverArea>,
         choice: CoverGender,
         level: JudgeLevel,
+        hold: Double,
     ): Boolean {
         // A person whose face counts is decided through that face: covered with it, so the body is not left
         // showing under a covered face. A box that holds faces judged both ways (two people in one box) is left
         // to its faces, so the other person is not covered with it.
         val own = faces.filter { holdsFace(p, listOf(it)) }
-        if (own.isNotEmpty()) return own.all { faceCovered(it, people, choice, level) }
+        if (own.isNotEmpty()) return own.all { faceCovered(it, people, choice, logOdds(faceThreshold(level)) - hold) }
         val fp = p.female ?: return true // not judged yet
         if ((p.child ?: 0f) >= CHILD_AT) return false
-        val t = personThreshold(level)
+        val bar = logOdds(personThreshold(level)) - hold
         return when (choice) {
-            CoverGender.Women -> fp >= t
-            CoverGender.Men -> fp <= 1 - t
+            CoverGender.Women -> logOdds(fp) >= bar
+            CoverGender.Men -> logOdds(fp) <= -bar
             CoverGender.All -> true
         }
     }

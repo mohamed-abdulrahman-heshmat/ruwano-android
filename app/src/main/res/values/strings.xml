@@ -300,11 +300,13 @@
     <string name="filter_apps_all">Every app</string>
     <string name="filter_apps_none">No app yet: the filter has nothing to filter</string>
     <string name="filter_apps_always">Always filtered: browsers, and apps with links closed</string>
-    <string name="filter_apps_hint">The filter works only in these apps. For every other app it is as if the filter were off. Browsers are always in the list, new ones too. Android shows the key icon as long as the filter is on, also while other apps are open.</string>
+    <string name="filter_apps_hint">The filter works only in these apps. Browsers are always in the list, new ones too. Android shows the key icon as long as the filter is on, also while other apps are open.</string>
     <string name="links_closed_title">Links inside apps</string>
     <string name="links_closed_none">Not closed in any app</string>
     <string name="links_closed_needs_guard">Not working yet: turn on Settings guard below</string>
-    <string name="links_closed_hint">When one of these apps opens a link inside itself, Ruwano goes back to the app. Sign-in with Google, bank payment pages and other parts made as web pages (such as some articles and ads) close too, some of them when you touch them. Do not choose an app that is itself a web page: it would close.\n\nWhile one of these apps is open, Ruwano uses the name of its screen and the kind of the part in use, and does not read the screen. Some apps show a page without telling Android. In these apps the website filter, while it is on, therefore also closes Facebook, Instagram, LinkedIn, X, TikTok and similar sites; other pages can stay open until you touch them. Signing in to the app with such a site stops working too.</string>
+    <string name="links_closed_hint">When one of these apps opens a link inside itself, Ruwano goes back to the app. Sign-in with Google and bank payment pages close too.</string>
+    <string name="pick_more">More about this</string>
+    <string name="links_closed_more">Other parts made as web pages, such as some articles and ads, close too, some of them when you touch them. Do not choose an app that is itself a web page: it would close.\n\nWhile one of these apps is open, Ruwano uses the name of its screen and the kind of the part in use, and does not read the screen. Some apps show a page without telling Android. In these apps the website filter, while it is on, therefore also closes Facebook, Instagram, LinkedIn, X, TikTok and similar sites; other pages can stay open until you touch them. Signing in to the app with such a site stops working too.</string>
     <string name="links_closed_disclosure_title">Before you close links inside an app</string>
     <string name="links_closed_disclosure_body">Settings guard does this. It is an Android Accessibility service. While an app you choose here is open, it uses the name of the app\'s screen and the kind of the part in use (for example “web page”), and it goes back when the app opens a web page inside itself.\n\nIt does not read the text on the screen or what you type, and it does not save or send any of this.\n\nTo stop, take the app off this list, or turn Settings guard off.</string>
     <string name="links_closed_toast">Links are closed inside %1$s</string>
@@ -534,7 +536,11 @@
     <string name="cover_gender_all">Everyone</string>
     <string name="cover_gender_women">Women</string>
     <string name="cover_gender_men">Men</string>
-    <string name="cover_gender_note">Women and Men are guessed on the phone and can be wrong. A child is never counted as either.</string>
+    <string name="cover_gender_note">The phone guesses who is a woman, a man or a child, and it can be wrong. With Women or Men, children are not covered. Until it has guessed, everyone is covered.</string>
+    <!-- What is chosen, on the closed row: whom · which part · style -->
+    <string name="cover_options_summary">%1$s · %2$s · %3$s</string>
+    <string name="cover_sens_hint_women">Higher misses fewer women, and covers more men by mistake.</string>
+    <string name="cover_sens_hint_men">Higher misses fewer men, and covers more women by mistake.</string>
     <string name="cover_options_hide">Hide cover options</string>
     <string name="state_expanded">Expanded</string>
     <string name="state_collapsed">Collapsed</string>

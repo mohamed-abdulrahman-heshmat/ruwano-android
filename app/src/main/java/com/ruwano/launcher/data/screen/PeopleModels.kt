@@ -18,6 +18,7 @@ import com.ruwano.launcher.core.ClipText
 import com.ruwano.launcher.core.CoverArea
 import com.ruwano.launcher.core.JudgeLevel
 import com.ruwano.launcher.core.JudgeMemory
+import com.ruwano.launcher.core.JudgeTurn
 import com.ruwano.launcher.core.PeopleJudge
 import java.io.FileInputStream
 import java.nio.ByteBuffer
@@ -96,6 +97,16 @@ class ClipModel(context: Context) {
         }
     }
 
+    /** The chance that [face], a picture cut out for [FaceJudgeModel], is a woman: asked when that model is unsure. */
+    fun faceAgain(face: Bitmap): Float {
+        val big = Bitmap.createScaledBitmap(face, ClipInput.SIZE, ClipInput.SIZE, true)
+        try {
+            return text.femaleFrom(embed(big), body = false)
+        } finally {
+            if (big !== face) big.recycle()
+        }
+    }
+
     fun close() {
         runCatching { session.close() }
     }
@@ -170,7 +181,13 @@ class PeopleJudgeWorker(private val context: Context) {
         /** Cut out for [FaceJudgeModel] (a face, with its own margin and size); else for CLIP. */
         val forFace: Boolean = false,
         val cutAt: Long = SystemClock.elapsedRealtime(),
-    )
+        /** The face model's answer, when it was unsure and CLIP is asked about the same picture. */
+        val first: FaceJudgeModel.Answer? = null,
+    ) {
+        val turn: JudgeTurn get() = if (!forFace) JudgeTurn.Body else if (first == null) JudgeTurn.Face else JudgeTurn.FaceAgain
+
+        fun again(answer: FaceJudgeModel.Answer) = Waiting(area, crop, look, since, forFace, cutAt, answer)
+    }
 
     /** Cut out, not judged yet, oldest first. Guarded by itself. */
     private val waiting = ArrayDeque<Waiting>()
@@ -182,7 +199,7 @@ class PeopleJudgeWorker(private val context: Context) {
 
     @Volatile private var clip: ClipModel? = null
 
-    /** Judges faces (70 ms on the owner's phone); CLIP judges the people it cannot see a face of (360 ms). */
+    /** Judges faces (70 ms on the owner's phone); CLIP judges people without a face, and the faces this is unsure of (360 ms). */
     @Volatile private var faceModel: FaceJudgeModel? = null
 
     @Volatile private var faceFailed = false
@@ -353,20 +370,24 @@ class PeopleJudgeWorker(private val context: Context) {
         return true
     }
 
-    /** Judges the oldest waiting picture, then comes back for the next, so explicit checks can run in between. */
+    /** Judges one waiting picture ([PeopleJudge.nextUp]), then comes back for the next, so explicit checks can run in between. */
     private val judgeNext: Runnable = object : Runnable {
         override fun run() {
             if (clip == null && faceModel == null) return
-            val next = synchronized(waiting) { waiting.removeFirstOrNull()?.also { judging = it } } ?: return
+            val next = synchronized(waiting) {
+                if (waiting.isEmpty()) null else waiting.removeAt(PeopleJudge.nextUp(waiting.map { it.turn })).also { judging = it }
+            } ?: return
+            var again: Waiting? = null
             try {
                 // A face that scrolled away or whose place changed meanwhile would have its answer thrown away.
                 // A picture whose model is not there (it is loading, or could not load) is let go; the area stays
                 // covered until a later frame cuts it out again.
-                if (memory.place(next.area, next.since) != null) judge(next)
+                if (memory.place(next.area, next.since) != null) again = judge(next)
             } catch (e: Throwable) {
                 Log.w(TAG, "Judging failed", e)
             } finally {
-                next.crop.recycle()
+                // Back in the queue before it stops being the one judged: in between it would be cut out a second time.
+                if (again != null) synchronized(waiting) { waiting.addLast(again) } else next.crop.recycle()
                 judging = null
                 // The capture loop uses this answer now instead of after the whole queue.
                 done.incrementAndGet()
@@ -375,23 +396,31 @@ class PeopleJudgeWorker(private val context: Context) {
         }
     }
 
-    /** The face model judges a face cut out for it; CLIP judges the rest (people, and faces cut out for CLIP). */
-    private fun judge(w: Waiting) {
+    /**
+     * The face model judges a face cut out for it; CLIP judges the rest (people, and faces cut out for CLIP). A face
+     * the face model is unsure of is returned, to wait for CLIP: it stays covered until then, so it is not opened
+     * on the first answer and covered again on the second. Without CLIP (still loading, or never) the first answer counts.
+     */
+    private fun judge(w: Waiting): Waiting? {
         val t0 = SystemClock.elapsedRealtime()
-        val face = faceModel
         if (w.forFace) {
-            val m = face ?: return
-            val answer = m.judge(w.crop)
-            memory.store(w.area, answer.female, answer.child, SystemClock.elapsedRealtime(), w.since, w.look)
-            logJudged(w, SystemClock.elapsedRealtime() - t0, answer.female)
-            return
+            val first = w.first ?: (faceModel ?: return null).judge(w.crop)
+            val c = clip
+            if (w.first == null && c != null && PeopleJudge.unsure(first.female, first.child)) return w.again(first)
+            // CLIP failing here must not leave the face without any answer.
+            val second = if (w.first == null || c == null) null else runCatching { c.faceAgain(w.crop) }.getOrNull()
+            val female = if (second == null) first.female else PeopleJudge.secondLook(first.female, second)
+            memory.store(w.area, female, first.child, SystemClock.elapsedRealtime(), w.since, w.look)
+            logJudged(w, SystemClock.elapsedRealtime() - t0, female)
+            return null
         }
-        val c = clip ?: return
+        val c = clip ?: return null
         val emb = c.embed(w.crop)
         val body = w.area.kind == com.ruwano.launcher.core.CoverKind.Person
         val female = c.text.femaleFrom(emb, body)
         memory.store(w.area, female, c.text.childFrom(emb), SystemClock.elapsedRealtime(), w.since, w.look)
         logJudged(w, SystemClock.elapsedRealtime() - t0, female)
+        return null
     }
 
     /** Faces are cut out for [FaceJudgeModel] while it is wanted and has not failed to load. */
@@ -402,7 +431,7 @@ class PeopleJudgeWorker(private val context: Context) {
         if (!debuggable && !Log.isLoggable("RuwanoCover", Log.DEBUG)) return
         val waited = SystemClock.elapsedRealtime() - w.cutAt
         val left = synchronized(waiting) { waiting.size }
-        val model = if (w.forFace) "face" else "clip"
+        val model = w.turn.name
         Log.i("RuwanoCover", "judged kind=${w.area.kind} model=$model ms=$ms sinceCutMs=$waited female=%.2f left=$left".format(female))
     }
 

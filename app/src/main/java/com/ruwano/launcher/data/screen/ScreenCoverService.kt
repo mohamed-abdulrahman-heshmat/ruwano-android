@@ -1635,14 +1635,13 @@ class ScreenCoverService : Service() {
         if (!w.ready) return kept to if (w.canJudge) PeopleJudge.judgeOrder(kept, frameW) else emptyList()
         val annotated = w.memory.annotate(kept, now, lookAt)
         val toJudge = PeopleJudge.judgeOrder(annotated.filter { it.female == null }, frameW)
-        // Whoever is covered now stays covered one step stricter than a new face would be: a verdict that
-        // wavers around its bar (0.49, 0.52, 0.48 on three crops of one face) must not make a cover come and go.
+        // Whoever is covered now stays covered a little past the bar a new face has to reach ([PeopleJudge.select]).
         val normal = PeopleJudge.select(annotated, settings.gender, level, frameW)
         val sticky = annotated.filter { a -> shown.any { it.area < WHOLE_SCREEN && CoverRules.inside(a, it) > STICKY_INSIDE } }
         val selected = if (sticky.isEmpty()) {
             normal
         } else {
-            normal + PeopleJudge.select(annotated, settings.gender, stricter(level), frameW).filter { it !in normal && it in sticky }
+            normal + PeopleJudge.select(annotated, settings.gender, level, frameW, held = true).filter { it !in normal && it in sticky }
         }
         // A cover put up while its face was waiting for CLIP comes down once CLIP clears it: the face is
         // under the cover now, so it would not be found again to say so. Only a waiting cover (female == null)
@@ -1656,11 +1655,6 @@ class ScreenCoverService : Service() {
                 selected.none { CoverRules.overlap(it, cover) > SAME_PERSON }
         }
         return selected to toJudge
-    }
-
-    private fun stricter(level: JudgeLevel): JudgeLevel = when (level) {
-        JudgeLevel.Relaxed -> JudgeLevel.Balanced
-        JudgeLevel.Balanced, JudgeLevel.Strict -> JudgeLevel.Strict
     }
 
     /** Debug builds only, once a second: boxes and scores, never pictures or app names. */

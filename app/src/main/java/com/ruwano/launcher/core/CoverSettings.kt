@@ -8,7 +8,7 @@ enum class CoverStyle { Pixelate, Blur, Black, Gray }
 /** Which kind of found area gets a cover. */
 enum class CoverWho { Both, Faces, People }
 
-/** Whose pictures get a cover. Judged on the phone by CLIP; see [PeopleJudge]. */
+/** Whose pictures get a cover. Judged on the phone, faces by a small face model and bodies by CLIP; see [PeopleJudge]. */
 enum class CoverGender { All, Women, Men }
 
 /** How easily an area counts as a person. The number is the strictness of [CoverRules.keep]: lower covers more. */
