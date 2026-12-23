@@ -214,8 +214,8 @@ type when the app does not qualify). If review asks, move `RuwanoVpnService` to 
 - Notification access (`BIND_NOTIFICATION_LISTENER_SERVICE`, `QuietNotificationService`, new in 0.6.14): opt-in
   "Quiet notifications" in General settings. In-app disclosure "Before you allow notification access" with an
   explicit continue action, shown before Android's Notification access screen. It reads only the sending
-  package and whether the notification is a call, and cancels notifications of apps that are hidden, paused or
-  closed in Ruwano. It never reads notification text, and stores and sends nothing. Calls, system parts Ruwano
+  package and whether the notification is a call, and cancels notifications of apps that are hidden or
+  closed in Ruwano; those of apps closed only for a time (paused, out of time today) are snoozed. It never reads notification text, and stores and sends nothing. Calls, system parts Ruwano
   does not list and Ruwano's own notices are never removed. The person turns it off with the
   switch or in Android settings. Data safety: nothing collected (processed on the device only).
 - `SYSTEM_ALERT_WINDOW`: draws the covers over other apps. No form; describe in the listing.

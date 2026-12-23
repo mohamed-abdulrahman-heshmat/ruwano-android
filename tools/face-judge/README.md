@@ -132,7 +132,15 @@ On 1,260 faces cut the same way from other pages, on a computer: small judge alo
 picture does not matter to the new one (96.0 with and without, 350 faces), a picture that ends at the hair does (94.0), and a
 tighter cut by the app makes it worse.
 
-Tried and not taken: HGNetV2 B4 at 224 (behind TinyCLIP at the same point of the training).
+Tried and not taken:
+
+- HGNetV2 B4 at 224 (behind TinyCLIP at the same point of the training).
+- The model in the app trained further, with 3 in 10 portraits cut at the hair and the chin and more real screens around the faces, to
+  mend that weak spot. By itself it is a little better on such pages (91.8 against 90.7), but not in the answer the app uses, which counts
+  the small judge too: 94.1 against 93.7 on 1,260 faces on pages (between 0.2 worse and 1.0 better), 94.2, 94.5 and 94.4 against 94.3,
+  94.4 and 94.4 on light, dark and text pages, 91.0 against 91.5 on the 1,500 test faces in ordinary photos, 85.5 against 85.7 on
+  people. The mean of the two models' weights: the same, no difference larger than chance.
+- The small judge trained the same way: stopped at 70 in 100, behind the one in the app on portraits cut tight.
 
 ## Detector
 

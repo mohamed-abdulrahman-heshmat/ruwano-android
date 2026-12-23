@@ -36,7 +36,7 @@ What the owner fills in on Play Console before release. These notes summarize Go
 | Device admin | Ruwano can't be uninstalled during a wait | Setup step |
 | Accessibility (Settings guard) | Closes hidden or paused apps opened from inside other apps. In Guardian mode it also covers settings screens that can turn protection off (Accessibility, Device admin apps, VPN, Private DNS, Developer options, Usage access, Display over other apps, Users, default home app) | Settings guard disclosure dialog |
 | Accessibility (cover helper, optional) | Moves the screen cover's blocks with a scrolling list, draws them fully (Android 12+), and looks at the open app under them (Android 14+, pictures in memory only) | Cover helper disclosure dialog |
-| Notification access (Quiet notifications, optional) | Removes notifications of apps that are not available; reads only the sending app and whether it is a call | Quiet notifications disclosure dialog |
+| Notification access (Quiet notifications, optional) | Removes notifications of apps that are not available, and sets aside those of apps closed only for a time; reads only the sending app and whether it is a call | Quiet notifications disclosure dialog |
 | `FOREGROUND_SERVICE_MEDIA_PROJECTION` | Screen cover: finds people on screen, on the phone only | Cover disclosure, then Android's own prompt every time |
 | `REQUEST_DELETE_PACKAGES` | Lets Ruwano open Android's uninstall dialog for an app | None needed (Android asks) |
 | `USE_BIOMETRIC` | Optional journal lock | Switch on the Support page; Android shows its own prompt |

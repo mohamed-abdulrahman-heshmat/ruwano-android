@@ -30,6 +30,8 @@ languages. What still needs a phone is in `KNOWN_ISSUES.md`.
 - **Help is easier to find:** Settings says that "Just for today" is for a hard moment, the tutorial names it, and the first answer
   in Help tells how to have it in the phone's quick settings. Android 13 and later add the button on a tap.
 - Clearer Arabic for "Guardian unlock" and for the setup step before the PIN.
+- **The women and men model stays as it is.** Training it further, for portraits cut at the hair, made no difference larger than
+  chance (`tools/face-judge/README.md`).
 
 ### Women and men told apart (2026-12-23)
 Measured on the owner's phone (Infinix X650C) with labelled faces the model was not trained on, put on pages of 360 x 800: of the same
