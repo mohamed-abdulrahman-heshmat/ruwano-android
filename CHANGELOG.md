@@ -5,8 +5,19 @@
 ### Women and men told apart (2026-12-23)
 Measured on the owner's phone (Infinix X650C) with labelled faces the model was not trained on, put on pages of 360 x 800: of the same
 411 people over ten, 95 in 100 are told right, 89 before. How, and what is not measured: `tools/face-judge/README.md`.
-977 unit tests, 0 failed, 29 screenshot tests skipped; detekt, ktlint and lint pass. The choice of Women or Men itself has
-not been tried live on a phone.
+988 unit tests, 0 failed, 29 screenshot tests skipped; detekt, ktlint and lint pass. "Women" was tried live on that phone in
+one app (DPC), which shows men only: on a page that stands still they are open, on posters with small faces too. After a
+scroll a new face is covered for about half a second until it is judged; the longest was 1.6 s. Not tried live: women with
+"Women" chosen, "Men", and changing the choice while covers are up.
+- **Fixed: with Women chosen, men stayed covered after a scroll** for as long as the page stood. The answer about a face
+  could only be used once the face was seen again, and its own cover hid it. Now the answer goes with the face and its cover.
+- **Fixed: faces were cut out of the wrong picture in a scroll,** the newest one instead of the one they were found in. Half
+  a face was judged, and a man came out as a woman.
+- **A face that was judged is known again in a scroll** by how it looks, so its cover does not come and go. Another person
+  passes for it about once in a thousand (30,000 pairs of a man and a woman).
+- **A body follows its face** when the face is clear, and is not judged by itself: 0.4 to 0.8 s less on that phone.
+- **Faces no longer wait for the check for explicit pictures** to finish.
+- **Fixed: another choice of people** also counts for the covers that are up.
 - **Fixed: the face was cut out too wide** before it was judged, so it came out smaller than the model knows.
 - **New: a face the model is unsure of gets a second look** by the larger model before anything is decided. It stays covered
   until then. That is one face in ten, 0.4 s each on that phone.
@@ -16,7 +27,7 @@ not been tried live on a phone.
 - **A cover that is up no longer comes and goes** when the answer wavers around the bar.
 
 Pages:
-- **Cover options say what is chosen** while closed ("Women · Faces and people · Pixelate"), or that a change waits. They sit
+- **Cover options say what is chosen** while closed ("Women · Faces and people · Pixelate"). They sit
   right under "Apps to cover", above the reminder and the cover helper.
 - **Which people:** says that the phone guesses and can be wrong, that children are not covered with Women or Men, and that
   everyone is covered until it has guessed. **Detection sensitivity** says which mistake it trades for which.

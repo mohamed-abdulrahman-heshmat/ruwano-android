@@ -127,6 +127,9 @@ class PeopleJudgeTest {
         assertEquals(1, PeopleJudge.nextUp(waiting.filter { it != JudgeTurn.Face }))
         // The oldest of its kind.
         assertEquals(0, PeopleJudge.nextUp(listOf(JudgeTurn.Body, JudgeTurn.Body)))
+        // Too many wait: a body goes before any face, the oldest of its kind first.
+        assertEquals(1, PeopleJudge.letGo(listOf(JudgeTurn.Face, JudgeTurn.Body, JudgeTurn.Body, JudgeTurn.FaceAgain)))
+        assertEquals(0, PeopleJudge.letGo(listOf(JudgeTurn.Face, JudgeTurn.Face)))
     }
 
     @Test fun tinyFacesFollowTheLevel() {
@@ -239,6 +242,53 @@ class CoverTrackerTest {
             val cells = grid(100, 0.55f, 0.5f, 0.85f, 0.85f, value = 200 - i * 20)
             assertEquals(listOf(woman), t.update(cells, emptyList(), 200L + i * 100))
         }
+    }
+
+    @Test fun aBodyIsNotJudgedWhenItsFacesAreClear() {
+        val body = CoverArea(0.05f, 0.3f, 0.45f, 0.7f, 0.9f, CoverKind.Person)
+        val man = face(0.15f, 0.35f, 0.35f, 0.45f).copy(female = 0.03f, child = 0f)
+        assertTrue(PeopleJudge.toldByFace(body, listOf(body, man)))
+        assertTrue(PeopleJudge.toldByFace(body, listOf(man.copy(female = 0.4f, child = 0.8f))))
+        assertFalse("not clear: the body has a say", PeopleJudge.toldByFace(body, listOf(man.copy(female = 0.3f))))
+        assertFalse("not judged yet", PeopleJudge.toldByFace(body, listOf(man, man.copy(female = null, child = null))))
+        assertFalse("somebody else's face", PeopleJudge.toldByFace(body, listOf(face(0.6f, 0.35f, 0.8f, 0.45f).copy(female = 0.03f))))
+        assertFalse(PeopleJudge.toldByFace(man, listOf(man)))
+        // Clear means the same for a face and a body at every level and choice.
+        for (level in JudgeLevel.entries) for (choice in listOf(CoverGender.Women, CoverGender.Men)) for (female in listOf(0.11f, 0.89f)) {
+            assertNotNull(PeopleJudge.verdict(female, 0f))
+            val byFace = PeopleJudge.select(listOf(body, man.copy(female = female)), choice, level, 720).any { it.kind == CoverKind.Person }
+            val byBody = PeopleJudge.select(listOf(body.copy(female = female, child = 0f)), choice, level, 720).isNotEmpty()
+            assertEquals(byBody, byFace)
+        }
+    }
+
+    @Test fun aCoverKeepsThePictureOfItsFaceWhereverItMoves() {
+        val t = CoverTracker()
+        val man = face(0.1f, 0.5f, 0.3f, 0.6f).copy(picture = 4L)
+        t.update(grid(100), listOf(man), 0)
+        t.shift(0.1f)
+        t.follow { 0f to 0.02f }
+        t.settle { CoverTracker.Place(0.01f, seen = true) }
+        assertEquals(4L, t.current.single().picture)
+        assertTrue(t.current.single().top < 0.45f)
+    }
+
+    @Test fun coversOfAnotherChoiceWaitForAnAnswerAgain() {
+        val t = CoverTracker()
+        val fromEveryone = face(0.1f, 0.5f, 0.3f, 0.6f)
+        val woman = face(0.6f, 0.5f, 0.8f, 0.6f).copy(female = 0.9f, child = 0f, picture = 4L)
+        val whole = CoverArea(0f, 0f, 1f, 1f, 1f, CoverKind.Person)
+        t.update(grid(100), listOf(fromEveryone, woman, whole), 0)
+        t.askAgain()
+        assertEquals(listOf(fromEveryone.copy(picture = PeopleJudge.NO_PICTURE), woman.copy(female = null, child = null), whole), t.current)
+    }
+
+    @Test fun aFindingGivenAgainCountsOnceAndKeepsItsNewestPicture() {
+        val a = face(0.1f, 0.5f, 0.3f, 0.6f)
+        val b = face(0.6f, 0.5f, 0.8f, 0.6f)
+        val joined = CoverRules.join(listOf(a.copy(picture = 9L)), listOf(a.copy(picture = 4L), b), 10)
+        assertEquals(listOf(a.copy(picture = 9L), b), joined)
+        assertEquals(1, CoverRules.join(listOf(a), listOf(b), 1).size)
     }
 
     @Test fun movementFarAwayKeepsTheCoverMovementAroundItClearsIt() {

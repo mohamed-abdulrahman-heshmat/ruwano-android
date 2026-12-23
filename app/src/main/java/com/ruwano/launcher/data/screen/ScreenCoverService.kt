@@ -463,6 +463,7 @@ class ScreenCoverService : Service() {
         var changed = settings != lastSettings || away || host != lastHost
         lastHost = host
         away = false
+        if (settings.gender != (lastSettings?.gender ?: settings.gender)) tracker.askAgain()
         lastSettings = settings
         if (pageChanged(fresh, frame)) changed = true
         if (coverUnseen(frame, settings, settled, changed)) return
@@ -825,7 +826,7 @@ class ScreenCoverService : Service() {
         val delta = looks.scrolled - from
         val moved = if (delta == 0f) open else open.mapNotNull { CoverRules.shift(it, delta) }
         val now = CoverRules.steady(moved, tracker.current)
-        seen = if (replace) now else (seen + now).distinct().takeLast(MAX_SEEN)
+        seen = if (replace) now else CoverRules.join(now, seen, MAX_SEEN)
         val frame = held ?: return
         if (last) lastFound = "clear found=${areas.size}-under${areas.size - open.size}"
         val turns = detector?.turns(frame.bitmap.width, frame.bitmap.height) ?: 1
@@ -863,7 +864,7 @@ class ScreenCoverService : Service() {
         val early = { faces: List<CoverArea> ->
             val add = faces.filterNot { CoverRules.hidden(it, inFrame, share) || ghosts.hides(it) }
             if (add.isNotEmpty()) {
-                seen = (seen + add).distinct().takeLast(MAX_SEEN)
+                seen = CoverRules.join(add, seen, MAX_SEEN)
                 step(frame, settings, changed = false, looked = false)
             }
         }
@@ -881,7 +882,7 @@ class ScreenCoverService : Service() {
         lastDetectMs = android.os.SystemClock.elapsedRealtime() - t0
         movedUnder = false
         // A still screen gives the same findings again; only new ones are added.
-        seen = if (changed) found else (seen + found).distinct().takeLast(MAX_SEEN)
+        seen = if (changed) found else CoverRules.join(found, seen, MAX_SEEN)
         return true
     }
 
@@ -947,9 +948,13 @@ class ScreenCoverService : Service() {
         val epoch = looks.epoch
         val place = looks.places
         val from = looks.scrolled
-        val at = LookPlace(page.place(), frameAt, frame.bitmap.height)
-        looks.start(
-            frame, looksFor(settings), quick, stoppable, lately.mayShow(frameNs, ghosts) + inFrame,
+        val over = lately.mayShow(frameNs, ghosts) + inFrame
+        // A cover that left a moment ago may still show ([over]); one that is known to is not cut into ([CoverGhosts]).
+        val at = LookPlace(page.place(), frameAt, frame.bitmap.height, frame.bitmap, inFrame + ghosts.areas, judge?.memory?.mark() ?: 0L)
+        // Held until what it found was taken in: faces are cut out of it ([cutFound]).
+        frame.retain()
+        val started = looks.start(
+            frame, looksFor(settings), quick, stoppable, over,
             early = { faces ->
                 guarded { if (current(epoch, place)) takeIn(faces, inFrame, share, from, replace = false, early = true, at) }
             },
@@ -973,8 +978,10 @@ class ScreenCoverService : Service() {
                         }
                     }
                 }
+                frame.release()
             },
         )
+        if (!started) frame.release()
         return false
     }
 
@@ -992,8 +999,45 @@ class ScreenCoverService : Service() {
     /** Whether what a look found that started at [epoch] and [place] is still shown ([LateLooks]). */
     private fun current(epoch: Int, place: Int): Boolean = !stopped && late.usable(epoch != looks.epoch, place != looks.places)
 
-    /** Where the covers stood on the frame of a look ([PageFollow.place]), and when that frame, [h] high, was on the screen. */
-    private class LookPlace(val place: Pair<Int, Double>?, val frameAt: Long, val h: Int)
+    /**
+     * Where the covers stood on the frame of a look ([PageFollow.place]), and when that frame, [h] high, was on the screen;
+     * the frame itself, the covers it shows ([over]) and [com.ruwano.launcher.core.JudgeMemory.mark] of that moment.
+     */
+    private class LookPlace(
+        val place: Pair<Int, Double>?, val frameAt: Long, val h: Int, val bitmap: Bitmap, val over: List<CoverArea>, val mark: Long,
+    )
+
+    private var cutPixels = IntArray(0)
+
+    /**
+     * Women or men chosen: cuts those of [found] that nobody knows yet out of the frame the look saw them on ([at]), where they
+     * are at their exact place. Cut out of the newest frame at the place they were thought to have moved to, a swipe gave half
+     * a face or none, and a man was taken for a woman (owner's phone, 2026-12-23). [delta]: how far the page went since.
+     * Those judged before the page moved are recognised and not cut out again. Returns the picture of each.
+     */
+    private fun cutFound(found: List<CoverArea>, at: LookPlace, delta: Float): Map<CoverArea, Long> {
+        val w = judge ?: return emptyMap()
+        val settings = CoverSettingsStore.settings.value
+        if (settings.gender == CoverGender.All || found.isEmpty() || !w.canJudge) return emptyMap()
+        val now = nowMs()
+        val b = at.bitmap
+        val open = CoverRules.keep(found, settings.sensitivity.strictness).filter { !CoverRules.hidden(it, at.over, UNDER_COVER) }
+        val placed = open.mapNotNull { f -> CoverRules.shift(f, delta)?.let { f to w.memory.peek(it, now) } }
+        if (placed.none { (_, here) -> here.female == null }) return emptyMap()
+        val n = b.width * b.height
+        if (cutPixels.size != n) cutPixels = IntArray(n)
+        b.getPixels(cutPixels, 0, b.width, 0, 0, b.width, b.height)
+        val lookAt = { a: CoverArea -> FaceLook.of(cutPixels, b.width, b.height, a, at.over) }
+        val pictures = HashMap<CoverArea, Long>()
+        val told = placed.map { (f, here) ->
+            if (here.female != null) return@map f.copy(female = here.female, child = here.child)
+            val picture = if (f.kind == CoverKind.Face) w.memory.recognise(f, here, now, lookAt) else null
+            picture?.let { w.memory.answered(it, f) }?.also { pictures[f] = picture } ?: f
+        }
+        val new = PeopleJudge.judgeOrder(told.filter { it.female == null && !PeopleJudge.toldByFace(it, told) }, b.width)
+        if (new.isNotEmpty()) pictures += w.offer(b, new, new.map(lookAt), at.mark)
+        return pictures
+    }
 
     /** How far off [at] was, as the app's word on that frame is by now ([PageFollow.late]), as a share of the height. */
     private fun lateWord(at: LookPlace): Float {
@@ -1015,9 +1059,10 @@ class ScreenCoverService : Service() {
         val delta = looks.scrolled - from + better
         if (better != 0f && found.isNotEmpty() && diagnostics()) Log.i(DIAG_TAG, "found on a moving page: ${(better * at.h).toInt()} off")
         if (found.isNotEmpty() && moving) unchecked = true
-        val now = found.mapNotNull { (if (delta == 0f) it else CoverRules.shift(it, delta))?.copy(guessed = moving) }
+        val cut = cutFound(found, at, delta)
+        val now = found.mapNotNull { (if (delta == 0f) it else CoverRules.shift(it, delta))?.copy(guessed = moving, picture = cut[it]) }
         val here = if (at.frameAt <= rightedAt) CoverRules.besideMoved(now, rightMoves) else now
-        seen = if (replace) here else (seen + here).distinct().takeLast(MAX_SEEN)
+        seen = if (replace) here else CoverRules.join(here, seen, MAX_SEEN)
         if (!early) lastFound = "found=${areas.size}-under${areas.size - notUnder.size}-ghost${notUnder.size - found.size}"
         val frame = held ?: return
         owed = step(frame, CoverSettingsStore.settings.value, false, !early && !clearLeads())
@@ -1456,20 +1501,16 @@ class ScreenCoverService : Service() {
         val w = judge
         // An answer stays only while its place looks the same on the frames that show it (see JudgeMemory).
         val lookAt = { a: CoverArea -> FaceLook.of(view.pixels, bitmap.width, bitmap.height, a, view.over) }
-        if (settings.gender != CoverGender.All) lastVerified = w?.memory?.verify(now, { CoverRules.hidden(it, view.over) }, lookAt) ?: 0
-        val (chosen, toJudge) = chooseByGender(kept, lookAt, settings, level, bitmap.width, now)
+        if (settings.gender != CoverGender.All) lastVerified = w?.memory?.verify(now, { CoverRules.hidden(it, view.over) }, onTheMove(), lookAt) ?: 0
+        val chosen = chooseByGender(kept, lookAt, settings, level, bitmap, now, sight)
         val byKind = PeopleJudge.byWho(chosen, settings.who)
         val people = kept.filter { PeopleJudge.personCounts(it) }
-        // Only what this frame shows is cut out for CLIP. Under a cover the frame shows the cover, and an answer
-        // about a cover is about nobody; such a face keeps its cover until the screen shows it again.
-        val open = toJudge.filterNot { notSeen(it, sight) }
-        lastHiddenWaiting = toJudge.size - open.size
-        if (open.isNotEmpty()) w?.offer(bitmap, open, open.map(lookAt))
         val checkAdult = settings.adult && w != null && w.adultDue(now)
         if (checkAdult && w?.checkAdult(bitmap, listOf(PeopleJudgeWorker.WHOLE) + people.take(ADULT_PEOPLE), level) == true) adultChecked = true
-        val adult = if (settings.adult && w != null) w.adultCovers(people, now) else emptyList()
+        // Such a cover waits for no answer about who it is.
+        val adult = if (settings.adult && w != null) w.adultCovers(people, now).map { it.copy(picture = null) } else emptyList()
         val found = byKind + adult.filter { a -> byKind.none { CoverRules.overlap(it, a) > SAME_AREA } }
-        logDebug(kept, toJudge.size, found.size, adult.size, now)
+        logDebug(kept, found.size, adult.size, now)
         // The faces that get no cover: a photo that reaches one of them stops short of it.
         val apart = kept.filter { f -> f.kind == CoverKind.Face && found.none { CoverRules.same(it, f, SAME_AREA) } }
         val covers = CoverRules.drawn(tracker.update(grid(frame.bitmap), found, now, looked), apart)
@@ -1480,7 +1521,7 @@ class ScreenCoverService : Service() {
         // Owed: the explicit check of this screen, and the end of a whole-screen cover (it comes down after a
         // while to look again, which only a tick can do). Pictures waiting for CLIP keep the loop going through
         // the worker being busy.
-        return settings.adult && w != null && (w.adultAvailable && !adultChecked || w.wholeCovered(now))
+        return liftOwed || settings.adult && w != null && (w.adultAvailable && !adultChecked || w.wholeCovered(now))
     }
 
     /** Whether [a] cannot be judged now: a cover lies over it, or on a clear picture ([sight]) the keyboard does. */
@@ -1617,7 +1658,7 @@ class ScreenCoverService : Service() {
     private val bitmaps = Bitmaps()
 
     /**
-     * The areas the women / men choice covers, and the areas CLIP still has to judge (largest first).
+     * The areas the women / men choice covers; those that still have to be judged are cut out ([cutOut]).
      * With "everyone", or while CLIP is not available (it loads in a few seconds) or at all, everyone is covered.
      */
     private fun chooseByGender(
@@ -1625,16 +1666,24 @@ class ScreenCoverService : Service() {
         lookAt: (CoverArea) -> FloatArray?,
         settings: CoverSettings,
         level: JudgeLevel,
-        frameW: Int,
+        bitmap: Bitmap,
         now: Long,
-    ): Pair<List<CoverArea>, List<CoverArea>> {
+        sight: Sight?,
+    ): List<CoverArea> {
         val w = judge
-        if (settings.gender == CoverGender.All || w == null) return kept to emptyList()
-        // CLIP is loading (a few seconds): everyone is covered, and what the screen shows is cut out now, so
+        val frameW = bitmap.width
+        liftOwed = false
+        lastJudging = 0
+        if (settings.gender == CoverGender.All || w == null) return kept
+        if (!w.ready && !w.canJudge) return kept
+        // Asked before the answers are read: an answer is there once it is not expected any more.
+        val coming = kept.mapNotNull { a -> a.picture?.takeIf(w::expects) }.toSet()
+        val answered = w.memory.annotate(kept, now, lookAt).map { a -> if (a.female == null) byPicture(w, a, now, sight) else a }
+        val annotated = cutOut(w, answered, answered.filter { it.female == null && it.picture !in coming }, bitmap, sight, lookAt)
+        keepPictures(kept, annotated)
+        // CLIP is loading (a few seconds): everyone is covered, and what the screen shows was cut out now, so
         // it is judged once CLIP is there. The screen will have covered them by then.
-        if (!w.ready) return kept to if (w.canJudge) PeopleJudge.judgeOrder(kept, frameW) else emptyList()
-        val annotated = w.memory.annotate(kept, now, lookAt)
-        val toJudge = PeopleJudge.judgeOrder(annotated.filter { it.female == null }, frameW)
+        if (!w.ready) return annotated
         // Whoever is covered now stays covered a little past the bar a new face has to reach ([PeopleJudge.select]).
         val normal = PeopleJudge.select(annotated, settings.gender, level, frameW)
         val sticky = annotated.filter { a -> shown.any { it.area < WHOLE_SCREEN && CoverRules.inside(a, it) > STICKY_INSIDE } }
@@ -1643,22 +1692,123 @@ class ScreenCoverService : Service() {
         } else {
             normal + PeopleJudge.select(annotated, settings.gender, level, frameW, held = true).filter { it !in normal && it in sticky }
         }
-        // A cover put up while its face was waiting for CLIP comes down once CLIP clears it: the face is
-        // under the cover now, so it would not be found again to say so. Only a waiting cover (female == null)
-        // comes down this way. One that went up on CLIP's word stays until the screen around it changes: a
-        // later frame that finds the face without its body, or the body without its face, can judge the same
-        // person differently, and that must not uncover them.
-        tracker.drop { cover ->
-            val judged = w.memory.peek(cover, now)
-            cover.female == null && judged.female != null &&
-                PeopleJudge.select(listOf(judged), settings.gender, level, frameW).isEmpty() &&
+        val lifted = liftJudged(w, now) { cover, judged ->
+            PeopleJudge.select(listOf(judged), settings.gender, level, frameW).isEmpty() &&
                 selected.none { CoverRules.overlap(it, cover) > SAME_PERSON }
         }
-        return selected to toJudge
+        if (lifted.isEmpty()) return selected
+        // What was found there goes too, or it would put the same cover up again in this step.
+        val under = { a: CoverArea -> a.female == null && lifted.any { CoverRules.overlap(it, a) > SAME_PERSON } }
+        seen = seen.filterNot(under)
+        return selected.filterNot(under)
     }
 
+    /** Whether the page moves now, or did a moment ago: the places of what was found on it are not exact. */
+    private fun onTheMove(): Boolean = nowMs() - movedAt < SETTLED_MS
+
+    /**
+     * [a], whose place has no answer that can be checked, with the answer for the picture it was cut out in: while it is under
+     * its cover, or while the page moves and it moves along. On a page that stands still the place has to show the same face
+     * (see [com.ruwano.launcher.core.JudgeMemory.verify]): the answer is brought there in time.
+     */
+    private fun byPicture(w: PeopleJudgeWorker, a: CoverArea, now: Long, sight: Sight?): CoverArea {
+        val picture = a.picture ?: return a
+        val answered = w.memory.answered(picture, a) ?: return a
+        if (notSeen(a, sight)) return answered
+        if (!onTheMove()) return a
+        w.memory.bring(picture, a, now)
+        return answered
+    }
+
+    /**
+     * Cuts those of [toJudge] that [bitmap] shows out for CLIP, and returns [all] with their pictures. Under a cover the frame
+     * shows the cover, and an answer about a cover is about nobody; such a face keeps its cover until the screen shows it
+     * again. While the page moves only a look cuts out ([cutFound]): the places are not exact.
+     */
+    private fun cutOut(
+        w: PeopleJudgeWorker, all: List<CoverArea>, toJudge: List<CoverArea>, bitmap: Bitmap, sight: Sight?, lookAt: (CoverArea) -> FloatArray?,
+    ): List<CoverArea> {
+        val (told, asked) = toJudge.partition { PeopleJudge.toldByFace(it, all) }
+        val wait = PeopleJudge.judgeOrder(asked, bitmap.width)
+        if (wait.isEmpty() && told.isEmpty()) return all
+        val open = if (sight == null && onTheMove()) emptyList() else wait.filterNot { notSeen(it, sight) }
+        lastJudging = wait.size
+        lastHiddenWaiting = wait.size - open.size
+        val cut = if (open.isEmpty()) emptyMap() else w.offer(bitmap, open, open.map(lookAt))
+        val pictures = wait.associateWith { cut[it] ?: PeopleJudge.NO_PICTURE }
+        return all.map { a -> if (a in told) a.copy(picture = null) else pictures[a]?.let { a.copy(picture = it) } ?: a }
+    }
+
+    /** The findings keep their pictures for the next steps: [now] are [before] after this one. */
+    private fun keepPictures(before: List<CoverArea>, now: List<CoverArea>) {
+        val new = before.zip(now).filter { (a, b) -> a.picture != b.picture }.associate { (a, b) -> a to b.picture }
+        if (new.isNotEmpty()) seen = seen.map { a -> if (a in new) a.copy(picture = new[a]) else a }
+    }
+
+    /**
+     * A cover put up while its face was waiting to be judged comes down once the answer clears it ([cleared], given the cover
+     * and the cover with its answer): the face is under the cover now, so it would not be found again to say so. The answer is
+     * the one for the picture its face was cut out in, wherever the page went since, or the one kept for the place. Only a
+     * waiting cover (female == null) comes down this way. One that went up on CLIP's word stays until the screen around it
+     * changes: a later frame that finds the face without its body, or the body without its face, can judge the same person
+     * differently, and that must not uncover them.
+     *
+     * A waiting cover that no answer is coming for (its picture was let go, or its face lay under another cover) would stay
+     * for as long as the page stands. It comes down once the page stands still, so its face is seen and judged; once for each
+     * place until the page moves again, since a face that cannot be judged at all would come and go for good. A body whose
+     * face is covered on its answer stays. Returns those.
+     */
+    private fun liftJudged(w: PeopleJudgeWorker, now: Long, cleared: (CoverArea, CoverArea) -> Boolean): List<CoverArea> {
+        val still = !unchecked && nowMs() - movedAt >= LOST_MS
+        if (liftedFor != movedAt) liftedAlone = emptyList()
+        liftedFor = movedAt
+        val byFace = tracker.current.filter { it.kind == CoverKind.Face && it.female != null }
+        // Before the answer is read: see [chooseByGender].
+        val alone = tracker.current.filter { waitsAlone(w, it, byFace) }
+        var lifted = 0
+        val lost = ArrayList<CoverArea>()
+        tracker.drop { cover ->
+            val picture = cover.picture
+            if (cover.female != null || picture == null) return@drop false
+            val byPlace = w.memory.peek(cover, now)
+            val judged = w.memory.answered(picture, cover) ?: byPlace
+            if (judged.female == null) {
+                if (cover !in alone) return@drop false
+                lost += cover
+                return@drop still
+            }
+            cleared(cover, judged).also { gone ->
+                if (gone) lifted++
+                if (gone && byPlace.female == null) w.memory.bring(picture, cover, now)
+            }
+        }
+        if (lost.isNotEmpty() && !still) liftOwed = true
+        val gone = if (still) lost else emptyList()
+        liftedAlone = liftedAlone + gone
+        if (lifted + gone.size > 0 && diagnostics()) Log.i(DIAG_TAG, "judged covers off=$lifted, without an answer=${gone.size}")
+        return gone
+    }
+
+    /** No answer is coming for [cover], it has not come down for that yet, and no covered face ([byFace]) keeps it up. */
+    private fun waitsAlone(w: PeopleJudgeWorker, cover: CoverArea, byFace: List<CoverArea>): Boolean {
+        val picture = cover.picture ?: return false
+        if (cover.female != null || w.expects(picture)) return false
+        if (cover.kind == CoverKind.Person && PeopleJudge.holdsFace(cover, byFace)) return false
+        return liftedAlone.none { CoverRules.overlap(it, cover) > SAME_PERSON }
+    }
+
+    /** A cover waits for an answer that is not coming, and comes down when the page stands still ([liftJudged]). */
+    private var liftOwed = false
+
+    /** Where such covers came down since the page moved last, at [liftedFor] ([movedAt]). */
+    private var liftedAlone: List<CoverArea> = emptyList()
+    private var liftedFor = Long.MIN_VALUE
+
+    /** Diagnostics only: how many waited to be judged on the last step. */
+    private var lastJudging = 0
+
     /** Debug builds only, once a second: boxes and scores, never pictures or app names. */
-    private fun logDebug(kept: List<CoverArea>, judging: Int, covers: Int, adult: Int, now: Long) {
+    private fun logDebug(kept: List<CoverArea>, covers: Int, adult: Int, now: Long) {
         if (!diagnostics() || now - lastDebugLog < DEBUG_LOG_MS) return
         lastDebugLog = now
         val w = judge
@@ -1668,7 +1818,7 @@ class ScreenCoverService : Service() {
         val open = lastOpen?.let { "${it.changed}/${it.open}" } ?: "-"
         Log.i(
             DIAG_TAG,
-            "detectMs=$lastDetectMs ${detector?.lastStats} open=$open shift=$lastShift hiddenWaiting=$lastHiddenWaiting ready=${w?.ready} judge=$judging " +
+            "detectMs=$lastDetectMs ${detector?.lastStats} open=$open shift=$lastShift hiddenWaiting=$lastHiddenWaiting ready=${w?.ready} judge=$lastJudging " +
                 "host=${if (windows?.byGuard == true) "guard" else "app"} " +
                 "covers=$covers adult=$adult kept=$seen " +
                 "drawn=${shown.joinToString { "[%.2f,%.2f,%.2f,%.2f]".format(it.left, it.top, it.right, it.bottom) }} " +
@@ -1886,6 +2036,9 @@ class ScreenCoverService : Service() {
 
         /** A page that has not changed for this long after a scroll stands still. */
         private const val SETTLED_MS = 250L
+
+        /** A page that stands this long: a cover that no answer is coming for comes down ([liftJudged]). */
+        private const val LOST_MS = 1_000L
 
         /** A frame this soon after a scroll report may still show the page moving. */
         private const val MOVING_NANOS = 500_000_000L

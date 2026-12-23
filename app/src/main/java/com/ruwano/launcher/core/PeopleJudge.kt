@@ -120,6 +120,9 @@ object PeopleJudge {
     const val PERSON_MIN_REL = 0.1f
     const val HOLD_FACE_SHARE = 0.3f
 
+    /** [CoverArea.picture] of a face or person that waits to be judged and was not cut out: it lay under a cover, or the page moved. */
+    const val NO_PICTURE = 0L
+
     /**
      * The face model's answer is taken alone from these log-odds on (0.82 sure). Six in ten of its mistakes are among
      * the one face in ten below it.
@@ -172,6 +175,31 @@ object PeopleJudge {
      * before it, at 0.4 s each. [turns] must not be empty.
      */
     fun nextUp(turns: List<JudgeTurn>): Int = turns.indices.minBy { turns[it].ordinal }
+
+    /** Which picture is let go when too many wait (by place in the queue, oldest first): the oldest of those that come last. */
+    fun letGo(turns: List<JudgeTurn>): Int = turns.indices.maxBy { turns[it].ordinal }
+
+    /**
+     * What an answer says when it is clear enough to stand alone, for every choice and level: 1 a woman, -1 a man, 0 a child
+     * (covered for neither). Null: not judged, or it wavers, and the body has a say too ([select]).
+     */
+    fun verdict(female: Float?, child: Float?): Int? = when {
+        female == null -> null
+        (child ?: 0f) >= CHILD_AT -> 0
+        logOdds(female) >= FUSE_FACE_SURE -> 1
+        logOdds(female) <= -FUSE_FACE_SURE -> -1
+        else -> null
+    }
+
+    /**
+     * Whether the faces of person [p] among [areas] tell all there is to know about it: it is covered or left open with them
+     * ([select]), so its body, 0.4 to 0.8 s of CLIP on a slow phone, need not be judged.
+     */
+    fun toldByFace(p: CoverArea, areas: List<CoverArea>): Boolean {
+        if (p.kind != CoverKind.Person) return false
+        val own = areas.filter { it.kind == CoverKind.Face && holdsFace(p, listOf(it)) }
+        return own.isNotEmpty() && own.all { verdict(it.female, it.child) != null }
+    }
 
     /** [frameW] is the width of the picture the boxes are fractions of, in pixels. */
     fun faceCounts(f: CoverArea, frameW: Int): Boolean = f.kind == CoverKind.Face && f.width * frameW >= FACE_MIN_PX
@@ -319,6 +347,12 @@ object PeopleJudge {
  * him (0.78) and took his answer for good (owner's phone, 2026-11-17). After a move, an answer is given to no face,
  * and no cover comes down on its word, until its place shows its look again closely ([FaceLook.SURE]); otherwise
  * the face there is judged again, covered while it waits. A face whose move was measured right passes at once.
+ *
+ * A face that is covered while it waits cannot show its look, so on a page that moved after it was cut out the answer was
+ * never used and a man's cover stayed for as long as the page stood (owner's phone, women chosen, 2026-12-23). The answer is
+ * therefore kept for the picture too ([answered]): a finding and its cover know the picture the face was cut out in
+ * ([CoverArea.picture]), wherever they went since, and the cover comes down on that answer. The face then shows, and is
+ * checked like any other ([bring]).
  */
 class JudgeMemory(private val keepMs: Long = 6000) {
     private class Seen(
@@ -329,12 +363,25 @@ class JudgeMemory(private val keepMs: Long = 6000) {
         val look: FloatArray?,
         /** False after a move of the page, until the place shows the look again closely. */
         val sure: Boolean = true,
-    )
+        val picture: Long? = null,
+    ) {
+        fun at(area: CoverArea = this.area, at: Long = this.at, look: FloatArray? = this.look, sure: Boolean = this.sure) =
+            Seen(area, female, child, at, look, sure, picture)
+    }
 
     /** A change of the page: a scroll by [dy], everything ([all]), or a move that was not measured. Number [n], in order. */
     private class Event(val n: Long, val dy: Float, val all: Boolean = false)
 
+    /** The answer given for one picture, and the look of the face in it. */
+    private class Given(val female: Float, val child: Float?, val look: FloatArray?)
+
     private var seen: List<Seen> = emptyList()
+
+    /** The last answers by picture, oldest first. */
+    private val given = LinkedHashMap<Long, Given>()
+
+    /** For the picture of a person, those of the faces it holds, cut out of the same frame; oldest first. */
+    private val facesOf = LinkedHashMap<Long, List<Long>>()
     private val events = ArrayDeque<Event>()
     private var count = 0L
 
@@ -349,8 +396,8 @@ class JudgeMemory(private val keepMs: Long = 6000) {
         return areas.map { a ->
             val m = seen.filter { it.sure && matches(it.area, a) }.maxByOrNull { CoverRules.overlap(it.area, a) } ?: return@map a
             val look = if (lookAt == null) m.look else lookAt(a)
-            seen = seen - m + if (lookAt == null || look != null) Seen(a, m.female, m.child, now, look) else Seen(m.area, m.female, m.child, now, m.look)
-            a.copy(female = m.female, child = m.child)
+            seen = seen - m + if (lookAt == null || look != null) m.at(a, now, look) else m.at(at = now)
+            a.copy(female = m.female, child = m.child, picture = m.picture ?: a.picture)
         }
     }
 
@@ -362,25 +409,43 @@ class JudgeMemory(private val keepMs: Long = 6000) {
      * ([underCover]) cannot be checked and is kept alive: it is that face's cover, and when it comes down the
      * face is checked and found again with its answer, not judged again. A place that cannot be told now (a
      * blank, too small, too little in common) keeps its answer until a frame tells. After a move of the page
-     * ([shift], [unsure]) the look must match closely ([FaceLook.SURE]) before the answer is used again. Returns
-     * how many went.
+     * ([shift], [unsure]) the look must match closely ([FaceLook.SURE]) before the answer is used again; a move is
+     * measured a few pixels off, so it is looked for a little higher and lower too ([nearby]). While the page is still
+     * [moving] the places are further off than that (36 pixels, owner's phone, 2026-12-23): an answer that does not match
+     * waits, unused, for the page to stand. Returns how many went.
      */
     @Synchronized
-    fun verify(now: Long, underCover: (CoverArea) -> Boolean, lookAt: (CoverArea) -> FloatArray?): Int {
+    fun verify(now: Long, underCover: (CoverArea) -> Boolean, moving: Boolean = false, lookAt: (CoverArea) -> FloatArray?): Int {
         val before = seen.size
         seen = seen.mapNotNull { s ->
-            if (underCover(s.area)) return@mapNotNull Seen(s.area, s.female, s.child, maxOf(s.at, now), s.look, s.sure)
+            if (underCover(s.area)) return@mapNotNull s.at(at = maxOf(s.at, now))
             val look = lookAt(s.area) ?: return@mapNotNull s
             // No look to check against: kept as it is, unless the page moved since (nothing can show it is there).
-            val was = s.look ?: return@mapNotNull if (s.sure) Seen(s.area, s.female, s.child, s.at, look) else null
+            val was = s.look ?: return@mapNotNull if (s.sure) s.at(look = look) else null
             val alike = FaceLook.compare(was, look) ?: return@mapNotNull s
             when {
-                alike < (if (s.sure) FaceLook.SAME else FaceLook.SURE) -> null
-                FaceLook.whole(look) -> Seen(s.area, s.female, s.child, s.at, look)
-                else -> Seen(s.area, s.female, s.child, s.at, s.look)
+                !s.sure && alike < FaceLook.SURE -> if (moving) s else nearby(s, was, lookAt)
+                alike < FaceLook.SAME -> null
+                FaceLook.whole(look) -> s.at(look = look, sure = true)
+                else -> s.at(sure = true)
             }
         }
         return before - seen.size
+    }
+
+    /** The answer [s] at the place close by that shows its look [was]; null when none does. */
+    private fun nearby(s: Seen, was: FloatArray, lookAt: (CoverArea) -> FloatArray?): Seen? {
+        var best: Seen? = null
+        var most = FaceLook.SURE_NEARBY
+        for (by in NEARBY) {
+            val area = s.area.copy(top = s.area.top + by, bottom = s.area.bottom + by)
+            val look = lookAt(area) ?: continue
+            val alike = FaceLook.compare(was, look) ?: continue
+            if (alike < most) continue
+            most = alike
+            best = s.at(area, look = if (FaceLook.whole(look)) look else s.look, sure = true)
+        }
+        return best
     }
 
     /**
@@ -389,7 +454,7 @@ class JudgeMemory(private val keepMs: Long = 6000) {
      */
     @Synchronized
     fun unsure() {
-        seen = seen.map { Seen(it.area, it.female, it.child, it.at, it.look, sure = false) }
+        seen = seen.map { it.at(sure = false) }
         log(Event(++count, 0f))
     }
 
@@ -409,16 +474,94 @@ class JudgeMemory(private val keepMs: Long = 6000) {
 
     /**
      * The answer for [area], cut out when [mark] gave [since] (null: just now), with its [look]. Stored where
-     * that area is now; dropped when it left the screen since then.
+     * that area is now; dropped when it left the screen since then. [picture]: the number of the picture it was given for,
+     * for the cover that waits for it ([answered]).
      */
     @Synchronized
-    fun store(area: CoverArea, female: Float, child: Float?, now: Long, since: Long? = null, look: FloatArray? = null) {
+    fun store(
+        area: CoverArea, female: Float, child: Float?, now: Long, since: Long? = null, look: FloatArray? = null, picture: Long? = null,
+    ) {
+        if (picture != null) keep(picture, Given(female, child, look))
         val from = since ?: count
         val here = place(area, from) ?: return
         // Cut before the page moved: the face may not be where it was taken to be, so [verify] checks it first.
         val sure = events.none { it.n > from }
-        seen = seen.filter { !matches(it.area, here) } + Seen(here, female, child, now, look, sure)
+        seen = seen.filter { !matches(it.area, here) } + Seen(here, female, child, now, look, sure, picture)
         if (seen.size > MAX) seen = seen.sortedByDescending { it.at }.take(MAX)
+    }
+
+    private fun keep(picture: Long, answer: Given) {
+        given.remove(picture)
+        given[picture] = answer
+        if (given.size > MAX) given.remove(given.keys.first())
+    }
+
+    /** The person cut out in picture [person] holds the faces cut out in [faces], out of the same frame. */
+    @Synchronized
+    fun holds(person: Long, faces: List<Long>) {
+        facesOf[person] = faces
+        if (facesOf.size > MAX) facesOf.remove(facesOf.keys.first())
+    }
+
+    /**
+     * [area], the face or person cut out in [picture] or its cover, with the answer for that picture; null while there is
+     * none. A person has the answer of its faces once they are clear and agree ([PeopleJudge.verdict]): covers of men stayed
+     * until the slow answer about the body came, or for good when its picture was let go (owner's phone, 2026-12-23).
+     */
+    @Synchronized
+    fun answered(picture: Long, area: CoverArea): CoverArea? =
+        (given[picture] ?: byFaces(picture))?.let { area.copy(female = it.female, child = it.child) }
+
+    private fun byFaces(person: Long): Given? {
+        val faces = facesOf[person]?.map { given[it] ?: return null }.orEmpty()
+        val verdicts = faces.map { PeopleJudge.verdict(it.female, it.child) }.distinct()
+        return if (verdicts.size == 1 && verdicts.single() != null) faces.first() else null
+    }
+
+    /**
+     * A look found the face [area] on its frame, and it is at [here] now, on a page that moves. When a face that was judged
+     * is thought to be near there and looks the same closely ([lookAt], on that frame, where the found box says exactly where
+     * it is), its answer goes to [here], still to be checked by [verify], and its picture is returned: a man who was judged
+     * before the scroll is not covered and judged again in it. The box is not found to the pixel, so it is tried a little
+     * beside too ([AROUND]).
+     */
+    @Synchronized
+    fun recognise(area: CoverArea, here: CoverArea, now: Long, lookAt: (CoverArea) -> FloatArray?): Long? {
+        var best: Seen? = null
+        var most = FaceLook.SURE_NEARBY
+        for (s in seen) {
+            val was = s.look ?: continue
+            if (s.picture == null || s.area.kind != area.kind || !closeTo(s.area, here)) continue
+            val alike = AROUND.maxOf { (dx, dy) -> lookAt(centred(s.area, area, dx, dy))?.let { FaceLook.compare(was, it) } ?: 0f }
+            if (alike < most) continue
+            most = alike
+            best = s
+        }
+        val picture = best?.picture ?: return null
+        val at = centred(best.area, here)
+        keep(picture, Given(best.female, best.child, best.look))
+        seen = seen.filter { !matches(it.area, at) } + best.at(at, now, sure = false)
+        return picture
+    }
+
+    private fun closeTo(a: CoverArea, b: CoverArea): Boolean =
+        kotlin.math.abs(a.left + a.right - b.left - b.right) / 2 <= CLOSE_X && kotlin.math.abs(a.top + a.bottom - b.top - b.bottom) / 2 <= CLOSE_Y
+
+    /** [a] in its size, with its middle where that of [on] is, [dx] and [dy] beside it. */
+    private fun centred(a: CoverArea, on: CoverArea, dx: Float = 0f, dy: Float = 0f): CoverArea {
+        val x = (on.left + on.right) / 2 + dx
+        val y = (on.top + on.bottom) / 2 + dy
+        return a.copy(left = x - a.width / 2, top = y - a.height / 2, right = x + a.width / 2, bottom = y + a.height / 2)
+    }
+
+    /**
+     * The face cut out in [picture] is at [area] now: its answer goes there. It is used for what is found there only when the
+     * place looks as the picture did ([verify]); any other face is judged itself.
+     */
+    @Synchronized
+    fun bring(picture: Long, area: CoverArea, now: Long) {
+        val g = given[picture] ?: return
+        seen = seen.filter { !matches(it.area, area) } + Seen(area, g.female, g.child, now, g.look, sure = false, picture)
     }
 
     /** Where [area], cut out when [mark] gave [since], is now; null when it left the screen, or too much happened since to tell. */
@@ -451,7 +594,7 @@ class JudgeMemory(private val keepMs: Long = 6000) {
     fun shift(dy: Float) {
         seen = seen.mapNotNull { s ->
             val a = s.area.copy(top = s.area.top - dy, bottom = s.area.bottom - dy)
-            if (a.bottom <= 0f || a.top >= 1f) null else Seen(a, s.female, s.child, s.at, s.look, sure = false)
+            if (a.bottom <= 0f || a.top >= 1f) null else s.at(a, sure = false)
         }
         log(Event(++count, dy))
     }
@@ -472,6 +615,20 @@ class JudgeMemory(private val keepMs: Long = 6000) {
         const val FACE_MATCH = 0.45f
         const val PERSON_MATCH = 0.6f
         const val MAX = 64
+
+        /**
+         * Where else an answer is looked for after a move, as shares of the screen's height: 2 to 20 pixels of the capture,
+         * up and down. A scroll was told 61 pixels and read 56 on the owner's phone; at the place alone a face of 48 pixels
+         * that is 3 pixels off is known again 28 times in a hundred, with these 99 (1,467 labelled faces, 2026-12-23).
+         */
+        val NEARBY = (1..10).flatMap { listOf(it * 0.0025f, it * -0.0025f) }
+
+        /** Places tried around a found box: 2 pixels of the capture to each side, and 4 up and down. */
+        val AROUND = listOf(0f to 0f, 0f to 0.0025f, 0f to -0.0025f, 0f to 0.005f, 0f to -0.005f, 0.0055f to 0f, -0.0055f to 0f)
+
+        /** How far from where it is thought to be a face is still recognised: a page that moves is that far off at most. */
+        const val CLOSE_X = 0.03f
+        const val CLOSE_Y = 0.1f
 
         /** Changes kept for pictures being judged: 16 seconds of scrolling at the capture's pace (8 a second). */
         const val MAX_EVENTS = 128
@@ -540,6 +697,13 @@ object FaceLook {
      * place of a man read 0.78.
      */
     const val SURE = 0.9f
+
+    /**
+     * The same for a place a little beside the one expected ([JudgeMemory.verify]). With several places tried, a woman and a
+     * man would pass for each other 0.5 times in a hundred at [SURE]; with this bar about 0.15, against 0.2 for the one place at
+     * [SURE] (30,000 pairs of labelled faces, 2026-12-23).
+     */
+    const val SURE_NEARBY = 0.93f
 
     /** Blocks two looks must both show to be compared: half the place. */
     private const val MIN_BLOCKS = N * N / 2

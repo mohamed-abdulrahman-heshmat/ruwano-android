@@ -32,6 +32,12 @@ data class CoverArea(
 
     /** Found on a frame of a moving page, so its place is a guess until the page stands still ([CoverTracker.settle]). */
     val guessed: Boolean = false,
+
+    /**
+     * The number of the picture it was cut out in to be judged ([JudgeMemory.answered]), wherever it moved since;
+     * [PeopleJudge.NO_PICTURE]: it waits, but nothing was cut out. Null: it does not wait for anybody.
+     */
+    val picture: Long? = null,
 ) {
     val width get() = right - left
     val height get() = bottom - top
@@ -49,6 +55,10 @@ object CoverRules {
 
     fun keep(found: List<CoverArea>, strictness: Int = STRICTNESS): List<CoverArea> =
         nonMax(found.filter { it.score >= strictness / 100f && it.width > 0.01f && it.height > 0.01f }).take(MAX_AREAS)
+
+    /** [new] findings and the [old] ones they do not repeat: one that is given again counts once, whichever picture it has. */
+    fun join(new: List<CoverArea>, old: List<CoverArea>, max: Int): List<CoverArea> =
+        (new + old).distinctBy { if (it.picture == null) it else it.copy(picture = null) }.take(max)
 
     fun overlap(a: CoverArea, b: CoverArea): Float {
         val inter = max(0f, min(a.right, b.right) - max(a.left, b.left)) * max(0f, min(a.bottom, b.bottom) - max(a.top, b.top))
@@ -589,6 +599,16 @@ class CoverTracker(private val grid: Int = 16, private val cellDiff: Int = 24) {
 
     /** How many covers could move with the page (not the whole screen). */
     val movableCount: Int get() = held.count { it.area.area < WHOLE }
+
+    /**
+     * Another choice of who is covered: every cover waits for an answer again, the one given for its face if there is one. Before,
+     * a cover from "Everyone" or from the other choice waited for nobody, and stayed for as long as the page stood.
+     */
+    fun askAgain() {
+        held.filter { it.area.area < WHOLE }.forEach {
+            it.area = it.area.copy(female = null, child = null, picture = it.area.picture ?: PeopleJudge.NO_PICTURE)
+        }
+    }
 
     /** Takes down covers that [gone] says are no longer needed. */
     fun drop(gone: (CoverArea) -> Boolean) {

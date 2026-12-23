@@ -54,7 +54,7 @@ class JudgeMemoryPlaceTest {
         val place = face(top = 0.3f)
         memory.store(place, female = 0.05f, child = 0f, now = 0, look = lookOn(frame(place, faceA()))(place))
         // The page jumped (a scroll too fast to measure): a woman now sits where the man was.
-        memory.verify(1, open, lookOn(frame(place, faceB)))
+        memory.verify(1, open, lookAt = lookOn(frame(place, faceB)))
         assertNull("she must be judged herself", memory.annotate(listOf(place), now = 1).single().female)
     }
 
@@ -67,7 +67,7 @@ class JudgeMemoryPlaceTest {
         repeat(5) { t ->
             dx += 0.02f
             val px = frame(place, faceA(dx))
-            memory.verify(1, open, lookOn(px))
+            memory.verify(1, open, lookAt = lookOn(px))
             assertNotNull("frame $t", memory.annotate(listOf(place), now = t + 1L, lookAt = lookOn(px)).single().female)
         }
     }
@@ -83,7 +83,7 @@ class JudgeMemoryPlaceTest {
         memory.store(box1, female = 0.08f, child = 0f, now = 0, look = lookOn(px)(box1))
         repeat(4) { t ->
             val box = if (t % 2 == 0) box2 else box1
-            memory.verify(1, open, lookOn(px))
+            memory.verify(1, open, lookAt = lookOn(px))
             assertEquals("pass $t", 0.08f, memory.annotate(listOf(box), now = t + 1L, lookAt = lookOn(px)).single().female!!, 1e-6f)
         }
     }
@@ -94,7 +94,7 @@ class JudgeMemoryPlaceTest {
         val place = face(top = 0.3f)
         memory.store(place, female = 0.05f, child = 0f, now = 0, look = lookOn(frame(place, faceA()))(place))
         // The frame shows Ruwano's cover there (a blur): it says nothing about the face.
-        memory.verify(1, { true }, lookOn(frame(place, faceB)))
+        memory.verify(1, { true }, lookAt = lookOn(frame(place, faceB)))
         assertNotNull(memory.peek(place, now = 1).female)
     }
 
@@ -103,9 +103,9 @@ class JudgeMemoryPlaceTest {
         val memory = JudgeMemory()
         val place = face(top = 0.3f)
         memory.store(place, female = 0.05f, child = 0f, now = 0, look = lookOn(frame(place, faceA()))(place))
-        memory.verify(1, open, lookOn(frame(place) { _, _ -> 200 }))
+        memory.verify(1, open, lookAt = lookOn(frame(place) { _, _ -> 200 }))
         assertNotNull(memory.peek(place, now = 1).female)
-        memory.verify(1, open, lookOn(frame(place, faceB)))
+        memory.verify(1, open, lookAt = lookOn(frame(place, faceB)))
         assertNull(memory.peek(place, now = 2).female)
     }
 
@@ -142,7 +142,7 @@ class JudgeMemoryPlaceTest {
         val lookAtCut = lookOn(frame(cut, faceA()))(cut)
         val since = memory.mark()
         memory.store(cut, female = 0.05f, child = 0f, now = 0, since = since, look = lookAtCut)
-        memory.verify(1, open, lookOn(frame(cut, faceB)))
+        memory.verify(1, open, lookAt = lookOn(frame(cut, faceB)))
         assertNull(memory.annotate(listOf(cut), now = 1).single().female)
     }
 
@@ -217,7 +217,7 @@ class JudgeMemoryPlaceTest {
         val place = face(top = 0.3f)
         memory.store(place, female = 0.9f, child = 0f, now = 0, look = lookOn(frame(place, faceA()))(place))
         // Covered for longer than answers are kept: still known when the cover comes down.
-        for (t in 50L..500L step 50L) memory.verify(t, { true }, lookOn(frame(place, faceB)))
+        for (t in 50L..500L step 50L) memory.verify(t, { true }, lookAt = lookOn(frame(place, faceB)))
         assertEquals(0.9f, memory.annotate(listOf(place), now = 520, lookAt = lookOn(frame(place, faceA()))).single().female!!, 1e-6f)
     }
 
@@ -289,5 +289,132 @@ class JudgeMemoryPlaceTest {
         off.shift(0.1f)
         off.verify(1, open) { neighbourLook }
         assertNull(off.annotate(listOf(moved), now = 1).single().female)
+    }
+
+    @Test
+    fun theAnswerForAPictureReachesTheCoverThatWaitsForItWhereverThePageWent() {
+        val memory = JudgeMemory()
+        val found = face(top = 0.5f)
+        val tracker = CoverTracker()
+        val still = IntArray(256) { 100 }
+        tracker.update(still, listOf(found.copy(picture = 1L)), 0)
+        val since = memory.mark()
+        // The page scrolls on, then moves by something nobody measured, before the face is judged.
+        tracker.shift(0.1f)
+        memory.shift(0.1f)
+        memory.unsure()
+        memory.store(found, female = 0.02f, child = 0f, now = 1, since = since, look = listLook, picture = 1L)
+        // By place there is nothing to say: the face is under its cover, so its look cannot be checked.
+        val cover = tracker.current.single()
+        memory.verify(2, { true }) { null }
+        assertNull(memory.peek(cover, now = 2).female)
+        // By picture there is.
+        assertEquals(1L, cover.picture)
+        assertEquals(0.02f, memory.answered(1L, cover)!!.female!!, 1e-6f)
+        memory.bring(1L, cover, now = 2)
+        tracker.drop { it.picture == 1L }
+        assertTrue(tracker.current.isEmpty())
+        // The same face shows under it: it keeps the answer and gets no cover again.
+        memory.verify(3, open) { listLook }
+        val again = memory.annotate(listOf(cover.copy(picture = null)), now = 3).single()
+        assertEquals(0.02f, again.female!!, 1e-6f)
+        // And its picture, so it is still known after the next scroll.
+        assertEquals(1L, again.picture)
+    }
+
+    @Test
+    fun aScrollMeasuredAFewPixelsOffKeepsTheAnswerAtTheFacesRealPlace() {
+        // The page went 0.1 up; the face shows 0.005 lower than that says.
+        val real = face(top = 0.405f)
+        fun after(shown: FloatArray, off: Float = real.top): JudgeMemory = JudgeMemory().also { m ->
+            m.store(face(top = 0.5f), female = 0.05f, child = 0f, now = 0, look = listLook)
+            m.shift(0.1f)
+            m.verify(1, open) { a -> if (kotlin.math.abs(a.top - off) < 0.001f) shown else neighbourLook }
+        }
+        val kept = after(listLook)
+        assertEquals(0.05f, kept.annotate(listOf(real), now = 1).single().female!!, 1e-6f)
+        // At its real place from now on.
+        assertEquals(0, kept.verify(2, open) { a -> if (kotlin.math.abs(a.top - real.top) < 0.001f) listLook else neighbourLook })
+        // Nobody who looks like it close by, or only further away: judged itself.
+        assertNull(after(neighbourLook).annotate(listOf(real), now = 1).single().female)
+        assertNull(after(listLook, off = 0.44f).annotate(listOf(real), now = 1).single().female)
+    }
+
+    @Test
+    fun anAnswerWaitsUnusedWhileThePageMovesAndCountsOnceItStands() {
+        val m = JudgeMemory()
+        m.store(face(top = 0.5f), female = 0.05f, child = 0f, now = 0, look = listLook)
+        // Told 0.1, but the frame shows the page only half way.
+        m.shift(0.1f)
+        assertEquals(0, m.verify(1, open, moving = true) { neighbourLook })
+        assertNull(m.annotate(listOf(face(top = 0.4f)), now = 1).single().female)
+        assertEquals(0, m.verify(2, open) { listLook })
+        assertEquals(0.05f, m.annotate(listOf(face(top = 0.4f)), now = 2).single().female!!, 1e-6f)
+        // Standing still, one that does not match goes.
+        m.shift(0.1f)
+        assertEquals(1, m.verify(3, open) { neighbourLook })
+    }
+
+    @Test
+    fun aFaceFoundOnAMovingPageIsRecognisedByItsLookNearWhereItWasThoughtToBe() {
+        fun memory() = JudgeMemory().also {
+            it.store(face(top = 0.5f), female = 0.05f, child = 0f, now = 0, look = listLook, picture = 7L)
+            it.shift(0.1f)
+        }
+        val m = memory()
+        // Thought to be at 0.4, found on its frame at 0.52 and by now at 0.46.
+        val here = face(top = 0.46f)
+        assertEquals(7L, m.recognise(face(top = 0.52f), here, now = 1) { listLook })
+        assertEquals(0.05f, m.answered(7L, here)!!.female!!, 1e-6f)
+        // Its place is checked like any other before it counts without the picture.
+        assertNull(m.annotate(listOf(here), now = 1).single().female)
+        m.verify(2, open) { listLook }
+        assertEquals(0.05f, m.annotate(listOf(here), now = 2).single().female!!, 1e-6f)
+        // Somebody else there, or the same look far away: not recognised.
+        assertNull(memory().recognise(face(top = 0.52f), here, now = 1) { neighbourLook })
+        assertNull(memory().recognise(face(top = 0.8f), face(top = 0.8f), now = 1) { listLook })
+    }
+
+    @Test
+    fun aPersonHasTheAnswerOfItsFacesWhenTheyAreClearAndAgree() {
+        val m = JudgeMemory()
+        val body = CoverArea(0.05f, 0.3f, 0.45f, 0.6f, 0.9f, CoverKind.Person)
+        m.holds(1L, listOf(2L, 3L))
+        fun say(picture: Long, female: Float, child: Float = 0f) = m.store(face(top = 0.4f), female, child, now = 0, picture = picture)
+        assertNull(m.answered(1L, body))
+        say(2L, 0.02f)
+        assertNull("one face is still waited for", m.answered(1L, body))
+        say(3L, 0.04f)
+        assertTrue(m.answered(1L, body)!!.female!! < 0.05f)
+        say(3L, 0.97f)
+        assertNull("a man and a woman in one box", m.answered(1L, body))
+        say(3L, 0.4f)
+        assertNull("one is not clear", m.answered(1L, body))
+        // The person's own answer counts before those of its faces.
+        say(1L, 0.9f)
+        assertEquals(0.9f, m.answered(1L, body)!!.female!!, 1e-6f)
+    }
+
+    @Test
+    fun anotherFaceUnderTheCoverThatCameDownIsJudgedItself() {
+        val memory = JudgeMemory()
+        val place = face(top = 0.3f)
+        memory.unsure()
+        memory.store(place, female = 0.02f, child = 0f, now = 0, since = 0, look = listLook, picture = 7L)
+        assertNull(memory.answered(8L, place))
+        memory.bring(7L, place, now = 1)
+        // Not before the place was looked at, and not when a woman shows there who is only alike.
+        assertNull(memory.annotate(listOf(place), now = 1).single().female)
+        memory.verify(2, open) { neighbourLook }
+        assertNull(memory.annotate(listOf(place), now = 2).single().female)
+    }
+
+    @Test
+    fun onlyTheLastAnswersAreKeptByPicture() {
+        val memory = JudgeMemory()
+        val place = face(top = 0.3f)
+        for (i in 1L..100L) memory.store(place, female = 0.02f, child = 0f, now = i, picture = i)
+        assertNull(memory.answered(1L, place))
+        assertNotNull(memory.answered(100L, place))
     }
 }

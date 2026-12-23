@@ -174,6 +174,8 @@ class PeopleJudgeWorker(private val context: Context) {
 
     /** A face or person cut out of the frame that showed it, its look there, and [JudgeMemory.mark] of that moment. */
     private class Waiting(
+        /** The number of the picture ([offer]). */
+        val id: Long,
         val area: CoverArea,
         val crop: Bitmap,
         val look: FloatArray?,
@@ -186,11 +188,14 @@ class PeopleJudgeWorker(private val context: Context) {
     ) {
         val turn: JudgeTurn get() = if (!forFace) JudgeTurn.Body else if (first == null) JudgeTurn.Face else JudgeTurn.FaceAgain
 
-        fun again(answer: FaceJudgeModel.Answer) = Waiting(area, crop, look, since, forFace, cutAt, answer)
+        fun again(answer: FaceJudgeModel.Answer) = Waiting(id, area, crop, look, since, forFace, cutAt, answer)
     }
 
     /** Cut out, not judged yet, oldest first. Guarded by itself. */
     private val waiting = ArrayDeque<Waiting>()
+
+    /** The last number given to a picture; the first is 1. Capture thread only. */
+    private var pictures = PeopleJudge.NO_PICTURE
 
     /** The picture CLIP is judging now, if any. */
     @Volatile private var judging: Waiting? = null
@@ -333,16 +338,22 @@ class PeopleJudgeWorker(private val context: Context) {
      * Cuts [areas] out of [frame] now, while it shows them, and queues them for CLIP in this order, each with its
      * look on this frame ([looks], [com.ruwano.launcher.core.FaceLook]). [areas] must not lie under a cover:
      * the frame would show the cover. An area already waiting or being judged is not cut again; when
-     * [MAX_WAITING] wait, the oldest is let go for the newest (what is on the screen now).
-     * @return false when CLIP cannot judge anything (not wanted, or it cannot load on this phone).
+     * [MAX_WAITING] wait, one is let go ([PeopleJudge.letGo]). [since]: [JudgeMemory.mark] of the moment [frame] was on the
+     * screen, for a frame that is not the newest; [areas] are places on [frame].
+     * @return the number of the picture each area is judged from ([JudgeMemory.answered]); an area that is not judged has none.
      */
-    fun offer(frame: Bitmap, areas: List<CoverArea>, looks: List<FloatArray?>): Boolean {
-        if (!canJudge) return false
+    fun offer(frame: Bitmap, areas: List<CoverArea>, looks: List<FloatArray?>, since: Long = memory.mark()): Map<CoverArea, Long> {
+        if (!canJudge) return emptyMap()
+        val numbers = HashMap<CoverArea, Long>()
         var added = false
         for ((k, a) in areas.withIndex()) {
             // Already cut out, maybe before a scroll: compared where that picture is now.
-            val known = synchronized(waiting) { waiting.any { isNow(it, a) } } || judging?.let { isNow(it, a) } == true
-            if (known) continue
+            val here = memory.place(a, since) ?: continue
+            val known = synchronized(waiting) { waiting.firstOrNull { isNow(it, here) } ?: judging?.takeIf { isNow(it, here) } }
+            if (known != null) {
+                numbers[a] = known.id
+                continue
+            }
             // Cut on the capture thread, while the frame is still alive. Too small or no memory: not judged.
             val forFace = a.kind == com.ruwano.launcher.core.CoverKind.Face && faceWanted()
             // No CLIP and none coming: a person cut out would be dropped unjudged and asked again every tick, which kept
@@ -355,44 +366,76 @@ class PeopleJudgeWorker(private val context: Context) {
                     crop(frame, PeopleJudge.region(a), ClipInput.SIZE, cover = true)
                 }
                 ) ?: continue
-            val since = memory.mark()
+            numbers[a] = ++pictures
             val dropped = synchronized(waiting) {
-                waiting.addLast(Waiting(a, crop, looks.getOrNull(k), since, forFace))
-                if (waiting.size > MAX_WAITING) waiting.removeFirst() else null
+                waiting.addLast(Waiting(pictures, a, crop, looks.getOrNull(k), since, forFace))
+                if (waiting.size > MAX_WAITING) waiting.removeAt(PeopleJudge.letGo(waiting.map { it.turn })) else null
             }
             dropped?.crop?.recycle()
             added = true
         }
+        link(numbers)
         if (added) {
             handler.removeCallbacks(judgeNext)
             handler.post(judgeNext)
         }
-        return true
+        return numbers
     }
+
+    /** Tells [memory] which of these pictures of people hold which of the faces. */
+    private fun link(numbers: Map<CoverArea, Long>) {
+        val (people, rest) = numbers.keys.partition { it.kind == com.ruwano.launcher.core.CoverKind.Person }
+        for (p in people) {
+            val own = rest.filter { PeopleJudge.holdsFace(p, listOf(it)) }.mapNotNull(numbers::get)
+            if (own.isNotEmpty()) numbers[p]?.let { memory.holds(it, own) }
+        }
+    }
+
+    /** Whether the answer for [picture] is still to come. Ask this before [JudgeMemory.answered]: the answer is there once this says no. */
+    fun expects(picture: Long): Boolean = synchronized(waiting) { judging?.id == picture || waiting.any { it.id == picture } }
 
     /** Judges one waiting picture ([PeopleJudge.nextUp]), then comes back for the next, so explicit checks can run in between. */
     private val judgeNext: Runnable = object : Runnable {
         override fun run() {
-            if (clip == null && faceModel == null) return
-            val next = synchronized(waiting) {
-                if (waiting.isEmpty()) null else waiting.removeAt(PeopleJudge.nextUp(waiting.map { it.turn })).also { judging = it }
-            } ?: return
-            var again: Waiting? = null
-            try {
-                // A face that scrolled away or whose place changed meanwhile would have its answer thrown away.
-                // A picture whose model is not there (it is loading, or could not load) is let go; the area stays
-                // covered until a later frame cuts it out again.
-                if (memory.place(next.area, next.since) != null) again = judge(next)
-            } catch (e: Throwable) {
-                Log.w(TAG, "Judging failed", e)
-            } finally {
-                // Back in the queue before it stops being the one judged: in between it would be cut out a second time.
-                if (again != null) synchronized(waiting) { waiting.addLast(again) } else next.crop.recycle()
+            if (judgeOne() && synchronized(waiting) { waiting.isNotEmpty() }) handler.post(this)
+        }
+    }
+
+    /** False when there was nothing to judge, or nothing to judge it with. */
+    private fun judgeOne(): Boolean {
+        if (clip == null && faceModel == null) return false
+        val next = synchronized(waiting) {
+            if (waiting.isEmpty()) null else waiting.removeAt(PeopleJudge.nextUp(waiting.map { it.turn })).also { judging = it }
+        } ?: return false
+        var again: Waiting? = null
+        try {
+            // A face that scrolled away or whose place changed meanwhile would have its answer thrown away.
+            // A picture whose model is not there (it is loading, or could not load) is let go; the area stays
+            // covered until a later frame cuts it out again. A person whose faces told already is not judged.
+            val told = next.turn == JudgeTurn.Body && memory.answered(next.id, next.area) != null
+            if (!told && memory.place(next.area, next.since) != null) again = judge(next)
+        } catch (e: Throwable) {
+            Log.w(TAG, "Judging failed", e)
+        } finally {
+            // Back in the queue before it stops being the one judged: in between it would be cut out a second time.
+            synchronized(waiting) {
+                if (again != null) waiting.addLast(again)
                 judging = null
-                // The capture loop uses this answer now instead of after the whole queue.
-                done.incrementAndGet()
             }
-            if (synchronized(waiting) { waiting.isNotEmpty() }) handler.post(this)
+            if (again == null) next.crop.recycle()
+            // The capture loop uses this answer now instead of after the whole queue.
+            done.incrementAndGet()
+        }
+        return true
+    }
+
+    /**
+     * The faces that wait, before the next picture of an explicit check (0.25 s each, up to four in a row): 80 ms a face,
+     * and men stayed covered for the whole check (owner's phone, 2026-12-23).
+     */
+    private fun judgeFaces() {
+        repeat(MAX_WAITING) {
+            if (synchronized(waiting) { waiting.none { it.turn == JudgeTurn.Face } } || !judgeOne()) return
         }
     }
 
@@ -410,7 +453,7 @@ class PeopleJudgeWorker(private val context: Context) {
             // CLIP failing here must not leave the face without any answer.
             val second = if (w.first == null || c == null) null else runCatching { c.faceAgain(w.crop) }.getOrNull()
             val female = if (second == null) first.female else PeopleJudge.secondLook(first.female, second)
-            memory.store(w.area, female, first.child, SystemClock.elapsedRealtime(), w.since, w.look)
+            memory.store(w.area, female, first.child, SystemClock.elapsedRealtime(), w.since, w.look, w.id)
             logJudged(w, SystemClock.elapsedRealtime() - t0, female)
             return null
         }
@@ -418,7 +461,7 @@ class PeopleJudgeWorker(private val context: Context) {
         val emb = c.embed(w.crop)
         val body = w.area.kind == com.ruwano.launcher.core.CoverKind.Person
         val female = c.text.femaleFrom(emb, body)
-        memory.store(w.area, female, c.text.childFrom(emb), SystemClock.elapsedRealtime(), w.since, w.look)
+        memory.store(w.area, female, c.text.childFrom(emb), SystemClock.elapsedRealtime(), w.since, w.look, w.id)
         logJudged(w, SystemClock.elapsedRealtime() - t0, female)
         return null
     }
@@ -461,6 +504,7 @@ class PeopleJudgeWorker(private val context: Context) {
                 // before this may have closed the model the capture loop saw, and a closed interpreter must not run.
                 val m = adultModel ?: return@post
                 val found = crops.filter { (a, b) ->
+                    judgeFaces()
                     val p = m.classify(b)
                     // Debug builds only: the five scores and the size of the area, never the picture.
                     if (debuggable || Log.isLoggable("RuwanoCover", Log.DEBUG)) {
@@ -506,7 +550,7 @@ class PeopleJudgeWorker(private val context: Context) {
         private const val ADULT_EVERY_MS = 700L
 
         /** Pictures waiting for CLIP at most; at 0.4 s each that is about three seconds of work. */
-        private const val MAX_WAITING = 8
+        private const val MAX_WAITING = 12
         private const val ADULT_KEEP_MS = 4000L
         private const val TAG = "Ruwano"
         private val paint = Paint(Paint.FILTER_BITMAP_FLAG)

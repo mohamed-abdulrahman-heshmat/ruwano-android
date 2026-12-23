@@ -43,6 +43,8 @@ A child is the first two age groups (0-9): `FaceJudgeModel` adds them.
   on the phone with the app's own classes: labelled faces on pages of 360 x 800, found, cut, judged, and asked again.
   Put `app/build/tmp/kotlin-classes/debug/com/ruwano/launcher/core/*.class` into the same dex. About 1.4 s a page.
 - `margin_cut.py`, `margin_run.py`: the same pages on a computer, each face cut with nine margins.
+- `look_pairs.py`: how often a man and a woman pass for each other by their look alone (`FaceLook`), and how often the same face
+  is known again when its box is a few pixels off; what `JudgeMemory.recognise` and its search beside a place rest on.
 
 ## Women and men on the phone (2026-12-23)
 
