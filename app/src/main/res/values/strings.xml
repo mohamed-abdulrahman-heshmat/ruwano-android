@@ -433,6 +433,9 @@
     <string name="calm_5">You set this up on a calm day. Trust that choice.</string>
     <string name="calm_6">Ten slow breaths. Then decide.</string>
     <string name="counter_best">Best: %1$s</string>
+    <string name="counter_first_stop">First stop: %1$s.</string>
+    <string name="counter_next_stop">%1$s to go until %2$s.</string>
+    <string name="counter_all">%1$s in all. A setback does not take them away.</string>
     <string name="counter_restarted">A new start. What you learned stays with you.</string>
     <string name="journal_title">Journal</string>
     <string name="journal_note">Private and encrypted, kept on this phone only. Removing Ruwano deletes it.</string>

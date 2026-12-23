@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Ideas from other apps: the day counter (2026-12-23)
+From the store pictures of 26 other apps (`docs/research/support-apps-2026-12.md`). Not tried on a phone.
+- **The counter says what comes next:** "11 days to go until 30 days."
+- **A setback does not take the days away:** under the count stand all the days counted so far. Only their sum is kept, not
+  when a run ended or how many there were.
+
 ### Last look before this version goes up (council and code review, 2026-12-23)
 Three reviewers and a code review read every change since 0.6.14. No crash and no lost data were found. Seven faults were, and
 are fixed. 1043 unit tests, 0 failed, 40 screenshot tests skipped; detekt, ktlint and lint pass.

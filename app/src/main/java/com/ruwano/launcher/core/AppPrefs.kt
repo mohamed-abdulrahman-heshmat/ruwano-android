@@ -40,6 +40,10 @@ data class AppPrefs(
      * a day counts as one. 0 when nothing is being won back.
      */
     val recoverTo: Long = 0,
+    /** Whole days of all the runs before this one, as one sum: neither when a run ended nor how many there were is kept. */
+    val earlierDays: Long = 0,
+    /** When the first of those runs began, so that a start day moved back is not counted twice ([allDays]). Null: not known. */
+    val firstStart: Long? = null,
     /** Opt-in: one calm line as a notification each day. */
     val dailyReminder: Boolean = false,
     /** Opt-in: app icons beside app names wherever they appear (see `AppIcon`). Off by default (DESIGN.md). */
@@ -253,14 +257,36 @@ data class AppPrefs(
      */
     fun relapse(nowMs: Long): AppPrefs {
         val target = maxOf(recoverTo, counterDays(nowMs) ?: 0)
-        return copy(counterStart = nowMs, bestDays = bestDays(nowMs), recoverTo = target)
+        return keepDays(nowMs).copy(counterStart = nowMs, bestDays = bestDays(nowMs), recoverTo = target)
     }
 
     /** A reversal: the counter starts again from zero, with nothing to win back. */
     fun reversal(nowMs: Long): AppPrefs = restartCounter(nowMs).copy(recoverTo = 0)
 
     /** Start again from now. The best run is kept; nothing records that a restart happened. */
-    fun restartCounter(nowMs: Long): AppPrefs = copy(counterStart = nowMs, bestDays = bestDays(nowMs))
+    fun restartCounter(nowMs: Long): AppPrefs = keepDays(nowMs).copy(counterStart = nowMs, bestDays = bestDays(nowMs))
+
+    /** The run that ends now joins the days counted before it. */
+    private fun keepDays(nowMs: Long): AppPrefs {
+        val start = counterStart ?: return this
+        return copy(
+            earlierDays = allDays(nowMs) ?: earlierDays,
+            firstStart = if (earlierDays == 0L) start else firstStart?.let { minOf(it, start) },
+        )
+    }
+
+    /**
+     * Every whole day counted so far, this run and the ones before it: a setback starts the count again, it does not undo the
+     * days. Real days, not the faster ones of a count that is being won back. Null when the counter is not running.
+     */
+    fun allDays(nowMs: Long): Long? {
+        val start = counterStart ?: return null
+        val sum = earlierDays + daysBetween(start, nowMs)
+        // The start day can be moved back over earlier runs: never more days than have passed since the first of them.
+        return firstStart?.let { minOf(sum, daysBetween(minOf(it, start), nowMs)) } ?: sum
+    }
+
+    private fun daysBetween(fromMs: Long, toMs: Long): Long = (toMs - fromMs).coerceAtLeast(0) / 86_400_000L
 
     /** The best run, counting the current one. */
     fun bestDays(nowMs: Long): Long = maxOf(bestDays, counterDays(nowMs) ?: 0)
@@ -402,6 +428,8 @@ object AppPrefsCodec {
         appendLine("dnsoff=" + (p.dnsOffAtMs ?: ""))
         appendLine("best=" + p.bestDays)
         appendLine("recover=" + p.recoverTo)
+        appendLine("earlier=" + p.earlierDays)
+        appendLine("first=" + (p.firstStart ?: ""))
         appendLine("remind=" + p.dailyReminder)
         appendLine("icons=" + p.showIcons)
         appendLine("allapps=" + p.showAllAppsButton)
@@ -454,6 +482,9 @@ object AppPrefsCodec {
      */
     fun takesLegacy(text: String?, key: String): Boolean = !text.isNullOrBlank() && fields(text)[key]?.toBooleanStrictOrNull() == null
 
+    /** A saved number of days: 0 when it is missing or damaged, never below. */
+    private fun count(saved: String?): Long = saved?.toLongOrNull()?.coerceAtLeast(0) ?: 0
+
     /**
      * [legacyDnsOn] answers for a value saved before the `dns` key existed: such an install keeps the filter
      * it was already running, instead of losing it to the new opt-in default. [legacyAiOn] does the same for the
@@ -479,8 +510,11 @@ object AppPrefsCodec {
             counterStart = map["counter"]?.toLongOrNull(),
             dnsEnabled = flag("dns", legacyDnsOn),
             dnsOffAtMs = map["dnsoff"]?.toLongOrNull(),
-            bestDays = map["best"]?.toLongOrNull()?.coerceAtLeast(0) ?: 0,
-            recoverTo = map["recover"]?.toLongOrNull()?.coerceAtLeast(0) ?: 0,
+            bestDays = count(map["best"]),
+            recoverTo = count(map["recover"]),
+            // Not in what 0.6.14 and older saved: the best run that ended is known, so at least its days were there.
+            earlierDays = count(map["earlier"] ?: map["best"]),
+            firstStart = map["first"]?.toLongOrNull(),
             dailyReminder = flag("remind", false),
             showIcons = flag("icons", false),
             showAllAppsButton = flag("allapps", false),

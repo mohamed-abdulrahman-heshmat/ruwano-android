@@ -194,22 +194,7 @@ fun SupportPage(
                 style = if (days == null) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.displaySmall,
                 color = if (days == null) RuwanoLightGray else RuwanoWhite,
             )
-            val best = prefs.bestDays(nowMs)
-            // The best run only when it says something new: "Best: 2 days" under "2 days" repeated the count.
-            if (best > 0 && best > (days ?: 0)) {
-                Text(
-                    stringResource(R.string.counter_best, quantityString(R.plurals.counter_days, best)),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = RuwanoLightGray,
-                )
-            }
-            if (prefs.recovering(nowMs)) {
-                Text(
-                    stringResource(R.string.counter_recovering, quantityString(R.plurals.counter_days, prefs.recoverTo)),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = RuwanoLightGray,
-                )
-            }
+            CounterLines(prefs, nowMs)
             // What was just logged is a status line, not a link: a mark and plain text.
             // Read out when it appears: the buttons that logged it are gone, so TalkBack had nothing to say.
             logged?.let { com.ruwano.launcher.ui.StatusNote(stringResource(it.done), RuwanoMuted, Modifier.padding(top = 4.dp).spokenWhenShown()) }
@@ -298,6 +283,51 @@ fun SupportPage(
     } else {
         // No back arrow: during bedtime this page is Home, and there is nowhere else to go.
         Column(Modifier.fillMaxSize().pageBody().verticalScroll(rememberScrollState()), content = body)
+    }
+}
+
+/** The lines under the count: the next stop, or what is won back; the best run; and all the days so far. */
+@Composable
+private fun CounterLines(prefs: AppPrefs, nowMs: Long) {
+    val days = prefs.counterDays(nowMs)
+    // What is near, not only how far it is: "19 days" alone gave nothing to head for (12 of 26 other apps show it,
+    // 2026-12-23). Not while days are won back: the count then goes faster than one a day.
+    if (days != null && !prefs.recovering(nowMs)) {
+        val stop = com.ruwano.launcher.core.CounterStops.next(days)
+        val stopText = quantityString(R.plurals.counter_days, stop)
+        Text(
+            if (days == 0L) {
+                stringResource(R.string.counter_first_stop, stopText)
+            } else {
+                stringResource(R.string.counter_next_stop, quantityString(R.plurals.counter_days, stop - days), stopText)
+            },
+            style = MaterialTheme.typography.bodyMedium,
+            color = RuwanoLightGray,
+        )
+    }
+    val best = prefs.bestDays(nowMs)
+    // The best run only when it says something new: "Best: 2 days" under "2 days" repeated the count.
+    if (best > 0 && best > (days ?: 0)) {
+        Text(
+            stringResource(R.string.counter_best, quantityString(R.plurals.counter_days, best)),
+            style = MaterialTheme.typography.bodyMedium,
+            color = RuwanoLightGray,
+        )
+    }
+    if (prefs.recovering(nowMs)) {
+        Text(
+            stringResource(R.string.counter_recovering, quantityString(R.plurals.counter_days, prefs.recoverTo)),
+            style = MaterialTheme.typography.bodyMedium,
+            color = RuwanoLightGray,
+        )
+    }
+    val all = prefs.allDays(nowMs) ?: 0
+    if (prefs.earlierDays > 0 && all > (days ?: 0)) {
+        Text(
+            stringResource(R.string.counter_all, quantityString(R.plurals.counter_days, all)),
+            style = MaterialTheme.typography.bodyMedium,
+            color = RuwanoLightGray,
+        )
     }
 }
 

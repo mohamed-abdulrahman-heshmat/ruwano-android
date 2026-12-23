@@ -216,6 +216,8 @@ class AppPrefsEdgesTest {
             pendingLimit = mapOf("l.l" to PendingLimit(0, 11_000), "m.m" to PendingLimit(180, 12_000)),
             bestDays = 12,
             recoverTo = 40,
+            earlierDays = 52,
+            firstStart = 1_000,
             dailyReminder = true,
             showIcons = true,
             showAllAppsButton = true,
@@ -242,7 +244,8 @@ class AppPrefsEdgesTest {
     }
 
     @Test fun negativeCountsReadBackAsZero() {
-        val p = AppPrefsCodec.decode("best=-4\nrecover=-9")
+        val p = AppPrefsCodec.decode("best=-4\nrecover=-9\nearlier=-3")
+        assertEquals(0L, p.earlierDays)
         assertEquals(0L, p.bestDays)
         assertEquals(0L, p.recoverTo)
     }

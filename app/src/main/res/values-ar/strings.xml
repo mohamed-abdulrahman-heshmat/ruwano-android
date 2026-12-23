@@ -439,6 +439,9 @@
     <string name="calm_5">أنت أعددت هذا في يوم هادئ. ثق بذلك القرار.</string>
     <string name="calm_6">عشرة أنفاس بطيئة. ثم قرّر.</string>
     <string name="counter_best">الأفضل: %1$s</string>
+    <string name="counter_first_stop">أول محطة: %1$s.</string>
+    <string name="counter_next_stop">بقي %1$s لتبلغ %2$s.</string>
+    <string name="counter_all">المجموع: %1$s. التعثّر لا يمحوها.</string>
     <string name="counter_restarted">بداية جديدة. ما تعلّمته يبقى معك.</string>
     <string name="journal_title">اليوميات</string>
     <string name="journal_note">خاصة ومشفّرة، على هذا الهاتف فقط. حذف روانو يحذفها.</string>

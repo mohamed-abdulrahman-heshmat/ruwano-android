@@ -110,6 +110,26 @@ class DesignShots {
         SupportPage(prefs = AppPrefs(), nowMs = now, onStepAway = {}, onStartCounter = {}, onBack = {})
     }
 
+    /** The day counter alone, at the bottom of the page: a long run after an earlier one. */
+    private fun counter(name: String, prefs: AppPrefs) = shot(name, act = {
+        compose.onNodeWithText(compose.activity.getString(com.ruwano.launcher.R.string.setback_log)).performScrollTo()
+    }) { SupportPage(prefs = prefs, nowMs = now, onStepAway = {}, onStartCounter = {}, onBack = {}) }
+
+    private fun daysAgo(days: Int) = now - days * 86_400_000L
+
+    @Test fun counterNextStop() =
+        counter("60-counter", AppPrefs().startCounter(daysAgo(106)).reversal(daysAgo(19)))
+
+    @Config(qualifiers = "ar-$PHONE")
+    @Test
+    fun counterNextStopArabic() = counter("61-counter-ar", AppPrefs().startCounter(daysAgo(106)).reversal(daysAgo(19)))
+
+    @Config(qualifiers = "ar-$PHONE")
+    @Test
+    fun counterAfterASetbackArabic() = counter("62-counter-setback-ar", AppPrefs().startCounter(daysAgo(64)).relapse(daysAgo(4)))
+
+    @Test fun counterStartsToday() = counter("63-counter-first", AppPrefs().startCounter(now))
+
     @Config(qualifiers = "ar-$PHONE")
     @Test
     fun setupArabic() = shot("08-setup-ar") {
