@@ -1,6 +1,7 @@
 package com.ruwano.launcher.core
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -113,6 +114,25 @@ class ScrollShiftTest {
         // Another page: few edges stayed.
         assertNull(ScrollShift.estimate(comments(0), page(0), w, h, emptyList()))
         assertTrue("still ${ScrollShift.lastStill}", ScrollShift.lastStill < 0.5f)
+    }
+
+    @Test
+    fun aPageWhosePhotosAreDrawnSharperIsTheSamePage() {
+        // Every pixel a little different, as when an app draws a picture anew after a scroll.
+        val a = page(0)
+        val b = IntArray(a.size) { i -> a[i] + (1 + (i * 31 + i / w) % 3) * 0x010101 }
+        // To the bit it is another screen...
+        assertTrue(FrameCells.newScreen(FrameCells.of(a, w, h), FrameCells.of(b, w, h), emptyList()))
+        // ...but its edges did not move.
+        assertNull(ScrollShift.estimate(a, b, w, h, emptyList()))
+        assertTrue("still ${ScrollShift.lastStill}", ScrollShift.lastSamePage)
+        // Another page, a scroll and a page that cannot be seen are not.
+        ScrollShift.estimate(comments(0), page(0), w, h, emptyList())
+        assertFalse(ScrollShift.lastSamePage)
+        ScrollShift.estimate(page(0), page(40), w, h, emptyList())
+        assertFalse(ScrollShift.lastSamePage)
+        ScrollShift.estimate(IntArray(w * h) { -1 }, IntArray(w * h) { -1 }, w, h, emptyList())
+        assertFalse(ScrollShift.lastSamePage)
     }
 
     @Test

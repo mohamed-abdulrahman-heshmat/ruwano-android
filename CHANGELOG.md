@@ -4,7 +4,7 @@
 
 ### Do the features do what they say? (council, 2026-12-23)
 Three reviewers read the whole app and a benchmark of 20 others: does each feature really work, what is missing, and one who
-argued against the design. Each finding below was checked in the code first. 1020 unit tests, 0 failed, 40 screenshot
+argued against the design. Each finding below was checked in the code first. 1021 unit tests, 0 failed, 40 screenshot
 tests skipped; detekt, ktlint and lint pass. The changed pages were looked at as pictures drawn on the laptop, some in both
 languages. What still needs a phone is in `KNOWN_ISSUES.md`.
 - **Fixed: a break of 30 minutes could last for years.** After a flat battery some phones start with an old date. Ruwano's guarded
@@ -27,7 +27,7 @@ languages. What still needs a phone is in `KNOWN_ISSUES.md`.
 - **A search for a closed app says that it is closed** and why. Telegram gave "No apps found".
 - **The approved list says when an app would open empty** because the filter closes its sites with a Guardian (Pinterest, for one).
 - **"You cannot end it early" is gone from the trial,** where a break ends in one tap.
-- **Help is easier to find:** Settings says that "Just for today" is for a hard moment, the tutorial names it, and the first answer
+- **Help is easier to find:** Settings says "Help now" beside "Just for today", the tutorial names it, and the first answer
   in Help tells how to have it in the phone's quick settings. Android 13 and later add the button on a tap.
 - Clearer Arabic for "Guardian unlock" and for the setup step before the PIN.
 - **The women and men model stays as it is.** Training it further, for portraits cut at the hair, made no difference larger than
@@ -48,7 +48,13 @@ changing the choice while covers are up.
 - **Fixed: one doubtful "body" could cover four photos** for as long as the page stood, when one of them had a cover.
 - **Fixed: a woman could come open for two seconds after a scroll** when her cover had lost its answer. A face found on a
   moving page is now cut out and judged unless it is recognised by its look, and no cover comes down while a long look runs.
-- **Covers keep up better after a fast swipe:** a search for the page's move that failed is not repeated on every frame.
+- **Covers keep up better after a fast swipe:** a search for the page's move that failed is not repeated on every frame,
+  and it stops after 0.2 seconds instead of 0.3. In 89 searches on the phone, none that took longer found every cover's place.
+- **Fixed: covers came down for up to a second on a page that had stopped moving.** Some apps draw their photos sharper
+  once a scroll ends. Every part of the screen changed a little, and Ruwano took it for another page. It now also checks
+  whether the edges on the page are where they were. On the owner's phone this moment came four times in one recording and
+  the covers stayed. The time women are open after a swipe did not get measurably shorter with these two changes: see
+  `KNOWN_ISSUES.md`.
 - **Fixed: with Women chosen, men stayed covered after a scroll** for as long as the page stood. The answer about a face
   could only be used once the face was seen again, and its own cover hid it. Now the answer goes with the face and its cover.
 - **Fixed: faces were cut out of the wrong picture in a scroll,** the newest one instead of the one they were found in. Half

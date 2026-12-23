@@ -64,6 +64,17 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
   private spaces and profiles cannot be added; adb is not turned off, so the owner can still install test builds.
   Owner decision needed: turn USB debugging off in Guardian with a device owner, and warn when it is on without one.
 
+## Screen cover: women open for a moment after a swipe (measured 2026-12-23)
+
+- Files on the owner's phone, "Women" chosen, a picture of 14 labelled people, the same swipes each time: women were open for
+  20% of the time they were on the screen (four recordings of the code before the last two changes) and 22% (five after):
+  no difference that can be told from chance. Between swipes, on a page that stands still, about 11% in both.
+- More than a third of that last part is two women the model is often wrong about (F 2, a blurred photo with glasses, and F 9,
+  glasses). The rest is mostly 0.5 to 1 second after a swipe: covers that lost their place come down so that the page under
+  them can be seen, and are put up again after the next look.
+- This page is a hard one: a picture that is moved reports no scrolling, so Ruwano has only the pixels to go by. Lists in
+  apps mostly do report it. The same measurement in a list has not been made.
+
 ## Needs a phone test (council, 2026-12-23)
 
 - A phone that loses its date with a flat battery, in a break: the break goes on from where it was.

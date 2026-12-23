@@ -1133,7 +1133,7 @@ class ScreenCoverService : Service() {
                     seen = emptyList()
                     looks.hurry()
                 }
-            } else if (whole && !measured) {
+            } else if (whole && !measured && !redrawn) {
                 awaited.end()
                 looks.invalidate()
                 if (other) pageGone()
@@ -1204,6 +1204,7 @@ class ScreenCoverService : Service() {
      * scroll was measured.
      */
     private fun followScroll(w: Int, h: Int, covered: List<CoverArea>): Boolean {
+        redrawn = false
         if (prevPixels.size != pixels.size) return false
         val t0 = android.os.SystemClock.elapsedRealtime()
         // The app's own bars do not move with the page: left in, they outweigh it when covers hide most of the page.
@@ -1213,6 +1214,7 @@ class ScreenCoverService : Service() {
         val word = ScrollFeed.word(prevAt, frameAt, h.toDouble() / screenH.coerceAtLeast(1))
         val told = page.told(word)
         val fromPixels = ScrollShift.estimate(prevPixels, pixels, w, h, covered + StaticBands.of(prevPixels, pixels, w, h))
+        redrawn = ScrollShift.lastSamePage
         val open = if (told != 0 && fromPixels == null) OpenView.compare(prevPixels, pixels, w, h, covered) else null
         // Covers fill the screen and the app, which does report its scrolls, reports none: the page is where it was. Taken
         // for a move of unknown size before, which let the covers go one after the other over a page that stood still.
@@ -1252,6 +1254,9 @@ class ScreenCoverService : Service() {
         movePage(dy, h)
         return true
     }
+
+    /** The last two frames show the same page, which stood still ([ScrollShift.lastSamePage]). */
+    private var redrawn = false
 
     /**
      * Most of the page moved, by how much is not known: each cover looks for its own surroundings on the new frame and moves
@@ -2107,8 +2112,12 @@ class ScreenCoverService : Service() {
         /** Covers [followCovers] looks for per frame at most: each search costs 10-40 ms on a phone. */
         private const val FOLLOW_MAX = 4
 
-        /** How long [followCovers] may search on one frame; one search that tried every pinch size took 2 s. */
-        private const val FOLLOW_BUDGET_MS = 300L
+        /**
+         * How long [followCovers] may search on one frame; one search that tried every pinch size took 2 s. The 52 searches
+         * that found every cover's place took 157 ms at most, none that ran into the limit found them all, and the next
+         * frame of the swipe was then too far on to be measured (owner's phone, 2026-12-23).
+         */
+        private const val FOLLOW_BUDGET_MS = 200L
 
         /** After a search that failed, none for this long: longer than a swipe. */
         private const val FOLLOW_AGAIN_MS = 700L

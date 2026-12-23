@@ -428,6 +428,16 @@ object ScrollShift {
     @Volatile var lastStill: Float = 1f
         private set
 
+    /**
+     * The last two frames show one page that stood still: nearly every edge is where it was, though every pixel may differ
+     * a little. An app draws its photos sharper once a scroll ends, and that changed every cell of the screen
+     * ([FrameCells.newScreen] compares them to the bit): it was taken for another page, and the covers of a page that
+     * stood still came down for up to a second (owner's phone, 2026-12-23).
+     */
+    val lastSamePage: Boolean get() = lastStill >= SAME_PAGE
+
+    private const val SAME_PAGE = 0.9f
+
     /** The last two frames showed too little of the page to tell whether it moved; [lastStill] is then 0. */
     @Volatile var lastBlind: Boolean = false
         private set
