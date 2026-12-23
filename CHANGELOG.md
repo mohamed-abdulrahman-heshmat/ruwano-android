@@ -5,10 +5,14 @@
 ### Last look before this version goes up (council and code review, 2026-12-23)
 Three reviewers and a code review read every change since 0.6.14. No crash and no lost data were found. Seven faults were, and
 are fixed. 1043 unit tests, 0 failed, 40 screenshot tests skipped; detekt, ktlint and lint pass.
+On the owner's phone (Android 9) this version was installed twice: the filter came back by itself each time, and the covers
+follow a scroll as before (women open 7.3% of the time, two recordings). The other fixes were not seen on a phone.
 - **Fixed: another VPN taking over at the moment the filter's app list changed could leave browsers without internet.** A stop
   and a change of the list now wait for each other.
-- **The filter starts at once after a restart of the phone.** It waited until the names of all apps were read. It now opens with
-  the list of the last time, kept on the phone only, and brings it up to date right after.
+- **The filter no longer waits for the list of its apps when it starts.** It waited until the names of all apps were read. It
+  now opens with the list of the last time, kept on the phone only, and brings it up to date right after. After an install
+  it was up 0.6 s (no list kept yet) and 0.7 s (with the list) after Ruwano's process started: no gain was seen there. A
+  restart of the phone, where the names are read cold, was not measured.
 - **Fixed: a web page could stay open under the words "links are closed"** when the first page handed on to a second one.
 - **Fixed: the covers could stop following a scroll exactly after the cover helper was turned off and on,** until the next restart.
 - **Fixed: the approved list gave the note "it may open empty" to the wrong apps.** It asks for the apps that the filter really
