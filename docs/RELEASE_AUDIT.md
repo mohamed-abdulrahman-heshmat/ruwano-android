@@ -137,7 +137,7 @@ phone.** Every `[x]` that changes runtime behaviour still needs the phone test i
 | F1 [x] | Three ORT sessions x 4 threads with spinning on, plus MediaPipe and LiteRT. (verified) | `data/screen/PeopleModels.kt:54`, `FaceNet.kt:33`, `FaceJudgeModel.kt:31` | `session.intra_op.allow_spinning=0`; 1-2 threads or a global pool. |
 | F2 [ ] | Redundant full looks with FaceNet (turns ignores YuNet). | `data/screen/PeopleDetector.kt:90`, `core/CoverPacing.kt:20-30` | turns = 1 (+ person tiles). |
 | F3 [ ] | 8 Hz acquire poll and frame copies on non-chosen screens; FrontApp 4 binder calls/s. | `ScreenCoverService.kt:200-222,719-722,1098` | OnImageAvailableListener; hold instead of copy. |
-| F4 [ ] | CLIP load failure keeps the loop busy. | `PeopleModels.kt:306-335` | Skip non-face areas when CLIP failed. |
+| F4 [ ] | CLIP load failure keeps the loop busy. | `PeopleModels.kt:306-335` | Skip non-face areas when CLIP failed. (CLIP was replaced on 2026-12-23; the row stands for the larger judge.) |
 | F5 [x] | ORT copies the 94 MB model (comment claims it does not); LMK risk on 3-4 GB phones. | `PeopleModels.kt:46-60` | ORT format + use_ort_model_bytes_directly, or fix the comment. |
 | F6 [ ] | ML runs in the launcher process. | manifest (no `android:process`) | Later: `:cover` process with IPC. |
 | F7 [ ] | 125 MB models in every install; native libs extracted at install (`useLegacyPackaging`). | `app/build.gradle.kts:106-116` | Later: Play Asset Delivery. |

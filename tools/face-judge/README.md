@@ -26,7 +26,7 @@ MediaPipe cannot use. Everything runs on the CPU, so the number of multiply-adds
    import it. Needs a CUDA PyTorch 2.6 build (the machine's driver is old: cu118).
 4. The script exports `<tag>.onnx`: input 1 x 3 x 128 x 128 floats 0..1, output `[woman, 9 age groups]`.
 
-A child is the first two age groups (0-9): `FaceJudgeModel` adds them.
+A child is the first two age groups (0-9): `JudgeModel` adds them.
 
 ## The checks
 
@@ -76,7 +76,63 @@ End to end on the owner's phone (180 pages, 900 faces, of which 500 the same bef
 | time: face model, asked again | 74 ms, - | 77 ms, 439 ms for one face in ten |
 
 What is not covered at High is a face that was not found, one taken for a child (13 in 100 of those from 10 to 19 are), or
-one told wrong. Not measured: women in a veil by themselves, a person whose face does not show, and real feeds.
+one told wrong. Not measured: real feeds.
+
+## A larger judge trained for this (2026-12-23, `people/`)
+
+CLIP answered for people whose face does not count and for faces the small model is unsure of. Its place is taken by
+`people_judge.onnx`: the picture half of TinyCLIP ViT-M/32 (`timm/vit_medium_patch32_clip_224.tinyclip_laion400m`, MIT), trained
+further here. Input 1 x 3 x 224 x 224 floats 0..1, output as the face judge's.
+
+What it learned from: FairFace's training faces, and the faces and whole people of Open Images' training pictures with their
+MIAP labels, each cut as the app cuts it (`cut.py`, `cutb.py`) and shown as a screen shows it (`data.py`). Everything below was
+measured on pictures it never saw: FairFace's validation faces, MIAP's validation and test pictures, and 286 women in a
+veil and men in a turban from Wikimedia Commons (used for measuring only).
+
+Steps, in one folder with the pictures: `miap_get.py` (fetches), `cut.py`, `cutb.py`, `cutv.py` (cut), `probe.py` (which open model already
+knows the most), `go_train.sh` (trains with `train.py`, goes on after a stop), `expt.py` (to ONNX), `quant.py` (8 bits), `sets.py`
+and `compare.py` (scores), `logits.py` and `bars.py` (the bars), `pack224.py` and `phone_cmp.py` (the 8-bit file on the phone itself).
+
+Told right, in 100, the same pictures before and after:
+
+| | before (small judge, CLIP) | after (small judge, new model) |
+|---|---|---|
+| 1,500 whole people (MIAP test) | 82.7 (women 78.2, men 88.1) | 87.3 (women 86.1, men 88.8) |
+| 1,500 faces in ordinary photos (MIAP test) | 90.3 | 91.5 (women 88.8, men 94.3) |
+| 1,500 portraits at 32 pixels (FairFace) | 95.5 | 96.0 |
+| 286 faces in a veil or a turban | 98.3 | 98.3 |
+
+The answers of the 8-bit file on the owner's phone differ from the 32-bit one's on 5 of 1,000 pictures; one takes 168 ms (CLIP 439).
+
+The bars (chosen ones covered / others covered by mistake, the mean of "Women" and "Men", `bars.py`):
+
+| | Low | High | Highest |
+|---|---|---|---|
+| a person without a face, bar | 0.7 | 0.5 | 0.3 |
+| the same 1,500 people | 79.6 / 8.0 | 87.5 / 12.5 | 92.0 / 20.4 |
+| CLIP before, at 0.7, 0.6, 0.45 | 54.7 / 2.9 | 70.0 / 8.7 | 87.6 / 21.7 |
+| faces in ordinary photos, bar 0.6, 0.5, 0.25 | 88.1 / 6.1 | 91.5 / 8.5 | 95.9 / 17.5 |
+
+A face is asked again when the small judge is less than 0.92 sure (0.82 before): one in five portraits, one in three faces in
+ordinary photos. Both answers count the same (the mean of the log-odds).
+
+End to end on the owner's phone, the same 900 faces on 180 pages as above (`EndToEnd.java`; run with a weight of 0.7 for the
+larger model, the last column worked out from the same answers):
+
+| | CLIP | new, 0.7 | new, 0.5 (in the app) |
+|---|---|---|---|
+| told right, of those found | 94.9 | 93.6 | 94.3 |
+| High, "Women": women covered / men too | 90.5 / 2.7 | 90.0 / 5.0 | 90.8 / 4.5 |
+| High, "Men": men covered / women too | 90.5 / 6.0 | 88.3 / 6.2 | 88.8 / 5.4 |
+| Highest, "Women" | 94.3 / 10.2 | 94.0 / 9.0 | 94.6 / 9.5 |
+| Highest, "Men" | 91.3 / 12.2 | 90.8 / 13.6 | 91.3 / 14.4 |
+
+These pages are the new model's weak spot: FairFace's own small pictures end at the hair, and it leans on what is around a face.
+On 1,260 faces cut the same way from other pages, on a computer: small judge alone 93.6, with CLIP 94.4, with the new one 93.7. Text around the
+picture does not matter to the new one (96.0 with and without, 350 faces), a picture that ends at the hair does (94.0), and a
+tighter cut by the app makes it worse.
+
+Tried and not taken: HGNetV2 B4 at 224 (behind TinyCLIP at the same point of the training).
 
 ## Detector
 

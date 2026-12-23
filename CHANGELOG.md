@@ -4,7 +4,7 @@
 
 ### Women and men told apart (2026-12-23)
 Measured on the owner's phone (Infinix X650C) with labelled faces the model was not trained on, put on pages of 360 x 800: of the same
-411 people over ten, 95 in 100 are told right, 89 before. How, and what is not measured: `tools/face-judge/README.md`.
+411 people over ten, 95 in 100 were told right, 89 before; with the larger model that came later the same day, 94 in 100 of 750 others. How, and what is not measured: `tools/face-judge/README.md`.
 996 unit tests, 0 failed, 29 screenshot tests skipped; detekt, ktlint and lint pass. "Women" was tried live on that phone in
 two apps. In DPC, which shows men only, they are open on a page that stands still, on posters with small faces too. In Files,
 on a picture of 28 labelled people, women are covered and men open once judged, except those the model is wrong about. After
@@ -29,9 +29,19 @@ changing the choice while covers are up.
 - **Fixed: another choice of people** also counts for the covers that are up.
 - **Fixed: the face was cut out too wide** before it was judged, so it came out smaller than the model knows.
 - **New: a face the model is unsure of gets a second look** by the larger model before anything is decided. It stays covered
-  until then. That is one face in ten, 0.4 s each on that phone.
-- **Fixed: "Highest" did almost the same as "High".** It now covers more of the chosen people (94 women in 100 against 90)
-  and more of the others by mistake (10 men in 100 against 3).
+  until then.
+- **A new larger model in the place of CLIP,** trained for this one question: TinyCLIP (Microsoft, MIT), trained further on FairFace
+  and Open Images. It answers for people whose face does not show and for faces the small model is unsure of. On the same
+  pictures, none of which it learned from: 87 in 100 people told right (83 before), 91.5 in 100 faces in ordinary photos
+  (90.3 before). On faces cut off at the hair it is not better: 94.3 on the phone's test pages, 94.9 with CLIP.
+  One answer takes 0.17 s on that phone by itself (0.44 before), about 0.27 s while the cover runs (0.49 before).
+- **More people without a clear face are covered:** at "High" 88 in 100 of the chosen ones (70 before), and 13 in 100 of the others by
+  mistake (9 before).
+- **Fixed: one cover over three profile pictures.** A photo whose end is not seen now stops where the next photo begins. In a
+  list, the cover of a woman under a see-through bar took in the man below her and half of the next one, and stayed.
+- **The app is about 50 MB smaller** (release APK 102 MB): the new model has 45 MB, CLIP had 94.
+- **Fixed: "Highest" did almost the same as "High".** It now covers more of the chosen people (95 women in 100 against 91)
+  and more of the others by mistake (9 or 10 men in 100 against 4 or 5).
 - **Faces are judged before bodies,** so a face no longer waits for every body found before it.
 - **A cover that is up no longer comes and goes** when the answer wavers around the bar.
 

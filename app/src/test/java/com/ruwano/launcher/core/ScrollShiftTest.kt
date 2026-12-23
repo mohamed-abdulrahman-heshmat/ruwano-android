@@ -6,7 +6,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Measuring a scroll so CLIP's answers can move with the page (owner's phone: faces re-covered after each scroll). */
+/** Measuring a scroll so the judges' answers can move with the page (owner's phone: faces re-covered after each scroll). */
 class ScrollShiftTest {
     private val w = 360
     private val h = 800

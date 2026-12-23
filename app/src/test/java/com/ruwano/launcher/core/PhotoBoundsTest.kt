@@ -333,4 +333,31 @@ class PhotoBoundsTest {
         val c = CoverRules.cover(upper, listOf(lower))
         assertTrue(c.bottom < 450f / h && c.bottom > 220f / h)
     }
+
+    @Test fun aPhotoWithNoEndInSightStopsAtTheNextOne() {
+        // A list of profile pictures: the end of the first was not seen (a see-through bar over it), the next two were seen whole.
+        val woman = face(25, 56, 72, 120).copy(photo = Extent(0f, 33f / h, 90f / w, 236f / h, above = 100, below = -1))
+        val man = face(20, 136, 68, 192).copy(photo = Extent(16f / w, 134f / h, 72f / w, 192f / h, above = 255, below = 255))
+        val next = face(20, 212, 68, 266).copy(photo = Extent(16f / w, 209f / h, 72f / w, 266f / h, above = 255, below = 255))
+        val (a, b, c) = CoverRules.photosApart(listOf(woman, man, next))
+        assertEquals(134f / h, a.photo!!.bottom, 1e-6f)
+        assertEquals(33f / h, a.photo!!.top, 1e-6f)
+        assertEquals("what was seen whole stays", listOf(man, next), listOf(b, c))
+        // The same upwards.
+        val last = face(20, 288, 68, 342).copy(photo = Extent(16f / w, 180f / h, 72f / w, 400f / h, above = -1, below = 255))
+        assertEquals(266f / h, CoverRules.photosApart(listOf(man, next, last)).last().photo!!.top, 1e-6f)
+    }
+
+    @Test fun aPhotoIsNotCutForOneBesideItOrOneOnlyGuessed() {
+        val woman = face(25, 56, 72, 120).copy(photo = Extent(0f, 33f / h, 90f / w, 236f / h, above = 100, below = -1))
+        val beside = face(220, 136, 268, 192).copy(photo = Extent(216f / w, 134f / h, 272f / w, 192f / h, above = 255, below = 255))
+        // Two people in one picture whose edges were not seen: neither photo was seen to begin, so both stay whole.
+        val guessed = face(20, 136, 68, 192).copy(photo = Extent(0f, 33f / h, 90f / w, 300f / h))
+        // The end of the picture was seen: a second frame inside it is part of it.
+        val whole = woman.copy(photo = woman.photo!!.copy(below = 255))
+        val inIt = face(20, 136, 68, 192).copy(photo = Extent(16f / w, 134f / h, 72f / w, 192f / h, above = 180, below = 180))
+        for (faces in listOf(listOf(woman, beside), listOf(woman, guessed), listOf(whole, inIt), listOf(woman, face(20, 136, 68, 192)))) {
+            assertEquals(faces, CoverRules.photosApart(faces))
+        }
+    }
 }

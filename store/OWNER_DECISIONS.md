@@ -40,7 +40,7 @@ them by telling the developer; nothing here is final.
 
 ## Memory and restart (problem 4)
 
-- **Models are loaded only when the chosen options need them.** CLIP (women / men) is loaded only in Women or Men mode and let go when the mode goes back to Everyone; the explicit-picture model only while that switch is on; the person model is skipped when nothing uses it. ONNX Runtime no longer keeps its working memory between runs. Detection code and thresholds are untouched; unit tests are identical. Measured with `dumpsys meminfo` (debug build, Android 14 x86_64 emulator, which adds about 100 MB for ARM translation): idle with filter 160 MB; cover on, Everyone 485 -> 300 MB; Women / Men 485 -> about 440 MB. Alternative not taken: unloading CLIP under memory pressure (would cover everyone until it reloads).
+- **Models are loaded only when the chosen options need them.** The judges (women / men; CLIP until 2026-12-23) are loaded only in Women or Men mode and let go when the mode goes back to Everyone; the explicit-picture model only while that switch is on; the person model is skipped when nothing uses it. ONNX Runtime no longer keeps its working memory between runs. Detection code and thresholds are untouched; unit tests are identical. Measured with `dumpsys meminfo` (debug build, Android 14 x86_64 emulator, which adds about 100 MB for ARM translation): idle with filter 160 MB; cover on, Everyone 485 -> 300 MB; Women / Men 485 -> about 440 MB. Alternative not taken: unloading CLIP under memory pressure (would cover everyone until it reloads).
 - **Not done: `largeHeap`** (forbidden), smaller models, lower capture resolution (would change detection).
 - **What comes back by itself:** the website filter and the app watcher, after a restart of the phone (measured: tunnel up 40 s after boot, app not opened), after the task is swiped away (they never stop), and after Android ends the app's process: at the next start of the process, which is the moment Ruwano's home screen is shown again or, at the latest, the 15-minute periodic check. Android 14 was seen NOT to restart the VPN service by itself after the process was killed (the service stays listed, nothing starts it), so Ruwano now starts it from every process start and from the periodic check.
 - **What needs the person:** the screen cover, always. Android asks for screen-sharing permission at every start, so after a process kill, a restart, or Android stopping the sharing, the cover is off and a notice "The screen cover is OFF" says so. If Android itself forgot the VPN permission, the filter needs one tap on its notice.
@@ -69,7 +69,7 @@ them by telling the developer; nothing here is final.
 - **The optional online check now sends a fixed `User-Agent: Ruwano`** instead of Android's default (which named the phone model and Android build). The service answered normally with it (HTTP 200, checked with a public test name). What the check sends was not changed: the main part of the site name, to `dnsforfamily.com`, at most once a week per name, only when the person turned the check on.
 - **Options for the site check, not built:** (a) send nothing: remove the check and rely on the resolver and the built-in list; (b) ask per use: a prompt before each new name (many prompts); (c) resolve through the encrypted resolver only: the same question answered by Cloudflare for Families, which Ruwano already uses, so the second service is no longer needed; (d) keep as is (current).
 - **Every outgoing request was checked** (search of the code and of the release dependencies): there are two, the DNS-over-HTTPS lookups (no User-Agent, no cookie, no identifier; headers are covered by a test) and the site check. No device identifier, advertising id, account or install id exists anywhere in the app.
-- **Models are not downloaded.** All four are inside the app (so there is no download to protect with HTTPS or a hash): CLIP 90.0 MB (8-bit since 0.6.7; it was 60.7 MB in 4 bits), explicit-picture model 8.3 MB, person model 4.4 MB, face model 0.2 MB, the same for every phone. Native libraries per CPU type: arm64-v8a 31.7 MB, armeabi-v7a 21.8 MB (uncompressed). Play delivers one CPU type per phone; the test APK carries both.
+- **Models are not downloaded.** All five are inside the app (so there is no download to protect with HTTPS or a hash): the larger people judge 44.9 MB (since 2026-12-23; CLIP before it was 94 MB), the small face judge 16.9 MB, explicit-picture model 8.3 MB, person model 4.4 MB, face model 0.1 MB, the same for every phone. Native libraries per CPU type: arm64-v8a 31.7 MB, armeabi-v7a 21.8 MB (uncompressed). Play delivers one CPU type per phone; the test APK carries both.
 
 ## Settings Guard: Android settings screens in Guardian mode only (owner decision, after 0.6.2)
 
@@ -198,6 +198,23 @@ its disconnect dialog, the installer, Device admin apps, the home app choice), t
 protection on" and leave no trace. The guard now stays on until Finish. The way out still works: Finish releases
 the device admin itself and clears the mode, and the uninstall screen is never covered. The guardian disclosure
 and the Play Console answers say so.
+
+## CLIP replaced by a model trained for this one question (2026-12-23)
+
+- **TinyCLIP ViT-M/32 (Microsoft, MIT), trained further on FairFace and Open Images, in 8 bits, replaces CLIP** for people
+  whose face does not show and for faces the small model is unsure of. On the same 1,500 pictures of people it is right on
+  87 in 100, CLIP was on 83; of 1,500 faces in ordinary photos 91.5 in 100 are told right, 90.3 before. The file is 45 MB (94 before),
+  and one answer takes 0.17 s on the owner's phone (0.44 before), so every phone's install is about 50 MB smaller.
+- **Bars for a person without a face: 0.7, 0.5 and 0.3** (Low, High, Highest). They were 0.7, 0.6 and 0.45, taken from Ruwano for
+  Windows and meant for CLIP's answers. At High 88 in 100 of the chosen people are covered (70 before) and 13 in 100 of
+  the others by mistake (9 before). The higher number of mistakes is the price for covering more of the chosen ones.
+- **A face is asked again below 0.92 sure** (0.82 before), as the second answer is cheaper now. Both answers count the same. With the
+  larger one counting for more, photos came out 0.2 in 100 better and faces cut off at the hair about 0.7 worse.
+- **Known price:** on faces cut tight out of portraits, pasted on test pages, the new pair is right on 94.3 in 100 and the old
+  one was on 94.9 (750 faces, within the error of the measurement; 93.7 and 94.4 on 1,260 others). Ordinary photos and people gain more.
+- Alternatives measured and not taken: HGNetV2 B4 (less right than TinyCLIP at the same training), and one model for everything
+  (0.17 s for every face instead of 0.08 s).
+- The pictures the model learned from are licensed for this (CC BY 4.0 labels and faces, CC BY 2.0 pictures) and are not in the app.
 
 ## CLIP in 8-bit math, and answers tied to the face (0.6.7)
 

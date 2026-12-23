@@ -148,7 +148,7 @@ class ScreenCoverService : Service() {
     private var lastFound = ""
     private var lastVerified = 0
 
-    /** Faces waiting for CLIP that the last frame showed under a cover (so not cut out), for the diagnostic line. */
+    /** Faces waiting to be judged that the last frame showed under a cover (so not cut out), for the diagnostic line. */
     private var lastHiddenWaiting = 0
     private var lastOpen: OpenView.Change? = null
 
@@ -212,7 +212,7 @@ class ScreenCoverService : Service() {
     private var lastSettings: CoverSettings? = null
     private var lastHost = CoverHost.changes
 
-    /** The last tick left something for a later one: areas CLIP has not judged, an explicit check not done. */
+    /** The last tick left something for a later one: areas not judged yet, an explicit check not done. */
     private var owed = false
     private var appliedAnswers = 0
     private var adultChecked = false
@@ -439,7 +439,7 @@ class ScreenCoverService : Service() {
     /**
      * One tick. Android sends a new frame only when the screen changed, so most ticks on a still screen have
      * none. [CoverPacing] decides what the tick does: look for people, go on with what was found (an answer
-     * from CLIP or the explicit-picture check is owed), or nothing.
+     * from a judge or the explicit-picture check is owed), or nothing.
      */
     private fun pass() {
         val settings = CoverSettingsStore.settings.value
@@ -457,7 +457,7 @@ class ScreenCoverService : Service() {
         val settled = ghosts.settled(fresh?.drawnNs, System.nanoTime())
         val frame = held ?: return
         val w = judge
-        w?.want(clip = settings.gender != CoverGender.All, adult = settings.adult)
+        w?.want(judge = settings.gender != CoverGender.All, adult = settings.adult)
         // The covers moved to the Settings guard's windows or back ([CoverHost]): they are drawn again there.
         val host = CoverHost.changes
         var changed = settings != lastSettings || away || host != lastHost
@@ -1197,8 +1197,8 @@ class ScreenCoverService : Service() {
     }
 
     /**
-     * The page scrolled: the covers move with it and stay over their faces ([CoverTracker.shift]), and CLIP's
-     * answers move with it, so faces keep them instead of waiting (covered) for CLIP again ([ScrollShift]). A
+     * The page scrolled: the covers move with it and stay over their faces ([CoverTracker.shift]), and the
+     * answers move with it, so faces keep them instead of waiting (covered) to be judged again ([ScrollShift]). A
      * scroll that cannot be measured moves nothing: an answer then stays only where its place still shows the
      * same picture ([JudgeMemory.verify]), and covers stay until the screen around them changes. True when the
      * scroll was measured.
@@ -1548,7 +1548,7 @@ class ScreenCoverService : Service() {
         // send a new frame, and the loop would never rest.
         if (changed || covers != shown) show(frame, covers, settings, sight?.bitmap)
         // Owed: the explicit check of this screen, and the end of a whole-screen cover (it comes down after a
-        // while to look again, which only a tick can do). Pictures waiting for CLIP keep the loop going through
+        // while to look again, which only a tick can do). Pictures waiting to be judged keep the loop going through
         // the worker being busy.
         return liftOwed || settings.adult && w != null && (w.adultAvailable && !adultChecked || w.wholeCovered(now))
     }
@@ -1688,7 +1688,7 @@ class ScreenCoverService : Service() {
 
     /**
      * The areas the women / men choice covers; those that still have to be judged are cut out ([cutOut]).
-     * With "everyone", or while CLIP is not available (it loads in a few seconds) or at all, everyone is covered.
+     * With "everyone", or while no judge is available (they load in a few seconds) or at all, everyone is covered.
      */
     private fun chooseByGender(
         kept: List<CoverArea>,
@@ -1710,8 +1710,8 @@ class ScreenCoverService : Service() {
         val answered = w.memory.annotate(kept, now, lookAt).map { a -> if (a.female == null) byPicture(w, a, now, sight) else a }
         val annotated = cutOut(w, answered, answered.filter { it.female == null && it.picture !in coming }, bitmap, sight, lookAt)
         keepPictures(kept, annotated)
-        // CLIP is loading (a few seconds): everyone is covered, and what the screen shows was cut out now, so
-        // it is judged once CLIP is there. The screen will have covered them by then.
+        // The judges are loading (a few seconds): everyone is covered, and what the screen shows was cut out now, so
+        // it is judged once they are there. The screen will have covered them by then.
         if (!w.ready) return annotated
         // Whoever is covered now stays covered a little past the bar a new face has to reach ([PeopleJudge.select]).
         val normal = PeopleJudge.select(annotated, settings.gender, level, frameW)
@@ -1751,7 +1751,7 @@ class ScreenCoverService : Service() {
     }
 
     /**
-     * Cuts those of [toJudge] that [bitmap] shows out for CLIP, and returns [all] with their pictures. Under a cover the frame
+     * Cuts those of [toJudge] that [bitmap] shows out to be judged, and returns [all] with their pictures. Under a cover the frame
      * shows the cover, and an answer about a cover is about nobody; such a face keeps its cover until the screen shows it
      * again. While the page moves only a look cuts out ([cutFound]): the places are not exact.
      */
@@ -1779,7 +1779,7 @@ class ScreenCoverService : Service() {
      * A cover put up while its face was waiting to be judged comes down once the answer clears it ([cleared], given the cover
      * and the cover with its answer): the face is under the cover now, so it would not be found again to say so. The answer is
      * the one for the picture its face was cut out in, wherever the page went since, or the one kept for the place. Only a
-     * waiting cover (female == null) comes down this way. One that went up on CLIP's word stays until the screen around it
+     * waiting cover (female == null) comes down this way. One that went up on a judge's word stays until the screen around it
      * changes: a later frame that finds the face without its body, or the body without its face, can judge the same person
      * differently, and that must not uncover them.
      *
@@ -2093,7 +2093,7 @@ class ScreenCoverService : Service() {
         private const val LOOK_AGAIN = 2
 
         /**
-         * A face cut out for CLIP must have no cover on it: a fifth of a blur over a woman's face once made CLIP
+         * A face cut out to be judged must have no cover on it: a fifth of a blur over a woman's face once made the judge
          * answer 0.30 for a face it answers 0.78-0.88 for when clear (owner's phone, 2026-11-17).
          */
         private const val UNDER_COVER = 0.02f

@@ -238,7 +238,7 @@ class PeopleDetector(private val context: Context) {
         }
         frame.getPixels(argb, 0, w, 0, 0, w, h)
         PhotoBounds.lumaOf(argb, luma)
-        return faces.map { it.copy(photo = PhotoBounds.of(luma, w, h, it, coversIn)) }
+        return CoverRules.photosApart(faces.map { it.copy(photo = PhotoBounds.of(luma, w, h, it, coversIn)) })
     }
 
     /**

@@ -15,7 +15,7 @@
 -dontwarn autovalue.shaded.**
 -dontwarn com.google.auto.value.**
 
-# ONNX Runtime (CLIP): JNI calls back into these classes by name.
+# ONNX Runtime (the judges and the face detector): JNI calls back into these classes by name.
 # Checked 2026-12 (r8-analyzer review): onnxruntime-android 1.22.0 ships no consumer keep rules (no proguard.txt in
 # the AAR), so this package keep is needed. Its Java layer is small (about 110 KB), so the cost is low.
 -keep class ai.onnxruntime.** { *; }

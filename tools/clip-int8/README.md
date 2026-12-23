@@ -1,5 +1,8 @@
 # CLIP in 8-bit integer math
 
+The app no longer uses this file: since 2026-12-23 `people_judge.onnx` does its work (see `tools/face-judge`). Kept for the
+record and because the phone tools here are still used.
+
 `app/src/main/assets/models/clip_vision_int8.onnx` is made from Xenova's 4-bit build of OpenAI's CLIP
 ViT-B/32 image model (`clip_vision_q4.onnx`, MIT, the file Ruwano for Windows uses) by `make_int8.py`.
 Why and how are written at the top of that file.

@@ -120,8 +120,8 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
 
 ## Screen cover: open from the council review (2026-12-13, not fixed yet)
 
-- Memory: with Women or Men chosen, the large CLIP model is not freed under memory pressure. (Low-RAM phones no longer
-  load it, 2026-12-13.)
+- Memory: with Women or Men chosen, the larger judge (45 MB; CLIP's 94 MB before 2026-12-23) is not freed under memory
+  pressure. (Low-RAM phones do not load it, 2026-12-13.)
 - Front app: any class named like
   "Recents" keeps the app before it; Gboard's GIF search over Ruwano's own screens is not looked at; an app shown over
   the lock screen is not looked at (`LookRunner`).
@@ -163,11 +163,17 @@ Owner's Android 9 phone, DPC's page of experts, three swipes, recorded and read 
 - From the review of 2026-12-22, checked by unit tests or by reading only: a page opened right after a scroll, a swipe to
   the side over full-width photos, a sheet that scrolls over a page, a look that fails for lack of memory (Android 14+),
   and the first tick on "Apps it filters" on a slow start.
-- Women or Men: how well they are told apart was measured on the phone with test pages (95 in 100 of the faces found, see
+- Women or Men: how well they are told apart was measured on the phone with test pages (94 in 100 of the faces found, see
   `tools/face-judge/README.md`). Tried live with "Women" on one phone in an app that shows men only (DPC) and on a picture of 28 people in Files: men are open once
   judged. Not tried live: "Men", and changing the choice while covers are up (it is
-  behind the PIN). Not measured: women in a veil by themselves, a person whose face does not show, and real feeds. About one
-  woman in ten stays uncovered at "High", one in twenty at "Highest".
+  behind the PIN). With the new larger model (2026-12-23), measured on labelled pictures: 91 in 100 faces in ordinary photos, 98 in 100 women
+  in a veil and men in a turban (286 pictures), and 87 in 100 people whose face does not count, are told right. Not measured: real feeds. About one woman in
+  ten stays uncovered at "High", one in twenty at "Highest"; of people judged by the body alone one in seven and one in ten.
+- After a fast swipe one cover can take in two photos, one above the other: a man under a woman stayed covered with her for as long
+  as the page stood, when the detector did not find his face from the side (owner's phone, 2026-12-23, also before the new model).
+- A photo cut off by the top of the screen, under an app's see-through bar, can get a cover as wide as its row: it took in the
+  photo beside it, or the name beside a profile picture (Files, owner's phone, 2026-12-23). It stayed for as long as the
+  page stood.
 - With Women or Men, the cover of a body found while the page moved can sit beside its photo, over a button, for up to about
   1.6 s after the page stops (seen once in nine stops, owner's phone, 2026-12-23).
 - From the council review of 2026-12-23, checked by unit tests or by reading only: a bar that hides on a scroll, two people

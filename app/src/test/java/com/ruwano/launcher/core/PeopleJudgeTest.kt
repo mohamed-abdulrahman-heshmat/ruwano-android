@@ -2,6 +2,7 @@ package com.ruwano.launcher.core
 
 import ai.onnxruntime.OnnxTensor
 import ai.onnxruntime.OrtEnvironment
+import ai.onnxruntime.TensorInfo
 import java.io.File
 import java.nio.FloatBuffer
 import org.junit.Assert.assertEquals
@@ -48,8 +49,12 @@ class PeopleJudgeTest {
         val veiled = person(0.1f, 0.1f, 0.4f, 0.9f, 0.75f)
         val man = person(0.5f, 0.1f, 0.8f, 0.9f, 0.2f)
         assertEquals(listOf(veiled), PeopleJudge.select(listOf(veiled, man), CoverGender.Women, JudgeLevel.Balanced, w))
-        // Body bar is higher than the face bar: 0.55 is not enough at Balanced (0.6).
-        assertTrue(PeopleJudge.select(listOf(person(0.1f, 0.1f, 0.4f, 0.9f, 0.55f)), CoverGender.Women, JudgeLevel.Balanced, w).isEmpty())
+        // At Relaxed a body needs a clearer answer (0.7) than a face (0.6): the model is wrong about bodies more often.
+        assertTrue(PeopleJudge.select(listOf(person(0.1f, 0.1f, 0.4f, 0.9f, 0.65f)), CoverGender.Women, JudgeLevel.Relaxed, w).isEmpty())
+        assertEquals(1, PeopleJudge.select(listOf(face(0.1f, 0.1f, 0.2f, 0.2f, 0.65f)), CoverGender.Women, JudgeLevel.Relaxed, w).size)
+        // At Balanced the likelier answer decides, for both.
+        assertEquals(1, PeopleJudge.select(listOf(person(0.1f, 0.1f, 0.4f, 0.9f, 0.55f)), CoverGender.Women, JudgeLevel.Balanced, w).size)
+        assertTrue(PeopleJudge.select(listOf(person(0.1f, 0.1f, 0.4f, 0.9f, 0.45f)), CoverGender.Women, JudgeLevel.Balanced, w).isEmpty())
     }
 
     @Test fun aPersonWithAFaceIsDecidedByTheFace() {
@@ -121,7 +126,7 @@ class PeopleJudgeTest {
             assertTrue(covered(0.45f, held = true))
             assertFalse(covered(0.38f, held = true))
         }
-        val body = person(0.1f, 0.1f, 0.4f, 0.9f, 0.55f)
+        val body = person(0.1f, 0.1f, 0.4f, 0.9f, 0.45f)
         assertTrue(PeopleJudge.select(listOf(body), CoverGender.Women, JudgeLevel.Balanced, w, held = true).isNotEmpty())
     }
 
@@ -129,18 +134,20 @@ class PeopleJudgeTest {
         assertTrue(PeopleJudge.unsure(0.5f, 0.01f))
         assertTrue(PeopleJudge.unsure(0.8f, null))
         assertTrue(PeopleJudge.unsure(0.2f, 0.01f))
-        assertFalse(PeopleJudge.unsure(0.83f, 0.01f))
-        assertFalse(PeopleJudge.unsure(0.17f, 0.01f))
+        assertTrue(PeopleJudge.unsure(0.91f, 0.01f))
+        assertFalse(PeopleJudge.unsure(0.93f, 0.01f))
+        assertFalse(PeopleJudge.unsure(0.07f, 0.01f))
         // A child is covered for neither choice: a second answer would change nothing.
         assertFalse(PeopleJudge.unsure(0.5f, 0.6f))
     }
 
     @Test fun theSecondLookIsTheMeanOfBothAnswers() {
-        // CLIP is sure where the face model was not: it decides.
+        // The larger model is sure where the face model was not: it decides.
         assertTrue(PeopleJudge.secondLook(0.4f, 0.95f) > 0.7f)
         assertTrue(PeopleJudge.secondLook(0.6f, 0.05f) < 0.3f)
-        // Two halves stay near one half, a little towards a woman for CLIP's lean to a man.
-        assertEquals(0.537f, PeopleJudge.secondLook(0.5f, 0.5f), 0.001f)
+        assertEquals(0.5f, PeopleJudge.secondLook(0.5f, 0.5f), 0.001f)
+        // Equally sure of opposite answers: neither wins.
+        assertEquals(0.5f, PeopleJudge.secondLook(0.2f, 0.8f), 0.001f)
         // An answer at the very end stays a number.
         assertTrue(PeopleJudge.secondLook(0.5f, 0f) in 0f..0.1f)
         assertTrue(PeopleJudge.secondLook(0.5f, 1f) in 0.9f..1f)
@@ -164,12 +171,6 @@ class PeopleJudgeTest {
         assertEquals(1, PeopleJudge.select(listOf(tiny), CoverGender.Women, JudgeLevel.Strict, w).size)
     }
 
-    @Test fun faceRegionIsWidenedByHalf() {
-        val r = PeopleJudge.region(face(0.4f, 0.4f, 0.6f, 0.6f, null))
-        assertEquals(0.3f, r.left, 1e-5f)
-        assertEquals(0.7f, r.bottom, 1e-5f)
-    }
-
     @Test fun memoryKeepsAnswersWhileTheAreaStays() {
         val m = JudgeMemory(keepMs = 1000)
         val a = face(0.1f, 0.1f, 0.3f, 0.3f, null)
@@ -189,41 +190,25 @@ class PeopleJudgeTest {
         assertFalse(AdultRule.adult(floatArrayOf(1f), JudgeLevel.Strict))
     }
 
-    @Test fun clipTextParsesAndScores() {
-        val n = 64
-        fun v(x: Float) = FloatArray(n) { x }
-        val text = buildString {
-            for ((k, a) in listOf("female" to v(1f), "male" to v(-1f), "bodyFemale" to v(1f), "bodyMale" to v(-1f), "faceW" to v(1f), "childW" to v(0f))) {
-                append(k).append(' ').append(a.joinToString(" ")).append('\n')
-            }
-            append("faceB 0\nchildB 0\n")
-        }
-        val t = ClipText.parse(text)!!
-        assertTrue(t.femaleFrom(v(1f), body = false) > 0.99f)
-        assertTrue(t.femaleFrom(v(-1f), body = true) < 0.01f)
-        assertEquals(0.5f, t.childFrom(v(1f))!!, 1e-6f)
-        assertNull(ClipText.parse("female 1 2"))
-    }
-
-    /** The shipped CLIP file and text file work together on the JVM build of the same ONNX Runtime. */
-    @Test fun shippedClipRunsAndGivesAnAnswer() {
-        val model = File("src/main/assets/models/clip_vision_int8.onnx")
-        val textFile = File("src/main/assets/models/clip_text.txt")
-        if (!model.exists()) return
-        val text = assertNotNull(ClipText.parse(textFile.readText())).let { ClipText.parse(textFile.readText())!! }
+    /** Both shipped judges take the picture the app sends and answer as it reads them, on the JVM build of the same ONNX Runtime. */
+    @Test fun theShippedJudgesAnswerAsTheAppReadsThem() {
         val env = OrtEnvironment.getEnvironment()
-        env.createSession(model.readBytes()).use { s ->
-            val px = IntArray(ClipInput.SIZE * ClipInput.SIZE) { i -> if ((i / 7) % 2 == 0) 0xFFC08060.toInt() else 0xFF203040.toInt() }
-            val data = FloatArray(3 * px.size)
-            ClipInput.normalize(px, data, 0)
-            OnnxTensor.createTensor(env, FloatBuffer.wrap(data), longArrayOf(1, 3, 224, 224)).use { input ->
-                s.run(mapOf("pixel_values" to input)).use { r ->
-                    val out = (r.get("image_embeds").get() as OnnxTensor).floatBuffer
-                    val emb = FloatArray(out.remaining()) { out.get(it) }
-                    assertEquals(text.size, emb.size)
-                    assertTrue(emb.all { it.isFinite() })
-                    val p = text.femaleFrom(emb, body = false)
-                    assertTrue(p in 0f..1f)
+        for (name in listOf("face_judge", "people_judge")) {
+            val model = File("src/main/assets/models/$name.onnx")
+            assertTrue(name, model.exists())
+            env.createSession(model.readBytes()).use { s ->
+                // The app reads the side from the file too, and cuts at 224: a net that takes more would see an enlarged picture.
+                val side = (s.inputInfo.values.first().info as TensorInfo).shape.last().toInt()
+                assertTrue(name, side in 96..224)
+                val data = FloatArray(3 * side * side) { i -> if ((i / 7) % 2 == 0) 0.75f else 0.2f }
+                OnnxTensor.createTensor(env, FloatBuffer.wrap(data), longArrayOf(1, 3, side.toLong(), side.toLong())).use { input ->
+                    s.run(mapOf(s.inputNames.first() to input)).use { r ->
+                        val b = (r.get(0) as OnnxTensor).floatBuffer
+                        val out = FloatArray(b.remaining()) { b.get(it) }
+                        assertEquals(name, 10, out.size)
+                        assertTrue(name, out.all { it in 0f..1f })
+                        assertEquals(name, 1f, out.drop(1).sum(), 1e-3f)
+                    }
                 }
             }
         }
@@ -261,7 +246,7 @@ class CoverTrackerTest {
         val man = face(0.6f, 0.6f, 0.8f, 0.8f)
         t.update(grid(100), listOf(woman, man), 0)
         t.update(grid(100), emptyList(), 100)
-        // CLIP clears the man: his cover comes down and the pixels under it change.
+        // The judge clears the man: his cover comes down and the pixels under it change.
         t.drop { it == man }
         repeat(5) { i ->
             val cells = grid(100, 0.55f, 0.5f, 0.85f, 0.85f, value = 200 - i * 20)

@@ -7,7 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * CLIP's answers are kept by place. They must follow the page, must never pass to another face that came to
+ * The judges' answers are kept by place. They must follow the page, must never pass to another face that came to
  * the same place (the next profile picture in a list must be judged itself), and must not come and go because
  * the detector draws a slightly different box for the same face each time.
  */
@@ -135,7 +135,7 @@ class JudgeMemoryPlaceTest {
 
     @Test
     fun anAnswerThatLandsWhereTheFaceIsNoLongerIsDroppedByTheCheck() {
-        // CLIP worked while the page jumped by an amount nobody measured: the answer lands at the old place,
+        // The judge worked while the page jumped by an amount nobody measured: the answer lands at the old place,
         // where another face is now, and the first check of that place drops it.
         val memory = JudgeMemory()
         val cut = face(top = 0.3f)

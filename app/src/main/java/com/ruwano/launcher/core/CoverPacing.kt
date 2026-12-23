@@ -6,7 +6,7 @@ enum class CoverPass { Detect, Reuse, Rest }
 /**
  * Keeps the cover loop from doing the same work twice. Looking for people is the costly part (the screen is
  * looked at in pieces, see [CoverTiles]), so a screen that did not change is looked at only until every piece
- * had its turn. After that the loop only goes on while an answer is still owed (CLIP or the explicit-picture
+ * had its turn. After that the loop only goes on while an answer is still owed (a judge's or the explicit-picture
  * check is working), and rests until the screen changes.
  */
 class CoverPacing {
@@ -397,8 +397,8 @@ object OpenView {
 /**
  * How far the page scrolled up or down between two frames, when that can be told for sure.
  *
- * CLIP's answers (woman or man) are kept by place on the screen. After a scroll every face is somewhere else,
- * so the answers were lost and every face waited for CLIP again, covered meanwhile; on a slow phone that took
+ * The answers (woman or man) are kept by place on the screen. After a scroll every face is somewhere else,
+ * so the answers were lost and every face waited to be judged again, covered meanwhile; on a slow phone that took
  * seconds after each scroll (owner's phone, 2026-11-16). With the shift known, the answers and the covers move
  * with the page.
  *

@@ -4,97 +4,16 @@ import kotlin.math.exp
 import kotlin.math.ln
 import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.sqrt
 
 /**
- * How strictly women and men are told apart. Measured with the phone's own models on 1,288 labelled faces of people
- * over ten (FairFace, sharp and shrunk to 32 pixels, 2026-12-23), as "of the chosen ones covered / of the others
- * covered by mistake", the mean of the "Women" and the "Men" choice: Relaxed 92 % / 4 %, Balanced 94 % / 4 %, Strict
- * 96 % / 10 %. On whole test pages looked at by the phone, where a face is also missed or taken for a child: 88 / 3,
- * 90 / 4 and 93 / 11 (900 faces, see tools/face-judge). The bars for a person without a face are those of Ruwano for Windows.
+ * How strictly women and men are told apart. Measured on labelled pictures the models were not trained on (2026-12-23), as
+ * "of the chosen ones covered / of the others covered by mistake", the mean of the "Women" and the "Men" choice:
+ *  - 1,500 faces in ordinary photos (Open Images): Relaxed 88 % / 6 %, Balanced 92 % / 9 %, Strict 96 % / 18 %;
+ *  - 1,500 portraits shrunk to 32 pixels (FairFace): 95 / 3, 96 / 4 and 98 / 9;
+ *  - 1,500 whole people (Open Images): 77 / 8, 86 / 14 and 92 / 23.
+ * See tools/face-judge.
  */
 enum class JudgeLevel { Relaxed, Balanced, Strict }
-
-/**
- * The text side of CLIP ViT-B/32 as Ruwano for Windows ships it (blur/clip-text.json), for the same image model
- * (Windows' 4-bit file, run here in 8-bit math: see tools/clip-int8): unit vectors for "a photo of a woman" /
- * "a photo of a man", the body vectors (means of woman, female, lady / man, male, gentleman), and two linear
- * layers fitted on FairFace faces: woman or man, and child or adult.
- */
-class ClipText(
-    val female: FloatArray,
-    val male: FloatArray,
-    val bodyFemale: FloatArray,
-    val bodyMale: FloatArray,
-    val faceW: FloatArray,
-    val faceB: Float,
-    val childW: FloatArray,
-    val childB: Float,
-) {
-    init {
-        val n = female.size
-        require(n >= 64 && listOf(male, bodyFemale, bodyMale, faceW, childW).all { it.size == n }) { "vectors differ in size" }
-    }
-
-    val size: Int get() = female.size
-
-    /** Probability (0..1) that [emb] shows a woman; 0.5 when it says nothing. [body] uses the body vectors. */
-    fun femaleFrom(emb: FloatArray, body: Boolean): Float {
-        if (emb.size != size) return 0.5f
-        val tf = if (body) bodyFemale else female
-        val tm = if (body) bodyMale else male
-        var n = 0.0
-        var f = 0.0
-        var m = 0.0
-        var w = 0.0
-        for (i in emb.indices) {
-            val e = emb[i].toDouble()
-            n += e * e
-            f += e * tf[i]
-            m += e * tm[i]
-            w += e * faceW[i]
-        }
-        if (!(n > 0)) return 0.5f
-        // A face: the fitted layer on the unit embedding. A body: CLIP's own scaled text comparison.
-        val z = if (body) CLIP_SCALE * (f - m) / sqrt(n) else w / sqrt(n) + faceB
-        return sigmoid(z) ?: 0.5f
-    }
-
-    /** Probability (0..1) that [emb] shows a child; null when it cannot be told. */
-    fun childFrom(emb: FloatArray): Float? {
-        if (emb.size != size) return null
-        var n = 0.0
-        var z = 0.0
-        for (i in emb.indices) {
-            n += emb[i].toDouble() * emb[i]
-            z += emb[i].toDouble() * childW[i]
-        }
-        if (!(n > 0)) return null
-        return sigmoid(z / sqrt(n) + childB)
-    }
-
-    companion object {
-        const val CLIP_SCALE = 100.0
-
-        private fun sigmoid(z: Double): Float? = (1 / (1 + exp(-z))).toFloat().takeIf { it.isFinite() }
-
-        /** Reads the asset format: one `name v1 v2 ...` line per vector, `#` lines are notes. Null when unusable. */
-        fun parse(text: String): ClipText? = try {
-            val rows = text.lines().filter { it.isNotBlank() && !it.startsWith("#") }.associate { line ->
-                val parts = line.trim().split(' ')
-                parts[0] to FloatArray(parts.size - 1) { parts[it + 1].toFloat() }
-            }
-            fun v(k: String) = rows.getValue(k).also { a -> require(a.all { it.isFinite() }) }
-            ClipText(
-                v("female"), v("male"), v("bodyFemale"), v("bodyMale"),
-                v("faceW"), v("faceB").single(), v("childW"), v("childB").single(),
-            )
-        } catch (expected: RuntimeException) {
-            // A missing name, a number that is not one, or vectors of different sizes: the file is unusable.
-            null
-        }
-    }
-}
 
 /** The kinds of picture that wait for a judge, in the order they are taken: see [PeopleJudge.nextUp]. */
 enum class JudgeTurn { Face, FaceAgain, Body }
@@ -104,15 +23,20 @@ enum class JudgeTurn { Face, FaceAgain, Body }
  * faceReason and personReason), with the same numbers:
  *  - a face counts when it is at least [FACE_MIN_PX] wide; it is judged by the small face model;
  *  - a child's face or body is never covered for being a woman or a man (CHILD_AT);
- *  - a face CLIP is unsure of is judged together with the body it belongs to;
+ *  - a face whose answer wavers is judged together with the body it belongs to;
  *  - a person whose face does not count is judged on the whole body;
  *  - at Strict, a face that is neither clearly a woman nor clearly a man is covered;
- *  - a face the small face model is unsure of is asked again of CLIP before anything is decided ([secondLook]).
+ *  - a face the small face model is unsure of is asked again of the larger model before anything is decided ([secondLook]).
  * On the phone, a face or person that counts but has not been judged yet is covered until it is.
  */
 object PeopleJudge {
     const val CHILD_AT = 0.5f
-    const val FACE_CROP_MARGIN = 0.5f
+
+    /**
+     * How far the picture of a face reaches past the detector's box on each side, in lengths of its longer side. The
+     * detector's box already takes in the hair and the chin.
+     */
+    const val FACE_MARGIN = 0.05f
     const val FACE_MIN_PX = 20
     const val PERSON_MIN_SCORE = 0.5f
 
@@ -124,13 +48,10 @@ object PeopleJudge {
     const val NO_PICTURE = 0L
 
     /**
-     * The face model's answer is taken alone from these log-odds on (0.82 sure). Six in ten of its mistakes are among
-     * the one face in ten below it.
+     * The face model's answer is taken alone from these log-odds on (0.92 sure). Of the faces in ordinary photos one in
+     * three is below it, of clear portraits one in five.
      */
-    private const val SURE_ALONE = 1.5
-
-    /** CLIP's face layer leans to "man" by about this much on the faces the face model is unsure of. */
-    private const val CLIP_LEAN = 0.3
+    private const val SURE_ALONE = 2.5
 
     /** Whoever is covered now stays covered until this much (in log-odds) past the bar: see [select]. */
     private const val HOLD = 0.35
@@ -151,8 +72,8 @@ object PeopleJudge {
 
     fun personThreshold(level: JudgeLevel): Float = when (level) {
         JudgeLevel.Relaxed -> 0.7f
-        JudgeLevel.Balanced -> 0.6f
-        JudgeLevel.Strict -> 0.45f
+        JudgeLevel.Balanced -> 0.5f
+        JudgeLevel.Strict -> 0.3f
     }
 
     fun levelOf(s: CoverSensitivity): JudgeLevel = when (s) {
@@ -165,17 +86,16 @@ object PeopleJudge {
     fun unsure(female: Float, child: Float?): Boolean = (child ?: 0f) < CHILD_AT && kotlin.math.abs(logOdds(female)) < SURE_ALONE
 
     /**
-     * The answer for a face the face model was [unsure] of, with CLIP's answer about the same picture: the mean of
-     * both. The two models err on different faces: on the unsure ones each alone is right 67 times in 100, both together
-     * 77 times. Of all faces, that takes the mistakes from 5.9 to 4.9 in 100 (1,288 faces, sharp and at 32 pixels,
-     * 2026-12-23).
+     * The answer for a face the face model was [unsure] of, with the larger model's answer about the same picture: the mean of
+     * both in log-odds. Of 1,500 faces in ordinary photos the face model alone tells 88 in 100 right, both together 92. The
+     * larger one counts no more than the other: it knows photos better, but not a face cut off at the hair (2026-12-23).
      */
-    fun secondLook(face: Float, clip: Float): Float = (1 / (1 + exp(-(logOdds(face) + logOdds(clip) + CLIP_LEAN) / 2))).toFloat()
+    fun secondLook(face: Float, larger: Float): Float = (1 / (1 + exp(-(logOdds(face) + logOdds(larger)) / 2))).toFloat()
 
     /**
-     * Which waiting picture is judged next: a face first (70 ms, and the face decides for the whole person), then a
+     * Which waiting picture is judged next: a face first (80 ms, and the face decides for the whole person), then a
      * face that is asked again, then a body; the oldest of its kind. In turn of arrival a face waited for every body
-     * before it, at 0.4 s each. [turns] must not be empty.
+     * before it, at 0.2 to 0.4 s each. [turns] must not be empty.
      */
     fun nextUp(turns: List<JudgeTurn>): Int = turns.indices.minBy { turns[it].ordinal }
 
@@ -196,7 +116,7 @@ object PeopleJudge {
 
     /**
      * Whether the faces of person [p] among [areas] tell all there is to know about it: it is covered or left open with them
-     * ([select]), so its body, 0.4 to 0.8 s of CLIP on a slow phone, need not be judged.
+     * ([select]), so its body, a fifth of a second on a slow phone, need not be judged.
      */
     fun toldByFace(p: CoverArea, areas: List<CoverArea>): Boolean {
         if (p.kind != CoverKind.Person) return false
@@ -279,7 +199,7 @@ object PeopleJudge {
     }
 
     /**
-     * The order in which [areas] are sent to CLIP, which judges a few at a time and takes seconds on a slow
+     * The order in which [areas] are judged, a few at a time, which takes seconds on a slow
      * phone: faces first (a person whose face shows is decided by the face), then people with no face, then
      * people whose face is also waiting (their body only helps). Largest first in each group. Before, the
      * largest went first, so big body boxes kept faces waiting and their covers up (owner's phone, 2026-11-16).
@@ -323,17 +243,6 @@ object PeopleJudge {
         return people.filter { it.female != null && cx in it.left..it.right && cy in it.top..it.bottom }.minByOrNull { it.area }
     }
 
-    /** The region CLIP sees, in fractions: a face widened by [FACE_CROP_MARGIN] each side, a body as found. */
-    fun region(a: CoverArea): CoverArea {
-        val m = if (a.kind == CoverKind.Face) FACE_CROP_MARGIN else 0f
-        return a.copy(
-            left = (a.left - m * a.width).coerceIn(0f, 1f),
-            top = (a.top - m * a.height).coerceIn(0f, 1f),
-            right = (a.right + m * a.width).coerceIn(0f, 1f),
-            bottom = (a.bottom + m * a.height).coerceIn(0f, 1f),
-        )
-    }
-
     fun logOdds(p: Float): Double {
         val q = p.toDouble().coerceIn(1e-6, 1 - 1e-6)
         return ln(q / (1 - q))
@@ -341,8 +250,8 @@ object PeopleJudge {
 }
 
 /**
- * Remembers CLIP's answers between frames, so each face or person is judged once while it stays on the screen
- * (CLIP takes a fraction of a second on a phone). An area found again in about the same place takes the stored
+ * Remembers the models' answers between frames, so each face or person is judged once while it stays on the screen
+ * (that takes a fraction of a second on a phone). An area found again in about the same place takes the stored
  * answer; answers not seen for [keepMs] are forgotten.
  *
  * Answers are kept by place, and a place can get another face: a list of profile pictures scrolled by one row
@@ -352,7 +261,7 @@ object PeopleJudge {
  * changed, the answer goes. The look is not compared between two findings of a face, because the detector
  * draws a slightly different box each time (up to a fifth of a small face on the owner's phone), and that
  * alone made answers go and come back. A measured scroll ([shift]) moves the answers and their places with the
- * page. A picture cut out for CLIP goes through the scrolls that came after it was cut ([mark], [place]), so
+ * page. A picture cut out to be judged goes through the scrolls that came after it was cut ([mark], [place]), so
  * its answer lands where that face is when the answer is ready, and is checked there like any other.
  *
  * When the page moved, every place may show another face now: the move could not be measured ([unsure]), or a
@@ -649,25 +558,6 @@ class JudgeMemory(private val keepMs: Long = 6000) {
     }
 }
 
-/** CLIP's picture preparation: 224 x 224, CLIP's mean and spread taken off, channel by channel. */
-object ClipInput {
-    const val SIZE = 224
-    private val MEAN = floatArrayOf(0.48145466f, 0.4578275f, 0.40821073f)
-    private val STD = floatArrayOf(0.26862954f, 0.26130258f, 0.27577711f)
-
-    /** Writes the ARGB [pixels] of one 224 x 224 picture into [out] as image [at] of a batch. */
-    fun normalize(pixels: IntArray, out: FloatArray, at: Int) {
-        val n = SIZE * SIZE
-        val base = at * 3 * n
-        for (i in 0 until n) {
-            val p = pixels[i]
-            out[base + i] = (((p shr 16) and 0xFF) / 255f - MEAN[0]) / STD[0]
-            out[base + n + i] = (((p shr 8) and 0xFF) / 255f - MEAN[1]) / STD[1]
-            out[base + 2 * n + i] = ((p and 0xFF) / 255f - MEAN[2]) / STD[2]
-        }
-    }
-}
-
 /**
  * Explicit pictures, by the nsfwjs model (classes drawing, hentai, neutral, porn, sexy), with Ruwano for
  * Windows' thresholds for a video frame (its picture thresholds plus 0.10).
@@ -695,7 +585,7 @@ object AdultRule {
 /**
  * The look of a place on the screen: its brightness in [N] x [N] blocks. Blocks under Ruwano's covers are
  * left out (the frame shows the cover there), and two looks are compared on the blocks both show, each made
- * independent of light and contrast there. CLIP's answer for a place stays only while the place keeps its look
+ * independent of light and contrast there. The answer for a place stays only while the place keeps its look
  * ([JudgeMemory.verify]). Measured on 600 FairFace faces of 56 px (the size of a face on the capture), at
  * [SAME]: the same face moved by 2 px and grown by 1 % (a person talking, frame to frame) always passes; moved
  * by 4 px and grown by 3 % (fast movement) fails 3 % of the time, and is then judged again; a different face

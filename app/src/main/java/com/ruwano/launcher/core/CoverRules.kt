@@ -24,9 +24,9 @@ data class CoverArea(
     val bottom: Float,
     val score: Float,
     val kind: CoverKind,
-    /** CLIP's answer: the probability (0..1) that it shows a woman; null when not judged. See [PeopleJudge]. */
+    /** The judge's answer: the probability (0..1) that it shows a woman; null when not judged. See [PeopleJudge]. */
     val female: Float? = null,
-    /** CLIP's answer: the probability (0..1) that it shows a child; null when not judged. */
+    /** The judge's answer: the probability (0..1) that it shows a child; null when not judged. */
     val child: Float? = null,
     /** The photo this face is in ([PhotoBounds]), found on the frame that showed it; null when none was found. */
     val photo: Extent? = null,
@@ -175,6 +175,27 @@ object CoverRules {
         }
         return p
     }
+
+    /**
+     * [faces] of one look, where a photo whose end was not seen stops at the photo below (above) it whose beginning was: a side
+     * with no edge goes on for [PhotoBounds.MISS] faces, and in a list of profile pictures the cover of a woman under the app's
+     * see-through bar took in the man below her and half of the next one, for as long as the page stood (owner's phone,
+     * 2026-12-23). What is cut off belongs to the other photo, which is covered or not by its own face.
+     */
+    fun photosApart(faces: List<CoverArea>): List<CoverArea> = faces.map { f ->
+        val photo = f.photo ?: return@map f
+        val column = faces.filter { it !== f }.mapNotNull { it.photo }.filter { overWidth(it, photo) }
+        val below = if (photo.below != NOT_SEEN) null else column.filter { it.above >= 0 && it.top in f.bottom..photo.bottom }.minOfOrNull { it.top }
+        val above = if (photo.above != NOT_SEEN) null else column.filter { it.below >= 0 && it.bottom in photo.top..f.top }.maxOfOrNull { it.bottom }
+        if (below == null && above == null) f else f.copy(photo = photo.copy(top = above ?: photo.top, bottom = below ?: photo.bottom))
+    }
+
+    /** Whether [a] and [b] stand one above the other: they share at least half the width of the narrower one. */
+    private fun overWidth(a: Extent, b: Extent): Boolean =
+        min(a.right, b.right) - max(a.left, b.left) >= min(a.right - a.left, b.right - b.left) / 2
+
+    /** [Extent.above] and [Extent.below] of a side where neither the page, a cover nor the screen's edge was found. */
+    private const val NOT_SEEN = -1
 
     /** Whether the covers of [a] and [b] lie on one photo. */
     fun sharesPhoto(a: CoverArea, b: CoverArea): Boolean = inside(cover(a), cover(b)) > ONE_PHOTO

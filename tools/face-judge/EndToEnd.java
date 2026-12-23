@@ -17,29 +17,27 @@ public class EndToEnd {
             return FaceFinder.INSTANCE.toAreas(FaceFinder.INSTANCE.decode(all.get(0), all.get(1), all.get(2), pw, 0.5f), rg, frame.getWidth(), frame.getHeight());
         }
     }
-    static Bitmap last; static ClipText text;
-    static float clip(OrtSession s) throws Exception {
-        Bitmap big = Bitmap.createScaledBitmap(last, 224, 224, true); int[] px = new int[224 * 224]; big.getPixels(px, 0, 224, 0, 0, 224, 224); float[] d = new float[3 * px.length]; ClipInput.INSTANCE.normalize(px, d, 0);
-        try (OnnxTensor x = OnnxTensor.createTensor(env, FloatBuffer.wrap(d), new long[]{1, 3, 224, 224}); OrtSession.Result r = s.run(Collections.singletonMap("pixel_values", x))) {
-            FloatBuffer b = ((OnnxTensor) r.get("image_embeds").get()).getFloatBuffer(); float[] e = new float[b.remaining()]; b.get(e); return text.femaleFrom(e, false); }
-    }
-    /** FaceJudgeModel.MARGIN: that class needs a Context, so its cut is repeated here. */
-    static final float MARGIN = 0.05f;
+    /** JudgeModel needs a Context, so its cut and its reading of the answer are repeated here. */
+    static final int SIDE = 224;
     static Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG);
-    static float[] judge(OrtSession s, Bitmap frame, CoverArea a) throws Exception {
-        float fw = frame.getWidth(), fh = frame.getHeight(), side = Math.max(a.getWidth() * fw, a.getHeight() * fh) * (1 + 2 * MARGIN);
+    static Bitmap cut(Bitmap frame, CoverArea a) {
+        float fw = frame.getWidth(), fh = frame.getHeight(), side = Math.max(a.getWidth() * fw, a.getHeight() * fh) * (1 + 2 * PeopleJudge.FACE_MARGIN);
         float l = (a.getLeft() + a.getRight()) / 2 * fw - side / 2, t = (a.getTop() + a.getBottom()) / 2 * fh - side / 2;
-        float il = Math.max(0, l), it = Math.max(0, t), ir = Math.min(fw, l + side), ib = Math.min(fh, t + side), k = 128 / side;
-        int x0 = Math.round(il), y0 = Math.round(it); Bitmap out = Bitmap.createBitmap(128, 128, Bitmap.Config.ARGB_8888); Canvas c = new Canvas(out); c.drawColor(Color.BLACK);
+        float il = Math.max(0, l), it = Math.max(0, t), ir = Math.min(fw, l + side), ib = Math.min(fh, t + side), k = SIDE / side;
+        int x0 = Math.round(il), y0 = Math.round(it); Bitmap out = Bitmap.createBitmap(SIDE, SIDE, Bitmap.Config.ARGB_8888); Canvas c = new Canvas(out); c.drawColor(Color.BLACK);
         c.drawBitmap(frame, new Rect(x0, y0, Math.max(x0 + 1, Math.round(ir)), Math.max(y0 + 1, Math.round(ib))), new RectF((il - l) * k, (it - t) * k, (ir - l) * k, (ib - t) * k), paint);
-        last = out; int[] px = new int[128 * 128]; out.getPixels(px, 0, 128, 0, 0, 128, 128); int n = px.length; float[] d = new float[3 * n];
+        return out;
+    }
+    static float[] judge(OrtSession s, Bitmap in) throws Exception {
+        int z = (int) ((TensorInfo) s.getInputInfo().values().iterator().next().getInfo()).getShape()[3]; if (z != SIDE) in = Bitmap.createScaledBitmap(in, z, z, true);
+        int[] px = new int[z * z]; in.getPixels(px, 0, z, 0, 0, z, z); int n = px.length; float[] d = new float[3 * n];
         for (int i = 0; i < n; i++) { int p = px[i]; d[i] = ((p >> 16) & 255) / 255f; d[n + i] = ((p >> 8) & 255) / 255f; d[2 * n + i] = (p & 255) / 255f; }
-        try (OnnxTensor x = OnnxTensor.createTensor(env, FloatBuffer.wrap(d), new long[]{1, 3, 128, 128}); OrtSession.Result r = s.run(Collections.singletonMap(s.getInputNames().iterator().next(), x))) {
+        try (OnnxTensor x = OnnxTensor.createTensor(env, FloatBuffer.wrap(d), new long[]{1, 3, z, z}); OrtSession.Result r = s.run(Collections.singletonMap(s.getInputNames().iterator().next(), x))) {
             FloatBuffer b = ((OnnxTensor) r.get(0)).getFloatBuffer(); float w = b.get(); return new float[]{w, b.get() + b.get()};
         }
     }
     public static void main(String[] a) throws Exception {
-        int n = Integer.parseInt(a[0]); OrtSession det = open("det.onnx"), jd = open("face_judge.onnx"), cl = open("clip_vision_int8.onnx"); text = ClipText.Companion.parse(new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("clip_text.txt"))));
+        int n = Integer.parseInt(a[0]); OrtSession det = open("det.onnx"), jd = open("face_judge.onnx"), pj = open("people_judge.onnx");
         byte[] bg = new byte[24 * 288 * 640 * 3]; try (DataInputStream f = new DataInputStream(new FileInputStream("bg.raw"))) { f.readFully(bg); }
         RandomAccessFile faces = new RandomAccessFile("pack_clean.raw", "r"); int[] sizes = {32, 45, 60, 90, 130}; Random r = new Random(77); byte[] fb = new byte[128 * 128 * 3];
         PrintStream out = new PrintStream(new FileOutputStream(a[2])); int next = Integer.parseInt(a[1]); long td = 0, tj = 0; int nj = 0, nc = 0; long tc = 0; int[] extra = new int[2];
@@ -60,7 +58,7 @@ public class EndToEnd {
                 td += System.nanoTime() - t0; boolean[] used = new boolean[got.size()];
                 for (int[] q : put) { CoverArea best = null; for (int i = 0; i < got.size(); i++) { CoverArea x = got.get(i); float cx = (x.getLeft() + x.getRight()) * 180, cy = (x.getTop() + x.getBottom()) * 400; if (cx > q[0] && cx < q[0] + q[2] && cy > q[1] && cy < q[1] + q[2]) { used[i] = true; if (best == null || x.getScore() > best.getScore()) best = x; } }
                     if (best == null) { out.println(look + "," + q[3] + "," + q[2] + ",,,"); continue; }
-                    long t1 = System.nanoTime(); float[] j = judge(jd, frame, best); tj += System.nanoTime() - t1; nj++; float w = j[0]; if (PeopleJudge.INSTANCE.unsure(j[0], j[1])) { long t2 = System.nanoTime(); w = PeopleJudge.INSTANCE.secondLook(j[0], clip(cl)); tc += System.nanoTime() - t2; nc++; } out.println(look + "," + q[3] + "," + q[2] + "," + w + "," + j[1] + "," + best.getWidth() * 360 + "," + j[0]); }
+                    long t1 = System.nanoTime(); Bitmap face = cut(frame, best); float[] j = judge(jd, face); tj += System.nanoTime() - t1; nj++; float w = j[0]; if (PeopleJudge.INSTANCE.unsure(j[0], j[1])) { long t2 = System.nanoTime(); w = PeopleJudge.INSTANCE.secondLook(j[0], judge(pj, face)[0]); tc += System.nanoTime() - t2; nc++; } out.println(look + "," + q[3] + "," + q[2] + "," + w + "," + j[1] + "," + best.getWidth() * 360 + "," + j[0]); }
                 for (boolean u : used) if (!u) extra[look]++;
             }
         }

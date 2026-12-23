@@ -102,16 +102,17 @@ private const val OPEN_SOURCE_PARTS =
         "• Guava: Apache License 2.0; Protocol Buffers: BSD 3-Clause License\n" +
         "• YuNet face detector (Shiqi Yu): MIT License\n" +
         "• NSFW image model (Infinite Red): MIT License\n" +
-        "• CLIP image model (OpenAI): MIT License\n" +
+        "• People judge: TinyCLIP (Microsoft): MIT License; trained further by the Ruwano authors on FairFace " +
+        "(Karkkainen and Joo, 2021, CC BY 4.0) and Open Images with its MIAP labels (Google, CC BY 2.0 and 4.0)\n" +
         "• Face judge: MobileNetV3 by Ross Wightman and the pytorch-image-models authors (Apache License 2.0), " +
-        "trained by the Ruwano authors on FairFace (Karkkainen and Joo, 2021, CC BY 4.0)\n" +
+        "trained by the Ruwano authors on FairFace\n" +
         "• Readex Pro font: SIL Open Font License 1.1\n" +
         "Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0"
 
 private val LICENSE_FILES = listOf(
     "models/face_detector_yunet.LICENSE.txt",
     "models/adult_detector.LICENSE.txt",
-    "models/clip_vision_int8.LICENSE.txt",
+    "models/people_judge.LICENSE.txt",
     "models/face_judge.LICENSE.txt",
     "ReadexPro-OFL.txt",
 )

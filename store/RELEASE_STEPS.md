@@ -56,9 +56,9 @@ any of the four secrets is missing.
 git push -u origin release/store-ready
 ```
 
-GitHub prints a warning that `app/src/main/assets/models/clip_vision_int8.onnx` (90 MB) is larger than the
-recommended 50 MB. This is expected; the limit is 100 MB and the push succeeds. A model file above 100 MB
-would be refused: build it smaller or move it to Git LFS first. The local tag
+GitHub can print a warning that `app/src/main/assets/models/clip_vision_int8.onnx` (90 MB) is larger than the
+recommended 50 MB: the file left the app on 2026-12-23 but is still in the history. This is expected; the limit is 100 MB and
+the push succeeds. A model file above 100 MB would be refused: build it smaller or move it to Git LFS first. The local tag
 `pre-final-verify` is only a safety mark; do not push it.
 
 ## 5. Build the bundle on your machine (optional, instead of CI)
@@ -80,7 +80,8 @@ Result: `app/build/outputs/bundle/release/app-release.aab`.
 - Version: `versionCode 22`, `versionName 0.6.14` (in `app/build.gradle.kts`). Every upload needs a higher
   `versionCode` than the last one.
 - Size: the bundle is about 113 MB (113.4 MB measured for 0.6.7; 0.6.8 adds code and text only, no model or
-  library; 88 MB before CLIP moved to 8-bit math). The 0.6.8 bundle was not built here: a bundle needs the
+  library; 88 MB before CLIP moved to 8-bit math). Since 2026-12-23 CLIP is replaced by a model half its size: the release APK
+  is 102 MB; the bundle was not built again. The 0.6.8 bundle was not built here: a bundle needs the
   upload key, and the build refuses the test key for it. Google Play's limit for the download of the base module is 200 MB.
   The download for one phone is smaller than the bundle (one CPU type only). Exact per-phone size was not
   measured here (needs `bundletool`); Play Console shows it after upload.
