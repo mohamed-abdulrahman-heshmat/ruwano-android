@@ -23,6 +23,16 @@ class FilterAppsTest {
         assertNull(FilterApps.covered("me", null, setOf("com.social"), emptySet()))
     }
 
+    @Test fun aStartBeginsWithTheLastListAndNeverWithFewerThanWereChosen() {
+        val last = setOf("me", CHROME, "com.social")
+        assertEquals(last, FilterApps.atStart(last, "me", chosen = null, linksClosed = emptySet()))
+        // Chosen while the filter was not running.
+        assertEquals(last + "com.new" + EVENTS, FilterApps.atStart(last, "me", chosen = setOf("com.new"), linksClosed = setOf(EVENTS)))
+        // The first start ever, or a list that could not be kept: read first.
+        assertNull(FilterApps.atStart(null, "me", chosen = setOf("com.new"), linksClosed = emptySet()))
+        assertNull(FilterApps.atStart(emptySet(), "me", chosen = null, linksClosed = emptySet()))
+    }
+
     @Test fun aPhoneWithoutABrowserFiltersTheChosenAppsOnly() {
         assertEquals(setOf("me", "com.social"), FilterApps.covered("me", emptySet(), setOf("com.social"), emptySet()))
         assertEquals(setOf("me"), FilterApps.covered("me", emptySet(), emptySet(), emptySet()))
@@ -78,6 +88,52 @@ class LinkSitesTest {
         assertFalse(LinkSites.has("notfacebook.com"))
         assertFalse(LinkSites.closes("graph.facebook.com", "com.instagram.android"))
         assertTrue(LinkSites.closes("www.linkedin.com", "com.facebook.katana"))
+    }
+}
+
+/** Going back from the web screens of an app whose links are closed. */
+class LinkClosingTest {
+    private val app = EVENTS to "com.example.events.MainActivity"
+    private val first = EVENTS to "com.example.events.WebViewActivity"
+    private val second = CHROME to TAB
+    private val closes = { s: Pair<String, String?> -> s == first || s == second }
+
+    @Test fun aPageThatWentIsClosedAfterOneBack() {
+        val closing = LinkClosing(most = 3)
+        closing.start(first)
+        assertEquals(LinkClosing.Next.Back, closing.next(first, closes))
+        assertTrue(closing.on)
+        assertEquals(LinkClosing.Next.Closed, closing.next(app, closes))
+        assertFalse(closing.on)
+    }
+
+    @Test fun aSecondPageThatTheFirstHandsOnToIsClosedToo() {
+        val closing = LinkClosing(most = 3)
+        closing.start(first)
+        assertEquals(LinkClosing.Next.Back, closing.next(first, closes))
+        // Not "closed": a web page is still in front.
+        assertEquals(LinkClosing.Next.Back, closing.next(second, closes))
+        assertEquals(LinkClosing.Next.Closed, closing.next(app, closes))
+    }
+
+    @Test fun backIsNeverPressedOnAnotherScreenOrOnNone() {
+        val closing = LinkClosing(most = 3)
+        closing.start(first)
+        assertEquals(LinkClosing.Next.Closed, closing.next(app, closes))
+        closing.start(first)
+        assertEquals(LinkClosing.Next.Closed, closing.next(null, closes))
+        assertFalse(closing.on)
+    }
+
+    @Test fun twoPagesThatOpenEachOtherDoNotGoOnForGood() {
+        val closing = LinkClosing(most = 3)
+        closing.start(first)
+        val steps = listOf(first, second, first, second).map { closing.next(it, closes) }
+        assertEquals(List(3) { LinkClosing.Next.Back } + LinkClosing.Next.GiveUp, steps)
+        assertFalse(closing.on)
+        // The next one starts anew.
+        closing.start(first)
+        assertEquals(LinkClosing.Next.Back, closing.next(first, closes))
     }
 }
 

@@ -115,6 +115,46 @@ class LinkTabs {
 }
 
 /**
+ * Going back from the web screens of an app whose links are closed. A page can hand on to another one while it is being closed
+ * (a redirect): the message then said that links are closed over a page that stayed open (council review, 2026-12-23). So the
+ * screen that is in front afterwards is judged too. Back is pressed at most [most] times for all of them together, or two pages
+ * that open each other would go on for good. Pure, so it is unit-tested. One thread only.
+ */
+class LinkClosing(private val most: Int) {
+    enum class Next { Back, Closed, GiveUp }
+
+    private var target: Pair<String, String?>? = null
+    private var backs = 0
+
+    /** A web screen is being closed. */
+    val on: Boolean get() = target != null
+
+    fun start(screen: Pair<String, String?>) {
+        target = screen
+        backs = 0
+    }
+
+    fun stop() {
+        target = null
+    }
+
+    /**
+     * What to do now that [front] is the screen in front. Back only goes to a screen that is to be closed: the one it was
+     * begun for, or one that [closes].
+     */
+    fun next(front: Pair<String, String?>?, closes: (Pair<String, String?>) -> Boolean): Next {
+        if (front != target) target = front?.takeIf(closes)
+        if (target == null) return Next.Closed
+        if (backs >= most) {
+            target = null
+            return Next.GiveUp
+        }
+        backs++
+        return Next.Back
+    }
+}
+
+/**
  * Going back from a web page an app draws inside its own screen. The screen's name stays the same when the page is gone,
  * so the page's own signs of life tell it: one that still shows itself [settleMs] after Back is still there. A page can
  * hold on to Back (LinkedIn's loads itself again each time, phone test of 2026-12-22), so Back is pressed at most [most]

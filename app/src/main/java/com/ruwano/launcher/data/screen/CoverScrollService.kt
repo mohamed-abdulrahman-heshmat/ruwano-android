@@ -56,7 +56,7 @@ class CoverScrollService : AccessibilityService() {
         scope.launch { combine(running, agreed) { on, clear -> info(on, clear) }.collect { serviceInfo = it } }
         // Lists scroll on unheard while the cover is off: the places from before tell nothing about the first scroll after.
         scope.launch { running.collect { places.reset() } }
-        ScrollFeed.connected(true)
+        ScrollFeed.up(this)
         CoverHost.helperUp(this)
         ClearView.up(this)
     }
@@ -96,7 +96,7 @@ class CoverScrollService : AccessibilityService() {
     override fun onInterrupt() = Unit
 
     private fun gone() {
-        ScrollFeed.connected(false)
+        ScrollFeed.down(this)
         CoverHost.helperDown(this)
         ClearView.down(this)
     }

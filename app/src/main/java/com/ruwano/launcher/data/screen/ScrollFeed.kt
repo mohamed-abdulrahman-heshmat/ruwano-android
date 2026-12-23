@@ -49,9 +49,26 @@ object ScrollFeed {
     /** Whether a move to the side was reported so lately that the frame of [atNanos] can show it. */
     fun heardAcross(atNanos: Long): Boolean = lastAcrossNanos != 0L && atNanos - lastAcrossNanos < RECENT_NANOS
 
-    fun connected(on: Boolean) {
-        isConnected = on
-        if (!on) timeline.clear()
+    /** The copy of the helper that connected last. */
+    private var owner: Any? = null
+
+    /** [who], a copy of the helper, is connected. */
+    @Synchronized
+    fun up(who: Any) {
+        owner = who
+        isConnected = true
+    }
+
+    /**
+     * [who] is going away. A late onUnbind or onDestroy of an older copy must not end the connection of a newer one: the covers
+     * then measured pixels until the next restart, with the helper on. The Settings guard had this fault on a phone.
+     */
+    @Synchronized
+    fun down(who: Any) {
+        if (owner != null && owner !== who) return
+        owner = null
+        isConnected = false
+        timeline.clear()
     }
 
     /** [pkg]'s list scrolled by [dy] screen pixels (up positive) at [atNanos] ([android.os.SystemClock.elapsedRealtimeNanos]). */

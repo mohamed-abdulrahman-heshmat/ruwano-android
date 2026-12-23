@@ -61,7 +61,8 @@ screen opens, Ruwano shows what the permission lets it see and what it does with
   does not read the text on the screen or what you type, and nothing is stored or sent.
 - **Notifications** (only with "Quiet notifications" on). Android gives Ruwano each new notification. Ruwano
   looks only at which app sent it and whether it is a call. It removes it when that app is hidden or closed in
-  Ruwano, and sets it aside in Android while the app is closed only for a time. It does not read the title or text, and nothing is stored or sent. Calls and Ruwano's own
+  Ruwano, or paused for longer than a day, and sets it aside in Android when the app is out of time today or its pause
+  ends within a day. It does not read the title or text, and nothing is stored or sent. Calls and Ruwano's own
   notices are never removed.
 - **Your settings**, PIN (stored as a salted hash), your lists, limits, the apps chosen for the screen cover,
   the journal (encrypted with a key kept in Android's keystore) and the day counter. They are not included in

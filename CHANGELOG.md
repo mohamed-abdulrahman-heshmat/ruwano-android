@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+### Last look before this version goes up (council and code review, 2026-12-23)
+Three reviewers and a code review read every change since 0.6.14. No crash and no lost data were found. Seven faults were, and
+are fixed. 1043 unit tests, 0 failed, 40 screenshot tests skipped; detekt, ktlint and lint pass.
+- **Fixed: another VPN taking over at the moment the filter's app list changed could leave browsers without internet.** A stop
+  and a change of the list now wait for each other.
+- **The filter starts at once after a restart of the phone.** It waited until the names of all apps were read. It now opens with
+  the list of the last time, kept on the phone only, and brings it up to date right after.
+- **Fixed: a web page could stay open under the words "links are closed"** when the first page handed on to a second one.
+- **Fixed: the covers could stop following a scroll exactly after the cover helper was turned off and on,** until the next restart.
+- **Fixed: the approved list gave the note "it may open empty" to the wrong apps.** It asks for the apps that the filter really
+  works in.
+- **"Quiet notifications" says what really happens:** messages of an app paused for longer than a day are removed, and ending a
+  pause early does not bring its messages back sooner.
+
 ### Screen cover in a scroll: faces open for less time (2026-12-23)
 Measured on the owner's phone (Android 9) with a picture of labelled people and the same swipes each time. The women the model
 knows were open for 15.0% of the time they were on the screen before, and for about 8% now (14 recordings). On a page that
@@ -32,8 +46,8 @@ languages. What still needs a phone is in `KNOWN_ISSUES.md`.
 - **Fixed: Telegram, X, Reddit and the like stayed missing after protection was turned off.** So did their notifications.
 - **Fixed: a tap that did nothing:** the clock, the date or the trusted person's WhatsApp, when that app is not available. The
   page that says why opens now.
-- **Fixed: messages of a paused app, or one out of time, were lost** with "Quiet notifications" on. They come back when the app
-  opens again. Removed as before: those of hidden and closed apps, and of an app paused for longer than a day.
+- **Fixed: messages of a paused app, or one out of time, were lost** with "Quiet notifications" on. They come back when
+  the pause or the day is over. Removed as before: those of hidden and closed apps, and of an app paused for longer than a day.
 - **The filter went off with a Guardian: one tap turns it on again,** without the PIN, from the page that says apps are closed.
   When Private DNS goes around it, the page says that instead.
 - **From a closed app's page the PIN leads to that app** in the approved list, not to the top of a long list.

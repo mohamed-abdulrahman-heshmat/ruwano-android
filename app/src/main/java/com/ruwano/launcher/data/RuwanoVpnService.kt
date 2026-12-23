@@ -93,6 +93,7 @@ class RuwanoVpnService : VpnService() {
      */
     private fun stopFilter() {
         shutdown()
+        FilterScope.forget(this)
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
@@ -131,6 +132,15 @@ class RuwanoVpnService : VpnService() {
 
     private fun startTunnel() {
         if (running || opening) return
+        AppPrefsStore.init(this)
+        // The list of the last time opens it at once, and what changed since is read right after. Read first, with every app's
+        // name, it left the sites open for that long after a restart of the phone (council review, 2026-12-23).
+        val last = FilterScope.atStart(this)
+        if (last != null) {
+            openTunnel(last)
+            if (running) reviewScope.run()
+            return
+        }
         opening = true
         readScope { next ->
             opening = false
@@ -203,6 +213,7 @@ class RuwanoVpnService : VpnService() {
         val run = ++generation
         tun = fd
         scope = apps
+        FilterScope.remember(this, apps)
         synchronized(writeLock) {
             runCatching { out?.close() }
             out = FileOutputStream(fd.fileDescriptor)
@@ -224,6 +235,7 @@ class RuwanoVpnService : VpnService() {
         }
         tun = fd
         scope = apps
+        FilterScope.remember(this, apps)
         out = FileOutputStream(fd.fileDescriptor)
         // Lookups wait on the network, not the processor. A page asks for dozens of names at once; with four
         // threads the last ones waited for the first. Not more threads than the connections the resolver
@@ -565,14 +577,18 @@ class RuwanoVpnService : VpnService() {
     }
 
     override fun onRevoke() {
-        revoked = true
-        shutdown()
-        // Disconnected or forgotten in Android's VPN screens, or another VPN took over. Android lets every
-        // person do that and no app can stop it. If the filter should be on, say that it is off; the guard
-        // and the watcher bring it back within seconds when Android still allows it.
-        if (AppPrefsStore.prefs.value.dnsEnabled) FilterOffAlert.show(this)
-        stopSelf()
-        super.onRevoke()
+        // Android calls this on a thread of its own, and tunnels are opened and changed on the main one. Stopped in the middle
+        // of a change of its apps, the filter read "stopped" while the new tunnel stayed open with nobody answering in it:
+        // those apps opened no site (code review, 2026-12-23).
+        main.post {
+            revoked = true
+            shutdown()
+            // Disconnected or forgotten in Android's VPN screens, or another VPN took over. Android lets every
+            // person do that and no app can stop it. If the filter should be on, say that it is off; the guard
+            // and the watcher bring it back within seconds when Android still allows it.
+            if (AppPrefsStore.prefs.value.dnsEnabled) FilterOffAlert.show(this)
+            super.onRevoke()
+        }
     }
 
     override fun onDestroy() {

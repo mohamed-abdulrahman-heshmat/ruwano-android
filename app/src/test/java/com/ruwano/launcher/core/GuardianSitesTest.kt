@@ -6,18 +6,26 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class GuardianSitesTest {
-    private val on = AppPrefs(dnsEnabled = true)
-
     @Test fun anAppWhoseSiteTheFilterClosesIsSaid() {
-        assertTrue(GuardianSites.closedFor("com.pinterest", on))
-        assertTrue(GuardianSites.closedFor("com.reddit.frontpage", on))
-        assertFalse(GuardianSites.closedFor("com.whatsapp", on))
+        // null: the filter works in every app.
+        assertTrue(GuardianSites.closedFor("com.pinterest", dnsEnabled = true, covered = null))
+        assertTrue(GuardianSites.closedFor("com.reddit.frontpage", dnsEnabled = true, covered = null))
+        assertFalse(GuardianSites.closedFor("com.whatsapp", dnsEnabled = true, covered = null))
     }
 
     @Test fun notWhenTheFilterDoesNotWorkInIt() {
-        assertFalse(GuardianSites.closedFor("com.pinterest", AppPrefs(dnsEnabled = false)))
-        assertFalse(GuardianSites.closedFor("com.pinterest", on.copy(filterApps = setOf("com.instagram.android"))))
-        assertTrue(GuardianSites.closedFor("com.pinterest", on.copy(filterApps = setOf("com.pinterest"))))
+        assertFalse(GuardianSites.closedFor("com.pinterest", dnsEnabled = false, covered = null))
+        assertFalse(GuardianSites.closedFor("com.pinterest", dnsEnabled = true, covered = setOf("com.instagram.android")))
+        assertTrue(GuardianSites.closedFor("com.pinterest", dnsEnabled = true, covered = setOf("com.pinterest")))
+    }
+
+    @Test fun itGoesByTheAppsTheFilterReallyWorksIn() {
+        // Nothing chosen: only the suggested apps are filtered, not every app.
+        val suggested = FilterApps.covered("me", setOf("com.browser"), chosen = setOf("com.pinterest"), linksClosed = emptySet())
+        assertFalse(GuardianSites.closedFor("com.imgur.mobile", dnsEnabled = true, covered = suggested))
+        // Left out of the choice, but its links are closed: it is filtered all the same.
+        val links = FilterApps.covered("me", setOf("com.browser"), chosen = emptySet(), linksClosed = setOf("com.reddit.frontpage"))
+        assertTrue(GuardianSites.closedFor("com.reddit.frontpage", dnsEnabled = true, covered = links))
     }
 
     @Test fun theListAgreesWithWhatTheFilterDoes() {

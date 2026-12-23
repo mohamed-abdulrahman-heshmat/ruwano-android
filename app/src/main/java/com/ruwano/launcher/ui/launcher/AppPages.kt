@@ -320,13 +320,21 @@ fun ApprovedAppsPage(
                 }
             }
         }
+        // The apps the website filter really works in. None until that is read, so no note comes and goes.
+        val filtered by androidx.compose.runtime.produceState<Set<String>?>(
+            emptySet(), candidates, prefs.dnsEnabled, prefs.filterApps, prefs.linksClosedIn,
+        ) {
+            value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                if (prefs.dnsEnabled) com.ruwano.launcher.data.FilterScope.now(context) else emptySet()
+            }
+        }
         LazyColumn(Modifier.fillMaxSize()) {
             items(shown, key = { it.packageName }, contentType = { "app" }) { app ->
                 val checked = app.packageName in prefs.allowed
                 val warning = when {
                     // The filter closes these sites in Guardian mode whatever is approved (owner's list): the app opened
                     // empty, and nothing said why (council, 2026-12-23).
-                    com.ruwano.launcher.core.GuardianSites.closedFor(app.packageName, prefs) -> R.string.approved_warn_sites
+                    com.ruwano.launcher.core.GuardianSites.closedFor(app.packageName, prefs.dnsEnabled, filtered) -> R.string.approved_warn_sites
                     app.packageName in openContentPackages -> R.string.approved_warn_open
                     else -> null
                 }

@@ -679,9 +679,9 @@
     <string name="counter_from_title">The day you stopped</string>
     <string name="counter_from_pick">Count from this day</string>
     <string name="settings_quiet">Quiet notifications</string>
-    <string name="settings_quiet_hint">Notifications from apps that are hidden or closed are removed. From an app that is paused or out of time today, they come back when it opens again. Calls always come through.</string>
+    <string name="settings_quiet_hint">Notifications from apps that are hidden, closed or paused for longer than a day are removed. From an app that is out of time today, or whose pause ends within a day, they come back when that time is over, even if you end the pause sooner. Calls always come through.</string>
     <string name="quiet_disclosure_title">Before you allow notification access</string>
-    <string name="quiet_disclosure_body">Android will open its Notification access settings. With this permission Android gives Ruwano each new notification. Ruwano looks only at which app sent it and whether it is a call, and removes it when that app is hidden or closed in Ruwano, or sets it aside while the app is paused or out of time today. It does not read the title or text of notifications, and it does not save or send anything. Calls and Ruwano\'s own notices are never removed. To stop, turn this switch off or remove the access in Android settings.</string>
+    <string name="quiet_disclosure_body">Android will open its Notification access settings. With this permission Android gives Ruwano each new notification. Ruwano looks only at which app sent it and whether it is a call, and removes it when that app is hidden or closed in Ruwano, or paused for longer than a day. When the app is out of time today, or its pause ends within a day, Ruwano sets it aside until that time is over. It does not read the title or text of notifications, and it does not save or send anything. Calls and Ruwano\'s own notices are never removed. To stop, turn this switch off or remove the access in Android settings.</string>
     <string name="quiet_disclosure_continue">Continue</string>
     <string name="counter_lock">Lock the day counter</string>
     <string name="counter_lock_hint_on">Changing the count or its start day asks for your fingerprint, face or the phone\'s PIN. Android checks it; Ruwano never sees it.</string>

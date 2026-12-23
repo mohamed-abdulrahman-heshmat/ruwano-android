@@ -34,6 +34,7 @@ import com.ruwano.launcher.core.ForegroundPolicy
 import com.ruwano.launcher.core.ForegroundVerdict
 import com.ruwano.launcher.core.GuardPass
 import com.ruwano.launcher.core.InAppLinks
+import com.ruwano.launcher.core.LinkClosing
 import com.ruwano.launcher.core.Mode
 import com.ruwano.launcher.core.PendingScreen
 import com.ruwano.launcher.core.PendingTargets
@@ -637,10 +638,10 @@ class SettingsGuardService : AccessibilityService() {
     /** The app a browser tab in front belongs to. Main thread only. */
     private val linkTabs = com.ruwano.launcher.core.LinkTabs()
 
-    /** The in-app browser that is being closed, the app it is in, and how often Back was pressed. Main thread only. */
-    private var closingLink: Pair<String, String?>? = null
+    /** The in-app browser that is being closed, and the app it is in. Main thread only. */
+    private val closingLink = LinkClosing(LINK_BACKS)
     private var closingFor: String? = null
-    private var linkBacks = 0
+    private var closingInGuardian = false
 
     private val linkBack = Runnable { pressLinkBack() }
 
@@ -649,37 +650,38 @@ class SettingsGuardService : AccessibilityService() {
      * over it instead would leave the browser waiting in the app: it came back each time the app was opened.
      */
     private fun closeInAppLink(pkg: String, className: String?, guardian: Boolean) {
-        val chosen = AppPrefsStore.prefs.value.linksClosedIn
-        if (chosen.isEmpty() || closingLink != null || screenInFront != (pkg to className)) return
-        if (!InAppLinks.isWebScreen(className) && !SettingsGuard.isInAppBrowserTab(className)) return
-        val starts = runCatching { packageManager.getLaunchIntentForPackage(pkg)?.component?.className }.getOrNull() == className
-        if (!InAppLinks.closes(chosen, pkg, className, linkTabs.owner, starts)) return
-        closingLink = pkg to className
+        val screen = pkg to className
+        if (closingLink.on || screenInFront != screen || !isClosedLink(screen)) return
+        closingLink.start(screen)
         closingFor = if (SettingsGuard.isInAppBrowserTab(className)) linkTabs.owner else pkg
         closingInGuardian = guardian
-        linkBacks = 0
         pressLinkBack()
     }
 
-    private var closingInGuardian = false
+    /** Whether [screen] is a browser inside an app whose links are closed. */
+    private fun isClosedLink(screen: Pair<String, String?>): Boolean {
+        val (pkg, className) = screen
+        val chosen = AppPrefsStore.prefs.value.linksClosedIn
+        if (chosen.isEmpty() || !InAppLinks.isWebScreen(className) && !SettingsGuard.isInAppBrowserTab(className)) return false
+        val starts = runCatching { packageManager.getLaunchIntentForPackage(pkg)?.component?.className }.getOrNull() == className
+        return InAppLinks.closes(chosen, pkg, className, linkTabs.owner, starts)
+    }
 
     private fun pressLinkBack() {
-        val target = closingLink ?: return
+        if (!closingLink.on) return
         val app = closingFor?.let { apps[it] }
-        if (screenInFront != target) {
-            // Gone. Back is never pressed on another screen.
-            closingLink = null
-            tellLinkClosed(app)
-            return
-        }
         // The first Back can only put the keyboard away, or go to the page before in the same browser.
-        if (linkBacks >= LINK_BACKS || !performGlobalAction(GLOBAL_ACTION_BACK)) {
-            closingLink = null
-            block(BlockKind.InAppLink, closingInGuardian, app)
-            return
+        when (closingLink.next(screenInFront, ::isClosedLink)) {
+            LinkClosing.Next.Closed -> tellLinkClosed(app)
+            LinkClosing.Next.GiveUp -> block(BlockKind.InAppLink, closingInGuardian, app)
+            LinkClosing.Next.Back ->
+                if (performGlobalAction(GLOBAL_ACTION_BACK)) {
+                    recheckHandler.postDelayed(linkBack, LINK_BACK_MS)
+                } else {
+                    closingLink.stop()
+                    block(BlockKind.InAppLink, closingInGuardian, app)
+                }
         }
-        linkBacks++
-        recheckHandler.postDelayed(linkBack, LINK_BACK_MS)
     }
 
     private fun tellLinkClosed(app: AppInfo?) {
@@ -712,7 +714,7 @@ class SettingsGuardService : AccessibilityService() {
         if (!GuardState.connected.value) GuardState.markConnected(this)
         if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             // The screen's own page ([closeInAppLink]) is closed by its name already.
-            if (closingLink == null) drawnPages.event(event)
+            if (!closingLink.on) drawnPages.event(event)
             return
         }
         val pkg = event.packageName?.toString() ?: return
@@ -1141,6 +1143,6 @@ private fun Context.limitOf(
 // 5 s, not 2: it runs on the main thread Ruwano's own screens use, all day in every app (code review, 2026-12-16).
 private const val RECHECK_MS = 5_000L
 
-/** How often Back is pressed to close a browser inside an app, and how long its screen has to go away each time. */
+/** How often Back is pressed at most to close a browser inside an app, and how long its screen has to go away each time. */
 private const val LINK_BACKS = 3
 private const val LINK_BACK_MS = 700L

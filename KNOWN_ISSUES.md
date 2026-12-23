@@ -29,6 +29,8 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
   rules until the person is back in Ruwano (at most 2 minutes). Covering it would close the step itself.
 - Guardian: Android's own Notification access page is not covered by the Settings guard, so quiet notifications can
   still be switched off there. Inside Ruwano, turning them off needs the PIN (Protection).
+- Quiet notifications: a message set aside comes back when the pause or the break was to end. Ended sooner by hand, it still
+  waits for that time: Android gives an app no call that brings it back earlier. The switch says so.
 - The website filter works in browsers and the chosen apps only (owner, 2026-12-22). An app that is not chosen is not
   filtered, also when it shows web pages. Android's key icon stays while the filter is on, and another VPN cannot run
   beside it.

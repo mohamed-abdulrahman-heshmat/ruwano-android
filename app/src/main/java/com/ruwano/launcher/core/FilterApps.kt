@@ -21,4 +21,11 @@ object FilterApps {
      */
     fun covered(own: String, browsers: Set<String>?, chosen: Set<String>, linksClosed: Set<String>): Set<String>? =
         browsers?.let { it + chosen + linksClosed + own }
+
+    /**
+     * The apps to open the filter with before the list is read anew: those of the last time ([last]) and what the person chose
+     * since, so never fewer than were chosen. Null without a last time: the list is then read first.
+     */
+    fun atStart(last: Set<String>?, own: String, chosen: Set<String>?, linksClosed: Set<String>): Set<String>? =
+        last?.takeIf { it.isNotEmpty() }?.let { it + chosen.orEmpty() + linksClosed + own }
 }

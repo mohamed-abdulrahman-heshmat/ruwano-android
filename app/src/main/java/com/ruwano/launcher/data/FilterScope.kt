@@ -34,6 +34,22 @@ object FilterScope {
         return FilterApps.covered(context.packageName, browsers(context), chosen, prefs.linksClosedIn)
     }
 
+    /** The apps to open the filter with before [now] is known ([FilterApps.atStart]); null: it has to be read first. */
+    fun atStart(context: Context): Set<String>? {
+        val prefs = AppPrefsStore.prefs.value
+        return FilterApps.atStart(store(context).getStringSet(LAST, null), context.packageName, prefs.filterApps, prefs.linksClosedIn)
+    }
+
+    /** The filter works in [apps] now (null: every app). Kept on the phone for the next start. */
+    fun remember(context: Context, apps: Set<String>?) = store(context).edit().putStringSet(LAST, apps).apply()
+
+    /** The filter was turned off: its list is not kept. */
+    fun forget(context: Context) = store(context).edit().clear().apply()
+
+    private fun store(context: Context) = context.applicationContext.getSharedPreferences("ruwano_filter_scope", Context.MODE_PRIVATE)
+
+    private const val LAST = "last"
+
     /**
      * A newly installed app of the suggested kinds joins a list the person chose, as it does for the screen cover:
      * otherwise a new app of the same kind was a way around it.

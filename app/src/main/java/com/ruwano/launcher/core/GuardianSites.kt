@@ -18,10 +18,13 @@ object GuardianSites {
         "com.snapchat.android" to "snapchat.com",
     )
 
-    /** True when [pkg] would open without its content: the filter is on, works in it, and closes its site. */
-    fun closedFor(pkg: String, prefs: AppPrefs): Boolean {
+    /**
+     * True when [pkg] would open without its content: the filter is on, works in it, and closes its site.
+     * @param covered the apps the filter works in ([FilterApps.covered]); null when it works in every app. Not the person's
+     * choice: nothing chosen means the suggested apps, and the apps whose links are closed are filtered too.
+     */
+    fun closedFor(pkg: String, dnsEnabled: Boolean, covered: Set<String>?): Boolean {
         val site = sites[pkg] ?: return false
-        val filtered = prefs.filterApps?.contains(pkg) ?: true
-        return prefs.dnsEnabled && filtered && DnsRules.closedInGuardian(site)
+        return dnsEnabled && (covered == null || pkg in covered) && DnsRules.closedInGuardian(site)
     }
 }
