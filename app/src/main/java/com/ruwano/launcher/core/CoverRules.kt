@@ -10,8 +10,11 @@ enum class CoverKind { Face, Person }
 /**
  * A rectangle of the picture, edges as fractions (0..1) of it; may reach past the screen after a scroll. [above], [below]:
  * the grey of the plain page right there when it was found, or less than 0 when there was none ([PhotoBounds.beside]).
+ * [page]: the grey right at its edges, also at its sides; -1 when it is not known.
  */
-data class Extent(val left: Float, val top: Float, val right: Float, val bottom: Float, val above: Int = -1, val below: Int = -1)
+data class Extent(
+    val left: Float, val top: Float, val right: Float, val bottom: Float, val above: Int = -1, val below: Int = -1, val page: Int = -1,
+)
 
 /** One found area; edges are fractions (0..1) of the picture. */
 data class CoverArea(
@@ -563,6 +566,18 @@ class CoverTracker(private val grid: Int = 16, private val cellDiff: Int = 24) {
             if (moved == null) h.also { it.leaving = 0 } else Held(moved, h.confirmedAt, IntArray(h.ring.size) { UNKNOWN }, 0, h.leaving)
         }
         return wrong
+    }
+
+    /** The covers whose photo shows more of itself than was known, as [photo] says, take that in: each before and after. */
+    fun extend(photo: (CoverArea) -> Extent?): List<Pair<CoverArea, CoverArea>> {
+        val grown = ArrayList<Pair<CoverArea, CoverArea>>()
+        held = held.map { h ->
+            val more = (if (h.area.area >= WHOLE) null else photo(h.area)) ?: return@map h
+            val area = h.area.copy(photo = more)
+            grown += h.area to area
+            Held(area, h.confirmedAt, IntArray(h.ring.size) { UNKNOWN }, 0, h.leaving)
+        }
+        return grown
     }
 
     /** Whether the place of cover [i] is a guess that the page did not confirm, over a photo whose place is known. */

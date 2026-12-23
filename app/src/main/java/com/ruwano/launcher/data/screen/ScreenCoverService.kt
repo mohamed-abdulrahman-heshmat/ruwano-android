@@ -488,7 +488,25 @@ class ScreenCoverService : Service() {
     private fun pageChanged(fresh: Grabbed?, frame: Frame): Boolean {
         val differs = fresh != null && differs(fresh)
         val moved = endWait(frame.bitmap.height, noFrame = fresh == null) or differs or lostMove()
-        return astray(frame.bitmap) || moved
+        val more = fresh != null && takeRest(frame.bitmap)
+        return astray(frame.bitmap) || moved || more
+    }
+
+    /**
+     * A photo that the edge of the screen or another cover cut off: its cover takes in the rest as soon as a frame shows it
+     * ([PhotoBounds.rest]). Only the check on the still page did, 0.8 s after a scroll, and the photo was half open until then.
+     */
+    private fun takeRest(b: Bitmap): Boolean {
+        if (!unchecked || page.waiting || pixels.size != b.width * b.height) return false
+        val over = lately.mayShow(frameNs, ghosts) + ghosts.areas
+        val grown = tracker.extend { a ->
+            val drawn = CoverRules.cover(a)
+            val others = over.filterNot { CoverRules.overlap(it, drawn) > SAME_AREA }
+            PhotoBounds.rest(pixels, b.width, b.height, a, others, bars.top, bars.bottom, sizes.page(a))
+        }
+        if (grown.isEmpty()) return false
+        seen = seen.map { f -> grown.firstOrNull { CoverRules.overlap(it.first, f) > SAME_AREA }?.let { f.copy(photo = it.second.photo) } ?: f }
+        return true
     }
 
     /** When the page last moved, or may have ([nowMs]). */
@@ -1014,8 +1032,10 @@ class ScreenCoverService : Service() {
      * are at their exact place. Cut out of the newest frame at the place they were thought to have moved to, a swipe gave half
      * a face or none, and a man was taken for a woman (owner's phone, 2026-12-23). [delta]: how far the page went since.
      * Those judged before the page moved are recognised and not cut out again. Returns the picture of each.
+     * While it is [moving] an answer kept for the place alone does not do: the next frame can take it back when it is already
+     * under a cover, and the cover then waited for nobody, came down, and showed a woman for two seconds (same phone and day).
      */
-    private fun cutFound(found: List<CoverArea>, at: LookPlace, delta: Float): Map<CoverArea, Long> {
+    private fun cutFound(found: List<CoverArea>, at: LookPlace, delta: Float, moving: Boolean): Map<CoverArea, Long> {
         val w = judge ?: return emptyMap()
         val settings = CoverSettingsStore.settings.value
         if (settings.gender == CoverGender.All || found.isEmpty() || !w.canJudge) return emptyMap()
@@ -1023,14 +1043,14 @@ class ScreenCoverService : Service() {
         val b = at.bitmap
         val open = CoverRules.keep(found, settings.sensitivity.strictness).filter { !CoverRules.hidden(it, at.over, UNDER_COVER) }
         val placed = open.mapNotNull { f -> CoverRules.shift(f, delta)?.let { f to w.memory.peek(it, now) } }
-        if (placed.none { (_, here) -> here.female == null }) return emptyMap()
+        if (!moving && placed.none { (_, here) -> here.female == null }) return emptyMap()
         val n = b.width * b.height
         if (cutPixels.size != n) cutPixels = IntArray(n)
         b.getPixels(cutPixels, 0, b.width, 0, 0, b.width, b.height)
         val lookAt = { a: CoverArea -> FaceLook.of(cutPixels, b.width, b.height, a, at.over) }
         val pictures = HashMap<CoverArea, Long>()
         val told = placed.map { (f, here) ->
-            if (here.female != null) return@map f.copy(female = here.female, child = here.child)
+            if (here.female != null && (!moving || f.kind != CoverKind.Face)) return@map f.copy(female = here.female, child = here.child)
             val picture = if (f.kind == CoverKind.Face) w.memory.recognise(f, here, now, lookAt) else null
             picture?.let { w.memory.answered(it, f) }?.also { pictures[f] = picture } ?: f
         }
@@ -1059,7 +1079,7 @@ class ScreenCoverService : Service() {
         val delta = looks.scrolled - from + better
         if (better != 0f && found.isNotEmpty() && diagnostics()) Log.i(DIAG_TAG, "found on a moving page: ${(better * at.h).toInt()} off")
         if (found.isNotEmpty() && moving) unchecked = true
-        val cut = cutFound(found, at, delta)
+        val cut = cutFound(found, at, delta, moving)
         val now = found.mapNotNull { (if (delta == 0f) it else CoverRules.shift(it, delta))?.copy(guessed = moving, picture = cut[it]) }
         val here = if (at.frameAt <= rightedAt) CoverRules.besideMoved(now, rightMoves) else now
         seen = if (replace) here else CoverRules.join(here, seen, MAX_SEEN)
@@ -1238,8 +1258,17 @@ class ScreenCoverService : Service() {
      * with them ([CoverFollow]): a swipe sideways, a grid, a panned photo. When every cover found its place, the page did not
      * move "under" them: they stay up, and no cover comes down to be put up again 1-2 s later.
      */
-    private fun eachFollowed(still: Float, w: Int, h: Int, covered: List<CoverArea>): Boolean =
-        still < PageFollow.STAYED && followCovers(w, h, covered)
+    private fun eachFollowed(still: Float, w: Int, h: Int, covered: List<CoverArea>): Boolean {
+        if (still >= PageFollow.STAYED || nowMs() - followFailedAt < FOLLOW_AGAIN_MS) return false
+        return followCovers(w, h, covered).also { if (!it && tracker.movableCount > 0) followFailedAt = nowMs() }
+    }
+
+    /**
+     * When the covers last did not find their surroundings ([nowMs]). The search takes up to [FOLLOW_BUDGET_MS]: done again on
+     * every frame of a fast swipe, the next frame was so far on that nothing could measure it either, and the covers stood
+     * beside the photos for 2 s (owner's phone, 2026-12-23).
+     */
+    private var followFailedAt = Long.MIN_VALUE / 2
 
     /** What of the app stays while its page moves ([PageBars]). */
     private val bars = PageBars()
@@ -1686,7 +1715,8 @@ class ScreenCoverService : Service() {
         if (!w.ready) return annotated
         // Whoever is covered now stays covered a little past the bar a new face has to reach ([PeopleJudge.select]).
         val normal = PeopleJudge.select(annotated, settings.gender, level, frameW)
-        val sticky = annotated.filter { a -> shown.any { it.area < WHOLE_SCREEN && CoverRules.inside(a, it) > STICKY_INSIDE } }
+        val up = shown.filter { it.area < WHOLE_SCREEN }
+        val sticky = annotated.filter { PeopleJudge.coveredNow(it, up, frameW) }
         val selected = if (sticky.isEmpty()) {
             normal
         } else {
@@ -1754,12 +1784,13 @@ class ScreenCoverService : Service() {
      * differently, and that must not uncover them.
      *
      * A waiting cover that no answer is coming for (its picture was let go, or its face lay under another cover) would stay
-     * for as long as the page stands. It comes down once the page stands still, so its face is seen and judged; once for each
+     * for as long as the page stands. It comes down once the page stands still and no look runs (a full one takes up to 2 s,
+     * and the face was open until it ended), so its face is seen and judged; once for each
      * place until the page moves again, since a face that cannot be judged at all would come and go for good. A body whose
      * face is covered on its answer stays. Returns those.
      */
     private fun liftJudged(w: PeopleJudgeWorker, now: Long, cleared: (CoverArea, CoverArea) -> Boolean): List<CoverArea> {
-        val still = !unchecked && nowMs() - movedAt >= LOST_MS
+        val still = !unchecked && !looks.running && nowMs() - movedAt >= LOST_MS
         if (liftedFor != movedAt) liftedAlone = emptyList()
         liftedFor = movedAt
         val byFace = tracker.current.filter { it.kind == CoverKind.Face && it.female != null }
@@ -2079,8 +2110,8 @@ class ScreenCoverService : Service() {
         /** How long [followCovers] may search on one frame; one search that tried every pinch size took 2 s. */
         private const val FOLLOW_BUDGET_MS = 300L
 
-        /** A face this much inside a cover that is up counts as covered now ([chooseByGender]). */
-        private const val STICKY_INSIDE = 0.6f
+        /** After a search that failed, none for this long: longer than a swipe. */
+        private const val FOLLOW_AGAIN_MS = 700L
         private const val DEBUG_LOG_MS = 1000L
         private const val IDLE_MS = 1000L
 

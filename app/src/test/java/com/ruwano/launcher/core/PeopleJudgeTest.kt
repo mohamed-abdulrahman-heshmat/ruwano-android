@@ -68,6 +68,31 @@ class PeopleJudgeTest {
         assertEquals(listOf(woman), PeopleJudge.select(listOf(woman, man, both), CoverGender.Women, JudgeLevel.Balanced, w))
     }
 
+    @Test fun aDoubtfulBodyAroundFourPhotosIsNotCoveredForOneOfThem() {
+        // The owner's phone, 2026-12-23: a "body" of 0.43 around a grid of photos, one of which had a cover.
+        val grid = person(0.02f, 0.29f, 0.98f, 0.72f, null).copy(score = 0.43f)
+        val men = listOf(face(0.07f, 0.32f, 0.46f, 0.52f, 0.01f), face(0.59f, 0.58f, 0.92f, 0.72f, 0.05f))
+        val up = listOf(face(0.52f, 0.30f, 0.97f, 0.50f, 0.95f))
+        for (level in JudgeLevel.entries) {
+            assertTrue(PeopleJudge.select(men + grid, CoverGender.Women, level, w, held = true).isEmpty())
+        }
+        // Nor when no face in it is found, all of them being under covers: it does not have one itself.
+        assertFalse(PeopleJudge.coveredNow(grid, up, w))
+        assertTrue(PeopleJudge.coveredNow(grid, listOf(grid), w))
+        // A face, and a body that counts, are held by the cover of that face.
+        assertTrue(PeopleJudge.coveredNow(face(0.55f, 0.32f, 0.9f, 0.5f, 0.45f), up, w))
+        assertTrue(PeopleJudge.coveredNow(person(0.5f, 0.28f, 1f, 0.9f, null), up, w))
+    }
+
+    @Test fun aDoubtfulBodyWaitsWithItsFace() {
+        val body = person(0.1f, 0.1f, 0.4f, 0.9f, null).copy(score = 0.43f)
+        fun covered(female: Float?) =
+            body in PeopleJudge.select(listOf(face(0.2f, 0.15f, 0.3f, 0.25f, female), body), CoverGender.Women, JudgeLevel.Balanced, w)
+        assertTrue(covered(null))
+        assertTrue(covered(0.95f))
+        assertFalse(covered(0.05f))
+    }
+
     @Test fun anUnsureFaceLeansOnItsBody() {
         // The face alone (0.47) is under the bar; with a clearly female body it is a woman.
         val f = face(0.2f, 0.15f, 0.3f, 0.25f, 0.47f)

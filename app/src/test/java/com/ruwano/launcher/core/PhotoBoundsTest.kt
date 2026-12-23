@@ -166,7 +166,7 @@ class PhotoBoundsTest {
     @Test fun anEdgeThatWasUnderACoverIsFoundWhenThePageStandsStill() {
         // The photo is 372..466. Found with its top, or both its ends, under covers that are gone now.
         val grey = cards(150, 372, 594)
-        val argb = IntArray(grey.size) { val v = grey[it]; (0xFF shl 24) or (v shl 16) or (v shl 8) or v }
+        val argb = argb(grey)
         val f = face(76, 390, 115, 432)
         val sides = PhotoBounds.of(grey, w, h, f)!!
         fun place(top: Int, bottom: Int, above: Int, below: Int, by: Int = 0): PhotoBounds.Place {
@@ -187,6 +187,97 @@ class PhotoBoundsTest {
         // It ends at the photo: nothing to add, and it is known now.
         val right = sides.copy(top = 372f / h, bottom = 466f / h, above = 255, below = 255)
         assertEquals(PhotoBounds.Place(0, seen = true, photo = right), place(372, 466, PhotoBounds.UNDER, 255))
+    }
+
+    private fun argb(g: IntArray) = IntArray(g.size) { val v = g[it]; (0xFF shl 24) or (v shl 16) or (v shl 8) or v }
+
+    @Test fun aSmallRoundPictureIsTakenWithoutTheNameAndThePicturesAroundIt() {
+        for (page in listOf(255, 18)) {
+            val g = IntArray(w * h) { page }
+            val rnd = java.util.Random(3)
+            // Pictures of 48 pixels one under the other, each with a name beside it.
+            for (row in 0..5) {
+                val cy = 124 + row * 62
+                val round = (0 until 48 * 48).filter { (it % 48 - 24) * (it % 48 - 24) + (it / 48 - 24) * (it / 48 - 24) < 24 * 24 }
+                for (i in round) g[(cy - 24 + i / 48) * w + 16 + i % 48] = 70 + rnd.nextInt(90)
+                for (y in cy - 10 until cy - 2) for (x in 78 until 220 step 3) g[y * w + x] = 128
+            }
+            val e = PhotoBounds.of(g, w, h, face(28, 296, 53, 326))!!
+            near(16, e.left, w)
+            near(286, e.top, h)
+            near(64, e.right, w)
+            near(334, e.bottom, h)
+        }
+    }
+
+    @Test fun aWallBehindTheHeadThatIsNotThePagesGreyDoesNotEndASmallPicture() {
+        // A picture of 40 x 50 with a flat wall, and a shirt that goes down to its end: the wall is not the page.
+        val g = IntArray(w * h) { 255 }
+        for (y in 300 until 350) for (x in 60 until 100) g[y * w + x] = 200
+        for (y in 306 until 330) for (x in 70 until 90) g[y * w + x] = 90 + (x * 7 + y * 5) % 40
+        for (y in 330 until 350) for (x in 64 until 96) g[y * w + x] = 40 + (x * 3 + y) % 30
+        val e = PhotoBounds.of(g, w, h, face(68, 304, 92, 333))!!
+        near(60, e.left, w)
+        near(300, e.top, h)
+        near(100, e.right, w)
+        near(350, e.bottom, h)
+    }
+
+    @Test fun theButtonOfTheCardAboveIsNotThePage() {
+        // The cover of a head at the very top of its photo ends on the button above, of 243: the page around the photo is 255.
+        val e = PhotoBounds.of(cards(150, 372, 594), w, h, face(60, 366, 130, 440))!!
+        near(372, e.top, h)
+        assertEquals(255, e.page)
+        // Cut off below, its rest ends at the page, and not at its own button.
+        val argb = argb(cards(150, 372, 594))
+        val half = face(60, 366, 130, 410).copy(photo = e.copy(bottom = 410f / h, above = 243, below = PhotoBounds.CUT))
+        near(466, PhotoBounds.rest(argb, w, h, half, emptyList(), 0f, 1f)!!.bottom, h)
+    }
+
+    @Test fun aPaleWallInASmallPictureIsNotThePage() {
+        // Pictures of 50 pixels with a wall of 244 all around the head, one under the other on a white page.
+        val g = IntArray(w * h) { 255 }
+        for (top in listOf(180, 260, 340, 420, 500)) {
+            for (y in top until top + 50) for (x in 20 until 70) g[y * w + x] = 244
+            for (y in top + 8 until top + 42) for (x in 32 until 58) g[y * w + x] = 90 + (x * 7 + y * 5) % 60
+        }
+        val e = PhotoBounds.of(g, w, h, face(32, 348, 58, 382))!!
+        near(20, e.left, w)
+        near(340, e.top, h)
+        near(70, e.right, w)
+        near(390, e.bottom, h)
+    }
+
+    @Test fun aPhotoThatTheScreensEdgeCutOffTakesInWhatAScrollBrings() {
+        // 200 x 220, and only its upper 100 rows are on the screen; the page goes up by [by] after that.
+        val long = page(intArrayOf(40, 700, 240, 800))
+        fun after(by: Int) = argb(page(intArrayOf(40, 700 - by, 240, minOf(h, 920 - by))))
+        val f = face(100, 745, 160, 800)
+        val cut = PhotoBounds.of(long, w, h, f)!!
+        near(700, cut.top, h)
+        assertEquals(PhotoBounds.CUT, cut.below)
+        fun moved(by: Int) = CoverRules.shift(f.copy(photo = cut), by.toFloat() / h)!!
+        // Another part of it: still cut off.
+        val part = PhotoBounds.rest(after(60), w, h, moved(60), emptyList(), 0f, 1f)!!
+        near(640, part.top, h)
+        near(h, part.bottom, h)
+        assertEquals(PhotoBounds.CUT, part.below)
+        // All of it.
+        val all = PhotoBounds.rest(after(300), w, h, moved(300), emptyList(), 0f, 1f)!!
+        near(400, all.top, h)
+        near(620, all.bottom, h)
+        assertEquals(250, all.below)
+        assertEquals(all, PhotoBounds.beside(after(300), w, h, moved(300), emptyList(), 0f, 1f).photo)
+        // Also when neither end was seen, the upper one being under a cover then: the page beside the photo tells.
+        val old = CoverArea(40f / w, 640f / h, 240f / w, 720f / h, 0.9f, CoverKind.Face)
+        val middle = PhotoBounds.of(long, w, h, f, listOf(old))!!
+        assertEquals(listOf(PhotoBounds.UNDER, PhotoBounds.CUT, 250), listOf(middle.above, middle.below, middle.page))
+        val both = PhotoBounds.rest(after(300), w, h, CoverRules.shift(f.copy(photo = middle), 300f / h)!!, emptyList(), 0f, 1f)!!
+        near(400, both.top, h)
+        near(620, both.bottom, h)
+        // Nothing more once it is known, nor where another cover hides it.
+        assertNull(PhotoBounds.rest(after(300), w, h, moved(300).copy(photo = all), emptyList(), 0f, 1f))
+        assertNull(PhotoBounds.rest(after(300), w, h, moved(300), listOf(face(40, 498, 240, 640)), 0f, 1f))
     }
 
     @Test fun aPlainWallBehindTheHeadIsNotThePage() {

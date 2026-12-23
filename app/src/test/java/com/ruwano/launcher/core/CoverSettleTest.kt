@@ -46,6 +46,16 @@ class CoverSettleTest {
         assertTrue(t.settle { CoverTracker.Place(0f, seen = true, photo = photo) }.isEmpty())
     }
 
+    @Test fun `a cover takes in the rest of its photo, the others stay as they are`() {
+        val (a, b) = face(0.06f, 0.30f, 0.42f) to face(0.54f, 0.30f, 0.42f)
+        val t = tracker(a, b)
+        val longer = a.photo!!.copy(bottom = 0.5f)
+        val grown = t.extend { longer.takeIf { _ -> it == a } }
+        assertEquals(listOf(a to a.copy(photo = longer)), grown)
+        assertEquals(listOf(a.copy(photo = longer), b), t.current)
+        assertTrue(t.extend { null }.isEmpty())
+    }
+
     @Test fun `one whose way is not known goes on the next look`() {
         val t = tracker(face(0.06f, 0.30f, 0.42f, guessed = false))
         assertEquals(null, t.settle { CoverTracker.Place(null, seen = true) }.single().second)

@@ -5,10 +5,19 @@
 ### Women and men told apart (2026-12-23)
 Measured on the owner's phone (Infinix X650C) with labelled faces the model was not trained on, put on pages of 360 x 800: of the same
 411 people over ten, 95 in 100 are told right, 89 before. How, and what is not measured: `tools/face-judge/README.md`.
-988 unit tests, 0 failed, 29 screenshot tests skipped; detekt, ktlint and lint pass. "Women" was tried live on that phone in
-one app (DPC), which shows men only: on a page that stands still they are open, on posters with small faces too. After a
-scroll a new face is covered for about half a second until it is judged; the longest was 1.6 s. Not tried live: women with
-"Women" chosen, "Men", and changing the choice while covers are up.
+996 unit tests, 0 failed, 29 screenshot tests skipped; detekt, ktlint and lint pass. "Women" was tried live on that phone in
+two apps. In DPC, which shows men only, they are open on a page that stands still, on posters with small faces too. In Files,
+on a picture of 28 labelled people, women are covered and men open once judged, except those the model is wrong about. After
+a scroll a new face is covered for about half a second until it is judged; the longest was 1.6 s. Not tried live: "Men", and
+changing the choice while covers are up.
+- **Fixed: a photo cut off by the edge of the screen stayed half open** when a scroll brought the rest of it. Its cover now
+  takes in the rest as soon as a frame shows it.
+- **Fixed: the cover of a small photo or a round profile picture took in the names and pictures around it,** 4 to 18 times
+  its size. It is about as large as the picture now (measured on 200 pictures on test pages).
+- **Fixed: one doubtful "body" could cover four photos** for as long as the page stood, when one of them had a cover.
+- **Fixed: a woman could come open for two seconds after a scroll** when her cover had lost its answer. A face found on a
+  moving page is now cut out and judged unless it is recognised by its look, and no cover comes down while a long look runs.
+- **Covers keep up better after a fast swipe:** a search for the page's move that failed is not repeated on every frame.
 - **Fixed: with Women chosen, men stayed covered after a scroll** for as long as the page stood. The answer about a face
   could only be used once the face was seen again, and its own cover hid it. Now the answer goes with the face and its cover.
 - **Fixed: faces were cut out of the wrong picture in a scroll,** the newest one instead of the one they were found in. Half

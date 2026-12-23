@@ -54,6 +54,21 @@ object PhotoBounds {
     /** [Extent.above] and [Extent.below] when that side of the photo lay under a cover the picture shows. */
     const val UNDER = -2
 
+    /** The same when the edge of the screen cut the photo off there: a scroll brings in the rest ([rest]). */
+    const val CUT = -3
+
+    /** The rest of a photo is looked for this far out, in widths of the photo: most are not higher than that. */
+    private const val TALL = 1.5f
+
+    /** Photos with sides up to this long, in pixels of a 360 wide screen, are small: the edges of larger ones are long enough. */
+    private const val SMALL_AT_360 = 140f
+
+    /** More of the inside of a face than this in one grey: that grey is the face's. */
+    private const val MUCH = 0.35f
+
+    /** A photo ends at the screen's edge when it comes this near to it (a share of the height). */
+    private const val AT_EDGE = 0.002f
+
     /** The part of a side looked at for the page, each way from the face's middle: in faces, and at least this many pixels of 360. */
     private const val PAGE_WINDOW = 0.8f
     private const val PAGE_WINDOW_AT_360 = 20f
@@ -89,11 +104,27 @@ object PhotoBounds {
      * past it into the next card (owner's phone, 2026-12-22): a side ends at a cover at the latest.
      */
     fun of(luma: IntArray, w: Int, h: Int, face: CoverArea, covers: List<CoverArea> = emptyList()): Extent? {
-        val photo = search(luma, w, h, face) ?: return null
         val room = room(face, covers)
+        val wide = search(luma, w, h, face)?.let { whole(luma, w, h, face, it, covers, room) }
+        // The grey around the head can be a wall in the photo: the page is what lies above and below all of it.
+        val small = framed(luma, w, h, face, room)?.let { if (onWall(it, wide)) framed(luma, w, h, face, room, wide!!.above) else it }
+        if (small == null || wide != null && size(wide) <= size(small)) return wide
+        return whole(luma, w, h, face, small, covers, room)
+    }
+
+    private fun size(e: Extent) = (e.right - e.left) * (e.bottom - e.top)
+
+    /** Whether the plain grey around [small] is a wall in the photo [wide], which has the page above and below it, and not the page. */
+    private fun onWall(small: Extent, wide: Extent?): Boolean =
+        wide != null && wide.above >= 0 && wide.below >= 0 && abs(wide.above - small.above) > PAGE_OFF
+
+    /** [photo] without what is a cover, the phone's bars or the page, and with what lies above and below it. */
+    private fun whole(luma: IntArray, w: Int, h: Int, face: CoverArea, photo: Extent, covers: List<CoverArea>, room: Extent): Extent {
+        val highest = min(TOP_BAR, face.top)
+        val lowest = max(1f - BOTTOM_BAR, face.bottom)
         val cut = photo.copy(
-            left = max(photo.left, room.left), top = max(photo.top, room.top),
-            right = min(photo.right, room.right), bottom = min(photo.bottom, room.bottom),
+            left = max(photo.left, room.left), top = maxOf(photo.top, room.top, highest),
+            right = min(photo.right, room.right), bottom = minOf(photo.bottom, room.bottom, lowest),
         )
         val first = withPage(luma, w, h, face, cut, covers)
         // Either side can be a button rather than the page: the photo ends at a plain line of any of the two.
@@ -101,7 +132,128 @@ object PhotoBounds {
             .fold(first) { e, grey -> trim(luma, w, h, face, e, grey) }
         val e = if (trimmed == first) first else withPage(luma, w, h, face, trimmed, covers)
         // A button above and the page below: one of the two is not the page, and nobody knows which.
-        return if (e.above >= 0 && e.below >= 0 && abs(e.above - e.below) > PAGE_OFF) e.copy(above = -1, below = -1) else e
+        val known = if (e.above >= 0 && e.below >= 0 && abs(e.above - e.below) > PAGE_OFF) e.copy(above = -1, below = -1) else e
+        return known.copy(
+            page = around(luma, w, h, e, covers),
+            above = if (e.above != UNDER && e.top <= highest + AT_EDGE) CUT else known.above,
+            below = if (e.below != UNDER && e.bottom >= lowest - AT_EDGE) CUT else known.below,
+        )
+    }
+
+    /**
+     * The grey right outside [photo], where most of its sides have it; -1 when none lies on a plain page. The line outside its
+     * cover, which is a little larger, can be the button of the card above: the photo was then looked for down to its own button,
+     * and with both ends hidden there was no grey at all to look for (owner's phone, 2026-12-23).
+     */
+    private fun around(luma: IntArray, w: Int, h: Int, photo: Extent, covers: List<CoverArea>): Int {
+        fun span(from: Float, to: Float, size: Int) = ((from + (to - from) * CORNER) * size).toInt()..((to - (to - from) * CORNER) * size).toInt()
+        fun plain(xs: IntRange, ys: IntRange): Int? {
+            if (xs.isEmpty() || ys.isEmpty()) return null
+            if (xs.first < 0 || ys.first < 0 || xs.last >= w || ys.last >= h) return null
+            val here = CoverArea(xs.first.toFloat() / w, ys.first.toFloat() / h, (xs.last + 1f) / w, (ys.last + 1f) / h, 1f, CoverKind.Face)
+            if (covers.any { CoverRules.inside(here, it) > 0f }) return null
+            val page = luma[(ys.first + ys.last) / 2 * w + (xs.first + xs.last) / 2]
+            val off = ys.sumOf { y -> xs.count { abs(luma[y * w + it] - page) > PAGE_FLAT } }
+            return page.takeIf { off <= PAGE_NOISE * xs.count() * ys.count() }
+        }
+        val across = span(photo.left, photo.right, w)
+        val down = span(photo.top, photo.bottom, h)
+        val (l, r) = (photo.left * w).roundToInt() - 3 to (photo.right * w).roundToInt() + 2
+        val (t, b) = (photo.top * h).roundToInt() - 3 to (photo.bottom * h).roundToInt() + 2
+        val greys = listOfNotNull(plain(l..l, down), plain(r..r, down), plain(across, t..t), plain(across, b..b))
+        return greys.maxByOrNull { one -> greys.count { abs(it - one) <= PAGE_FLAT } } ?: -1
+    }
+
+    /**
+     * The photo of [face] with what the frame [argb] shows of it past an edge that was not seen before ([UNDER], [CUT]); null
+     * when there is nothing more. For a page that still moves: the photo stays where it is thought to be. Arguments as [beside].
+     */
+    fun rest(
+        argb: IntArray, w: Int, h: Int, face: CoverArea, others: List<CoverArea>, from: Float, to: Float, page: Int = -1,
+    ): Extent? {
+        val photo = face.photo ?: return null
+        if (photo.above > UNDER && photo.below > UNDER) return null
+        return beside(argb, w, h, face, others, from, to, page).takeIf { it.by == 0 }?.photo
+    }
+
+    /**
+     * The smallest rectangle around the inside of [face] whose sides all lie on the plain page, or at the screen's edge: a
+     * round profile picture, or a photo too small for the long edges that [search] goes by. The cover of one of 40 dp took in the
+     * names and the pictures around it, 4 to 18 times its size (measured on pages of small photos, 2026-12-23). Null when no such
+     * rectangle is near, it is not small, or a cover ([room]) hides where it would be. Its grey is in [Extent.above]. [page]: the
+     * grey of the page when it is known, else -1.
+     */
+    private fun framed(luma: IntArray, w: Int, h: Int, face: CoverArea, room: Extent, page: Int = -1): Extent? {
+        val box = Frame(luma, w, h, face, room)
+        if (!box.close(page)) return null
+        val greys = if (page >= 0) listOf(page) else box.greys()
+        if (greys.isEmpty()) return null
+        // A plain wall behind the head is one more grey: the page is the one that all the sides can lie on.
+        val found = if (greys.max() - greys.min() <= PAGE_OFF) {
+            box.extent(greys[0])
+        } else {
+            greys.distinct().mapNotNull { grey -> Frame(luma, w, h, face, room).takeIf { it.close(grey) }?.extent(grey) }.minByOrNull(::size)
+        }
+        return found?.takeIf { max((it.right - it.left) * w, (it.bottom - it.top) * h) <= SMALL_AT_360 * w / 360f }
+    }
+
+    /** The four lines around a photo, going out from the inside of its [face] until each is the page. */
+    private class Frame(val luma: IntArray, val w: Int, val h: Int, val face: CoverArea, val room: Extent) {
+        private val inX = face.width * IN_FACE
+        private val inY = face.height * IN_FACE
+        private var left = ((face.left + inX) * w).toInt().coerceIn(0, w - 1)
+        private var right = ((face.right - inX) * w).toInt().coerceIn(left, w - 1)
+        private var top = ((face.top + inY) * h).toInt().coerceIn(0, h - 1)
+        private var bottom = ((face.bottom - inY) * h).toInt().coerceIn(top, h - 1)
+
+        /** Greys that much of the face itself has: a smooth cheek is not the page. */
+        private val ofFace = BooleanArray(256).also { mine ->
+            val count = IntArray(256)
+            for (y in top..bottom) for (x in left..right) count[luma[y * w + x].coerceIn(0, 255)]++
+            val most = (right - left + 1) * (bottom - top + 1) * MUCH
+            for (g in mine.indices) mine[g] = (max(0, g - PAGE_OFF)..min(255, g + PAGE_OFF)).sumOf { count[it] } > most
+        }
+
+        // The page is looked for this far out at most.
+        private val farX = (face.width * CAP * w).toInt()
+        private val farY = (face.height * CAP * h).toInt()
+        private val minX = max((room.left * w).toInt(), (face.left * w).toInt() - farX)
+        private val maxX = min((room.right * w).toInt() - 1, (face.right * w).toInt() + farX)
+        private val minY = max((room.top * h).toInt(), (face.top * h).toInt() - farY)
+        private val maxY = min((room.bottom * h).toInt() - 1, (face.bottom * h).toInt() + farY)
+
+        /** Whether all four lines came to lie on the page (of [grey]; -1: each on any one grey) or the screen's edge. */
+        fun close(grey: Int): Boolean {
+            while (true) {
+                val l = left > 0 && !plain(grey, top, bottom) { luma[it * w + left] }
+                val r = right < w - 1 && !plain(grey, top, bottom) { luma[it * w + right] }
+                val t = top > 0 && !plain(grey, left, right) { luma[top * w + it] }
+                val b = bottom < h - 1 && !plain(grey, left, right) { luma[bottom * w + it] }
+                if (!l && !r && !t && !b) return true
+                if (l) left--
+                if (r) right++
+                if (t) top--
+                if (b) bottom++
+                if (left < minX || right > maxX || top < minY || bottom > maxY) return false
+            }
+        }
+
+        /** The grey under the middle of each line that is not at the screen's edge. */
+        fun greys(): List<Int> = listOfNotNull(
+            luma[(top + bottom) / 2 * w + left].takeIf { left > 0 }, luma[(top + bottom) / 2 * w + right].takeIf { right < w - 1 },
+            luma[top * w + (left + right) / 2].takeIf { top > 0 }, luma[bottom * w + (left + right) / 2].takeIf { bottom < h - 1 },
+        )
+
+        fun extent(grey: Int) = Extent((left + 1f) / w, (top + 1f) / h, right.toFloat() / w, bottom.toFloat() / h, grey, grey)
+
+        private inline fun plain(grey: Int, from: Int, to: Int, at: (Int) -> Int): Boolean {
+            val page = if (grey >= 0) grey else at((from + to) / 2)
+            if (ofFace[page.coerceIn(0, 255)]) return false
+            val most = (PAGE_NOISE * (to - from + 1)).toInt()
+            var off = 0
+            for (i in from..to) if (abs(at(i) - page) > PAGE_FLAT && ++off > most) return false
+            return true
+        }
     }
 
     /**
@@ -223,8 +375,8 @@ object PhotoBounds {
      * half over their faces for as long as the page stood still (owner's phone, 2026-12-22). The photo had the plain page
      * above and below its cover when it was found ([Extent.above]): where the photo shows there now, it sticks out on that
      * side, and its edge is where the page begins again. A side under another cover ([others]), or outside [from]..[to] where
-     * the app's bars are, says nothing. An edge that was not seen ([UNDER]) is looked for with the grey of the other side, or
-     * the [page]'s.
+     * the app's bars are, says nothing. An edge that was not seen ([UNDER], [CUT]) is looked for with the grey of the other
+     * side, or the [page]'s.
      */
     fun beside(
         argb: IntArray, w: Int, h: Int, face: CoverArea, others: List<CoverArea>, from: Float, to: Float, page: Int = -1,
@@ -236,7 +388,10 @@ object PhotoBounds {
         val top = (cover.top * h).toInt() - OUTSIDE
         val bottom = (cover.bottom * h).toInt() + OUTSIDE
         val reach = (cover.height * h).toInt()
-        if (photo.above == UNDER || photo.below == UNDER) return uncovered(lines, photo, top, bottom, reach, page)
+        if (photo.above <= UNDER || photo.below <= UNDER) {
+            // A strip of a photo at the edge of the screen says nothing of how high the photo is.
+            return uncovered(lines, photo, top, bottom, max(reach, ((photo.right - photo.left) * w * TALL).toInt()), page)
+        }
         val offUp = lines.off(top, photo.above)
         val offDown = lines.off(bottom, photo.below)
         val up = if (offUp > STRAYED) lines.pageFrom(top, -1, reach, photo.above) else 0
@@ -258,29 +413,40 @@ object PhotoBounds {
     private val UNKNOWN = Place(0, seen = false)
 
     /**
-     * [photo] had an edge under a cover, and ends there or at the face. That cover is gone now: what sticks out until the page
-     * begins is the rest of the photo. A side that was seen says how far the cover is from its place, as in [beside].
+     * [photo] had an edge under a cover or past the screen's, and ends there or at the face. That shows now: what sticks out
+     * until the page begins is the rest of the photo. The lower half of a photo that a scroll brought in stayed open for as long
+     * as the page stood, since its face was under the cover of the upper half (owner's phone, 2026-12-23). A side that was seen
+     * says how far the cover is from its place, as in [beside].
      */
     private fun uncovered(lines: Lines, photo: Extent, top: Int, bottom: Int, reach: Int, page: Int): Place {
         val h = lines.h
-        val grey = max(photo.above, photo.below).takeIf { it >= 0 } ?: page
-        val up = lines.sticksOut(top, -1, reach, if (photo.above == UNDER) grey else photo.above)
-        val down = lines.sticksOut(bottom, 1, reach, if (photo.below == UNDER) grey else photo.below)
-        val by = when {
-            photo.above >= 0 && up != null && up > 0 -> top - up + 2 - (photo.top * h).roundToInt()
-            photo.below >= 0 && down != null && down > 0 -> bottom + down - 1 - (photo.bottom * h).roundToInt()
-            else -> 0
-        }
+        val grey = listOf(photo.page, max(photo.above, photo.below), page).firstOrNull { it >= 0 } ?: -1
+        val up = lines.sticksOut(top, -1, reach, if (photo.above <= UNDER) grey else photo.above)
+        val down = lines.sticksOut(bottom, 1, reach, if (photo.below <= UNDER) grey else photo.below)
+        val by = goneBy(photo, h, top, bottom, up, down)
         // The edges on this frame; the cover moves by [by] with its photo.
         val back = by.toFloat() / h
-        var found = photo
-        if (photo.above == UNDER && up != null) {
-            found = found.copy(top = if (up > 0) (top - up + 2f) / h - back else photo.top, above = grey)
+        val (newTop, above) = when {
+            photo.above > UNDER -> photo.top to photo.above
+            up != null -> (if (up > 0) (top - up + 2f) / h - back else photo.top) to grey
+            lines.runsOff(top, -1, reach, grey) -> lines.from - back to CUT
+            else -> photo.top to photo.above
         }
-        if (photo.below == UNDER && down != null) {
-            found = found.copy(bottom = if (down > 0) (bottom + down - 1f) / h - back else photo.bottom, below = grey)
+        val (newBottom, below) = when {
+            photo.below > UNDER -> photo.bottom to photo.below
+            down != null -> (if (down > 0) (bottom + down - 1f) / h - back else photo.bottom) to grey
+            lines.runsOff(bottom, 1, reach, grey) -> lines.to - back to CUT
+            else -> photo.bottom to photo.below
         }
+        val found = photo.copy(top = newTop, bottom = newBottom, above = above, below = below)
         return Place(by, seen = up != null || down != null, photo = found.takeIf { it != photo })
+    }
+
+    /** How far the edge of [photo] that was seen before is from its place, when the photo sticks out there by [up] or [down] lines. */
+    private fun goneBy(photo: Extent, h: Int, top: Int, bottom: Int, up: Int?, down: Int?): Int = when {
+        photo.above >= 0 && up != null && up > 0 -> top - up + 2 - (photo.top * h).roundToInt()
+        photo.below >= 0 && down != null && down > 0 -> bottom + down - 1 - (photo.bottom * h).roundToInt()
+        else -> 0
     }
 
     /** The lines of a frame above and below a cover, along [xs]; those under [others] or outside [from]..[to] say nothing. */
@@ -301,6 +467,14 @@ object PhotoBounds {
         fun sticksOut(start: Int, step: Int, reach: Int, page: Int): Int? {
             val share = off(start, page)
             return if (share < 0f) null else if (share <= STRAYED) 0 else pageFrom(start, step, reach, page)?.takeIf { it > 0 }
+        }
+
+        /** Whether a photo goes on from [start] to the end of the page as far as the screen shows it, at most [reach] lines. */
+        fun runsOff(start: Int, step: Int, reach: Int, page: Int): Boolean {
+            if (off(start, page) <= STRAYED) return false
+            val end = (0..reach).firstOrNull { off(start + it * step, page) < 0f } ?: return false
+            val at = (start + end * step).toFloat() / h
+            return if (step > 0) at >= to - 2 * CLEAR_OF_BAR else at <= from + 2 * CLEAR_OF_BAR
         }
 
         /**

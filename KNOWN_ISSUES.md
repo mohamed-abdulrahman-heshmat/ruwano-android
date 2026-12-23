@@ -164,8 +164,8 @@ Owner's Android 9 phone, DPC's page of experts, three swipes, recorded and read 
   the side over full-width photos, a sheet that scrolls over a page, a look that fails for lack of memory (Android 14+),
   and the first tick on "Apps it filters" on a slow start.
 - Women or Men: how well they are told apart was measured on the phone with test pages (95 in 100 of the faces found, see
-  `tools/face-judge/README.md`). Tried live with "Women" on one phone in one app that shows men only (DPC): they are open once
-  judged. Not tried live: that women stay covered in a scroll, "Men", and changing the choice while covers are up (it is
+  `tools/face-judge/README.md`). Tried live with "Women" on one phone in an app that shows men only (DPC) and on a picture of 28 people in Files: men are open once
+  judged. Not tried live: "Men", and changing the choice while covers are up (it is
   behind the PIN). Not measured: women in a veil by themselves, a person whose face does not show, and real feeds. About one
   woman in ten stays uncovered at "High", one in twenty at "Highest".
 - With Women or Men, the cover of a body found while the page moved can sit beside its photo, over a button, for up to about

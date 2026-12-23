@@ -135,6 +135,9 @@ object PeopleJudge {
     /** Whoever is covered now stays covered until this much (in log-odds) past the bar: see [select]. */
     private const val HOLD = 0.35
 
+    /** A face this much inside a cover that is up counts as covered now ([coveredNow]). */
+    private const val COVERED_NOW = 0.6f
+
     private const val FUSE_FACE_WEIGHT = 0.5
     private const val FUSE_FACE_ALONE = 0.25
     private const val FUSE_FACE_SURE = 2.0
@@ -219,11 +222,22 @@ object PeopleJudge {
         return areas.filter { a ->
             when {
                 faceCounts(a, frameW) -> faceCovered(a, people, choice, logOdds(faceThreshold(level)) - hold)
-                personCounts(a) -> personCovered(a, faces, people, choice, level, hold)
-                // Too small to judge: left alone, as on Windows; at Strict, covered.
+                // A doubtful body with a face in it goes by that face, like any other.
+                personCounts(a) || a.kind == CoverKind.Person && holdsFace(a, faces) -> personCovered(a, faces, people, choice, level, hold)
+                // Too small or too doubtful to judge: left alone, as on Windows; at Strict, covered.
                 else -> level == JudgeLevel.Strict || held
             }
         }
+    }
+
+    /**
+     * Whether [a] is covered by one of [covers] now, so that it stays so ([select], held). One that is not judged needs a
+     * cover of about its own size: a doubtful "body" (0.43) around four photos took them all in for as long as the page
+     * stood, because one of them had a cover (owner's phone, 2026-12-23).
+     */
+    fun coveredNow(a: CoverArea, covers: List<CoverArea>, frameW: Int): Boolean {
+        val judged = faceCounts(a, frameW) || personCounts(a)
+        return covers.any { CoverRules.inside(a, it) > COVERED_NOW && (judged || it.area >= COVERED_NOW * a.area) }
     }
 
     /** [bar]: the log-odds of being a woman (or, turned round, a man) from which this face is covered. */
