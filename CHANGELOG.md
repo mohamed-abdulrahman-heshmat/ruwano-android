@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Two quiet lines (2026-12-24)
+Asked for by the owner, their form settled by a council of three reviewers. Not tried on a phone.
+- **"Just for today" on Home, for who asks for it:** a switch in Settings, off by default. One tap starts a minute of breathing.
+- **The end of setup says how the website filter is:** off, on, not checked yet, or in need of a look. "On" needs a real check. Its button opens
+  the Protection page and starts nothing.
+
 ### The features Ruwano already has, next to other apps (2026-12-23)
 Eleven changes chosen by the owner after a comparison with 26 apps and a council of three reviewers. Not tried on a phone.
 - **Help on the "not available" page with a Guardian too:** a "Just for today" button, at a hidden, closed or paused app and at

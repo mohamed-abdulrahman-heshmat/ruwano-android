@@ -57,6 +57,8 @@ fun SettingsPage(
     onShowIcons: (Boolean) -> Unit,
     showAllApps: Boolean = false,
     onShowAllApps: (Boolean) -> Unit = {},
+    showSupport: Boolean = false,
+    onShowSupport: (Boolean) -> Unit = {},
     ownReminders: Boolean = true,
     onOwnReminders: (Boolean) -> Unit = {},
     onSupport: () -> Unit,
@@ -78,7 +80,7 @@ fun SettingsPage(
                 else -> R.string.protection_mode_test
             },
         )
-        // First: the page that helps in a hard moment is the one to find fastest (and not on Home, where others see it).
+        // First: the page that helps in a hard moment is the one to find fastest (Home shows it only when asked to, below).
         RuwanoCard {
             // Its name alone does not say that this is the help: the row does (council, 2026-12-23).
             MenuRow(stringResource(R.string.settings_support), stringResource(R.string.settings_support_value), onSupport)
@@ -91,6 +93,13 @@ fun SettingsPage(
             ShowIconsRow(showIcons, onShowIcons)
             CardDivider()
             SwitchRow(stringResource(R.string.settings_show_all_apps), showAllApps, onShowAllApps)
+            CardDivider()
+            SwitchRow(
+                stringResource(R.string.settings_show_support),
+                showSupport,
+                onShowSupport,
+                hint = stringResource(R.string.settings_show_support_desc),
+            )
             CardDivider()
             SwitchRow(
                 stringResource(R.string.settings_own_reminders),

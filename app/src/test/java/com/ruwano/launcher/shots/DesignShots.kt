@@ -151,6 +151,42 @@ class DesignShots {
         )
     }
 
+    /** The end of a trial's setup: the filter line, off. */
+    private fun readyFilter(name: String) = shot(name) {
+        val c = compose.activity
+        ReadyPage(
+            items = listOf(
+                ReadyItem(c.getString(com.ruwano.launcher.R.string.ready_item_home), "", ok = true, fix = {}),
+                ReadyItem(c.getString(com.ruwano.launcher.R.string.ready_item_uninstall), "", ok = true, fix = {}),
+                ReadyItem(
+                    "", c.getString(com.ruwano.launcher.R.string.ready_item_filter_off), ok = false, fix = {},
+                    optional = true, fixLabel = com.ruwano.launcher.R.string.ready_open,
+                ),
+            ),
+            onDone = {},
+        )
+    }
+
+    @Test fun readyFilterOff() = readyFilter("80-ready-filter")
+
+    @Config(qualifiers = "ar-$PHONE")
+    @Test
+    fun readyFilterOffArabic() = readyFilter("81-ready-filter-ar")
+
+    @Composable
+    private fun HomeWithLines(many: Boolean) = HomeScreen(
+        nowMs = now,
+        favorites = if (many) (favorites + favorites + favorites).take(8).mapIndexed { i, a -> a.copy(packageName = "p$i") } else favorites,
+        onOpenApp = {}, onLongPressApp = {}, onOpenList = {}, onOpenSettings = {},
+        showAllApps = true, onSupport = {},
+    )
+
+    @Config(qualifiers = "ar-$PHONE")
+    @Test
+    fun homeSupportArabic() = shot("82-home-support-ar") { HomeWithLines(many = false) }
+
+    @Test fun homeSupportLarge() = shot("83-home-support-large") { Large { HomeWithLines(many = true) } }
+
     @Test fun setupTest() = shot("13-setup-test") {
         SetupScreen(ProtectionUi(setup = SetupFlow.initial().copy(mode = Mode.Test)), onEvent = {})
     }

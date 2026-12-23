@@ -81,7 +81,7 @@ fun SupportPage(
     /** Opens the trusted person's WhatsApp under WhatsApp's own rules (paused, hidden, approved). */
     onOpenShortcut: ((android.content.Intent, Int?) -> Unit)? = null,
     /**
-     * The page was opened from Home's "Hard moment?" link: the minute of breathing starts at once, with no second tap
+     * The page was opened from Home's "Just for today" line: the minute of breathing starts at once, with no second tap
      * (benchmark, 2026-12-14: in the hard moment help has seconds, not minutes). [onBreatheShown] marks it used, so
      * coming back to the page later does not start it again.
      */

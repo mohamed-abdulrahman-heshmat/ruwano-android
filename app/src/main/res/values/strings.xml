@@ -125,6 +125,8 @@
     <string name="settings_hidden">Hidden apps</string>
     <string name="settings_language">Language</string>
     <string name="settings_show_icons">Show app icons</string>
+    <string name="settings_show_support">Show “Just for today” on Home</string>
+    <string name="settings_show_support_desc">One tap starts a minute of breathing.</string>
     <string name="settings_show_all_apps">Show All apps button on Home</string>
     <string name="settings_own_reminders">Ruwano\'s reminders</string>
     <string name="settings_own_reminders_desc">Minutes left of a daily limit, the trial\'s reminder and the screen cover\'s reminder. Notices that protection stopped always come.</string>
@@ -242,7 +244,7 @@
 
     <!-- Ready and tutorial -->
     <string name="ready_title">All set</string>
-    <string name="ready_hint">Ruwano checked these on this phone just now. More options, like the website filter, are on the Protection page.</string>
+    <string name="ready_hint">Ruwano checked these on this phone just now. More options are on the Protection page.</string>
     <string name="ready_item_home">Ruwano is your Home app</string>
     <string name="ready_item_uninstall">Uninstall protection is on</string>
     <string name="ready_fix">Fix</string>
@@ -281,6 +283,11 @@
     <string name="ready_item_home_off">Ruwano is not your Home app yet</string>
     <string name="ready_item_uninstall_off">Uninstall protection is off</string>
     <string name="ready_uninstall_required">With a Guardian, turn on uninstall protection to continue. Without it, Ruwano can be stopped, reset or removed from Android\'s settings.</string>
+    <string name="ready_item_filter">Website filter is on</string>
+    <string name="ready_item_filter_unsure">Website filter is on, not checked yet</string>
+    <string name="ready_item_filter_fault">Website filter is on, but needs a look</string>
+    <string name="ready_item_filter_off">Website filter is off</string>
+    <string name="ready_open">Open</string>
     <string name="ready_item_guard">Settings guard is on</string>
     <string name="ready_item_guard_off">Settings guard is off</string>
     <string name="ready_item_apps_none">No apps approved yet</string>

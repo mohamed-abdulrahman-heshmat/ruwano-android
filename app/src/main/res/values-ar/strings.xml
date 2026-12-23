@@ -119,6 +119,8 @@
     <string name="settings_hidden">التطبيقات المخفية</string>
     <string name="settings_language">اللغة</string>
     <string name="settings_show_icons">إظهار أيقونات التطبيقات</string>
+    <string name="settings_show_support">إظهار «لليوم فقط» في الشاشة الرئيسية</string>
+    <string name="settings_show_support_desc">ضغطة واحدة تبدأ دقيقة من التنفّس.</string>
     <string name="settings_show_all_apps">إظهار زر «كل التطبيقات» في الشاشة الرئيسية</string>
     <string name="settings_own_reminders">تذكيرات روانو</string>
     <string name="settings_own_reminders_desc">الدقائق الباقية من الحد اليومي، وتذكير التجربة، وتذكير تغطية الشاشة. تنبيهات توقف الحماية تصل دائمًا.</string>
@@ -240,7 +242,7 @@
 
     <!-- Ready and tutorial -->
     <string name="ready_title">كل شيء جاهز</string>
-    <string name="ready_hint">فحص روانو هذه الآن على هذا الهاتف. وتجد خيارات أخرى، مثل فلتر المواقع، في صفحة الحماية.</string>
+    <string name="ready_hint">فحص روانو هذه الآن على هذا الهاتف. وتجد خيارات أخرى في صفحة الحماية.</string>
     <string name="ready_item_home">روانو هو الشاشة الرئيسية</string>
     <string name="ready_item_uninstall">حماية الحذف تعمل</string>
     <string name="ready_fix">إصلاح</string>
@@ -279,6 +281,11 @@
     <string name="ready_item_home_off">روانو ليس الشاشة الرئيسية بعد</string>
     <string name="ready_item_uninstall_off">حماية الحذف متوقفة</string>
     <string name="ready_uninstall_required">مع مشرف، شغّل حماية الحذف لتتابع. من دونها يمكن إيقاف روانو أو إعادة ضبطه أو حذفه من إعدادات أندرويد.</string>
+    <string name="ready_item_filter">فلتر المواقع يعمل</string>
+    <string name="ready_item_filter_unsure">فلتر المواقع مفعّل، ولم يُفحص بعد</string>
+    <string name="ready_item_filter_fault">فلتر المواقع مفعّل، لكنه يحتاج إلى نظرة</string>
+    <string name="ready_item_filter_off">فلتر المواقع متوقف</string>
+    <string name="ready_open">فتح</string>
     <string name="ready_item_guard">حارس الإعدادات يعمل</string>
     <string name="ready_item_guard_off">حارس الإعدادات متوقف</string>
     <string name="ready_item_apps_none">لم توافق على أي تطبيق بعد</string>

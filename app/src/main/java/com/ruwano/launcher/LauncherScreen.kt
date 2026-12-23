@@ -201,7 +201,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
     var screen by rememberSaveable { mutableStateOf(Screen.Home) }
     var isHome by remember { mutableStateOf(true) }
     var screenEnteredFrom by rememberSaveable { mutableStateOf<Screen?>(null) }
-    // Home's "Hard moment?" link: Just for today opens with the breathing minute already running.
+    // Home's "Just for today" line: the page opens with the breathing minute already running.
     var breatheOnOpen by rememberSaveable { mutableStateOf(false) }
     // The Ready page's bedtime line asks to turn bedtime on with its usual hours.
     var bedtimeAsk by rememberSaveable { mutableStateOf(false) }
@@ -287,6 +287,11 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
     // The Ready screen opens once, right after setup. Before the request below, which has to see it open.
     LaunchedEffect(Unit) {
         if (!Onboarding.readyDone(context)) screen = Screen.Ready
+    }
+    // Protection was turned off from the page that Ready opens: Back came to "Almost ready", and its button would have
+    // turned uninstall protection on with nothing to protect (council, 2026-12-24).
+    LaunchedEffect(input.protectionOff) {
+        if (input.protectionOff && screen == Screen.Ready) screen = Screen.Home
     }
     // SU-02: the Quick Settings tile and the "not available" page ask for the Support page. After the Home handling
     // above, so it wins. With a Guardian it waits until the Ready page is left: it took that page's place, and with it
@@ -487,6 +492,8 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
     val heldHome = prefs.stepAwayActive(nowMs) || bedtimeEnds != null
     LaunchedEffect(heldHome) {
         if (!heldHome) return@LaunchedEffect
+        // Tapped just as the break began: kept, it would start the breathing unasked on a later visit.
+        breatheOnOpen = false
         if (screen != Screen.Journal && screen != Screen.Ready) screen = Screen.Home
         menuApp = null
         languageOpen = false
@@ -613,8 +620,10 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                         } else {
                             null
                         },
-                        // No website filter line (owner's choice): it is optional, it lives on Protection with its
-                        // notice, and turning it on here opened Android's VPN prompt in the middle of setup.
+                        // Said, not switched on here: that opened Android's VPN prompt in the middle of setup, so its
+                        // button only leads to Protection (owner, 2026-12-24). Without the line, setup could end on
+                        // "All set" with a filter that was never turned on.
+                        filterReadyItem(input.onOpenProtection),
                     ),
                     // Guardian mode needs uninstall protection: without it Android's app page can force-stop Ruwano,
                     // clear its data (back to first run) or remove it, and the Settings guard cannot tell that page apart.
@@ -655,6 +664,14 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                     onOpenSettings = { enterScreen(Screen.Settings) },
                     onOpenShortcut = ::openShortcut,
                     showAllApps = prefs.showAllAppsButton,
+                    onSupport = if (prefs.showSupportOnHome) {
+                        {
+                            breatheOnOpen = true
+                            enterScreen(Screen.Support)
+                        }
+                    } else {
+                        null
+                    },
                 )
                 // Drawn below: the list is kept composed so that it opens without being built again.
                 Screen.List -> Unit
@@ -666,6 +683,8 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                         onShowIcons = { on -> AppPrefsStore.update { it.setShowIcons(on) } },
                         showAllApps = prefs.showAllAppsButton,
                         onShowAllApps = { on -> AppPrefsStore.update { it.setShowAllAppsButton(on) } },
+                        showSupport = prefs.showSupportOnHome,
+                        onShowSupport = { on -> AppPrefsStore.update { it.setShowSupportOnHome(on) } },
                         ownReminders = prefs.ownReminders,
                         onOwnReminders = { on -> AppPrefsStore.update { it.setOwnReminders(on) } },
                         onSupport = { enterScreen(Screen.Support) },
@@ -1044,6 +1063,8 @@ internal fun HomeScreen(
     onOpenShortcut: ((Intent, Int?) -> Unit)? = null,
     /** The "All apps" handle at the bottom, by the person's choice in Settings (off by default). */
     showAllApps: Boolean = false,
+    /** The "Just for today" line at the bottom, by the person's choice in Settings; null (the default) shows none. */
+    onSupport: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val shortcut: (Intent, Int?) -> Unit = onOpenShortcut ?: { intent, missing -> startSafely(context, intent, missing) }
@@ -1207,12 +1228,23 @@ internal fun HomeScreen(
             }
         }
 
+        // Outside the scrolling part, so it stays in sight with eight favorites and large text. Its name says nothing to
+        // someone who looks at the phone (owner, 2026-12-24).
+        // Only as wide as its words: the space beside them stays Home's own, where a long press opens Settings.
+        if (onSupport != null) {
+            com.ruwano.launcher.ui.QuietLink(
+                stringResource(R.string.settings_support),
+                onSupport,
+                Modifier.align(Alignment.CenterHorizontally).width(androidx.compose.foundation.layout.IntrinsicSize.Max),
+            )
+        }
+
         // A quiet handle at the bottom: the swipe still works anywhere, but the page now shows that there is more
         // below and where. Without it, a Home with no favorites was a clock and nothing else (affordance review of
         // 0.6.14). One tap opens the list too, for people who never swipe. The owner asked for a cleaner Home: it shows
         // only when the person turns it on in Settings, an empty Home too: switched off, it showed there anyway and the
         // switch seemed broken (owner's phone test, 2026-12-16). The tutorial teaches the swipe. The "Hard moment?"
-        // link left Home too; Support stays in Settings and the Quick Settings tile (owner's UX review, 2026-12-16).
+        // link left Home too (owner's UX review, 2026-12-16); the line above is its quieter form, for who asks for it.
         if (showAllApps) {
             Row(
             Modifier
@@ -1344,6 +1376,31 @@ private class ListGestures(private val closeAt: Float, private val hideKeyboard:
 
 /** A pull this long at the top of the app list goes back Home. */
 private val PULL_TO_CLOSE = 96.dp
+
+/** The website filter as it is now, at the end of setup. Its button opens Protection and starts nothing. */
+@Composable
+private fun filterReadyItem(onOpen: () -> Unit): ReadyItem {
+    val context = LocalContext.current
+    val running by com.ruwano.launcher.data.VpnStatus.running.collectAsStateWithLifecycle()
+    val lookups by com.ruwano.launcher.data.VpnStatus.lookupsReachFilter.collectAsStateWithLifecycle()
+    val resolver by com.ruwano.launcher.data.VpnStatus.resolverReachable.collectAsStateWithLifecycle()
+    val hasApps = remember(running, lookups) { com.ruwano.launcher.data.FilterScope.hasApps(context) }
+    val line = com.ruwano.launcher.core.ProtectionSummary.filterLine(running, hasApps, lookups, resolver)
+    return ReadyItem(
+        stringResource(R.string.ready_item_filter),
+        stringResource(
+            when (line) {
+                com.ruwano.launcher.core.ProtectionSummary.FilterLine.Off -> R.string.ready_item_filter_off
+                com.ruwano.launcher.core.ProtectionSummary.FilterLine.Fault -> R.string.ready_item_filter_fault
+                else -> R.string.ready_item_filter_unsure
+            },
+        ),
+        ok = line == com.ruwano.launcher.core.ProtectionSummary.FilterLine.On,
+        fix = onOpen,
+        optional = true,
+        fixLabel = R.string.ready_open,
+    )
+}
 
 private fun openHomeSettings(context: Context) {
     val home = Intent(Settings.ACTION_HOME_SETTINGS)

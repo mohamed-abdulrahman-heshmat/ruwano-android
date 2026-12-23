@@ -52,6 +52,17 @@ object ProtectionSummary {
         if (f.guardEnabled && f.guardWorks == null) add(Part.SettingsGuard)
     }
 
+    /** The filter in one line, at the end of setup. On only when it was seen to work; running alone proves nothing. */
+    enum class FilterLine { On, Unsure, Fault, Off }
+
+    fun filterLine(running: Boolean, hasApps: Boolean, lookupsReach: Boolean?, resolverReach: Boolean?): FilterLine = when {
+        !running -> FilterLine.Off
+        // Known not to work: said as that. "Not checked yet" would have the person wait for an answer that already came.
+        !hasApps || lookupsReach == false || resolverReach == false -> FilterLine.Fault
+        lookupsReach == null -> FilterLine.Unsure
+        else -> FilterLine.On
+    }
+
     private fun filterUp(f: SummaryFacts) = f.filterWanted && f.filterRuns && f.filterHasApps
 
     /** Faults first, the widest gap leading; then what would add the most. Null when neither is known. */

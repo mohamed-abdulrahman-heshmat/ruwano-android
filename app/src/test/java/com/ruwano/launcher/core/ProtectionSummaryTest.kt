@@ -73,4 +73,15 @@ class ProtectionSummaryTest {
         assertEquals(Next(Step.Home, fault = true), ProtectionSummary.next(trial.copy(isHome = false)))
         assertEquals(Next(Step.AppGuardLost, fault = true), ProtectionSummary.next(trial.copy(appGuardLost = true, appGuardRuns = true)))
     }
+
+    @Test fun setupsFilterLineSaysOnOnlyWhenItWasSeenToWork() {
+        fun line(running: Boolean = true, apps: Boolean = true, lookups: Boolean? = true, resolver: Boolean? = true) =
+            ProtectionSummary.filterLine(running, apps, lookups, resolver)
+        assertEquals(ProtectionSummary.FilterLine.On, line())
+        assertEquals(ProtectionSummary.FilterLine.On, line(resolver = null))
+        assertEquals(ProtectionSummary.FilterLine.Off, line(running = false))
+        assertEquals(ProtectionSummary.FilterLine.Unsure, line(lookups = null))
+        listOf(line(apps = false), line(lookups = false), line(resolver = false), line(lookups = null, resolver = false))
+            .forEach { assertEquals(ProtectionSummary.FilterLine.Fault, it) }
+    }
 }

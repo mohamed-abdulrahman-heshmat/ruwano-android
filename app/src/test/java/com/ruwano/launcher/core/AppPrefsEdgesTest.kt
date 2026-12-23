@@ -221,6 +221,7 @@ class AppPrefsEdgesTest {
             dailyReminder = true,
             showIcons = true,
             showAllAppsButton = true,
+            showSupportOnHome = true,
             ownReminders = false,
             quietNotifications = true,
             closeSharing = false,

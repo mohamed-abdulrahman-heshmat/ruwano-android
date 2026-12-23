@@ -50,6 +50,8 @@ data class AppPrefs(
     val showIcons: Boolean = false,
     /** Opt-in: the "All apps" handle at the bottom of Home. Off by default: the swipe opens the list. */
     val showAllAppsButton: Boolean = false,
+    /** Home shows a "Just for today" line that starts the breathing in one tap. Off until the person asks for it. */
+    val showSupportOnHome: Boolean = false,
     /**
      * Ruwano's own reminders: the few minutes left of a daily limit, the trial's reminder, the cover's reminder over a
      * chosen app. On by default. Warnings that protection stopped always come (owner, 2026-12-16).
@@ -295,6 +297,8 @@ data class AppPrefs(
 
     fun setShowIcons(on: Boolean) = copy(showIcons = on)
     fun setShowAllAppsButton(on: Boolean) = copy(showAllAppsButton = on)
+
+    fun setShowSupportOnHome(on: Boolean) = copy(showSupportOnHome = on)
     fun setOwnReminders(on: Boolean) = copy(ownReminders = on)
 
     fun setQuietNotifications(on: Boolean) = copy(quietNotifications = on)
@@ -433,6 +437,7 @@ object AppPrefsCodec {
         appendLine("remind=" + p.dailyReminder)
         appendLine("icons=" + p.showIcons)
         appendLine("allapps=" + p.showAllAppsButton)
+        appendLine("homesupport=" + p.showSupportOnHome)
         appendLine("reminders=" + p.ownReminders)
         appendLine("quiet=" + p.quietNotifications)
         appendLine("share=" + p.closeSharing)
@@ -518,6 +523,7 @@ object AppPrefsCodec {
             dailyReminder = flag("remind", false),
             showIcons = flag("icons", false),
             showAllAppsButton = flag("allapps", false),
+            showSupportOnHome = flag("homesupport", false),
             ownReminders = flag("reminders", true),
             quietNotifications = flag("quiet", false),
             closeSharing = flag("share", true),
