@@ -336,6 +336,7 @@
     <string name="blocked_gate_title">تطبيق %1$s مغلق الآن</string>
     <string name="blocked_gate_body">التطبيقات مغلقة ما دام فلتر المواقع لا يعمل. شغّل الفلتر لتفتح من جديد.</string>
     <string name="blocked_gate_body_dns">التطبيقات مغلقة لأن فلتر المواقع مفعّل لكنه لا يرشّح: «DNS الخاص» يتخطّاه. اضبطه على «إيقاف» أو «تلقائي» في إعدادات أندرويد.</string>
+    <string name="blocked_gate_over">عاد فلتر المواقع إلى العمل. يمكن فتح التطبيق الآن.</string>
     <string name="blocked_closed_title">تطبيق %1$s مغلق</string>
     <string name="blocked_closed_body_self">يُبقي روانو هذا التطبيق مغلقًا لأن محتوى للبالغين يُتداول داخله. للتغيير، أوقف «التطبيقات التي يُتداول فيها محتوى للبالغين» في صفحة «الحماية».</string>
     <string name="blocked_closed_body_guardian">يُبقي روانو هذا التطبيق مغلقًا لأن محتوى للبالغين يُتداول داخله. المشرف: غيّر ذلك من صفحة «الحماية» برمز PIN‏.</string>

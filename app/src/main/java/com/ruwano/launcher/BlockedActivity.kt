@@ -155,6 +155,7 @@ class BlockedActivity : ComponentActivity() {
             r.kind != BlockKind.OtherHome && r.kind != BlockKind.TimeUp
         // The gate: the filter is down, or it runs and Private DNS goes around it. Turning it on helps only the first.
         val filterRuns by com.ruwano.launcher.data.VpnStatus.running.collectAsState()
+        val lookupsReach by com.ruwano.launcher.data.VpnStatus.lookupsReachFilter.collectAsState()
         val turnOn = r.kind == BlockKind.Gate && !filterRuns
         val body = when (r.kind) {
             // BL-05: how to show the app again: at once from Settings without a PIN, the guardian's approval in child mode.
@@ -174,7 +175,14 @@ class BlockedActivity : ComponentActivity() {
                     stringResource(R.string.overlay_paused)
                 }
             }
-            BlockKind.Gate -> stringResource(if (filterRuns) R.string.blocked_gate_body_dns else R.string.blocked_gate_body)
+            BlockKind.Gate -> stringResource(
+                when {
+                    !filterRuns -> R.string.blocked_gate_body
+                    lookupsReach == false -> R.string.blocked_gate_body_dns
+                    // It came back while this page was up (from the notice): the page no longer says it is off.
+                    else -> R.string.blocked_gate_over
+                },
+            )
             BlockKind.Closed -> stringResource(if (r.guardian) R.string.blocked_closed_body_guardian else R.string.blocked_closed_body_self)
             BlockKind.InAppLink -> stringResource(R.string.links_closed_body)
             // Android's settings screens are covered in Guardian mode only.

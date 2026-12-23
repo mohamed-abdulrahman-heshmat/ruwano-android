@@ -330,6 +330,7 @@
     <string name="blocked_gate_title">%1$s is closed for now</string>
     <string name="blocked_gate_body">Apps are closed while the website filter is not running. Turn the filter on and they open again.</string>
     <string name="blocked_gate_body_dns">Apps are closed because the website filter is on but not filtering: Private DNS skips it. In Android settings, set Private DNS to Off or Automatic.</string>
+    <string name="blocked_gate_over">The website filter works again. The app can be opened now.</string>
     <string name="blocked_closed_title">%1$s is closed</string>
     <string name="blocked_closed_body_self">Ruwano keeps this app closed because adult content is shared inside it. To change this, turn off “Apps where adult content is shared” on the Protection page.</string>
     <string name="blocked_closed_body_guardian">Ruwano keeps this app closed because adult content is shared inside it. Guardian: change this on the Protection page, with your PIN.</string>

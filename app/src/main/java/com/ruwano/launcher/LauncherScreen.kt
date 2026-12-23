@@ -878,6 +878,9 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
         }
         if (gateNotice) {
             val running by com.ruwano.launcher.data.VpnStatus.running.collectAsStateWithLifecycle()
+            val lookupsReach by com.ruwano.launcher.data.VpnStatus.lookupsReachFilter.collectAsStateWithLifecycle()
+            // The filter came back while the question was up: apps open again, so there is nothing left to say.
+            LaunchedEffect(running, lookupsReach) { if (running && lookupsReach != false) gateNotice = false }
             GateClosedDialog(
                 bypassed = running,
                 onTurnOn = {
