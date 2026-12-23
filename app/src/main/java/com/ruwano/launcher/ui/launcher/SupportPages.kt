@@ -286,28 +286,35 @@ fun SupportPage(
     }
 }
 
-/** The lines under the count: the next stop, or what is won back; the best run; and all the days so far. */
+/** The lines under the count: all the days so far; the next stop, or what is won back; the best run when no total shows. */
 @Composable
 private fun CounterLines(prefs: AppPrefs, nowMs: Long) {
     val days = prefs.counterDays(nowMs)
+    // Right under the count: after a setback, what is not lost comes before what lies ahead (owner, 2026-12-23).
+    val all = prefs.allDays(nowMs) ?: 0
+    val showAll = prefs.earlierDays > 0 && all > (days ?: 0)
+    if (showAll) {
+        Text(
+            stringResource(R.string.counter_all, quantityString(R.plurals.counter_days, all)),
+            style = MaterialTheme.typography.bodyMedium,
+            color = RuwanoLightGray,
+        )
+    }
     // What is near, not only how far it is: "19 days" alone gave nothing to head for (12 of 26 other apps show it,
     // 2026-12-23). Not while days are won back: the count then goes faster than one a day.
     if (days != null && !prefs.recovering(nowMs)) {
         val stop = com.ruwano.launcher.core.CounterStops.next(days)
         val stopText = quantityString(R.plurals.counter_days, stop)
         Text(
-            if (days == 0L) {
-                stringResource(R.string.counter_first_stop, stopText)
-            } else {
-                stringResource(R.string.counter_next_stop, quantityString(R.plurals.counter_days, stop - days), stopText)
-            },
+            stringResource(if (days == 0L) R.string.counter_first_stop else R.string.counter_next_stop, stopText),
             style = MaterialTheme.typography.bodyMedium,
             color = RuwanoLightGray,
         )
     }
     val best = prefs.bestDays(nowMs)
-    // The best run only when it says something new: "Best: 2 days" under "2 days" repeated the count.
-    if (best > 0 && best > (days ?: 0)) {
+    // The best run only when it says something new: "Best: 2 days" under "2 days" repeated the count. Nor beside all the
+    // days so far, which are never fewer.
+    if (!showAll && best > (days ?: 0)) {
         Text(
             stringResource(R.string.counter_best, quantityString(R.plurals.counter_days, best)),
             style = MaterialTheme.typography.bodyMedium,
@@ -317,14 +324,6 @@ private fun CounterLines(prefs: AppPrefs, nowMs: Long) {
     if (prefs.recovering(nowMs)) {
         Text(
             stringResource(R.string.counter_recovering, quantityString(R.plurals.counter_days, prefs.recoverTo)),
-            style = MaterialTheme.typography.bodyMedium,
-            color = RuwanoLightGray,
-        )
-    }
-    val all = prefs.allDays(nowMs) ?: 0
-    if (prefs.earlierDays > 0 && all > (days ?: 0)) {
-        Text(
-            stringResource(R.string.counter_all, quantityString(R.plurals.counter_days, all)),
             style = MaterialTheme.typography.bodyMedium,
             color = RuwanoLightGray,
         )

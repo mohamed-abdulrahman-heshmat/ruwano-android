@@ -64,9 +64,12 @@ fun MenuRow(text: String, onClick: () -> Unit) = MenuRow(text, null, onClick)
 @Composable
 fun MenuRow(text: String, trailing: String?, onClick: () -> Unit) = MenuRow(text, trailing, danger = false, onClick = onClick)
 
-/** [danger]: the row removes something (uninstall, take an app off the child's phone), in coral like every such step. */
+/**
+ * [danger]: the row removes something (uninstall, take an app off the child's phone), in coral like every such step.
+ * [chevron]: by default a row that pads its own sides has one; a row in a padded card asks for it.
+ */
 @Composable
-fun MenuRow(text: String, trailing: String?, danger: Boolean, onClick: () -> Unit) {
+fun MenuRow(text: String, trailing: String?, danger: Boolean, chevron: Boolean = LocalRowInset.current > 0.dp, onClick: () -> Unit) {
     val inset = LocalRowInset.current
     Row(
         Modifier
@@ -86,7 +89,7 @@ fun MenuRow(text: String, trailing: String?, danger: Boolean, onClick: () -> Uni
         if (trailing != null) {
             Text(trailing, style = MaterialTheme.typography.bodyMedium, color = RuwanoMuted, modifier = Modifier.padding(start = 12.dp))
         }
-        if (inset > 0.dp) {
+        if (chevron) {
             com.ruwano.launcher.ui.RowChevron()
         }
     }

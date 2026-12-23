@@ -155,15 +155,16 @@ internal fun NoteSection(guardian: Boolean) {
 }
 
 /**
- * The note as the "Not available" page shows it: who wrote it, then the words. Nothing when there is no note. The
+ * The note as the "Not available" page shows it: who wrote it, then the words. Nothing when there is no note, or when
+ * the other one wrote it ([byGuardian]): the page has a place for each. The person's own words are larger. The
  * words keep their own direction, so an Arabic note reads right on an English page.
  */
 @Composable
-fun NoteOnPage(modifier: Modifier = Modifier) {
+fun NoteOnPage(byGuardian: Boolean, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     NoteStore.init(context) // Reads the saved note once per process; later calls return at once.
     val note by NoteStore.note.collectAsStateWithLifecycle()
-    val n = note ?: return
+    val n = note?.takeIf { it.byGuardian == byGuardian } ?: return
     com.ruwano.launcher.ui.RuwanoCard(modifier, padded = true) {
         Text(
             stringResource(if (n.byGuardian) R.string.note_label_guardian else R.string.note_label_self),
@@ -171,6 +172,10 @@ fun NoteOnPage(modifier: Modifier = Modifier) {
             color = RuwanoMuted,
         )
         Spacer(Modifier.height(6.dp))
-        Text(n.text, style = MaterialTheme.typography.titleMedium, color = RuwanoWhite)
+        Text(
+            n.text,
+            style = if (byGuardian) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
+            color = RuwanoWhite,
+        )
     }
 }

@@ -1,0 +1,67 @@
+package com.ruwano.launcher.core
+
+/** What the top of the Protection page is told. Every value is read from the phone; null means "not checked yet". */
+data class SummaryFacts(
+    val guardian: Boolean,
+    val isHome: Boolean?,
+    val uninstallOn: Boolean,
+    val filterWanted: Boolean,
+    val filterRuns: Boolean,
+    /** The phone's lookups reach the running filter (Private DNS can go around it). */
+    val lookupsReach: Boolean?,
+    /** The filter's service answers. */
+    val resolverReach: Boolean?,
+    /** Settings guard is switched on in Android. */
+    val guardEnabled: Boolean,
+    /** And really connected. */
+    val guardWorks: Boolean?,
+    val appGuardRuns: Boolean,
+    /** App guard is wanted, and Android took a permission away. */
+    val appGuardLost: Boolean,
+    val coverRuns: Boolean,
+)
+
+/**
+ * The summary on top of the Protection page (owner, 2026-12-23): what works now, and the one next step. No score and no
+ * "3 of 5": the parts overlap (Settings guard covers what App guard does), so a count would say nothing true.
+ */
+object ProtectionSummary {
+    enum class Part { Filter, SettingsGuard, AppGuard, Uninstall, Cover }
+
+    enum class Step { Home, Uninstall, FilterStart, FilterSkipped, FilterOffline, GuardStuck, GuardOn, AppGuardLost }
+
+    /** [fault]: something wanted does not work, or a Guardian's protection has a gap. Otherwise it is a suggestion. */
+    data class Next(val step: Step, val fault: Boolean)
+
+    /** Only what was checked and works. Something not checked yet is left out: it is not "on". */
+    fun on(f: SummaryFacts): List<Part> = buildList {
+        if (f.filterWanted && f.filterRuns && f.lookupsReach == true && f.resolverReach != false) add(Part.Filter)
+        if (f.guardEnabled && f.guardWorks == true) add(Part.SettingsGuard)
+        if (f.appGuardRuns && !f.appGuardLost) add(Part.AppGuard)
+        if (f.uninstallOn) add(Part.Uninstall)
+        if (f.coverRuns) add(Part.Cover)
+    }
+
+    /** Faults first, the widest gap leading; then what would add the most. Null when neither is known. */
+    fun next(f: SummaryFacts): Next? = fault(f)?.let { Next(it, fault = true) } ?: suggestion(f)?.let { Next(it, fault = false) }
+
+    private fun fault(f: SummaryFacts): Step? = when {
+        f.isHome == false -> Step.Home
+        f.guardian && !f.uninstallOn -> Step.Uninstall
+        f.filterWanted && !f.filterRuns -> Step.FilterStart
+        f.filterWanted && f.lookupsReach == false -> Step.FilterSkipped
+        f.guardEnabled && f.guardWorks == false -> Step.GuardStuck
+        f.guardian && !f.guardEnabled -> Step.GuardOn
+        f.appGuardLost -> Step.AppGuardLost
+        // Last: usually the network's doing, and it passes by itself.
+        f.filterWanted && f.resolverReach == false -> Step.FilterOffline
+        else -> null
+    }
+
+    private fun suggestion(f: SummaryFacts): Step? = when {
+        !f.uninstallOn -> Step.Uninstall
+        !f.filterWanted -> Step.FilterStart
+        !f.guardEnabled -> Step.GuardOn
+        else -> null
+    }
+}

@@ -73,10 +73,14 @@ internal fun BedtimeSection() {
         com.ruwano.launcher.ui.launcher.MenuRow(
             stringResource(R.string.bedtime_starts),
             timeText(context, plan.startMin),
+            danger = false,
+            chevron = true,
         ) { picking = START }
         com.ruwano.launcher.ui.launcher.MenuRow(
             stringResource(R.string.bedtime_ends),
             timeText(context, plan.endMin),
+            danger = false,
+            chevron = true,
         ) { picking = END }
         if (tooLong) {
             com.ruwano.launcher.ui.StatusNote(stringResource(R.string.bedtime_length_rule), RuwanoAmber, Modifier.padding(top = 6.dp))

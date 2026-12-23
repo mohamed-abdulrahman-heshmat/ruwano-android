@@ -26,7 +26,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import com.ruwano.launcher.R
-import com.ruwano.launcher.ui.PrimaryButton
 import com.ruwano.launcher.ui.RuwanoCard
 import com.ruwano.launcher.ui.RuwanoLightGray
 import com.ruwano.launcher.ui.TonalButton
@@ -210,13 +209,15 @@ internal fun TrustedContactCard(
             }
             Spacer(Modifier.height(12.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PrimaryButton(
+                // Tonal: breathing, right above, is the page's one violet button (DESIGN.md).
+                TonalButton(
                     stringResource(R.string.trusted_call),
                     {
                         beforeCall()
                         open(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", t.number, null)))
                     },
                     Modifier.weight(1f),
+                    compact = true,
                 )
                 if (whatsApp != null && !callOnly) {
                     val (pkg, digits) = whatsApp

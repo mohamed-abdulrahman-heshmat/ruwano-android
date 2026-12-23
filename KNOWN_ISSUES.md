@@ -12,7 +12,7 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
 ## Decisions that are known and open (not bugs)
 
 - Self-lock ("On my own") was removed (owner, 2026-12-16). A phone saved in it opens in Try it first after the update,
-  and any wait it had running is dropped. To protect it again, choose Make it real on the Protection page.
+  and any wait it had running is dropped. To protect it again, choose Add a Guardian on the Protection page.
 - A person who holds their own PIN as "Guardian" can still loosen at once behind it. This is a limit of the product,
   not a code fault.
 - In Trial mode Android's own screens (Accessibility, Settings) stay open (`store/OWNER_DECISIONS.md`).
@@ -93,7 +93,7 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
 - A phone that loses its date with a flat battery, in a break: the break goes on from where it was.
 - Guardian, the filter turned off from Android: the page that says apps are closed has "Turn on filter", and it needs no PIN.
 - Guardian, a closed app opened from recent apps: "Guardian unlock" and the PIN lead to that app in the approved list.
-- Settings guard on and the app watcher off: the notice about the last minutes of a daily limit comes.
+- Settings guard on and App guard off: the notice about the last minutes of a daily limit comes.
 - "Quiet notifications" on: a message of an app paused for 30 minutes comes back when the pause is over.
 - Android 13 and later: "Add to quick settings" in Help.
 

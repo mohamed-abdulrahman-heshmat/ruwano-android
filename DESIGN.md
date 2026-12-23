@@ -115,7 +115,7 @@ separated by 12dp; groups by 28dp. Depth comes from surface steps, never from sh
   swiping up anywhere does the same. The only sign on Home that the apps are there.
 - **State marks** — a state is never a filled box (that reads as a button): a dot and the word in the state's color,
   or a StatusMark before a sentence.
-- **ModeCard** — selectable card with a radio mark; selected = violet border, violet tint, filled mark.
+- **ChoiceCard** — selectable card with a radio mark; selected = violet border, violet tint, filled mark.
 - **Choice chip** (journal mood) — outline chip, gray label; chosen = check mark, violet border, 16% violet tint,
   white label. Never colour alone.
 - **Pinned action** — on a page with a text field, the main button sits under the scrolling body

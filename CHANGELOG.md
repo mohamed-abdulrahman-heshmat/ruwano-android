@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+### The features Ruwano already has, next to other apps (2026-12-23)
+Eleven changes chosen by the owner after a comparison with 26 apps and a council of three reviewers. Not tried on a phone.
+- **Help on the "not available" page with a Guardian too:** a "Just for today" button, at a hidden, closed or paused app and at
+  a closed link. Nothing on that page speaks of an urge, since a child may be holding the phone.
+- **Fixed: "Just for today" from the quick settings could take the place of the last setup page,** and with it the uninstall
+  protection step that a Guardian's setup needs. The request now waits until that page is left.
+- **Your own note comes before the reason** on the "not available" page, in larger type. A guardian's note stays after it.
+- **A setback in plain words:** "I stopped in time", "I went back, and I want to go on", "Start over". What each does to the count
+  is unchanged.
+- **One violet button on Just for today:** Call is now a quiet button like WhatsApp.
+- **Help opens one answer at a time.** The hard moment is open from the start.
+- **Bedtime's hours show an arrow,** so they look like something to tap.
+- **The language is chosen on the first page of setup.**
+- **Protection starts with what works now and one next step.** Only what was checked is named, and there is no score.
+- **The screen cover has a page of its own,** opened from Protection. Whom it covers comes first.
+- **The day counter:** the count, then all the days so far, then "Next stop: 30 days".
+- "App watcher" is now called "App guard", and "Make it real" is "Add a Guardian".
+
 ### Ideas from other apps: the day counter (2026-12-23)
 From the store pictures of 26 other apps (`docs/research/support-apps-2026-12.md`). Not tried on a phone.
 - **The counter says what comes next:** "11 days to go until 30 days."

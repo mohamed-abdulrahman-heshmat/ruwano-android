@@ -1,0 +1,60 @@
+package com.ruwano.launcher.core
+
+import com.ruwano.launcher.core.ProtectionSummary.Next
+import com.ruwano.launcher.core.ProtectionSummary.Part
+import com.ruwano.launcher.core.ProtectionSummary.Step
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+/** The top of the Protection page: it never says more than was checked, and names one next step. */
+class ProtectionSummaryTest {
+    private val all = SummaryFacts(
+        guardian = true, isHome = true, uninstallOn = true, filterWanted = true, filterRuns = true,
+        lookupsReach = true, resolverReach = true, guardEnabled = true, guardWorks = true,
+        appGuardRuns = true, appGuardLost = false, coverRuns = true,
+    )
+
+    @Test fun everythingWorks() {
+        assertEquals(Part.entries.toList(), ProtectionSummary.on(all))
+        assertNull(ProtectionSummary.next(all))
+    }
+
+    @Test fun whatIsNotCheckedYetIsNeitherOnNorAFault() {
+        val f = all.copy(isHome = null, lookupsReach = null, resolverReach = null, guardWorks = null)
+        assertEquals(listOf(Part.AppGuard, Part.Uninstall, Part.Cover), ProtectionSummary.on(f))
+        assertNull(ProtectionSummary.next(f))
+    }
+
+    @Test fun aFilterThatIsGoneAroundIsNotOn() {
+        val skipped = all.copy(lookupsReach = false)
+        assertEquals(false, Part.Filter in ProtectionSummary.on(skipped))
+        assertEquals(Next(Step.FilterSkipped, fault = true), ProtectionSummary.next(skipped))
+        val offline = all.copy(resolverReach = false)
+        assertEquals(false, Part.Filter in ProtectionSummary.on(offline))
+        assertEquals(Next(Step.FilterOffline, fault = true), ProtectionSummary.next(offline))
+        // An answer left from before the filter stopped does not make it on.
+        assertEquals(Next(Step.FilterStart, fault = true), ProtectionSummary.next(all.copy(filterRuns = false)))
+    }
+
+    @Test fun withAGuardianAGapIsAFault() {
+        val off = all.copy(uninstallOn = false, guardEnabled = false, guardWorks = false)
+        assertEquals(Next(Step.Uninstall, fault = true), ProtectionSummary.next(off))
+        assertEquals(Next(Step.GuardOn, fault = true), ProtectionSummary.next(off.copy(uninstallOn = true)))
+        assertEquals(Next(Step.GuardStuck, fault = true), ProtectionSummary.next(all.copy(guardWorks = false)))
+    }
+
+    @Test fun inATrialTheSameGapIsASuggestion() {
+        val trial = all.copy(
+            guardian = false, uninstallOn = false, filterWanted = false, filterRuns = false, lookupsReach = null,
+            resolverReach = null, guardEnabled = false, guardWorks = false, appGuardRuns = false, coverRuns = false,
+        )
+        assertEquals(emptyList<Part>(), ProtectionSummary.on(trial))
+        assertEquals(Next(Step.Uninstall, fault = false), ProtectionSummary.next(trial))
+        assertEquals(Next(Step.FilterStart, fault = false), ProtectionSummary.next(trial.copy(uninstallOn = true)))
+        assertEquals(Next(Step.GuardOn, fault = false), ProtectionSummary.next(trial.copy(uninstallOn = true, filterWanted = true, filterRuns = true)))
+        // A fault comes before any suggestion.
+        assertEquals(Next(Step.Home, fault = true), ProtectionSummary.next(trial.copy(isHome = false)))
+        assertEquals(Next(Step.AppGuardLost, fault = true), ProtectionSummary.next(trial.copy(appGuardLost = true, appGuardRuns = true)))
+    }
+}

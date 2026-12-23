@@ -340,6 +340,17 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
         shownWaiting = waiting
         scroll.animateScrollTo(0)
     }
+    // The cover's choices are a page of their own: open, they made this one five screens long. Kept here, not as a
+    // route, so the PIN that opened Protection holds for it too.
+    var coverOpen by rememberSaveable { mutableStateOf(false) }
+    if (coverOpen) {
+        androidx.activity.compose.BackHandler { coverOpen = false }
+        ScreenFrame(top = false) {
+            com.ruwano.launcher.ui.launcher.CoverPage(onSystemScreen = actions.onSystemScreen) { coverOpen = false }
+        }
+        return
+    }
+    val facts = rememberSummaryFacts(guardian, actions.guard, ui.guardOn)
     // The same frame as the other pages (PageFrame): the arrow stays, the title scrolls away with the cards. A fixed
     // title cut the cards off under it in mid-line (phone test of the Nocturne build).
     ScreenFrame(top = false) {
@@ -347,10 +358,14 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
         com.ruwano.launcher.ui.PageBackBar(actions.onBack, title, com.ruwano.launcher.ui.titleScrolledAway(scroll))
         Column(Modifier.weight(1f).verticalScroll(scroll)) {
             com.ruwano.launcher.ui.PageTitle(title)
-            // First the mode, in words: who changes protection and how (a PIN, or a wait). Then what waits or needs a
-            // look, then what protects the phone, then changing the mode or turning it off (owner's review).
+            // First what works and the one next step (owner, 2026-12-23). Then the mode, in words: who changes protection
+            // and how (a PIN, or a wait). Then what waits or needs a look, then what protects the phone, then changing
+            // the mode or turning it off (owner's review).
+            SummaryCard(facts, actions.onEnableGuard, actions.onSystemScreen)
+            Spacer(Modifier.height(12.dp))
             ModeCard(ui, actions)
-            if (test) MakeItReal(ui, actions)
+            // One violet button on the page: the summary's while it has a step, then this one.
+            if (test) MakeItReal(ui, actions, primary = com.ruwano.launcher.core.ProtectionSummary.next(facts) == null)
             PendingChanges()
             when (removal) {
                 RemovalStatus.NotStarted -> Unit
@@ -399,11 +414,9 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
                 guardChecking = ui.guardOn == null,
                 onSystemScreen = actions.onSystemScreen,
                 pictures = {
-                    // The cover's switch and choices, in every mode: every protection lives on this page. In child
-                    // mode it is behind the PIN.
-                    com.ruwano.launcher.ui.RuwanoCard(Modifier.padding(top = 12.dp)) {
-                        com.ruwano.launcher.ui.launcher.CoverSection(onSystemScreen = actions.onSystemScreen)
-                    }
+                    // The cover's row, in every mode: every protection starts from this page. In child mode it is
+                    // behind the PIN.
+                    com.ruwano.launcher.ui.launcher.CoverRow { coverOpen = true }
                     // Guardian mode: quiet notifications are turned off here, behind the PIN (Settings sends the guardian here).
                     if (guardian) {
                         com.ruwano.launcher.ui.RuwanoCard(Modifier.padding(top = 12.dp)) {
@@ -612,11 +625,11 @@ private fun PendingChanges() {
  * MD-02: the way out of Test mode: a PIN that someone else holds. Stricter, so instant.
  */
 @Composable
-private fun MakeItReal(ui: ProtectionUi, actions: ProtectionActions) {
+private fun MakeItReal(ui: ProtectionUi, actions: ProtectionActions, primary: Boolean) {
     SectionTitle(stringResource(R.string.test_make_real))
     Text(stringResource(R.string.test_make_real_body), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
     Spacer(Modifier.height(8.dp))
-    ActionButton(stringResource(R.string.test_make_real_pin), enabled = !ui.saving, primary = true, onClick = actions.onSwitchToGuardian)
+    ActionButton(stringResource(R.string.test_make_real_pin), enabled = !ui.saving, primary = primary, onClick = actions.onSwitchToGuardian)
 }
 
 /** "Turning off in 11h 5m": the state of a feature whose turn-off wait runs (P-02). */
@@ -855,6 +868,8 @@ private fun StrongLayerSection(
         }
     }
 
+    val openAccessibility = rememberAccessibilityOpener(onSystemScreen)
+
     SectionTitle(stringResource(R.string.protection_group_main))
     // The website filter. Turning it off is offered here only, behind the PIN in Guardian mode (P12).
     val prefs by AppPrefsStore.prefs.collectAsStateWithLifecycle()
@@ -902,7 +917,7 @@ private fun StrongLayerSection(
     ) {
         FilterAppsRow()
         if (!prefs.dnsEnabled || !dnsRunning) {
-            ActionButton(stringResource(R.string.fix_vpn), true, primary = prefs.dnsEnabled, onClick = enableDns)
+            ActionButton(stringResource(R.string.fix_vpn), true, onClick = enableDns)
         }
         if (prefs.dnsEnabled) {
             when {
@@ -929,7 +944,7 @@ private fun StrongLayerSection(
                 offAt == null -> ActionButton(stringResource(R.string.dns_turn_off), true, danger = true, quiet = true) {
                     com.ruwano.launcher.ui.requestDnsOff(context)
                 }
-                else -> ActionButton(stringResource(R.string.cancel_turning_off), true, primary = true) {
+                else -> ActionButton(stringResource(R.string.cancel_turning_off), true) {
                     AppPrefsStore.update { it.cancelDnsOff() }
                 }
             }
@@ -957,13 +972,9 @@ private fun StrongLayerSection(
         if (guardStuck) {
             com.ruwano.launcher.ui.StatusNote(stringResource(R.string.strong_guard_stuck), RuwanoAmber, Modifier.padding(vertical = 6.dp))
             Spacer(Modifier.height(4.dp))
-            ActionButton(stringResource(R.string.strong_open_accessibility), true, primary = true) {
-                // The Settings guard closes this Android screen for everyone but the PIN holder: a short window.
-                GuardState.pass.grant(GuardPass.Kind.Accessibility, GuardPass.ACCESSIBILITY_MS)
-                open(SystemScreens.accessibility())
-            }
+            ActionButton(stringResource(R.string.strong_open_accessibility), true, onClick = openAccessibility)
         } else if (!guardOn) {
-            ActionButton(stringResource(R.string.strong_turn_on_guard), true, primary = guardian) { showGuardDisclosure = true }
+            ActionButton(stringResource(R.string.strong_turn_on_guard), true) { showGuardDisclosure = true }
         }
         if (guardian) {
             val ownerBlocks = remember(refresh) { DeviceProtection.blocksUnknownSources(context) }
@@ -1041,7 +1052,7 @@ private fun StrongLayerSection(
                 if (watcherOn) {
                     // Wanted but not answering: the next step is to start it again, not only to turn it off.
                     if (watcherSettled && !watcherAlive && watcherOffAt == null) {
-                        ActionButton(stringResource(R.string.strong_turn_on_watcher), true, primary = true) { StrongLayer.startWatcher(context); refresh++ }
+                        ActionButton(stringResource(R.string.strong_turn_on_watcher), true) { StrongLayer.startWatcher(context); refresh++ }
                     }
                     when {
                         // The guardian is behind the PIN on this page: off at once.
@@ -1067,13 +1078,13 @@ private fun StrongLayerSection(
                             StrongLayer.requestWatcherOff(context)
                             refresh++
                         }
-                        else -> ActionButton(stringResource(R.string.cancel_turning_off), true, primary = true) {
+                        else -> ActionButton(stringResource(R.string.cancel_turning_off), true) {
                             StrongLayer.cancelWatcherOff(context)
                             refresh++
                         }
                     }
                 } else {
-                    ActionButton(stringResource(R.string.strong_turn_on_watcher), true, primary = guardian) { StrongLayer.startWatcher(context); refresh++ }
+                    ActionButton(stringResource(R.string.strong_turn_on_watcher), true) { StrongLayer.startWatcher(context); refresh++ }
                 }
             }
         }
@@ -1097,22 +1108,14 @@ private fun StrongLayerSection(
     }
 
     if (showGuardDisclosure) {
-        // Says exactly what the guard covers in this mode; Android settings screens in child mode only.
-        com.ruwano.launcher.ui.DecisionDialog(
-            title = stringResource(R.string.strong_guard_disclosure_title),
-            confirmLabel = stringResource(R.string.strong_guard_continue),
-            onConfirm = {
+        GuardDisclosure(
+            guardian,
+            onContinue = {
                 showGuardDisclosure = false
-                GuardState.pass.grant(GuardPass.Kind.Accessibility, GuardPass.ACCESSIBILITY_MS)
-                open(SystemScreens.accessibility())
+                openAccessibility()
             },
-            dismissLabel = stringResource(R.string.strong_guard_cancel),
             onDismiss = { showGuardDisclosure = false },
-        ) {
-            com.ruwano.launcher.ui.DialogText(
-                stringResource(if (guardian) R.string.strong_guard_disclosure_guardian else R.string.strong_guard_disclosure_self),
-            )
-        }
+        )
     }
 }
 
@@ -1174,7 +1177,7 @@ private fun StepButton(text: String, done: Boolean, onClick: () -> Unit) {
 
 /** P-07: the list as one row that opens it, with what it holds underneath. */
 @Composable
-private fun ListRow(title: String, summary: String, onOpen: () -> Unit, summaryColor: androidx.compose.ui.graphics.Color = RuwanoMuted) {
+internal fun ListRow(title: String, summary: String, onOpen: () -> Unit, summaryColor: androidx.compose.ui.graphics.Color = RuwanoMuted) {
     com.ruwano.launcher.ui.RuwanoCard(Modifier.padding(top = 12.dp)) {
         Row(
             Modifier

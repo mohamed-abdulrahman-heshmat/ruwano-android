@@ -284,10 +284,18 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
             screen = Screen.Support
         }
     }
-    // SU-02: the Quick Settings tile asks for the Support page. After the Home handling above, so it wins.
+    // The Ready screen opens once, right after setup. Before the request below, which has to see it open.
+    LaunchedEffect(Unit) {
+        if (!Onboarding.readyDone(context)) screen = Screen.Ready
+    }
+    // SU-02: the Quick Settings tile and the "not available" page ask for the Support page. After the Home handling
+    // above, so it wins. With a Guardian it waits until the Ready page is left: it took that page's place, and with it
+    // the uninstall protection step that must not be skipped (council, 2026-12-23).
+    val readyHolds = mode == Mode.Guardian && screen == Screen.Ready
     val supportAsked by com.ruwano.launcher.data.SupportRequest.asked.collectAsStateWithLifecycle()
-    LaunchedEffect(supportAsked, homeSignal) {
-        if (!supportAsked) return@LaunchedEffect
+    LaunchedEffect(supportAsked, homeSignal, readyHolds) {
+        // Read again here: the effect above may have opened the Ready page in this same pass.
+        if (!supportAsked || (mode == Mode.Guardian && screen == Screen.Ready)) return@LaunchedEffect
         com.ruwano.launcher.data.SupportRequest.asked.value = false
         // From the tile, Back returns Home, not to a page left open earlier (council review).
         screenEnteredFrom = Screen.Home
@@ -296,10 +304,6 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
     // Re-check on every Home press and every screen change: the person may have just changed the default.
     LaunchedEffect(homeSignal, screen, defaultsCheck) {
         isHome = withContext(Dispatchers.IO) { AppRepository.isDefaultHome(context) }
-    }
-    // The Ready screen opens once, right after setup.
-    LaunchedEffect(Unit) {
-        if (!Onboarding.readyDone(context)) screen = Screen.Ready
     }
     // The app list is built in the background once Home has been drawn (see below).
     var listBuilt by remember { mutableStateOf(false) }

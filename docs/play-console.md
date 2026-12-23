@@ -31,7 +31,7 @@ What the owner fills in on Play Console before release. These notes summarize Go
 
 | Permission | Why | Disclosure before the request |
 |---|---|---|
-| `PACKAGE_USAGE_STATS` (Usage access) | App watcher: which app is on screen | Usage disclosure dialog |
+| `PACKAGE_USAGE_STATS` (Usage access) | App guard: which app is on screen | Usage disclosure dialog |
 | `SYSTEM_ALERT_WINDOW` | Covers an app that is not available; draws the screen cover | Step on the Protection page and on the cover page |
 | Device admin | Ruwano can't be uninstalled during a wait | Setup step |
 | Accessibility (Settings guard) | Closes hidden or paused apps opened from inside other apps. In Guardian mode it also covers settings screens that can turn protection off (Accessibility, Device admin apps, VPN, Private DNS, Developer options, Usage access, Display over other apps, Users, default home app) | Settings guard disclosure dialog |
@@ -51,6 +51,6 @@ What the owner fills in on Play Console before release. These notes summarize Go
 
 ## Foreground services (PL-07, already in the code)
 
-- `specialUse` for the protection service and the app watcher. Each one has a `PROPERTY_SPECIAL_USE_FGS_SUBTYPE` explanation.
+- `specialUse` for the protection service and App guard. Each one has a `PROPERTY_SPECIAL_USE_FGS_SUBTYPE` explanation.
 - `mediaProjection` for the screen cover.
 - The Play Console form asks for a short video of each one.

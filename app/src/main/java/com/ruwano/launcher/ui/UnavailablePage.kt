@@ -25,7 +25,8 @@ import androidx.compose.ui.unit.sp
  * ([com.ruwano.launcher.BlockedActivity]) and the launcher opens it for a tap on a paused app, and the person sees the
  * same page either way: the icon, the title and the reason in the middle, [pinned] choices above one primary button at
  * the bottom. [inScroll] goes under the reason and scrolls with it. The note written on Protection, when there is one,
- * comes right after the reason, on every such page (owner's decision, 2026-12-04).
+ * is on every such page (owner's decision, 2026-12-04). The person's own note comes before the reason: their words weigh
+ * more than Ruwano's. A guardian's note comes after it, since a child needs the reason first (owner, 2026-12-23).
  */
 @Composable
 fun UnavailablePage(
@@ -61,8 +62,9 @@ fun UnavailablePage(
             packageName?.let { CoverAppIcon(it) }
             ScreenTitle(title)
             Spacer(Modifier.height(12.dp))
+            com.ruwano.launcher.ui.protection.NoteOnPage(byGuardian = false, Modifier.padding(top = 8.dp, bottom = 20.dp))
             Text(body, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 18.sp, lineHeight = 27.sp), color = RuwanoLightGray)
-            com.ruwano.launcher.ui.protection.NoteOnPage(Modifier.padding(top = 28.dp))
+            com.ruwano.launcher.ui.protection.NoteOnPage(byGuardian = true, Modifier.padding(top = 28.dp))
             inScroll()
         }
         pinned()

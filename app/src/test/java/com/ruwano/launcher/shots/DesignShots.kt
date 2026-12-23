@@ -226,7 +226,7 @@ class DesignShots {
         }
         settle()
         if (then != null) {
-            compose.onNodeWithText(context.getString(then)).performClick()
+            compose.onNodeWithText(context.getString(then)).performScrollTo().performClick()
             settle()
         }
     }
@@ -242,9 +242,9 @@ class DesignShots {
 
     @Config(qualifiers = LONG)
     @Test
-    fun coverOptions() = protectionLong("33-cover-options", com.ruwano.launcher.R.string.cover_options)
+    fun coverOptions() = protectionLong("33-cover-page", com.ruwano.launcher.R.string.cover_title)
 
-    @Test fun coverApps() = protectionLong("34-cover-apps", com.ruwano.launcher.R.string.cover_apps_title)
+    @Test fun coverApps() = protectionLong("34-cover-apps", com.ruwano.launcher.R.string.cover_title, com.ruwano.launcher.R.string.cover_apps_title)
 
     @Test fun filterApps() = protectionLong("35-filter-apps", com.ruwano.launcher.R.string.filter_apps_title)
 
@@ -262,11 +262,15 @@ class DesignShots {
     @Test
     fun linksClosedArabic() = protectionLong("38-links-closed-ar", com.ruwano.launcher.R.string.links_closed_title)
 
-    @Test fun coverHelper() = protectionLong("39-cover-helper", com.ruwano.launcher.R.string.cover_scroll_turn_on)
+    @Test fun coverHelper() = protectionLong("39-cover-helper", com.ruwano.launcher.R.string.cover_title, com.ruwano.launcher.R.string.cover_scroll_turn_on)
 
     @Config(qualifiers = "ar-$LONG")
     @Test
-    fun protectionWholeArabic() = protectionLong("32-protection-whole-ar", com.ruwano.launcher.R.string.cover_options)
+    fun protectionWholeArabic() = protectionLong("32-protection-whole-ar", null)
+
+    @Config(qualifiers = "ar-$LONG")
+    @Test
+    fun coverPageArabic() = protectionLong("33-cover-page-ar", com.ruwano.launcher.R.string.cover_title)
 
     /** The app list with a search that finds only an app the "adult content" switch keeps closed. */
     private fun searchClosed(name: String) = shot(
@@ -347,11 +351,11 @@ class DesignShots {
         },
     ) { com.ruwano.launcher.ui.launcher.HelpPage(onBack = {}) }
 
-    @Test fun helpUrge() = help("50-help", com.ruwano.launcher.R.string.help_q_urge)
+    @Test fun helpUrge() = help("50-help", com.ruwano.launcher.R.string.help_q2)
 
     @Config(qualifiers = "ar-$PHONE")
     @Test
-    fun helpUrgeArabic() = help("51-help-ar", com.ruwano.launcher.R.string.help_q_urge)
+    fun helpUrgeArabic() = help("51-help-ar", com.ruwano.launcher.R.string.help_q2)
 
     @Test fun pinWrong() = shot("29-pin-wrong") {
         PinPromptScreen(

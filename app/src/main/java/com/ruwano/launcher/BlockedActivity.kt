@@ -153,6 +153,9 @@ class BlockedActivity : ComponentActivity() {
         // BL-07: the daily limit is a rule the person set for time, not an urge, so no calm lines or breathing there.
         val calm = !r.guardian && r.kind != BlockKind.Settings && r.kind != BlockKind.Install && r.kind != BlockKind.Gate &&
             r.kind != BlockKind.OtherHome && r.kind != BlockKind.TimeUp
+        // With a Guardian the person holding the phone may be an adult who gave the PIN away, or a child. The way to help
+        // is there for both, by its neutral name: nothing on this page speaks of an urge (council, 2026-12-23).
+        val offerHelp = r.guardian && r.kind in HELP_KINDS
         // The gate: the filter is down, or it runs and Private DNS goes around it. Turning it on helps only the first.
         val filterRuns by com.ruwano.launcher.data.VpnStatus.running.collectAsState()
         val lookupsReach by com.ruwano.launcher.data.VpnStatus.lookupsReachFilter.collectAsState()
@@ -228,6 +231,10 @@ class BlockedActivity : ComponentActivity() {
                     com.ruwano.launcher.ui.TonalButton(stringResource(R.string.breathe_open), { breathing = true })
                     Spacer(Modifier.height(10.dp))
                 }
+                if (offerHelp) {
+                    com.ruwano.launcher.ui.TonalButton(stringResource(R.string.settings_support), ::openSupport)
+                    Spacer(Modifier.height(10.dp))
+                }
             },
             onGuardian = if (askParent) ::askForPin else null,
         )
@@ -236,6 +243,12 @@ class BlockedActivity : ComponentActivity() {
     /** The way back from a filter that is down: it adds protection, so no PIN (as from the "filter is OFF" notice). */
     private fun turnOnFilter() {
         startActivity(MainActivity.fixFilterIntent(this))
+        finish()
+    }
+
+    /** The Just for today page, as from its quick settings button. It opens from Settings without the PIN too. */
+    private fun openSupport() {
+        startActivity(MainActivity.supportIntent(this))
         finish()
     }
 
@@ -248,6 +261,9 @@ class BlockedActivity : ComponentActivity() {
     }
 
     companion object {
+        /** An app or a link that is closed: not Android's own screens, the filter's state or a time rule. */
+        private val HELP_KINDS = setOf(BlockKind.App, BlockKind.Closed, BlockKind.Paused, BlockKind.InAppLink)
+
         private const val EXTRA_KIND = "kind"
         private const val EXTRA_GUARDIAN = "guardian"
         private const val EXTRA_PACKAGE = "package"
