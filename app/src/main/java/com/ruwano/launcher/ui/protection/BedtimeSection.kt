@@ -69,6 +69,7 @@ internal fun BedtimeSection() {
             onCheckedChange = { on -> ask(plan.copy(on = on)) },
             hint = stringResource(R.string.bedtime_desc),
         )
+        if (plan.on) com.ruwano.launcher.ui.launcher.ReachNote(Modifier.padding(top = 4.dp, bottom = 4.dp))
         com.ruwano.launcher.ui.launcher.MenuRow(
             stringResource(R.string.bedtime_starts),
             timeText(context, plan.startMin),

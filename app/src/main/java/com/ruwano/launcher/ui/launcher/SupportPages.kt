@@ -87,6 +87,10 @@ fun SupportPage(
      */
     breatheNow: Boolean = false,
     onBreatheShown: () -> Unit = {},
+    /** The trial: a break ends in one tap there, so the page does not say it cannot. */
+    breakEndsEarly: Boolean = false,
+    /** Opens the Protection page from the break's question, when a break would hold only Ruwano's Home ([ReachNote]). */
+    onProtection: (() -> Unit)? = null,
 ) {
     // What was last logged this visit, for one line of encouragement under the count.
     var logged by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<Setback?>(null) }
@@ -123,7 +127,8 @@ fun SupportPage(
             onDismiss = { awayAsk = null },
         ) {
             androidx.compose.foundation.layout.Column {
-                com.ruwano.launcher.ui.DialogText(stringResource(R.string.away_confirm_body))
+                com.ruwano.launcher.ui.DialogText(stringResource(if (breakEndsEarly) R.string.away_confirm_body_trial else R.string.away_confirm_body))
+                ReachNote(Modifier.padding(top = 12.dp), onProtection = onProtection)
                 // No one to call yet: said before the break, not found out inside it, where contacts are closed too.
                 // The person may choose now or start anyway (owner, 2026-12-11).
                 if (!trustedChosen(androidx.compose.ui.platform.LocalContext.current)) {
@@ -158,7 +163,11 @@ fun SupportPage(
             Gap()
             RuwanoCard(padded = true) {
                 CardTitle(stringResource(R.string.away_title))
-                Text(stringResource(R.string.away_body), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
+                Text(
+                    stringResource(if (breakEndsEarly) R.string.away_body_trial else R.string.away_body),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = RuwanoLightGray,
+                )
                 Spacer(Modifier.height(12.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     AppPrefs.STEP_AWAY_MINUTES.forEach { m ->

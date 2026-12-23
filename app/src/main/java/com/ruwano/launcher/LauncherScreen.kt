@@ -184,6 +184,8 @@ data class LauncherInputs(
     /** Guardian: ask for the PIN, then show this app's full options. */
     val onAppOptions: (String) -> Unit = {},
     val onAppOptionsDone: () -> Unit = {},
+    /** An Android settings screen is about to open from here, behind the PIN: see `ProtectionViewModel.expectSystemScreen`. */
+    val onSystemScreen: () -> Unit = {},
 )
 
 /**
@@ -215,7 +217,8 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
     // Saveable: a rotation in the middle of the first-run tips started them again at the first one.
     var tutorialStep by rememberSaveable { mutableIntStateOf(if (Onboarding.tutorialDone(context)) -1 else 0) }
     var defaultsCheck by remember { mutableIntStateOf(0) }
-    val prefs by AppPrefsStore.prefs.collectAsStateWithLifecycle()
+    val savedPrefs by AppPrefsStore.prefs.collectAsStateWithLifecycle()
+    val prefs = remember(savedPrefs, input.protectionOff) { if (input.protectionOff) savedPrefs.whileOff() else savedPrefs }
     val catalogLoading by AppCatalog.loading.collectAsStateWithLifecycle()
     val catalogLoadError by AppCatalog.loadError.collectAsStateWithLifecycle()
     // Cached for the whole process and reloaded only when apps change (see AppCatalog).
@@ -342,7 +345,18 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
             }
             Decision.ShowPause -> pausedApp = app
             Decision.GateClosed -> gateNotice = true
-            Decision.Hidden -> Unit
+            // Only a shortcut gets here (the clock, the date, the trusted person's WhatsApp): a hidden app has no row. The
+            // tap did nothing at all, in a hard moment too (council, 2026-12-23).
+            Decision.Hidden -> {
+                val guardian = mode == Mode.Guardian
+                val kind = if (AppVisibility.rule(app, prefs).closed) BlockKind.Closed else BlockKind.App
+                val next = if (guardian && kind == BlockKind.App) {
+                    com.ruwano.launcher.core.PendingScreen.ApprovedApps
+                } else {
+                    com.ruwano.launcher.core.PendingScreen.None
+                }
+                startSafely(context, BlockedActivity.intent(context, kind, guardian, app, screen = next))
+            }
         }
     }
 
@@ -459,6 +473,8 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                 if (bedtimeEnds != null || prefs.stepAwayActive(nowMs)) com.ruwano.launcher.data.BedtimeNow.grantCall()
             },
             onOpenShortcut = ::openShortcut,
+            breakEndsEarly = mode == Mode.Test,
+            onProtection = input.onOpenProtection.takeIf { mode == Mode.Test },
         )
     }
 
@@ -690,6 +706,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                     loading = catalogLoading,
                     loadError = catalogLoadError,
                     mode = mode,
+                    closedApps = remember(apps, prefs) { apps.filter { AppVisibility.rule(it, prefs).closed } },
                     onOpenApp = { open(it) },
                     onLongPressApp = { menuApp = it },
                     onSettings = { enterScreen(Screen.Settings) },
@@ -780,6 +797,10 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                     )
                 },
                 onDismiss = { menuApp = null },
+                onProtection = {
+                    menuApp = null
+                    input.onOpenProtection()
+                },
             )
         }
         input.unlockedApp?.let { pkg ->
@@ -818,6 +839,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                         input.onAppOptionsDone()
                     },
                     onDismiss = input.onAppOptionsDone,
+                    onSystemScreen = input.onSystemScreen,
                 )
             }
         }
@@ -855,7 +877,13 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
             ) { pausedApp = null }
         }
         if (gateNotice) {
+            val running by com.ruwano.launcher.data.VpnStatus.running.collectAsStateWithLifecycle()
             GateClosedDialog(
+                bypassed = running,
+                onTurnOn = {
+                    gateNotice = false
+                    com.ruwano.launcher.data.FilterFix.ask()
+                },
                 onProtection = {
                     gateNotice = false
                     input.onOpenProtection()
@@ -1373,11 +1401,14 @@ internal fun AppListScreen(
     onOpenProtection: () -> Unit,
     onClose: () -> Unit = {},
     visible: Boolean = true,
+    /** Installed, and closed by "Apps where adult content is shared": a search that finds one says so. */
+    closedApps: List<AppInfo> = emptyList(),
 ) {
     val context = LocalContext.current
     // Saveable: a rotation kept the list but emptied the search field.
     var query by rememberSaveable { mutableStateOf("") }
     val shown = remember(query, apps) { AppListModel.search(apps, query) }
+    val closedFound = remember(query, closedApps) { if (query.isBlank()) emptyList() else AppListModel.search(closedApps, query) }
     val showRecent = query.isBlank() && recent.isNotEmpty()
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     val focus = androidx.compose.ui.platform.LocalFocusManager.current
@@ -1471,7 +1502,14 @@ internal fun AppListScreen(
             items(shown, key = { it.packageName }, contentType = { "app" }) { app ->
                 AppRow(app, onOpenApp, onLongPressApp, openLabel, optionsLabel)
             }
-            if (shown.isEmpty()) {
+            items(closedFound, key = { "closed-" + it.packageName }, contentType = { "closed" }) { app ->
+                com.ruwano.launcher.ui.launcher.ClosedAppNote(
+                    app.label,
+                    stringResource(if (mode == Mode.Guardian) R.string.blocked_closed_body_guardian else R.string.blocked_closed_body_self),
+                    onOpenProtection,
+                )
+            }
+            if (shown.isEmpty() && closedFound.isEmpty()) {
                 item(key = "empty", contentType = "empty") {
                     Column(
                         Modifier

@@ -153,6 +153,9 @@ class BlockedActivity : ComponentActivity() {
         // BL-07: the daily limit is a rule the person set for time, not an urge, so no calm lines or breathing there.
         val calm = !r.guardian && r.kind != BlockKind.Settings && r.kind != BlockKind.Install && r.kind != BlockKind.Gate &&
             r.kind != BlockKind.OtherHome && r.kind != BlockKind.TimeUp
+        // The gate: the filter is down, or it runs and Private DNS goes around it. Turning it on helps only the first.
+        val filterRuns by com.ruwano.launcher.data.VpnStatus.running.collectAsState()
+        val turnOn = r.kind == BlockKind.Gate && !filterRuns
         val body = when (r.kind) {
             // BL-05: how to show the app again: at once from Settings without a PIN, the guardian's approval in child mode.
             BlockKind.App -> when {
@@ -171,7 +174,7 @@ class BlockedActivity : ComponentActivity() {
                     stringResource(R.string.overlay_paused)
                 }
             }
-            BlockKind.Gate -> stringResource(if (r.guardian) R.string.blocked_gate_body_guardian else R.string.blocked_gate_body)
+            BlockKind.Gate -> stringResource(if (filterRuns) R.string.blocked_gate_body_dns else R.string.blocked_gate_body)
             BlockKind.Closed -> stringResource(if (r.guardian) R.string.blocked_closed_body_guardian else R.string.blocked_closed_body_self)
             BlockKind.InAppLink -> stringResource(R.string.links_closed_body)
             // Android's settings screens are covered in Guardian mode only.
@@ -190,8 +193,8 @@ class BlockedActivity : ComponentActivity() {
             packageName = r.pkg,
             title = title,
             body = body,
-            primaryLabel = stringResource(R.string.overlay_home),
-            onPrimary = onLeave,
+            primaryLabel = stringResource(if (turnOn) R.string.fix_vpn else R.string.overlay_home),
+            onPrimary = if (turnOn) ::turnOnFilter else onLeave,
             // TalkBack says the title when the page comes up over the closed app.
             modifier = Modifier.semantics { paneTitle = title },
             inScroll = {
@@ -206,6 +209,10 @@ class BlockedActivity : ComponentActivity() {
                 }
             },
             pinned = {
+                if (turnOn) {
+                    com.ruwano.launcher.ui.TonalButton(stringResource(R.string.overlay_home), onLeave)
+                    Spacer(Modifier.height(10.dp))
+                }
                 if (calm) {
                     // Saved, so turning the phone mid-breath carries on, as on the Just for today page.
                     var breathing by rememberSaveable { mutableStateOf(false) }
@@ -218,10 +225,16 @@ class BlockedActivity : ComponentActivity() {
         )
     }
 
+    /** The way back from a filter that is down: it adds protection, so no PIN (as from the "filter is OFF" notice). */
+    private fun turnOnFilter() {
+        startActivity(MainActivity.fixFilterIntent(this))
+        finish()
+    }
+
     /** Ruwano's own page, asking for the PIN: the way a parent resumes an app, approves it or changes protection. */
     private fun askForPin() {
         // After a correct PIN the launcher opens what the person was heading to (see ProtectionViewModel.pinSubmit).
-        GuardState.pending.set(request.screen)
+        GuardState.pending.set(request.screen, request.label)
         startActivity(MainActivity.protectionIntent(this))
         finish()
     }

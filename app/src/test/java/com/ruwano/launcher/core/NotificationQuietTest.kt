@@ -1,6 +1,8 @@
 package com.ruwano.launcher.core
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -59,5 +61,21 @@ class NotificationQuietTest {
     fun guardianQuietsAppsNotApproved() {
         assertTrue(silence(on, mode = Mode.Guardian))
         assertFalse(silence(on.copy(allowed = setOf("com.game")), mode = Mode.Guardian))
+    }
+
+    @Test
+    fun aMessageOfAnAppClosedForAWhileComesBackLater() {
+        val hour = 3_600_000L
+        assertEquals(hour, NotificationQuiet.setAsideMs(opensOtherwise = true, pausedLeftMs = hour, limitLeftMs = 0, holdLeftMs = 0))
+        // The longest of what holds it: back only when the app really opens.
+        assertEquals(5 * hour, NotificationQuiet.setAsideMs(true, pausedLeftMs = hour, limitLeftMs = 5 * hour, holdLeftMs = 2 * hour))
+    }
+
+    @Test
+    fun aMessageOfAnAppClosedForGoodOrForDaysIsRemoved() {
+        val hour = 3_600_000L
+        assertNull(NotificationQuiet.setAsideMs(opensOtherwise = false, pausedLeftMs = hour, limitLeftMs = 0, holdLeftMs = 0))
+        assertNull(NotificationQuiet.setAsideMs(true, pausedLeftMs = 7 * 24 * hour, limitLeftMs = 0, holdLeftMs = 0))
+        assertNull(NotificationQuiet.setAsideMs(true, pausedLeftMs = 0, limitLeftMs = 0, holdLeftMs = 0))
     }
 }

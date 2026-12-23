@@ -2,6 +2,35 @@
 
 ## Unreleased
 
+### Do the features do what they say? (council, 2026-12-23)
+Three reviewers read the whole app and a benchmark of 20 others: does each feature really work, what is missing, and one who
+argued against the design. Each finding below was checked in the code first. 1020 unit tests, 0 failed, 40 screenshot
+tests skipped; detekt, ktlint and lint pass. The changed pages were looked at as pictures drawn on the laptop, some in both
+languages. What still needs a phone is in `KNOWN_ISSUES.md`.
+- **Fixed: a break of 30 minutes could last for years.** After a flat battery some phones start with an old date. Ruwano's guarded
+  time went back with it, and a break, a pause or a wait that was running froze there, with every app closed. Now it goes on
+  from where it was.
+- **Fixed: a daily limit that never ran out.** Without Android's usage access Ruwano cannot count the time, and nothing said so.
+  The limit's own page says it now and opens the permission.
+- **Fixed: "every app closes" was not true without Settings guard or the app watcher:** an app opened from recent apps stayed open
+  in a break, at bedtime, paused or hidden. Those pages now say so where you set them.
+- **Fixed: no warning before the time was up** when only Settings guard was on. The app closed in the middle of use.
+- **Fixed: the filter said "Running" while browsers could open nothing,** because the network does not let it reach its service.
+- **Fixed: Telegram, X, Reddit and the like stayed missing after protection was turned off.** So did their notifications.
+- **Fixed: a tap that did nothing:** the clock, the date or the trusted person's WhatsApp, when that app is not available. The
+  page that says why opens now.
+- **Fixed: messages of a paused app, or one out of time, were lost** with "Quiet notifications" on. They come back when the app
+  opens again. Removed as before: those of hidden and closed apps, and of an app paused for longer than a day.
+- **The filter went off with a Guardian: one tap turns it on again,** without the PIN, from the page that says apps are closed.
+  When Private DNS goes around it, the page says that instead.
+- **From a closed app's page the PIN leads to that app** in the approved list, not to the top of a long list.
+- **A search for a closed app says that it is closed** and why. Telegram gave "No apps found".
+- **The approved list says when an app would open empty** because the filter closes its sites with a Guardian (Pinterest, for one).
+- **"You cannot end it early" is gone from the trial,** where a break ends in one tap.
+- **Help is easier to find:** Settings says that "Just for today" is for a hard moment, the tutorial names it, and the first answer
+  in Help tells how to have it in the phone's quick settings. Android 13 and later add the button on a tap.
+- Clearer Arabic for "Guardian unlock" and for the setup step before the PIN.
+
 ### Women and men told apart (2026-12-23)
 Measured on the owner's phone (Infinix X650C) with labelled faces the model was not trained on, put on pages of 360 x 800: of the same
 411 people over ten, 95 in 100 were told right, 89 before; with the larger model that came later the same day, 94 in 100 of 750 others. How, and what is not measured: `tools/face-judge/README.md`.

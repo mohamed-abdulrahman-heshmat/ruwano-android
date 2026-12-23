@@ -64,6 +64,15 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
   private spaces and profiles cannot be added; adb is not turned off, so the owner can still install test builds.
   Owner decision needed: turn USB debugging off in Guardian with a device owner, and warn when it is on without one.
 
+## Needs a phone test (council, 2026-12-23)
+
+- A phone that loses its date with a flat battery, in a break: the break goes on from where it was.
+- Guardian, the filter turned off from Android: the page that says apps are closed has "Turn on filter", and it needs no PIN.
+- Guardian, a closed app opened from recent apps: "Guardian unlock" and the PIN lead to that app in the approved list.
+- Settings guard on and the app watcher off: the notice about the last minutes of a daily limit comes.
+- "Quiet notifications" on: a message of an app paused for 30 minutes comes back when the pause is over.
+- Android 13 and later: "Add to quick settings" in Help.
+
 ## Needs a phone test (from the council review of 2026-12-03)
 
 - The Settings guard tells generic `SubSettings` pages apart by their title (Android Settings' own strings, and

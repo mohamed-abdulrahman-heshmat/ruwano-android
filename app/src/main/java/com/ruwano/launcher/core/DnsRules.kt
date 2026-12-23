@@ -149,6 +149,9 @@ object DnsRules {
         }
     }
 
+    /** Closed in Guardian mode whatever is approved: the picture hosts and the sharing apps' sites. */
+    fun closedInGuardian(name: String): Boolean = guardianBlocked.any { inDomain(name, it) }
+
     private fun inDomain(host: String, domain: String) = host == domain || host.endsWith(".$domain")
 
     /**

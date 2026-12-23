@@ -104,6 +104,7 @@
     <string name="settings_group_help">Help</string>
     <string name="settings_protection">Protection</string>
     <string name="settings_support">Just for today</string>
+    <string name="settings_support_value">For a hard moment</string>
     <string name="support_now">Right now</string>
     <string name="support_progress">Your progress</string>
     <string name="support_daily">Keep going</string>
@@ -152,6 +153,7 @@
     <string name="hidden_show">Show</string>
     <string name="away_title">Delay your decision</string>
     <string name="away_body">Urges pass within minutes. Take a break from the phone. Every app closes until it ends. Incoming calls still work. You cannot end it early.</string>
+    <string name="away_body_trial">Urges pass within minutes. Take a break from the phone. Every app closes until it ends. Incoming calls still work. You can end it early.</string>
     <string name="counter_title">Day counter</string>
     <string name="counter_none">Not started.</string>
     <string name="counter_start">Start today</string>
@@ -161,6 +163,9 @@
     <string name="counter_note">For you only. Stored on this phone.</string>
     <string name="help_q1">Why is an app or site not available?</string>
     <string name="help_a1">It is closed by your protection mode, by a switch under “Also close” on the Protection page, or by the website filter. Names of sites are checked; pages are not read.</string>
+    <string name="help_q_urge">Where do I find help in a hard moment?</string>
+    <string name="help_a_urge">On Home, press and hold an empty spot and open Just for today: breathing, someone you trust, and a break from the phone. To have it one swipe away in any app, add the “Just for today” button to your phone\'s quick settings: swipe down from the top of the screen, tap the pencil, and drag the button up.</string>
+    <string name="help_tile_button">Add to quick settings</string>
     <string name="help_q2">Does Ruwano record my browsing?</string>
     <string name="help_a2">No. Ruwano keeps no history, links or photos. If the website filter is on, site names are checked by Cloudflare for Families. Nothing else leaves the phone.</string>
     <string name="help_q3">How do I change a setting?</string>
@@ -233,7 +238,7 @@
     <string name="tutorial_name_2">Your apps</string>
     <string name="tutorial_name_3">An app\'s options</string>
     <string name="tutorial_skip">Skip</string>
-    <string name="tutorial_1">Tap the clock for alarms and the date for your calendar. Press and hold an empty spot to open Settings.</string>
+    <string name="tutorial_1">Tap the clock for alarms and the date for your calendar. Press and hold an empty spot to open Settings. Just for today, at the top there, helps in a hard moment.</string>
     <string name="tutorial_2">Swipe up from anywhere on this screen to see your apps. Type in the box at the top to find one. The gear next to it opens Settings.</string>
     <string name="tutorial_3">Press and hold an app to add it to favorites, pause it, hide it, or see its info.</string>
     <string name="tutorial_3_guardian">Press and hold an app to add it to favorites. The Guardian can pause it or limit its time with the PIN.</string>
@@ -312,6 +317,7 @@
     <string name="links_closed_toast">Links are closed inside %1$s</string>
     <string name="links_closed_body">Web pages do not open inside this app. You can change this on the Protection page, under “Also close”.</string>
     <string name="dns_filter_running">Running</string>
+    <string name="dns_filter_unreachable">On, but it cannot reach the filter service right now. Browsers open no sites until it can. Try another network.</string>
     <string name="dns_filter_unchecked">On. Not checked yet.</string>
     <string name="dns_filter_not_running">Not running yet</string>
     <string name="paused_ask">Guardian unlock</string>
@@ -322,11 +328,11 @@
     <string name="blocked_app_title">%1$s is not available</string>
     <string name="blocked_app_body_guardian">This app is not on the approved list. Guardian: approve it in Ruwano, on the Protection page, with your PIN.</string>
     <string name="blocked_gate_title">%1$s is closed for now</string>
-    <string name="blocked_gate_body">Apps are closed while the website filter is not running. Go to Home and turn the filter on again.</string>
+    <string name="blocked_gate_body">Apps are closed while the website filter is not running. Turn the filter on and they open again.</string>
+    <string name="blocked_gate_body_dns">Apps are closed because the website filter is on but not filtering: Private DNS skips it. In Android settings, set Private DNS to Off or Automatic.</string>
     <string name="blocked_closed_title">%1$s is closed</string>
     <string name="blocked_closed_body_self">Ruwano keeps this app closed because adult content is shared inside it. To change this, turn off “Apps where adult content is shared” on the Protection page.</string>
     <string name="blocked_closed_body_guardian">Ruwano keeps this app closed because adult content is shared inside it. Guardian: change this on the Protection page, with your PIN.</string>
-    <string name="blocked_gate_body_guardian">Apps are closed while the website filter is not running. Guardian: turn the filter on again on the Protection page.</string>
     <string name="blocked_settings_title">This page is closed</string>
     <string name="blocked_settings_body_guardian">This Android page can turn protection off, so Ruwano keeps it closed. Guardian: change protection from the Protection page in Ruwano, with your PIN.</string>
     <string name="blocked_settings_body_waiting">This Android page can turn protection off, so Ruwano keeps it closed during the wait too. When the wait ends, finish turning protection off in Ruwano.</string>
@@ -345,7 +351,7 @@
 
     <!-- Step away -->
     <string name="away_heading">You are taking a break from the phone</string>
-    <string name="away_until">Ruwano opens again at %1$s</string>
+    <string name="away_until">Apps open again at %1$s</string>
     <string name="keep_going_1">Urges pass like a wave. This one will pass too.</string>
     <string name="keep_going_2">Every time you wait it out, the next time gets easier.</string>
     <string name="keep_going_3">You only have to get through today.</string>
@@ -376,7 +382,9 @@
     <string name="limit_warn_title">%1$s closes soon</string>
     <string name="limit_warn_body">%1$s left today.</string>
     <string name="limit_pick_title">Daily limit for %1$s</string>
-    <string name="limit_pick_hint">When the time is used up, the app closes until tomorrow. Needs Settings guard or the app watcher (Protection page).</string>
+    <string name="limit_pick_hint">When the time is used up, the app closes until tomorrow.</string>
+    <string name="reach_from_ruwano">For now this holds only for apps you open from Ruwano. An app opened from recent apps or a notification stays open until Settings guard or the app watcher is on (Protection page).</string>
+    <string name="reach_no_time">Not counting yet: Ruwano needs usage access to see how long the app was open.</string>
     <string name="limit_none">No limit</string>
     <string name="limit_add">Add limit</string>
     <string name="menu_limit">Daily time limit</string>
@@ -475,6 +483,7 @@
     <string name="menu_remove_child">Remove approval</string>
     <string name="menu_open_content">Ruwano cannot filter what is shown inside this app. You can hide it or give it a daily time limit.</string>
     <string name="approved_warn_open">Not filtered inside: its search can reach adult content</string>
+    <string name="approved_warn_sites">The website filter keeps its sites closed, so it may open empty</string>
     <string name="protection_notification">Ruwano protection is on</string>
     <string name="protection_notification_check">Ruwano protection needs a look. Tap to see.</string>
     <string name="alert_channel">Protection alerts</string>
@@ -581,6 +590,7 @@
     <string name="cover_auto_added">Added %1$s to the screen cover.</string>
     <string name="away_confirm_title">Start a break for %1$s?</string>
     <string name="away_confirm_body">Every app closes until it ends, Phone and Camera too. Incoming and emergency calls still work. It cannot be ended early.</string>
+    <string name="away_confirm_body_trial">Every app closes until it ends, Phone and Camera too. Incoming and emergency calls still work. You can end it early.</string>
     <string name="away_confirm_start">Start the break</string>
     <string name="away_end">End the break</string>
     <string name="away_running">A break is running. Every app is closed for %1$s more.</string>
@@ -668,9 +678,9 @@
     <string name="counter_from_title">The day you stopped</string>
     <string name="counter_from_pick">Count from this day</string>
     <string name="settings_quiet">Quiet notifications</string>
-    <string name="settings_quiet_hint">Notifications from apps that are hidden, paused, out of time today or closed are removed. Calls always come through.</string>
+    <string name="settings_quiet_hint">Notifications from apps that are hidden or closed are removed. From an app that is paused or out of time today, they come back when it opens again. Calls always come through.</string>
     <string name="quiet_disclosure_title">Before you allow notification access</string>
-    <string name="quiet_disclosure_body">Android will open its Notification access settings. With this permission Android gives Ruwano each new notification. Ruwano looks only at which app sent it and whether it is a call, and removes it when that app is hidden, paused, out of time today or closed in Ruwano. It does not read the title or text of notifications, and it does not save or send anything. Calls and Ruwano\'s own notices are never removed. To stop, turn this switch off or remove the access in Android settings.</string>
+    <string name="quiet_disclosure_body">Android will open its Notification access settings. With this permission Android gives Ruwano each new notification. Ruwano looks only at which app sent it and whether it is a call, and removes it when that app is hidden or closed in Ruwano, or sets it aside while the app is paused or out of time today. It does not read the title or text of notifications, and it does not save or send anything. Calls and Ruwano\'s own notices are never removed. To stop, turn this switch off or remove the access in Android settings.</string>
     <string name="quiet_disclosure_continue">Continue</string>
     <string name="counter_lock">Lock the day counter</string>
     <string name="counter_lock_hint_on">Changing the count or its start day asks for your fingerprint, face or the phone\'s PIN. Android checks it; Ruwano never sees it.</string>

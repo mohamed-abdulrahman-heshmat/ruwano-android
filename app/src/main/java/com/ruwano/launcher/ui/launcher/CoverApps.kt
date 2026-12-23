@@ -88,7 +88,7 @@ internal fun CoverAppsBlock(s: CoverSettings, running: Boolean, onChoose: () -> 
     // Back from Android's Usage access screen: read it again.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { refresh++ }
     val usage = remember(refresh) { StrongLayer.hasUsageAccess(context) }
-    var disclose by rememberSaveable { mutableStateOf(false) }
+    val askUsage = rememberUsageAccessAsk(onSystemScreen)
     val labels = remember(apps, s.apps) {
         apps.filter { it.packageName in s.apps }.map { it.label }.sortedWith(String.CASE_INSENSITIVE_ORDER)
     }
@@ -128,27 +128,8 @@ internal fun CoverAppsBlock(s: CoverSettings, running: Boolean, onChoose: () -> 
                 stringResource(R.string.cover_front_unknown),
                 style = MaterialTheme.typography.bodyMedium, color = RuwanoAmber, modifier = Modifier.padding(top = 8.dp),
             )
-            com.ruwano.launcher.ui.TextAction(stringResource(R.string.cover_front_allow)) { disclose = true }
+            com.ruwano.launcher.ui.TextAction(stringResource(R.string.cover_front_allow), onClick = askUsage)
         }
-    }
-    if (disclose) {
-        // Android's Usage access screen is reached only through this notice (the same one as on Protection).
-        DisclosureDialog(
-            title = stringResource(R.string.usage_disclosure_title),
-            body = stringResource(R.string.usage_disclosure_body),
-            continueLabel = stringResource(R.string.usage_disclosure_continue),
-            onContinue = {
-                disclose = false
-                // In child mode the Settings guard closes this Android screen; the guardian, behind the PIN here,
-                // gets a short window to use it.
-                GuardState.pass.grant(GuardPass.Kind.UsageAccess, GuardPass.USAGE_MS)
-                onSystemScreen()
-                if (!SystemScreens.open(context, SystemScreens.usageAccess(context))) {
-                    android.widget.Toast.makeText(context, R.string.screen_not_available, android.widget.Toast.LENGTH_LONG).show()
-                }
-            },
-            onDismiss = { disclose = false },
-        )
     }
 }
 

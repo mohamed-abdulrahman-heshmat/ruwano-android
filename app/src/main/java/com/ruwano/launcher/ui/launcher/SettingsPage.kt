@@ -79,7 +79,8 @@ fun SettingsPage(
         )
         // First: the page that helps in a hard moment is the one to find fastest (and not on Home, where others see it).
         RuwanoCard {
-            MenuRow(stringResource(R.string.settings_support), onSupport)
+            // Its name alone does not say that this is the help: the row does (council, 2026-12-23).
+            MenuRow(stringResource(R.string.settings_support), stringResource(R.string.settings_support_value), onSupport)
             CardDivider()
             MenuRow(stringResource(R.string.settings_protection), modeName, onProtection)
         }

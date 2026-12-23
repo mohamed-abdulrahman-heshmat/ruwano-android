@@ -856,15 +856,12 @@ class SettingsGuardService : AccessibilityService() {
         val gate = com.ruwano.launcher.core.Gate.healthy(prefs.dnsEnabled, VpnStatus.running.value, VpnStatus.lookupsReachFilter.value == false)
         val app = apps[pkg]
         when (judge(pkg, className, apps, homesToCover(this, pkg, otherHomes), mode, gate, now, prefs)) {
-            ForegroundVerdict.Ignore -> {
-                // This runs on the main thread: use the last counts and refresh them in the background.
-                val limit = limitOf(pkg, apps, prefs, now, className)
-                if (limit != null && TimeLimits.state(limit, UsageToday.usedMsCached(this, pkg)) == TimeLimits.State.Used) {
+            ForegroundVerdict.Ignore ->
+                if (timeUsedUp(pkg, limitOf(pkg, apps, prefs, now, className), app?.label ?: pkg)) {
                     block(BlockKind.TimeUp, guardian, app)
                 } else {
                     closeInAppLink(pkg, className, guardian)
                 }
-            }
             ForegroundVerdict.TimeUp -> block(BlockKind.TimeUp, guardian, app)
             ForegroundVerdict.OtherHome -> block(BlockKind.OtherHome, guardian)
             ForegroundVerdict.Paused -> block(BlockKind.Paused, guardian, app, pausedUntilOf(pkg, prefs, now))
@@ -875,6 +872,20 @@ class SettingsGuardService : AccessibilityService() {
                 block(kind, guardian, app, screen = if (kind == BlockKind.App) PendingScreen.ApprovedApps else PendingScreen.None)
             }
         }
+    }
+
+    /**
+     * True when [pkg] has used its time today. This runs on the main thread: the last counts, refreshed in the background.
+     * The few minutes left are said here too: only the app watcher did, so with the guard alone the app closed in the middle
+     * of use with no word (council, 2026-12-23).
+     */
+    private fun timeUsedUp(pkg: String, limitMin: Int?, label: String): Boolean {
+        val state = TimeLimits.state(limitMin ?: return false, UsageToday.usedMsCached(this, pkg))
+        // Off the main thread: it reads disk.
+        if (state is TimeLimits.State.Warn) {
+            reminders.execute { runCatching { UsageToday.warnOnce(applicationContext, pkg, label, state.leftMs) } }
+        }
+        return state == TimeLimits.State.Used
     }
 
     /**

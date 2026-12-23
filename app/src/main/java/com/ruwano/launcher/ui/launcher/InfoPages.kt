@@ -117,6 +117,24 @@ private val LICENSE_FILES = listOf(
     "ReadexPro-OFL.txt",
 )
 
+/** "Just for today" as a quick settings button, one swipe away in any app. Android 13 and later can add it on a tap. */
+@Composable
+private fun rememberTileAction(): HelpAction? {
+    val context = LocalContext.current
+    if (android.os.Build.VERSION.SDK_INT < 33) return null
+    val label = stringResource(R.string.settings_support)
+    return HelpAction(R.string.help_tile_button) {
+        runCatching {
+            context.getSystemService(android.app.StatusBarManager::class.java)?.requestAddTileService(
+                android.content.ComponentName(context, com.ruwano.launcher.data.SupportTileService::class.java),
+                label,
+                android.graphics.drawable.Icon.createWithResource(context, R.drawable.ic_tile_support),
+                context.mainExecutor,
+            ) {}
+        }
+    }
+}
+
 @Composable
 fun HelpPage(onBack: () -> Unit, guardian: Boolean = false) {
     val context = LocalContext.current
@@ -144,6 +162,8 @@ fun HelpPage(onBack: () -> Unit, guardian: Boolean = false) {
     // buttons stood apart from both answers and read as the page's main actions (owner's review, 2026-12-03).
     // In child mode the child's own menu has no app page (it can stop Ruwano): a parent opens these instead.
     val items = listOf(
+        // First: the one answer that is needed in a hurry.
+        Triple(R.string.help_q_urge, R.string.help_a_urge, rememberTileAction()),
         Triple(R.string.help_q1, R.string.help_a1, null),
         Triple(R.string.help_q2, R.string.help_a2, null),
         Triple(R.string.help_q3, R.string.help_a3, null),

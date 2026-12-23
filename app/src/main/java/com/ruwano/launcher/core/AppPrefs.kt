@@ -154,6 +154,12 @@ data class AppPrefs(
         bedtimePendingAtMs = null,
     )
 
+    /**
+     * While protection is turned off: nothing is closed. [closeSharing] is a standing choice that comes back with protection,
+     * but Telegram, X and the others stayed missing from Ruwano on a phone whose page said "nothing is closed".
+     */
+    fun whileOff(): AppPrefs = copy(closeSharing = false)
+
     fun hide(pkg: String) = copy(hidden = hidden + pkg, favorites = favorites - pkg)
     fun unhide(pkg: String) = copy(hidden = hidden - pkg)
 

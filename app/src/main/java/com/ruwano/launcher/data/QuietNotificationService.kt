@@ -59,7 +59,7 @@ class QuietNotificationService : NotificationListenerService() {
     private fun check(sbn: StatusBarNotification) {
         AppPrefsStore.init(this)
         val prefs = AppPrefsStore.prefs.value
-        if (!prefs.quietNotifications) return
+        if (!prefs.quietNotifications || nothingClosed()) return
         // Loaded once for this service when the app list is not in memory (the listener runs without the UI): a burst of
         // chat notifications scanned every installed app once per notification.
         val apps = AppCatalog.apps.value.ifEmpty { ownList ?: AppRepository.loadApps(this).also { ownList = it } }
@@ -90,17 +90,25 @@ class QuietNotificationService : NotificationListenerService() {
         // Closed only because a break or bedtime holds every app: set aside until it ends, not removed, so a missed call
         // or a reminder is there afterwards (council review). Android posts it again then, and it is checked once more.
         val heldLeft = maxOf(
-            if (prefs.stepAwayActive(now)) (prefs.stepAwayUntil ?: now) - now else 0L,
-            if (bedtime) (BedtimeNow.endsAtWait(this) ?: now) - now else 0L,
+            if (prefs.stepAwayActive(now)) leftOf(prefs.stepAwayUntil, now) else 0L,
+            if (bedtime) leftOf(BedtimeNow.endsAtWait(this), now) else 0L,
         )
-        val byHoldOnly = heldLeft > 0 &&
-            !NotificationQuiet.silence(sbn.packageName, isCall, packageName, app, prefs.endStepAway(), mode, gate, now, usedUp, false, isAlarm, unlisted)
-        if (byHoldOnly) {
-            runCatching { snoozeNotification(sbn.key, heldLeft) }
-        } else {
-            runCatching { cancelNotification(sbn.key) }
-        }
+        // The same for a pause of its own and for a daily time used up, when nothing else closes the app.
+        val free = prefs.endStepAway().endPause(sbn.packageName)
+        val aside = NotificationQuiet.setAsideMs(
+            opensOtherwise =
+            !NotificationQuiet.silence(sbn.packageName, isCall, packageName, app, free, mode, gate, now, false, false, isAlarm, unlisted),
+            pausedLeftMs = leftOf(prefs.pausedUntil(sbn.packageName, now), now),
+            limitLeftMs = if (usedUp) UsageToday.nextMidnight(this, now) - now else 0L,
+            holdLeftMs = heldLeft,
+        )
+        runCatching { if (aside != null) snoozeNotification(sbn.key, aside) else cancelNotification(sbn.key) }
     }
+
+    /** Protection is turned off: nothing is closed, so nothing is quieted either. */
+    private fun nothingClosed(): Boolean = LockEngineProvider.get(applicationContext).mode == null && ProtectionOff.on(applicationContext)
+
+    private fun leftOf(untilMs: Long?, nowMs: Long): Long = (untilMs ?: nowMs) - nowMs
 
     companion object {
         private const val MS_PER_MINUTE = 60_000L

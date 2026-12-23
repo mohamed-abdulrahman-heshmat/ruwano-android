@@ -98,6 +98,7 @@
     <string name="settings_group_help">المساعدة</string>
     <string name="settings_protection">الحماية</string>
     <string name="settings_support">لليوم فقط</string>
+    <string name="settings_support_value">للحظة صعبة</string>
     <string name="support_now">الآن</string>
     <string name="support_progress">تقدّمك</string>
     <string name="support_daily">واصل</string>
@@ -150,6 +151,7 @@
     <string name="hidden_show">إظهار</string>
     <string name="away_title">أجّل قرارك</string>
     <string name="away_body">الرغبة تمرّ خلال دقائق. خذ استراحة من الهاتف. تُغلق كل التطبيقات حتى تنتهي. المكالمات الواردة تبقى تعمل. لا يمكنك إنهاؤها قبل موعدها.</string>
+    <string name="away_body_trial">الرغبة تمرّ خلال دقائق. خذ استراحة من الهاتف. تُغلق كل التطبيقات حتى تنتهي. المكالمات الواردة تبقى تعمل. يمكنك إنهاؤها قبل موعدها.</string>
     <string name="counter_title">عدّاد الأيام</string>
     <string name="counter_none">لم يبدأ.</string>
     <string name="counter_start">العدّ من اليوم</string>
@@ -159,6 +161,9 @@
     <string name="counter_note">لك وحدك. محفوظ على هذا الهاتف.</string>
     <string name="help_q1">لماذا لا يتوفر تطبيق أو موقع؟</string>
     <string name="help_a1">هو مغلق بحسب وضع الحماية، أو بأحد مفاتيح «أغلق أيضًا» في صفحة الحماية، أو بفلتر المواقع. تُفحص أسماء المواقع ولا تُقرأ الصفحات.</string>
+    <string name="help_q_urge">أين أجد المساعدة في لحظة صعبة؟</string>
+    <string name="help_a_urge">في الشاشة الرئيسية اضغط مطولًا على مكان فارغ وافتح «لليوم فقط»: تنفّس، وشخص تثق به، واستراحة من الهاتف. ولتكون على بُعد سحبة واحدة في أي تطبيق، أضف زر «لليوم فقط» إلى الإعدادات السريعة في هاتفك: اسحب من أعلى الشاشة، واضغط على القلم، ثم اسحب الزر لأعلى.</string>
+    <string name="help_tile_button">إضافة إلى الإعدادات السريعة</string>
     <string name="help_q2">هل يسجّل روانو تصفحي؟</string>
     <string name="help_a2">لا. لا يحتفظ روانو بأي سجل أو روابط أو صور. إذا كان فلتر المواقع يعمل، تُفحص أسماء المواقع عبر Cloudflare for Families‏. ولا يخرج من الهاتف شيء غير ذلك.</string>
     <string name="help_q3">كيف أغيّر إعدادًا؟</string>
@@ -173,7 +178,7 @@
     <string name="approved_hint">التطبيقات المحددة تظهر على هذا الهاتف، وغير المحددة تُخفى، ومنها الهاتف والكاميرا والإعدادات.</string>
     <string name="approved_new">جديد</string>
     <string name="protection_approved">التطبيقات المعتمدة</string>
-    <string name="setup_recap_title_child">خطوة أخيرة</string>
+    <string name="setup_recap_title_child">خطوة أخرى</string>
     <string name="protection_approved_hint">اختر التطبيقات التي تظهر على هذا الهاتف.</string>
 
     <!-- Strong layer -->
@@ -231,7 +236,7 @@
     <string name="tutorial_name_2">تطبيقاتك</string>
     <string name="tutorial_name_3">خيارات التطبيق</string>
     <string name="tutorial_skip">تخطي</string>
-    <string name="tutorial_1">اضغط على الساعة للمنبهات وعلى التاريخ للتقويم. واضغط مطولًا على مكان فارغ لفتح الإعدادات.</string>
+    <string name="tutorial_1">اضغط على الساعة للمنبهات وعلى التاريخ للتقويم. واضغط مطولًا على مكان فارغ لفتح الإعدادات. وفي أعلاها «لليوم فقط»، وهي تساعدك في لحظة صعبة.</string>
     <string name="tutorial_2">اسحب لأعلى من أي مكان في هذه الشاشة لرؤية تطبيقاتك. اكتب في المربع بالأعلى للبحث عن تطبيق. وزر الترس بجانبه يفتح الإعدادات.</string>
     <string name="tutorial_3">اضغط مطولًا على تطبيق لإضافته إلى المفضلة أو إيقافه مؤقتًا أو إخفائه أو عرض معلوماته.</string>
     <string name="tutorial_3_guardian">اضغط مطولًا على تطبيق لإضافته إلى المفضلة. ويستطيع المشرف برمز PIN‏ إيقافه مؤقتًا أو تحديد وقته.</string>
@@ -318,9 +323,10 @@
     <string name="links_closed_toast">الروابط مغلقة داخل %1$s</string>
     <string name="links_closed_body">لا تُفتح صفحات الويب داخل هذا التطبيق. يمكنك تغيير ذلك من صفحة «الحماية»، تحت «أغلق أيضًا».</string>
     <string name="dns_filter_running">يعمل</string>
+    <string name="dns_filter_unreachable">مفعّل، لكنه لا يصل إلى خدمة الفلتر الآن. لا تفتح المتصفحات أي موقع إلى أن يصل إليها. جرّب شبكة أخرى.</string>
     <string name="dns_filter_unchecked">مفعّل. لم يُفحص بعد.</string>
     <string name="dns_filter_not_running">لا يعمل بعد</string>
-    <string name="paused_ask">فتح المشرف</string>
+    <string name="paused_ask">فتح برمز المشرف</string>
     <string name="approved_resume">استئناف الآن</string>
     <string name="install_blocked_owner">مغلقة من أندرويد (مالك الجهاز)</string>
 
@@ -328,11 +334,11 @@
     <string name="blocked_app_title">تطبيق %1$s غير متاح</string>
     <string name="blocked_app_body_guardian">هذا التطبيق ليس ضمن القائمة المعتمدة. المشرف: وافق عليه في روانو من صفحة «الحماية» برمز PIN‏.</string>
     <string name="blocked_gate_title">تطبيق %1$s مغلق الآن</string>
-    <string name="blocked_gate_body">التطبيقات مغلقة ما دام فلتر المواقع لا يعمل. ارجع إلى الشاشة الرئيسية وشغّل الفلتر من جديد.</string>
+    <string name="blocked_gate_body">التطبيقات مغلقة ما دام فلتر المواقع لا يعمل. شغّل الفلتر لتفتح من جديد.</string>
+    <string name="blocked_gate_body_dns">التطبيقات مغلقة لأن فلتر المواقع مفعّل لكنه لا يرشّح: «DNS الخاص» يتخطّاه. اضبطه على «إيقاف» أو «تلقائي» في إعدادات أندرويد.</string>
     <string name="blocked_closed_title">تطبيق %1$s مغلق</string>
     <string name="blocked_closed_body_self">يُبقي روانو هذا التطبيق مغلقًا لأن محتوى للبالغين يُتداول داخله. للتغيير، أوقف «التطبيقات التي يُتداول فيها محتوى للبالغين» في صفحة «الحماية».</string>
     <string name="blocked_closed_body_guardian">يُبقي روانو هذا التطبيق مغلقًا لأن محتوى للبالغين يُتداول داخله. المشرف: غيّر ذلك من صفحة «الحماية» برمز PIN‏.</string>
-    <string name="blocked_gate_body_guardian">التطبيقات مغلقة ما دام فلتر المواقع لا يعمل. المشرف: شغّل الفلتر من جديد من صفحة «الحماية».</string>
     <string name="blocked_settings_title">هذه الصفحة مغلقة</string>
     <string name="blocked_settings_body_guardian">صفحة أندرويد هذه تستطيع إيقاف الحماية، لذلك يُبقيها روانو مغلقة. المشرف: غيّر الحماية من صفحة «الحماية» في روانو برمز PIN‏.</string>
     <string name="blocked_settings_body_waiting">صفحة أندرويد هذه تستطيع إيقاف الحماية، لذلك يُبقيها روانو مغلقة أثناء الانتظار أيضًا. عند انتهاء الانتظار، أتمّ إيقاف الحماية من روانو.</string>
@@ -351,7 +357,7 @@
 
     <!-- Step away -->
     <string name="away_heading">أنت في استراحة من الهاتف</string>
-    <string name="away_until">يعود روانو للعمل الساعة %1$s</string>
+    <string name="away_until">تفتح التطبيقات من جديد الساعة %1$s</string>
     <string name="keep_going_1">الرغبة تمرّ مثل موجة. وهذه ستمرّ أيضًا.</string>
     <string name="keep_going_2">كل مرة تصبر فيها، تصبح المرة التالية أسهل.</string>
     <string name="keep_going_3">يكفي أن تتجاوز اليوم.</string>
@@ -382,7 +388,9 @@
     <string name="limit_warn_title">تطبيق %1$s سيُغلق قريبًا</string>
     <string name="limit_warn_body">بقيت %1$s اليوم.</string>
     <string name="limit_pick_title">الحد اليومي لتطبيق %1$s</string>
-    <string name="limit_pick_hint">عند انتهاء الوقت يُغلق التطبيق حتى الغد. يحتاج إلى حارس الإعدادات أو مراقب التطبيقات (صفحة الحماية).</string>
+    <string name="limit_pick_hint">عند انتهاء الوقت يُغلق التطبيق حتى الغد.</string>
+    <string name="reach_from_ruwano">يسري هذا الآن على التطبيقات التي تفتحها من روانو فقط. والتطبيق الذي تفتحه من التطبيقات الأخيرة أو من إشعار يبقى مفتوحًا إلى أن تشغّل حارس الإعدادات أو مراقب التطبيقات (صفحة الحماية).</string>
+    <string name="reach_no_time">لا يُحسب الوقت بعد: يحتاج روانو إلى إذن الوصول إلى بيانات الاستخدام ليعرف كم بقي التطبيق مفتوحًا.</string>
     <string name="limit_none">بلا حد</string>
     <string name="limit_add">إضافة حد</string>
     <string name="menu_limit">حد وقت يومي</string>
@@ -481,6 +489,7 @@
     <string name="menu_remove_child">إلغاء الاعتماد</string>
     <string name="menu_open_content">لا يستطيع روانو ترشيح ما يُعرض داخل هذا التطبيق. يمكنك إخفاؤه أو تحديد وقت يومي له.</string>
     <string name="approved_warn_open">غير مرشَّح من الداخل: البحث فيه قد يصل إلى محتوى للبالغين</string>
+    <string name="approved_warn_sites">يُبقي فلتر المواقع مواقعه مغلقة، لذلك قد يفتح فارغًا</string>
     <string name="protection_notification">حماية روانو تعمل</string>
     <string name="protection_notification_check">حماية روانو تحتاج نظرة. اضغط لترى.</string>
     <string name="alert_channel">تنبيهات الحماية</string>
@@ -591,6 +600,7 @@
     <string name="cover_auto_added">أُضيف %1$s إلى تغطية الشاشة.</string>
     <string name="away_confirm_title">بدء استراحة لمدة %1$s؟</string>
     <string name="away_confirm_body">تُغلق كل التطبيقات حتى تنتهي، ومنها الهاتف والكاميرا. المكالمات الواردة ومكالمات الطوارئ تبقى تعمل. ولا يمكن إنهاؤها مبكرًا.</string>
+    <string name="away_confirm_body_trial">تُغلق كل التطبيقات حتى تنتهي، ومنها الهاتف والكاميرا. المكالمات الواردة ومكالمات الطوارئ تبقى تعمل. ويمكنك إنهاؤها قبل موعدها.</string>
     <string name="away_confirm_start">بدء الاستراحة</string>
     <string name="away_end">إنهاء الاستراحة</string>
     <string name="away_running">استراحة تعمل الآن. كل التطبيقات مغلقة لمدة %1$s أخرى.</string>
@@ -682,9 +692,9 @@
     <string name="counter_from_title">اليوم الذي توقفت فيه</string>
     <string name="counter_from_pick">احسب من هذا اليوم</string>
     <string name="settings_quiet">الإشعارات الهادئة</string>
-    <string name="settings_quiet_hint">تُزال إشعارات التطبيقات المخفية أو المتوقفة مؤقتًا أو التي انتهى وقتها اليوم أو المغلقة. المكالمات تصل دائمًا.</string>
+    <string name="settings_quiet_hint">تُزال إشعارات التطبيقات المخفية أو المغلقة. أما التطبيق المتوقف مؤقتًا أو الذي انتهى وقته اليوم فتعود إشعاراته عندما يفتح من جديد. المكالمات تصل دائمًا.</string>
     <string name="quiet_disclosure_title">قبل أن تسمح بالوصول إلى الإشعارات</string>
-    <string name="quiet_disclosure_body">سيفتح أندرويد إعدادات الوصول إلى الإشعارات. بهذا الإذن يعطي أندرويد روانو كل إشعار جديد. ينظر روانو فقط إلى التطبيق الذي أرسله وهل هو مكالمة، ويزيله إذا كان هذا التطبيق مخفيًا أو متوقفًا مؤقتًا أو انتهى وقته اليوم أو مغلقًا في روانو. لا يقرأ عنوان الإشعار ولا نصه، ولا يحفظ أو يرسل أي شيء. المكالمات وتنبيهات روانو نفسه لا تُزال أبدًا. للإيقاف، أطفئ هذا المفتاح أو أزل الإذن من إعدادات أندرويد.</string>
+    <string name="quiet_disclosure_body">سيفتح أندرويد إعدادات الوصول إلى الإشعارات. بهذا الإذن يعطي أندرويد روانو كل إشعار جديد. ينظر روانو فقط إلى التطبيق الذي أرسله وهل هو مكالمة، ويزيله إذا كان هذا التطبيق مخفيًا أو مغلقًا في روانو، أو يؤجله ما دام التطبيق متوقفًا مؤقتًا أو انتهى وقته اليوم. لا يقرأ عنوان الإشعار ولا نصه، ولا يحفظ أو يرسل أي شيء. المكالمات وتنبيهات روانو نفسه لا تُزال أبدًا. للإيقاف، أطفئ هذا المفتاح أو أزل الإذن من إعدادات أندرويد.</string>
     <string name="quiet_disclosure_continue">متابعة</string>
     <string name="counter_lock">قفل عدّاد الأيام</string>
     <string name="counter_lock_hint_on">تغيير العدّ أو يوم البداية يطلب بصمتك أو وجهك أو رمز الهاتف. أندرويد يتحقق منه، وروانو لا يراه أبدًا.</string>

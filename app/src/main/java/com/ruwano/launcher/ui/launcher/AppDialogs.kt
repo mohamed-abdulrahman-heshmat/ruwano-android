@@ -76,18 +76,20 @@ fun PausedCover(
 }
 
 /**
- * An app tapped while the Guardian gate keeps apps closed. Points to where the filter really is turned on (the
- * Protection page, behind the PIN; audit U7) and opens it.
+ * An app tapped while the Guardian gate keeps apps closed. Turning the filter on adds protection, so it is one tap and
+ * needs no PIN, as from the "filter is OFF" notice: a child who had swiped that notice away needed the parent to get the
+ * phone back (council, 2026-12-23). When the filter runs and Private DNS goes around it ([bypassed]), turning it on again
+ * changes nothing: the text says what does, and the button opens the Protection page.
  */
 @Composable
-fun GateClosedDialog(onProtection: () -> Unit, onDismiss: () -> Unit) {
+fun GateClosedDialog(bypassed: Boolean, onTurnOn: () -> Unit, onProtection: () -> Unit, onDismiss: () -> Unit) {
     com.ruwano.launcher.ui.DecisionDialog(
         title = null,
-        confirmLabel = stringResource(R.string.gate_open_protection),
-        onConfirm = onProtection,
+        confirmLabel = stringResource(if (bypassed) R.string.gate_open_protection else R.string.fix_vpn),
+        onConfirm = if (bypassed) onProtection else onTurnOn,
         dismissLabel = stringResource(R.string.menu_close),
         onDismiss = onDismiss,
-    ) { com.ruwano.launcher.ui.DialogText(stringResource(R.string.blocked_gate_body_guardian)) }
+    ) { com.ruwano.launcher.ui.DialogText(stringResource(if (bypassed) R.string.blocked_gate_body_dns else R.string.blocked_gate_body)) }
 }
 
 /**
@@ -102,6 +104,8 @@ fun DisclosureDialog(
     onContinue: () -> Unit,
     onDismiss: () -> Unit,
     danger: Boolean = false,
+    /** Under the text: a line that belongs to this decision, like [ReachNote]. */
+    note: @Composable () -> Unit = {},
 ) {
     // Stacked, full width (DialogActions): coral for a step that turns protection down, the accent otherwise.
     com.ruwano.launcher.ui.DecisionDialog(
@@ -111,7 +115,10 @@ fun DisclosureDialog(
         dismissLabel = stringResource(R.string.vpn_disclosure_cancel),
         onDismiss = onDismiss,
         danger = danger,
-    ) { com.ruwano.launcher.ui.DialogText(body) }
+    ) {
+        com.ruwano.launcher.ui.DialogText(body)
+        note()
+    }
 }
 
 /** Shown before Android's own VPN consent dialog, naming the filtering service (Play policy requires this disclosure). */
@@ -128,9 +135,16 @@ fun VpnDisclosureDialog(onContinue: () -> Unit, onDismiss: () -> Unit) = Disclos
 fun minutesText(context: android.content.Context, minutes: Int): String =
     com.ruwano.launcher.ui.durationText(context.resources, com.ruwano.launcher.core.DurationParts.limit(minutes), standalone = true)
 
-/** Choose a daily limit: the offered lengths, or no limit. */
+/** Choose a daily limit: the offered lengths, or no limit. [onProtection] and [onSystemScreen]: see [ReachNote]. */
 @Composable
-fun LimitDialog(appLabel: String, current: Int?, onPick: (Int?) -> Unit, onDismiss: () -> Unit) {
+fun LimitDialog(
+    appLabel: String,
+    current: Int?,
+    onPick: (Int?) -> Unit,
+    onDismiss: () -> Unit,
+    onProtection: (() -> Unit)? = null,
+    onSystemScreen: () -> Unit = {},
+) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val askNotify = com.ruwano.launcher.ui.rememberNotificationAsk()
     AlertDialog(
@@ -140,6 +154,7 @@ fun LimitDialog(appLabel: String, current: Int?, onPick: (Int?) -> Unit, onDismi
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(stringResource(R.string.limit_pick_hint), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
+                ReachNote(Modifier.padding(top = 8.dp), countsTime = true, onProtection = onProtection, onSystemScreen = onSystemScreen)
                 Spacer(Modifier.height(8.dp))
                 // The lengths and "No limit" are one radio group for TalkBack.
                 Column(Modifier.selectableGroup()) {
@@ -186,11 +201,15 @@ fun AppMenuDialog(
     breatheFirst: Boolean = false,
     onBreatheFirst: (() -> Unit)? = null,
     /** A longer limit waits until midnight (Delay lock). Test mode applies it at once, so the note is not shown. */
+    onProtection: () -> Unit = {},
 ) {
     var pausing by remember { mutableStateOf(false) }
     var limiting by remember { mutableStateOf(false) }
     if (limiting) {
-        LimitDialog(app.label, limitMin, onPick = { limiting = false; onLimit(it) }, onDismiss = { limiting = false })
+        LimitDialog(
+            app.label, limitMin, onPick = { limiting = false; onLimit(it) }, onDismiss = { limiting = false },
+            onProtection = onProtection,
+        )
         return
     }
     // A pause of a week or more, and hiding, are not one tap away (audit U10): Self-lock cannot undo them at once.
@@ -213,6 +232,7 @@ fun AppMenuDialog(
             continueLabel = stringResource(R.string.menu_hide),
             onContinue = { hiding = false; onHide() },
             onDismiss = { hiding = false },
+            note = { ReachNote(Modifier.padding(top = 12.dp), onProtection = onProtection) },
         )
         return
     }
@@ -239,6 +259,7 @@ fun AppMenuDialog(
                     // Self-lock has no way to end a pause early: said before a slip onto "30 days" closes the app
                     // for a month (council review of 0.6.12).
                     com.ruwano.launcher.ui.StatusNote(stringResource(R.string.pause_no_early_end), RuwanoAmber, Modifier.padding(bottom = 4.dp))
+                    ReachNote(onProtection = onProtection)
                     val hour = 3_600_000L
                     MenuRow(stringResource(R.string.pause_1h)) { onPause(hour) }
                     MenuRow(stringResource(R.string.pause_1d)) { onPause(24 * hour) }
@@ -313,12 +334,16 @@ fun GuardianAppOptionsDialog(
     onUninstall: () -> Unit,
     onInfo: () -> Unit,
     onDismiss: () -> Unit,
+    onSystemScreen: () -> Unit = {},
 ) {
     var removing by remember { mutableStateOf(false) }
     var pausing by remember { mutableStateOf(false) }
     var limiting by remember { mutableStateOf(false) }
     if (limiting) {
-        LimitDialog(app.label, limitMin, onPick = { limiting = false; onLimit(it) }, onDismiss = { limiting = false })
+        LimitDialog(
+            app.label, limitMin, onPick = { limiting = false; onLimit(it) }, onDismiss = { limiting = false },
+            onSystemScreen = onSystemScreen,
+        )
         return
     }
     if (removing) {

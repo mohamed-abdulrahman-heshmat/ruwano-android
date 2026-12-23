@@ -12,9 +12,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
 import com.ruwano.launcher.HomeScreen
 import com.ruwano.launcher.core.AppInfo
@@ -245,6 +247,91 @@ class DesignShots {
     @Config(qualifiers = "ar-$LONG")
     @Test
     fun protectionWholeArabic() = protectionLong("32-protection-whole-ar", com.ruwano.launcher.R.string.cover_options)
+
+    /** The app list with a search that finds only an app the "adult content" switch keeps closed. */
+    private fun searchClosed(name: String) = shot(
+        name,
+        act = {
+            compose.onNode(androidx.compose.ui.test.hasSetTextAction()).performTextInput("tele")
+            compose.waitForIdle()
+        },
+    ) {
+        com.ruwano.launcher.AppListScreen(
+            apps = favorites, recent = emptyList(), loading = false, loadError = null, mode = Mode.Guardian,
+            onOpenApp = {}, onLongPressApp = {}, onSettings = {}, onOpenProtection = {},
+            closedApps = listOf(AppInfo("Telegram", "org.telegram.messenger")),
+        )
+    }
+
+    @Test fun searchForAClosedApp() = searchClosed("41-search-closed")
+
+    @Config(qualifiers = "ar-$PHONE")
+    @Test
+    fun searchForAClosedAppArabic() = searchClosed("42-search-closed-ar")
+
+    /** The approved list opened on one app from its closed page, with an app whose sites the filter closes. */
+    @Test fun approvedOnOneApp() = shot("43-approved-find") {
+        com.ruwano.launcher.ui.launcher.ApprovedAppsPage(
+            apps = favorites + AppInfo("Pinterest", "com.pinterest"),
+            prefs = AppPrefs(dnsEnabled = true, allowed = setOf("com.pinterest")),
+            onToggle = { _, _ -> }, onSetAll = { _, _ -> }, onResume = {}, onBack = {},
+            find = "Pinterest",
+        )
+    }
+
+    @Test fun limitWithoutUsageAccess() = shot("44-limit") {
+        com.ruwano.launcher.ui.launcher.LimitDialog("YouTube", null, onPick = {}, onDismiss = {}, onProtection = {})
+    }
+
+    @Config(qualifiers = "ar-$PHONE")
+    @Test
+    fun limitWithoutUsageAccessArabic() = shot("45-limit-ar") {
+        com.ruwano.launcher.ui.launcher.LimitDialog("YouTube", null, onPick = {}, onDismiss = {}, onProtection = {})
+    }
+
+    private fun breakQuestion(name: String) = shot(
+        name,
+        act = {
+            val half = compose.activity.resources.getQuantityString(com.ruwano.launcher.R.plurals.away_minutes, 30, 30)
+            compose.onNodeWithContentDescription(half).performScrollTo().performClick()
+            compose.waitForIdle()
+        },
+    ) {
+        SupportPage(
+            prefs = AppPrefs(), nowMs = now, onStepAway = {}, onStartCounter = {}, onBack = {},
+            breakEndsEarly = true, onProtection = {},
+        )
+    }
+
+    @Test fun breakAsked() = breakQuestion("46-break")
+
+    @Config(qualifiers = "ar-$PHONE")
+    @Test
+    fun breakAskedArabic() = breakQuestion("47-break-ar")
+
+    private fun gate(name: String, bypassed: Boolean) = shot(name) {
+        com.ruwano.launcher.ui.launcher.GateClosedDialog(bypassed = bypassed, onTurnOn = {}, onProtection = {}, onDismiss = {})
+    }
+
+    @Test fun gateFilterOff() = gate("48-gate-off", bypassed = false)
+
+    @Config(qualifiers = "ar-$PHONE")
+    @Test
+    fun gatePrivateDnsArabic() = gate("49-gate-dns-ar", bypassed = true)
+
+    private fun help(name: String, question: Int) = shot(
+        name,
+        act = {
+            compose.onNodeWithText(compose.activity.getString(question)).performClick()
+            compose.waitForIdle()
+        },
+    ) { com.ruwano.launcher.ui.launcher.HelpPage(onBack = {}) }
+
+    @Test fun helpUrge() = help("50-help", com.ruwano.launcher.R.string.help_q_urge)
+
+    @Config(qualifiers = "ar-$PHONE")
+    @Test
+    fun helpUrgeArabic() = help("51-help-ar", com.ruwano.launcher.R.string.help_q_urge)
 
     @Test fun pinWrong() = shot("29-pin-wrong") {
         PinPromptScreen(

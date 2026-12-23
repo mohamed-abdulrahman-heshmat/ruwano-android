@@ -123,6 +123,8 @@ class ClockAndCodecEdgesTest {
         assertNull(GuardedClock.decode("x|2|b"))
         assertNull(GuardedClock.decode("1|y|b"))
         assertEquals(ClockMark(1, 2, "b|c"), GuardedClock.decode("1|2|b|c"))
+        assertNull(GuardedClock.decode("1~x|2|b"))
+        assertEquals(ClockMark(1, 2, "b", behindMs = 3), GuardedClock.decode("1~3|2|b"))
         val m = ClockMark(-5, 7, "")
         assertEquals(m, GuardedClock.decode(GuardedClock.encode(m)))
     }
