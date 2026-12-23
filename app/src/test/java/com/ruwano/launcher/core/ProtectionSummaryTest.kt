@@ -10,9 +10,9 @@ import org.junit.Test
 /** The top of the Protection page: it never says more than was checked, and names one next step. */
 class ProtectionSummaryTest {
     private val all = SummaryFacts(
-        guardian = true, isHome = true, uninstallOn = true, filterWanted = true, filterRuns = true,
+        guardian = true, isHome = true, uninstallOn = true, filterWanted = true, filterRuns = true, filterHasApps = true,
         lookupsReach = true, resolverReach = true, guardEnabled = true, guardWorks = true,
-        appGuardRuns = true, appGuardLost = false, coverRuns = true,
+        appGuardRuns = true, appGuardLost = false, appGuardStopped = false, coverRuns = true,
     )
 
     @Test fun everythingWorks() {
@@ -24,6 +24,22 @@ class ProtectionSummaryTest {
         val f = all.copy(isHome = null, lookupsReach = null, resolverReach = null, guardWorks = null)
         assertEquals(listOf(Part.AppGuard, Part.Uninstall, Part.Cover), ProtectionSummary.on(f))
         assertNull(ProtectionSummary.next(f))
+        // And it is said, so an empty list never reads "nothing is working" while something is being asked.
+        assertEquals(listOf(Part.Filter, Part.SettingsGuard), ProtectionSummary.unchecked(f))
+        assertEquals(emptyList<Part>(), ProtectionSummary.unchecked(all))
+    }
+
+    @Test fun aFilterWithNoAppsFiltersNothing() {
+        val f = all.copy(filterHasApps = false)
+        assertEquals(false, Part.Filter in ProtectionSummary.on(f))
+        assertEquals(false, Part.Filter in ProtectionSummary.unchecked(f.copy(lookupsReach = null)))
+        assertEquals(Next(Step.FilterEmpty, fault = true), ProtectionSummary.next(f))
+    }
+
+    @Test fun anAppGuardThatAndroidStoppedIsAFault() {
+        val f = all.copy(appGuardRuns = false, appGuardStopped = true)
+        assertEquals(false, Part.AppGuard in ProtectionSummary.on(f))
+        assertEquals(Next(Step.AppGuardStopped, fault = true), ProtectionSummary.next(f))
     }
 
     @Test fun aFilterThatIsGoneAroundIsNotOn() {

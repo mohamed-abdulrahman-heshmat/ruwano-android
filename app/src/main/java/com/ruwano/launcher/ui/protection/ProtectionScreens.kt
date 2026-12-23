@@ -1209,7 +1209,7 @@ private fun StatusChecks(actions: ProtectionActions) {
     val context = LocalContext.current
     var refresh by remember { mutableIntStateOf(0) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { refresh++ }
-    val requestHome = com.ruwano.launcher.rememberHomeRoleRequest { refresh++ }
+    val requestHome = com.ruwano.launcher.rememberHomeRoleRequest(actions.onSystemScreen) { refresh++ }
     val isHome = remember(refresh) { com.ruwano.launcher.AppRepository.isDefaultHome(context) }
     val batteryLimited = remember(refresh) {
         context.getSystemService(android.os.PowerManager::class.java)?.isIgnoringBatteryOptimizations(context.packageName) == false

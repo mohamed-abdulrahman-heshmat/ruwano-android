@@ -878,6 +878,11 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                     pausedApp = null
                     input.onOpenProtection()
                 },
+                onSupport = {
+                    pausedApp = null
+                    screenEnteredFrom = Screen.Home
+                    screen = Screen.Support
+                },
             ) { pausedApp = null }
         }
         if (gateNotice) {
@@ -1340,7 +1345,11 @@ private class ListGestures(private val closeAt: Float, private val hideKeyboard:
 /** A pull this long at the top of the app list goes back Home. */
 private val PULL_TO_CLOSE = 96.dp
 
-private fun openHomeSettings(context: Context) = startSafely(context, Intent(Settings.ACTION_HOME_SETTINGS))
+private fun openHomeSettings(context: Context) {
+    val home = Intent(Settings.ACTION_HOME_SETTINGS)
+    // Noted as opened, so that Protection stays open behind it; startSafely says it when the phone has no such screen.
+    if (!com.ruwano.launcher.data.SystemScreens.open(context, listOf(home))) startSafely(context, home)
+}
 
 @RequiresApi(29)
 private fun homeRoleIntent(context: Context): Intent? {
@@ -1372,14 +1381,21 @@ private fun rememberWallClock(): State<Long> {
 }
 
 @Composable
-internal fun rememberHomeRoleRequest(onResult: () -> Unit): () -> Unit {
+internal fun rememberHomeRoleRequest(onSystemScreen: () -> Unit = {}, onResult: () -> Unit): () -> Unit {
     val context = LocalContext.current
+    // Protection passes [onSystemScreen]: Android's Home settings open full screen, and without it the page closed behind
+    // them and asked for the PIN again (council, 2026-12-24).
+    val armed by androidx.compose.runtime.rememberUpdatedState(onSystemScreen)
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        if (result.resultCode != Activity.RESULT_OK && !AppRepository.isDefaultHome(context)) openHomeSettings(context)
+        if (result.resultCode != Activity.RESULT_OK && !AppRepository.isDefaultHome(context)) {
+            armed()
+            openHomeSettings(context)
+        }
         onResult()
     }
     return remember(context, launcher) {
         {
+            armed()
             val roleIntent = if (Build.VERSION.SDK_INT >= 29) homeRoleIntent(context) else null
             if (roleIntent != null) {
                 try {

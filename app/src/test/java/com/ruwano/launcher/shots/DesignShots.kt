@@ -7,6 +7,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -271,6 +272,58 @@ class DesignShots {
     @Config(qualifiers = "ar-$LONG")
     @Test
     fun coverPageArabic() = protectionLong("33-cover-page-ar", com.ruwano.launcher.R.string.cover_title)
+
+    /** Android's largest text. */
+    @Composable
+    private fun Large(content: @Composable () -> Unit) {
+        val d = androidx.compose.ui.platform.LocalDensity.current
+        androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density, 2f),
+            content = content,
+        )
+    }
+
+    private fun protectionLarge(name: String, row: Int?) = shot(name, act = open(row, null)) {
+        Large { ProtectionScreen(ProtectionUi(mode = Mode.Test, guardOn = true), actions()) }
+    }
+
+    @Config(qualifiers = "ar-$LONG")
+    @Test
+    fun protectionLargeText() = protectionLarge("70-protection-large-ar", null)
+
+    @Config(qualifiers = LONG)
+    @Test
+    fun coverLargeText() = protectionLarge("71-cover-large", com.ruwano.launcher.R.string.cover_title)
+
+    /** The "not available" page with a Guardian and the person's own note. */
+    private fun closed(name: String, large: Boolean) {
+        val c = compose.activity
+        com.ruwano.launcher.data.NoteStore.save(c, if (name.endsWith("-ar")) "من أجل أهلي ونفسي." else "For my family, and for myself.", byGuardian = false)
+        shot(name) {
+            val page = @Composable {
+                com.ruwano.launcher.ui.UnavailablePage(
+                    packageName = null,
+                    title = c.getString(com.ruwano.launcher.R.string.blocked_app_title, "Reddit"),
+                    body = c.getString(com.ruwano.launcher.R.string.blocked_app_body_guardian),
+                    primaryLabel = c.getString(com.ruwano.launcher.R.string.overlay_home),
+                    onPrimary = {},
+                    pinned = {
+                        com.ruwano.launcher.ui.TonalButton(c.getString(com.ruwano.launcher.R.string.settings_support), {})
+                        androidx.compose.foundation.layout.Spacer(Modifier.height(10.dp))
+                    },
+                    onGuardian = {},
+                )
+            }
+            if (large) Large(page) else page()
+        }
+        com.ruwano.launcher.data.NoteStore.save(c, "", byGuardian = false)
+    }
+
+    @Config(qualifiers = "ar-$PHONE")
+    @Test
+    fun closedArabic() = closed("72-closed-note-ar", large = false)
+
+    @Test fun closedLargeText() = closed("73-closed-note-large", large = true)
 
     /** The app list with a search that finds only an app the "adult content" switch keeps closed. */
     private fun searchClosed(name: String) = shot(

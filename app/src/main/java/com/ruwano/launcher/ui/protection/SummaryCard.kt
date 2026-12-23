@@ -30,6 +30,7 @@ import com.ruwano.launcher.core.ProtectionSummary.Part
 import com.ruwano.launcher.core.ProtectionSummary.Step
 import com.ruwano.launcher.core.SummaryFacts
 import com.ruwano.launcher.data.AppPrefsStore
+import com.ruwano.launcher.data.FilterScope
 import com.ruwano.launcher.data.ForegroundWatcherService
 import com.ruwano.launcher.data.GuardState
 import com.ruwano.launcher.data.StrongLayer
@@ -49,6 +50,9 @@ import kotlinx.coroutines.delay
 
 private const val WATCH_MS = 3_000L
 
+/** App guard gets about ten seconds to start, as on its own card; after that, not running is a fault. */
+private const val START_ASKS = 4
+
 /** Reads what [ProtectionSummary] needs, again on every return to the page. Each value is the observed one. */
 @Composable
 internal fun rememberSummaryFacts(guardian: Boolean, uninstall: UninstallGuard, guardWorks: Boolean?): SummaryFacts {
@@ -57,12 +61,19 @@ internal fun rememberSummaryFacts(guardian: Boolean, uninstall: UninstallGuard, 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { refresh++ }
     val isHome = remember(refresh) { com.ruwano.launcher.AppRepository.isDefaultHome(context) }
     val guardEnabled = remember(refresh, guardWorks) { StrongLayer.guardEnabled(context) }
-    val appGuardLost = remember(refresh) { StrongLayer.watcherLost(context) }
-    // The service has no flow of its own: asked again while the page is open, as its card below does.
+    // These have no flow of their own, and the cards below change them while the page is open: asked again and again.
     var appGuardRuns by remember { mutableStateOf(ForegroundWatcherService.alive) }
-    LaunchedEffect(Unit) {
+    var appGuardLost by remember { mutableStateOf(StrongLayer.watcherLost(context)) }
+    var appGuardStopped by remember { mutableStateOf(false) }
+    var filterHasApps by remember { mutableStateOf(FilterScope.hasApps(context)) }
+    LaunchedEffect(refresh) {
+        var down = 0
         while (true) {
             appGuardRuns = ForegroundWatcherService.alive
+            appGuardLost = StrongLayer.watcherLost(context)
+            down = if (appGuardRuns || !StrongLayer.watcherRunning(context)) 0 else down + 1
+            appGuardStopped = down >= START_ASKS
+            filterHasApps = FilterScope.hasApps(context)
             delay(WATCH_MS)
         }
     }
@@ -77,12 +88,14 @@ internal fun rememberSummaryFacts(guardian: Boolean, uninstall: UninstallGuard, 
         uninstallOn = uninstall != UninstallGuard.Off,
         filterWanted = prefs.dnsEnabled,
         filterRuns = filterRuns,
+        filterHasApps = filterHasApps,
         lookupsReach = lookupsReach,
         resolverReach = resolverReach,
         guardEnabled = guardEnabled,
         guardWorks = guardWorks,
         appGuardRuns = appGuardRuns,
         appGuardLost = appGuardLost,
+        appGuardStopped = appGuardStopped,
         coverRuns = coverRuns,
     )
 }
@@ -93,7 +106,8 @@ internal fun rememberSummaryFacts(guardian: Boolean, uninstall: UninstallGuard, 
  */
 @Composable
 internal fun SummaryCard(facts: SummaryFacts, onEnableUninstall: () -> Unit, onSystemScreen: () -> Unit) {
-    val requestHome = com.ruwano.launcher.rememberHomeRoleRequest {}
+    val context = LocalContext.current
+    val requestHome = com.ruwano.launcher.rememberHomeRoleRequest(onSystemScreen) {}
     val enableFilter = rememberDnsEnabler()
     var askGuard by rememberSaveable { mutableStateOf(false) }
     val on = ProtectionSummary.on(facts)
@@ -107,17 +121,21 @@ internal fun SummaryCard(facts: SummaryFacts, onEnableUninstall: () -> Unit, onS
             modifier = Modifier.semantics { heading() },
         )
         Spacer(Modifier.height(6.dp))
-        val names = on.map { stringResource(partName(it)) }
-        val locale = LocalConfiguration.current.locales[0]
-        Text(
-            if (names.isEmpty()) {
-                stringResource(R.string.summary_none)
-            } else {
-                stringResource(R.string.summary_on, android.icu.text.ListFormatter.getInstance(locale).format(names))
-            },
-            style = MaterialTheme.typography.bodyLarge,
-            color = RuwanoLightGray,
-        )
+        val unchecked = ProtectionSummary.unchecked(facts)
+        if (on.isNotEmpty() || unchecked.isEmpty()) {
+            Text(
+                if (on.isEmpty()) stringResource(R.string.summary_none) else stringResource(R.string.summary_on, partNames(on)),
+                style = MaterialTheme.typography.bodyLarge,
+                color = RuwanoLightGray,
+            )
+        }
+        if (unchecked.isNotEmpty()) {
+            Text(
+                stringResource(R.string.summary_unchecked, partNames(unchecked)),
+                style = MaterialTheme.typography.bodyMedium,
+                color = RuwanoMuted,
+            )
+        }
         if (next == null) return@RuwanoCard
         Text(
             stringResource(if (next.fault) R.string.summary_look else R.string.summary_next),
@@ -133,7 +151,8 @@ internal fun SummaryCard(facts: SummaryFacts, onEnableUninstall: () -> Unit, onS
             Step.FilterStart -> R.string.fix_vpn to enableFilter
             Step.GuardStuck -> R.string.strong_open_accessibility to openAccessibility
             Step.GuardOn -> R.string.strong_turn_on_guard to { askGuard = true }
-            Step.FilterSkipped, Step.FilterOffline, Step.AppGuardLost -> null
+            Step.AppGuardStopped -> R.string.strong_turn_on_watcher to { StrongLayer.startWatcher(context) }
+            Step.FilterEmpty, Step.FilterSkipped, Step.FilterOffline, Step.AppGuardLost -> null
         }
         if (action != null) {
             Spacer(Modifier.height(12.dp))
@@ -141,6 +160,15 @@ internal fun SummaryCard(facts: SummaryFacts, onEnableUninstall: () -> Unit, onS
         }
     }
     if (askGuard) GuardDisclosure(facts.guardian, onContinue = { askGuard = false; openAccessibility() }, onDismiss = { askGuard = false })
+}
+
+/** "Website filter, Settings guard, and App guard", joined as the language does it. */
+@Composable
+private fun partNames(parts: List<Part>): String {
+    val names = parts.map { stringResource(partName(it)) }
+    // The language of the texts, not of the phone: on a French phone the names are English, and so is the "and".
+    val arabic = LocalConfiguration.current.locales[0].language == "ar"
+    return android.icu.text.ListFormatter.getInstance(java.util.Locale.forLanguageTag(if (arabic) "ar" else "en")).format(names)
 }
 
 private fun partName(p: Part): Int = when (p) {
@@ -155,11 +183,13 @@ private fun stepText(s: Step): Int = when (s) {
     Step.Home -> R.string.not_home_note
     Step.Uninstall -> R.string.ready_item_uninstall_off
     Step.FilterStart -> R.string.summary_filter_off
+    Step.FilterEmpty -> R.string.summary_filter_empty
     Step.FilterSkipped -> R.string.summary_filter_skipped
     Step.FilterOffline -> R.string.summary_filter_offline
     Step.GuardStuck -> R.string.strong_guard_stuck
     Step.GuardOn -> R.string.ready_item_guard_off
     Step.AppGuardLost -> R.string.summary_app_guard_lost
+    Step.AppGuardStopped -> R.string.summary_app_guard_stopped
 }
 
 /** Android's Accessibility settings. The Settings guard closes that screen for everyone but the PIN holder: a short window. */

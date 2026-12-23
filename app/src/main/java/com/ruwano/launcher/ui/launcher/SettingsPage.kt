@@ -311,7 +311,7 @@ internal fun CoverRow(onOpen: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val s by remember(context) { com.ruwano.launcher.data.screen.CoverSettingsStore.loaded(context) }.collectAsStateWithLifecycle()
     val running by com.ruwano.launcher.data.screen.ScreenCoverService.running.collectAsStateWithLifecycle()
-    val state = stringResource(if (running) R.string.strong_on else R.string.strong_off)
+    val state = stringResource(if (running) R.string.cover_state_on else R.string.cover_state_off)
     com.ruwano.launcher.ui.protection.ListRow(stringResource(R.string.cover_title), state + " · " + coverSummary(s), onOpen)
 }
 

@@ -46,6 +46,8 @@ fun PausedCover(
     guardian: Boolean,
     /** Guardian mode: opens the PIN screen, so a parent holding the phone can resume the app. */
     onAskParent: (() -> Unit)?,
+    /** Guardian mode: opens Just for today, as from the same page over another app. */
+    onSupport: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     androidx.activity.compose.BackHandler(onBack = onDismiss)
@@ -70,6 +72,12 @@ fun PausedCover(
             ),
             primaryLabel = stringResource(R.string.paused_back),
             onPrimary = onDismiss,
+            pinned = {
+                if (guardian) {
+                    com.ruwano.launcher.ui.TonalButton(stringResource(R.string.settings_support), onSupport)
+                    androidx.compose.foundation.layout.Spacer(Modifier.height(10.dp))
+                }
+            },
             onGuardian = if (guardian) onAskParent else null,
         )
     }

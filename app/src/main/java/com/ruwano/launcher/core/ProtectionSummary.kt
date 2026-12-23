@@ -7,6 +7,8 @@ data class SummaryFacts(
     val uninstallOn: Boolean,
     val filterWanted: Boolean,
     val filterRuns: Boolean,
+    /** It has an app to work in; on a phone without a browser it can run and filter nothing. */
+    val filterHasApps: Boolean,
     /** The phone's lookups reach the running filter (Private DNS can go around it). */
     val lookupsReach: Boolean?,
     /** The filter's service answers. */
@@ -18,6 +20,8 @@ data class SummaryFacts(
     val appGuardRuns: Boolean,
     /** App guard is wanted, and Android took a permission away. */
     val appGuardLost: Boolean,
+    /** App guard is wanted and allowed, had its time to start, and does not run. */
+    val appGuardStopped: Boolean,
     val coverRuns: Boolean,
 )
 
@@ -28,19 +32,27 @@ data class SummaryFacts(
 object ProtectionSummary {
     enum class Part { Filter, SettingsGuard, AppGuard, Uninstall, Cover }
 
-    enum class Step { Home, Uninstall, FilterStart, FilterSkipped, FilterOffline, GuardStuck, GuardOn, AppGuardLost }
+    enum class Step { Home, Uninstall, FilterStart, FilterEmpty, FilterSkipped, FilterOffline, GuardStuck, GuardOn, AppGuardLost, AppGuardStopped }
 
     /** [fault]: something wanted does not work, or a Guardian's protection has a gap. Otherwise it is a suggestion. */
     data class Next(val step: Step, val fault: Boolean)
 
     /** Only what was checked and works. Something not checked yet is left out: it is not "on". */
     fun on(f: SummaryFacts): List<Part> = buildList {
-        if (f.filterWanted && f.filterRuns && f.lookupsReach == true && f.resolverReach != false) add(Part.Filter)
+        if (filterUp(f) && f.lookupsReach == true && f.resolverReach != false) add(Part.Filter)
         if (f.guardEnabled && f.guardWorks == true) add(Part.SettingsGuard)
         if (f.appGuardRuns && !f.appGuardLost) add(Part.AppGuard)
         if (f.uninstallOn) add(Part.Uninstall)
         if (f.coverRuns) add(Part.Cover)
     }
+
+    /** Switched on, and the check has not answered yet: said as that, neither "on" nor "nothing". */
+    fun unchecked(f: SummaryFacts): List<Part> = buildList {
+        if (filterUp(f) && f.lookupsReach == null && f.resolverReach != false) add(Part.Filter)
+        if (f.guardEnabled && f.guardWorks == null) add(Part.SettingsGuard)
+    }
+
+    private fun filterUp(f: SummaryFacts) = f.filterWanted && f.filterRuns && f.filterHasApps
 
     /** Faults first, the widest gap leading; then what would add the most. Null when neither is known. */
     fun next(f: SummaryFacts): Next? = fault(f)?.let { Next(it, fault = true) } ?: suggestion(f)?.let { Next(it, fault = false) }
@@ -49,10 +61,12 @@ object ProtectionSummary {
         f.isHome == false -> Step.Home
         f.guardian && !f.uninstallOn -> Step.Uninstall
         f.filterWanted && !f.filterRuns -> Step.FilterStart
+        f.filterWanted && !f.filterHasApps -> Step.FilterEmpty
         f.filterWanted && f.lookupsReach == false -> Step.FilterSkipped
         f.guardEnabled && f.guardWorks == false -> Step.GuardStuck
         f.guardian && !f.guardEnabled -> Step.GuardOn
         f.appGuardLost -> Step.AppGuardLost
+        f.appGuardStopped -> Step.AppGuardStopped
         // Last: usually the network's doing, and it passes by itself.
         f.filterWanted && f.resolverReach == false -> Step.FilterOffline
         else -> null

@@ -19,6 +19,9 @@ Eleven changes chosen by the owner after a comparison with 26 apps and a council
 - **The screen cover has a page of its own,** opened from Protection. Whom it covers comes first.
 - **The day counter:** the count, then all the days so far, then "Next stop: 30 days".
 - "App watcher" is now called "App guard", and "Make it real" is "Add a Guardian".
+- **From the review of these changes:** the summary says what is on and not checked yet, sees an App guard that Android stopped
+  and a filter with no app to filter. A paused app tapped on Home offers "Just for today" too. "Set as Home app" no longer
+  closes Protection and asks for the PIN again.
 
 ### Ideas from other apps: the day counter (2026-12-23)
 From the store pictures of 26 other apps (`docs/research/support-apps-2026-12.md`). Not tried on a phone.

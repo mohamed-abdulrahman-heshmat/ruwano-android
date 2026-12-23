@@ -43,6 +43,10 @@ object FilterScope {
     /** The filter works in [apps] now (null: every app). Kept on the phone for the next start. */
     fun remember(context: Context, apps: Set<String>?) = store(context).edit().putStringSet(LAST, apps).apply()
 
+    /** The running filter has an app to work in besides Ruwano. True when it works in every app or its list is not known. */
+    fun hasApps(context: Context): Boolean =
+        store(context).getStringSet(LAST, null)?.any { it != context.packageName } ?: true
+
     /** The filter was turned off: its list is not kept. */
     fun forget(context: Context) = store(context).edit().clear().apply()
 
