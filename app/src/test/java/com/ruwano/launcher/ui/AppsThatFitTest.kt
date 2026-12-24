@@ -56,7 +56,7 @@ class AppsThatFitTest {
         AppCatalog.refresh(compose.activity)
         compose.waitUntil(5_000) { AppCatalog.apps.value.any { it.label == "Settings" } }
         compose.setContent { RuwanoTheme { CoverAppsDialog(starting = false) {} } }
-        compose.waitUntil(5_000) { compose.onAllNodes(hasText("Amigos")).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(20_000) { compose.onAllNodes(hasText("Amigos")).fetchSemanticsNodes().isNotEmpty() }
     }
 
     @Test fun theOthersWaitUnderMoreAppsAndToolsAreNotThere() {

@@ -23,19 +23,31 @@ class MainActivity : ComponentActivity() {
 
     // Every screen of Android's settings that Ruwano opens passes the Settings app's own rules for a few minutes.
     override fun startActivity(intent: Intent?, options: Bundle?) {
-        notePassFor(intent)
-        super.startActivity(intent, options)
+        val given = notePassFor(intent)
+        try {
+            super.startActivity(intent, options)
+        } catch (e: RuntimeException) {
+            // The phone has no such screen, or refused it: nothing opened, so nothing passes.
+            if (given) com.ruwano.launcher.data.SystemScreenPass.end()
+            throw e
+        }
     }
 
     @Deprecated("Deprecated in Java")
     override fun startActivityForResult(intent: Intent, requestCode: Int, options: Bundle?) {
-        notePassFor(intent)
-        @Suppress("DEPRECATION")
-        super.startActivityForResult(intent, requestCode, options)
+        val given = notePassFor(intent)
+        try {
+            @Suppress("DEPRECATION")
+            super.startActivityForResult(intent, requestCode, options)
+        } catch (e: RuntimeException) {
+            if (given) com.ruwano.launcher.data.SystemScreenPass.end()
+            throw e
+        }
     }
 
-    private fun notePassFor(intent: Intent?) {
-        val action = intent?.action ?: return
+    /** Gives the Settings pass when [intent] is a step that gets one; true when it did. */
+    private fun notePassFor(intent: Intent?): Boolean {
+        val action = intent?.action ?: return false
         val pass = com.ruwano.launcher.data.SystemScreenPass
         // First-run setup has no mode yet; an unreadable state counts as Guardian, like everywhere else.
         val mode = runCatching { LockEngineProvider.get(this).mode }
@@ -46,7 +58,9 @@ class MainActivity : ComponentActivity() {
         // An app's options opened with the PIN may open that app's Android page; nothing else from there.
         val appPage = pass.appOptionsOpen && action == android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS
         val trusted = pass.protectionOpen || pass.readyOpen || appPage
-        if (com.ruwano.launcher.core.SystemPass.grants(action, guardian, trusted)) pass.grant()
+        val granted = com.ruwano.launcher.core.SystemPass.grants(action, guardian, trusted)
+        if (granted) pass.grant()
+        return granted
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

@@ -77,7 +77,7 @@ sealed interface Route {
 enum class PinError { Wrong, Locked }
 
 /** How long Protection stays open while the guardian is on an Android screen Ruwano opened. */
-private const val SYSTEM_SCREEN_MS = 2 * 60_000L
+private const val SYSTEM_SCREEN_MS = com.ruwano.launcher.core.GuardPass.STEP_MS
 
 /** How long the check that lookups reach the filter may take before it says nothing (two lookups). */
 private const val LOOKUPS_CHECK_MS = 12_000L
@@ -150,7 +150,7 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
                 SystemScreenPassOpen.set(it.route)
                 val pass = com.ruwano.launcher.data.SystemScreenPass
                 val optionsOpen = it.unlockedApp != null
-                // An app's options closed: the Android app page it opened loses its pass now, not 2 minutes later
+                // An app's options closed: the Android app page it opened loses its pass now, not minutes later
                 // (council review: a child handed the phone could open other Settings pages from Recents).
                 if (pass.appOptionsOpen && !optionsOpen) pass.end()
                 pass.appOptionsOpen = optionsOpen
@@ -766,14 +766,31 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
     fun onStop() {
         // No Android screen opened after all (the phone has none, or it refused): the screen went off or the person left,
         // and Protection must not stay open with the PIN.
-        val opened = com.ruwano.launcher.data.SystemScreens.lastOpenedAt >= systemScreenArmedAt
-        if (!opened || android.os.SystemClock.elapsedRealtime() >= systemScreenUntil) onHome()
+        val kept = com.ruwano.launcher.core.StepVisit.keptUntil(
+            nowMs = android.os.SystemClock.elapsedRealtime(),
+            armedAt = systemScreenArmedAt,
+            armedUntil = systemScreenUntil,
+            openedAt = com.ruwano.launcher.data.SystemScreens.lastOpenedAt,
+            passUntil = com.ruwano.launcher.data.SystemScreenPass.until,
+        )
+        if (kept == 0L) onHome() else systemScreenUntil = kept
+    }
+
+    /**
+     * The screen went off, also while an Android step is in front and Ruwano is not visible: the phone may be picked up by
+     * someone else, so the step's passes and Protection behind it close. The "not available" page leads back with the PIN.
+     */
+    fun onScreenOff() {
+        if (systemScreenUntil != 0L || com.ruwano.launcher.data.SystemScreenPass.active()) onHome()
     }
 
     /** The app is visible again: a return after the allowed time closes Protection. */
     fun onStart() {
         val until = systemScreenUntil
         systemScreenUntil = 0L
+        // Back from the step: what it was let through for is over. The next step gives its own.
+        com.ruwano.launcher.data.SystemScreenPass.end()
+        com.ruwano.launcher.data.GuardState.pass.revokeSteps()
         if (until != 0L && android.os.SystemClock.elapsedRealtime() >= until) onHome()
     }
 
@@ -786,9 +803,8 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
         sessionPin = null
         systemScreenUntil = 0L
         // Every pass for a protective Android screen ends with Home: the phone may be handed back now.
-        com.ruwano.launcher.data.GuardState.pass.revoke(com.ruwano.launcher.core.GuardPass.Kind.UsageAccess)
-        com.ruwano.launcher.data.GuardState.pass.revoke(com.ruwano.launcher.core.GuardPass.Kind.Accessibility)
-        com.ruwano.launcher.data.GuardState.pass.revoke(com.ruwano.launcher.core.GuardPass.Kind.Overlay)
+        com.ruwano.launcher.data.GuardState.pass.revokeSteps()
+        com.ruwano.launcher.data.SystemScreenPass.end()
         _ui.update { cur ->
             // Leaving the app also closes an app's guardian options: the next visit asks for the PIN again. An Android
             // screen the PIN was entered for and not opened yet is dropped too: its pass ended just above, and it must not
@@ -850,11 +866,9 @@ private object SystemScreenPassOpen {
         }
         com.ruwano.launcher.data.SystemScreenPass.protectionOpen = open
         // Back to the launcher (Back, Home, the screen off): the passes the PIN gave end with it, as with Home. Left by
-        // Back they stayed up to three minutes, and the phone may be handed over by then.
+        // Back they stayed for minutes, and the phone may be handed over by then.
         if (wasOpen && (route == Route.Launcher || route == Route.Loading)) {
-            com.ruwano.launcher.data.GuardState.pass.revoke(com.ruwano.launcher.core.GuardPass.Kind.UsageAccess)
-            com.ruwano.launcher.data.GuardState.pass.revoke(com.ruwano.launcher.core.GuardPass.Kind.Accessibility)
-            com.ruwano.launcher.data.GuardState.pass.revoke(com.ruwano.launcher.core.GuardPass.Kind.Overlay)
+            com.ruwano.launcher.data.GuardState.pass.revokeSteps()
             com.ruwano.launcher.data.SystemScreenPass.end()
         }
     }

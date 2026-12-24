@@ -1,17 +1,18 @@
 package com.ruwano.launcher.data
 
 import android.os.SystemClock
+import com.ruwano.launcher.core.GuardPass
 
 /**
  * Set whenever Ruwano opens one of Android's settings screens itself (a permission step, the home-app picker, the app
- * page): for a few minutes, Android's Settings app is not covered by its own hide, pause, limit or approval rule, so the
- * step the person is taking is not covered. The Settings guard's list of screens that can switch protection off is a
+ * page): until the person is back, at most [GuardPass.STEP_MS], Android's Settings app is not covered by its own hide,
+ * pause, limit or approval rule, so the step the person is taking is not covered. The Settings guard's list of screens that can switch protection off is a
  * separate rule and is not touched by this.
  */
 object SystemScreenPass {
-    private const val WINDOW_MS = 120_000L
-
-    @Volatile private var until = 0L
+    /** When the pass ends (monotonic clock); 0 when there is none. */
+    @Volatile var until = 0L
+        private set
 
     /** True while a Protection screen is open after the PIN (or first-run setup). Set by ProtectionViewModel. */
     @Volatile var protectionOpen = false
@@ -30,7 +31,7 @@ object SystemScreenPass {
 
     fun grant() {
         settingsSeen = false
-        until = SystemClock.elapsedRealtime() + WINDOW_MS
+        until = SystemClock.elapsedRealtime() + GuardPass.STEP_MS
     }
 
     /**

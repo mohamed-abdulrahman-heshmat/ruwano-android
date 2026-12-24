@@ -607,12 +607,15 @@ class SettingsGuardService : AccessibilityService() {
             // The app watcher, when it runs, already judges the app in front every second: nothing to add. On the lock
             // screen the app judged last is not in front, and closing it there opened the page behind the keyguard
             // (code review, 2026-12-16).
-            val due = !ForegroundWatcherService.alive &&
+            // A guarded Settings page let through for a step is looked at in any case: the watcher does not know these pages,
+            // and with no new window it stayed usable after its pass had ended (the screen off, or the time over).
+            val step = passedPage
+            val due = (step != null || !ForegroundWatcherService.alive) &&
                 getSystemService(android.os.PowerManager::class.java)?.isInteractive == true &&
                 getSystemService(android.app.KeyguardManager::class.java)?.isKeyguardLocked != true
             if (due) {
                 try {
-                    handle(pkg, cls, null)
+                    if (step != null) handle(step.pkg, step.cls, step.title) else handle(pkg, cls, null)
                 } catch (e: RuntimeException) {
                     Log.w(TAG, "Settings guard could not check the open app again", e)
                 }
@@ -627,8 +630,20 @@ class SettingsGuardService : AccessibilityService() {
         if (was == null) recheckHandler.postDelayed(recheck, RECHECK_MS)
     }
 
+    private class PassedPage(val pkg: String, val cls: String?, val title: String?)
+
+    /** The guarded Settings page in front that only a pass keeps open. Main thread only. */
+    private var passedPage: PassedPage? = null
+
+    /** [guarded]: this page would be closed without a pass. A dialog over the page, or the keyboard, is not another page. */
+    private fun notePassed(pkg: String, cls: String?, title: String?, guarded: Boolean) {
+        val over = isActivityOf(pkg, cls) == false || (pkg == passedPage?.pkg && isActivityOf(pkg, cls) == null)
+        if (guarded) passedPage = PassedPage(pkg, cls, title) else if (!over) passedPage = null
+    }
+
     private fun forgetJudged() {
         lastJudged = null
+        passedPage = null
         recheckHandler.removeCallbacks(recheck)
     }
 
@@ -848,6 +863,7 @@ class SettingsGuardService : AccessibilityService() {
             }
             return block(BlockKind.Settings, guardian, screen = heading)
         }
+        notePassed(pkg, className, title, guarded = settingsBlocked(false, false, false))
 
         // An overlay of the system interface (face unlock on the lock screen) is not an app being opened ([ForegroundPolicy.judgesWindow]).
         if (!ForegroundPolicy.judgesWindow(isSystemUiCached(pkg), isActivityOf(pkg, className))) return
