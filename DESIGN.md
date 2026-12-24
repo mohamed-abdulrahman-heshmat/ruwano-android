@@ -117,6 +117,8 @@ separated by 12dp; groups by 28dp. Depth comes from surface steps, never from sh
   swiping up anywhere does the same. The only sign on Home that the apps are there.
 - **Just for today line** (Home) — a QuietLink above the All apps handle, only when switched on in Settings (off by default).
   Its name alone: no icon and no explanation on Home, since others see that page. It opens the page and starts nothing.
+- **Just for today page** — only the help for a hard moment, each one tap away: note, the one thing to do, breathing, a trusted person,
+  a break. The day counter and the journal are `PageRow`s at the end; the counter opens inside `SupportPage`, not as a route.
 - **Protection page** — SummaryCard, then what waits, then cards of `PageRow`s: the part's name and, under it, its real state
   (dot and words) or what it holds. A part's switches and steps live on its own page, never on the first one. The pages are
   inside `ProtectionScreen`, not routes, so one PIN covers them.

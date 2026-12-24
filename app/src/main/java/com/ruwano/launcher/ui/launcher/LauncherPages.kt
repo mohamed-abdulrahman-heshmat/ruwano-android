@@ -30,9 +30,9 @@ fun PageFrame(
     onBack: () -> Unit,
     // Pinned under the scrolling body, so the page's main action stays on screen above the keyboard.
     bottomBar: (@Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit)? = null,
+    scroll: androidx.compose.foundation.ScrollState = rememberScrollState(),
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
 ) {
-    val scroll = rememberScrollState()
     Column(Modifier.fillMaxSize().pageBody(top = false)) {
         com.ruwano.launcher.ui.PageBackBar(onBack, title, com.ruwano.launcher.ui.titleScrolledAway(scroll))
         Column(Modifier.weight(1f).verticalScroll(scroll)) {

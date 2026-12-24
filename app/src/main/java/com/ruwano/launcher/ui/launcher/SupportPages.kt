@@ -44,6 +44,7 @@ import com.ruwano.launcher.ui.RuwanoWhite
 import com.ruwano.launcher.ui.TextAction
 import com.ruwano.launcher.ui.TonalButton
 import com.ruwano.launcher.ui.pageBody
+import com.ruwano.launcher.ui.protection.PageRow
 import com.ruwano.launcher.ui.quantityString
 import com.ruwano.launcher.ui.spokenWhenShown
 import java.util.Date
@@ -85,17 +86,21 @@ fun SupportPage(
     /** Opens the Protection page from the break's question, when a break would hold only Ruwano's Home ([ReachNote]). */
     onProtection: (() -> Unit)? = null,
 ) {
-    // What was last logged this visit, for one line of encouragement under the count.
-    var logged by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<Setback?>(null) }
-    var choosing by remember { mutableStateOf(false) }
-    var confirmReversal by remember { mutableStateOf(false) }
-    var pickDay by remember { mutableStateOf(false) }
     var breathing by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
-    // Changes to the count go through the phone's own lock when the counter lock is on (like the journal's).
-    val guarded = rememberPhoneLockGate(stringResource(R.string.counter_lock_title)) { CounterLock.on(it) }
     // The daily line moved out of the app (owner, 2026-12-02): a reminder still on from an older version is stopped.
     LaunchedEffect(prefs.dailyReminder) { if (prefs.dailyReminder) onReminder(false) }
-    if (pickDay) PastDayDialog(nowMs, prefs.counterStart, onPick = { pickDay = false; onCounterFrom(it) }, onDismiss = { pickDay = false })
+    val openJournal = rememberJournalOpener(onJournal)
+    val scroll = rememberScrollState()
+    var counterOpen by rememberSaveable { mutableStateOf(false) }
+    // A break or bedtime that starts here makes this page Home: it does not come back to the counter afterwards.
+    LaunchedEffect(bedtime != null) { if (bedtime != null) counterOpen = false }
+    if (counterOpen && bedtime == null) {
+        androidx.activity.compose.BackHandler { counterOpen = false }
+        PageFrame(stringResource(R.string.counter_title), { counterOpen = false }) {
+            CounterCard(prefs, nowMs, onStartCounter, onSetback, onCounterFrom, readOnly = false)
+        }
+        return
+    }
     if (breathing) com.ruwano.launcher.ui.BreathingDialog(onDismiss = { breathing = false }, nextStep = bedtime == null)
     // SU-04: a break cannot be ended early, so it is confirmed first, with its length and what still opens.
     var awayAsk by remember { mutableStateOf<Int?>(null) }
@@ -183,83 +188,25 @@ fun SupportPage(
             }
         }
         com.ruwano.launcher.ui.SectionHeader(stringResource(R.string.support_progress))
-        RuwanoCard(padded = true) {
-            CardTitle(stringResource(R.string.counter_title))
-            val days = prefs.counterDays(nowMs)
-            // The count is the card's headline, in white: violet is kept for what can be tapped, and a violet number
-            // read as a link (owner's review, 2026-12-03).
-            Text(
-                if (days == null) stringResource(R.string.counter_none) else quantityString(R.plurals.counter_days, days),
-                style = if (days == null) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.displaySmall,
-                color = if (days == null) RuwanoLightGray else RuwanoWhite,
-            )
-            CounterLines(prefs, nowMs)
-            // What was just logged is a status line, not a link: a mark and plain text.
-            // Read out when it appears: the buttons that logged it are gone, so TalkBack had nothing to say.
-            logged?.let { com.ruwano.launcher.ui.StatusNote(stringResource(it.done), RuwanoMuted, Modifier.padding(top = 4.dp).spokenWhenShown()) }
-            Text(
-                stringResource(R.string.counter_note),
-                style = MaterialTheme.typography.bodySmall,
-                color = RuwanoMuted,
-                modifier = Modifier.padding(top = 6.dp),
-            )
-            // During bedtime the count is to read, not to change (owner's review, 2026-12-11): a setback or another
-            // start day can be logged in the morning, and a "Log a setback" button under the count at night is a cue
-            // to the very thing the night is guarding against. Only starting the count stays: it is a commitment.
-            if (days == null || bedtime == null) Spacer(Modifier.height(12.dp))
-            when {
-                // One main way to start, and the rarer one under it (owner's review, 2026-12-03): two equal buttons
-                // side by side said both mattered the same. The violet button and the text action, as in the
-                // trusted-person card, so the second still reads as something to tap.
-                days == null -> {
-                    PrimaryButton(stringResource(R.string.counter_start), onStartCounter)
-                    if (bedtime == null) TextAction(stringResource(R.string.counter_from_past)) { guarded { pickDay = true } }
-                }
-                bedtime != null -> Unit
-                confirmReversal -> {
-                    // Coral: starting over removes the count, like every step that removes something.
-                    com.ruwano.launcher.ui.ConfirmInPlace(
-                        stringResource(R.string.counter_reset_confirm),
-                        stringResource(R.string.counter_reset_yes),
-                        onConfirm = { confirmReversal = false; choosing = false; logged = Setback.REVERSAL; onSetback(Setback.REVERSAL) },
-                        keepLabel = stringResource(R.string.counter_reset_no),
-                        onKeep = { confirmReversal = false },
-                    )
-                }
-                choosing -> {
-                    // Lightest first: a slip keeps the count, a relapse wins it back, a reversal starts over.
-                    Setback.entries.forEach { kind ->
-                        TonalButton(stringResource(kind.label), {
-                            if (kind == Setback.REVERSAL) {
-                                confirmReversal = true
-                            } else {
-                                choosing = false
-                                logged = kind
-                                onSetback(kind)
-                            }
-                        })
-                        Text(
-                            stringResource(kind.hint),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = RuwanoMuted,
-                            modifier = Modifier.padding(top = 4.dp, bottom = 10.dp),
-                        )
-                    }
-                    TextAction(stringResource(R.string.counter_reset_no), RuwanoWhite) { choosing = false }
-                }
-                // Logging what happened is the everyday action; moving the start day is rare, so it is the text action.
-                else -> {
-                    TonalButton(stringResource(R.string.setback_log), { guarded { logged = null; choosing = true } })
-                    TextAction(stringResource(R.string.counter_change_start)) { guarded { pickDay = true } }
-                }
+        if (bedtime == null) {
+            // Rows that open a page, as on Protection: the help of the moment is what this page is for, and the count and
+            // the journal pushed it off the screen (owner, 2026-12-24).
+            RuwanoCard {
+                val days = prefs.counterDays(nowMs)
+                PageRow(
+                    stringResource(R.string.counter_title),
+                    if (days == null) stringResource(R.string.counter_none) else quantityString(R.plurals.counter_days, days),
+                ) { counterOpen = true }
+                com.ruwano.launcher.ui.CardDivider()
+                PageRow(stringResource(R.string.journal_title), stringResource(R.string.journal_note), onOpen = openJournal)
             }
-        }
-        com.ruwano.launcher.ui.SectionHeader(stringResource(R.string.support_daily))
-        RuwanoCard(padded = true) {
-            CardTitle(stringResource(R.string.journal_title))
-            Text(stringResource(R.string.journal_note), style = MaterialTheme.typography.bodySmall, color = RuwanoMuted)
-            Spacer(Modifier.height(12.dp))
-            TonalButton(stringResource(R.string.journal_open), rememberJournalOpener(onJournal))
+        } else {
+            // Home for now, with nowhere else to go: the count is here to read.
+            CounterCard(prefs, nowMs, onStartCounter, onSetback, onCounterFrom, readOnly = true)
+            Gap()
+            RuwanoCard {
+                PageRow(stringResource(R.string.journal_title), stringResource(R.string.journal_note), onOpen = openJournal)
+            }
         }
         // No "Just for today" card (owner's choice): a promise that changed nothing and was gone at midnight. The day
         // counter and the journal carry the same idea and keep it. The page itself is now called "Just for today".
@@ -277,10 +224,106 @@ fun SupportPage(
         Spacer(Modifier.height(24.dp))
     }
     if (bedtime == null) {
-        PageFrame(stringResource(R.string.settings_support), onBack, content = body)
+        PageFrame(stringResource(R.string.settings_support), onBack, scroll = scroll, content = body)
     } else {
         // No back arrow: during bedtime this page is Home, and there is nowhere else to go.
-        Column(Modifier.fillMaxSize().pageBody().verticalScroll(rememberScrollState()), content = body)
+        Column(Modifier.fillMaxSize().pageBody().verticalScroll(scroll), content = body)
+    }
+}
+
+/**
+ * The day counter: the count, what lies ahead, and what can be logged.
+ *
+ * @param readOnly a break or bedtime is running: only starting the count is offered.
+ */
+@Composable
+private fun CounterCard(
+    prefs: AppPrefs,
+    nowMs: Long,
+    onStartCounter: () -> Unit,
+    onSetback: (Setback) -> Unit,
+    onCounterFrom: (Long) -> Unit,
+    readOnly: Boolean,
+) {
+    // What was last logged this visit, for one line of encouragement under the count.
+    var logged by rememberSaveable { mutableStateOf<Setback?>(null) }
+    var choosing by remember { mutableStateOf(false) }
+    var confirmReversal by remember { mutableStateOf(false) }
+    var pickDay by remember { mutableStateOf(false) }
+    // Changes to the count go through the phone's own lock when the counter lock is on (like the journal's).
+    val guarded = rememberPhoneLockGate(stringResource(R.string.counter_lock_title)) { CounterLock.on(it) }
+    if (pickDay) PastDayDialog(nowMs, prefs.counterStart, onPick = { pickDay = false; onCounterFrom(it) }, onDismiss = { pickDay = false })
+    RuwanoCard(padded = true) {
+        // On its own page the page's title is the name.
+        if (readOnly) CardTitle(stringResource(R.string.counter_title))
+        val days = prefs.counterDays(nowMs)
+        // The count is the card's headline, in white: violet is kept for what can be tapped, and a violet number
+        // read as a link (owner's review, 2026-12-03).
+        Text(
+            if (days == null) stringResource(R.string.counter_none) else quantityString(R.plurals.counter_days, days),
+            style = if (days == null) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.displaySmall,
+            color = if (days == null) RuwanoLightGray else RuwanoWhite,
+        )
+        CounterLines(prefs, nowMs)
+        // What was just logged is a status line, not a link: a mark and plain text.
+        // Read out when it appears: the buttons that logged it are gone, so TalkBack had nothing to say.
+        logged?.let { com.ruwano.launcher.ui.StatusNote(stringResource(it.done), RuwanoMuted, Modifier.padding(top = 4.dp).spokenWhenShown()) }
+        Text(
+            stringResource(R.string.counter_note),
+            style = MaterialTheme.typography.bodySmall,
+            color = RuwanoMuted,
+            modifier = Modifier.padding(top = 6.dp),
+        )
+        // During bedtime the count is to read, not to change (owner's review, 2026-12-11): a setback or another
+        // start day can be logged in the morning, and a "Log a setback" button under the count at night is a cue
+        // to the very thing the night is guarding against. Only starting the count stays: it is a commitment.
+        if (days == null || !readOnly) Spacer(Modifier.height(12.dp))
+        when {
+            // One main way to start, and the rarer one under it (owner's review, 2026-12-03): two equal buttons
+            // side by side said both mattered the same. The violet button and the text action, as in the
+            // trusted-person card, so the second still reads as something to tap.
+            days == null -> {
+                PrimaryButton(stringResource(R.string.counter_start), onStartCounter)
+                if (!readOnly) TextAction(stringResource(R.string.counter_from_past)) { guarded { pickDay = true } }
+            }
+            readOnly -> Unit
+            confirmReversal -> {
+                // Coral: starting over removes the count, like every step that removes something.
+                com.ruwano.launcher.ui.ConfirmInPlace(
+                    stringResource(R.string.counter_reset_confirm),
+                    stringResource(R.string.counter_reset_yes),
+                    onConfirm = { confirmReversal = false; choosing = false; logged = Setback.REVERSAL; onSetback(Setback.REVERSAL) },
+                    keepLabel = stringResource(R.string.counter_reset_no),
+                    onKeep = { confirmReversal = false },
+                )
+            }
+            choosing -> {
+                // Lightest first: a slip keeps the count, a relapse wins it back, a reversal starts over.
+                Setback.entries.forEach { kind ->
+                    TonalButton(stringResource(kind.label), {
+                        if (kind == Setback.REVERSAL) {
+                            confirmReversal = true
+                        } else {
+                            choosing = false
+                            logged = kind
+                            onSetback(kind)
+                        }
+                    })
+                    Text(
+                        stringResource(kind.hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = RuwanoMuted,
+                        modifier = Modifier.padding(top = 4.dp, bottom = 10.dp),
+                    )
+                }
+                TextAction(stringResource(R.string.counter_reset_no), RuwanoWhite) { choosing = false }
+            }
+            // Logging what happened is the everyday action; moving the start day is rare, so it is the text action.
+            else -> {
+                TonalButton(stringResource(R.string.setback_log), { guarded { logged = null; choosing = true } })
+                TextAction(stringResource(R.string.counter_change_start)) { guarded { pickDay = true } }
+            }
+        }
     }
 }
 

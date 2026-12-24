@@ -7,10 +7,15 @@ import android.provider.ContactsContract
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.MaterialTheme
@@ -203,6 +208,7 @@ internal fun TrustedContactCard(
 }
 
 /** One person: the name with its menu, then Call and WhatsApp. TalkBack hears the name on each button, since two people have the same ones. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PersonRows(
     person: TrustedPerson,
@@ -222,57 +228,62 @@ private fun PersonRows(
     // Change and Remove sat under the buttons as two links of equal weight, and one tap on Remove dropped the
     // person at once (owner, 2026-12-17). Both are rare, so they live in the menu beside the name: the card shows
     // one thing to do, Call, and Remove takes two deliberate taps.
-    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-        Text(shown, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = RuwanoLightGray)
-        if (!callOnly) {
-            var menu by remember { mutableStateOf(false) }
-            androidx.compose.foundation.layout.Box {
-                androidx.compose.material3.IconButton({ menu = true }) {
-                    androidx.compose.material3.Icon(
-                        Icons.Filled.MoreVert,
-                        stringResource(R.string.trusted_more, shown),
-                        tint = com.ruwano.launcher.ui.RuwanoMuted,
-                    )
-                }
-                androidx.compose.material3.DropdownMenu(
-                    menu,
-                    { menu = false },
-                    containerColor = com.ruwano.launcher.ui.RuwanoSurfaceHigh,
-                ) {
-                    androidx.compose.material3.DropdownMenuItem(
-                        { Text(stringResource(R.string.trusted_change)) },
-                        {
-                            menu = false
-                            onChange()
-                        },
-                    )
-                    androidx.compose.material3.DropdownMenuItem(
-                        // Coral: it removes something.
-                        { Text(stringResource(R.string.trusted_remove), color = com.ruwano.launcher.ui.RuwanoCoral) },
-                        {
-                            menu = false
-                            onRemove()
-                        },
-                    )
+    // One line for a person; a long name or large text puts the buttons under it.
+    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Row(Modifier.heightIn(min = 56.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Text(shown, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.bodyLarge, color = RuwanoLightGray)
+            if (!callOnly) {
+                var menu by remember { mutableStateOf(false) }
+                androidx.compose.foundation.layout.Box {
+                    androidx.compose.material3.IconButton({ menu = true }) {
+                        androidx.compose.material3.Icon(
+                            Icons.Filled.MoreVert,
+                            stringResource(R.string.trusted_more, shown),
+                            tint = com.ruwano.launcher.ui.RuwanoMuted,
+                        )
+                    }
+                    androidx.compose.material3.DropdownMenu(
+                        menu,
+                        { menu = false },
+                        containerColor = com.ruwano.launcher.ui.RuwanoSurfaceHigh,
+                    ) {
+                        androidx.compose.material3.DropdownMenuItem(
+                            { Text(stringResource(R.string.trusted_change)) },
+                            {
+                                menu = false
+                                onChange()
+                            },
+                        )
+                        androidx.compose.material3.DropdownMenuItem(
+                            // Coral: it removes something.
+                            { Text(stringResource(R.string.trusted_remove), color = com.ruwano.launcher.ui.RuwanoCoral) },
+                            {
+                                menu = false
+                                onRemove()
+                            },
+                        )
+                    }
                 }
             }
         }
-    }
-    // Close to the name it belongs to: with two people, the gap says whose buttons these are.
-    Spacer(Modifier.height(if (callOnly) 8.dp else 2.dp))
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        // Tonal: breathing, right above, is the page's one violet button (DESIGN.md).
-        val call = stringResource(R.string.trusted_call)
-        TonalButton(call, onCall, Modifier.weight(1f).semantics { contentDescription = "$call: $shown" }, compact = true)
-        if (whatsApp != null && !callOnly) {
-            val (pkg, digits) = whatsApp
-            val label = stringResource(R.string.trusted_whatsapp)
-            TonalButton(
-                label,
-                { onChat(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$digits")).setPackage(pkg)) },
-                Modifier.weight(1f).semantics { contentDescription = "$label: $shown" },
-                compact = true,
-            )
+        Row(
+            Modifier.heightIn(min = 56.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+        ) {
+            // Tonal: breathing, right above, is the page's one violet button (DESIGN.md).
+            val call = stringResource(R.string.trusted_call)
+            TonalButton(call, onCall, Modifier.width(IntrinsicSize.Max).semantics { contentDescription = "$call: $shown" }, compact = true)
+            if (whatsApp != null && !callOnly) {
+                val (pkg, digits) = whatsApp
+                val label = stringResource(R.string.trusted_whatsapp)
+                TonalButton(
+                    label,
+                    { onChat(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$digits")).setPackage(pkg)) },
+                    Modifier.width(IntrinsicSize.Max).semantics { contentDescription = "$label: $shown" },
+                    compact = true,
+                )
+            }
         }
     }
 }

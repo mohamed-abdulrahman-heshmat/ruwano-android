@@ -115,7 +115,6 @@
     <string name="settings_support_value">مساعدة الآن</string>
     <string name="support_now">الآن</string>
     <string name="support_progress">تقدّمك</string>
-    <string name="support_daily">واصل</string>
     <string name="settings_hidden">التطبيقات المخفية</string>
     <string name="settings_language">اللغة</string>
     <string name="settings_show_icons">إظهار أيقونات التطبيقات</string>
@@ -171,8 +170,8 @@
     <string name="hidden_empty">التطبيقات المخفية لا تظهر في الشاشة الرئيسية ولا في قائمة التطبيقات. لإخفاء تطبيق، اضغط عليه مطولًا في قائمة التطبيقات واختر «إخفاء».</string>
     <string name="hidden_show">إظهار</string>
     <string name="away_title">أجّل قرارك</string>
-    <string name="away_body">الرغبة تهدأ غالبًا إذا انتظرت. خذ استراحة من الهاتف. تُغلق كل التطبيقات حتى تنتهي. المكالمات الواردة تبقى تعمل. لا يمكنك إنهاؤها قبل موعدها.</string>
-    <string name="away_body_trial">الرغبة تهدأ غالبًا إذا انتظرت. خذ استراحة من الهاتف. تُغلق كل التطبيقات حتى تنتهي. المكالمات الواردة تبقى تعمل. يمكنك إنهاؤها قبل موعدها.</string>
+    <string name="away_body">الرغبة تهدأ غالبًا إذا انتظرت. تُغلق كل التطبيقات حتى تنتهي الاستراحة. المكالمات الواردة تبقى تعمل. لا يمكنك إنهاؤها قبل موعدها.</string>
+    <string name="away_body_trial">الرغبة تهدأ غالبًا إذا انتظرت. تُغلق كل التطبيقات حتى تنتهي الاستراحة. المكالمات الواردة تبقى تعمل. يمكنك إنهاؤها قبل موعدها.</string>
     <string name="counter_title">عدّاد الأيام</string>
     <string name="counter_none">لم يبدأ.</string>
     <string name="counter_start">العدّ من اليوم</string>

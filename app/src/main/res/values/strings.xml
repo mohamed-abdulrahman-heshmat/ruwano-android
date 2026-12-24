@@ -121,7 +121,6 @@
     <string name="settings_support_value">Help now</string>
     <string name="support_now">Right now</string>
     <string name="support_progress">Your progress</string>
-    <string name="support_daily">Keep going</string>
     <string name="settings_hidden">Hidden apps</string>
     <string name="settings_language">Language</string>
     <string name="settings_show_icons">Show app icons</string>
@@ -173,8 +172,8 @@
     <string name="hidden_empty">Hidden apps don\'t show on Home or in the app list. To hide one, press and hold it in the app list and choose Hide.</string>
     <string name="hidden_show">Show</string>
     <string name="away_title">Delay your decision</string>
-    <string name="away_body">An urge often passes if you wait. Take a break from the phone. Every app closes until it ends. Incoming calls still work. You cannot end it early.</string>
-    <string name="away_body_trial">An urge often passes if you wait. Take a break from the phone. Every app closes until it ends. Incoming calls still work. You can end it early.</string>
+    <string name="away_body">An urge often passes if you wait. Every app closes until the break ends. Incoming calls still work. You cannot end it early.</string>
+    <string name="away_body_trial">An urge often passes if you wait. Every app closes until the break ends. Incoming calls still work. You can end it early.</string>
     <string name="counter_title">Day counter</string>
     <string name="counter_none">Not started.</string>
     <string name="counter_start">Start today</string>

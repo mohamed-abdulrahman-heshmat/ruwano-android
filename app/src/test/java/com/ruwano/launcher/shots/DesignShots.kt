@@ -118,8 +118,8 @@ class DesignShots {
         val ar = name.endsWith("-ar")
         val people = c.getSharedPreferences("ruwano_trusted", android.content.Context.MODE_PRIVATE)
         com.ruwano.launcher.data.NoteStore.save(c, if (ar) "من أجل أهلي ونفسي." else "For my family, and for myself.", byGuardian = false)
-        people.edit().putString("name", if (ar) "سارة" else "Sara").putString("number", "0100")
-            .putString("name2", if (ar) "عمر" else "Omar").putString("number2", "0111").commit()
+        people.edit().putString("name", if (ar) "سارة" else "Sara").putString("number", "+201001234567")
+            .putString("name2", if (ar) "عمر" else "Omar").putString("number2", "+201112345678").commit()
         shot(name) {
             val page = @Composable { SupportPage(prefs = AppPrefs(), nowMs = now, onStepAway = {}, onStartCounter = {}, onBack = {}) }
             if (large) Large(page) else page()
@@ -131,6 +131,29 @@ class DesignShots {
     @Config(qualifiers = "ar-$PHONE")
     @Test
     fun supportFullArabic() = supportFull("84-support-full-ar", large = false)
+
+    @Config(qualifiers = "ar-$LONG")
+    @Test
+    fun supportWholeArabic() = supportFull("107-support-whole-ar", large = false)
+
+    /** WhatsApp is on the phone: a second button beside Call. */
+    private fun withWhatsApp() {
+        org.robolectric.Shadows.shadowOf(compose.activity.packageManager).addActivityIfNotPresent(android.content.ComponentName("com.whatsapp", "Main"))
+    }
+
+    @Config(qualifiers = LONG)
+    @Test
+    fun supportWhole() {
+        withWhatsApp()
+        supportFull("108-support-whole", large = false)
+    }
+
+    @Config(qualifiers = "ar-$LONG")
+    @Test
+    fun supportWholeLargeArabic() {
+        withWhatsApp()
+        supportFull("109-support-whole-large-ar", large = true)
+    }
 
     @Config(qualifiers = LONG)
     @Test
@@ -175,9 +198,10 @@ class DesignShots {
     @Test
     fun channelNoticeArabic() = channel("88-channel-notice-ar", "https://whatsapp.com/channel/abc", tap = true)
 
-    /** The day counter alone, at the bottom of the page: a long run after an earlier one. */
+    /** The day counter on its own page: a long run after an earlier one. */
     private fun counter(name: String, prefs: AppPrefs) = shot(name, act = {
-        compose.onNodeWithText(compose.activity.getString(com.ruwano.launcher.R.string.setback_log)).performScrollTo()
+        compose.onNodeWithText(compose.activity.getString(com.ruwano.launcher.R.string.counter_title)).performScrollTo().performClick()
+        compose.waitForIdle()
     }) { SupportPage(prefs = prefs, nowMs = now, onStepAway = {}, onStartCounter = {}, onBack = {}) }
 
     private fun daysAgo(days: Int) = now - days * 86_400_000L

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### A shorter Just for today (2026-12-24)
+Asked for by the owner. Not tried on a phone.
+- **The page keeps the help for a hard moment:** the note, the one thing to do, breathing, someone you trust, and a break. The day counter
+  and the journal are two rows under it, and the counter has a page of its own. How it counts did not change.
+- **A trusted person takes one line,** the name with Call and WhatsApp beside it. A long name or large text puts them under it.
+- **A break and bedtime still show the count on the page,** to read only.
+
 ### After the review of the pages above (2026-12-24)
 Not tried on a phone.
 - **A screen Ruwano cannot see is covered also with a side handle or another app's floating button over it.** An app's own black page still
