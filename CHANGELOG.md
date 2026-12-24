@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+### Only the apps that fit (2026-12-24)
+Reported by the owner: the pages for the filter, links and the cover listed every app on the phone. Not tried on a phone.
+- **Each page offers only the apps where it does something.** The filter and links leave out apps that never use the internet and the
+  phone's own tools (Settings, Phone, Contacts, Camera, Clock, Calendar, Calculator). Links also leave out browsers. The cover leaves out
+  the phone's own tools.
+- **The apps that fit come first, as "Suggested":** browsers, social apps, and apps with a screen of their own for web pages. The others
+  wait, closed, under "More apps", because Android does not tell everything about an app. The last line says which apps are not in the list,
+  also when a search does not find one.
+- **It is read from what each app declares to Android,** on the phone, so it works for apps of any country. The list of known apps that say
+  nothing about themselves is longer (messengers, video and dating apps used around the world). While nothing was chosen, the filter works
+  in those too, and a newly installed one joins the cover, as the known ones did before.
+- **An app chosen before stays in the list,** so it can be taken out. Approved apps still lists every app: it decides what shows on the phone.
+
 ### The same parts everywhere (2026-12-24)
 Asked for by the owner. Not tried on a phone.
 - **Choosing apps works the same on all four pages:** approved apps, the apps the filter works in, links inside apps, and the apps to

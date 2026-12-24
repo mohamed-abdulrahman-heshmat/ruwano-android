@@ -125,7 +125,8 @@ separated by 12dp; groups by 28dp. Depth comes from surface steps, never from sh
 - **AppPickPage** — every page to choose apps on (approved apps, the filter, links, the cover). In this order: title, search, how many
   are chosen with what can be done to all of them, then the list: `PickHint`, then `GroupLabel` groups Chosen, always on, Suggested
   or New, Other apps. Rows are `AppTickRow`. A ticked app keeps its place until the page is opened again. Each tick is saved at once, so
-  there is no Done; a main button stays at the bottom only when the page is a step ("Continue").
+  there is no Done. A part of protection offers only the apps it has something to do in (`AppFit`): the ones without a sign of it
+  wait under `moreApps`, and the last line says which apps are not there. Approved apps lists every app. A main button stays at the bottom only when the page is a step ("Continue").
 - **EmptyApps / EmptyNote / BusyRing** — a list of apps that is loading, failed (with Retry) or found nothing; any other empty page; a wait.
 - **ConfirmInPlace** — a question inside a card before something that cannot be brought back: words, coral button, "Keep" as text under it.
 - **WaitingNote** — a change that waits: the time left and the way to call it off.

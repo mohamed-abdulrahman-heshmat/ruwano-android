@@ -9,9 +9,16 @@ import com.ruwano.launcher.data.screen.CoverSuggestions
 
 /** Reads which apps the website filter works in (see [FilterApps]). Not on the main thread: it asks about each app. */
 object FilterScope {
-    /** The apps the filter works in while the person has not chosen: the ones the screen cover suggests, and Google's search. */
-    fun suggested(context: Context, apps: List<AppInfo>): Set<String> =
-        CoverSuggestions.of(context, apps) + apps.map { it.packageName }.filter { it in FilterApps.ALWAYS_SUGGESTED }
+    /**
+     * The apps the filter works in while the person has not chosen: the ones the screen cover suggests, and Google's search.
+     * Without those that never look a site up and the phone's own tools: counted as filtered, they said more than is true.
+     */
+    fun suggested(context: Context, apps: List<AppInfo>): Set<String> {
+        val all = CoverSuggestions.of(context, apps) + apps.map { it.packageName }.filter { it in FilterApps.ALWAYS_SUGGESTED }
+        if (all.isEmpty()) return all
+        val tools = AppKinds.tools(context)
+        return all.filterTo(LinkedHashSet()) { it !in tools && AppKinds.usesInternet(context, it) }
+    }
 
     /** The browsers on the phone, none on a phone without one; null when Android did not answer. */
     fun browsers(context: Context): Set<String>? =

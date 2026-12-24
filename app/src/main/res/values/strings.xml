@@ -330,7 +330,7 @@
     <string name="filter_apps_all">Every app</string>
     <string name="filter_apps_none">No app yet: the filter has nothing to filter</string>
     <string name="filter_apps_always">Always filtered: browsers, and apps with links closed</string>
-    <string name="filter_apps_hint">The filter works only in these apps. Browsers are always in the list, new ones too. Android shows the key icon as long as the filter is on, also while other apps are open.</string>
+    <string name="filter_apps_hint">The filter always works in browsers, new ones too. Outside them it works only in the apps you tick here: choose the ones that show websites inside themselves. Android shows the key icon as long as the filter is on, also while other apps are open.</string>
     <string name="links_closed_title">Links inside apps</string>
     <string name="links_closed_none">Not closed in any app</string>
     <string name="links_closed_needs_guard">Not working yet: turn on Settings guard below</string>
@@ -545,6 +545,13 @@
     <string name="cover_apps_add_suggested">Add all suggested</string>
     <string name="cover_apps_chosen_group">Chosen</string>
     <string name="cover_apps_others">Other apps</string>
+    <string name="pick_more_apps">More apps (%1$d)</string>
+    <string name="cover_apps_more_about">These seldom show pictures of people.</string>
+    <string name="cover_apps_left">Not in the list: the phone\'s own tools, such as Settings, Phone and Calculator.</string>
+    <string name="filter_apps_more_about">These use the internet. Ruwano found no sign that they show websites.</string>
+    <string name="filter_apps_left">Not in the list: apps that do not use the internet, and the phone\'s own tools, such as Settings.</string>
+    <string name="links_closed_more_about">Ruwano found no screen for web pages in these. Some may still open links.</string>
+    <string name="links_closed_left">Not in the list: browsers, apps that do not use the internet, and the phone\'s own tools, such as Settings.</string>
     <string name="cover_apps_continue">Continue</string>
     <string name="cover_apps_need_one">Choose at least one app.</string>
     <string name="cover_apps_title">Apps to cover</string>

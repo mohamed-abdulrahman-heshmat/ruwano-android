@@ -34,12 +34,14 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.ruwano.launcher.R
 import com.ruwano.launcher.core.AppInfo
+import com.ruwano.launcher.ui.launcher.ExpandRow
 
 /**
  * The one page to choose apps on: approved apps, the apps the filter works in, links inside apps, the apps to cover
  * (owner, 2026-12-24: each had its own order, count and rows). From the top: the title, the search, how many are chosen
  * with what can be done to all of them, then the list. In the list: what the page is for, the chosen apps, the ones
- * that are always on, suggested or new, then the other apps. An app keeps its place while the page is open. Each tick is
+ * that are always on, suggested or new, then the other apps: all of them where every app counts, else [moreApps].
+ * An app keeps its place while the page is open. Each tick is
  * saved at once, so there is no Done: Back leaves.
  *
  * @param count how many are chosen, in words. Null while that is not known yet.
@@ -115,6 +117,32 @@ internal fun GroupLabel(text: String, action: @Composable () -> Unit = {}) {
 
 internal fun LazyListScope.group(key: String, content: @Composable () -> Unit) =
     item(key = "group:$key", contentType = "group") { content() }
+
+/**
+ * The end of a list that offers only the apps a part of protection has something to do in ([com.ruwano.launcher.core.AppFit]):
+ * the [count] apps without a sign of it, closed until asked for, and which apps are not in the list at all ([left]).
+ */
+internal fun LazyListScope.moreApps(count: Int, open: Boolean, about: String, left: String, onOpen: () -> Unit, rows: LazyListScope.() -> Unit) {
+    if (count > 0) {
+        item(key = "more", contentType = "more") {
+            Column(Modifier.padding(top = 8.dp)) {
+                ExpandRow(stringResource(R.string.pick_more_apps, count), open, summary = about, onClick = onOpen)
+            }
+        }
+        if (open) rows()
+    }
+    leftOut(left)
+}
+
+/** Which apps are not in the list: someone who looks for one of them reads why, instead of thinking it is lost. */
+internal fun LazyListScope.leftOut(text: String) = item(key = "left", contentType = "left") {
+    Text(
+        text,
+        style = MaterialTheme.typography.bodyMedium,
+        color = RuwanoMuted,
+        modifier = Modifier.padding(top = 16.dp, bottom = 24.dp),
+    )
+}
 
 /**
  * An app to choose: the whole row ticks it. [notes] go under its name, [actions] after it.

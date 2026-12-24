@@ -336,7 +336,7 @@
     <string name="filter_apps_all">كل التطبيقات</string>
     <string name="filter_apps_none">لا يوجد أي تطبيق بعد، فليس للفلتر ما يرشّحه</string>
     <string name="filter_apps_always">تُرشَّح دائمًا: المتصفحات والتطبيقات المغلقة روابطها</string>
-    <string name="filter_apps_hint">يعمل الفلتر في هذه التطبيقات فقط. المتصفحات في القائمة دائمًا، والجديدة منها أيضًا. يُظهر أندرويد علامة المفتاح ما دام الفلتر يعمل، حتى إن كان تطبيق آخر مفتوحًا.</string>
+    <string name="filter_apps_hint">يعمل الفلتر دائمًا في المتصفحات، والجديدة منها أيضًا. وخارجها يعمل فقط في التطبيقات التي تحددها هنا: اختر التطبيقات التي تعرض مواقع داخلها. يُظهر أندرويد علامة المفتاح ما دام الفلتر يعمل، حتى إن كان تطبيق آخر مفتوحًا.</string>
     <string name="links_closed_title">الروابط داخل التطبيقات</string>
     <string name="links_closed_none">غير مغلقة في أي تطبيق</string>
     <string name="links_closed_needs_guard">لا تعمل بعد: شغّل حارس الإعدادات بالأسفل</string>
@@ -555,6 +555,13 @@
     <string name="cover_apps_add_suggested">أضف كل المقترحة</string>
     <string name="cover_apps_chosen_group">المختارة</string>
     <string name="cover_apps_others">تطبيقات أخرى</string>
+    <string name="pick_more_apps">المزيد من التطبيقات (%1$d)</string>
+    <string name="cover_apps_more_about">نادرًا ما تظهر فيها صور أشخاص.</string>
+    <string name="cover_apps_left">غير موجودة في القائمة: أدوات الهاتف نفسه، مثل الإعدادات والاتصال والآلة الحاسبة.</string>
+    <string name="filter_apps_more_about">تستخدم الإنترنت، ولم يجد روانو ما يدل على أنها تعرض مواقع.</string>
+    <string name="filter_apps_left">غير موجودة في القائمة: التطبيقات التي لا تستخدم الإنترنت، وأدوات الهاتف نفسه مثل الإعدادات.</string>
+    <string name="links_closed_more_about">لم يجد روانو فيها شاشة لصفحات الويب، وقد يفتح بعضها روابط.</string>
+    <string name="links_closed_left">غير موجودة في القائمة: المتصفحات، والتطبيقات التي لا تستخدم الإنترنت، وأدوات الهاتف نفسه مثل الإعدادات.</string>
     <string name="cover_apps_continue">متابعة</string>
     <string name="cover_apps_need_one">اختر تطبيقًا واحدًا على الأقل.</string>
     <string name="cover_apps_title">تطبيقات تعمل فيها التغطية</string>

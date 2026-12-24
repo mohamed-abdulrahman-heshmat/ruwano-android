@@ -24,11 +24,14 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ruwano.launcher.R
+import com.ruwano.launcher.core.AppFit
+import com.ruwano.launcher.core.AppFit.Fit
 import com.ruwano.launcher.core.AppInfo
 import com.ruwano.launcher.core.AppListModel
 import com.ruwano.launcher.core.CoverSettings
 import com.ruwano.launcher.core.GuardPass
 import com.ruwano.launcher.data.AppCatalog
+import com.ruwano.launcher.data.AppKinds
 import com.ruwano.launcher.data.GuardState
 import com.ruwano.launcher.data.StrongLayer
 import com.ruwano.launcher.data.SystemScreens
@@ -36,7 +39,6 @@ import com.ruwano.launcher.data.screen.ClearView
 import com.ruwano.launcher.data.screen.CoverHost
 import com.ruwano.launcher.data.screen.CoverScrollService
 import com.ruwano.launcher.data.screen.CoverSettingsStore
-import com.ruwano.launcher.data.screen.CoverSuggestions
 import com.ruwano.launcher.ui.AppPickDialog
 import com.ruwano.launcher.ui.AppPickPage
 import com.ruwano.launcher.ui.AppTickRow
@@ -49,6 +51,8 @@ import com.ruwano.launcher.ui.RuwanoMuted
 import com.ruwano.launcher.ui.SwitchRow
 import com.ruwano.launcher.ui.TextAction
 import com.ruwano.launcher.ui.group
+import com.ruwano.launcher.ui.leftOut
+import com.ruwano.launcher.ui.moreApps
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -197,7 +201,7 @@ internal fun CoverRemindRow(s: CoverSettings, change: ((CoverSettings) -> CoverS
  * cover should work and goes on only with one app or more; [onClose] gets true then, false when the person went
  * back. Otherwise it changes the choice and [onClose] gets true. The chosen apps come first (in the order they
  * had when the page opened, so a row does not jump away when it is ticked), then the suggested ones
- * ([CoverSuggestions]) with a button that adds them all, then the others A to Z; a search shows one list.
+ * with a button that adds them all, then "More apps" ([AppFit.cover]); a search shows one list.
  */
 @Composable
 internal fun CoverAppsDialog(starting: Boolean, onClose: (Boolean) -> Unit) {
@@ -209,7 +213,9 @@ internal fun CoverAppsDialog(starting: Boolean, onClose: (Boolean) -> Unit) {
     val apps = remember(all) { AppListModel.sorted(all.filter { it.packageName != context.packageName }) }
     // Null until read: the list shows once, in its final order. Shown first and then reordered, it kept the row on
     // top in place (a list keeps its first row), and the suggestions ended up above the screen (emulator).
-    val suggested by produceState<Set<String>?>(null, apps) { value = withContext(Dispatchers.IO) { CoverSuggestions.of(context, apps) } }
+    val fits by produceState<Map<String, Fit>?>(null, apps) {
+        if (apps.isNotEmpty()) value = withContext(Dispatchers.IO) { AppKinds.read(context, apps).mapValues { AppFit.cover(it.value) } }
+    }
     val firstChosen = remember { s.apps }
     // Saveable: the search survives a rotation.
     var query by rememberSaveable { mutableStateOf("") }
@@ -257,12 +263,15 @@ internal fun CoverAppsDialog(starting: Boolean, onClose: (Boolean) -> Unit) {
         held = null
     }
 
-    val ready = suggested
+    val ready = fits
+    var moreOpen by rememberSaveable { mutableStateOf(false) }
+    // Not where it has nothing to do (Settings, the calculator). An app chosen before stays, so it can be taken out.
+    val offered = remember(apps, firstChosen, ready) { apps.filter { it.packageName in firstChosen || ready?.get(it.packageName) != Fit.No } }
     // Worked out once per change, not each time a tick or a letter runs the list's content again.
-    val found = remember(apps, query) { if (query.isBlank()) emptyList() else AppListModel.search(apps, query) }
+    val found = remember(offered, query) { if (query.isBlank()) emptyList() else AppListModel.search(offered, query) }
     val mine = remember(apps, firstChosen) { apps.filter { it.packageName in firstChosen } }
-    val ideas = remember(apps, firstChosen, ready) { apps.filter { it.packageName !in firstChosen && it.packageName in ready.orEmpty() } }
-    val rest = remember(apps, firstChosen, ready) { apps.filter { it.packageName !in firstChosen && it.packageName !in ready.orEmpty() } }
+    val ideas = remember(offered, ready) { offered.filter { it.packageName !in firstChosen && ready?.get(it.packageName) == Fit.Suggested } }
+    val rest = remember(offered, ready) { offered.filter { it.packageName !in firstChosen && ready?.get(it.packageName) != Fit.Suggested } }
     val loading = if (apps.isEmpty()) catalogLoading else ready == null
     AppPickDialog({ close(!starting) }) {
         AppPickPage(
@@ -283,10 +292,15 @@ internal fun CoverAppsDialog(starting: Boolean, onClose: (Boolean) -> Unit) {
                 { PrimaryButton(stringResource(R.string.cover_apps_continue), { close(true) }, enabled = count > 0) }
             },
         ) {
-            val shown = if (query.isBlank()) apps else found
+            val shown = if (query.isBlank()) offered else found
+            val left = context.getString(R.string.cover_apps_left)
             when {
-                loading || shown.isEmpty() -> item(key = "empty", contentType = "empty") {
-                    EmptyApps(query, loading, failed = apps.isEmpty() && catalogFailure != null, onRetry = { AppCatalog.refresh(context) }) { query = "" }
+                loading || shown.isEmpty() -> {
+                    item(key = "empty", contentType = "empty") {
+                        val failed = apps.isEmpty() && catalogFailure != null
+                        EmptyApps(query, loading, failed, onRetry = { AppCatalog.refresh(context) }) { query = "" }
+                    }
+                    if (!loading && apps.isNotEmpty()) leftOut(left)
                 }
                 query.isNotBlank() -> rows(found, chosen, ::toggle)
                 else -> {
@@ -303,8 +317,11 @@ internal fun CoverAppsDialog(starting: Boolean, onClose: (Boolean) -> Unit) {
                         }
                     }
                     rows(ideas, chosen, ::toggle)
-                    if (rest.isNotEmpty() && rest.size < apps.size) group("others") { GroupLabel(stringResource(R.string.cover_apps_others)) }
-                    rows(rest, chosen, ::toggle)
+                    // Nothing else in the list: the only apps there are do not wait behind a tap.
+                    val open = moreOpen || rest.size == offered.size
+                    moreApps(rest.size, open, context.getString(R.string.cover_apps_more_about), left, { moreOpen = !moreOpen }) {
+                        rows(rest, chosen, ::toggle)
+                    }
                 }
             }
         }

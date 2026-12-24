@@ -305,7 +305,7 @@ class DesignShots {
     private fun open(vararg rows: Int?): () -> Unit = {
         val context = compose.activity
         val pm = org.robolectric.Shadows.shadowOf(context.packageManager)
-        listOf("Chrome", "Instagram", "TikTok", "WhatsApp", "YouTube").forEach { app ->
+        listOf("Chrome", "Instagram", "TikTok", "WhatsApp", "YouTube", "Shop", "Bank", "Notes", "Settings").forEach { app ->
             val activity = android.content.ComponentName("com.example." + app.lowercase(), "Main")
             pm.addActivityIfNotPresent(activity).nonLocalizedLabel = app
             pm.addIntentFilterForActivity(
@@ -313,12 +313,13 @@ class DesignShots {
                 android.content.IntentFilter(android.content.Intent.ACTION_MAIN).apply { addCategory(android.content.Intent.CATEGORY_LAUNCHER) },
             )
         }
+        describe(pm)
         com.ruwano.launcher.data.AppCatalog.refresh(context)
         com.ruwano.launcher.data.screen.CoverSettingsStore.update(context) {
             it.copy(gender = com.ruwano.launcher.core.CoverGender.Women, apps = setOf("com.example.chrome", "com.example.tiktok"))
         }
         val until = System.nanoTime() + 5_000_000_000L
-        while (com.ruwano.launcher.data.AppCatalog.apps.value.size < 5 && System.nanoTime() < until) Thread.sleep(50)
+        while (com.ruwano.launcher.data.AppCatalog.apps.value.size < 9 && System.nanoTime() < until) Thread.sleep(50)
         compose.waitForIdle()
         fun settle() = repeat(5) {
             Thread.sleep(100)
@@ -329,6 +330,32 @@ class DesignShots {
             compose.onNodeWithText(context.getString(row)).performScrollTo().performClick()
             settle()
         }
+    }
+
+    /** What the installed apps declare: a browser, social apps, a shop with a web screen, one without internet, the phone's settings. */
+    private fun describe(pm: org.robolectric.shadows.ShadowPackageManager) {
+        fun info(app: String) = pm.getInternalMutablePackageInfo("com.example.$app")
+        listOf("chrome", "instagram", "tiktok", "whatsapp", "youtube", "shop", "bank", "settings").forEach {
+            info(it).requestedPermissions = arrayOf(android.Manifest.permission.INTERNET)
+        }
+        listOf("instagram", "tiktok", "whatsapp", "youtube").forEach {
+            info(it).applicationInfo!!.category = android.content.pm.ApplicationInfo.CATEGORY_SOCIAL
+        }
+        pm.addActivityIfNotPresent(android.content.ComponentName("com.example.shop", "ShopWebViewActivity"))
+        info("settings").applicationInfo!!.flags =
+            android.content.pm.ApplicationInfo.FLAG_INSTALLED or android.content.pm.ApplicationInfo.FLAG_SYSTEM
+        pm.addIntentFilterForActivity(
+            android.content.ComponentName("com.example.settings", "Main"),
+            android.content.IntentFilter(android.provider.Settings.ACTION_SETTINGS).apply { addCategory(android.content.Intent.CATEGORY_DEFAULT) },
+        )
+        pm.addIntentFilterForActivity(
+            android.content.ComponentName("com.example.chrome", "Main"),
+            android.content.IntentFilter(android.content.Intent.ACTION_VIEW).apply {
+                addCategory(android.content.Intent.CATEGORY_DEFAULT)
+                addCategory(android.content.Intent.CATEGORY_BROWSABLE)
+                addDataScheme("https")
+            },
+        )
     }
 
     /** The Protection page whole, on a very tall screen, after a tap on each of [rows]: the page they open is the picture then. */

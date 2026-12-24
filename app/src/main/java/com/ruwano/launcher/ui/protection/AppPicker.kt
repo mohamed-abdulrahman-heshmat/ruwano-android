@@ -14,9 +14,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ruwano.launcher.R
+import com.ruwano.launcher.core.AppFit
+import com.ruwano.launcher.core.AppFit.Fit
 import com.ruwano.launcher.core.AppInfo
 import com.ruwano.launcher.core.AppListModel
+import com.ruwano.launcher.core.AppTraits
 import com.ruwano.launcher.data.AppCatalog
+import com.ruwano.launcher.data.AppKinds
 import com.ruwano.launcher.data.AppPrefsStore
 import com.ruwano.launcher.data.FilterScope
 import com.ruwano.launcher.data.GuardState
@@ -30,6 +34,8 @@ import com.ruwano.launcher.ui.PickHint
 import com.ruwano.launcher.ui.group
 import com.ruwano.launcher.ui.launcher.DisclosureDialog
 import com.ruwano.launcher.ui.launcher.ExpandRow
+import com.ruwano.launcher.ui.leftOut
+import com.ruwano.launcher.ui.moreApps
 import com.ruwano.launcher.ui.quantityString
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -37,8 +43,16 @@ import kotlinx.coroutines.withContext
 /** What the filter's page needs from Android: the browsers, always filtered, and the apps suggested until one chooses. */
 private class FilterFacts(val browsers: Set<String>?, val suggested: Set<String>)
 
-/** The browsers on the phone, as [FilterScope.browsers] gives them, once it was asked. */
-private class BrowserFacts(val browsers: Set<String>?)
+/** What each app on the phone is, for the page that is open. Null until it is read. */
+@Composable
+private fun rememberKinds(): Map<String, AppTraits>? {
+    val context = LocalContext.current
+    val apps by AppCatalog.apps.collectAsStateWithLifecycle()
+    val kinds by produceState<Map<String, AppTraits>?>(null, apps) {
+        if (apps.isNotEmpty()) value = withContext(Dispatchers.IO) { AppKinds.read(context, apps) }
+    }
+    return kinds
+}
 
 /** "Apps it filters", on the website filter's card: how many, and the page that changes them. */
 @Composable
@@ -71,12 +85,16 @@ internal fun FilterAppsRow() {
         state = ready?.browsers != null && apps.isNotEmpty() && count == 0,
     ) { open = true }
     if (open) {
+        val kinds = rememberKinds()
         AppPicker(
             title = stringResource(R.string.filter_apps_title),
             hint = stringResource(R.string.filter_apps_hint),
             none = stringResource(R.string.filter_apps_none),
             noneMatters = true,
-            ready = ready != null,
+            ready = ready != null && kinds != null,
+            fit = { AppFit.filter(kinds?.get(it) ?: AppTraits()) },
+            moreAbout = stringResource(R.string.filter_apps_more_about),
+            left = stringResource(R.string.filter_apps_left),
             chosen = chosen,
             fixed = fixed,
             fixedLabel = stringResource(R.string.filter_apps_always),
@@ -118,16 +136,17 @@ internal fun LinksClosedRow() {
         RuwanoVpnService.appsChanged()
     }
     if (open) {
-        // A browser is not offered: closing the links inside it would close the browser.
-        val asked by produceState<BrowserFacts?>(null, apps) { value = withContext(Dispatchers.IO) { BrowserFacts(FilterScope.browsers(context)) } }
+        val kinds = rememberKinds()
         AppPicker(
             title = stringResource(R.string.links_closed_title),
             hint = stringResource(R.string.links_closed_hint),
             none = stringResource(R.string.links_closed_none),
-            ready = asked != null,
+            ready = kinds != null,
+            fit = { AppFit.links(kinds?.get(it) ?: AppTraits()) },
+            moreAbout = stringResource(R.string.links_closed_more_about),
+            left = stringResource(R.string.links_closed_left),
             more = stringResource(R.string.links_closed_more),
             chosen = chosen,
-            hidden = asked?.browsers.orEmpty() - chosen,
             onToggle = { pkg, on -> if (on && chosen.isEmpty()) asking = pkg else save(pkg, on) },
             onClose = { open = false },
         )
@@ -156,7 +175,9 @@ internal fun LinksClosedRow() {
  * @param none said instead of "0 chosen".
  * @param noneMatters nothing chosen leaves this part with nothing to do.
  * @param fixed shown ticked, under [fixedLabel], and not changeable.
- * @param hidden not offered at all.
+ * @param fit which apps are offered, and which only under "More apps". An app already chosen always is, so it can be taken out.
+ * @param moreAbout why the apps under "More apps" are there.
+ * @param left which apps are not offered.
  */
 @Composable
 private fun AppPicker(
@@ -164,29 +185,40 @@ private fun AppPicker(
     hint: String,
     none: String,
     ready: Boolean,
+    fit: (String) -> Fit,
+    moreAbout: String,
+    left: String,
     chosen: Set<String>,
     onToggle: (String, Boolean) -> Unit,
     onClose: () -> Unit,
     noneMatters: Boolean = false,
     fixed: Set<String> = emptySet(),
     fixedLabel: String = "",
-    hidden: Set<String> = emptySet(),
     more: String? = null,
 ) {
     val context = LocalContext.current
     val all by AppCatalog.apps.collectAsStateWithLifecycle()
     val reading by AppCatalog.loading.collectAsStateWithLifecycle()
     val failure by AppCatalog.loadError.collectAsStateWithLifecycle()
-    val apps = remember(all, hidden, ready) {
-        if (!ready) emptyList() else AppListModel.sorted(all.filter { it.packageName != context.packageName && it.packageName !in hidden })
-    }
     val firstChosen = remember(ready) { chosen }
+    val fits = remember(all, ready) { if (ready) all.associate { it.packageName to fit(it.packageName) } else emptyMap() }
+    val apps = remember(fits) {
+        AppListModel.sorted(
+            all.filter { app ->
+                val pkg = app.packageName
+                pkg != context.packageName && pkg in fits && (fits[pkg] != Fit.No || pkg in firstChosen || pkg in fixed)
+            },
+        )
+    }
     var query by rememberSaveable { mutableStateOf("") }
+    var aboutOpen by rememberSaveable { mutableStateOf(false) }
     var moreOpen by rememberSaveable { mutableStateOf(false) }
     val found = remember(apps, query) { if (query.isBlank()) emptyList() else AppListModel.search(apps, query) }
     val always = remember(apps, fixed) { apps.filter { it.packageName in fixed } }
     val mine = remember(apps, fixed, firstChosen) { apps.filter { it.packageName !in fixed && it.packageName in firstChosen } }
     val rest = remember(apps, fixed, firstChosen) { apps.filter { it.packageName !in fixed && it.packageName !in firstChosen } }
+    val ideas = remember(rest, fits) { rest.filter { fits[it.packageName] == Fit.Suggested } }
+    val others = remember(rest, fits) { rest.filter { fits[it.packageName] != Fit.Suggested } }
     val count = remember(apps, chosen) { apps.count { it.packageName in chosen } }
     AppPickDialog(onClose) {
         AppPickPage(
@@ -206,8 +238,8 @@ private fun AppPicker(
                     Column {
                         PickHint(hint)
                         if (more != null) {
-                            ExpandRow(stringResource(R.string.pick_more), moreOpen) { moreOpen = !moreOpen }
-                            if (moreOpen) PickHint(more)
+                            ExpandRow(stringResource(R.string.pick_more), aboutOpen) { aboutOpen = !aboutOpen }
+                            if (aboutOpen) PickHint(more)
                         }
                     }
                 }
@@ -215,9 +247,14 @@ private fun AppPicker(
                 pickRows(mine, chosen, fixed, onToggle)
                 if (always.isNotEmpty()) group("always") { GroupLabel(fixedLabel) }
                 pickRows(always, chosen, fixed, onToggle)
-                // "Other apps" says something only under a first group.
-                if (rest.isNotEmpty() && rest.size < apps.size) group("others") { GroupLabel(stringResource(R.string.cover_apps_others)) }
-                pickRows(rest, chosen, fixed, onToggle)
+                if (ideas.isNotEmpty()) group("suggested") { GroupLabel(stringResource(R.string.cover_apps_suggested)) }
+                pickRows(ideas, chosen, fixed, onToggle)
+                if (apps.isNotEmpty()) {
+                    // Nothing else in the list: the only apps there are do not wait behind a tap.
+                    moreApps(others.size, moreOpen || others.size == apps.size, moreAbout, left, { moreOpen = !moreOpen }) {
+                        pickRows(others, chosen, fixed, onToggle)
+                    }
+                }
             } else {
                 pickRows(found, chosen, fixed, onToggle)
             }
@@ -226,6 +263,7 @@ private fun AppPicker(
                     val loading = if (all.isEmpty()) reading else !ready
                     EmptyApps(query, loading, failed = all.isEmpty() && failure != null, onRetry = { AppCatalog.refresh(context) }) { query = "" }
                 }
+                if (ready && all.isNotEmpty()) leftOut(left)
             }
         }
     }
