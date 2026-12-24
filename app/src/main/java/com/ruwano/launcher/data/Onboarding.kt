@@ -18,7 +18,4 @@ object Onboarding {
     fun setReadyAgain(c: Context) = prefs(c).edit().putBoolean("ready", false).apply()
 
     fun setTutorialDone(c: Context) = prefs(c).edit().putBoolean("tutorial", true).apply()
-
-    /** Protection was removed: the next setup shows both again. */
-    fun reset(c: Context) = prefs(c).edit().clear().apply()
 }

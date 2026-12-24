@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Old code nothing used is gone (2026-12-25)
+Asked for by the owner. Not tried on a phone.
+- **The waits of the old "On my own" mode are out of the code,** with their screens, texts (24 in each language) and tests. That mode was
+  removed on 2026-12-16, and nothing could start such a wait since. A wait saved by an old version is ignored: the protection stays on.
+- **A status that no screen showed is no longer worked out** each time Ruwano checks its protection.
+- **Two slow reads left the main thread:** the first Protection card's checks every three seconds, and a new app's name when it is installed.
+
 ### Protection no longer closes the step it asks for (2026-12-24)
 Reported by the owner. Not tried on a phone.
 - **An Android page opened from Protection stays open until the step is done:** until the person is back in Ruwano, at most 10 minutes. It

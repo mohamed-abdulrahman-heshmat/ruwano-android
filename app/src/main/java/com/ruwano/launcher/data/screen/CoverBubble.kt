@@ -32,7 +32,7 @@ import kotlin.math.roundToInt
  *   then Android's prompt). The notice alone was easy to miss.
  * - Cover on, wherever it works ([ScreenCoverService]): filled, and faded after a few seconds so it hides less of the
  *   app; it answers just the same while faded. Touch and hold turns the cover off ([CoverOffActivity], at the switch's
- *   price: the Self-lock wait, the PIN in Guardian mode). A plain tap only says so: one touch by mistake while
+ *   price: the PIN in Guardian mode, at once in the trial). A plain tap only says so: one touch by mistake while
  *   scrolling must not take the cover away.
  *
  * It goes when another app comes to the front. It can be dragged up and down. Ruwano's own window, so it needs

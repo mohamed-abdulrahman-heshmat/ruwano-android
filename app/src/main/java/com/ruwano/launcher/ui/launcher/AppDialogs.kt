@@ -185,17 +185,14 @@ fun AppMenuDialog(
     onDismiss: () -> Unit,
     limitMin: Int? = null,
     onLimit: (Int?) -> Unit = {},
-    limitWaiting: com.ruwano.launcher.core.PendingLimit? = null,
     canUninstall: Boolean = true,
     onGuardianOptions: () -> Unit = {},
-    /** Self-lock: showing a hidden app again waits, then asks for a yes. Said before hiding. */
-    showingWaits: Boolean = false,
     /** Paused or out of time: Android's app page is not offered, its Open button would go around the pause. */
     closed: Boolean = false,
     /** The app opens after a short breath when tapped in Ruwano. Without [onBreatheFirst] the row is not offered. */
     breatheFirst: Boolean = false,
     onBreatheFirst: (() -> Unit)? = null,
-    /** A longer limit waits until midnight (Delay lock). Test mode applies it at once, so the note is not shown. */
+    /** Opens Protection, from the note that says what a pause, a limit and hiding do not reach. */
     onProtection: () -> Unit = {},
 ) {
     var pausing by remember { mutableStateOf(false) }
@@ -207,7 +204,7 @@ fun AppMenuDialog(
         )
         return
     }
-    // A pause of a week or more, and hiding, are not one tap away (audit U10): Self-lock cannot undo them at once.
+    // A pause of a week or more, and hiding, are not one tap away (audit U10).
     var longPause by remember { mutableStateOf<Long?>(null) }
     var hiding by remember { mutableStateOf(false) }
     longPause?.let { ms ->
@@ -223,7 +220,7 @@ fun AppMenuDialog(
     if (hiding) {
         DisclosureDialog(
             title = stringResource(R.string.confirm_hide_title, app.label),
-            body = stringResource(if (showingWaits) R.string.confirm_hide_body_wait else R.string.confirm_hide_body),
+            body = stringResource(R.string.confirm_hide_body),
             continueLabel = stringResource(R.string.menu_hide),
             onContinue = { hiding = false; onHide() },
             onDismiss = { hiding = false },
@@ -240,7 +237,7 @@ fun AppMenuDialog(
         onBack = if (pausing) ({ pausing = false }) else null,
     ) {
         if (pausing) {
-            // Self-lock has no way to end a pause early: said before a slip onto "30 days" closes the app
+            // A pause cannot be ended early: said before a slip onto "30 days" closes the app
             // for a month (council review of 0.6.12).
             com.ruwano.launcher.ui.StatusNote(stringResource(R.string.pause_no_early_end), RuwanoAmber, Modifier.padding(bottom = 4.dp))
             ReachNote(onProtection = onProtection)
@@ -275,16 +272,6 @@ fun AppMenuDialog(
                         stringResource(R.string.menu_limit_set, minutesText(context, limitMin))
                     },
                 ) { limiting = true }
-                if (limitWaiting != null) {
-                    com.ruwano.launcher.ui.StatusNote(
-                        stringResource(
-                            R.string.limit_waiting,
-                            if (limitWaiting.minutes > 0) minutesText(context, limitWaiting.minutes) else stringResource(R.string.limit_none),
-                        ),
-                        RuwanoAmber,
-                        Modifier.padding(vertical = 6.dp),
-                    )
-                }
             }
             if (guardian) {
                 // A breath the person chose before Guardian mode can still be removed: it is their own choice.

@@ -28,9 +28,6 @@ internal object NoticeIds {
     /** Uninstall protection (device admin) was switched off ([showGuardOffNotice]). */
     const val GUARD_OFF = 50
 
-    /** A wait ended and waits for the person's yes ([LooseningConfirm]). */
-    const val CONFIRM_READY = 51
-
     /** The app watcher stopped because a permission was taken away ([showWatcherLostNotice]). */
     const val WATCHER_LOST = 52
 }
@@ -215,37 +212,6 @@ internal object FilterOffAlert {
     private const val REPEAT_MS = 30 * 60_000L
 }
 
-/** A Self-lock wait ended: the person confirms in Ruwano, or protection stays as it was. Tap opens the Protection page. */
-internal fun showConfirmReadyNotice(context: Context) {
-    try {
-        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        nm.createNotificationChannel(alertChannel(context))
-        val open = android.app.PendingIntent.getActivity(
-            context, NoticeIds.CONFIRM_READY, com.ruwano.launcher.MainActivity.protectionIntent(context),
-            android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT,
-        )
-        val body = context.getString(com.ruwano.launcher.R.string.confirm_notice_body)
-        nm.notify(
-            NoticeIds.CONFIRM_READY,
-            Notification.Builder(context, ALERT_CHANNEL)
-                .setContentTitle(context.getString(com.ruwano.launcher.R.string.confirm_notice_title))
-                .setContentText(body)
-                .setStyle(Notification.BigTextStyle().bigText(body))
-                .setSmallIcon(com.ruwano.launcher.R.drawable.ic_notification)
-                .setContentIntent(open)
-                .setAutoCancel(true)
-                .setOnlyAlertOnce(true)
-                .build(),
-        )
-    } catch (e: RuntimeException) {
-        Log.w(TAG, "Could not show the wait-ended notice", e)
-    }
-}
-
-internal fun clearConfirmReadyNotice(context: Context) {
-    runCatching { (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(NoticeIds.CONFIRM_READY) }
-}
-
 /** Uninstall protection was switched off in Android settings; a tap opens Ruwano, where Protection turns it on. */
 internal fun showGuardOffNotice(context: Context) {
     try {
@@ -377,13 +343,13 @@ internal fun clearCoverOffNotice(context: Context) {
     runCatching { (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(NoticeIds.COVER_OFF) }
 }
 
+/** Sent the way a start goes, to a service whose start may still be on its way: it goes foreground, then ends. */
+internal const val STOP_ACTION = "com.ruwano.launcher.STOP_SERVICE"
+
 /**
  * Starts a foreground service; a refusal from the background is logged and retried at the next app start.
  * Returns false when Android refused.
  */
-/** Sent the way a start goes, to a service whose start may still be on its way: it goes foreground, then ends. */
-internal const val STOP_ACTION = "com.ruwano.launcher.STOP_SERVICE"
-
 internal fun startServiceSafely(context: Context, intent: android.content.Intent, what: String): Boolean {
     return try {
         androidx.core.content.ContextCompat.startForegroundService(context.applicationContext, intent)

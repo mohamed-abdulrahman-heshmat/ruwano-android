@@ -51,15 +51,6 @@ import com.ruwano.launcher.ui.group
 fun HiddenAppsPage(apps: List<AppInfo>, prefs: AppPrefs, onShow: (AppInfo) -> Unit, onBack: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val hidden = remember(apps, prefs.hidden) { apps.filter { it.packageName in prefs.hidden } }
-    // G-02: "Show" waits in Delay lock (X-01); the row says when, with Cancel.
-    val due by com.ruwano.launcher.data.UnhideWaits.due.collectAsStateWithLifecycle()
-    // "Shows in ..." counts down while the page is open (read once, it stayed frozen).
-    val now by androidx.compose.runtime.produceState(com.ruwano.launcher.data.WaitClock.now(context), due) {
-        while (true) {
-            value = com.ruwano.launcher.data.WaitClock.now(context)
-            kotlinx.coroutines.delay(30_000)
-        }
-    }
     PageFrame(stringResource(R.string.hidden_title), onBack) {
         if (hidden.isEmpty()) {
             // G-02: an empty page says what the page is for and how an app gets here.
@@ -67,23 +58,8 @@ fun HiddenAppsPage(apps: List<AppInfo>, prefs: AppPrefs, onShow: (AppInfo) -> Un
         }
         hidden.forEach { app ->
             Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                val at = due[app.packageName]
-                // The name always shows; the wait sits under it (the name was squeezed out, phone test).
-                AppNameLine(app) {
-                    if (at != null) {
-                        val left = at - now
-                        // Once the wait is over the app does not show by itself: it waits for a yes, given under
-                        // Protection. "Shows in 1 min" held for the whole hour and then the wait was missed.
-                        Text(
-                            if (left > 0) stringResource(R.string.hidden_showing_in, timeLeftText(left)) else stringResource(R.string.hidden_needs_yes),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = RuwanoAmber,
-                        )
-                    }
-                }
-                RowAction(stringResource(if (at != null) R.string.cancel else R.string.hidden_show), app.label) {
-                    if (at != null) com.ruwano.launcher.data.UnhideWaits.cancel(context, app.packageName) else onShow(app)
-                }
+                AppNameLine(app)
+                RowAction(stringResource(R.string.hidden_show), app.label) { onShow(app) }
             }
         }
     }
@@ -132,7 +108,7 @@ fun ApprovedAppsPage(
     val context = androidx.compose.ui.platform.LocalContext.current
     limitApp?.let { a ->
         LimitDialog(
-            a.label, prefs.limitFor(a.packageName, nowMs),
+            a.label, prefs.dailyLimitMin[a.packageName],
             onPick = { onLimit(a, it); limitApp = null },
             onDismiss = { limitApp = null },
             onSystemScreen = onSystemScreen,
@@ -284,7 +260,7 @@ private fun ApprovedRow(
         },
         actions = {
             if (checked) {
-                val limit = prefs.limitFor(app.packageName, nowMs)
+                val limit = prefs.dailyLimitMin[app.packageName]
                 val words = if (limit == null) stringResource(R.string.limit_add) else minutesText(context, limit)
                 RowAction(words, stringResource(R.string.limit_pick_title, app.label), onClick = onLimit)
             }
@@ -383,8 +359,7 @@ fun ApprovedAppsRoute(onBack: () -> Unit, find: String? = null, onSystemScreen: 
         },
         onResume = { app -> com.ruwano.launcher.data.AppPrefsStore.update { it.endPause(app.packageName) } },
         onLimit = { app, m ->
-            val now = com.ruwano.launcher.data.WaitClock.now(context)
-            com.ruwano.launcher.data.AppPrefsStore.update { it.setDailyLimit(app.packageName, m, immediate = true, nowMs = now) }
+            com.ruwano.launcher.data.AppPrefsStore.update { it.setDailyLimit(app.packageName, m) }
         },
         onBack = reviewedThenBack,
         // Five package lookups: off the main thread (code review, 2026-12-15). Empty for the moment it takes.

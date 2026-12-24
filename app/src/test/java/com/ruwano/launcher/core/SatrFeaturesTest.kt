@@ -10,6 +10,7 @@ class TimeLimitsTest {
     @Test fun onlyOfferedLengthsAreSaved() {
         val p = AppPrefs().setDailyLimit("com.game", 30).setDailyLimit("com.other", 7)
         assertEquals(mapOf("com.game" to 30), p.dailyLimitMin)
+        assertEquals(mapOf("com.game" to 120), p.setDailyLimit("com.game", 120).dailyLimitMin)
         assertEquals(emptyMap<String, Int>(), p.setDailyLimit("com.game", null).dailyLimitMin)
     }
 
@@ -37,41 +38,10 @@ class TimeLimitsTest {
 
     @Test fun everyAppCanBeLimitedButRuwanoItself() {
         val p = AppPrefs(dailyLimitMin = mapOf("com.game" to 15, "com.phone" to 15, "own" to 15))
-        assertEquals(15, TimeLimits.applies("com.game", "own", p, 0))
-        assertEquals(15, TimeLimits.applies("com.phone", "own", p, 0))
-        assertNull(TimeLimits.applies("own", "own", p, 0))
-        assertNull(TimeLimits.applies(null, "own", p, 0))
-    }
-}
-
-class LimitLooseningTest {
-    private val pkg = "com.game"
-    private val midnight = 1_000_000L
-
-    @Test fun firstAndShorterLimitsApplyAtOnce() {
-        val p = AppPrefs().setDailyLimit(pkg, 60, immediate = false, nowMs = 10, effectiveAtMs = midnight)
-        assertEquals(60, p.limitFor(pkg, 10))
-        val shorter = p.setDailyLimit(pkg, 30, immediate = false, nowMs = 20, effectiveAtMs = midnight)
-        assertEquals(30, shorter.limitFor(pkg, 20))
-        assertNull(shorter.waitingLimit(pkg, 20))
-    }
-
-    @Test fun makingItStricterCancelsAWaitingLooserLimit() {
-        val p = AppPrefs().setDailyLimit(pkg, 60)
-            .setDailyLimit(pkg, null, immediate = false, nowMs = 10, effectiveAtMs = midnight)
-            .setDailyLimit(pkg, 15, immediate = false, nowMs = 20, effectiveAtMs = midnight)
-        assertEquals(15, p.limitFor(pkg, midnight + 5))
-    }
-
-    @Test fun guardianChangeIsImmediate() {
-        val p = AppPrefs().setDailyLimit(pkg, 30).setDailyLimit(pkg, null, immediate = true, nowMs = 10)
-        assertNull(p.limitFor(pkg, 10))
-    }
-
-    @Test fun waitingLimitSurvivesSaving() {
-        val p = AppPrefs().setDailyLimit(pkg, 30).setDailyLimit(pkg, 180, immediate = false, nowMs = 1, effectiveAtMs = midnight)
-        assertEquals(p, AppPrefsCodec.decode(AppPrefsCodec.encode(p)))
-        assertEquals(emptyMap<String, PendingLimit>(), AppPrefsCodec.decode("plimit=x:7:5,y:abc").pendingLimit)
+        assertEquals(15, TimeLimits.applies("com.game", "own", p))
+        assertEquals(15, TimeLimits.applies("com.phone", "own", p))
+        assertNull(TimeLimits.applies("own", "own", p))
+        assertNull(TimeLimits.applies(null, "own", p))
     }
 }
 

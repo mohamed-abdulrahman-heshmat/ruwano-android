@@ -11,8 +11,6 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.ruwano.launcher.core.Mode
-import com.ruwano.launcher.core.ProtectionStatus
-import com.ruwano.launcher.core.RemovalStatus
 import com.ruwano.launcher.data.AppPrefsStore
 import com.ruwano.launcher.data.UninstallGuard
 import com.ruwano.launcher.data.VpnStatus
@@ -39,7 +37,7 @@ class QuietLinesTest {
     private fun string(id: Int, vararg args: Any) = compose.activity.getString(id, *args)
 
     @After fun clear() {
-        VpnStatus.stopped(revoked = false)
+        VpnStatus.stopped()
         AppPrefsStore.update { it.setShowSupportOnHome(false) }
     }
 
@@ -49,7 +47,7 @@ class QuietLinesTest {
                 LauncherApp(
                     signal,
                     LauncherInputs(
-                        mode = Mode.Test, protectionOff = off, removal = RemovalStatus.NotStarted, health = ProtectionStatus.Checking, gateHealthy = true,
+                        mode = Mode.Test, protectionOff = off, gateHealthy = true,
                         guard = UninstallGuard.Admin, onOpenProtection = { opened++ }, onEnableGuard = {}, onDefaultsChanged = {},
                     ),
                 )

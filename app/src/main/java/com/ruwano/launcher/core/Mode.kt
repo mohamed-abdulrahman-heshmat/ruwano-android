@@ -13,10 +13,4 @@ enum class Mode {
     Guardian,
     Test,
     ;
-
-    /** How strict the mode is; a higher rank is harder to loosen. */
-    val rank: Int get() = when (this) {
-        Test -> 0
-        Guardian -> 2
-    }
 }

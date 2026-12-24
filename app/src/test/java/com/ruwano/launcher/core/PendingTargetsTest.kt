@@ -48,12 +48,6 @@ class PendingTargetsTest {
         assertEquals(PendingScreen.Overlay, targets.take())
     }
 
-    @Test fun clearDropsTheTarget() {
-        targets.set(PendingScreen.ApprovedApps)
-        targets.clear()
-        assertEquals(PendingScreen.None, targets.take())
-    }
-
     @Test fun onlyAndroidScreensOpenAGuardWindow() {
         assertEquals(GuardPass.Kind.Accessibility, PendingScreen.Accessibility.passKind)
         assertEquals(GuardPass.ACCESSIBILITY_MS, PendingScreen.Accessibility.passMs)

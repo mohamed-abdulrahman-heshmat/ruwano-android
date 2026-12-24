@@ -241,36 +241,5 @@ class ClockAndCodecEdgesTest {
         for (c in Change.entries) {
             assertEquals(if (c in loosen) Friction.Pin else Friction.Instant, FrictionPolicy.of(c, Mode.Guardian))
         }
-        assertTrue(Mode.Guardian.rank > Mode.Test.rank)
-    }
-
-    @Test fun withTheFilterOffAGuardianGapStillNeedsAttention() {
-        val i = HealthInputs(
-            mode = Mode.Guardian,
-            isDefaultHome = true,
-            vpn = VpnState.Revoked,
-            resolverReachable = false,
-            pinSet = true,
-            dnsWanted = false,
-            guardOn = null,
-        )
-        assertEquals(ProtectionStatus.Checking, ProtectionHealth.evaluate(i))
-        assertEquals(ProtectionStatus.Active, ProtectionHealth.evaluate(i.copy(guardOn = true)))
-        assertEquals(
-            ProtectionStatus.NeedsAttention(listOf(Reason.UninstallUnprotected)),
-            ProtectionHealth.evaluate(i.copy(guardOn = true, uninstallGuardOn = false)),
-        )
-    }
-
-    @Test fun anUncheckedHomeIsNeverActive() {
-        val i = HealthInputs(Mode.Test, isDefaultHome = null, vpn = VpnState.Running, resolverReachable = true, pinSet = false, lookupsReachFilter = true)
-        assertEquals(ProtectionStatus.Checking, ProtectionHealth.evaluate(i))
-        assertEquals(ProtectionStatus.Active, ProtectionHealth.evaluate(i.copy(isDefaultHome = true)))
-    }
-
-    @Test fun aStoppedFilterIsNotCheckedForGoingAround() {
-        // Only a running filter can be gone around; a stopped one says it stopped, not both.
-        val i = HealthInputs(Mode.Test, true, VpnState.Stopped, resolverReachable = true, pinSet = false, lookupsReachFilter = false)
-        assertEquals(ProtectionStatus.NeedsAttention(listOf(Reason.VpnStopped)), ProtectionHealth.evaluate(i))
     }
 }

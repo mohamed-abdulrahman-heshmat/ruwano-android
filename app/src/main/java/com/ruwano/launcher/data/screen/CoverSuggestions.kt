@@ -40,9 +40,7 @@ object CoverSuggestions {
         if (now.apps.isEmpty() || pkg in now.apps) return false
         val app = AppInfo(packageName = pkg, label = label)
         if (pkg !in of(context, listOf(app))) return false
-        // Through request, not update: a looser choice that waits is a copy of the choices, and it replaced them when
-        // its wait ended, which took this app off again. Adding an app is stricter, so it still applies at once.
-        store.request(context) { it.copy(apps = it.apps + pkg) }
+        store.update(context) { it.copy(apps = it.apps + pkg) }
         return true
     }
 

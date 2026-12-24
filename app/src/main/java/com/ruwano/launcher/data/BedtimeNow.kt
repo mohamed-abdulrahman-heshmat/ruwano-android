@@ -4,7 +4,6 @@ import android.content.Context
 import android.os.SystemClock
 import com.ruwano.launcher.core.Bedtime
 import com.ruwano.launcher.core.BedtimeRules
-import com.ruwano.launcher.core.FrictionPolicy
 import java.time.ZoneId
 
 /**
@@ -36,22 +35,6 @@ object BedtimeNow {
         return WaitClock.now(context) + (end - cal)
     }
 
-    /**
-     * A change from Protection. Covering more of the night is at once; covering less follows the role's rule like every
-     * other loosening ([FrictionPolicy]): Self-lock waits, the trial is at once, and in Guardian mode the page is
-     * already behind the guardian's PIN.
-     */
-    fun request(context: Context, next: Bedtime) {
-        AppPrefsStore.update { it.setBedtime(next, immediate = true, effectiveAtMs = WaitClock.now(context)) }
-    }
-
-    /** Carries out a wait that is over and confirmed, or drops one that was missed ([LooseningConfirm]). */
-    fun settle(context: Context) {
-        val at = AppPrefsStore.prefs.value.bedtimePendingAtMs ?: return
-        val state = LooseningConfirm.state(context, at)
-        if (state != LooseningConfirm.State.Confirmed && state != LooseningConfirm.State.Missed) return
-        // A Self-lock wait left over in Guardian mode is called off, never carried out.
-        if (LooseningWaits.dropLeftovers(context)) return
-        AppPrefsStore.update { it.resolveBedtimePending(state == LooseningConfirm.State.Confirmed, state == LooseningConfirm.State.Missed) }
-    }
+    /** A change of the plan from Protection or the Ready page: at once. In Guardian mode both are behind the PIN. */
+    fun request(next: Bedtime) = AppPrefsStore.update { it.setBedtime(next) }
 }

@@ -402,14 +402,6 @@ fun ConfirmInPlace(question: String, confirmLabel: String, onConfirm: () -> Unit
     TextAction(keepLabel, RuwanoWhite, onClick = onKeep)
 }
 
-/** A change that waits, how long is left, and the way to call it off. TalkBack hears the change with [cancelLabel], which repeats. */
-@Composable
-fun WaitingNote(text: String, cancelLabel: String, onCancel: () -> Unit) {
-    val spoken = androidx.compose.ui.res.stringResource(R.string.a11y_action_for, cancelLabel, text)
-    StatusNote(text, RuwanoAmber)
-    TextAction(cancelLabel, modifier = Modifier.semantics { contentDescription = spoken }, onClick = onCancel)
-}
-
 /** A page or a list with nothing in it yet: what will be here, and [hint] on how it gets here. */
 @Composable
 fun EmptyNote(text: String, hint: String? = null) {

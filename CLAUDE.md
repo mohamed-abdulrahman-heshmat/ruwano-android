@@ -13,7 +13,7 @@ Kotlin + Jetpack Compose, single module `:app`. minSdk 26, target/compile 36. Pr
 
 ## Code layout
 
-- `core/`: pure logic with unit tests (`AccessPolicy`, `LockEngine`, `ProtectionHealth`, `SetupFlow`, DNS packet code, `AppListModel`). Put new rules here and test them in `app/src/test/`.
+- `core/`: pure logic with unit tests (`AccessPolicy`, `LockEngine`, `ProtectionSummary`, `SetupFlow`, DNS packet code, `AppListModel`). Put new rules here and test them in `app/src/test/`.
 - `data/`: Android adapters (`AppCatalog`, prefs stores, `DeviceProtection`, `RuwanoVpnService`, `StrongLayer`, `screen/`).
 - `ui/`: Compose screens (`launcher`, `pin`, `protection`, `setup`). `MainActivity` hosts `RootRouter`.
 - Strings live in `values/` (English) and `values-ar/` (Arabic). Every user-facing string needs both, with full Arabic plural forms.

@@ -9,8 +9,6 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.ruwano.launcher.core.Mode
-import com.ruwano.launcher.core.ProtectionStatus
-import com.ruwano.launcher.core.RemovalStatus
 import com.ruwano.launcher.data.SupportRequest
 import com.ruwano.launcher.data.UninstallGuard
 import com.ruwano.launcher.ui.RuwanoTheme
@@ -41,7 +39,7 @@ class SupportFromAnywhereTest {
                 LauncherApp(
                     signal,
                     LauncherInputs(
-                        mode = mode, removal = RemovalStatus.NotStarted, health = ProtectionStatus.Checking, gateHealthy = true,
+                        mode = mode, gateHealthy = true,
                         guard = guard, onOpenProtection = {}, onEnableGuard = {}, onDefaultsChanged = {},
                     ),
                 )

@@ -52,38 +52,14 @@ object AppCatalog {
                     // An update arrives as "added" too, marked as replacing: nothing new was installed then.
                     val update = i.getBooleanExtra(Intent.EXTRA_REPLACING, false)
                     if (action == Intent.ACTION_PACKAGE_ADDED && pkg != null && !update) {
-                        try {
-                            val pm = c.packageManager
-                            val info = pm.getApplicationInfo(pkg, 0)
-                            val label = pm.getApplicationLabel(info).toString()
-                            val msg = c.getString(installedText(c), label)
-                            // Long: in Guardian mode it is two sentences, too many to read in two seconds.
-                            android.widget.Toast.makeText(c, msg, android.widget.Toast.LENGTH_LONG).show()
-                            val result = goAsync()
-                            Thread {
-                                try {
-                                    val added = runCatching {
-                                        com.ruwano.launcher.data.screen.CoverSuggestions.addIfSuggested(c, pkg, label)
-                                    }.getOrDefault(false)
-                                    runCatching { FilterScope.joinIfSuggested(c, pkg, label) }
-                                        .onFailure { Log.w(TAG, "Could not update the filter's apps: " + it.javaClass.simpleName) }
-                                    // Again, after the list changed: the first request may have read it before.
-                                    RuwanoVpnService.appsChanged(pkg)
-                                    if (added) {
-                                        val text = c.getString(com.ruwano.launcher.R.string.cover_auto_added, label)
-                                        android.os.Handler(android.os.Looper.getMainLooper()).post {
-                                            android.widget.Toast.makeText(c, text, android.widget.Toast.LENGTH_LONG).show()
-                                        }
-                                    }
-                                } finally {
-                                    result.finish()
-                                }
-                            }.start()
-                        } catch (expected: android.content.pm.PackageManager.NameNotFoundException) {
-                            // Removed again before its name could be read: say it with the package name.
-                            val fallbackMsg = c.getString(installedText(c), pkg)
-                            android.widget.Toast.makeText(c, fallbackMsg, android.widget.Toast.LENGTH_LONG).show()
-                        }
+                        val result = goAsync()
+                        Thread {
+                            try {
+                                welcome(c, pkg)
+                            } finally {
+                                result.finish()
+                            }
+                        }.start()
                     }
                     // Only the app that changed gets a new icon and name; the others stay, so the list never goes
                     // back to bare names while the phone updates apps in the background. A new language: every name.
@@ -172,6 +148,30 @@ object AppCatalog {
             }
         }
     }
+}
+
+/** Says that [pkg] was installed and gives it to the parts that take new apps. Not on the main thread: a name opens the app's resources. */
+private fun welcome(c: Context, pkg: String) {
+    val main = android.os.Handler(android.os.Looper.getMainLooper())
+
+    // Long: in Guardian mode it is two sentences, too many to read in two seconds.
+    fun say(text: String) = main.post { android.widget.Toast.makeText(c, text, android.widget.Toast.LENGTH_LONG).show() }
+
+    val label = try {
+        val pm = c.packageManager
+        pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
+    } catch (expected: android.content.pm.PackageManager.NameNotFoundException) {
+        // Removed again before its name could be read: say it with the package name.
+        say(c.getString(installedText(c), pkg))
+        return
+    }
+    say(c.getString(installedText(c), label))
+    val added = runCatching { com.ruwano.launcher.data.screen.CoverSuggestions.addIfSuggested(c, pkg, label) }.getOrDefault(false)
+    runCatching { FilterScope.joinIfSuggested(c, pkg, label) }
+        .onFailure { Log.w(TAG, "Could not update the filter's apps: " + it.javaClass.simpleName) }
+    // Again, after the list changed: the first request may have read it before.
+    RuwanoVpnService.appsChanged(pkg)
+    if (added) say(c.getString(com.ruwano.launcher.R.string.cover_auto_added, label))
 }
 
 /** In child mode a new app shows only after a parent approves it, so the toast does not promise it is ready. */

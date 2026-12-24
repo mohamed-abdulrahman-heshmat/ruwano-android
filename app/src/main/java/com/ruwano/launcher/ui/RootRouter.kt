@@ -183,8 +183,6 @@ fun RootRouter(homeSignal: Int, vm: ProtectionViewModel = viewModel()) {
                         // Protection turned off: nothing is closed, as in the trial; unreadable still means Guardian.
                         mode = ui.mode ?: if (ui.off) Mode.Test else Mode.Guardian,
                         protectionOff = ui.mode == null && ui.off,
-                        removal = ui.removal,
-                        health = ui.health,
                         gateHealthy = ui.gateHealthy,
                         guard = ui.guard,
                         guardOn = ui.guardOn,

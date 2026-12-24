@@ -102,7 +102,6 @@ private fun homesToCover(context: Context, pkg: String?, otherHomes: Set<String>
 object StrongLayer {
     private const val FILE = "ruwano_strong"
     private const val KEY_WATCHER = "watcher"
-    private const val KEY_WATCHER_OFF_AT = "watcher_off_at"
     private const val KEY_LOST_NOTICED = "watcher_lost_noticed"
 
     private fun prefs(c: Context) = c.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
@@ -149,40 +148,12 @@ object StrongLayer {
     fun watcherRunning(c: Context): Boolean = watcherWanted(c) && hasUsageAccess(c) && hasOverlay(c)
 
     fun startWatcher(c: Context) {
-        prefs(c).edit().putBoolean(KEY_WATCHER, true).remove(KEY_WATCHER_OFF_AT).apply()
+        prefs(c).edit().putBoolean(KEY_WATCHER, true).apply()
         ensure(c)
     }
 
-    /** Self-lock: when the wait before the watcher goes off ends (guarded time), or null when none runs. */
-    fun watcherOffAt(c: Context): Long? = prefs(c).getLong(KEY_WATCHER_OFF_AT, 0L).takeIf { it > 0L }
-
-    /** Starts the wait. A second request does not restart or shorten it. */
-    fun requestWatcherOff(c: Context) {
-        if (!watcherWanted(c)) return
-        stopWatcher(c)
-    }
-
-    fun cancelWatcherOff(c: Context) {
-        prefs(c).edit().remove(KEY_WATCHER_OFF_AT).apply()
-    }
-
-    /** Ends a wait that is over. Returns true when the watcher was turned off. */
-    fun settleWatcherOff(c: Context): Boolean {
-        val at = watcherOffAt(c) ?: return false
-        // A Self-lock wait left over in Guardian mode is called off, never carried out ([LooseningWaits]).
-        if (LooseningWaits.dropLeftovers(c)) return false
-        when (LooseningConfirm.state(c, at)) {
-            LooseningConfirm.State.Waiting, LooseningConfirm.State.NeedsConfirm -> return false
-            // Not confirmed in time: the watcher stays on.
-            LooseningConfirm.State.Missed -> { cancelWatcherOff(c); return false }
-            LooseningConfirm.State.Confirmed -> Unit
-        }
-        stopWatcher(c)
-        return true
-    }
-
     fun stopWatcher(c: Context) {
-        prefs(c).edit().putBoolean(KEY_WATCHER, false).remove(KEY_WATCHER_OFF_AT).apply()
+        prefs(c).edit().putBoolean(KEY_WATCHER, false).apply()
         val app = c.applicationContext
         val intent = Intent(app, ForegroundWatcherService::class.java)
         // A start still on its way must reach startForeground before the service ends, or Android ends the whole
@@ -191,13 +162,12 @@ object StrongLayer {
         app.stopService(intent)
     }
 
-    /** Start the watcher when it is wanted and Android has granted both special accesses. */
     /**
-     * Wanted, not being turned off, but a permission it needs was taken away in Android settings: it cannot run, and
+     * Wanted, but a permission it needs was taken away in Android settings: it cannot run, and
      * it never says so on its own. The person is told once per loss, by a notice and on the Protection page.
      */
     fun watcherLost(c: Context): Boolean =
-        watcherWanted(c) && watcherOffAt(c) == null && !(hasUsageAccess(c) && hasOverlay(c))
+        watcherWanted(c) && !(hasUsageAccess(c) && hasOverlay(c))
 
     /** Posts the lost-watcher notice once per loss, and clears it once the watcher can run again. */
     fun noticeIfLost(c: Context) {
@@ -213,6 +183,7 @@ object StrongLayer {
         }
     }
 
+    /** Start the watcher when it is wanted and Android has granted both special accesses. */
     fun ensure(c: Context) {
         noticeIfLost(c)
         // Already running: starting it again only repeated its start on the main thread at every Home press.
@@ -327,7 +298,6 @@ class ForegroundWatcherService : Service() {
     private fun poll() {
         // Screen off: no app can be in front. The next poll after the screen comes on (within a second) checks.
         if (power?.isInteractive == false) return
-        StrongLayer.settleWatcherOff(this)
         if (!allowed()) {
             main.post { hideOverlay() }
             // Stopped by a permission taken away, not by the person: said, never silent.
@@ -370,7 +340,7 @@ class ForegroundWatcherService : Service() {
         if (verdict == ForegroundVerdict.Ignore) {
             // Daily limits are checked against the app that is in front, even when nothing changed recently.
             val pkg = front
-            val limit = limitOf(pkg, apps, AppPrefsStore.prefs.value, now)
+            val limit = limitOf(pkg, apps, AppPrefsStore.prefs.value)
             if (pkg != null && limit != null) {
                 when (val st = TimeLimits.state(limit, UsageToday.usedMs(this, pkg))) {
                     TimeLimits.State.Used -> verdict = ForegroundVerdict.TimeUp
@@ -878,7 +848,7 @@ class SettingsGuardService : AccessibilityService() {
         val app = apps[pkg]
         when (judge(pkg, className, apps, homesToCover(this, pkg, otherHomes), mode, gate, now, prefs)) {
             ForegroundVerdict.Ignore ->
-                if (timeUsedUp(pkg, limitOf(pkg, apps, prefs, now, className), app?.label ?: pkg)) {
+                if (timeUsedUp(pkg, limitOf(pkg, apps, prefs, className), app?.label ?: pkg)) {
                     block(BlockKind.TimeUp, guardian, app)
                 } else {
                     closeInAppLink(pkg, className, guardian)
@@ -1154,10 +1124,9 @@ private fun Context.limitOf(
     pkg: String?,
     apps: Map<String, AppInfo>,
     prefs: com.ruwano.launcher.core.AppPrefs,
-    now: Long,
     className: String? = null,
 ): Int? =
-    if (systemPassed(pkg, apps, className)) null else TimeLimits.applies(pkg, packageName, prefs, now)
+    if (systemPassed(pkg, apps, className)) null else TimeLimits.applies(pkg, packageName, prefs)
 
 /** How often the settings guard judges the open app again while the screen is on. */
 // 5 s, not 2: it runs on the main thread Ruwano's own screens use, all day in every app (code review, 2026-12-16).

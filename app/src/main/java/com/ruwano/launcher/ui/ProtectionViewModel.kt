@@ -1,22 +1,17 @@
 package com.ruwano.launcher.ui
 
 import android.app.Application
-import android.net.VpnService
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.ruwano.launcher.AppRepository
 import com.ruwano.launcher.core.ActivityKind
 import com.ruwano.launcher.core.CancelResult
 import com.ruwano.launcher.core.ConfirmResult
-import com.ruwano.launcher.core.HealthInputs
 import com.ruwano.launcher.core.LockEngine
 import com.ruwano.launcher.core.Mode
 import com.ruwano.launcher.core.PendingScreen
 import com.ruwano.launcher.core.PinHasher
 import com.ruwano.launcher.core.PinResult
-import com.ruwano.launcher.core.ProtectionHealth
-import com.ruwano.launcher.core.ProtectionStatus
 import com.ruwano.launcher.core.RemainingTime
 import com.ruwano.launcher.core.RemovalResult
 import com.ruwano.launcher.core.RemovalStatus
@@ -28,7 +23,6 @@ import com.ruwano.launcher.core.SetupResult
 import com.ruwano.launcher.core.SetupState
 import com.ruwano.launcher.core.SetupStep
 import com.ruwano.launcher.core.SwitchResult
-import com.ruwano.launcher.core.VpnState
 import com.ruwano.launcher.data.DeviceProtection
 import com.ruwano.launcher.data.GuardState
 import com.ruwano.launcher.data.LockEngineProvider
@@ -59,7 +53,7 @@ sealed interface Route {
     data object PinPrompt : Route
     data object Protection : Route
 
-    /** Create a Guardian PIN from Self-lock mode (switch to Guardian). */
+    /** Create a Guardian PIN from the trial (switch to Guardian). */
     data object SwitchGuardian : Route
 
     /** Create a new Guardian PIN (the current one was already entered). */
@@ -97,17 +91,13 @@ data class ProtectionUi(
     val pinError: PinError? = null,
     val lockSeconds: Long = 0,
     val removal: RemovalStatus = RemovalStatus.NotStarted,
-    /** How long turning protection off waits (Self-lock: chosen at setup), for the confirmation's wording. */
+    /** How long turning protection off waits, for the confirmation's wording. */
     val delayMs: Long = LockEngine.REMOVAL_MS,
     val guard: UninstallGuard = UninstallGuard.Off,
-    val health: ProtectionStatus = ProtectionStatus.Checking,
-    val vpn: VpnState = VpnState.Unknown,
     /** Guardian gate (brief D-09): non-essential apps open only while the DNS-VPN runs. */
     val gateHealthy: Boolean = false,
     /** Settings guard (accessibility) on; Guardian lock is partial without it (P2, P3). `null` until checked. */
     val guardOn: Boolean? = null,
-    /** Android lists the Settings guard as switched on, but it is not running. */
-    val guardStuck: Boolean = false,
     /** Guardian: the app whose options the PIN prompt opens instead of Protection (long-press menu). */
     val pinForApp: String? = null,
     /** Guardian: the PIN was entered for this app; its full options show on the launcher until closed. */
@@ -202,7 +192,7 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
 
     /**
      * Re-read the lock-free engine readers (PIN wait, removal countdown); cheap. With [full], also run the
-     * system checks for the status ring (default Home, VPN consent, device admin), which are binder calls
+     * system checks (device admin, the Settings guard, the lookups), which are binder calls
      * and run off the main thread.
      */
     fun refresh(full: Boolean) {
@@ -221,7 +211,7 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
     private fun launchFullRefresh(e: LockEngine, app: Application): kotlinx.coroutines.Job =
         viewModelScope.launch(Dispatchers.Default) {
             val guard = DeviceProtection.status(app)
-            val vpn = VpnStatus.state(VpnService.prepare(app) == null)
+            val running = VpnStatus.running.value
             val dnsWanted = com.ruwano.launcher.data.AppPrefsStore.prefs.value.dnsEnabled
             // Switched on and really running: a guard Android lists as on but has not connected blocks nothing. Unknown
             // (null) in the first seconds after a start: checked again once that time is over, never shown as on.
@@ -236,8 +226,8 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
             // The binder checks first, so a slow lookup never holds them back: published at once with the last known
             // lookups answer, then again with the new one.
             ensureActive()
-            publish(e, app, guard, vpn, dnsWanted, guardOn, VpnStatus.lookupsReachFilter.value)
-            if (vpn != VpnState.Running) return@launch
+            publish(e, guard, running, dnsWanted, guardOn)
+            if (!running) return@launch
             // A blocking lookup on its own IO thread, bounded: a resolver that hangs must not leave every later check
             // cancelled before it publishes (a newer check cancels this one every 15 seconds).
             // Any error is kept in the result: thrown out of await, it would end the whole app (nothing handles it here).
@@ -253,40 +243,21 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
             // stopped) must not leave its answer behind. The Settings guard opens the Private DNS screen while it says "false".
             ensureActive()
             if (VpnStatus.running.value) VpnStatus.lookupsChecked(lookups)
-            publish(e, app, guard, vpn, dnsWanted, guardOn, lookups)
+            publish(e, guard, running, dnsWanted, guardOn)
         }
 
     private fun publish(
         e: LockEngine,
-        app: Application,
         guard: com.ruwano.launcher.data.UninstallGuard,
-        vpn: VpnState,
+        vpnRunning: Boolean,
         dnsWanted: Boolean,
         guardOn: Boolean?,
-        lookups: Boolean?,
     ) {
-        val health = e.mode?.let { m ->
-            ProtectionHealth.evaluate(
-                HealthInputs(
-                    mode = m,
-                    isDefaultHome = AppRepository.isDefaultHome(app),
-                    vpn = vpn,
-                    resolverReachable = VpnStatus.resolverReachable.value,
-                    pinSet = e.pinSet,
-                    dnsWanted = dnsWanted,
-                    guardOn = guardOn,
-                    lookupsReachFilter = lookups,
-                    uninstallGuardOn = guard != com.ruwano.launcher.data.UninstallGuard.Off,
-                    watcherLost = com.ruwano.launcher.data.StrongLayer.watcherLost(app),
-                ),
-            )
-        } ?: ProtectionStatus.Checking
         _ui.update {
             it.copy(
                 mode = e.mode, lockSeconds = e.lockSecondsLeft(), removal = removalOf(e), guard = guard,
-                health = health, vpn = vpn, guardOn = guardOn,
-                guardStuck = guardOn == false && com.ruwano.launcher.data.StrongLayer.guardEnabled(app),
-                gateHealthy = com.ruwano.launcher.core.Gate.healthy(dnsWanted, vpn == VpnState.Running, VpnStatus.lookupsReachFilter.value == false),
+                guardOn = guardOn,
+                gateHealthy = com.ruwano.launcher.core.Gate.healthy(dnsWanted, vpnRunning, VpnStatus.lookupsReachFilter.value == false),
             )
         }
     }
@@ -327,8 +298,6 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
                 }
                 Route.SwitchGuardian -> when (e.switchMode(Mode.Guardian, newPin = effect.pin)) {
                     SwitchResult.Ok, SwitchResult.Same -> {
-                        // Self-lock's waits do not carry over: in Guardian mode they would end protection unseen.
-                        com.ruwano.launcher.data.LooseningWaits.drop(getApplication())
                         // Guardian mode needs uninstall protection: the Ready page asks for it on the way out.
                         val app = getApplication<android.app.Application>()
                         if (com.ruwano.launcher.data.DeviceProtection.status(app) == com.ruwano.launcher.data.UninstallGuard.Off) {
@@ -427,7 +396,7 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
 
     // ---- Opening Protection ----
 
-    /** Long-press on the clock. Guardian asks for the PIN first; Self-lock opens directly. */
+    /** Long-press on the clock. Guardian asks for the PIN first; the trial opens directly. */
     fun openProtection() {
         val e = engine ?: return
         _ui.update { cur ->

@@ -72,11 +72,6 @@ class PendingTargets(private val nowMs: () -> Long) {
         return result
     }
 
-    @Synchronized
-    fun clear() {
-        screen = PendingScreen.None
-    }
-
     companion object {
         const val TTL_MS = 5 * 60_000L
     }

@@ -32,7 +32,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ruwano.launcher.R
-import com.ruwano.launcher.core.DurationParts
 import com.ruwano.launcher.core.GuardPass
 import com.ruwano.launcher.data.AppPrefsStore
 import com.ruwano.launcher.data.DeviceProtection
@@ -54,21 +53,11 @@ import com.ruwano.launcher.ui.turnOffDnsFilter
 import java.util.Date
 import kotlinx.coroutines.delay
 
-/** "Turning off in 11h 5m": the state of a feature whose turn-off wait runs (P-02). */
-@Composable
-private fun turningOffIn(leftMs: Long): String = if (leftMs <= 0) {
-    // The wait is over and asks for the person's confirmation: "in 1 min" read as a wait that never ended.
-    stringResource(R.string.state_awaiting_confirm)
-} else {
-    stringResource(R.string.state_turning_off_in, com.ruwano.launcher.ui.durationText(DurationParts.waitLeft(leftMs)))
-}
-
 /** The website filter as it is now. [ok]: true only after a real check; null: off, or not checked yet. */
 internal class FilterState(val words: String, val ok: Boolean?)
 
 @Composable
 internal fun filterState(): FilterState {
-    val context = LocalContext.current
     val prefs by AppPrefsStore.prefs.collectAsStateWithLifecycle()
     val dnsRunning by VpnStatus.running.collectAsStateWithLifecycle()
     val lookupsReach by VpnStatus.lookupsReachFilter.collectAsStateWithLifecycle()
@@ -78,18 +67,8 @@ internal fun filterState(): FilterState {
     // nothing, and "Running" beside that sent the person looking elsewhere (council, 2026-12-23).
     val resolverReach by VpnStatus.resolverReachable.collectAsStateWithLifecycle()
     val unreachable = dnsRunning && resolverReach == false
-    val offAt = prefs.dnsOffAtMs
-    // Ticks while a turn-off wait runs, so the time left counts down.
-    val now by androidx.compose.runtime.produceState(com.ruwano.launcher.data.WaitClock.now(context), offAt) {
-        while (offAt != null) {
-            value = com.ruwano.launcher.data.WaitClock.now(context)
-            delay(30_000)
-        }
-    }
     val words = when {
         !prefs.dnsEnabled -> stringResource(R.string.strong_off)
-        // P-02: a pending turn-off is the state, not a footnote under "On".
-        offAt != null -> turningOffIn(offAt - now)
         bypassed -> stringResource(R.string.dns_filter_private_dns)
         unreachable -> stringResource(R.string.dns_filter_unreachable)
         // Running, but the check could not answer (no connection yet): not "Running" and not a fault.
@@ -101,7 +80,7 @@ internal fun filterState(): FilterState {
         !prefs.dnsEnabled -> null
         unreachable -> false
         dnsRunning && lookupsReach == null -> null
-        else -> dnsRunning && !bypassed && offAt == null
+        else -> dnsRunning && !bypassed
     }
     return FilterState(words, ok)
 }
@@ -113,7 +92,6 @@ internal fun FilterSection(guardian: Boolean) {
     val prefs by AppPrefsStore.prefs.collectAsStateWithLifecycle()
     val dnsRunning by VpnStatus.running.collectAsStateWithLifecycle()
     val enableDns = rememberDnsEnabler()
-    val offAt = prefs.dnsOffAtMs
     val state = filterState()
     FeatureCard(title = null, state = state.words, ok = state.ok, description = stringResource(R.string.dns_filter_subtitle)) {
         FilterAppsRow()
@@ -121,33 +99,24 @@ internal fun FilterSection(guardian: Boolean) {
             ActionButton(stringResource(R.string.fix_vpn), true, primary = true, onClick = enableDns)
         }
         if (prefs.dnsEnabled) {
-            when {
-                // The guardian is behind the PIN on this page: off at once.
-                guardian -> {
-                    var ask by rememberSaveable { mutableStateOf(false) }
-                    ActionButton(stringResource(R.string.dns_turn_off), true, danger = true, quiet = true) { ask = true }
-                    if (ask) {
-                        com.ruwano.launcher.ui.launcher.DisclosureDialog(
-                            title = stringResource(R.string.confirm_dns_off_title),
-                            body = stringResource(R.string.confirm_dns_off_body),
-                            continueLabel = stringResource(R.string.dns_turn_off),
-                            danger = true,
-                            onContinue = {
-                                ask = false
-                                turnOffDnsFilter(context)
-                            },
-                            onDismiss = { ask = false },
-                        )
-                    }
+            if (guardian) {
+                var ask by rememberSaveable { mutableStateOf(false) }
+                ActionButton(stringResource(R.string.dns_turn_off), true, danger = true, quiet = true) { ask = true }
+                if (ask) {
+                    com.ruwano.launcher.ui.launcher.DisclosureDialog(
+                        title = stringResource(R.string.confirm_dns_off_title),
+                        body = stringResource(R.string.confirm_dns_off_body),
+                        continueLabel = stringResource(R.string.dns_turn_off),
+                        danger = true,
+                        onContinue = {
+                            ask = false
+                            turnOffDnsFilter(context)
+                        },
+                        onDismiss = { ask = false },
+                    )
                 }
-                // Off at once in a trial, after the wait in Self-lock (requestDnsOff reads the mode). A wait left from
-                // before can still be cancelled.
-                offAt == null -> ActionButton(stringResource(R.string.dns_turn_off), true, danger = true, quiet = true) {
-                    com.ruwano.launcher.ui.requestDnsOff(context)
-                }
-                else -> ActionButton(stringResource(R.string.cancel_turning_off), true) {
-                    AppPrefsStore.update { it.cancelDnsOff() }
-                }
+            } else {
+                ActionButton(stringResource(R.string.dns_turn_off), true, danger = true, quiet = true) { turnOffDnsFilter(context) }
             }
         }
     }
@@ -328,17 +297,6 @@ internal fun StrongLayerSection(
 
     val openAccessibility = rememberAccessibilityOpener(onSystemScreen)
 
-    val watcherOffAt = remember(refresh) { StrongLayer.watcherOffAt(context) }
-    // Ticks while a turn-off wait runs, so the time left counts down. The wait ends on this page too (SettleWaits): what
-    // Android and the store say is read again each time.
-    val now by androidx.compose.runtime.produceState(com.ruwano.launcher.data.WaitClock.now(context), watcherOffAt) {
-        while (watcherOffAt != null) {
-            delay(5_000)
-            value = com.ruwano.launcher.data.WaitClock.now(context)
-            if (StrongLayer.watcherOffAt(context) != watcherOffAt) refresh++
-        }
-    }
-
     FeatureCard(
         title = stringResource(R.string.strong_guard),
         state = when {
@@ -407,7 +365,6 @@ internal fun StrongLayerSection(
         state = when {
             watcherLost -> stringResource(R.string.strong_permission_removed)
             !watcherOn -> off
-            watcherOffAt != null -> turningOffIn(watcherOffAt - now)
             watcherAlive -> on
             !watcherSettled -> stringResource(R.string.strong_starting)
             else -> stringResource(R.string.dns_filter_not_running)
@@ -415,7 +372,7 @@ internal fun StrongLayerSection(
         ok = when {
             // A permission taken away is a fault, not a calm "Off": the watcher was wanted.
             watcherLost -> false
-            watcherOn && (watcherSettled || watcherAlive) -> watcherAlive && watcherOffAt == null
+            watcherOn && (watcherSettled || watcherAlive) -> watcherAlive
             else -> null
         },
         description = stringResource(if (watcherSupported) R.string.strong_disclosure else R.string.strong_not_available),
@@ -432,35 +389,29 @@ internal fun StrongLayerSection(
             if (usage && overlay) {
                 if (watcherOn) {
                     // Wanted but not answering: the next step is to start it again, not only to turn it off.
-                    if (watcherSettled && !watcherAlive && watcherOffAt == null) {
+                    if (watcherSettled && !watcherAlive) {
                         ActionButton(stringResource(R.string.strong_turn_on_watcher), true) { StrongLayer.startWatcher(context); refresh++ }
                     }
-                    when {
-                        // The guardian is behind the PIN on this page: off at once.
-                        guardian -> {
-                            var ask by rememberSaveable { mutableStateOf(false) }
-                            ActionButton(stringResource(R.string.strong_turn_off_watcher), true, danger = true, quiet = true) { ask = true }
-                            if (ask) {
-                                com.ruwano.launcher.ui.launcher.DisclosureDialog(
-                                    title = stringResource(R.string.confirm_watcher_off_title),
-                                    body = stringResource(R.string.confirm_watcher_off_body),
-                                    continueLabel = stringResource(R.string.strong_turn_off_watcher),
-                                    danger = true,
-                                    onContinue = {
-                                        ask = false
-                                        StrongLayer.stopWatcher(context)
-                                        refresh++
-                                    },
-                                    onDismiss = { ask = false },
-                                )
-                            }
+                    if (guardian) {
+                        var ask by rememberSaveable { mutableStateOf(false) }
+                        ActionButton(stringResource(R.string.strong_turn_off_watcher), true, danger = true, quiet = true) { ask = true }
+                        if (ask) {
+                            com.ruwano.launcher.ui.launcher.DisclosureDialog(
+                                title = stringResource(R.string.confirm_watcher_off_title),
+                                body = stringResource(R.string.confirm_watcher_off_body),
+                                continueLabel = stringResource(R.string.strong_turn_off_watcher),
+                                danger = true,
+                                onContinue = {
+                                    ask = false
+                                    StrongLayer.stopWatcher(context)
+                                    refresh++
+                                },
+                                onDismiss = { ask = false },
+                            )
                         }
-                        watcherOffAt == null -> ActionButton(stringResource(R.string.strong_turn_off_watcher), true, danger = true, quiet = true) {
-                            StrongLayer.requestWatcherOff(context)
-                            refresh++
-                        }
-                        else -> ActionButton(stringResource(R.string.cancel_turning_off), true) {
-                            StrongLayer.cancelWatcherOff(context)
+                    } else {
+                        ActionButton(stringResource(R.string.strong_turn_off_watcher), true, danger = true, quiet = true) {
+                            StrongLayer.stopWatcher(context)
                             refresh++
                         }
                     }
@@ -513,27 +464,14 @@ internal fun ClosedChoices() {
         com.ruwano.launcher.ui.SwitchRow(
             label = stringResource(R.string.closed_sharing),
             checked = prefs.closeSharing,
-            // Off goes through the role's rule: Self-lock waits, Guardian mode is already behind the PIN, the trial is at once.
-            onCheckedChange = { on ->
-                if (on) {
-                    AppPrefsStore.update { it.setCloseSharing(true) }
-                } else {
-                    com.ruwano.launcher.data.CloseWaits.requestOff(com.ruwano.launcher.data.CloseWaits.Which.Sharing)
-                }
-            },
+            onCheckedChange = { on -> AppPrefsStore.update { it.setCloseSharing(on) } },
             hint = stringResource(R.string.closed_sharing_hint),
         )
         com.ruwano.launcher.ui.CardDivider()
         com.ruwano.launcher.ui.SwitchRow(
             label = stringResource(R.string.closed_ai),
             checked = prefs.closeAi,
-            onCheckedChange = { on ->
-                if (on) {
-                    AppPrefsStore.update { it.setCloseAi(true) }
-                } else {
-                    com.ruwano.launcher.data.CloseWaits.requestOff(com.ruwano.launcher.data.CloseWaits.Which.Ai)
-                }
-            },
+            onCheckedChange = { on -> AppPrefsStore.update { it.setCloseAi(on) } },
             hint = quantityString(R.plurals.closed_ai_hint, com.ruwano.launcher.core.AiSites.domains.size.toLong()),
         )
         com.ruwano.launcher.ui.CardDivider()

@@ -31,7 +31,6 @@ data class ReportFacts(
     val hiddenApps: Int,
     val pausedApps: Int,
     val dailyLimits: Int,
-    val pendingWaits: Int,
     val language: String,
 )
 
@@ -71,7 +70,6 @@ object SupportReport {
                 "AI sites closed: ${yes(f.closeAi)} · bedtime: ${if (f.bedtimeOn) "on" else "off"}",
             // How many, not which: the lists are the person's own.
             "apps: ${f.approvedApps} approved, ${f.hiddenApps} hidden, ${f.pausedApps} paused, ${f.dailyLimits} with a daily limit",
-            "waits running: ${f.pendingWaits}",
         ).joinToString("\n")
     }
 }

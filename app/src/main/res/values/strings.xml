@@ -517,8 +517,6 @@
     <string name="help_q7">Protection stops by itself after a while.</string>
     <string name="help_a7">Some phones (Xiaomi, Oppo, Realme, Vivo, Samsung, Huawei, Infinix) stop apps in the background to save battery. Tap Open app info below, then set Battery to “No restrictions” or “Unrestricted”, and turn on Autostart if your phone has it.</string>
     <string name="help_battery_button">Open app info</string>
-    <string name="limit_waiting">From tomorrow: %1$s</string>
-    <string name="limit_starts_tomorrow">This change starts tomorrow.</string>
     <string name="menu_guardian_options">Guardian options (asks for the PIN)</string>
     <string name="guardian_options_hint">PIN accepted. These options are for this app only and close when you leave Ruwano.</string>
     <string name="menu_remove_child">Remove approval</string>
@@ -624,17 +622,6 @@
     <string name="language_title">Language / اللغة</string>
     <string name="language_system">System default</string>
     <string name="cancel">Cancel</string>
-    <string name="state_turning_off_in">Turning off in %1$s</string>
-    <string name="state_awaiting_confirm">Waiting for your confirmation</string>
-    <string name="pending_dns">Website filter turning off in %1$s</string>
-    <string name="pending_watcher">App guard turning off in %1$s</string>
-    <string name="pending_close_sharing">Adult-content apps reopen in %1$s</string>
-    <string name="confirm_notice_title">Your wait is over</string>
-    <string name="confirm_notice_body">Open Ruwano to confirm turning it off, or to keep protection on. If you do nothing, protection stays on.</string>
-    <string name="confirm_ready_body">Your wait is over. Do you still want to turn this off? If you do nothing, protection stays on.</string>
-    <string name="confirm_ready_yes">Yes, turn it off</string>
-    <string name="pending_close_ai">Sexual AI sites reopen in %1$s</string>
-    <string name="pending_cancel">Keep it on</string>
     <string name="cover_auto_added">Added %1$s to the screen cover.</string>
     <string name="away_confirm_title">Start a break for %1$s?</string>
     <string name="away_confirm_body">Every app closes until it ends, Phone and Camera too. Incoming and emergency calls still work. It cannot be ended early.</string>
@@ -663,15 +650,11 @@
     <string name="bedtime_confirm_save">Save</string>
     <string name="bedtime_heading">It is bedtime</string>
     <string name="bedtime_change">Bedtime settings</string>
-    <string name="pending_bedtime">Bedtime change in %1$s</string>
     <string name="help_q_modes">Try it first, or with a Guardian?</string>
     <string name="help_a_modes">Try it first: protection works and you can turn it off right away. With a Guardian: someone else holds the PIN, and only they can loosen protection. Add a Guardian, on the Protection page, moves you from Try it first to With a Guardian.</string>
     <string name="no_clock_app">No clock app on this phone.</string>
     <string name="no_calendar_app">No calendar app on this phone.</string>
     <string name="blocked_app_body_test">You hid this app in Ruwano. You can show it again now, in Settings, under Hidden apps.</string>
-    <string name="pending_cover_off">Cover turning off in %1$s</string>
-    <string name="pending_cover_options">Your cover changes apply in %1$s. They cover less, so they wait.</string>
-    <string name="pending_cancel_options">Cancel and keep current settings</string>
     <string name="cover_group_always">Always cover</string>
     <string name="cover_group_looks">How it looks</string>
     <string name="cover_strength_light">Light</string>
@@ -681,7 +664,6 @@
         <item quantity="one">%1$d app (%2$s)</item>
         <item quantity="other">%1$d apps (%2$s)</item>
     </plurals>
-    <string name="cancel_turning_off">Cancel turning off</string>
     <string name="trusted_title">Someone you trust</string>
     <string name="trusted_body">Choose a person to call in a hard moment. The name and number stay on this phone.</string>
     <string name="trusted_choose">Choose a contact</string>
@@ -699,15 +681,11 @@
     <string name="journal_lock_hint_off">Anyone holding the phone can open it.</string>
     <string name="protection_group_journal">Journal and day counter</string>
     <string name="journal_lock_title">Open your journal</string>
-    <string name="hidden_showing_in">Shows in %1$s</string>
-    <string name="hidden_needs_yes">The wait is over. Say yes under Protection within the hour, or it stays hidden.</string>
     <string name="battery_note">Battery saving may stop protection on this phone.</string>
     <string name="battery_fix">Set battery to “No restrictions”</string>
     <string name="alerts_ok">Ruwano can tell you when protection stops.</string>
     <string name="alerts_off_note">Ruwano\'s notices are off, so it cannot tell you when protection stops.</string>
     <string name="alerts_fix">Turn on Ruwano\'s notices</string>
-    <string name="pending_limits">Longer daily limits in %1$s</string>
-    <string name="cover_apps_remove_waits">Taking an app off the list covers less, so it waits. See the cover options for the time and Cancel.</string>
     <string name="cover_apps_keep_one">No app is ticked, so the cover keeps using the last one. Tick another app, or turn off “Cover people on screen” to stop the cover.</string>
     <string name="setback_log">Log a setback</string>
     <string name="setback_slip">I stopped in time</string>
@@ -742,7 +720,6 @@
     <string name="quiet_turn_off">Turn off</string>
     <string name="confirm_quiet_off_title">Turn off quiet notifications?</string>
     <string name="confirm_quiet_off_body">Notifications from apps that are not available will show again.</string>
-    <string name="quiet_off_guardian_body">In “With a Guardian”, the Guardian turns this off on the Protection page, with the PIN.</string>
     <string name="confirm_dns_off_title">Turn off the website filter?</string>
     <string name="confirm_dns_off_body">Websites will not be filtered on this phone until the filter is on again.</string>
     <string name="confirm_watcher_off_title">Turn off App guard?</string>
@@ -755,7 +732,6 @@
     <string name="confirm_long_pause_title">Pause %1$s for this long?</string>
     <string name="confirm_hide_title">Hide %1$s?</string>
     <string name="confirm_hide_body">It leaves your list. You can show it again from Settings, under Hidden apps.</string>
-    <string name="confirm_hide_body_wait">It leaves your list. Showing it again from Settings, under Hidden apps, takes a wait and then your yes.</string>
     <string name="licenses_title">Open-source software</string>
     <string name="licenses_body">Ruwano is built with these open-source parts. Their authors share them under the licenses named here.</string>
     <string name="licenses_show">Show licenses</string>

@@ -233,13 +233,10 @@ internal fun CoverAppsDialog(starting: Boolean, onClose: (Boolean) -> Unit) {
         if (done && !starting && s.remind) askNotifications()
         onClose(done)
     }
-    // C-02: taking an app off the list covers less, so it waits in Delay lock like the other cover choices.
-    val waitNote = stringResource(R.string.cover_apps_remove_waits)
     fun toggle(pkg: String, on: Boolean) {
         // An empty list means every app, so the last app is not taken off the saved list: it is held (shown off)
         // until another app is ticked, which then replaces it.
-        val upcoming = CoverSettingsStore.upcoming(context).apps
-        if (!on && upcoming == setOf(pkg)) {
+        if (!on && s.apps == setOf(pkg)) {
             held = pkg
             return
         }
@@ -247,19 +244,17 @@ internal fun CoverAppsDialog(starting: Boolean, onClose: (Boolean) -> Unit) {
             held = null
             return
         }
-        val at = CoverSettingsStore.request(context) { it.copy(apps = if (on) it.apps + pkg else it.apps - pkg) }
+        CoverSettingsStore.update(context) { it.copy(apps = if (on) it.apps + pkg else it.apps - pkg) }
         held?.let { h ->
-            if (on) CoverSettingsStore.request(context) { it.copy(apps = it.apps - h) }
+            if (on) CoverSettingsStore.update(context) { it.copy(apps = it.apps - h) }
             held = null
         }
-        if (at != null && !on) android.widget.Toast.makeText(context, waitNote, android.widget.Toast.LENGTH_LONG).show()
     }
 
-    // request: a waiting looser choice gets these apps too, so its end does not drop them.
     fun addAll(ideas: List<AppInfo>) {
         val add = ideas.map { it.packageName }.toSet()
         val drop = setOfNotNull(held) - add
-        CoverSettingsStore.request(context) { it.copy(apps = it.apps + add - drop) }
+        CoverSettingsStore.update(context) { it.copy(apps = it.apps + add - drop) }
         held = null
     }
 

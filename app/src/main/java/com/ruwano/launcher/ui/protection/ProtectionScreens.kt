@@ -17,7 +17,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -30,13 +29,10 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ruwano.launcher.R
 import com.ruwano.launcher.core.DurationParts
 import com.ruwano.launcher.core.Mode
 import com.ruwano.launcher.core.RemovalStatus
-import com.ruwano.launcher.data.AppPrefsStore
-import com.ruwano.launcher.data.StrongLayer
 import com.ruwano.launcher.data.UninstallGuard
 import com.ruwano.launcher.ui.PinError
 import com.ruwano.launcher.ui.ProtectionUi
@@ -46,14 +42,12 @@ import com.ruwano.launcher.ui.RuwanoBlack
 import com.ruwano.launcher.ui.RuwanoCoral
 import com.ruwano.launcher.ui.RuwanoLightGray
 import com.ruwano.launcher.ui.RuwanoMuted
-import com.ruwano.launcher.ui.RuwanoWhite
 import com.ruwano.launcher.ui.pageBody
 import com.ruwano.launcher.ui.pin.DigitPad
 import com.ruwano.launcher.ui.pin.PinDots
 import com.ruwano.launcher.ui.pin.SecureWindow
 import com.ruwano.launcher.ui.quantityString
 import com.ruwano.launcher.ui.spokenWhenShown
-import kotlinx.coroutines.delay
 
 @Composable
 private fun ScreenFrame(top: Boolean = true, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
@@ -313,7 +307,6 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
         open = null
         scroll.animateScrollTo(0)
     }
-    SettleWaits()
     val page = open
     if (page == null) {
         ProtectionIndex(ui, actions, scroll, onFinish = { pending = Pending.Finish }) { open = it }
@@ -370,20 +363,6 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
     }
 }
 
-/** A wait that ends while Protection is open, on any of its pages, takes effect there. */
-@Composable
-private fun SettleWaits() {
-    val context = LocalContext.current
-    LaunchedEffect(Unit) {
-        while (true) {
-            com.ruwano.launcher.ui.settleDnsOff(context)
-            com.ruwano.launcher.data.screen.CoverSettingsStore.settle(context)
-            StrongLayer.settleWatcherOff(context)
-            delay(30_000)
-        }
-    }
-}
-
 /** Protection's first page. */
 @Composable
 private fun ProtectionIndex(
@@ -397,7 +376,6 @@ private fun ProtectionIndex(
     val facts = rememberSummaryFacts(guardian, actions.guard, ui.guardOn)
     PageColumn(stringResource(R.string.protection_title), actions.onBack, scroll) {
         SummaryCard(facts, actions.onEnableGuard, actions.onSystemScreen)
-        PendingChanges()
         RemovalNote(ui, actions, onFinish)
         BreakSection(ui.mode)
         if (guardian) GuardianRows(actions)
@@ -520,84 +498,6 @@ private fun RemovalNote(ui: ProtectionUi, actions: ProtectionActions, onFinish: 
             ActionButton(stringResource(R.string.finish_confirm), enabled = !ui.saving, danger = true, onClick = onFinish)
             // The guardian is behind the PIN here, so the wait can be called off in child mode too.
             ActionButton(stringResource(R.string.keep_protection), enabled = !ui.saving, onClick = actions.onCancelTurnOff)
-        }
-    }
-}
-
-/**
- * X-02: every pending loosening in one place, at the top of Protection: one line each, with Cancel. Cancelling
- * keeps protection on, so it is instant in every mode and needs no PIN.
- */
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-@Composable
-private fun PendingChanges() {
-    val context = LocalContext.current
-    val prefs by AppPrefsStore.prefs.collectAsStateWithLifecycle()
-    var refresh by remember { mutableIntStateOf(0) }
-    // The clock is read again when a wait starts or ends: a card that appears at once must not read up to 30 s too long.
-    val now by androidx.compose.runtime.produceState(
-        com.ruwano.launcher.data.WaitClock.now(context),
-        refresh, prefs.dnsOffAtMs, prefs.closeSharingOffAtMs, prefs.closeAiOffAtMs, prefs.bedtimePendingAtMs,
-    ) {
-        while (true) {
-            value = com.ruwano.launcher.data.WaitClock.now(context)
-            delay(30_000)
-        }
-    }
-    val dnsAt = prefs.dnsOffAtMs
-    val watcherAt = remember(refresh, now) { StrongLayer.watcherOffAt(context) }
-    val shareAt = prefs.closeSharingOffAtMs
-    val aiAt = prefs.closeAiOffAtMs
-    val lines = buildList {
-        if (dnsAt != null && dnsAt > now) add(Triple(R.string.pending_dns, dnsAt) { AppPrefsStore.update { it.cancelDnsOff() } })
-        if (shareAt != null && shareAt > now) {
-            add(Triple(R.string.pending_close_sharing, shareAt) { AppPrefsStore.update { it.copy(closeSharingOffAtMs = null) } })
-        }
-        if (aiAt != null && aiAt > now) add(Triple(R.string.pending_close_ai, aiAt) { AppPrefsStore.update { it.copy(closeAiOffAtMs = null) } })
-        val bedAt = prefs.bedtimePendingAtMs
-        if (bedAt != null && bedAt > now) add(Triple(R.string.pending_bedtime, bedAt) { AppPrefsStore.update { it.cancelBedtimePending() } })
-        if (watcherAt != null && watcherAt > now) add(Triple(R.string.pending_watcher, watcherAt) { StrongLayer.cancelWatcherOff(context) })
-        val coverAt = com.ruwano.launcher.data.screen.CoverSettingsStore.pendingAt(context)
-        if (coverAt != null && coverAt > now) {
-            add(Triple(R.string.pending_cover_options, coverAt) { com.ruwano.launcher.data.screen.CoverSettingsStore.cancelPending(context) })
-        }
-        val coverOffAt = com.ruwano.launcher.data.screen.CoverSettingsStore.offAt(context)
-        if (coverOffAt != null && coverOffAt > now) {
-            add(Triple(R.string.pending_cover_off, coverOffAt) { com.ruwano.launcher.data.screen.CoverSettingsStore.cancelOff(context) })
-        }
-        // Longer daily limits waiting for midnight; Cancel keeps every current limit.
-        val limitAt = prefs.pendingLimit.values.map { it.atMs }.filter { it > now }.minOrNull()
-        if (limitAt != null) {
-            add(Triple(R.string.pending_limits, limitAt) { AppPrefsStore.update { it.copy(pendingLimit = emptyMap()) } })
-        }
-    }
-    // A wait that ended asks once more: yes carries it out, no answer (or Keep) leaves protection as it was.
-    val needsConfirm = remember(refresh, now) { com.ruwano.launcher.data.LooseningConfirm.awaiting(context) }
-    if (lines.isEmpty() && !needsConfirm) return
-    Spacer(Modifier.height(8.dp))
-    com.ruwano.launcher.ui.RuwanoCard(padded = true) {
-        if (needsConfirm) {
-            com.ruwano.launcher.ui.StatusNote(stringResource(R.string.confirm_ready_body), RuwanoAmber)
-            Spacer(Modifier.height(8.dp))
-            com.ruwano.launcher.ui.DangerButton(
-                stringResource(R.string.confirm_ready_yes),
-                {
-                    com.ruwano.launcher.data.LooseningConfirm.confirm(context)
-                    com.ruwano.launcher.data.LooseningConfirm.settleAll(context)
-                    refresh++
-                },
-            )
-            com.ruwano.launcher.ui.TextAction(stringResource(R.string.confirm_keep_on), RuwanoWhite) {
-                com.ruwano.launcher.data.LooseningWaits.drop(context)
-                com.ruwano.launcher.data.LooseningConfirm.refreshNotice(context)
-                refresh++
-            }
-            if (lines.isNotEmpty()) Spacer(Modifier.height(10.dp))
-        }
-        lines.forEachIndexed { i, (text, at, cancel) ->
-            if (i > 0) Spacer(Modifier.height(10.dp))
-            val line = stringResource(text, com.ruwano.launcher.ui.durationText(DurationParts.waitLeft(at - now)))
-            com.ruwano.launcher.ui.WaitingNote(line, stringResource(R.string.pending_cancel)) { cancel(); refresh++ }
         }
     }
 }

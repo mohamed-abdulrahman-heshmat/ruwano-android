@@ -49,7 +49,6 @@ import com.ruwano.launcher.ui.RuwanoSurfaceHigh
 import com.ruwano.launcher.ui.RuwanoWhite
 import com.ruwano.launcher.ui.SectionHeader
 import com.ruwano.launcher.ui.SwitchRow
-import com.ruwano.launcher.ui.WaitingNote
 
 @Composable
 fun SettingsPage(
@@ -128,7 +127,7 @@ fun SettingsPage(
             // UX review, 2026-12-15).
             if (mode != Mode.Guardian) {
                 CardDivider()
-                QuietNotificationsRow(onProtection = onProtection)
+                QuietNotificationsRow()
                 CardDivider()
                 MenuRow(stringResource(R.string.settings_hidden), onHidden)
             }
@@ -182,7 +181,7 @@ private fun ChannelRow(address: String?, onOpen: (android.content.Intent) -> Uni
  * the switch never claims more than it does. Turning it on shows the disclosure first, then Android's own screen.
  */
 @Composable
-internal fun QuietNotificationsRow(offNeedsPin: Boolean = false, onProtection: () -> Unit = {}) {
+internal fun QuietNotificationsRow() {
     val context = androidx.compose.ui.platform.LocalContext.current
     val prefs by com.ruwano.launcher.data.AppPrefsStore.prefs.collectAsStateWithLifecycle()
     var check by remember { androidx.compose.runtime.mutableIntStateOf(0) }
@@ -192,31 +191,17 @@ internal fun QuietNotificationsRow(offNeedsPin: Boolean = false, onProtection: (
     var confirmOff by remember { mutableStateOf(false) }
     if (confirmOff) {
         // Not one tap: notices of apps that are not available would show again (audit G21).
-        if (offNeedsPin) {
-            // Without the PIN a child turned it off in one tap, and notices of closed apps reached them again.
-            DisclosureDialog(
-                title = stringResource(R.string.confirm_quiet_off_title),
-                body = stringResource(R.string.quiet_off_guardian_body),
-                continueLabel = stringResource(R.string.settings_protection),
-                onContinue = {
-                    confirmOff = false
-                    onProtection()
-                },
-                onDismiss = { confirmOff = false },
-            )
-        } else {
-            DisclosureDialog(
-                title = stringResource(R.string.confirm_quiet_off_title),
-                body = stringResource(R.string.confirm_quiet_off_body),
-                continueLabel = stringResource(R.string.quiet_turn_off),
-                danger = true,
-                onContinue = {
-                    confirmOff = false
-                    com.ruwano.launcher.data.AppPrefsStore.update { it.setQuietNotifications(false) }
-                },
-                onDismiss = { confirmOff = false },
-            )
-        }
+        DisclosureDialog(
+            title = stringResource(R.string.confirm_quiet_off_title),
+            body = stringResource(R.string.confirm_quiet_off_body),
+            continueLabel = stringResource(R.string.quiet_turn_off),
+            danger = true,
+            onContinue = {
+                confirmOff = false
+                com.ruwano.launcher.data.AppPrefsStore.update { it.setQuietNotifications(false) }
+            },
+            onDismiss = { confirmOff = false },
+        )
     }
     if (disclose) {
         DisclosureDialog(
@@ -270,16 +255,11 @@ private fun ScreenCoverRow(
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val running by com.ruwano.launcher.data.screen.ScreenCoverService.running.collectAsStateWithLifecycle()
-    // C-02: in Delay lock "off" waits; the cover keeps running until then, and Cancel keeps it on.
-    var offAt by remember { mutableStateOf(com.ruwano.launcher.data.screen.CoverSettingsStore.offAt(context)) }
     val consent = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult(),
     ) { r ->
         val data = r.data
         if (r.resultCode == android.app.Activity.RESULT_OK && data != null) {
-            // Turning it on calls off an "off" wait left from an earlier run (the service does the same).
-            com.ruwano.launcher.data.screen.CoverSettingsStore.cancelOff(context)
-            offAt = null
             com.ruwano.launcher.data.screen.ScreenCoverService.start(context, r.resultCode, data)
         }
     }
@@ -314,7 +294,7 @@ private fun ScreenCoverRow(
         checked = running,
         onCheckedChange = { on ->
             when {
-                !on -> offAt = com.ruwano.launcher.data.screen.CoverSettingsStore.requestOff(context)
+                !on -> com.ruwano.launcher.data.screen.ScreenCoverService.stop(context)
                 needsOverlay -> runCatching {
                     // An Android screen opened from Protection: coming back stays there (P2), no new PIN.
                     onSystemScreen()
@@ -339,13 +319,6 @@ private fun ScreenCoverRow(
     ) {
         if (needsOverlay) {
             Text(stringResource(R.string.cover_needs_overlay), style = MaterialTheme.typography.bodyMedium, color = RuwanoAmber)
-        }
-        val at = offAt
-        if (running && at != null) {
-            WaitingNote(stringResource(R.string.pending_cover_off, pendingLeft(at)), stringResource(R.string.pending_cancel)) {
-                com.ruwano.launcher.data.screen.CoverSettingsStore.cancelOff(context)
-                offAt = null
-            }
         }
     }
 }
@@ -375,27 +348,15 @@ internal fun CoverRow(onOpen: () -> Unit) {
 internal fun CoverPage(onSystemScreen: () -> Unit, onBack: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val s by remember(context) { com.ruwano.launcher.data.screen.CoverSettingsStore.loaded(context) }.collectAsStateWithLifecycle()
-    // C-02: a choice that covers less waits in Delay lock (X-01); the rest apply at once.
-    // Read again when the choices change (a waiting change applied) and every half minute (cancelled or missed
-    // elsewhere), so a change that no longer waits does not stay on this screen.
-    val tick = com.ruwano.launcher.ui.rememberTick()
-    var pendingAt by remember(s, tick) { mutableStateOf(com.ruwano.launcher.data.screen.CoverSettingsStore.pendingAt(context)) }
     fun change(f: (com.ruwano.launcher.core.CoverSettings) -> com.ruwano.launcher.core.CoverSettings) {
-        pendingAt = com.ruwano.launcher.data.screen.CoverSettingsStore.request(context, f)
+        com.ruwano.launcher.data.screen.CoverSettingsStore.update(context, f)
     }
     val title = stringResource(R.string.cover_title)
     val scroll = androidx.compose.foundation.rememberScrollState()
     com.ruwano.launcher.ui.PageBackBar(onBack, title, com.ruwano.launcher.ui.titleScrolledAway(scroll))
     Column(Modifier.fillMaxWidth().verticalScroll(scroll)) {
         com.ruwano.launcher.ui.PageTitle(title)
-        // A choice that waits is said on top: the old one alone looked as if the tap was lost.
-        pendingAt?.let { at ->
-            WaitingNote(stringResource(R.string.pending_cover_options, pendingLeft(at)), stringResource(R.string.pending_cancel_options)) {
-                com.ruwano.launcher.data.screen.CoverSettingsStore.cancelPending(context)
-                pendingAt = null
-            }
-        }
-        SectionHeader(stringResource(R.string.cover_gender), first = pendingAt == null)
+        SectionHeader(stringResource(R.string.cover_gender), first = true)
         CoverWhom(s.gender) { g -> change { it.copy(gender = g) } }
         Spacer(Modifier.height(24.dp))
         RuwanoCard { CoverSwitchAndApps(s, title, onSystemScreen, ::change) }
@@ -688,14 +649,3 @@ private fun CoverPreview(s: com.ruwano.launcher.core.CoverSettings) {
 
 private const val BLUR_STEPS = 5
 private const val BLUR_ALPHA = 0.05f
-
-/** Time left on a wait, as "11 h 5 min" (X-02). */
-@Composable
-private fun pendingLeft(at: Long): String {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val tick = com.ruwano.launcher.ui.rememberTick()
-    val left = androidx.compose.runtime.remember(tick, at) { at - com.ruwano.launcher.data.WaitClock.now(context) }
-    return com.ruwano.launcher.ui.durationText(
-        com.ruwano.launcher.core.DurationParts.waitLeft(left),
-    )
-}

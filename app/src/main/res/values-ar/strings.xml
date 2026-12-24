@@ -523,8 +523,6 @@
     <string name="help_q7">الحماية تتوقف وحدها بعد فترة.</string>
     <string name="help_a7">بعض الهواتف (شاومي، أوبو، ريلمي، فيفو، سامسونج، هواوي، إنفينكس) توقف التطبيقات في الخلفية لتوفير البطارية. اضغط «فتح معلومات التطبيق» بالأسفل، ثم اجعل البطارية «بلا قيود»، وفعّل التشغيل التلقائي إن وُجد في هاتفك.</string>
     <string name="help_battery_button">فتح معلومات التطبيق</string>
-    <string name="limit_waiting">من الغد: %1$s</string>
-    <string name="limit_starts_tomorrow">يبدأ هذا التغيير من الغد.</string>
     <string name="menu_guardian_options">خيارات المشرف (يطلب رمز PIN‏)</string>
     <string name="guardian_options_hint">تم قبول رمز PIN‏. هذه الخيارات لهذا التطبيق فقط، وتُغلق عند الخروج من روانو.</string>
     <string name="menu_remove_child">إلغاء الاعتماد</string>
@@ -634,17 +632,6 @@
     <string name="language_title">اللغة / Language</string>
     <string name="language_system">لغة الهاتف</string>
     <string name="cancel">إلغاء</string>
-    <string name="state_turning_off_in">يتوقف بعد %1$s</string>
-    <string name="state_awaiting_confirm">في انتظار تأكيدك</string>
-    <string name="pending_dns">فلتر المواقع يتوقف بعد %1$s</string>
-    <string name="pending_watcher">حارس التطبيقات يتوقف بعد %1$s</string>
-    <string name="pending_close_sharing">تطبيقات المحتوى للبالغين تُفتح بعد %1$s</string>
-    <string name="confirm_notice_title">انتهى الانتظار</string>
-    <string name="confirm_notice_body">افتح روانو لتأكيد الإيقاف أو لإبقاء الحماية. إن لم تفعل شيئًا، تبقى الحماية كما هي.</string>
-    <string name="confirm_ready_body">انتهى الانتظار. هل ما زلت تريد إيقاف هذا؟ إن لم تفعل شيئًا، تبقى الحماية كما هي.</string>
-    <string name="confirm_ready_yes">نعم، أوقفه</string>
-    <string name="pending_close_ai">مواقع الذكاء الاصطناعي الجنسية تُفتح بعد %1$s</string>
-    <string name="pending_cancel">إبقاؤه يعمل</string>
     <string name="cover_auto_added">أُضيف %1$s إلى تغطية الشاشة.</string>
     <string name="away_confirm_title">بدء استراحة لمدة %1$s؟</string>
     <string name="away_confirm_body">تُغلق كل التطبيقات حتى تنتهي، ومنها الهاتف والكاميرا. المكالمات الواردة ومكالمات الطوارئ تبقى تعمل. ولا يمكن إنهاؤها مبكرًا.</string>
@@ -673,15 +660,11 @@
     <string name="bedtime_confirm_save">حفظ</string>
     <string name="bedtime_heading">حان وقت النوم</string>
     <string name="bedtime_change">إعدادات وقت النوم</string>
-    <string name="pending_bedtime">تغيير وقت النوم بعد %1$s</string>
     <string name="help_q_modes">جرّبه أولًا أم مع مشرف؟</string>
     <string name="help_a_modes">جرّبه أولًا: الحماية تعمل ويمكنك إيقافها فورًا. مع مشرف: شخص آخر يحمل رمز PIN‏، وهو وحده يستطيع تخفيف الحماية. و«أضف مشرفًا» في صفحة الحماية تنقلك من «جرّبه أولًا» إلى «مع مشرف».</string>
     <string name="no_clock_app">لا يوجد تطبيق ساعة على هذا الهاتف.</string>
     <string name="no_calendar_app">لا يوجد تطبيق تقويم على هذا الهاتف.</string>
     <string name="blocked_app_body_test">أخفيت هذا التطبيق في روانو. يمكنك إظهاره الآن من الإعدادات، ضمن «التطبيقات المخفية».</string>
-    <string name="pending_cover_off">التغطية تتوقف بعد %1$s</string>
-    <string name="pending_cover_options">تغييرات التغطية تُطبَّق بعد %1$s. هي تغطي أقل، لذلك تنتظر.</string>
-    <string name="pending_cancel_options">إلغاء والإبقاء على الإعدادات الحالية</string>
     <string name="cover_group_always">يُغطّى دائمًا</string>
     <string name="cover_group_looks">الشكل</string>
     <string name="cover_strength_light">خفيفة</string>
@@ -695,7 +678,6 @@
         <item quantity="many">%1$d تطبيقًا (%2$s)</item>
         <item quantity="other">%1$d تطبيق (%2$s)</item>
     </plurals>
-    <string name="cancel_turning_off">إلغاء الإيقاف</string>
     <string name="trusted_title">شخص تثق به</string>
     <string name="trusted_body">اختر شخصًا تتصل به في لحظة صعبة. يبقى الاسم والرقم على هذا الهاتف.</string>
     <string name="trusted_choose">اختيار جهة اتصال</string>
@@ -713,15 +695,11 @@
     <string name="journal_lock_hint_off">يستطيع أي شخص يحمل الهاتف فتحها.</string>
     <string name="protection_group_journal">اليوميات وعدّاد الأيام</string>
     <string name="journal_lock_title">افتح اليوميات</string>
-    <string name="hidden_showing_in">يظهر بعد %1$s</string>
-    <string name="hidden_needs_yes">انتهى الانتظار. وافق من «الحماية» خلال ساعة، وإلا يبقى مخفيًا.</string>
     <string name="battery_note">قد يوقف توفير البطارية الحماية على هذا الهاتف.</string>
     <string name="battery_fix">اضبط البطارية على «بلا قيود»</string>
     <string name="alerts_ok">يستطيع روانو إخبارك عندما تتوقف الحماية.</string>
     <string name="alerts_off_note">إشعارات روانو متوقفة، فلا يستطيع إخبارك عندما تتوقف الحماية.</string>
     <string name="alerts_fix">تشغيل إشعارات روانو</string>
-    <string name="pending_limits">الحدود اليومية الأطول بعد %1$s</string>
-    <string name="cover_apps_remove_waits">إزالة تطبيق من القائمة تغطي أقل، لذلك تنتظر. الوقت والإلغاء في خيارات التغطية.</string>
     <string name="cover_apps_keep_one">لا يوجد تطبيق محدد، لذلك تبقى التغطية على آخر تطبيق. حدّد تطبيقًا آخر، أو أوقف «تغطية الأشخاص على الشاشة» لإيقاف التغطية.</string>
     <string name="setback_log">تسجيل تعثّر</string>
     <string name="setback_slip">توقفتُ في الوقت المناسب</string>
@@ -756,7 +734,6 @@
     <string name="quiet_turn_off">إيقاف</string>
     <string name="confirm_quiet_off_title">إيقاف الإشعارات الهادئة؟</string>
     <string name="confirm_quiet_off_body">ستظهر من جديد إشعارات التطبيقات غير المتاحة.</string>
-    <string name="quiet_off_guardian_body">في وضع «مع مشرف» يوقفها المشرف من صفحة الحماية برمز PIN‏.</string>
     <string name="confirm_dns_off_title">إيقاف فلتر المواقع؟</string>
     <string name="confirm_dns_off_body">لن تُفلتَر المواقع على هذا الهاتف حتى يعمل الفلتر من جديد.</string>
     <string name="confirm_watcher_off_title">إيقاف حارس التطبيقات؟</string>
@@ -769,7 +746,6 @@
     <string name="confirm_long_pause_title">إيقاف %1$s مؤقتًا هذه المدة؟</string>
     <string name="confirm_hide_title">إخفاء %1$s؟</string>
     <string name="confirm_hide_body">سيختفي من قائمتك. يمكنك إظهاره من جديد من الإعدادات، ضمن «التطبيقات المخفية».</string>
-    <string name="confirm_hide_body_wait">سيختفي من قائمتك. إظهاره من جديد من الإعدادات، ضمن «التطبيقات المخفية»، يحتاج انتظارًا ثم موافقتك.</string>
     <string name="licenses_title">برمجيات مفتوحة المصدر</string>
     <string name="licenses_body">بُني روانو بهذه الأجزاء مفتوحة المصدر. يشاركها أصحابها بالتراخيص المذكورة هنا.</string>
     <string name="licenses_show">عرض التراخيص</string>

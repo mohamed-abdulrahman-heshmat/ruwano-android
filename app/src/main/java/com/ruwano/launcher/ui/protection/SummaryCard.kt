@@ -46,7 +46,9 @@ import com.ruwano.launcher.ui.RuwanoMuted
 import com.ruwano.launcher.ui.RuwanoWhite
 import com.ruwano.launcher.ui.StatusNote
 import com.ruwano.launcher.ui.rememberDnsEnabler
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 private const val WATCH_MS = 3_000L
 
@@ -63,17 +65,21 @@ internal fun rememberSummaryFacts(guardian: Boolean, uninstall: UninstallGuard, 
     val guardEnabled = remember(refresh, guardWorks) { StrongLayer.guardEnabled(context) }
     // These have no flow of their own, and the cards below change them while the page is open: asked again and again.
     var appGuardRuns by remember { mutableStateOf(ForegroundWatcherService.alive) }
-    var appGuardLost by remember { mutableStateOf(StrongLayer.watcherLost(context)) }
+    var appGuardLost by remember { mutableStateOf(false) }
     var appGuardStopped by remember { mutableStateOf(false) }
-    var filterHasApps by remember { mutableStateOf(FilterScope.hasApps(context)) }
+    var filterHasApps by remember { mutableStateOf(true) }
     LaunchedEffect(refresh) {
         var down = 0
         while (true) {
+            // Off the main thread: permission checks and a settings file, again and again while the page scrolls.
+            val (lost, runs, hasApps) = withContext(Dispatchers.IO) {
+                Triple(StrongLayer.watcherLost(context), StrongLayer.watcherRunning(context), FilterScope.hasApps(context))
+            }
             appGuardRuns = ForegroundWatcherService.alive
-            appGuardLost = StrongLayer.watcherLost(context)
-            down = if (appGuardRuns || !StrongLayer.watcherRunning(context)) 0 else down + 1
+            appGuardLost = lost
+            down = if (appGuardRuns || !runs) 0 else down + 1
             appGuardStopped = down >= START_ASKS
-            filterHasApps = FilterScope.hasApps(context)
+            filterHasApps = hasApps
             delay(WATCH_MS)
         }
     }

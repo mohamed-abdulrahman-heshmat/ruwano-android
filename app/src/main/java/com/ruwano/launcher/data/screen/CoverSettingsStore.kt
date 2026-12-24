@@ -56,83 +56,9 @@ object CoverSettingsStore {
         val before = _settings.value
         if (next == before) return
         _settings.value = next
-        prefs(context).edit {
-            putString(KEY, next.encode())
-            // Only the old Self-lock wait read the list a change came from; it is no longer kept.
-            remove(EARLIER)
-        }
+        prefs(context).edit { putString(KEY, next.encode()) }
         // The cover-on button belongs to a chosen app with reminders on: a change can take that away.
         if (!next.remind || next.apps != before.apps) CoverBubble.hide()
-    }
-
-    private const val EARLIER = "earlier_apps"
-
-    private const val PENDING = "pending"
-    private const val PENDING_AT = "pending_at"
-    private const val OFF_AT = "off_at"
-
-    /**
-     * C-02, X-01: a change applies at once. In Supervised mode these choices sit behind the PIN already.
-     * Returns null (the change took effect now); a wait left from the old Self-lock mode is dropped.
-     */
-    @Synchronized
-    fun request(context: Context, change: (CoverSettings) -> CoverSettings): Long? {
-        init(context)
-        val p = prefs(context)
-        // Every choice applies now: no mode waits before loosening any more (Self-lock was removed, 2026-12-16).
-        update(context) { change(_settings.value) }
-        p.edit { remove(PENDING).remove(PENDING_AT) }
-        return null
-    }
-
-    /** The choices as they will be once a waiting change applies: the waiting ones, else the current ones. */
-    fun upcoming(context: Context): CoverSettings {
-        init(context)
-        return prefs(context).getString(PENDING, null)?.let { CoverSettings.decode(it) } ?: _settings.value
-    }
-
-    /** When the waiting change takes effect, or null with none waiting. */
-    fun pendingAt(context: Context): Long? = prefs(context).getLong(PENDING_AT, 0L).takeIf { it > 0 }
-
-    fun cancelPending(context: Context) = prefs(context).edit { remove(PENDING).remove(PENDING_AT) }
-
-    /**
-     * Turning the cover off: now. In Guardian mode the switch is behind the PIN already. Returns null (no wait any more).
-     */
-    @Synchronized
-    fun requestOff(context: Context): Long? {
-        ScreenCoverService.stop(context)
-        return null
-    }
-
-    fun offAt(context: Context): Long? = prefs(context).getLong(OFF_AT, 0L).takeIf { it > 0 }
-
-    fun cancelOff(context: Context) = prefs(context).edit { remove(OFF_AT) }
-
-    /** Carries out waits that are over. Called while Ruwano's screens are open, like the filter's wait. */
-    @Synchronized
-    fun settle(context: Context) {
-        init(context)
-        val p = prefs(context)
-        val pending = pendingAt(context)?.let { com.ruwano.launcher.data.LooseningConfirm.state(context, it) }
-        val off = offAt(context)?.let { com.ruwano.launcher.data.LooseningConfirm.state(context, it) }
-        // Not confirmed in time: the cover keeps its settings and stays on.
-        if (pending == com.ruwano.launcher.data.LooseningConfirm.State.Missed) cancelPending(context)
-        if (off == com.ruwano.launcher.data.LooseningConfirm.State.Missed) cancelOff(context)
-        val applyPending = pending == com.ruwano.launcher.data.LooseningConfirm.State.Confirmed
-        val applyOff = off == com.ruwano.launcher.data.LooseningConfirm.State.Confirmed
-        if (!applyPending && !applyOff) return
-        // A Self-lock wait left over in Guardian mode is called off, never carried out.
-        if (com.ruwano.launcher.data.LooseningWaits.dropLeftovers(context)) return
-        if (applyPending) {
-            val next = CoverSettings.decode(p.getString(PENDING, null))
-            cancelPending(context)
-            update(context) { next }
-        }
-        if (applyOff) {
-            cancelOff(context)
-            ScreenCoverService.stop(context)
-        }
     }
 
     /**

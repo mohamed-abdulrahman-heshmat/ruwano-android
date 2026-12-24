@@ -105,10 +105,11 @@ import com.ruwano.launcher.core.AppInfo
 import com.ruwano.launcher.core.AppListModel
 import com.ruwano.launcher.core.AppPrefs
 import com.ruwano.launcher.core.AppVisibility
+import com.ruwano.launcher.core.Change
 import com.ruwano.launcher.core.Decision
+import com.ruwano.launcher.core.Friction
+import com.ruwano.launcher.core.FrictionPolicy
 import com.ruwano.launcher.core.Mode
-import com.ruwano.launcher.core.ProtectionStatus
-import com.ruwano.launcher.core.RemovalStatus
 import com.ruwano.launcher.data.AppCatalog
 import com.ruwano.launcher.data.AppPrefsStore
 import com.ruwano.launcher.data.CalendarTime
@@ -160,8 +161,6 @@ data class LauncherInputs(
     val mode: Mode,
     /** Protection was turned off on purpose: Settings says so on its Protection row. */
     val protectionOff: Boolean = false,
-    val removal: RemovalStatus,
-    val health: ProtectionStatus,
     val gateHealthy: Boolean,
     val guard: UninstallGuard,
     /** Settings guard on and really running; `null` until checked. Without it the Guardian lock is partial (P2, P3). */
@@ -225,18 +224,10 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
             awayEnded = WaitClock.now(context)
         }
     }
-    // Pauses, breaks and limit waits are measured on the guarded clock: moving the phone's date ahead ends none of them.
+    // Pauses and breaks are measured on the guarded clock: moving the phone's date ahead ends none of them.
     val nowMs = remember(wallNow, awayEnded) { WaitClock.now(context) }
     // The counter of days counts on the phone's date without jumps made in settings (see CalendarTime).
     val calendarNow = remember(wallNow) { CalendarTime.now(context) }
-    // Self-lock: a "turn the filter off" wait that is over ends here.
-    LaunchedEffect(nowMs / 60_000, prefs.dnsOffAtMs) {
-        com.ruwano.launcher.ui.settleDnsOff(context)
-        com.ruwano.launcher.data.screen.CoverSettingsStore.settle(context)
-        com.ruwano.launcher.data.UnhideWaits.settle(context)
-        com.ruwano.launcher.data.CloseWaits.settle(context)
-        com.ruwano.launcher.data.BedtimeNow.settle(context)
-    }
     // First launch: everything already installed counts as seen. Afterwards drop entries for removed apps.
     LaunchedEffect(apps) {
         if (apps.isEmpty()) return@LaunchedEffect
@@ -328,7 +319,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                 AppPrefsStore.update { it.markSeen(listOf(app.packageName)) }
                 // A daily limit that is used up closes the app from Home too, not only when the watcher or the
                 // guard runs. The counts are the last ones read (main thread); without Usage access they are 0.
-                val limit = com.ruwano.launcher.core.TimeLimits.applies(app.packageName, context.packageName, prefs, now)
+                val limit = com.ruwano.launcher.core.TimeLimits.applies(app.packageName, context.packageName, prefs)
                 val used = limit != null && com.ruwano.launcher.core.TimeLimits.state(
                     limit,
                     com.ruwano.launcher.data.UsageToday.usedMsCached(context, app.packageName),
@@ -696,7 +687,12 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                 Screen.Hidden -> HiddenAppsPage(
                     apps = apps,
                     prefs = prefs,
-                    onShow = { app -> com.ruwano.launcher.data.UnhideWaits.request(context, app.packageName) },
+                    onShow = { app ->
+                        // A page left open from before Guardian mode never shows an app without the PIN.
+                        if (FrictionPolicy.of(Change.ShowHidden, mode) != Friction.Pin) {
+                            AppPrefsStore.update { it.unhide(app.packageName) }
+                        }
+                    },
                     onBack = ::goBack,
                 )
             }
@@ -747,25 +743,11 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                     menuApp = null
                     input.onAppOptions(app.packageName)
                 },
-                limitMin = prefs.limitFor(app.packageName, nowMs),
-                limitWaiting = prefs.waitingLimit(app.packageName, nowMs),
+                limitMin = prefs.dailyLimitMin[app.packageName],
                 onLimit = { m ->
-                    // Guardian mode (from Home, without the PIN): a longer limit, or none, starts tomorrow (asymmetric
-                    // locking). Test mode: at once (X-01).
-                    val now = WaitClock.now(context)
-                    val instant = com.ruwano.launcher.core.FrictionPolicy.of(com.ruwano.launcher.core.Change.Loosen, mode) ==
-                        com.ruwano.launcher.core.Friction.Instant
-                    AppPrefsStore.update {
-                        it.setDailyLimit(
-                            app.packageName, m, immediate = instant, nowMs = now,
-                            // Never sooner than 90 minutes: set at 23:58, it did not wait two minutes.
-                            effectiveAtMs = maxOf(com.ruwano.launcher.data.UsageToday.nextMidnight(context, now), now + LIMIT_MIN_WAIT_MS),
-                        )
-                    }
-                    // A looser limit that waits for tomorrow is said now: the menu closes, so the note in it went unseen.
-                    if (!instant && AppPrefsStore.prefs.value.waitingLimit(app.packageName, now) != null) {
-                        android.widget.Toast.makeText(context, R.string.limit_starts_tomorrow, android.widget.Toast.LENGTH_LONG).show()
-                    }
+                    // Offered in the trial only (AppMenuDialog), and a menu left open from before Guardian mode sets nothing:
+                    // the guardian's limits are behind the PIN.
+                    if (mode != Mode.Guardian) AppPrefsStore.update { it.setDailyLimit(app.packageName, m) }
                     menuApp = null
                 },
                 onFavorite = {
@@ -814,7 +796,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
             } else {
                 com.ruwano.launcher.ui.launcher.GuardianAppOptionsDialog(
                     app = app,
-                    limitMin = prefs.limitFor(app.packageName, nowMs),
+                    limitMin = prefs.dailyLimitMin[app.packageName],
                     canUninstall = remember(app.packageName) { canUninstall(context, app.packageName) },
                     onPause = { d ->
                         AppPrefsStore.update { it.pause(app.packageName, d, WaitClock.now(context)) }
@@ -822,7 +804,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                     },
                     // The guardian's limits apply at once, as on the Approved apps page.
                     onLimit = { m ->
-                        AppPrefsStore.update { it.setDailyLimit(app.packageName, m, immediate = true, nowMs = WaitClock.now(context)) }
+                        AppPrefsStore.update { it.setDailyLimit(app.packageName, m) }
                         input.onAppOptionsDone()
                     },
                     onRemoveFromChild = {
@@ -1646,6 +1628,3 @@ private fun systemEmergencyDialer(context: Context): Intent? {
 
 /** The emergency screen's action on most phones; declared in the manifest's queries so the system app can be seen. */
 private const val EMERGENCY_DIAL_ACTION = "com.android.phone.EmergencyDialer.DIAL"
-
-/** A looser daily limit set from Home in Guardian mode never starts sooner than this, even just before midnight. */
-private const val LIMIT_MIN_WAIT_MS = 90L * 60 * 1000

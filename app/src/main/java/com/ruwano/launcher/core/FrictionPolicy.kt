@@ -8,9 +8,6 @@ enum class Change {
     /** Looks only: style, colors, language, app icons, daily line. */
     Cosmetic,
 
-    /** Calls off a pending loosening. It keeps protection on, so it is always instant. */
-    CancelPending,
-
     /** Lowers protection: a feature off, a weaker setting, an app off a list, a shorter wait. */
     Loosen,
 
@@ -36,7 +33,7 @@ object FrictionPolicy {
     fun of(change: Change, mode: Mode?): Friction {
         if (mode == null) return Friction.Instant // first run: nothing to protect yet
         return when (change) {
-            Change.Tighten, Change.Cosmetic, Change.CancelPending -> Friction.Instant
+            Change.Tighten, Change.Cosmetic -> Friction.Instant
             Change.Loosen, Change.OpenSystemSettings, Change.ShowHidden -> loosen(mode)
         }
     }

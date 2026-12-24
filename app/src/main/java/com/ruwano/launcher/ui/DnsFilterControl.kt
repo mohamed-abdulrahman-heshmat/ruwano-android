@@ -71,28 +71,3 @@ fun turnOffDnsFilter(context: Context) {
     com.ruwano.launcher.data.DeviceProtection.lockVpn(context, on = false)
     VpnController.stop(context)
 }
-
-/**
- * Delay lock: the filter keeps working for a day after "turn off", so a hard moment cannot end it. Test mode:
- * it goes off at once ([com.ruwano.launcher.core.FrictionPolicy]). The wait runs on the guarded clock
- * ([com.ruwano.launcher.data.WaitClock]): changing the phone's date does not end it.
- */
-fun requestDnsOff(context: Context) {
-    turnOffDnsFilter(context)
-}
-
-/** Ends a wait that is over. Called while Ruwano's screens are open. */
-fun settleDnsOff(context: Context) {
-    val prefs = AppPrefsStore.prefs.value
-    val at = prefs.dnsOffAtMs ?: return
-    if (!prefs.dnsEnabled) return
-    when (com.ruwano.launcher.data.LooseningConfirm.state(context, at)) {
-        com.ruwano.launcher.data.LooseningConfirm.State.Waiting, com.ruwano.launcher.data.LooseningConfirm.State.NeedsConfirm -> return
-        // Not confirmed in time: the filter stays on.
-        com.ruwano.launcher.data.LooseningConfirm.State.Missed -> return AppPrefsStore.update { it.cancelDnsOff() }
-        com.ruwano.launcher.data.LooseningConfirm.State.Confirmed -> Unit
-    }
-    // A Self-lock wait left over in Guardian mode is called off, never carried out.
-    if (com.ruwano.launcher.data.LooseningWaits.dropLeftovers(context)) return
-    turnOffDnsFilter(context)
-}

@@ -91,48 +91,30 @@ class BedtimeTest {
         assertFalse(BedtimeRules.covers(Bedtime(true, 23 * 60, 7 * 60), night))
     }
 
-    @Test fun aLooserPlanWaitsUnlessImmediate() {
+    @Test fun aPlanAppliesAtOnceShorterOrLonger() {
         val p = AppPrefs(bedtime = night)
-        val shorter = night.copy(startMin = 23 * 60)
-        val waiting = p.setBedtime(shorter, immediate = false, effectiveAtMs = 500)
-        assertEquals(night, waiting.bedtime)
-        assertEquals(shorter, waiting.bedtimePending)
-        assertEquals(500L, waiting.bedtimePendingAtMs)
-        assertEquals(shorter, waiting.resolveBedtimePending(apply = true, drop = false).bedtime)
-        assertEquals(night, waiting.resolveBedtimePending(apply = false, drop = true).bedtime)
-        assertNull(waiting.resolveBedtimePending(apply = false, drop = true).bedtimePending)
-        assertEquals(shorter, p.setBedtime(shorter, immediate = true).bedtime)
-    }
-
-    @Test fun aTighterPlanAppliesAtOnceAndDropsAWaitingOne() {
-        val p = AppPrefs(bedtime = night).setBedtime(night.copy(on = false), immediate = false, effectiveAtMs = 500)
-        val longer = night.copy(startMin = 21 * 60)
-        val next = p.setBedtime(longer, immediate = false, effectiveAtMs = 900)
-        assertEquals(longer, next.bedtime)
-        assertNull(next.bedtimePending)
-        assertNull(next.bedtimePendingAtMs)
+        for (next in listOf(night.copy(startMin = 23 * 60), night.copy(startMin = 21 * 60), night.copy(on = false))) {
+            assertEquals(next, p.setBedtime(next).bedtime)
+        }
     }
 
     @Test fun anInvalidPlanIsRefused() {
         val p = AppPrefs(bedtime = night)
-        assertEquals(p, p.setBedtime(night.copy(endMin = 22 * 60 + 10), immediate = true))
+        assertEquals(p, p.setBedtime(night.copy(endMin = 22 * 60 + 10)))
     }
 
-    @Test fun thePlanAndItsWaitAreSaved() {
-        val p = AppPrefs(bedtime = night, bedtimePending = night.copy(on = false), bedtimePendingAtMs = 1234L)
+    @Test fun thePlanIsSaved() {
+        val p = AppPrefs(bedtime = night)
         val back = AppPrefsCodec.decode(AppPrefsCodec.encode(p))
         assertEquals(night, back.bedtime)
-        assertEquals(night.copy(on = false), back.bedtimePending)
-        assertEquals(1234L, back.bedtimePendingAtMs)
         // Older saves have no bedtime: it is off.
         assertEquals(Bedtime(), AppPrefsCodec.decode("fav=\n").bedtime)
         assertFalse(AppPrefsCodec.decode("bed=true:1320:1319\n").bedtime.on)
     }
 
     @Test fun endingProtectionTurnsBedtimeOff() {
-        val cleared = AppPrefs(bedtime = night, bedtimePending = night, bedtimePendingAtMs = 1).clearRestrictions()
+        val cleared = AppPrefs(bedtime = night).clearRestrictions()
         assertFalse(cleared.bedtime.on)
-        assertNull(cleared.bedtimePending)
     }
 
     private val apps = mapOf(

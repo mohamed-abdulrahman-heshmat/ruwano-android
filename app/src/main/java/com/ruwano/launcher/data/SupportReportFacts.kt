@@ -23,16 +23,6 @@ object SupportReportFacts {
             is RemovalStatus.Counting -> "waiting, ${(r.remainingMs + 3_599_999L) / 3_600_000L} h left"
             RemovalStatus.Eligible -> "wait over, not confirmed"
         }
-        val waits = listOfNotNull(
-            prefs.dnsOffAtMs,
-            prefs.closeSharingOffAtMs,
-            prefs.closeAiOffAtMs,
-            prefs.bedtimePendingAtMs,
-            prefs.pendingLimit.values.maxOfOrNull { it.atMs },
-            runCatching { StrongLayer.watcherOffAt(c) }.getOrNull(),
-            runCatching { com.ruwano.launcher.data.screen.CoverSettingsStore.pendingAt(c) }.getOrNull(),
-            runCatching { com.ruwano.launcher.data.screen.CoverSettingsStore.offAt(c) }.getOrNull(),
-        ).size
         return ReportFacts(
             appVersion = runCatching { c.packageManager.getPackageInfo(c.packageName, 0).versionName }.getOrNull() ?: "unknown",
             androidVersion = Build.VERSION.RELEASE ?: "unknown",
@@ -61,7 +51,6 @@ object SupportReportFacts {
             hiddenApps = prefs.hidden.size,
             pausedApps = prefs.pausedUntil.values.count { it > now },
             dailyLimits = prefs.dailyLimitMin.count { it.value > 0 },
-            pendingWaits = waits,
             language = runCatching { AppLanguage.current(c) }.getOrNull() ?: "system",
         )
     }

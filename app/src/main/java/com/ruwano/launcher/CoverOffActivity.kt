@@ -7,7 +7,6 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import com.ruwano.launcher.core.CoverOffRoute
 import com.ruwano.launcher.data.LockEngineProvider
-import com.ruwano.launcher.data.screen.CoverSettingsStore
 import com.ruwano.launcher.data.screen.ScreenCoverService
 
 /**
@@ -29,7 +28,7 @@ class CoverOffActivity : ComponentActivity() {
         val said = when (route) {
             CoverOffRoute.AlreadyOff -> getString(R.string.cover_off_already)
             CoverOffRoute.Now -> {
-                CoverSettingsStore.requestOff(this)
+                ScreenCoverService.stop(this)
                 getString(R.string.cover_off_now)
             }
             CoverOffRoute.Guardian -> {
