@@ -41,12 +41,29 @@ class SecureScreenTest {
         assertFalse(SecureScreen.blank(f, w, h, skipTop = 10))
     }
 
+    /** Paints the columns [xs] of the rows [ys] white. */
+    private fun IntArray.box(xs: IntRange, ys: IntRange) = apply { for (y in ys) for (x in xs) this[y * w + x] = -1 }
+
+    @Test
+    fun aSideHandleOrAFloatingButtonOverASecureWindowIsStillBlank() {
+        // One pixel in a hundred: a phone maker's handle on the right, then another app's floating button on the left.
+        assertTrue(SecureScreen.blank(frame(black).box(86..89, 60..99), w, h, skipTop = 10))
+        assertTrue(SecureScreen.blank(frame(black).box(0..12, 100..112), w, h, skipTop = 10))
+    }
+
+    @Test
+    fun theSameInTheMiddleOrMuchAtTheSideIsNotBlank() {
+        assertFalse(SecureScreen.blank(frame(black).box(40..52, 100..112), w, h, skipTop = 10))
+        assertFalse(SecureScreen.blank(frame(black).box(0..12, 40..180), w, h, skipTop = 10))
+    }
+
     @Test
     fun theCoverButtonIsLeftOutByItsPlace() {
         val f = frame(black)
-        for (y in 100 until 113) for (x in 76 until 89) f[y * w + x] = -1
+        // Dragged to the middle, where nothing else is let through.
+        for (y in 100 until 113) for (x in 40 until 53) f[y * w + x] = -1
         assertFalse(SecureScreen.blank(f, w, h, skipTop = 10))
-        val button = CoverArea(75f / w, 99f / h, 1f, 114f / h, 1f, CoverKind.Person)
+        val button = CoverArea(39f / w, 99f / h, 54f / w, 114f / h, 1f, CoverKind.Person)
         assertTrue(SecureScreen.blank(f, w, h, skipTop = 10, covered = listOf(button)))
     }
 

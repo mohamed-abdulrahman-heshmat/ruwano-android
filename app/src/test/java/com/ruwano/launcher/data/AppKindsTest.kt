@@ -76,9 +76,9 @@ class AppKindsTest {
         assertEquals(listOf(Fit.More, Fit.More, Fit.More), fits("eg.example.shop"))
     }
 
-    @Test fun aShopWithAWebScreenIsSuggestedForFilterAndLinks() {
+    @Test fun aShopWithAWebScreenIsSuggestedForTheFilterOnly() {
         install("id.example.toko", screens = listOf("MainActivity", "PromoWebViewActivity"))
-        assertEquals(listOf(Fit.Suggested, Fit.Suggested, Fit.More), fits("id.example.toko"))
+        assertEquals(listOf(Fit.Suggested, Fit.More, Fit.More), fits("id.example.toko"))
     }
 
     @Test fun aSocialAppNobodyListedIsKnownByItsCategory() {
@@ -100,7 +100,12 @@ class AppKindsTest {
     }
 
     @Test fun settingsAndACameraThatCallsItselfAPictureAppAreLeftOut() {
-        install("com.maker.settings", system = true, answers = filter(android.provider.Settings.ACTION_SETTINGS))
+        install(
+            "com.maker.settings",
+            screens = listOf("Main", "HelpWebViewActivity"),
+            system = true,
+            answers = filter(android.provider.Settings.ACTION_SETTINGS),
+        )
         install(
             "com.maker.camera",
             system = true,
@@ -109,6 +114,33 @@ class AppKindsTest {
         )
         assertEquals(listOf(Fit.No, Fit.No, Fit.No), fits("com.maker.settings"))
         assertEquals(listOf(Fit.No, Fit.No, Fit.No), fits("com.maker.camera"))
+    }
+
+    @Test fun aGalleryThatIsTheCameraTooIsForTheCover() {
+        install("com.maker.gallery3d", system = true, internet = false, answers = filter(Intent.ACTION_MAIN, Intent.CATEGORY_APP_GALLERY))
+        pm.addIntentFilterForActivity(
+            ComponentName("com.maker.gallery3d", "com.maker.gallery3d.MainActivity"),
+            filter(android.provider.MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA),
+        )
+        assertEquals(listOf(Fit.No, Fit.No, Fit.Suggested), fits("com.maker.gallery3d"))
+    }
+
+    @Test fun aPhoneAppWithANewsFeedCanStillBeChosen() {
+        install("com.maker.callerid", screens = listOf("DialActivity", "FeedWebViewActivity"), system = true, answers = filter(Intent.ACTION_DIAL))
+        assertEquals(listOf(Fit.More, Fit.More, Fit.More), fits("com.maker.callerid"))
+    }
+
+    @Test fun aNewAppThatGetsTheInternetLaterJoinsAChosenFilterList() {
+        val before = AppPrefsStore.prefs.value
+        try {
+            install("br.example.videos", internet = false, category = ApplicationInfo.CATEGORY_VIDEO)
+            install("br.example.notes")
+            AppPrefsStore.update { it.copy(filterApps = setOf("com.chosen")) }
+            apps.forEach { FilterScope.joinIfSuggested(context, it.packageName, it.label) }
+            assertEquals(setOf("com.chosen", "br.example.videos"), AppPrefsStore.prefs.value.filterApps)
+        } finally {
+            AppPrefsStore.update { before }
+        }
     }
 
     @Test fun googleSearchStaysInTheFilterWhateverItAnswers() {

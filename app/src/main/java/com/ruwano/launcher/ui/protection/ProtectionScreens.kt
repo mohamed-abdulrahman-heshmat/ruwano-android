@@ -408,7 +408,7 @@ private fun ProtectionIndex(
             com.ruwano.launcher.ui.CardDivider()
             com.ruwano.launcher.ui.launcher.CoverRow { onOpen(SubPage.Cover) }
             com.ruwano.launcher.ui.CardDivider()
-            PageRow(stringResource(R.string.closed_group), stringResource(R.string.closed_group_hint)) { onOpen(SubPage.Closed) }
+            ClosedRow(facts) { onOpen(SubPage.Closed) }
             com.ruwano.launcher.ui.CardDivider()
             StrongRow(facts) { onOpen(SubPage.Strong) }
         }

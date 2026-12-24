@@ -546,20 +546,23 @@ class DesignShots {
     }
 
     /** The approved list as the guardian finds it: some approved, one of them limited, one new, the rest. */
-    private fun approved(name: String) = shot(name) {
+    private fun approved(name: String, large: Boolean = false) = shot(name) {
         val pinterest = AppInfo("Pinterest", "com.pinterest")
         val spotify = AppInfo("Spotify", "com.spotify.music")
         val all = favorites + pinterest + spotify + AppInfo("Zoom", "us.zoom.videomeetings")
-        com.ruwano.launcher.ui.launcher.ApprovedAppsPage(
-            apps = all,
-            prefs = AppPrefs(
-                dnsEnabled = true,
-                allowed = setOf(favorites[0].packageName, pinterest.packageName),
-                seen = all.map { it.packageName }.toSet() - spotify.packageName,
-            ),
-            onToggle = { _, _ -> }, onSetAll = { _, _ -> }, onResume = {}, onBack = {},
-            roles = setOf(favorites[1].packageName),
-        )
+        val page = @Composable {
+            com.ruwano.launcher.ui.launcher.ApprovedAppsPage(
+                apps = all,
+                prefs = AppPrefs(
+                    dnsEnabled = true,
+                    allowed = setOf(favorites[0].packageName, pinterest.packageName),
+                    seen = all.map { it.packageName }.toSet() - spotify.packageName,
+                ),
+                onToggle = { _, _ -> }, onSetAll = { _, _ -> }, onResume = {}, onBack = {},
+                roles = setOf(favorites[1].packageName),
+            )
+        }
+        if (large) Large(page) else page()
     }
 
     @Test fun approvedList() = approved("102-approved")
@@ -567,6 +570,12 @@ class DesignShots {
     @Config(qualifiers = "ar-$PHONE")
     @Test
     fun approvedListArabic() = approved("103-approved-ar")
+
+    @Test fun approvedListLarge() = approved("105-approved-large", large = true)
+
+    @Config(qualifiers = "ar-$PHONE")
+    @Test
+    fun approvedListLargeArabic() = approved("106-approved-large-ar", large = true)
 
     @Test fun approvedListFailed() = shot("104-approved-failed") {
         com.ruwano.launcher.ui.launcher.ApprovedAppsPage(

@@ -21,6 +21,8 @@ object AppKinds {
         val pm = context.packageManager
         val browsers = runCatching { CoverSuggestions.browsers(context) }.getOrDefault(emptySet())
         val tools = tools(context)
+        // Its web pages are its terms and help.
+        val settings = answering(pm, Intent(Settings.ACTION_SETTINGS))
         val galleries = galleries(pm)
         val people = CoverSuggestions.of(context, apps)
         val filtered = FilterScope.suggested(context, apps)
@@ -33,7 +35,7 @@ object AppKinds {
                 system = system,
                 tool = pkg in tools,
                 internet = usesInternet(info),
-                webScreen = info?.activities.orEmpty().any { InAppLinks.isWebScreen(it.name) },
+                webScreen = pkg !in settings && info?.activities.orEmpty().any { InAppLinks.isWebScreen(it.name) },
                 social = CoverSuggestions.isSocial(pkg, info?.applicationInfo?.category),
                 people = pkg in people || system && pkg in galleries,
                 filteredFirst = pkg in filtered,
@@ -43,7 +45,7 @@ object AppKinds {
 
     /**
      * The phone's own tools. Only those that came with it: an app from the store that calls itself a calculator may be a
-     * place to hide pictures or a browser, so it stays on offer.
+     * place to hide pictures or a browser, so it stays on offer. Nor the gallery where it is the camera too: it shows pictures.
      */
     fun tools(context: Context): Set<String> {
         val pm = context.packageManager
@@ -56,9 +58,10 @@ object AppKinds {
             main(Intent.CATEGORY_APP_CALENDAR),
             main(Intent.CATEGORY_APP_CONTACTS),
         )
+        val galleries = galleries(pm)
         return asked.flatMapTo(HashSet()) { answering(pm, it) }
             // Google's search and the known apps may answer one of these too: that never takes them out of the filter.
-            .filterTo(HashSet()) { it !in FilterApps.ALWAYS_SUGGESTED && !CoverSuggestions.isKnown(it) && isSystem(app(pm, it)) }
+            .filterTo(HashSet()) { it !in FilterApps.ALWAYS_SUGGESTED && !CoverSuggestions.isKnown(it) && it !in galleries && isSystem(app(pm, it)) }
     }
 
     /** Whether [pkg] asks for the internet. True when Android did not answer. */

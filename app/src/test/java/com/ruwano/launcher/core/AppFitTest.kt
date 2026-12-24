@@ -16,9 +16,18 @@ class AppFitTest {
     }
 
     @Test fun thePhonesOwnToolsAreNotOffered() {
-        check(AppTraits(system = true, tool = true, webScreen = true), Fit.No, Fit.No, Fit.No)
+        check(AppTraits(system = true, tool = true), Fit.No, Fit.No, Fit.No)
         // A camera calls itself a picture app, and the phone app a social one: still tools.
         check(AppTraits(system = true, tool = true, people = true, social = true, filteredFirst = true), Fit.No, Fit.No, Fit.No)
+    }
+
+    @Test fun aToolThatOpensPagesInsideItselfCanStillBeChosen() {
+        // A maker's phone app with a news feed, or a mail app that is the calendar too: never suggested, never out of reach.
+        check(AppTraits(system = true, tool = true, webScreen = true), Fit.More, Fit.More, Fit.More)
+        check(
+            AppTraits(system = true, tool = true, webScreen = true, people = true, social = true, filteredFirst = true),
+            Fit.More, Fit.More, Fit.More,
+        )
     }
 
     @Test fun anAppWithoutInternetHasNothingToFilterButCanShowPictures() {
@@ -33,8 +42,9 @@ class AppFitTest {
         check(AppTraits(system = true, social = true, people = true, filteredFirst = true), Fit.Suggested, Fit.Suggested, Fit.Suggested)
     }
 
-    @Test fun anAppThatOpensPagesInsideItselfIsSuggestedForFilterAndLinks() {
-        check(AppTraits(webScreen = true), Fit.Suggested, Fit.Suggested, Fit.More)
+    @Test fun anAppThatOpensPagesInsideItselfIsSuggestedForTheFilterOnly() {
+        // A bank or a shop: closing the page closes its payment.
+        check(AppTraits(webScreen = true), Fit.Suggested, Fit.More, Fit.More)
         // The phone's own apps have such a screen for terms and help.
         check(AppTraits(webScreen = true, system = true), Fit.More, Fit.More, Fit.More)
     }

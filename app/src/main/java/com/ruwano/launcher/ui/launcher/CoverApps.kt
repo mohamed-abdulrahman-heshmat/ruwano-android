@@ -317,9 +317,8 @@ internal fun CoverAppsDialog(starting: Boolean, onClose: (Boolean) -> Unit) {
                         }
                     }
                     rows(ideas, chosen, ::toggle)
-                    // Nothing else in the list: the only apps there are do not wait behind a tap.
-                    val open = moreOpen || rest.size == offered.size
-                    moreApps(rest.size, open, context.getString(R.string.cover_apps_more_about), left, { moreOpen = !moreOpen }) {
+                    val about = context.getString(R.string.cover_apps_more_about)
+                    moreApps(rest.size, alone = rest.size == offered.size, moreOpen, about, left, { moreOpen = !moreOpen }) {
                         rows(rest, chosen, ::toggle)
                     }
                 }

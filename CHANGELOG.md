@@ -2,12 +2,23 @@
 
 ## Unreleased
 
+### After the review of the pages above (2026-12-24)
+Not tried on a phone.
+- **A screen Ruwano cannot see is covered also with a side handle or another app's floating button over it.** An app's own black page still
+  stays open.
+- **Links chosen to be closed that nothing closes are said on the first Protection page,** and the messages name the page to open.
+- **A gallery that is the camera too can be covered.** One of the phone's tools that shows web pages inside itself waits under "More apps".
+- **An app that gets the internet with a later update joins a chosen filter list** when it is installed, as before.
+- **Choosing pages:** a search says why a browser cannot be taken out of the filter, "More apps" is no row when there is nothing else in
+  the list, a newly installed app shows once Ruwano knows what it is, and at large text the count of approved apps keeps its place.
+
 ### Only the apps that fit (2026-12-24)
 Reported by the owner: the pages for the filter, links and the cover listed every app on the phone. Not tried on a phone.
 - **Each page offers only the apps where it does something.** The filter and links leave out apps that never use the internet and the
   phone's own tools (Settings, Phone, Contacts, Camera, Clock, Calendar, Calculator). Links also leave out browsers. The cover leaves out
   the phone's own tools.
-- **The apps that fit come first, as "Suggested":** browsers, social apps, and apps with a screen of their own for web pages. The others
+- **The apps that fit come first, as "Suggested":** browsers, social apps, and for the filter also apps with a screen of their own for web
+  pages. For links those stay under "More apps", with the reason: in a bank or a shop that page is where one pays or signs in. The others
   wait, closed, under "More apps", because Android does not tell everything about an app. The last line says which apps are not in the list,
   also when a search does not find one.
 - **It is read from what each app declares to Android,** on the phone, so it works for apps of any country. The list of known apps that say

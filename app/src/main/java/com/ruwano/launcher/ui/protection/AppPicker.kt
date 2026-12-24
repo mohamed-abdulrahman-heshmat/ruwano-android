@@ -3,6 +3,8 @@ package com.ruwano.launcher.ui.protection
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,6 +33,7 @@ import com.ruwano.launcher.ui.AppTickRow
 import com.ruwano.launcher.ui.EmptyApps
 import com.ruwano.launcher.ui.GroupLabel
 import com.ruwano.launcher.ui.PickHint
+import com.ruwano.launcher.ui.RuwanoMuted
 import com.ruwano.launcher.ui.group
 import com.ruwano.launcher.ui.launcher.DisclosureDialog
 import com.ruwano.launcher.ui.launcher.ExpandRow
@@ -91,8 +94,8 @@ internal fun FilterAppsRow() {
             hint = stringResource(R.string.filter_apps_hint),
             none = stringResource(R.string.filter_apps_none),
             noneMatters = true,
-            ready = ready != null && kinds != null,
-            fit = { AppFit.filter(kinds?.get(it) ?: AppTraits()) },
+            kinds = if (ready != null) kinds else null,
+            fit = AppFit::filter,
             moreAbout = stringResource(R.string.filter_apps_more_about),
             left = stringResource(R.string.filter_apps_left),
             chosen = chosen,
@@ -141,8 +144,9 @@ internal fun LinksClosedRow() {
             title = stringResource(R.string.links_closed_title),
             hint = stringResource(R.string.links_closed_hint),
             none = stringResource(R.string.links_closed_none),
-            ready = kinds != null,
-            fit = { AppFit.links(kinds?.get(it) ?: AppTraits()) },
+            fault = if (needsGuard) stringResource(R.string.links_closed_needs_guard) else null,
+            kinds = kinds,
+            fit = AppFit::links,
             moreAbout = stringResource(R.string.links_closed_more_about),
             left = stringResource(R.string.links_closed_left),
             more = stringResource(R.string.links_closed_more),
@@ -169,8 +173,9 @@ internal fun LinksClosedRow() {
 
 /**
  * The apps to tick for one part of protection, on the app's one choosing page ([AppPickPage]). Nothing is offered until
- * [ready]: the apps chosen are not known before that.
+ * [kinds] is there: the apps chosen are not known before that.
  *
+ * @param fault why the choice does nothing now, said beside the count.
  * @param more the finer points, closed under [hint] until asked for: open, they pushed the apps off the screen.
  * @param none said instead of "0 chosen".
  * @param noneMatters nothing chosen leaves this part with nothing to do.
@@ -184,14 +189,15 @@ private fun AppPicker(
     title: String,
     hint: String,
     none: String,
-    ready: Boolean,
-    fit: (String) -> Fit,
+    kinds: Map<String, AppTraits>?,
+    fit: (AppTraits) -> Fit,
     moreAbout: String,
     left: String,
     chosen: Set<String>,
     onToggle: (String, Boolean) -> Unit,
     onClose: () -> Unit,
     noneMatters: Boolean = false,
+    fault: String? = null,
     fixed: Set<String> = emptySet(),
     fixedLabel: String = "",
     more: String? = null,
@@ -200,9 +206,11 @@ private fun AppPicker(
     val all by AppCatalog.apps.collectAsStateWithLifecycle()
     val reading by AppCatalog.loading.collectAsStateWithLifecycle()
     val failure by AppCatalog.loadError.collectAsStateWithLifecycle()
+    val ready = kinds != null
     val firstChosen = remember(ready) { chosen }
-    val fits = remember(all, ready) { if (ready) all.associate { it.packageName to fit(it.packageName) } else emptyMap() }
-    val apps = remember(fits) {
+    // An app installed while the page is open is in [all] before it is in [kinds]: offered once it is known what it is.
+    val fits = remember(kinds) { kinds.orEmpty().mapValues { fit(it.value) } }
+    val apps = remember(all, fits) {
         AppListModel.sorted(
             all.filter { app ->
                 val pkg = app.packageName
@@ -229,9 +237,9 @@ private fun AppPicker(
             count = when {
                 apps.isEmpty() -> null
                 count == 0 -> none
-                else -> stringResource(R.string.cover_apps_count, count)
+                else -> listOfNotNull(stringResource(R.string.cover_apps_count, count), fault).joinToString(". ")
             },
-            warn = noneMatters && count == 0,
+            warn = if (count == 0) noneMatters else fault != null,
         ) {
             if (query.isBlank()) {
                 item(key = "hint", contentType = "hint") {
@@ -244,19 +252,19 @@ private fun AppPicker(
                     }
                 }
                 if (mine.isNotEmpty()) group("chosen") { GroupLabel(stringResource(R.string.cover_apps_chosen_group)) }
-                pickRows(mine, chosen, fixed, onToggle)
+                pickRows(mine, chosen, onToggle)
                 if (always.isNotEmpty()) group("always") { GroupLabel(fixedLabel) }
-                pickRows(always, chosen, fixed, onToggle)
+                pickRows(always, chosen, onToggle, fixed)
                 if (ideas.isNotEmpty()) group("suggested") { GroupLabel(stringResource(R.string.cover_apps_suggested)) }
-                pickRows(ideas, chosen, fixed, onToggle)
+                pickRows(ideas, chosen, onToggle)
                 if (apps.isNotEmpty()) {
-                    // Nothing else in the list: the only apps there are do not wait behind a tap.
-                    moreApps(others.size, moreOpen || others.size == apps.size, moreAbout, left, { moreOpen = !moreOpen }) {
-                        pickRows(others, chosen, fixed, onToggle)
+                    moreApps(others.size, alone = others.size == apps.size, moreOpen, moreAbout, left, { moreOpen = !moreOpen }) {
+                        pickRows(others, chosen, onToggle)
                     }
                 }
             } else {
-                pickRows(found, chosen, fixed, onToggle)
+                // A search has no groups: a row that cannot be changed says why under its name.
+                pickRows(found, chosen, onToggle, fixed, why = fixedLabel)
             }
             if (if (query.isBlank()) apps.isEmpty() else found.isEmpty()) {
                 item(key = "empty", contentType = "empty") {
@@ -269,7 +277,18 @@ private fun AppPicker(
     }
 }
 
-private fun LazyListScope.pickRows(apps: List<AppInfo>, chosen: Set<String>, fixed: Set<String>, onToggle: (String, Boolean) -> Unit) =
-    items(apps, key = { it.packageName }, contentType = { "app" }) { app ->
-        AppTickRow(app, checked = app.packageName in chosen, enabled = app.packageName !in fixed) { onToggle(app.packageName, it) }
-    }
+private fun LazyListScope.pickRows(
+    apps: List<AppInfo>,
+    chosen: Set<String>,
+    onToggle: (String, Boolean) -> Unit,
+    fixed: Set<String> = emptySet(),
+    why: String? = null,
+) = items(apps, key = { it.packageName }, contentType = { "app" }) { app ->
+    val locked = app.packageName in fixed
+    AppTickRow(
+        app,
+        checked = app.packageName in chosen,
+        enabled = !locked,
+        notes = { if (locked && why != null) Text(why, style = MaterialTheme.typography.bodyMedium, color = RuwanoMuted) },
+    ) { onToggle(app.packageName, it) }
+}

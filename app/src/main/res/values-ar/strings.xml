@@ -95,7 +95,7 @@
     <string name="summary_uninstall">حماية الحذف</string>
     <string name="summary_cover">تغطية الشاشة</string>
     <string name="summary_filter_off">فلتر المواقع لا يعمل</string>
-    <string name="summary_filter_empty">ليس لدى فلتر المواقع تطبيقات يرشّحها. اختر تطبيقاته أدناه، ضمن «المواقع».</string>
+    <string name="summary_filter_empty">ليس لدى فلتر المواقع تطبيقات يرشّحها. افتح «فلتر المواقع» بالأسفل واختر تطبيقاته.</string>
     <string name="summary_filter_skipped">فلتر المواقع مفعّل لكنه لا يرشّح: «DNS الخاص» يتخطّاه. اضبطه على «إيقاف» أو «تلقائي» في إعدادات أندرويد.</string>
     <string name="summary_filter_offline">فلتر المواقع لا يصل إلى خدمته الآن. جرّب شبكة أخرى.</string>
     <string name="summary_app_guard_stopped">حارس التطبيقات مفعّل، لكن أندرويد أوقفه</string>
@@ -339,7 +339,7 @@
     <string name="filter_apps_hint">يعمل الفلتر دائمًا في المتصفحات، والجديدة منها أيضًا. وخارجها يعمل فقط في التطبيقات التي تحددها هنا: اختر التطبيقات التي تعرض مواقع داخلها. يُظهر أندرويد علامة المفتاح ما دام الفلتر يعمل، حتى إن كان تطبيق آخر مفتوحًا.</string>
     <string name="links_closed_title">الروابط داخل التطبيقات</string>
     <string name="links_closed_none">غير مغلقة في أي تطبيق</string>
-    <string name="links_closed_needs_guard">لا تعمل بعد: شغّل حارس الإعدادات بالأسفل</string>
+    <string name="links_closed_needs_guard">لا تعمل بعد: شغّل حارس الإعدادات من صفحة الحماية، ضمن «حماية أقوى»</string>
     <string name="links_closed_hint">إذا فتح أحد هذه التطبيقات رابطًا داخله، يرجع روانو إلى التطبيق. وتُغلق أيضًا صفحات تسجيل الدخول بحساب Google وصفحات الدفع من البنك.</string>
     <string name="pick_more">المزيد عن هذا</string>
     <string name="links_closed_more">تُغلق أيضًا الأجزاء الأخرى المصنوعة كصفحات ويب، مثل بعض المقالات والإعلانات، وبعضها عند لمسه. لا تختر تطبيقًا هو نفسه صفحة ويب، لأنه سيُغلق.\n\nما دام أحد هذه التطبيقات مفتوحًا، يستخدم روانو اسم شاشته ونوع الجزء المستخدم منها، ولا يقرأ ما على الشاشة. بعض التطبيقات تعرض صفحة دون أن تخبر أندرويد. لذلك يغلق فلتر المواقع أيضًا، أثناء عمله، مواقع Facebook وInstagram وLinkedIn وX وTikTok وما يشبهها داخل هذه التطبيقات. وقد تبقى الصفحات الأخرى مفتوحة حتى تلمسها. ويتوقف أيضًا تسجيل الدخول إلى التطبيق بحساب من هذه المواقع.</string>
@@ -448,6 +448,7 @@
     <string name="protection_group_daily">كل يوم</string>
     <string name="protection_group_phone">الهاتف والوضع</string>
     <string name="closed_group_hint">اختر ما يبقى مغلقًا</string>
+    <string name="closed_group_links_open">الروابط داخل التطبيقات غير مغلقة: حارس الإعدادات لا يعمل</string>
     <string name="bedtime_row_on">كل ليلة، من %1$s إلى %2$s</string>
     <string name="note_row_on">مكتوبة. اضغط لتقرأها أو تغيّرها.</string>
     <string name="note_row_off">لم تُكتب بعد</string>
@@ -556,11 +557,11 @@
     <string name="cover_apps_chosen_group">المختارة</string>
     <string name="cover_apps_others">تطبيقات أخرى</string>
     <string name="pick_more_apps">المزيد من التطبيقات (%1$d)</string>
-    <string name="cover_apps_more_about">نادرًا ما تظهر فيها صور أشخاص.</string>
-    <string name="cover_apps_left">غير موجودة في القائمة: أدوات الهاتف نفسه، مثل الإعدادات والاتصال والآلة الحاسبة.</string>
+    <string name="cover_apps_more_about">لم يجد روانو ما يدل على أنها تعرض صور أشخاص.</string>
+    <string name="cover_apps_left">غير موجودة في القائمة: أدوات الهاتف نفسه، مثل الإعدادات والآلة الحاسبة.</string>
     <string name="filter_apps_more_about">تستخدم الإنترنت، ولم يجد روانو ما يدل على أنها تعرض مواقع.</string>
     <string name="filter_apps_left">غير موجودة في القائمة: التطبيقات التي لا تستخدم الإنترنت، وأدوات الهاتف نفسه مثل الإعدادات.</string>
-    <string name="links_closed_more_about">لم يجد روانو فيها شاشة لصفحات الويب، وقد يفتح بعضها روابط.</string>
+    <string name="links_closed_more_about">في كثير منها تكون صفحات الويب للدفع أو تسجيل الدخول، وإغلاقها يعطّل ذلك.</string>
     <string name="links_closed_left">غير موجودة في القائمة: المتصفحات، والتطبيقات التي لا تستخدم الإنترنت، وأدوات الهاتف نفسه مثل الإعدادات.</string>
     <string name="cover_apps_continue">متابعة</string>
     <string name="cover_apps_need_one">اختر تطبيقًا واحدًا على الأقل.</string>

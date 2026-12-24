@@ -5,7 +5,10 @@ data class AppTraits(
     val browser: Boolean = false,
     /** Came with the phone. */
     val system: Boolean = false,
-    /** One of the phone's own tools: Settings, Phone, Contacts, Camera, Clock, Calendar or Calculator. */
+    /**
+     * One of the phone's own tools: Settings, Phone, Contacts, Camera, Clock, Calendar or Calculator. Never the gallery, also
+     * where one app is both that and the camera.
+     */
     val tool: Boolean = false,
     /** Asks for the internet. True when Android did not say: an app is never left out on a guess. */
     val internet: Boolean = true,
@@ -32,25 +35,35 @@ object AppFit {
     /** The website filter answers lookups, so an app that never asks for a site has nothing to filter. */
     fun filter(t: AppTraits): Fit = when {
         t.browser -> Fit.Suggested
-        t.tool || !t.internet -> Fit.No
+        onlyTool(t) || !t.internet -> Fit.No
+        t.tool -> Fit.More
         t.filteredFirst || opensPages(t) -> Fit.Suggested
         else -> Fit.More
     }
 
-    /** Closing links inside a browser would close the browser. */
+    /**
+     * Closing links inside a browser would close the browser. A screen for web pages alone is no reason to suggest an app: in
+     * a bank, a shop or a taxi app it is where one pays or signs in, and closing it breaks that.
+     */
     fun links(t: AppTraits): Fit = when {
-        t.browser || t.tool || !t.internet -> Fit.No
-        t.social || opensPages(t) -> Fit.Suggested
+        t.browser || onlyTool(t) || !t.internet -> Fit.No
+        t.social && !t.tool -> Fit.Suggested
         else -> Fit.More
     }
 
     /** Pictures need no internet, so an app without it stays under "More apps". */
     fun cover(t: AppTraits): Fit = when {
         t.browser -> Fit.Suggested
-        t.tool -> Fit.No
-        t.people -> Fit.Suggested
+        onlyTool(t) -> Fit.No
+        t.people && !t.tool -> Fit.Suggested
         else -> Fit.More
     }
+
+    /**
+     * A tool that shows web pages is more than a tool: a maker's phone app with a news feed, a mail app that is the calendar
+     * too. It waits under "More apps", or nobody could choose it.
+     */
+    private fun onlyTool(t: AppTraits) = t.tool && !t.webScreen
 
     /** The apps that came with the phone have such a screen for their terms and help, which says nothing about their use. */
     private fun opensPages(t: AppTraits) = t.webScreen && !t.system

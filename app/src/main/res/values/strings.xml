@@ -101,7 +101,7 @@
     <string name="summary_uninstall">Uninstall protection</string>
     <string name="summary_cover">Screen cover</string>
     <string name="summary_filter_off">The website filter is not running</string>
-    <string name="summary_filter_empty">The website filter has no app to filter. Choose its apps below, under Websites.</string>
+    <string name="summary_filter_empty">The website filter has no app to filter. Open Website filter below and choose its apps.</string>
     <string name="summary_filter_skipped">The website filter is on but not filtering: Private DNS skips it. In Android settings, set Private DNS to Off or Automatic.</string>
     <string name="summary_filter_offline">The website filter cannot reach its service right now. Try another network.</string>
     <string name="summary_app_guard_stopped">App guard is on, but Android stopped it</string>
@@ -333,7 +333,7 @@
     <string name="filter_apps_hint">The filter always works in browsers, new ones too. Outside them it works only in the apps you tick here: choose the ones that show websites inside themselves. Android shows the key icon as long as the filter is on, also while other apps are open.</string>
     <string name="links_closed_title">Links inside apps</string>
     <string name="links_closed_none">Not closed in any app</string>
-    <string name="links_closed_needs_guard">Not working yet: turn on Settings guard below</string>
+    <string name="links_closed_needs_guard">Not working yet: turn on Settings guard on the Protection page, under “Stronger protection”</string>
     <string name="links_closed_hint">When one of these apps opens a link inside itself, Ruwano goes back to the app. Sign-in with Google and bank payment pages close too.</string>
     <string name="pick_more">More about this</string>
     <string name="links_closed_more">Other parts made as web pages, such as some articles and ads, close too, some of them when you touch them. Do not choose an app that is itself a web page: it would close.\n\nWhile one of these apps is open, Ruwano uses the name of its screen and the kind of the part in use, and does not read the screen. Some apps show a page without telling Android. In these apps the website filter, while it is on, therefore also closes Facebook, Instagram, LinkedIn, X, TikTok and similar sites; other pages can stay open until you touch them. Signing in to the app with such a site stops working too.</string>
@@ -442,6 +442,7 @@
     <string name="protection_group_daily">Every day</string>
     <string name="protection_group_phone">Phone and mode</string>
     <string name="closed_group_hint">Choose what stays closed</string>
+    <string name="closed_group_links_open">Links inside apps are not closed: Settings guard is not working</string>
     <string name="bedtime_row_on">Every night, %1$s to %2$s</string>
     <string name="note_row_on">Written. Tap to read or change it.</string>
     <string name="note_row_off">Not written yet</string>
@@ -546,11 +547,11 @@
     <string name="cover_apps_chosen_group">Chosen</string>
     <string name="cover_apps_others">Other apps</string>
     <string name="pick_more_apps">More apps (%1$d)</string>
-    <string name="cover_apps_more_about">These seldom show pictures of people.</string>
-    <string name="cover_apps_left">Not in the list: the phone\'s own tools, such as Settings, Phone and Calculator.</string>
+    <string name="cover_apps_more_about">Ruwano found no sign that these show pictures of people.</string>
+    <string name="cover_apps_left">Not in the list: the phone\'s own tools, such as Settings and Calculator.</string>
     <string name="filter_apps_more_about">These use the internet. Ruwano found no sign that they show websites.</string>
     <string name="filter_apps_left">Not in the list: apps that do not use the internet, and the phone\'s own tools, such as Settings.</string>
-    <string name="links_closed_more_about">Ruwano found no screen for web pages in these. Some may still open links.</string>
+    <string name="links_closed_more_about">In many of these, web pages are for paying or signing in, and closing them breaks that.</string>
     <string name="links_closed_left">Not in the list: browsers, apps that do not use the internet, and the phone\'s own tools, such as Settings.</string>
     <string name="cover_apps_continue">Continue</string>
     <string name="cover_apps_need_one">Choose at least one app.</string>

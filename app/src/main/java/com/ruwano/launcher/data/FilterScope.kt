@@ -14,10 +14,12 @@ object FilterScope {
      * Without those that never look a site up and the phone's own tools: counted as filtered, they said more than is true.
      */
     fun suggested(context: Context, apps: List<AppInfo>): Set<String> {
+        return ofItsKind(context, apps).filterTo(LinkedHashSet()) { AppKinds.usesInternet(context, it) }
+    }
+
+    private fun ofItsKind(context: Context, apps: List<AppInfo>): Set<String> {
         val all = CoverSuggestions.of(context, apps) + apps.map { it.packageName }.filter { it in FilterApps.ALWAYS_SUGGESTED }
-        if (all.isEmpty()) return all
-        val tools = AppKinds.tools(context)
-        return all.filterTo(LinkedHashSet()) { it !in tools && AppKinds.usesInternet(context, it) }
+        return if (all.isEmpty()) all else all - AppKinds.tools(context)
     }
 
     /** The browsers on the phone, none on a phone without one; null when Android did not answer. */
@@ -63,11 +65,12 @@ object FilterScope {
 
     /**
      * A newly installed app of the suggested kinds joins a list the person chose, as it does for the screen cover:
-     * otherwise a new app of the same kind was a way around it.
+     * otherwise a new app of the same kind was a way around it. Also one that does not use the internet yet: an update can add
+     * that, and nothing asks about an app again when it is updated.
      */
     fun joinIfSuggested(context: Context, pkg: String, label: String) {
         if (AppPrefsStore.prefs.value.filterApps == null) return
-        if (pkg !in suggested(context, listOf(AppInfo(packageName = pkg, label = label)))) return
+        if (pkg !in ofItsKind(context, listOf(AppInfo(packageName = pkg, label = label)))) return
         AppPrefsStore.update { p -> p.filterApps?.let { p.copy(filterApps = it + pkg) } ?: p }
     }
 }

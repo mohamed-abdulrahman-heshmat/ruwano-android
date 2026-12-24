@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -48,6 +50,7 @@ import com.ruwano.launcher.ui.launcher.ExpandRow
  * @param warn [count] says that nothing is chosen, and that matters here.
  * @param bottom one main button that stays on the screen, only when the page is a step towards something.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun AppPickPage(
     title: String,
@@ -56,26 +59,26 @@ internal fun AppPickPage(
     onQuery: (String) -> Unit,
     count: String?,
     warn: Boolean = false,
-    actions: @Composable RowScope.() -> Unit = {},
+    actions: @Composable () -> Unit = {},
     bottom: (@Composable ColumnScope.() -> Unit)? = null,
     list: LazyListScope.() -> Unit,
 ) {
     Column(Modifier.fillMaxSize().pageBody(top = false)) {
         PageHeader(title, onBack)
         SearchField(query, onQuery)
-        Row(
+        // Wraps: at a large text size the actions took the whole line and the count had no room left.
+        FlowRow(
             // As tall as an action, on the pages without one too: the list starts at the same place on all of them.
             Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 48.dp),
-            horizontalArrangement = Arrangement.spacedBy(20.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(
                 count.orEmpty(),
                 style = MaterialTheme.typography.bodyMedium,
                 color = if (warn) RuwanoAmber else RuwanoWhite,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.align(Alignment.CenterVertically).padding(end = 20.dp, top = 12.dp, bottom = 12.dp),
             )
-            actions()
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(20.dp)) { actions() }
         }
         LazyColumn(Modifier.fillMaxWidth().weight(1f).dragHidesKeyboard(), content = list)
         if (bottom != null) Column(Modifier.fillMaxWidth().padding(top = 8.dp), content = bottom)
@@ -121,9 +124,22 @@ internal fun LazyListScope.group(key: String, content: @Composable () -> Unit) =
 /**
  * The end of a list that offers only the apps a part of protection has something to do in ([com.ruwano.launcher.core.AppFit]):
  * the [count] apps without a sign of it, closed until asked for, and which apps are not in the list at all ([left]).
+ *
+ * @param alone nothing else is in the list: these apps do not wait behind a tap, and there is nothing to open or close.
  */
-internal fun LazyListScope.moreApps(count: Int, open: Boolean, about: String, left: String, onOpen: () -> Unit, rows: LazyListScope.() -> Unit) {
-    if (count > 0) {
+internal fun LazyListScope.moreApps(
+    count: Int,
+    alone: Boolean,
+    open: Boolean,
+    about: String,
+    left: String,
+    onOpen: () -> Unit,
+    rows: LazyListScope.() -> Unit,
+) {
+    if (alone) {
+        item(key = "more", contentType = "hint") { PickHint(about) }
+        rows()
+    } else if (count > 0) {
         item(key = "more", contentType = "more") {
             Column(Modifier.padding(top = 8.dp)) {
                 ExpandRow(stringResource(R.string.pick_more_apps, count), open, summary = about, onClick = onOpen)

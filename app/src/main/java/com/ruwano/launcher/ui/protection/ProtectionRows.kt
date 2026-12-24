@@ -107,6 +107,22 @@ internal fun FilterRow(hasApps: Boolean, onOpen: () -> Unit) {
     )
 }
 
+/** Closed apps and links. Links chosen to be closed are closed by Settings guard: without it, this says that they are open. */
+@Composable
+internal fun ClosedRow(facts: SummaryFacts, onOpen: () -> Unit) {
+    val prefs by AppPrefsStore.prefs.collectAsStateWithLifecycle()
+    val apps by com.ruwano.launcher.data.AppCatalog.apps.collectAsStateWithLifecycle()
+    // False only after a check: right after a start the guard may still be connecting.
+    val open = (!facts.guardEnabled || facts.guardWorks == false) && apps.any { it.packageName in prefs.linksClosedIn }
+    PageRow(
+        stringResource(R.string.closed_group),
+        stringResource(if (open) R.string.closed_group_links_open else R.string.closed_group_hint),
+        ok = false,
+        state = open,
+        onOpen = onOpen,
+    )
+}
+
 /** Settings guard and App guard together: a fault first, then what works. */
 @Composable
 internal fun StrongRow(facts: SummaryFacts, onOpen: () -> Unit) {
