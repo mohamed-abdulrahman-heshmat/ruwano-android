@@ -353,6 +353,19 @@ object SystemPass {
     /** An app's own page in Android settings: it has Force stop and Uninstall, so it passes only inside Protection. */
     private const val APP_DETAILS = "android.settings.APPLICATION_DETAILS_SETTINGS"
 
+    /** The Android pages an app's guardian options lead to: the app's own page, and what a daily limit needs. */
+    private val OPTION_STEPS = setOf(APP_DETAILS, "android.settings.USAGE_ACCESS_SETTINGS", "android.settings.APP_NOTIFICATION_SETTINGS")
+
+    /** True when an app's options, opened with the PIN, may open [action]; nothing else from there. */
+    fun optionStep(action: String?): Boolean = action in OPTION_STEPS
+
+    /**
+     * True when an app in front means the person left the step: an ordinary app with an icon, or another home app (not its
+     * Recents, on the way back to the step). A helper screen of the phone without an icon is part of the step.
+     */
+    fun leavesStep(pkg: String, listed: Boolean, essential: Boolean, otherHome: Boolean, recents: Boolean): Boolean =
+        !essential && !isSettingsPackage(pkg) && !recents && (listed || otherHome)
+
     /**
      * True when opening [action] gives the Settings app the short pass of [covers]. Only permission steps do; the
      * Settings home never does (it would open every screen). With [guardian], only while Protection is open with the

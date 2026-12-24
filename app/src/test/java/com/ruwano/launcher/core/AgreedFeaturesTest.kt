@@ -101,7 +101,7 @@ class AgreedFeaturesTest {
         filterWanted = true, filterRunning = true, lookupsReachFilter = false, settingsGuard = true,
         watcherWanted = true, watcherRunning = false, coverRunning = false, quietNotifications = true,
         closeSharing = true, closeAi = false, bedtimeOn = true, approvedApps = 12, hiddenApps = 0, pausedApps = 1,
-        dailyLimits = 2, pendingWaits = 0, language = "ar",
+        dailyLimits = 2, language = "ar",
     )
 
     @Test fun reportSaysTheStatesInPlainLines() {

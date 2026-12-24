@@ -9,7 +9,7 @@ package com.ruwano.launcher.core
  */
 class GuardPass(private val nowMs: () -> Long) {
     enum class Kind {
-        /** Android's usage-access screen, needed once to turn on the app watcher. */
+        /** Android's usage-access screen, needed once to turn on the app watcher and to count daily limits. */
         UsageAccess,
 
         /** Installing an app from outside Play Store (for example an update of Ruwano itself). */
@@ -34,6 +34,13 @@ class GuardPass(private val nowMs: () -> Long) {
 
     fun revokeAll() = until.clear()
 
+    /** The permission step is over: its windows close. [Kind.Install] is not a step; it is ended by its own button or time. */
+    fun revokeSteps() {
+        revoke(Kind.UsageAccess)
+        revoke(Kind.Accessibility)
+        revoke(Kind.Overlay)
+    }
+
     fun active(kind: Kind): Boolean = remainingMs(kind) > 0
 
     fun remainingMs(kind: Kind): Long {
@@ -42,10 +49,16 @@ class GuardPass(private val nowMs: () -> Long) {
     }
 
     companion object {
-        const val USAGE_MS = 2 * 60_000L
+        /**
+         * The longest a permission step may take. Two or three minutes closed the page on a guardian who was still looking
+         * for Ruwano in Android's list (owner, 2026-12-24). The window is a last limit, not the normal end: it ends when
+         * the person is back in Ruwano, presses Home, or the screen goes off.
+         */
+        const val STEP_MS = 10 * 60_000L
+        const val USAGE_MS = STEP_MS
         const val INSTALL_MS = 10 * 60_000L
-        const val ACCESSIBILITY_MS = 3 * 60_000L
-        const val OVERLAY_MS = 2 * 60_000L
+        const val ACCESSIBILITY_MS = STEP_MS
+        const val OVERLAY_MS = STEP_MS
         const val MAX_MS = 15 * 60_000L
     }
 }

@@ -2,6 +2,135 @@
 
 ## Unreleased
 
+### Old code nothing used is gone (2026-12-25)
+Asked for by the owner. Not tried on a phone.
+- **The waits of the old "On my own" mode are out of the code,** with their screens, texts (24 in each language) and tests. That mode was
+  removed on 2026-12-16, and nothing could start such a wait since. A wait saved by an old version is ignored: the protection stays on.
+- **A status that no screen showed is no longer worked out** each time Ruwano checks its protection.
+- **Two slow reads left the main thread:** the first Protection card's checks every three seconds, and a new app's name when it is installed.
+
+### Protection no longer closes the step it asks for (2026-12-24)
+Reported by the owner. Not tried on a phone.
+- **An Android page opened from Protection stays open until the step is done:** until the person is back in Ruwano, at most 10 minutes. It
+  was 2 or 3 minutes, and it closed on a guardian who was still looking for Ruwano in the list.
+- **Every such button is treated alike.** Quiet notifications (and "Allow notifications") did not say that an Android page was opening:
+  Protection closed behind it, and with it the page, when the Settings app is not approved. An app's Android page and the daily limit's
+  steps, from the guardian's options, had the same fault, and so did choosing Ruwano as the Home app.
+- **The step ends sooner where it should:** back in Ruwano, Home, another app, or the screen off for a minute. A short screen time-out does
+  not end it. A guarded page that is still in front then closes by itself. For everyone without the PIN nothing changed.
+- **A closed page says that the PIN leads back to it.** The quiet notifications switch says so when the phone has no such page.
+
+### A shorter Just for today (2026-12-24)
+Asked for by the owner. Not tried on a phone.
+- **The page keeps the help for a hard moment:** the note, the one thing to do, breathing, someone you trust, and a break. The day counter
+  and the journal are two rows under it, and the counter has a page of its own. How it counts did not change.
+- **A trusted person takes one line,** the name with Call and WhatsApp beside it. A long name or large text puts them under it.
+- **A break and bedtime still show the count on the page,** to read only.
+
+### After the review of the pages above (2026-12-24)
+Not tried on a phone.
+- **A screen Ruwano cannot see is covered also with a side handle or another app's floating button over it.** An app's own black page still
+  stays open.
+- **Links chosen to be closed that nothing closes are said on the first Protection page,** and the messages name the page to open.
+- **A gallery that is the camera too can be covered.** One of the phone's tools that shows web pages inside itself waits under "More apps".
+- **An app that gets the internet with a later update joins a chosen filter list** when it is installed, as before.
+- **Choosing pages:** a search says why a browser cannot be taken out of the filter, "More apps" is no row when there is nothing else in
+  the list, a newly installed app shows once Ruwano knows what it is, and at large text the count of approved apps keeps its place.
+
+### Only the apps that fit (2026-12-24)
+Reported by the owner: the pages for the filter, links and the cover listed every app on the phone. Not tried on a phone.
+- **Each page offers only the apps where it does something.** The filter and links leave out apps that never use the internet and the
+  phone's own tools (Settings, Phone, Contacts, Camera, Clock, Calendar, Calculator). Links also leave out browsers. The cover leaves out
+  the phone's own tools.
+- **The apps that fit come first, as "Suggested":** browsers, social apps, and for the filter also apps with a screen of their own for web
+  pages. For links those stay under "More apps", with the reason: in a bank or a shop that page is where one pays or signs in. The others
+  wait, closed, under "More apps", because Android does not tell everything about an app. The last line says which apps are not in the list,
+  also when a search does not find one.
+- **It is read from what each app declares to Android,** on the phone, so it works for apps of any country. The list of known apps that say
+  nothing about themselves is longer (messengers, video and dating apps used around the world). While nothing was chosen, the filter works
+  in those too, and a newly installed one joins the cover, as the known ones did before.
+- **An app chosen before stays in the list,** so it can be taken out. Approved apps still lists every app: it decides what shows on the phone.
+
+### The same parts everywhere (2026-12-24)
+Asked for by the owner. Not tried on a phone.
+- **Choosing apps works the same on all four pages:** approved apps, the apps the filter works in, links inside apps, and the apps to
+  cover. Each has the search, how many are chosen, a short explanation, then the chosen apps first and the other apps after them.
+  Approved apps was one long list; newly installed apps now have a group of their own there. The cover's "Done" is gone: every tick was
+  already saved, as on the other pages.
+- **A list that is loading, or could not be read, says so on all of them,** with Retry. The filter's and the links' pages did not open
+  until the list was read.
+- **"Approve all" and "Clear all" show only when they would change something.**
+- **Rows, dialogs and questions look alike:** one letter size for names and one for the line under them, lines between the rows of a card,
+  "Close" at the end of every menu, and the same coral button with "Keep" under it before anything is deleted.
+
+### One search field (2026-12-24)
+Asked for by the owner. Not tried on a phone.
+- **Every list of apps is searched with the same field as the All apps list:** a lens, a cross that clears what was typed, and "Clear
+  search" when nothing was found. Before, the lists for the website filter, links inside apps and the screen cover had none of these.
+- **A drag on the list puts the keyboard away** on those pages too.
+
+### A short Protection page (2026-12-24)
+Asked for by the owner. Not tried on a phone.
+- **Protection is one page of rows instead of five screens:** what works now and the one next step, then a row for each part with its
+  real state. A row opens a page of its own: the website filter, closed apps and links, the screen cover, the two guards, bedtime, your
+  note, the locks, the phone checks, and the mode with turning protection off. The PIN is asked once for all of them.
+- **"Just for today" on Home opens the page and starts nothing.** The breathing began by itself, before the person had chosen it.
+- **Just for today is tighter:** no "Right now" label under the title, and each person's buttons sit next to their name.
+
+### Screen cover: black screens and emoji (2026-12-24)
+Two problems the owner met in WhatsApp. The fixes are not tried on a phone.
+- **The page over a screen Ruwano cannot see looks like Ruwano:** its background, letters and a short title, with the reason and the way out
+  below. The phone's Back button stays in sight. It was a gray block with one line, over that button.
+- **An app's own black page is no longer covered:** a photo or video that is still loading, with a Back arrow and a name on it.
+- **An emoji gets no cover.** The face finder took it for a person. In a test with Android's emoji, four in five of those it had taken for
+  faces are now left alone, nearly all of the yellow ones, and 2 in 1,000 photographed faces were taken for a drawing.
+
+### The hard moment (2026-12-24)
+Three features chosen by the owner after two rounds with a council of three reviewers. Not tried on a phone.
+- **One thing to do:** "Stand up. Go where there are people or light." It is on Just for today, on the "Not available" page of someone
+  who protects themselves, and at the end of the minute of breathing. The six lines that took turns there are gone.
+- **Your note is on Just for today too,** above that line. Not during a break or bedtime, when the page is Home.
+- **A second person you trust,** for when the first does not answer. Both can be called during a break. The one already chosen stays.
+- **Texts that promised too much are plainer:** that an urge passes within minutes, that the next time gets easier, that explicit
+  pictures are covered in every case. The website filter and the screen cover now say that they can miss some.
+
+### Ruwano's WhatsApp channel, waiting for its link (2026-12-24)
+- A row in Settings opens the channel, which has posts and the dates of the 3-month groups, after saying what others may see. Until the
+  link is put in `core/ChannelLink.kt`, it says that the channel is not open yet. It is not shown with a Guardian.
+
+### Two quiet lines (2026-12-24)
+Asked for by the owner, their form settled by a council of three reviewers. Not tried on a phone.
+- **"Just for today" on Home, for who asks for it:** a switch in Settings, off by default. One tap opens that page.
+- **The end of setup says how the website filter is:** off, on, not checked yet, or in need of a look. "On" needs a real check. Its button opens
+  the Protection page and starts nothing.
+
+### The features Ruwano already has, next to other apps (2026-12-23)
+Eleven changes chosen by the owner after a comparison with 26 apps and a council of three reviewers. Not tried on a phone.
+- **Help on the "not available" page with a Guardian too:** a "Just for today" button, at a hidden, closed or paused app and at
+  a closed link. Nothing on that page speaks of an urge, since a child may be holding the phone.
+- **Fixed: "Just for today" from the quick settings could take the place of the last setup page,** and with it the uninstall
+  protection step that a Guardian's setup needs. The request now waits until that page is left.
+- **Your own note comes before the reason** on the "not available" page, in larger type. A guardian's note stays after it.
+- **A setback in plain words:** "I stopped in time", "I went back, and I want to go on", "Start over". What each does to the count
+  is unchanged.
+- **One violet button on Just for today:** Call is now a quiet button like WhatsApp.
+- **Help opens one answer at a time.** The hard moment is open from the start.
+- **Bedtime's hours show an arrow,** so they look like something to tap.
+- **The language is chosen on the first page of setup.**
+- **Protection starts with what works now and one next step.** Only what was checked is named, and there is no score.
+- **The screen cover has a page of its own,** opened from Protection. Whom it covers comes first.
+- **The day counter:** the count, then all the days so far, then "Next stop: 30 days".
+- "App watcher" is now called "App guard", and "Make it real" is "Add a Guardian".
+- **From the review of these changes:** the summary says what is on and not checked yet, sees an App guard that Android stopped
+  and a filter with no app to filter. A paused app tapped on Home offers "Just for today" too. "Set as Home app" no longer
+  closes Protection and asks for the PIN again.
+
+### Ideas from other apps: the day counter (2026-12-23)
+From the store pictures of 26 other apps (`docs/research/support-apps-2026-12.md`). Not tried on a phone.
+- **The counter says what comes next:** "11 days to go until 30 days."
+- **A setback does not take the days away:** under the count stand all the days counted so far. Only their sum is kept, not
+  when a run ended or how many there were.
+
 ### Last look before this version goes up (council and code review, 2026-12-23)
 Three reviewers and a code review read every change since 0.6.14. No crash and no lost data were found. Seven faults were, and
 are fixed. 1043 unit tests, 0 failed, 40 screenshot tests skipped; detekt, ktlint and lint pass.

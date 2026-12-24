@@ -59,7 +59,6 @@ internal fun NoteSection(guardian: Boolean) {
     // cursor (owner's phone test, 2026-12-08).
     val focus = LocalFocusManager.current
 
-    com.ruwano.launcher.ui.SectionHeader(stringResource(R.string.note_section))
     com.ruwano.launcher.ui.RuwanoCard(padded = true) {
         Text(
             stringResource(if (guardian) R.string.note_hint_guardian else R.string.note_hint_self),
@@ -128,24 +127,23 @@ internal fun NoteSection(guardian: Boolean) {
                 // A removed note cannot be brought back, so it is asked first, as removing a journal voice note is.
                 var confirmRemove by rememberSaveable(savedText) { mutableStateOf(false) }
                 if (confirmRemove) {
-                    Text(
+                    com.ruwano.launcher.ui.ConfirmInPlace(
                         stringResource(R.string.note_remove_confirm),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = RuwanoLightGray,
-                        modifier = Modifier.spokenWhenShown(),
-                    )
-                    com.ruwano.launcher.ui.DangerButton(stringResource(R.string.note_remove), {
-                        confirmRemove = false
-                        scope.launch {
-                            val ok = withContext(Dispatchers.IO) { NoteStore.save(context, "", byGuardian = guardian) }
-                            if (ok) {
-                                draft = ""
-                                focus.clearFocus()
+                        stringResource(R.string.note_remove),
+                        onConfirm = {
+                            confirmRemove = false
+                            scope.launch {
+                                val ok = withContext(Dispatchers.IO) { NoteStore.save(context, "", byGuardian = guardian) }
+                                if (ok) {
+                                    draft = ""
+                                    focus.clearFocus()
+                                }
+                                result = if (ok) R.string.note_removed else R.string.note_failed
                             }
-                            result = if (ok) R.string.note_removed else R.string.note_failed
-                        }
-                    })
-                    com.ruwano.launcher.ui.TextAction(stringResource(R.string.journal_keep), RuwanoWhite) { confirmRemove = false }
+                        },
+                        keepLabel = stringResource(R.string.journal_keep),
+                        onKeep = { confirmRemove = false },
+                    )
                 } else {
                     com.ruwano.launcher.ui.TextAction(stringResource(R.string.note_remove), RuwanoCoral) { confirmRemove = true }
                 }
@@ -155,15 +153,16 @@ internal fun NoteSection(guardian: Boolean) {
 }
 
 /**
- * The note as the "Not available" page shows it: who wrote it, then the words. Nothing when there is no note. The
+ * The note as the "Not available" page shows it: who wrote it, then the words. Nothing when there is no note, or when
+ * the other one wrote it ([byGuardian]): the page has a place for each. The person's own words are larger. The
  * words keep their own direction, so an Arabic note reads right on an English page.
  */
 @Composable
-fun NoteOnPage(modifier: Modifier = Modifier) {
+fun NoteOnPage(byGuardian: Boolean, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     NoteStore.init(context) // Reads the saved note once per process; later calls return at once.
     val note by NoteStore.note.collectAsStateWithLifecycle()
-    val n = note ?: return
+    val n = note?.takeIf { it.byGuardian == byGuardian } ?: return
     com.ruwano.launcher.ui.RuwanoCard(modifier, padded = true) {
         Text(
             stringResource(if (n.byGuardian) R.string.note_label_guardian else R.string.note_label_self),
@@ -171,6 +170,10 @@ fun NoteOnPage(modifier: Modifier = Modifier) {
             color = RuwanoMuted,
         )
         Spacer(Modifier.height(6.dp))
-        Text(n.text, style = MaterialTheme.typography.titleMedium, color = RuwanoWhite)
+        Text(
+            n.text,
+            style = if (byGuardian) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
+            color = RuwanoWhite,
+        )
     }
 }

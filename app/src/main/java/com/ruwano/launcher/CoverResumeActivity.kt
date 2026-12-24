@@ -17,7 +17,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import com.ruwano.launcher.data.screen.CoverSettingsStore
 import com.ruwano.launcher.data.screen.ScreenCoverService
 import com.ruwano.launcher.ui.RuwanoBlack
 import com.ruwano.launcher.ui.RuwanoTheme
@@ -58,8 +57,6 @@ class CoverResumeActivity : ComponentActivity() {
                 val consent = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
                     val data = r.data
                     if (r.resultCode == Activity.RESULT_OK && data != null) {
-                        // Same as the switch: turning it on calls off an "off" wait left from an earlier run.
-                        CoverSettingsStore.cancelOff(this)
                         ScreenCoverService.start(this, r.resultCode, data)
                     }
                     finish()

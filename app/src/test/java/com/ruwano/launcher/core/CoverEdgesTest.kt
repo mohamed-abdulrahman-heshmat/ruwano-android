@@ -8,45 +8,6 @@ import org.junit.Test
 
 /** The screen cover's choices, rules and tiles at their edges, and the screens that are never covered. */
 class CoverEdgesTest {
-    private val base = CoverSettings(apps = setOf("com.a.chat", "com.b.video"))
-
-    // ---- What counts as covering less ----
-
-    @Test fun emptyingTheAppListCoversMoreAndIsNoLoosening() {
-        assertFalse(base.loosenedBy(base.copy(apps = emptySet())))
-        assertTrue(base.loosenedBy(base.copy(apps = setOf("com.a.chat"))))
-        assertTrue(base.loosenedBy(base.copy(apps = setOf("com.c.other"))))
-        assertFalse(base.loosenedBy(base.copy(apps = base.apps + "com.c.other")))
-    }
-
-    @Test fun aChangeThatTightensOneThingAndLoosensAnotherIsALoosening() {
-        val next = base.copy(sensitivity = CoverSensitivity.Highest, strength = base.strength - 1)
-        assertTrue(base.loosenedBy(next))
-    }
-
-    @Test fun everySensitivityStepDownLoosensAndEveryStepUpTightens() {
-        val levels = listOf(CoverSensitivity.Highest, CoverSensitivity.High, CoverSensitivity.Low)
-        for (i in levels.indices) {
-            for (j in levels.indices) {
-                assertEquals(j > i, base.copy(sensitivity = levels[i]).loosenedBy(base.copy(sensitivity = levels[j])))
-            }
-        }
-    }
-
-    @Test fun peopleToBothTightensAndPeopleToFacesLoosens() {
-        val people = base.copy(who = CoverWho.People)
-        assertFalse(people.loosenedBy(base.copy(who = CoverWho.Both)))
-        assertTrue(people.loosenedBy(base.copy(who = CoverWho.Faces)))
-        assertFalse(base.copy(gender = CoverGender.Women).loosenedBy(base.copy(gender = CoverGender.All)))
-        assertTrue(base.copy(gender = CoverGender.Women).loosenedBy(base.copy(gender = CoverGender.Men)))
-    }
-
-    @Test fun turningExplicitPicturesOrTheReminderOnIsNoLoosening() {
-        val off = base.copy(adult = false, remind = false)
-        assertFalse(off.loosenedBy(base))
-        assertFalse(base.loosenedBy(base))
-    }
-
     // ---- The saved text ----
 
     @Test fun noTextAndEmptyTextAreTheDefaults() {

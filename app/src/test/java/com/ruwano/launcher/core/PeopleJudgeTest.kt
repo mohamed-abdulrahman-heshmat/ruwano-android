@@ -277,7 +277,7 @@ class CoverTrackerTest {
         val man = face(0.1f, 0.5f, 0.3f, 0.6f).copy(picture = 4L)
         t.update(grid(100), listOf(man), 0)
         t.shift(0.1f)
-        t.follow { 0f to 0.02f }
+        t.followSteps { CoverRules.Step(0f, 0.02f) }
         t.settle { CoverTracker.Place(0.01f, seen = true) }
         assertEquals(4L, t.current.single().picture)
         assertTrue(t.current.single().top < 0.45f)
@@ -443,7 +443,7 @@ class CoverTrackerTest {
         val faces = List(6) { i -> face(0.05f + i * 0.15f, 0.1f, 0.15f + i * 0.15f, 0.2f) }
         t.update(grid(100), faces, 0)
         var asked = 0
-        val unknown = t.follow(4) { asked++; 0f to 0.1f }
+        val unknown = t.followSteps(4) { asked++; CoverRules.Step(0f, 0.1f) }
         assertEquals(4, asked)
         assertEquals(2, unknown)
         assertEquals(4, t.current.count { it.top > 0.15f })

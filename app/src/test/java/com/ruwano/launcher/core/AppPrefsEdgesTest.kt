@@ -6,116 +6,16 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The waits, limits and saved text of [AppPrefs] at their edges: a loosening never comes early or by damage. */
+/** The limits, pauses and saved text of [AppPrefs] at their edges: a loosening never comes by damage. */
 class AppPrefsEdgesTest {
     private val day = 86_400_000L
 
-    // ---- Closing the sharing apps and the AI sites ----
-
-    @Test fun stoppingTheSharingAppsWaitsAndASecondAskKeepsTheFirstTime() {
-        val p = AppPrefs().requestCloseSharingOff(1_000).requestCloseSharingOff(500).requestCloseSharingOff(9_000)
-        assertTrue(p.closeSharing)
-        assertEquals(1_000L, p.closeSharingOffAtMs)
-    }
-
-    @Test fun nothingWaitsWhenTheAppsAreNotClosed() {
-        assertNull(AppPrefs(closeSharing = false).requestCloseSharingOff(1_000).closeSharingOffAtMs)
-        assertNull(AppPrefs().requestCloseAiOff(1_000).closeAiOffAtMs) // the AI sites are off by default
-        assertEquals(1_000L, AppPrefs(closeAi = true).requestCloseAiOff(1_000).requestCloseAiOff(10).closeAiOffAtMs)
-    }
-
-    @Test fun aConfirmedWaitReopensAndAMissedOneStaysClosed() {
-        val waiting = AppPrefs(closeAi = true).requestCloseSharingOff(1_000).requestCloseAiOff(2_000)
-        val applied = waiting.resolveCloseOffs(applySharing = true, dropSharing = false, applyAi = false, dropAi = true)
-        assertFalse(applied.closeSharing)
-        assertNull(applied.closeSharingOffAtMs)
-        assertTrue(applied.closeAi)
-        assertNull(applied.closeAiOffAtMs)
-        assertEquals(waiting, waiting.resolveCloseOffs(applySharing = false, dropSharing = false, applyAi = false, dropAi = false))
-    }
-
-    @Test fun applyingAWaitNeverTurnsClosingBackOn() {
-        val off = AppPrefs(closeSharing = false, closeAi = false)
-        val r = off.resolveCloseOffs(applySharing = true, dropSharing = false, applyAi = true, dropAi = false)
-        assertFalse(r.closeSharing)
-        assertFalse(r.closeAi)
-    }
-
-    @Test fun switchingOrCancellingClearsTheWaits() {
-        val waiting = AppPrefs(closeAi = true).requestCloseSharingOff(1_000).requestCloseAiOff(2_000)
-        val cancelled = waiting.cancelCloseOffs()
-        assertTrue(cancelled.closeSharing && cancelled.closeAi)
-        assertNull(cancelled.closeSharingOffAtMs)
-        assertNull(cancelled.closeAiOffAtMs)
-        assertNull(waiting.setCloseSharing(true).closeSharingOffAtMs)
-        assertNull(waiting.setCloseAi(true).closeAiOffAtMs)
-    }
-
-    @Test fun endingProtectionDropsTheWaitsButKeepsTheChoice() {
-        val waiting = AppPrefs(closeAi = true).requestCloseSharingOff(1_000).requestCloseAiOff(2_000)
-        val cleared = waiting.clearRestrictions()
-        assertNull(cleared.closeSharingOffAtMs)
-        assertNull(cleared.closeAiOffAtMs)
-        assertTrue(cleared.closeSharing)
-        assertTrue(cleared.closeAi)
-    }
-
     // ---- Daily limits ----
-
-    @Test fun aLooserLimitStartsExactlyAtItsTimeNotBefore() {
-        val p = AppPrefs().setDailyLimit("g", 30).setDailyLimit("g", 120, immediate = false, nowMs = 10, effectiveAtMs = day)
-        assertEquals(30, p.limitFor("g", day - 1))
-        assertEquals(PendingLimit(120, day), p.waitingLimit("g", day - 1))
-        assertEquals(120, p.limitFor("g", day))
-        assertNull(p.waitingLimit("g", day))
-    }
-
-    @Test fun removingALimitWaitsTooAndThenLeavesNoLimit() {
-        val p = AppPrefs().setDailyLimit("g", 30).setDailyLimit("g", null, immediate = false, nowMs = 10, effectiveAtMs = day)
-        assertEquals(30, p.limitFor("g", day - 1))
-        assertEquals(PendingLimit(0, day), p.waitingLimit("g", 5))
-        assertNull(p.limitFor("g", day))
-        val settled = p.settleLimits(day)
-        assertEquals(emptyMap<String, Int>(), settled.dailyLimitMin)
-        assertEquals(emptyMap<String, PendingLimit>(), settled.pendingLimit)
-    }
-
-    @Test fun settlingMovesOnlyTheLimitsWhoseDayHasCome() {
-        val p = AppPrefs(
-            dailyLimitMin = mapOf("a" to 15, "b" to 15),
-            pendingLimit = mapOf("a" to PendingLimit(60, 100), "b" to PendingLimit(60, 200)),
-        )
-        val s = p.settleLimits(150)
-        assertEquals(mapOf("a" to 60, "b" to 15), s.dailyLimitMin)
-        assertEquals(mapOf("b" to PendingLimit(60, 200)), s.pendingLimit)
-        assertTrue(p.settleLimits(50) === p)
-    }
-
-    @Test fun aSecondLooserAskStartsItsOwnWaitAndAStricterOneWins() {
-        val first = AppPrefs().setDailyLimit("g", 15).setDailyLimit("g", 60, immediate = false, nowMs = 1, effectiveAtMs = day)
-        val again = first.setDailyLimit("g", 180, immediate = false, nowMs = 2, effectiveAtMs = 2 * day)
-        assertEquals(PendingLimit(180, 2 * day), again.waitingLimit("g", 3))
-        assertEquals(15, again.limitFor("g", day + 1))
-        val stricter = again.setDailyLimit("g", 15, immediate = false, nowMs = 3, effectiveAtMs = 3 * day)
-        assertNull(stricter.waitingLimit("g", 4))
-        assertEquals(15, stricter.limitFor("g", 5 * day))
-    }
-
-    @Test fun theSameLimitAgainIsNoLoosening() {
-        val p = AppPrefs().setDailyLimit("g", 60).setDailyLimit("g", 60, immediate = false, nowMs = 1, effectiveAtMs = day)
-        assertEquals(60, p.limitFor("g", 2))
-        assertNull(p.waitingLimit("g", 2))
-    }
-
-    @Test fun clearingAnAppWithNoLimitDropsAnyWait() {
-        val p = AppPrefs(pendingLimit = mapOf("g" to PendingLimit(60, day)))
-        assertEquals(emptyMap<String, PendingLimit>(), p.setDailyLimit("g", null, immediate = false, nowMs = 1, effectiveAtMs = day).pendingLimit)
-    }
 
     @Test fun limitsAreNotGivenToAppsWithoutOne() {
         val p = AppPrefs().setDailyLimit("g", 30)
-        assertNull(p.limitFor("other", 0))
-        assertNull(TimeLimits.applies(null, "com.ruwano.launcher", p, 0))
+        assertNull(p.dailyLimitMin["other"])
+        assertNull(TimeLimits.applies(null, "com.ruwano.launcher", p))
     }
 
     // ---- Pauses and breaks ----
@@ -211,27 +111,38 @@ class AppPrefsEdgesTest {
             stepAwayMinutes = 30,
             counterStart = 3_000,
             dnsEnabled = true,
-            dnsOffAtMs = 9_000,
             dailyLimitMin = mapOf("l.l" to 60),
-            pendingLimit = mapOf("l.l" to PendingLimit(0, 11_000), "m.m" to PendingLimit(180, 12_000)),
             bestDays = 12,
             recoverTo = 40,
+            earlierDays = 52,
+            firstStart = 1_000,
             dailyReminder = true,
             showIcons = true,
             showAllAppsButton = true,
+            showSupportOnHome = true,
             ownReminders = false,
             quietNotifications = true,
             closeSharing = false,
             closeAi = true,
-            closeSharingOffAtMs = 13_000,
-            closeAiOffAtMs = 14_000,
             essentialsKept = true,
             bedtime = Bedtime(true, 21 * 60, 7 * 60),
-            bedtimePending = Bedtime(true, 23 * 60, 6 * 60),
-            bedtimePendingAtMs = 15_000,
             breatheFirst = setOf("x.x"),
         )
         assertEquals(p, AppPrefsCodec.decode(AppPrefsCodec.encode(p)))
+    }
+
+    @Test fun waitsSavedByAnOlderVersionAreIgnoredAndEverythingStaysOn() {
+        val old = "dns=true\ndnsoff=1\nshare=true\nshareoff=1\nai=true\naioff=1\n" +
+            "bed=true:1320:360\nbedwait=false:1320:360:1\nlimit=a.a:30\nplimit=a.a:0:1"
+        val p = AppPrefsCodec.decode(old)
+        val expected = AppPrefs(
+            dnsEnabled = true, closeSharing = true, closeAi = true,
+            bedtime = Bedtime(true, 22 * 60, 6 * 60), dailyLimitMin = mapOf("a.a" to 30),
+        )
+        assertEquals(expected, p)
+        // Saved again, the old lines are gone for good.
+        assertEquals(p, AppPrefsCodec.decode(AppPrefsCodec.encode(p)))
+        assertFalse(AppPrefsCodec.encode(p).contains("off="))
     }
 
     @Test fun aDamagedSwitchFallsBackToItsProtectiveDefault() {
@@ -242,20 +153,17 @@ class AppPrefsEdgesTest {
     }
 
     @Test fun negativeCountsReadBackAsZero() {
-        val p = AppPrefsCodec.decode("best=-4\nrecover=-9")
+        val p = AppPrefsCodec.decode("best=-4\nrecover=-9\nearlier=-3")
+        assertEquals(0L, p.earlierDays)
         assertEquals(0L, p.bestDays)
         assertEquals(0L, p.recoverTo)
     }
 
-    @Test fun aDamagedBedtimeIsOffAndADamagedWaitingPlanIsDropped() {
+    @Test fun aDamagedBedtimeIsOff() {
         assertEquals(Bedtime(), AppPrefsCodec.decode("bed=true:1440:60").bedtime)
         assertEquals(Bedtime(), AppPrefsCodec.decode("bed=true:600:620").bedtime) // 20 minutes is too short
         assertEquals(Bedtime(), AppPrefsCodec.decode("bed=yes:600:900").bedtime)
         assertEquals(Bedtime(), AppPrefsCodec.decode("bed=true:600").bedtime)
-        val wait = AppPrefsCodec.decode("bedwait=true:1320:360:abc")
-        assertNull(wait.bedtimePending)
-        assertNull(wait.bedtimePendingAtMs)
-        assertNull(AppPrefsCodec.decode("bedwait=true:1320:360").bedtimePending)
     }
 
     @Test fun anOffBedtimeKeepsItsHoursEvenWhenTheyWouldNotBeValid() {
@@ -264,10 +172,9 @@ class AppPrefsEdgesTest {
     }
 
     @Test fun damagedPausesAndLimitsAreDroppedOneByOne() {
-        val p = AppPrefsCodec.decode("pause=a.a:100,b.b,:200,c.c:x,d.d:300\nlimit=a.a:30,:60,b.b:\nplimit=a.a:60,b.b:15:x,c.c:0:5,d.d:45:9")
+        val p = AppPrefsCodec.decode("pause=a.a:100,b.b,:200,c.c:x,d.d:300\nlimit=a.a:30,:60,b.b:")
         assertEquals(mapOf("a.a" to 100L, "d.d" to 300L), p.pausedUntil)
         assertEquals(mapOf("a.a" to 30), p.dailyLimitMin)
-        assertEquals(mapOf("c.c" to PendingLimit(0, 5)), p.pendingLimit)
     }
 
     @Test fun aValueWithAnEqualsSignIsReadWhole() {

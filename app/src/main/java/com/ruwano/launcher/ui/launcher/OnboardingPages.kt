@@ -152,8 +152,8 @@ fun TutorialDialog(step: Int, onNext: () -> Unit, onSkip: () -> Unit, guardian: 
 }
 
 /**
- * One line of the Ready screen. [ok] is the observed state (never assumed). [optional] lines do not hold the
- * screen back from "All set" and use a neutral color when off.
+ * One line of the Ready screen. [ok] is the observed state (never assumed). An [optional] line uses a neutral color when
+ * off; like every stopped line it makes the title "Almost ready".
  */
 class ReadyItem(
     val okText: String,

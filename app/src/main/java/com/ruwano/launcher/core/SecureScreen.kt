@@ -13,11 +13,21 @@ object SecureScreen {
     const val DARK = 3
 
     /**
-     * The share of the looked-at pixels that must be black. Not all: the cover button and a cover that has not come
-     * down yet can be in the frame. A page of an app in black theme still has text and icons on it: at least a few
-     * hundredths of its pixels are not black.
+     * The share of the looked-at pixels that must be black. A secure window has nothing else in it. An app's own black page
+     * (a photo viewer, a video that starts) has a Back arrow and a name on it: about one pixel in a hundred, and at 0.98
+     * the whole screen was covered over it. The cover button is left out by its place ([covered] in [blank]), and what
+     * other apps leave at the sides by [SIDE_SHARE].
      */
-    const val SHARE = 0.98f
+    const val SHARE = 0.999f
+
+    /**
+     * The same, counting what stands [SIDE] from the left or right edge and under a page's top bar: another app's floating
+     * button, a phone maker's side handle and the navigation buttons of a phone held on its side lie there, over a secure
+     * window too. A page's own words and pictures reach the middle, where [SHARE] holds.
+     */
+    const val SIDE_SHARE = 0.98f
+    private const val SIDE = 0.2f
+    private const val TOP_BAR = 0.15f
 
     /** Every [STEP]th pixel of every [STEP]th row is looked at. */
     const val STEP = 4
@@ -30,15 +40,16 @@ object SecureScreen {
 
     /**
      * Whether the frame ([pixels], [w] x [h], ARGB) shows a secure window: almost every pixel below the status bar
-     * ([skipTop] rows) and above the navigation bar is black. Pixels under [covered] (Ruwano's own covers, which
-     * the frame shows) are not looked at.
+     * ([skipTop] rows) and above the navigation bar is black. Pixels under [covered] (Ruwano's own covers and
+     * its button, which the frame shows) are not looked at.
      */
     fun blank(pixels: IntArray, w: Int, h: Int, skipTop: Int, covered: List<CoverArea> = emptyList()): Boolean {
         if (w <= 0 || h <= 0 || pixels.size < w * h) return false
         val top = skipTop.coerceIn(0, h)
         val bottom = (h * (1 - BOTTOM_BAR)).toInt().coerceIn(top, h)
         var looked = 0
-        var dark = 0
+        var light = 0
+        var aside = 0
         var y = top
         while (y < bottom) {
             val fy = y.toFloat() / h
@@ -47,8 +58,9 @@ object SecureScreen {
                 val fx = x.toFloat() / w
                 if (covered.none { fx >= it.left && fx < it.right && fy >= it.top && fy < it.bottom }) {
                     looked++
-                    val p = pixels[y * w + x]
-                    if ((p shr 16 and 0xff) <= DARK && (p shr 8 and 0xff) <= DARK && (p and 0xff) <= DARK) dark++
+                    val lit = !isDark(pixels[y * w + x])
+                    if (lit) light++
+                    if (lit && atSide(fx, fy)) aside++
                 }
                 x += STEP
             }
@@ -57,8 +69,12 @@ object SecureScreen {
         // Covers over most of the frame leave too little to tell.
         val all = ((bottom - top + STEP - 1) / STEP) * ((w + STEP - 1) / STEP)
         if (looked < all / 2) return false
-        return dark >= looked * SHARE
+        return light <= looked * (1 - SIDE_SHARE) && light - aside <= looked * (1 - SHARE)
     }
+
+    private fun atSide(fx: Float, fy: Float) = fy > TOP_BAR && (fx < SIDE || fx > 1 - SIDE)
+
+    private fun isDark(p: Int) = (p shr 16 and 0xff) <= DARK && (p shr 8 and 0xff) <= DARK && (p and 0xff) <= DARK
 }
 
 /**

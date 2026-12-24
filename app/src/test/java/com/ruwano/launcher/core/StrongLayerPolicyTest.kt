@@ -306,7 +306,7 @@ class InstallGuardTest {
     }
 }
 
-class GateAndHealthTest {
+class GateTest {
     @org.junit.Test
     fun gateOpenWhenDnsNotWanted() {
         org.junit.Assert.assertTrue(Gate.healthy(dnsWanted = false, vpnRunning = false))
@@ -314,16 +314,6 @@ class GateAndHealthTest {
         org.junit.Assert.assertTrue(Gate.healthy(dnsWanted = true, vpnRunning = true))
         org.junit.Assert.assertFalse(Gate.healthy(dnsWanted = true, vpnRunning = true, lookupsBypass = true))
         org.junit.Assert.assertTrue(Gate.healthy(dnsWanted = false, vpnRunning = false, lookupsBypass = true))
-    }
-
-    @org.junit.Test
-    fun dnsOffIsNotAProblemButMissingGuardIsInGuardianMode() {
-        val base = HealthInputs(
-            Mode.Guardian, isDefaultHome = true, vpn = VpnState.NotConsented, resolverReachable = null,
-            pinSet = true, dnsWanted = false, guardOn = false,
-        )
-        org.junit.Assert.assertEquals(ProtectionStatus.NeedsAttention(listOf(Reason.LockPartial)), ProtectionHealth.evaluate(base))
-        org.junit.Assert.assertEquals(ProtectionStatus.Active, ProtectionHealth.evaluate(base.copy(guardOn = true)))
     }
 
     @org.junit.Test

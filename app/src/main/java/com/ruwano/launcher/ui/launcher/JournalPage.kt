@@ -180,15 +180,12 @@ fun JournalPage(onBack: () -> Unit) {
             }
             if (slow) {
                 val opening = stringResource(R.string.journal_loading)
-                androidx.compose.material3.CircularProgressIndicator(
-                    modifier = Modifier
+                com.ruwano.launcher.ui.BusyRing(
+                    Modifier
                         .padding(top = 32.dp)
-                        .size(24.dp)
                         .align(androidx.compose.ui.Alignment.CenterHorizontally)
                         // TalkBack says what is loading, not only "in progress".
                         .semantics { contentDescription = opening },
-                    color = RuwanoAccent,
-                    strokeWidth = 2.dp,
                 )
             }
             return@PageFrameWithoutScroll
@@ -200,21 +197,8 @@ fun JournalPage(onBack: () -> Unit) {
         LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
             if (journal.entries.isEmpty()) {
                 item(contentType = "empty") {
-                    androidx.compose.foundation.layout.Column {
-                        Text(
-                            stringResource(R.string.journal_empty),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = RuwanoLightGray,
-                            modifier = Modifier.padding(top = 16.dp),
-                        )
-                        // What the journal is for and where it is kept, before the first entry (Pencil and Paper, empty states).
-                        Text(
-                            stringResource(R.string.journal_empty_hint),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = RuwanoMuted,
-                            modifier = Modifier.padding(top = 8.dp),
-                        )
-                    }
+                    // What the journal is for and where it is kept, before the first entry (Pencil and Paper, empty states).
+                    com.ruwano.launcher.ui.EmptyNote(stringResource(R.string.journal_empty), stringResource(R.string.journal_empty_hint))
                 }
             }
             itemsIndexed(journal.entries, key = { _, e -> e.id }, contentType = { _, _ -> "entry" }) { index, e ->
@@ -428,19 +412,22 @@ private fun JournalEditor(
             // Pinned under the page, above the keyboard: inside the scroll, the 180dp field pushed Save off screen
             // while typing. While a delete is being confirmed, that decision takes the place of Save.
             if (existing != null && confirmDelete) {
-                Text(stringResource(R.string.journal_delete_confirm), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
                 // As in every decision dialog: the way on as a button (coral, it removes something), the way out as
                 // text under it. Two text actions side by side read as equal choices.
-                Spacer(Modifier.height(8.dp))
-                com.ruwano.launcher.ui.DangerButton(stringResource(R.string.journal_delete), {
-                    // A recording still running goes with the entry: never stored as a note nothing points to.
-                    recorder.release()
-                    recordingSince = 0L
-                    deleted = true
-                    onDelete(existing.id)
-                    onDone()
-                })
-                com.ruwano.launcher.ui.TextAction(stringResource(R.string.journal_keep), RuwanoWhite) { confirmDelete = false }
+                com.ruwano.launcher.ui.ConfirmInPlace(
+                    stringResource(R.string.journal_delete_confirm),
+                    stringResource(R.string.journal_delete),
+                    onConfirm = {
+                        // A recording still running goes with the entry: never stored as a note nothing points to.
+                        recorder.release()
+                        recordingSince = 0L
+                        deleted = true
+                        onDelete(existing.id)
+                        onDone()
+                    },
+                    keepLabel = stringResource(R.string.journal_keep),
+                    onKeep = { confirmDelete = false },
+                )
             } else {
                 com.ruwano.launcher.ui.PrimaryButton(stringResource(R.string.journal_save), leave, enabled = changed)
             }
@@ -643,16 +630,16 @@ private fun VoiceNote(
                 // Removing a note cannot be undone once the entry is saved, so it is asked first, as deleting an entry is.
                 var confirmRemove by rememberSaveable(voice) { mutableStateOf(false) }
                 if (confirmRemove) {
-                    Text(
+                    com.ruwano.launcher.ui.ConfirmInPlace(
                         stringResource(R.string.journal_voice_remove_confirm),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = RuwanoLightGray,
+                        stringResource(R.string.journal_voice_remove),
+                        onConfirm = {
+                            confirmRemove = false
+                            onRemove()
+                        },
+                        keepLabel = stringResource(R.string.journal_keep),
+                        onKeep = { confirmRemove = false },
                     )
-                    com.ruwano.launcher.ui.DangerButton(stringResource(R.string.journal_voice_remove), {
-                        confirmRemove = false
-                        onRemove()
-                    })
-                    com.ruwano.launcher.ui.TextAction(stringResource(R.string.journal_keep), RuwanoWhite) { confirmRemove = false }
                 } else {
                     com.ruwano.launcher.ui.TextAction(stringResource(R.string.journal_voice_remove), RuwanoCoral) { confirmRemove = true }
                 }

@@ -42,7 +42,7 @@ class ProtectionScreenTest {
     fun protectionScreenShowsTitleAndMode() {
         show()
         composeRule.onNodeWithText(string(R.string.protection_title)).assertExists()
-        composeRule.onNodeWithText(string(R.string.protection_mode_guardian)).assertExists()
+        composeRule.onNodeWithText(string(R.string.mode_row_guardian_now)).assertExists()
     }
 
     /** User test 2, P4: the button answers with a visible question, and confirming it starts the wait. */
@@ -50,6 +50,7 @@ class ProtectionScreenTest {
     fun turnOffProtectionAsksInADialogThenStartsTheWait() {
         var started = 0
         show(onTurnOff = { started++ })
+        composeRule.onNodeWithText(string(R.string.mode_row_guardian)).performScrollTo().performClick()
         composeRule.onNodeWithText(string(R.string.protection_turn_off_after, "").trim(), substring = true).performScrollTo().performClick()
         composeRule.onNodeWithText(string(R.string.confirm_start_wait)).assertIsDisplayed()
         assertEquals(0, started)

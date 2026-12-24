@@ -15,7 +15,7 @@ import com.ruwano.launcher.data.screen.ScreenCoverService
 /**
  * Quick Settings button for the screen cover, a switch: a tap turns it on ([CoverResumeActivity]: Ruwano's notice, then
  * Android's prompt), with the choices already saved, and needs no PIN (owner, 2026-12-13). A tap while it runs turns
- * it off at the switch's price ([CoverOffActivity]: the Self-lock wait, the PIN in Guardian mode; owner, 2026-12-13,
+ * it off at the switch's price ([CoverOffActivity]: the PIN in Guardian mode, at once in the trial; owner, 2026-12-13,
  * "close it from where I opened it"). "On" only from [ScreenCoverService.running], a real check.
  */
 class CoverTileService : TileService() {

@@ -95,8 +95,6 @@ object ScrollFeed {
 
     fun placeAt(atNanos: Long, scale: Double): Double? = if (isConnected) timeline.offsetAt(atNanos)?.times(scale) else null
 
-    fun reset() = timeline.clear()
-
     /** A report comes at most this late: they wait for the main thread, up to 0.4 s behind the covers' own drawing. */
     private const val RECENT_NANOS = 500_000_000L
 }

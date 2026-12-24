@@ -36,7 +36,11 @@ import kotlinx.coroutines.delay
 
 /** One minute of slow breathing, in words only (DESIGN.md: text, no art). Stop any time. */
 @Composable
-fun BreathingDialog(onDismiss: () -> Unit) {
+fun BreathingDialog(
+    onDismiss: () -> Unit,
+    /** Says the next thing to do when the minute is over ([R.string.hard_moment_step]). Not in bedtime, when the place to be is bed. */
+    nextStep: Boolean = true,
+) {
     // Saved, so turning the phone mid-breath carries on instead of starting over (council review).
     var second by androidx.compose.runtime.saveable.rememberSaveable { mutableIntStateOf(0) }
     LaunchedEffect(Unit) {
@@ -127,19 +131,14 @@ fun BreathingDialog(onDismiss: () -> Unit) {
                     )
                 }
                 Spacer(Modifier.height(12.dp))
-                Text(stringResource(R.string.breathe_hint), style = MaterialTheme.typography.bodyMedium, color = RuwanoMuted, textAlign = TextAlign.Center)
+                val over = step == null && nextStep
+                Text(
+                    stringResource(if (over) R.string.hard_moment_step else R.string.breathe_hint),
+                    style = if (over) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium,
+                    color = if (over) RuwanoWhite else RuwanoMuted,
+                    textAlign = TextAlign.Center,
+                )
             }
         },
     )
 }
-
-/** The calm lines, for the "not available" page and the daily reminder: never shaming. */
-val calmLineIds = listOf(
-    R.string.calm_1, R.string.calm_2, R.string.calm_3, R.string.calm_4, R.string.calm_5, R.string.calm_6,
-)
-
-/**
- * The calm lines that fit the person in front of the phone. "You set this up on a calm day" is said to someone
- * who protects themselves; in Guardian mode the child did not set anything up, so it is left out.
- */
-fun calmLinesFor(guardian: Boolean): List<Int> = if (guardian) calmLineIds - R.string.calm_5 else calmLineIds

@@ -35,6 +35,7 @@ the filter is bypassed).
 ## Opened by the person, not sent by the app
 
 - Call or WhatsApp to the trusted person opens that app with the number.
+- The row for Ruwano's channel (once a link is set) opens WhatsApp. Ruwano adds nothing about the person.
 - The privacy policy is shown inside the app. **NEEDS OWNER:** the same text must also be published at a public
   address for the Play listing.
 

@@ -34,6 +34,12 @@ class RuwanoApp : Application() {
         com.ruwano.launcher.data.LatinDigitsContext.applyToDefault(this)
         noticeLocales = baseContext.resources.configuration.locales
         registerActivityLifecycleCallbacks(com.ruwano.launcher.data.screen.OwnScreens)
+        // For the whole process, not with a page: Android may drop Ruwano's page while its settings are in front.
+        androidx.core.content.ContextCompat.registerReceiver(
+            this, StepScreenReceiver,
+            android.content.IntentFilter(android.content.Intent.ACTION_SCREEN_OFF).apply { addAction(android.content.Intent.ACTION_SCREEN_ON) },
+            androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
         AppPrefsStore.init(this)
         AppCatalog.init(this)
         com.ruwano.launcher.data.AppIconCache.start(this)
@@ -57,5 +63,13 @@ class RuwanoApp : Application() {
             runCatching { com.ruwano.launcher.data.JournalStore.removeLeftovers(this) }
                 .onFailure { android.util.Log.w("RuwanoApp", "Could not remove unfinished recordings", it) }
         }, "ruwano-start").start()
+    }
+}
+
+/** Tells an Android permission step that the screen went off or on ([com.ruwano.launcher.data.SystemScreenPass]). */
+private object StepScreenReceiver : android.content.BroadcastReceiver() {
+    override fun onReceive(context: android.content.Context, intent: android.content.Intent) {
+        val pass = com.ruwano.launcher.data.SystemScreenPass
+        if (intent.action == android.content.Intent.ACTION_SCREEN_OFF) pass.screenOff() else pass.screenOn()
     }
 }

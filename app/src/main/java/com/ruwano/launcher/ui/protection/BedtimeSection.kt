@@ -12,7 +12,6 @@ import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -27,6 +26,7 @@ import com.ruwano.launcher.core.DurationParts
 import com.ruwano.launcher.core.Mode
 import com.ruwano.launcher.data.AppPrefsStore
 import com.ruwano.launcher.data.BedtimeNow
+import com.ruwano.launcher.ui.CARD_INSET
 import com.ruwano.launcher.ui.RuwanoAmber
 import com.ruwano.launcher.ui.RuwanoBrand
 import com.ruwano.launcher.ui.RuwanoLightGray
@@ -37,7 +37,7 @@ import com.ruwano.launcher.ui.RuwanoWhite
 import java.util.Calendar
 
 /**
- * Bedtime's hours, on Protection: in Guardian mode only the guardian sets them, behind the PIN. Covering more of the
+ * Bedtime's hours, a page of Protection: in Guardian mode only the guardian sets them, behind the PIN. Covering more of the
  * night or less is at once ([BedtimeNow.request]).
  */
 @Composable
@@ -48,7 +48,7 @@ internal fun BedtimeSection() {
     var picking by rememberSaveable { mutableStateOf<String?>(null) }
     var tooLong by rememberSaveable { mutableStateOf(false) }
     // Hours that close every app are read back in words before they are saved: a slip between AM and PM would
-    // otherwise close the phone for hours, and in Self-lock making it shorter again waits (owner, 2026-12-11).
+    // otherwise close the phone for hours (owner, 2026-12-11).
     // Saved through a rotation: the dialog stays open on the hours picked, and nothing is dropped without a word.
     var confirming by rememberSaveable(stateSaver = bedtimeSaver) { mutableStateOf<Bedtime?>(null) }
 
@@ -56,11 +56,11 @@ internal fun BedtimeSection() {
         tooLong = !BedtimeRules.valid(next)
         if (tooLong) return
         // Turning bedtime off closes nothing, so it needs no read-back.
-        if (next.on && next != plan) confirming = next else BedtimeNow.request(context, next)
+        if (next.on && next != plan) confirming = next else BedtimeNow.request(next)
     }
 
-    com.ruwano.launcher.ui.SectionHeader(stringResource(R.string.bedtime_title))
-    com.ruwano.launcher.ui.RuwanoCard(Modifier.padding(top = 12.dp), padded = true) {
+    val inset = CARD_INSET
+    com.ruwano.launcher.ui.RuwanoCard {
         // The switch leads and the short description sits under it as its hint: the person sees the control first,
         // not a six-line paragraph (owner's review, 2026-12-04).
         com.ruwano.launcher.ui.SwitchRow(
@@ -68,32 +68,21 @@ internal fun BedtimeSection() {
             checked = plan.on,
             onCheckedChange = { on -> ask(plan.copy(on = on)) },
             hint = stringResource(R.string.bedtime_desc),
-        )
-        if (plan.on) com.ruwano.launcher.ui.launcher.ReachNote(Modifier.padding(top = 4.dp, bottom = 4.dp))
+        ) {
+            if (plan.on) com.ruwano.launcher.ui.launcher.ReachNote()
+        }
+        com.ruwano.launcher.ui.CardDivider()
         com.ruwano.launcher.ui.launcher.MenuRow(
             stringResource(R.string.bedtime_starts),
             timeText(context, plan.startMin),
         ) { picking = START }
+        com.ruwano.launcher.ui.CardDivider()
         com.ruwano.launcher.ui.launcher.MenuRow(
             stringResource(R.string.bedtime_ends),
             timeText(context, plan.endMin),
         ) { picking = END }
         if (tooLong) {
-            com.ruwano.launcher.ui.StatusNote(stringResource(R.string.bedtime_length_rule), RuwanoAmber, Modifier.padding(top = 6.dp))
-        }
-        val waiting = prefs.bedtimePending
-        val at = prefs.bedtimePendingAtMs
-        if (waiting != null && at != null) {
-            // Read so the time left counts down while the page is open, instead of standing still.
-            val tick = com.ruwano.launcher.ui.rememberTick()
-            val left = remember(tick, at) { at - com.ruwano.launcher.data.WaitClock.now(context) }
-            if (left > 0) {
-                com.ruwano.launcher.ui.StatusNote(
-                    stringResource(R.string.pending_bedtime, com.ruwano.launcher.ui.durationText(DurationParts.waitLeft(left))),
-                    RuwanoAmber,
-                    Modifier.padding(top = 6.dp),
-                )
-            }
+            com.ruwano.launcher.ui.StatusNote(stringResource(R.string.bedtime_length_rule), RuwanoAmber, Modifier.padding(horizontal = inset, vertical = 10.dp))
         }
     }
 
@@ -189,7 +178,7 @@ private val bedtimeSaver = androidx.compose.runtime.saveable.listSaver<Bedtime?,
 
 /**
  * A break running now, on Protection: the guardian (this page is behind the PIN) and the trial can end it here. The
- * "Guardian unlock" link on a break's pages leads here. Self-lock gets nothing: a break there cannot end early.
+ * "Guardian unlock" link on a break's pages leads here.
  */
 @Composable
 internal fun BreakSection(mode: Mode?) {
@@ -237,7 +226,7 @@ internal fun BedtimeConfirmDialog(next: Bedtime, plan: Bedtime, onDone: () -> Un
         confirmLabel = stringResource(R.string.bedtime_confirm_save),
         onConfirm = {
             onDone()
-            BedtimeNow.request(context, next)
+            BedtimeNow.request(next)
         },
         dismissLabel = stringResource(R.string.cancel),
         onDismiss = onDone,

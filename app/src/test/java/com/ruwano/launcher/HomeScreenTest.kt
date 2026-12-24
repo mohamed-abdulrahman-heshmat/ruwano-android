@@ -12,6 +12,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import com.ruwano.launcher.ui.RuwanoTheme
@@ -36,6 +37,7 @@ class HomeScreenTest {
     private val calls = mutableListOf<String>()
     private var version by mutableStateOf(1)
     private var allApps = false
+    private var support = false
 
     private fun show() {
         compose.setContent {
@@ -52,6 +54,7 @@ class HomeScreenTest {
                         calls += (if (intent.action == AlarmClock.ACTION_SHOW_ALARMS) "alarms$v" else "calendar$v")
                     },
                     showAllApps = allApps,
+                    onSupport = if (support) ({ calls += "support$v" }) else null,
                 )
             }
         }
@@ -91,6 +94,32 @@ class HomeScreenTest {
         allApps = false
         show()
         compose.onNode(handle).assertDoesNotExist()
+    }
+
+    @Test
+    fun supportLineIsShownOnlyWhenAskedFor() {
+        show()
+        compose.onNode(androidx.compose.ui.test.hasText(compose.activity.getString(R.string.settings_support))).assertDoesNotExist()
+    }
+
+    @Test
+    fun supportLineAndAllAppsHandleEachDoTheirOwn() {
+        allApps = true
+        support = true
+        show()
+        compose.onNode(androidx.compose.ui.test.hasText(compose.activity.getString(R.string.settings_support))).performClick()
+        compose.onNode(androidx.compose.ui.test.hasText(compose.activity.getString(R.string.home_all_apps))).performClick()
+        assertEquals(listOf("support1", "list1"), calls)
+    }
+
+    @Test
+    fun theSpaceBesideTheSupportLineStillOpensSettings() {
+        support = true
+        show()
+        val line = compose.onNode(androidx.compose.ui.test.hasText(compose.activity.getString(R.string.settings_support)))
+        val y = line.fetchSemanticsNode().boundsInRoot.center.y
+        compose.onRoot().performTouchInput { longClick(androidx.compose.ui.geometry.Offset(60f, y)) }
+        assertEquals(listOf("settings1"), calls)
     }
 
     @Test

@@ -387,8 +387,6 @@ class ScreenCoverService : Service() {
         }
         CoverSettingsStore.init(this)
         CoverSettingsStore.forgetRemoved(this)
-        // Turning the cover on adds protection: an "off" wait left from an earlier run must not stop this one.
-        CoverSettingsStore.cancelOff(this)
         windows = CoverWindows(this)
         detector = PeopleDetector(this)
         judge = PeopleJudgeWorker(applicationContext)
@@ -650,6 +648,13 @@ class ScreenCoverService : Service() {
         return true
     }
 
+    /** The cover button's place in the frame. */
+    private fun button(): CoverArea? = CoverBubble.place()?.let { r ->
+        val w = screenW.coerceAtLeast(1).toFloat()
+        val h = screenH.coerceAtLeast(1).toFloat()
+        CoverArea(r.left / w, r.top / h, r.right / w, r.bottom / h, score = 1f, kind = CoverKind.Person)
+    }
+
     /**
      * A screen that cannot be seen ([SecureScreen]) is covered whole, and nothing is looked for under that cover.
      * True while it is up. When it comes down the step after it draws the covers of what is found again: the
@@ -658,7 +663,7 @@ class ScreenCoverService : Service() {
     private fun coverUnseen(frame: Frame, settings: CoverSettings, settled: Boolean, changed: Boolean): Boolean {
         val b = frame.bitmap
         val skipTop = statusBarPx * b.height / screenH.coerceAtLeast(1)
-        val covered = inNewest().filter { it != SecureScreen.AREA }
+        val covered = inNewest().filter { it != SecureScreen.AREA } + listOfNotNull(button())
         val blank = pixels.size == b.width * b.height && SecureScreen.blank(pixels, b.width, b.height, skipTop, covered)
         val wasUp = secure.up
         val heard = ScrollFeed.lastHeardNanos / NANOS_PER_MS
@@ -686,7 +691,7 @@ class ScreenCoverService : Service() {
             tracker.newScreen()
             if (diagnostics()) Log.i(DIAG_TAG, "screen cannot be seen: covered whole")
         }
-        // A plain fill, whatever the style: a picture of a black screen would be a black screen.
+        // Its own page ([UnseenPage]), whatever the style: a picture of a black screen would be a black screen.
         if (changed || shown != whole) show(frame, whole, settings.copy(style = CoverStyle.Gray))
         return true
     }
@@ -1433,7 +1438,7 @@ class ScreenCoverService : Service() {
         // A screen that cannot be seen ([SecureScreen]) has nothing to follow: each search failed through every
         // size of a pinch, and two covers held the loop for 4 s while a WhatsApp profile photo was open (owner's
         // phone, 2026-12-19).
-        if (SecureScreen.blank(pixels, w, h, statusBarPx * h / screenH.coerceAtLeast(1), covered)) return false
+        if (SecureScreen.blank(pixels, w, h, statusBarPx * h / screenH.coerceAtLeast(1), covered + listOfNotNull(button()))) return false
         val t0 = android.os.SystemClock.elapsedRealtime()
         val maxX = w / 4
         val maxY = h / 6

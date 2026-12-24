@@ -12,7 +12,7 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
 ## Decisions that are known and open (not bugs)
 
 - Self-lock ("On my own") was removed (owner, 2026-12-16). A phone saved in it opens in Try it first after the update,
-  and any wait it had running is dropped. To protect it again, choose Make it real on the Protection page.
+  and any wait it had running is dropped. To protect it again, choose Add a Guardian on the Protection page.
 - A person who holds their own PIN as "Guardian" can still loosen at once behind it. This is a limit of the product,
   not a code fault.
 - In Trial mode Android's own screens (Accessibility, Settings) stay open (`store/OWNER_DECISIONS.md`).
@@ -26,7 +26,8 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
 - Without a device owner (set up with adb), a guest or another user from the quick settings, and safe mode, have no
   Ruwano. The Users page in Settings is covered in Guardian mode; the quick settings switcher cannot be.
 - In Trial, a permission step Ruwano opens lets the Settings app through its own hide, pause and limit
-  rules until the person is back in Ruwano (at most 2 minutes). Covering it would close the step itself.
+  rules until the person is back in Ruwano (at most 10 minutes). Covering it would close the step itself.
+- Protection stays open, with no new PIN, for a guardian who comes back from such a step within those 10 minutes.
 - Guardian: Android's own Notification access page is not covered by the Settings guard, so quiet notifications can
   still be switched off there. Inside Ruwano, turning them off needs the PIN (Protection).
 - Quiet notifications: a message set aside comes back when the pause or the break was to end. Ended sooner by hand, it still
@@ -48,7 +49,7 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
 - Limits of Android that code cannot close (council review, 2026-12-09):
   - The screen cover sees nothing in a window marked secure (WhatsApp's profile photos, incognito tabs, many video
     apps): screen sharing shows it black. Since 2026-12-19 such a screen is covered whole instead, so a secure video
-    app the cover works in shows only the gray cover. A secure dialog that closes without another screen coming to
+    app the cover works in shows only the page that says so. A secure dialog that closes without another screen coming to
     the front keeps the cover up to 30 seconds (10 without Usage access); a secure screen that stays open shows for a
     moment that often, when the cover comes down to look again. Android 14 and later with the cover helper on: neither
     happens, Ruwano asks Android about the window once a second.
@@ -93,7 +94,7 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
 - A phone that loses its date with a flat battery, in a break: the break goes on from where it was.
 - Guardian, the filter turned off from Android: the page that says apps are closed has "Turn on filter", and it needs no PIN.
 - Guardian, a closed app opened from recent apps: "Guardian unlock" and the PIN lead to that app in the approved list.
-- Settings guard on and the app watcher off: the notice about the last minutes of a daily limit comes.
+- Settings guard on and App guard off: the notice about the last minutes of a daily limit comes.
 - "Quiet notifications" on: a message of an app paused for 30 minutes comes back when the pause is over.
 - Android 13 and later: "Add to quick settings" in Help.
 
@@ -117,7 +118,8 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
 - Quiet notifications in Guardian: after Ruwano's process restarts, chat messages stay; with the filter down they
   come back once it runs again.
 - Guardian: Android's "Display over other apps" screen is covered (list and Ruwano's own page, also from Settings
-  search); "Allow display over other apps" on Protection and in the screen cover opens it for two minutes. Check on
+  search); "Allow display over other apps" on Protection and in the screen cover opens it until the
+  person is back, opens another app, leaves the screen off for a minute, or 10 minutes pass. Check on
   Android 9 and on Android 12-15 (the list opens instead of Ruwano's page) and on Samsung ("Appear on top").
 - Android 13+: Ruwano in Arabic on an English phone (and the reverse) keeps its language for the Home date after a
   restart.

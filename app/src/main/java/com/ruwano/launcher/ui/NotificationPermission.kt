@@ -29,7 +29,8 @@ fun rememberNotificationAsk(): () -> Unit {
             if (canAsk) {
                 prefs.edit().putBoolean(KEY_ASKED, true).apply()
                 runCatching { launcher.launch(Manifest.permission.POST_NOTIFICATIONS) }
-            } else {
+            } else if (com.ruwano.launcher.MainActivity.passes(context, android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)) {
+                // Not where that page would be closed again (Guardian mode without the PIN); Protection has the same step.
                 runCatching {
                     context.startActivity(
                         android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)

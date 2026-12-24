@@ -13,6 +13,7 @@ import com.ruwano.launcher.core.CoverKind
 import com.ruwano.launcher.core.CoverRules
 import com.ruwano.launcher.core.CoverTiles
 import com.ruwano.launcher.core.CoverWho
+import com.ruwano.launcher.core.DrawnFace
 import com.ruwano.launcher.core.FaceFinder
 import com.ruwano.launcher.core.PhotoBounds
 
@@ -226,10 +227,11 @@ class PeopleDetector(private val context: Context) {
 
     /**
      * [faces] each with the photo it is in ([PhotoBounds]), found now, on a frame that shows the face: later frames
-     * show the cover. Debug builds: a file named no_photo in the cache folder leaves the photos out, to compare.
+     * show the cover. An emoji's face is dropped ([DrawnFace]): it is nobody. Debug builds: a file named no_photo in the
+     * cache folder leaves the photos out, to compare.
      */
     private fun withPhotos(frame: Bitmap, faces: List<CoverArea>): List<CoverArea> {
-        if (faces.isEmpty() || frame.isRecycled || (debuggable && java.io.File(context.cacheDir, "no_photo").exists())) return faces
+        if (faces.isEmpty() || frame.isRecycled) return faces
         val w = frame.width
         val h = frame.height
         if (argb.size != w * h) {
@@ -237,8 +239,10 @@ class PeopleDetector(private val context: Context) {
             luma = IntArray(w * h)
         }
         frame.getPixels(argb, 0, w, 0, 0, w, h)
+        val real = faces.filterNot { DrawnFace.isDrawn(argb, w, h, it, coversIn) }
+        if (real.isEmpty() || (debuggable && java.io.File(context.cacheDir, "no_photo").exists())) return real
         PhotoBounds.lumaOf(argb, luma)
-        return CoverRules.photosApart(faces.map { it.copy(photo = PhotoBounds.of(luma, w, h, it, coversIn)) })
+        return CoverRules.photosApart(real.map { it.copy(photo = PhotoBounds.of(luma, w, h, it, coversIn)) })
     }
 
     /**

@@ -70,12 +70,7 @@ fun ActivityPage(onBack: () -> Unit) {
             }
             val list = events ?: return@PageFrame
             if (list.isEmpty()) {
-                Text(
-                    stringResource(R.string.activity_none),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = RuwanoMuted,
-                    modifier = Modifier.padding(top = 24.dp),
-                )
+                com.ruwano.launcher.ui.EmptyNote(stringResource(R.string.activity_none))
                 return@PageFrame
             }
             // Today is the calendar clock's today, like the times in the log.

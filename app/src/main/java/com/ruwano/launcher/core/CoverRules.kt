@@ -510,11 +510,8 @@ class CoverTracker(private val grid: Int = 16, private val cellDiff: Int = 24) {
      * (right and down positive; see [CoverFollow]), or null when that could not be told, and it then stays. A
      * cover that left the screen goes. Its ring is learnt again at the new place. Returns how many stayed
      * because their move was not known; the whole-screen cover is not counted (it does not move).
+     * With a zoom as well as a move ([CoverRules.Step]), a pinched photo's covers grow or shrink with it.
      */
-    fun follow(max: Int = Int.MAX_VALUE, move: (CoverArea) -> Pair<Float, Float>?): Int =
-        followSteps(max) { a -> move(a)?.let { CoverRules.Step(it.first, it.second) } }
-
-    /** [follow], with a zoom as well as a move ([CoverRules.Step]): a pinched photo's covers grow or shrink with it. */
     fun followSteps(max: Int = Int.MAX_VALUE, giveUpAfter: Int = Int.MAX_VALUE, move: (CoverArea) -> CoverRules.Step?): Int {
         // Each cover found moves; one past [max] searches, or not found, stays where it was and is counted. All or
         // nothing left every cover behind on a page with more than [max] faces swiped sideways, and the faces showed

@@ -68,7 +68,7 @@ class QuietNotificationService : NotificationListenerService() {
         val gate = Gate.healthy(prefs.dnsEnabled, VpnStatus.running.value, VpnStatus.lookupsReachFilter.value == false)
         val isCall = sbn.notification?.category == Notification.CATEGORY_CALL
         val now = WaitClock.now(this)
-        val limit = prefs.limitFor(sbn.packageName, now)
+        val limit = prefs.dailyLimitMin[sbn.packageName]
         val usedUp = limit != null && UsageToday.usedMs(this, sbn.packageName) >= limit * MS_PER_MINUTE
         // An alarm's notification stays at night and in a break (it is how the alarm is stopped), but a hidden or
         // paused app's "alarm" is still quiet, as by day (council review).

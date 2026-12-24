@@ -4,9 +4,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class FrictionPolicyTest {
-    @Test fun stricterAndCosmeticAndCancelAreInstantEverywhere() {
+    @Test fun stricterAndCosmeticAreInstantEverywhere() {
         for (m in Mode.entries) {
-            for (c in listOf(Change.Tighten, Change.Cosmetic, Change.CancelPending)) {
+            for (c in listOf(Change.Tighten, Change.Cosmetic)) {
                 assertEquals("$c in $m", Friction.Instant, FrictionPolicy.of(c, m))
             }
         }

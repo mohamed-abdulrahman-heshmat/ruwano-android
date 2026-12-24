@@ -32,7 +32,7 @@ import kotlin.math.roundToInt
  *   then Android's prompt). The notice alone was easy to miss.
  * - Cover on, wherever it works ([ScreenCoverService]): filled, and faded after a few seconds so it hides less of the
  *   app; it answers just the same while faded. Touch and hold turns the cover off ([CoverOffActivity], at the switch's
- *   price: the Self-lock wait, the PIN in Guardian mode). A plain tap only says so: one touch by mistake while
+ *   price: the PIN in Guardian mode, at once in the trial). A plain tap only says so: one touch by mistake while
  *   scrolling must not take the cover away.
  *
  * It goes when another app comes to the front. It can be dragged up and down. Ruwano's own window, so it needs
@@ -48,6 +48,7 @@ object CoverBubble {
     private const val EDGE_DP = 12
     private const val TOP_DP = 160
     private const val NAV_DP = 56
+    private const val ROOM_PX = 6
 
     private val main = Handler(Looper.getMainLooper())
 
@@ -80,6 +81,14 @@ object CoverBubble {
 
     fun hide() {
         main.post { remove() }
+    }
+
+    /** Where the button is on the screen, in screen pixels with a little room around it; null when it is not there. Any thread. */
+    fun place(): Rect? = view?.let { v ->
+        runCatching {
+            val at = IntArray(2).also(v::getLocationOnScreen)
+            Rect(at[0] - ROOM_PX, at[1] - ROOM_PX, at[0] + v.width + ROOM_PX, at[1] + v.height + ROOM_PX)
+        }.getOrNull()
     }
 
     /**

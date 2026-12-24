@@ -40,9 +40,7 @@ object CoverSuggestions {
         if (now.apps.isEmpty() || pkg in now.apps) return false
         val app = AppInfo(packageName = pkg, label = label)
         if (pkg !in of(context, listOf(app))) return false
-        // Through request, not update: a looser choice that waits is a copy of the choices, and it replaced them when
-        // its wait ended, which took this app off again. Adding an app is stricter, so it still applies at once.
-        store.request(context) { it.copy(apps = it.apps + pkg) }
+        store.update(context) { it.copy(apps = it.apps + pkg) }
         return true
     }
 
@@ -56,6 +54,14 @@ object CoverSuggestions {
         ApplicationInfo.CATEGORY_NEWS,
     )
 
+    /** Whether [pkg] is about social life or news, by what it tells Android ([category]) or because it is known. */
+    fun isSocial(pkg: String, category: Int?): Boolean =
+        category == ApplicationInfo.CATEGORY_SOCIAL || category == ApplicationInfo.CATEGORY_NEWS || pkg in KNOWN && pkg !in KNOWN_NOT_SOCIAL
+
+    fun isKnown(pkg: String): Boolean = pkg in KNOWN
+
+    private val KNOWN_NOT_SOCIAL = setOf("com.google.android.apps.photos", "com.android.vending")
+
     private val KNOWN = setOf(
         "com.instagram.android", "com.instagram.lite", "com.zhiliaoapp.musically", "com.ss.android.ugc.trill",
         "com.facebook.katana", "com.facebook.lite", "com.google.android.youtube", "com.snapchat.android",
@@ -64,5 +70,15 @@ object CoverSuggestions {
         // UX plan A-02 (package names to confirm on test phones).
         "com.android.vending", "org.telegram.messenger.web", "org.thunderdog.challegram", "com.discord",
         "com.instagram.barcelona",
+        // Large around the world, and many of them do not tell Android what they are (owner, 2026-12-24: the app is for
+        // people everywhere, not for one phone). Social and messages:
+        "com.facebook.orca", "com.whatsapp.w4b", "com.linkedin.android", "com.vkontakte.android", "ru.ok.android",
+        "com.tencent.mm", "com.sina.weibo", "jp.naver.line.android", "com.kakao.talk", "com.viber.voip",
+        "com.imo.android.imoim", "com.zing.zalo", "org.thoughtcrime.securesms", "in.mohalla.sharechat", "com.bereal.ft",
+        "xyz.blueskyweb.app", "com.quora.android", "com.ninegag.android.app",
+        // Meeting people:
+        "com.tinder", "com.bumble.app", "com.badoo.mobile",
+        // Video:
+        "in.mohalla.video", "com.netflix.mediaclient", "tv.twitch.android.app", "com.dailymotion.dailymotion", "net.mbc.shahid",
     )
 }

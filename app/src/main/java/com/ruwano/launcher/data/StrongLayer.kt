@@ -102,7 +102,6 @@ private fun homesToCover(context: Context, pkg: String?, otherHomes: Set<String>
 object StrongLayer {
     private const val FILE = "ruwano_strong"
     private const val KEY_WATCHER = "watcher"
-    private const val KEY_WATCHER_OFF_AT = "watcher_off_at"
     private const val KEY_LOST_NOTICED = "watcher_lost_noticed"
 
     private fun prefs(c: Context) = c.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
@@ -149,40 +148,12 @@ object StrongLayer {
     fun watcherRunning(c: Context): Boolean = watcherWanted(c) && hasUsageAccess(c) && hasOverlay(c)
 
     fun startWatcher(c: Context) {
-        prefs(c).edit().putBoolean(KEY_WATCHER, true).remove(KEY_WATCHER_OFF_AT).apply()
+        prefs(c).edit().putBoolean(KEY_WATCHER, true).apply()
         ensure(c)
     }
 
-    /** Self-lock: when the wait before the watcher goes off ends (guarded time), or null when none runs. */
-    fun watcherOffAt(c: Context): Long? = prefs(c).getLong(KEY_WATCHER_OFF_AT, 0L).takeIf { it > 0L }
-
-    /** Starts the wait. A second request does not restart or shorten it. */
-    fun requestWatcherOff(c: Context) {
-        if (!watcherWanted(c)) return
-        stopWatcher(c)
-    }
-
-    fun cancelWatcherOff(c: Context) {
-        prefs(c).edit().remove(KEY_WATCHER_OFF_AT).apply()
-    }
-
-    /** Ends a wait that is over. Returns true when the watcher was turned off. */
-    fun settleWatcherOff(c: Context): Boolean {
-        val at = watcherOffAt(c) ?: return false
-        // A Self-lock wait left over in Guardian mode is called off, never carried out ([LooseningWaits]).
-        if (LooseningWaits.dropLeftovers(c)) return false
-        when (LooseningConfirm.state(c, at)) {
-            LooseningConfirm.State.Waiting, LooseningConfirm.State.NeedsConfirm -> return false
-            // Not confirmed in time: the watcher stays on.
-            LooseningConfirm.State.Missed -> { cancelWatcherOff(c); return false }
-            LooseningConfirm.State.Confirmed -> Unit
-        }
-        stopWatcher(c)
-        return true
-    }
-
     fun stopWatcher(c: Context) {
-        prefs(c).edit().putBoolean(KEY_WATCHER, false).remove(KEY_WATCHER_OFF_AT).apply()
+        prefs(c).edit().putBoolean(KEY_WATCHER, false).apply()
         val app = c.applicationContext
         val intent = Intent(app, ForegroundWatcherService::class.java)
         // A start still on its way must reach startForeground before the service ends, or Android ends the whole
@@ -191,13 +162,12 @@ object StrongLayer {
         app.stopService(intent)
     }
 
-    /** Start the watcher when it is wanted and Android has granted both special accesses. */
     /**
-     * Wanted, not being turned off, but a permission it needs was taken away in Android settings: it cannot run, and
+     * Wanted, but a permission it needs was taken away in Android settings: it cannot run, and
      * it never says so on its own. The person is told once per loss, by a notice and on the Protection page.
      */
     fun watcherLost(c: Context): Boolean =
-        watcherWanted(c) && watcherOffAt(c) == null && !(hasUsageAccess(c) && hasOverlay(c))
+        watcherWanted(c) && !(hasUsageAccess(c) && hasOverlay(c))
 
     /** Posts the lost-watcher notice once per loss, and clears it once the watcher can run again. */
     fun noticeIfLost(c: Context) {
@@ -213,6 +183,7 @@ object StrongLayer {
         }
     }
 
+    /** Start the watcher when it is wanted and Android has granted both special accesses. */
     fun ensure(c: Context) {
         noticeIfLost(c)
         // Already running: starting it again only repeated its start on the main thread at every Home press.
@@ -327,7 +298,6 @@ class ForegroundWatcherService : Service() {
     private fun poll() {
         // Screen off: no app can be in front. The next poll after the screen comes on (within a second) checks.
         if (power?.isInteractive == false) return
-        StrongLayer.settleWatcherOff(this)
         if (!allowed()) {
             main.post { hideOverlay() }
             // Stopped by a permission taken away, not by the person: said, never silent.
@@ -370,7 +340,7 @@ class ForegroundWatcherService : Service() {
         if (verdict == ForegroundVerdict.Ignore) {
             // Daily limits are checked against the app that is in front, even when nothing changed recently.
             val pkg = front
-            val limit = limitOf(pkg, apps, AppPrefsStore.prefs.value, now)
+            val limit = limitOf(pkg, apps, AppPrefsStore.prefs.value)
             if (pkg != null && limit != null) {
                 when (val st = TimeLimits.state(limit, UsageToday.usedMs(this, pkg))) {
                     TimeLimits.State.Used -> verdict = ForegroundVerdict.TimeUp
@@ -607,12 +577,15 @@ class SettingsGuardService : AccessibilityService() {
             // The app watcher, when it runs, already judges the app in front every second: nothing to add. On the lock
             // screen the app judged last is not in front, and closing it there opened the page behind the keyguard
             // (code review, 2026-12-16).
-            val due = !ForegroundWatcherService.alive &&
+            // A guarded Settings page let through for a step is looked at in any case: the watcher does not know these pages,
+            // and with no new window it stayed usable after its pass had ended (the screen off, or the time over).
+            val step = passedPage
+            val due = (if (step != null) !SystemScreenPass.justReturned() else !ForegroundWatcherService.alive) &&
                 getSystemService(android.os.PowerManager::class.java)?.isInteractive == true &&
                 getSystemService(android.app.KeyguardManager::class.java)?.isKeyguardLocked != true
             if (due) {
                 try {
-                    handle(pkg, cls, null)
+                    if (step != null) handle(step.pkg, step.cls, step.title) else handle(pkg, cls, null)
                 } catch (e: RuntimeException) {
                     Log.w(TAG, "Settings guard could not check the open app again", e)
                 }
@@ -627,8 +600,24 @@ class SettingsGuardService : AccessibilityService() {
         if (was == null) recheckHandler.postDelayed(recheck, RECHECK_MS)
     }
 
+    private fun leavesStep(pkg: String, cls: String?): Boolean = com.ruwano.launcher.core.SystemPass.leavesStep(
+        pkg, listed = pkg in apps, essential = apps[pkg]?.essential == true, otherHome = pkg in otherHomes, recents = InAppLinks.isRecents(cls),
+    )
+
+    private class PassedPage(val pkg: String, val cls: String?, val title: String?)
+
+    /** The guarded Settings page in front that only a pass keeps open. Main thread only. */
+    private var passedPage: PassedPage? = null
+
+    /** [guarded]: this page would be closed without a pass. A dialog over the page, or the keyboard, is not another page. */
+    private fun notePassed(pkg: String, cls: String?, title: String?, guarded: Boolean) {
+        val over = isActivityOf(pkg, cls) == false || (pkg == passedPage?.pkg && isActivityOf(pkg, cls) == null)
+        if (guarded) passedPage = PassedPage(pkg, cls, title) else if (!over) passedPage = null
+    }
+
     private fun forgetJudged() {
         lastJudged = null
+        passedPage = null
         recheckHandler.removeCallbacks(recheck)
     }
 
@@ -719,10 +708,7 @@ class SettingsGuardService : AccessibilityService() {
         }
         val pkg = event.packageName?.toString() ?: return
         if (pkg == packageName) {
-            // Back in Ruwano's own screen ends a Settings pass whose step was taken, as the watcher does; without the
-            // watcher this line was never reached (council review). Ruwano's covers are other classes and do not count.
             val cls = event.className?.toString()
-            if (cls == MainActivity::class.java.name) SystemScreenPass.inFront(false, true)
             // A Ruwano screen is in front now, the "not available" page too: judging the app behind it again opened that
             // page again every few seconds while it was up (code review, 2026-12-16). Cover windows are not screens.
             if (isActivityOf(pkg, cls) == true) {
@@ -737,6 +723,7 @@ class SettingsGuardService : AccessibilityService() {
         val screenClass = event.className?.toString()
         if (isActivityOf(pkg, screenClass) == true) {
             screenInFront = pkg to screenClass
+            if (leavesStep(pkg, screenClass)) SystemScreenPass.leftForAnotherApp()
             watchDrawnPages()
             // A system screen over an app (a permission question, the list of apps to open a link with) is not an app; Recents
             // is drawn by the phone's own home app, which is not in the list either, and it does lead to another app.
@@ -833,8 +820,9 @@ class SettingsGuardService : AccessibilityService() {
         val accessibilityAllowed = pass.active(GuardPass.Kind.Accessibility)
         val overlayAllowed = pass.active(GuardPass.Kind.Overlay)
         val blockSettings = settingsBlocked(usageAllowed, accessibilityAllowed, overlayAllowed)
-        // The home-app picker closes only while Ruwano is the home app; otherwise it is needed to fix that.
-        val blockHomePicker = SettingsGuard.isHomeSettings(pkg, className) && SettingsGuard.shouldBlockHomePicker(
+        // The home-app picker closes only while Ruwano is the home app; otherwise it is needed to fix that. Not during the
+        // step itself either: choosing Ruwano there made it the home app, and the page closed on the person at once.
+        val blockHomePicker = !SystemScreenPass.active() && SettingsGuard.isHomeSettings(pkg, className) && SettingsGuard.shouldBlockHomePicker(
             pkg, className, guardian, AppRepository.isDefaultHome(this),
         )
         if (blockSettings || blockHomePicker) {
@@ -848,6 +836,7 @@ class SettingsGuardService : AccessibilityService() {
             }
             return block(BlockKind.Settings, guardian, screen = heading)
         }
+        notePassed(pkg, className, title, guarded = settingsBlocked(false, false, false))
 
         // An overlay of the system interface (face unlock on the lock screen) is not an app being opened ([ForegroundPolicy.judgesWindow]).
         if (!ForegroundPolicy.judgesWindow(isSystemUiCached(pkg), isActivityOf(pkg, className))) return
@@ -859,7 +848,7 @@ class SettingsGuardService : AccessibilityService() {
         val app = apps[pkg]
         when (judge(pkg, className, apps, homesToCover(this, pkg, otherHomes), mode, gate, now, prefs)) {
             ForegroundVerdict.Ignore ->
-                if (timeUsedUp(pkg, limitOf(pkg, apps, prefs, now, className), app?.label ?: pkg)) {
+                if (timeUsedUp(pkg, limitOf(pkg, apps, prefs, className), app?.label ?: pkg)) {
                     block(BlockKind.TimeUp, guardian, app)
                 } else {
                     closeInAppLink(pkg, className, guardian)
@@ -969,7 +958,7 @@ private fun blockKindFor(app: com.ruwano.launcher.core.AppInfo?, gateClosed: Boo
  * itself just opened (see [SystemPass]). Both are read at the moment the foreground app is judged.
  */
 private fun Context.systemPassed(pkg: String?, apps: Map<String, AppInfo>, className: String? = null): Boolean {
-    if (pkg != null) SystemScreenPass.inFront(com.ruwano.launcher.core.SystemPass.isSettingsPackage(pkg), pkg == packageName)
+    if (com.ruwano.launcher.core.SystemPass.isSettingsPackage(pkg)) SystemScreenPass.settingsInFront()
     // Android's "confirm your screen lock" screen, asked for by an app (Ruwano's own Journal lock on Android 9 and
     // 10): it only checks the lock and opens nothing of Settings.
     if (pkg != null && com.ruwano.launcher.core.SystemPass.isLockCheck(pkg, className) && isSystemPackageCached(pkg)) return true
@@ -981,7 +970,8 @@ private fun Context.systemPassed(pkg: String?, apps: Map<String, AppInfo>, class
     if (call && pkg != null && isCallScreen(pkg)) return true
     val essential = pkg != null && apps[pkg]?.essential == true
     if (!essential) return false
-    return com.ruwano.launcher.core.SystemPass.covers(pkg, essential, call, SystemScreenPass.active(), call && isCallApp(pkg))
+    val opened = SystemScreenPass.active() || SystemScreenPass.justReturned()
+    return com.ruwano.launcher.core.SystemPass.covers(pkg, essential, call, opened, call && isCallApp(pkg))
 }
 
 /** Android's call screen, or the phone app Android rings through (the default dialer, wherever it came from). */
@@ -1134,10 +1124,9 @@ private fun Context.limitOf(
     pkg: String?,
     apps: Map<String, AppInfo>,
     prefs: com.ruwano.launcher.core.AppPrefs,
-    now: Long,
     className: String? = null,
 ): Int? =
-    if (systemPassed(pkg, apps, className)) null else TimeLimits.applies(pkg, packageName, prefs, now)
+    if (systemPassed(pkg, apps, className)) null else TimeLimits.applies(pkg, packageName, prefs)
 
 /** How often the settings guard judges the open app again while the screen is on. */
 // 5 s, not 2: it runs on the main thread Ruwano's own screens use, all day in every app (code review, 2026-12-16).

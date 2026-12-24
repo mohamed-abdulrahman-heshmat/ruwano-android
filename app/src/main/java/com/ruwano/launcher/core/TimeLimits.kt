@@ -23,9 +23,9 @@ object TimeLimits {
     }
 
     /** Every app can get a limit, Phone, Camera and Settings too; Ruwano itself never does. */
-    fun applies(pkg: String?, ownPackage: String, prefs: AppPrefs, nowMs: Long): Int? {
+    fun applies(pkg: String?, ownPackage: String, prefs: AppPrefs): Int? {
         if (pkg == null || pkg == ownPackage) return null
-        return prefs.limitFor(pkg, nowMs)
+        return prefs.dailyLimitMin[pkg]
     }
 
     /** One screen of an app coming to the front ([resumed]) or leaving it, as Android reports it. */

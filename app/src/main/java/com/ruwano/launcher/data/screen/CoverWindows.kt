@@ -13,9 +13,6 @@ import android.graphics.PixelFormat
 import android.graphics.RectF
 import android.os.Build
 import android.provider.Settings
-import android.text.Layout
-import android.text.StaticLayout
-import android.text.TextPaint
 import android.util.Log
 import android.view.Gravity
 import android.view.View
@@ -213,7 +210,7 @@ class CoverWindows(private val app: Context) {
                     }
                     .onFailure { refused = true }
             }
-            view.set(w, h, pictures.getOrNull(i), settings, note(context, d))
+            view.set(w, h, pictures.getOrNull(i), settings, whole = d == SecureScreen.AREA)
             // Moving a window asks Android to lay it out again, which took up to 0.17 s a frame for a few covers on
             // the owner's phone. A cover that stays where it is only draws its new picture.
             val moved = old == null || old.isAt(x, y, w, h) || runCatching { wm.updateViewLayout(old, lp) }.isSuccess
@@ -224,10 +221,6 @@ class CoverWindows(private val app: Context) {
         // know, or the cover would say it is on while it covers nothing.
         return !refused
     }
-
-    /** The cover over a screen Ruwano cannot see says why the screen is covered. */
-    private fun note(context: Context, d: CoverArea): String? =
-        if (d == SecureScreen.AREA) context.getString(com.ruwano.launcher.R.string.cover_unseen_note) else null
 
     private fun showSheet(
         wm: WindowManager,
@@ -245,7 +238,7 @@ class CoverWindows(private val app: Context) {
             CoverBubble.raise()
         }
         s.removeCallbacks(dropEmpty)
-        s.set(covers.map { place(it, screenW, screenH) }, covers.map { note(context, it) }, pictures, settings)
+        s.set(covers.map { place(it, screenW, screenH) }, covers.map { it == SecureScreen.AREA }, pictures, settings)
         return true
     }
 
@@ -333,11 +326,11 @@ class CoverWindows(private val app: Context) {
 
         private val late = Runnable { drawn() }
 
-        fun set(at: List<android.graphics.Rect>, notes: List<String?>, pictures: List<Bitmap?>, settings: CoverSettings) {
+        fun set(at: List<android.graphics.Rect>, whole: List<Boolean>, pictures: List<Bitmap?>, settings: CoverSettings) {
             val old = placed
             placed = at.mapIndexed { i, r ->
                 val drawing = old.getOrNull(i)?.drawing ?: CoverDrawing(context)
-                drawing.set(r.width(), r.height(), pictures.getOrNull(i), settings, notes.getOrNull(i))
+                drawing.set(r.width(), r.height(), pictures.getOrNull(i), settings, whole.getOrElse(i) { false })
                 Placed(r.left.toFloat(), r.top.toFloat(), drawing)
             }
             invalidate()
@@ -392,8 +385,8 @@ class CoverWindows(private val app: Context) {
             at[3] = h
         }
 
-        fun set(w: Int, h: Int, image: Bitmap?, settings: CoverSettings, text: String?) {
-            drawing.set(w, h, image, settings, text)
+        fun set(w: Int, h: Int, image: Bitmap?, settings: CoverSettings, whole: Boolean) {
+            drawing.set(w, h, image, settings, whole)
             invalidate()
         }
 
@@ -424,15 +417,14 @@ class CoverWindows(private val app: Context) {
         private val noColor = ColorMatrixColorFilter(ColorMatrix().apply { setSaturation(0f) })
         private var picture = blocks
         private var pixels: Bitmap? = null
-        private val words = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.WHITE
-            textSize = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, NOTE_SP, context.resources.displayMetrics)
-        }
-        private var note: StaticLayout? = null
-        private var noteText: String? = null
+        private var page: UnseenPage? = null
 
-        /** Prepares the cover here, once per frame, so drawing allocates nothing. [image] was made on the capture loop. */
-        fun set(w: Int, h: Int, image: Bitmap?, settings: CoverSettings, text: String?) {
+        /**
+         * Prepares the cover here, once per frame, so drawing allocates nothing. [image] was made on the capture loop.
+         * [whole]: the screen cannot be seen, and a page that says so covers it.
+         */
+        fun set(w: Int, h: Int, image: Bitmap?, settings: CoverSettings, whole: Boolean) {
+            page = if (whole) (page ?: UnseenPage(context)).also { it.set(w, h) } else null
             local.set(0f, 0f, w.toFloat(), h.toFloat())
             val corner = CoverRules.cornerRadius(local.width(), local.height()).toFloat()
             clip.rewind()
@@ -449,14 +441,6 @@ class CoverWindows(private val app: Context) {
                     pixels = image
                 }
             }
-            val width = (w * NOTE_WIDTH).toInt()
-            if (text == null || width <= 0) {
-                note = null
-                noteText = null
-            } else if (text != noteText || note?.width != width) {
-                noteText = text
-                note = StaticLayout.Builder.obtain(text, 0, text.length, words, width).setAlignment(Layout.Alignment.ALIGN_CENTER).build()
-            }
         }
 
         fun forget() {
@@ -464,17 +448,14 @@ class CoverWindows(private val app: Context) {
         }
 
         fun draw(canvas: Canvas) {
+            page?.let { return it.draw(canvas) }
             canvas.clipPath(clip)
             val p = pixels
             if (p == null || p.isRecycled) canvas.drawRect(local, fill) else canvas.drawBitmap(p, null, local, picture)
-            val n = note ?: return
-            canvas.withTranslation((local.width() - n.width) / 2, (local.height() - n.height) / 2) { n.draw(this) }
         }
 
         private companion object {
             val GRAY = Color.rgb(107, 114, 128)
-            const val NOTE_SP = 18f
-            const val NOTE_WIDTH = 0.8f
         }
     }
 }

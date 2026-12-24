@@ -28,7 +28,6 @@ import com.ruwano.launcher.core.RemovalStatus
 import com.ruwano.launcher.data.GuardState
 import com.ruwano.launcher.data.LockEngineProvider
 import com.ruwano.launcher.data.WaitClock
-import com.ruwano.launcher.ui.RuwanoAccent
 import com.ruwano.launcher.ui.RuwanoTheme
 import com.ruwano.launcher.ui.blackSystemBars
 import com.ruwano.launcher.ui.launcher.timeLeftText
@@ -153,6 +152,9 @@ class BlockedActivity : ComponentActivity() {
         // BL-07: the daily limit is a rule the person set for time, not an urge, so no calm lines or breathing there.
         val calm = !r.guardian && r.kind != BlockKind.Settings && r.kind != BlockKind.Install && r.kind != BlockKind.Gate &&
             r.kind != BlockKind.OtherHome && r.kind != BlockKind.TimeUp
+        // With a Guardian the person holding the phone may be an adult who gave the PIN away, or a child. The way to help
+        // is there for both, by its neutral name: nothing on this page speaks of an urge (council, 2026-12-23).
+        val offerHelp = r.guardian && r.kind in HELP_KINDS
         // The gate: the filter is down, or it runs and Private DNS goes around it. Turning it on helps only the first.
         val filterRuns by com.ruwano.launcher.data.VpnStatus.running.collectAsState()
         val lookupsReach by com.ruwano.launcher.data.VpnStatus.lookupsReachFilter.collectAsState()
@@ -189,7 +191,14 @@ class BlockedActivity : ComponentActivity() {
             BlockKind.Settings -> {
                 // During the removal wait the guard stays on, but the person may not have the PIN ("Forgot PIN").
                 val waiting = remember { LockEngineProvider.get(this).removalStatus() != RemovalStatus.NotStarted }
-                stringResource(if (waiting) R.string.blocked_settings_body_waiting else R.string.blocked_settings_body_guardian)
+                stringResource(
+                    when {
+                        waiting -> R.string.blocked_settings_body_waiting
+                        // The PIN leads back to this very page (a permission step that ran out of time, or was found by hand).
+                        r.screen.passKind != null -> R.string.blocked_settings_body_step
+                        else -> R.string.blocked_settings_body_guardian
+                    },
+                )
             }
             BlockKind.Install -> stringResource(R.string.blocked_install_body)
             BlockKind.OtherHome -> stringResource(R.string.blocked_home_body)
@@ -206,13 +215,16 @@ class BlockedActivity : ComponentActivity() {
             // TalkBack says the title when the page comes up over the closed app.
             modifier = Modifier.semantics { paneTitle = title },
             inScroll = {
-                // The person's or the guardian's own note says more than a rotating line: one card, not two.
-                if (calm && com.ruwano.launcher.data.NoteStore.note.collectAsState().value == null) {
-                    // A new calm line on each visit (spec: rotating supportive message).
-                    val line = remember(r) { com.ruwano.launcher.ui.calmLinesFor(r.guardian).random() }
+                // One thing to do, the same on each visit: a rotating line was a tip one time and a kind word the next
+                // (owner, 2026-12-24). With the person's own note too: that says why, this says what now.
+                if (calm) {
                     Spacer(Modifier.height(28.dp))
                     com.ruwano.launcher.ui.RuwanoCard(padded = true) {
-                        Text(stringResource(line), style = MaterialTheme.typography.titleMedium, color = RuwanoAccent)
+                        Text(
+                            stringResource(R.string.hard_moment_step),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = com.ruwano.launcher.ui.RuwanoWhite,
+                        )
                     }
                 }
             },
@@ -228,6 +240,10 @@ class BlockedActivity : ComponentActivity() {
                     com.ruwano.launcher.ui.TonalButton(stringResource(R.string.breathe_open), { breathing = true })
                     Spacer(Modifier.height(10.dp))
                 }
+                if (offerHelp) {
+                    com.ruwano.launcher.ui.TonalButton(stringResource(R.string.settings_support), ::openSupport)
+                    Spacer(Modifier.height(10.dp))
+                }
             },
             onGuardian = if (askParent) ::askForPin else null,
         )
@@ -236,6 +252,12 @@ class BlockedActivity : ComponentActivity() {
     /** The way back from a filter that is down: it adds protection, so no PIN (as from the "filter is OFF" notice). */
     private fun turnOnFilter() {
         startActivity(MainActivity.fixFilterIntent(this))
+        finish()
+    }
+
+    /** The Just for today page, as from its quick settings button. It opens from Settings without the PIN too. */
+    private fun openSupport() {
+        startActivity(MainActivity.supportIntent(this))
         finish()
     }
 
@@ -248,6 +270,9 @@ class BlockedActivity : ComponentActivity() {
     }
 
     companion object {
+        /** An app or a link that is closed: not Android's own screens, the filter's state or a time rule. */
+        private val HELP_KINDS = setOf(BlockKind.App, BlockKind.Closed, BlockKind.Paused, BlockKind.InAppLink)
+
         private const val EXTRA_KIND = "kind"
         private const val EXTRA_GUARDIAN = "guardian"
         private const val EXTRA_PACKAGE = "package"

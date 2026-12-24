@@ -126,7 +126,7 @@ class RuwanoVpnService : VpnService() {
         // The notice names the service only; whether filtering works is shown by the status ring, which
         // checks it (brief 7.5: never show Active without a real check).
         val ok = startForegroundNotice(this)
-        if (!ok) VpnStatus.stopped(revoked = false)
+        if (!ok) VpnStatus.stopped()
         return ok
     }
 
@@ -227,7 +227,7 @@ class RuwanoVpnService : VpnService() {
         doh.reopen()
         val fd = establish(apps)
         if (fd == null) {
-            VpnStatus.stopped(revoked = false)
+            VpnStatus.stopped()
             // Consent taken back, or another VPN took the slot: said now, not at the next check up to 15 minutes later.
             if (AppPrefsStore.prefs.value.dnsEnabled) FilterOffAlert.show(this)
             stopSelf()
@@ -624,7 +624,7 @@ class RuwanoVpnService : VpnService() {
         pool?.shutdownNow()
         pool = null
         doh.close()
-        VpnStatus.stopped(revoked)
+        VpnStatus.stopped()
         refreshProtectionNotice(this)
     }
 

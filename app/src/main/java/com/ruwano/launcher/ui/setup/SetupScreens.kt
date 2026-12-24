@@ -85,6 +85,8 @@ private fun ColumnScope.PickerStep(
 ) {
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
         Spacer(Modifier.height(16.dp))
+        LanguageChoice()
+        Spacer(Modifier.height(24.dp))
         BrandMark(56.dp)
         Spacer(Modifier.height(24.dp))
         Title(stringResource(R.string.setup_title))
@@ -98,14 +100,14 @@ private fun ColumnScope.PickerStep(
         // (owner's review of 0.6.14). Its words say it is a trial.
         // The two cards are one radio group for TalkBack ("1 of 2").
         Column(Modifier.selectableGroup()) {
-            ModeCard(
+            ChoiceCard(
                 selected = state.mode == Mode.Test,
                 title = stringResource(R.string.setup_test),
                 description = stringResource(R.string.setup_test_desc),
                 onClick = { onEvent(SetupEvent.Choose(Mode.Test)) },
             )
             Spacer(Modifier.height(12.dp))
-            ModeCard(
+            ChoiceCard(
                 selected = state.mode == Mode.Guardian,
                 title = stringResource(R.string.setup_child),
                 description = stringResource(R.string.setup_child_desc),
@@ -123,6 +125,21 @@ private fun ColumnScope.PickerStep(
     )
 }
 
+/**
+ * The app's language, before the first text that has to be understood (owner, 2026-12-23): it was in Settings only, after
+ * the whole setup. Two names in their own scripts; the phone's own language stays the default until one is tapped.
+ */
+@Composable
+private fun LanguageChoice() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val shown = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language
+    com.ruwano.launcher.ui.SegmentedChoice(listOf("العربية", "English"), if (shown == "ar") 0 else 1, { i ->
+        val tag = if (i == 0) "ar" else "en"
+        // The choices made on this page are in the view model: they stay through the new start of the screen.
+        if (tag != shown && com.ruwano.launcher.data.AppLanguage.set(context, tag)) (context as? android.app.Activity)?.recreate()
+    })
+}
+
 /** Screen titles: one size everywhere, tight line height so a wrapped title still reads as one block (P11). */
 @Composable
 private fun Title(text: String) {
@@ -130,11 +147,11 @@ private fun Title(text: String) {
 }
 
 /**
- * One choice of a set: a lifted card with a radio mark. The selected card gets a violet border, a violet tint and a
- * filled mark, so the choice is clear without color alone (P11).
+ * One choice of a set (the mode here, whom the screen cover covers): a lifted card with a radio mark. The
+ * selected card gets a violet border, a violet tint and a filled mark, so the choice is clear without color alone (P11).
  */
 @Composable
-private fun ModeCard(selected: Boolean, title: String, description: String, onClick: () -> Unit) {
+internal fun ChoiceCard(selected: Boolean, title: String, description: String, onClick: () -> Unit) {
     val titleStyle = MaterialTheme.typography.titleLarge
     // A choice you tap is a control, so it shares the buttons' 12dp corner, not the 22dp of a resting card.
     val shape = com.ruwano.launcher.ui.RuwanoButtonShape

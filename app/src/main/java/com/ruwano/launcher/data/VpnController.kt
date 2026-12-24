@@ -111,11 +111,6 @@ object ProtectionStarter {
     fun ensureAsync(context: Context) {
         val app = context.applicationContext
         worker.execute {
-            try {
-                LooseningWaits.dropLeftovers(app)
-            } catch (e: RuntimeException) {
-                android.util.Log.w(TAG, "Could not check the loosening waits", e)
-            }
             VpnController.ensureQuietly(app)
             try {
                 StrongLayer.ensure(app)

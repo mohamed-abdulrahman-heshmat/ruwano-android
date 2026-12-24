@@ -174,20 +174,23 @@ fun HelpPage(onBack: () -> Unit, guardian: Boolean = false) {
         Triple(R.string.help_q8, R.string.help_a8, notices.takeUnless { guardian }),
         Triple(R.string.help_q_modes, R.string.help_a_modes, null),
     )
+    // Open questions, by their place in the list. The hard moment is open from the start; ten open answers under each
+    // other hid the one that was looked for (owner, 2026-12-23).
+    var open by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(listOf(0)) }
     PageFrame(stringResource(R.string.settings_help), onBack) {
-        // One card per question, like the pages of Protection and Help with an urge: the question is the heading,
-        // the answer is quieter, and the next question starts a new block instead of running on.
-        items.forEach { (q, a, action) ->
-            com.ruwano.launcher.ui.RuwanoCard(Modifier.padding(bottom = 12.dp), padded = true) {
-                Text(
-                    stringResource(q),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = RuwanoWhite,
-                    modifier = Modifier.padding(bottom = 6.dp).semantics { heading() },
-                )
-                Text(stringResource(a), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
-                if (action != null) {
-                    com.ruwano.launcher.ui.TonalButton(stringResource(action.label), action.onClick, Modifier.padding(top = 12.dp))
+        // One card per question: the question is the heading and opens its answer, which is quieter.
+        items.forEachIndexed { i, (q, a, action) ->
+            val shown = i in open
+            com.ruwano.launcher.ui.RuwanoCard(Modifier.padding(bottom = 12.dp)) {
+                ExpandRow(stringResource(q), shown, heading = true) { open = if (shown) open - i else open + i }
+                if (shown) {
+                    val inset = com.ruwano.launcher.ui.LocalRowInset.current
+                    androidx.compose.foundation.layout.Column(Modifier.padding(start = inset, end = inset, bottom = 14.dp)) {
+                        Text(stringResource(a), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
+                        if (action != null) {
+                            com.ruwano.launcher.ui.TonalButton(stringResource(action.label), action.onClick, Modifier.padding(top = 12.dp))
+                        }
+                    }
                 }
             }
         }
