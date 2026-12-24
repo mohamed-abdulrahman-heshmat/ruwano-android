@@ -39,7 +39,7 @@ abstract class ShotTest {
 
     protected val now = 1_763_900_000_000L
 
-    private val favorites = listOf(
+    protected val favorites = listOf(
         AppInfo("Phone", "com.android.dialer", essential = true),
         AppInfo("Messages", "com.google.android.apps.messaging"),
         AppInfo("Camera", "com.android.camera", essential = true),
