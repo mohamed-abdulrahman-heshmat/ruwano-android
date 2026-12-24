@@ -32,4 +32,24 @@ class StepVisitTest {
         assertTrue(pass.active(GuardPass.Kind.Install))
         (GuardPass.Kind.entries - GuardPass.Kind.Install).forEach { assertFalse("$it", pass.active(it)) }
     }
+
+    private fun leaves(pkg: String, listed: Boolean = false, essential: Boolean = false, otherHome: Boolean = false, recents: Boolean = false) =
+        SystemPass.leavesStep(pkg, listed, essential, otherHome, recents)
+
+    @Test fun anotherAppLeavesTheStepAndThePhonesHelpersDoNot() {
+        assertTrue(leaves("com.example.game", listed = true))
+        assertTrue(leaves("com.example.home", otherHome = true))
+        assertFalse(leaves("com.example.home", otherHome = true, recents = true))
+        assertFalse(leaves("com.android.settings", listed = true, essential = true))
+        assertFalse(leaves("com.samsung.accessibility"))
+        assertFalse(leaves("com.google.android.permissioncontroller"))
+    }
+
+    @Test fun anAppsOptionsLeadOnlyToWhatTheyOffer() {
+        assertTrue(SystemPass.optionStep("android.settings.APPLICATION_DETAILS_SETTINGS"))
+        assertTrue(SystemPass.optionStep("android.settings.USAGE_ACCESS_SETTINGS"))
+        assertTrue(SystemPass.optionStep("android.settings.APP_NOTIFICATION_SETTINGS"))
+        assertFalse(SystemPass.optionStep("android.settings.ACCESSIBILITY_SETTINGS"))
+        assertFalse(SystemPass.optionStep(null))
+    }
 }

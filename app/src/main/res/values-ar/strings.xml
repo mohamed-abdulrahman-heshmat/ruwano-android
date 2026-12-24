@@ -366,6 +366,7 @@
     <string name="blocked_closed_body_guardian">يُبقي روانو هذا التطبيق مغلقًا لأن محتوى للبالغين يُتداول داخله. المشرف: غيّر ذلك من صفحة «الحماية» برمز PIN‏.</string>
     <string name="blocked_settings_title">هذه الصفحة مغلقة</string>
     <string name="blocked_settings_body_guardian">صفحة أندرويد هذه تستطيع إيقاف الحماية، لذلك يُبقيها روانو مغلقة. المشرف: غيّر الحماية من صفحة «الحماية» في روانو برمز PIN‏.</string>
+    <string name="blocked_settings_body_step">صفحة أندرويد هذه تستطيع إيقاف الحماية، لذلك يُبقيها روانو مغلقة. المشرف: أدخل رمز PIN‏ ليفتحها لك روانو حتى تعود إليه.</string>
     <string name="blocked_settings_body_waiting">صفحة أندرويد هذه تستطيع إيقاف الحماية، لذلك يُبقيها روانو مغلقة أثناء الانتظار أيضًا. عند انتهاء الانتظار، أتمّ إيقاف الحماية من روانو.</string>
     <string name="blocked_install_title">تثبيت التطبيقات غير متاح هنا</string>
     <string name="blocked_install_body">لا يمكن تثبيت تطبيقات من خارج متجر Play على هذا الهاتف. المشرف: افتح «الحماية» في روانو، ثم «حماية أقوى»، واختر «السماح لمدة 10 دقائق».</string>

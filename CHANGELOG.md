@@ -7,10 +7,11 @@ Reported by the owner. Not tried on a phone.
 - **An Android page opened from Protection stays open until the step is done:** until the person is back in Ruwano, at most 10 minutes. It
   was 2 or 3 minutes, and it closed on a guardian who was still looking for Ruwano in the list.
 - **Every such button is treated alike.** Quiet notifications (and "Allow notifications") did not say that an Android page was opening:
-  Protection closed behind it, and with it the page, when the Settings app is not approved. An app's Android page from the guardian's
-  options had the same fault.
-- **The step ends sooner where it should:** back in Ruwano, Home, or the screen off. A guarded page that is still in front then closes by
-  itself. For everyone without the PIN nothing changed.
+  Protection closed behind it, and with it the page, when the Settings app is not approved. An app's Android page and the daily limit's
+  steps, from the guardian's options, had the same fault, and so did choosing Ruwano as the Home app.
+- **The step ends sooner where it should:** back in Ruwano, Home, another app, or the screen off for a minute. A short screen time-out does
+  not end it. A guarded page that is still in front then closes by itself. For everyone without the PIN nothing changed.
+- **A closed page says that the PIN leads back to it.** The quiet notifications switch says so when the phone has no such page.
 
 ### A shorter Just for today (2026-12-24)
 Asked for by the owner. Not tried on a phone.

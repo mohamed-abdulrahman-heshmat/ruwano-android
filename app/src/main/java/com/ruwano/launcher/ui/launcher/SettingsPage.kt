@@ -226,11 +226,9 @@ internal fun QuietNotificationsRow(offNeedsPin: Boolean = false, onProtection: (
             onContinue = {
                 disclose = false
                 com.ruwano.launcher.data.AppPrefsStore.update { it.setQuietNotifications(true) }
-                runCatching {
-                    context.startActivity(
-                        android.content.Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
-                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
-                    )
+                val page = android.content.Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+                if (!com.ruwano.launcher.data.SystemScreens.open(context, listOf(page))) {
+                    android.widget.Toast.makeText(context, R.string.screen_not_available, android.widget.Toast.LENGTH_LONG).show()
                 }
             },
             onDismiss = { disclose = false },

@@ -360,6 +360,7 @@
     <string name="blocked_closed_body_guardian">Ruwano keeps this app closed because adult content is shared inside it. Guardian: change this on the Protection page, with your PIN.</string>
     <string name="blocked_settings_title">This page is closed</string>
     <string name="blocked_settings_body_guardian">This Android page can turn protection off, so Ruwano keeps it closed. Guardian: change protection from the Protection page in Ruwano, with your PIN.</string>
+    <string name="blocked_settings_body_step">This Android page can turn protection off, so Ruwano keeps it closed. Guardian: enter your PIN, and Ruwano opens it for you until you come back.</string>
     <string name="blocked_settings_body_waiting">This Android page can turn protection off, so Ruwano keeps it closed during the wait too. When the wait ends, finish turning protection off in Ruwano.</string>
     <string name="blocked_install_title">Installing apps is not available here</string>
     <string name="blocked_install_body">Apps from outside Play Store cannot be installed on this phone. Guardian: open Protection in Ruwano, then “Stronger protection”, and choose “Allow for 10 minutes”.</string>

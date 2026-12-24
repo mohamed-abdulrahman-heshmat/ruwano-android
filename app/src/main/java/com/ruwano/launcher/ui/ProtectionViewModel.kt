@@ -150,9 +150,8 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
                 SystemScreenPassOpen.set(it.route)
                 val pass = com.ruwano.launcher.data.SystemScreenPass
                 val optionsOpen = it.unlockedApp != null
-                // An app's options closed: the Android app page it opened loses its pass now, not minutes later
-                // (council review: a child handed the phone could open other Settings pages from Recents).
-                if (pass.appOptionsOpen && !optionsOpen) pass.end()
+                // The options close as they open an Android page, so that page keeps its pass: ending it here closed the
+                // page at once. It ends as every step does: back in Ruwano, another app, the screen off, or the time.
                 pass.appOptionsOpen = optionsOpen
             }
         }
@@ -757,6 +756,9 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
     /** When [expectSystemScreen] was last called; the window counts only if a screen really opened after it. */
     @Volatile private var systemScreenArmedAt = 0L
 
+    /** When Ruwano was last left for another screen. */
+    @Volatile private var leftAt = 0L
+
     /** The RootRouter has opened [ProtectionUi.pendingScreen]. */
     fun screenOpened() {
         _ui.update { if (it.pendingScreen != null) it.copy(pendingScreen = null) else it }
@@ -766,8 +768,9 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
     fun onStop() {
         // No Android screen opened after all (the phone has none, or it refused): the screen went off or the person left,
         // and Protection must not stay open with the PIN.
+        leftAt = android.os.SystemClock.elapsedRealtime()
         val kept = com.ruwano.launcher.core.StepVisit.keptUntil(
-            nowMs = android.os.SystemClock.elapsedRealtime(),
+            nowMs = leftAt,
             armedAt = systemScreenArmedAt,
             armedUntil = systemScreenUntil,
             openedAt = com.ruwano.launcher.data.SystemScreens.lastOpenedAt,
@@ -776,22 +779,16 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
         if (kept == 0L) onHome() else systemScreenUntil = kept
     }
 
-    /**
-     * The screen went off, also while an Android step is in front and Ruwano is not visible: the phone may be picked up by
-     * someone else, so the step's passes and Protection behind it close. The "not available" page leads back with the PIN.
-     */
-    fun onScreenOff() {
-        if (systemScreenUntil != 0L || com.ruwano.launcher.data.SystemScreenPass.active()) onHome()
-    }
-
     /** The app is visible again: a return after the allowed time closes Protection. */
     fun onStart() {
         val until = systemScreenUntil
         systemScreenUntil = 0L
         // Back from the step: what it was let through for is over. The next step gives its own.
-        com.ruwano.launcher.data.SystemScreenPass.end()
-        com.ruwano.launcher.data.GuardState.pass.revokeSteps()
-        if (until != 0L && android.os.SystemClock.elapsedRealtime() >= until) onHome()
+        val pass = com.ruwano.launcher.data.SystemScreenPass
+        pass.backInRuwano()
+        // Over meanwhile (another app was used, the screen was off for a while): someone else may hold the phone now.
+        val over = pass.closedAt >= leftAt || android.os.SystemClock.elapsedRealtime() >= until
+        if (until != 0L && over) onHome()
     }
 
     /**

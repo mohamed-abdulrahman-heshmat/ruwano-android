@@ -191,7 +191,14 @@ class BlockedActivity : ComponentActivity() {
             BlockKind.Settings -> {
                 // During the removal wait the guard stays on, but the person may not have the PIN ("Forgot PIN").
                 val waiting = remember { LockEngineProvider.get(this).removalStatus() != RemovalStatus.NotStarted }
-                stringResource(if (waiting) R.string.blocked_settings_body_waiting else R.string.blocked_settings_body_guardian)
+                stringResource(
+                    when {
+                        waiting -> R.string.blocked_settings_body_waiting
+                        // The PIN leads back to this very page (a permission step that ran out of time, or was found by hand).
+                        r.screen.passKind != null -> R.string.blocked_settings_body_step
+                        else -> R.string.blocked_settings_body_guardian
+                    },
+                )
             }
             BlockKind.Install -> stringResource(R.string.blocked_install_body)
             BlockKind.OtherHome -> stringResource(R.string.blocked_home_body)

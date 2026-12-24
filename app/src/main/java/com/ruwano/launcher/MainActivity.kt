@@ -47,19 +47,8 @@ class MainActivity : ComponentActivity() {
 
     /** Gives the Settings pass when [intent] is a step that gets one; true when it did. */
     private fun notePassFor(intent: Intent?): Boolean {
-        val action = intent?.action ?: return false
-        val pass = com.ruwano.launcher.data.SystemScreenPass
-        // First-run setup has no mode yet; an unreadable state counts as Guardian, like everywhere else.
-        val mode = runCatching { LockEngineProvider.get(this).mode }
-        val guardian = mode.isFailure || mode.getOrNull() == com.ruwano.launcher.core.Mode.Guardian
-        // The Ready page right after setup is the guardian's own first run, as Protection is: its steps (Home app,
-        // device admin) get the pass too, but only while it is on screen. Left by Home, it was trusted for the rest of
-        // the run and after every restart, so a child got the PIN's steps without it.
-        // An app's options opened with the PIN may open that app's Android page; nothing else from there.
-        val appPage = pass.appOptionsOpen && action == android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS
-        val trusted = pass.protectionOpen || pass.readyOpen || appPage
-        val granted = com.ruwano.launcher.core.SystemPass.grants(action, guardian, trusted)
-        if (granted) pass.grant()
+        val granted = passes(this, intent?.action)
+        if (granted) com.ruwano.launcher.data.SystemScreenPass.grant()
         return granted
     }
 
@@ -136,6 +125,21 @@ class MainActivity : ComponentActivity() {
         private const val EXTRA_SUPPORT = "com.ruwano.launcher.SUPPORT"
         private const val EXTRA_PROTECTION = "com.ruwano.launcher.PROTECTION"
         private const val KEY_HOME_SIGNAL = "home_signal"
+
+        /** True when Android's page [action], opened from Ruwano now, gets the Settings pass ([SystemScreenPass]). */
+        fun passes(context: Context, action: String?): Boolean {
+            if (action == null) return false
+            val pass = com.ruwano.launcher.data.SystemScreenPass
+            // First-run setup has no mode yet; an unreadable state counts as Guardian, like everywhere else.
+            val mode = runCatching { LockEngineProvider.get(context).mode }
+            val guardian = mode.isFailure || mode.getOrNull() == com.ruwano.launcher.core.Mode.Guardian
+            // The Ready page right after setup is the guardian's own first run, as Protection is: its steps (Home app,
+            // device admin) get the pass too, but only while it is on screen. Left by Home, it was trusted for the rest of
+            // the run and after every restart, so a child got the PIN's steps without it.
+            val option = pass.appOptionsOpen && com.ruwano.launcher.core.SystemPass.optionStep(action)
+            // [SystemPass.grants] gives an app's own page only with trust, in every mode.
+            return com.ruwano.launcher.core.SystemPass.grants(action, guardian, pass.protectionOpen || pass.readyOpen || option)
+        }
 
         /** Ruwano, then Protection (its PIN prompt in child mode). Not a Home intent: nothing resets the page it opens. */
         fun protectionIntent(context: Context): Intent =

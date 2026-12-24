@@ -67,18 +67,6 @@ fun RootRouter(homeSignal: Int, vm: ProtectionViewModel = viewModel()) {
         if (activity?.isChangingConfigurations != true) vm.onStop()
     }
     LifecycleEventEffect(Lifecycle.Event.ON_START) { vm.onStart() }
-    // Registered while Ruwano is stopped too: that is when an Android step is in front.
-    val appContext = LocalContext.current.applicationContext
-    androidx.compose.runtime.DisposableEffect(appContext, vm) {
-        val receiver = object : android.content.BroadcastReceiver() {
-            override fun onReceive(c: android.content.Context, i: android.content.Intent) = vm.onScreenOff()
-        }
-        androidx.core.content.ContextCompat.registerReceiver(
-            appContext, receiver, android.content.IntentFilter(android.content.Intent.ACTION_SCREEN_OFF),
-            androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED,
-        )
-        onDispose { appContext.unregisterReceiver(receiver) }
-    }
 
     // While the app is visible: the lock-free readers (PIN wait, removal countdown) every second; they only
     // change the state when a shown value changes. The system checks for the status ring (binder calls) every

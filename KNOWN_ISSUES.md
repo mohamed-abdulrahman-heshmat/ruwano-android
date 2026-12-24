@@ -27,6 +27,7 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
   Ruwano. The Users page in Settings is covered in Guardian mode; the quick settings switcher cannot be.
 - In Trial, a permission step Ruwano opens lets the Settings app through its own hide, pause and limit
   rules until the person is back in Ruwano (at most 10 minutes). Covering it would close the step itself.
+- Protection stays open, with no new PIN, for a guardian who comes back from such a step within those 10 minutes.
 - Guardian: Android's own Notification access page is not covered by the Settings guard, so quiet notifications can
   still be switched off there. Inside Ruwano, turning them off needs the PIN (Protection).
 - Quiet notifications: a message set aside comes back when the pause or the break was to end. Ended sooner by hand, it still
@@ -118,7 +119,7 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
   come back once it runs again.
 - Guardian: Android's "Display over other apps" screen is covered (list and Ruwano's own page, also from Settings
   search); "Allow display over other apps" on Protection and in the screen cover opens it until the
-  person is back, the screen goes off, or 10 minutes pass. Check on
+  person is back, opens another app, leaves the screen off for a minute, or 10 minutes pass. Check on
   Android 9 and on Android 12-15 (the list opens instead of Ruwano's page) and on Samsung ("Appear on top").
 - Android 13+: Ruwano in Arabic on an English phone (and the reverse) keeps its language for the Home date after a
   restart.

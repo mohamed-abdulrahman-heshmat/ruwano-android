@@ -82,15 +82,64 @@ class SettingsStepTest {
         assertEquals(Route.Launcher, state.value.route)
     }
 
-    @Test fun theScreenOffDuringAStepClosesEverything() {
+    private fun away(screenOff: Duration) {
         SystemScreenPass.grant()
         GuardState.pass.grant(GuardPass.Kind.UsageAccess, GuardPass.USAGE_MS)
         vm.onStop()
-        vm.onScreenOff()
-        settle()
-        assertEquals(Route.Launcher, state.value.route)
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(5))
+        SystemScreenPass.screenOff()
+        ShadowSystemClock.advanceBy(screenOff)
+        SystemScreenPass.screenOn()
+    }
+
+    @Test fun aShortScreenTimeOutDoesNotEndTheStep() {
+        away(Duration.ofSeconds(20))
+        assertTrue(SystemScreenPass.active())
+        assertTrue(GuardState.pass.active(GuardPass.Kind.UsageAccess))
+        vm.onStart()
+        assertEquals(Route.Protection, state.value.route)
+    }
+
+    @Test fun aPhoneLeftAloneClosesEverything() {
+        away(Duration.ofMinutes(2))
         assertFalse(SystemScreenPass.active())
         assertFalse(GuardState.pass.active(GuardPass.Kind.UsageAccess))
+        vm.onStart()
+        assertEquals(Route.Launcher, state.value.route)
+    }
+
+    @Test fun goingOnToAnotherAppEndsTheStep() {
+        SystemScreenPass.grant()
+        vm.onStop()
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(1))
+        // An app in front before Android's page came up is not the end of the step.
+        SystemScreenPass.leftForAnotherApp()
+        assertTrue(SystemScreenPass.active())
+        SystemScreenPass.settingsInFront()
+        SystemScreenPass.leftForAnotherApp()
+        assertFalse(SystemScreenPass.active())
+        vm.onStart()
+        assertEquals(Route.Launcher, state.value.route)
+    }
+
+    @Test fun rightAfterTheReturnTheStepsPageIsNotJudged() {
+        SystemScreenPass.grant()
+        vm.onStop()
+        vm.onStart()
+        assertTrue(SystemScreenPass.justReturned())
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(4))
+        assertFalse(SystemScreenPass.justReturned())
+    }
+
+    @Test fun anAppsOptionsKeepThePassOfThePageTheyOpened() {
+        state.value = state.value.copy(route = Route.Launcher, unlockedApp = "com.example.app")
+        settle()
+        SystemScreenPass.grant()
+        vm.closeAppOptions()
+        settle()
+        vm.onStop()
+        settle()
+        assertTrue(SystemScreenPass.active())
     }
 
     @Test fun afterTheLongestTimeThePinIsAskedAgain() {

@@ -834,12 +834,12 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                         startSafely(context, Intent(Intent.ACTION_DELETE, Uri.fromParts("package", app.packageName, null)))
                     },
                     onInfo = {
-                        // The options stay open behind the page: closing them ends its Settings pass, and a Settings app
-                        // that is not approved closed the page at once. Home, or the screen off, closes both.
+                        // Opened before the options close: the page gets its Settings pass only while they are open.
                         startSafely(
                             context,
                             Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", app.packageName, null)),
                         )
+                        input.onAppOptionsDone()
                     },
                     onDismiss = input.onAppOptionsDone,
                     onSystemScreen = input.onSystemScreen,
