@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### The same parts everywhere (2026-12-24)
+Asked for by the owner. Not tried on a phone.
+- **Choosing apps works the same on all four pages:** approved apps, the apps the filter works in, links inside apps, and the apps to
+  cover. Each has the search, how many are chosen, a short explanation, then the chosen apps first and the other apps after them.
+  Approved apps was one long list; newly installed apps now have a group of their own there. The cover's "Done" is gone: every tick was
+  already saved, as on the other pages.
+- **A list that is loading, or could not be read, says so on all of them,** with Retry. The filter's and the links' pages did not open
+  until the list was read.
+- **"Approve all" and "Clear all" show only when they would change something.**
+- **Rows, dialogs and questions look alike:** one letter size for names and one for the line under them, lines between the rows of a card,
+  "Close" at the end of every menu, and the same coral button with "Keep" under it before anything is deleted.
+
 ### One search field (2026-12-24)
 Asked for by the owner. Not tried on a phone.
 - **Every list of apps is searched with the same field as the All apps list:** a lens, a cross that clears what was typed, and "Clear

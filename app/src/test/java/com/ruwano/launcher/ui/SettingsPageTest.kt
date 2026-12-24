@@ -70,7 +70,7 @@ class SettingsPageTest {
         compose.onNodeWithText(string(R.string.channel_title)).performScrollTo().performClick()
         compose.onNodeWithText(string(R.string.channel_none)).assertExists()
         compose.onNodeWithText(string(R.string.channel_open)).assertDoesNotExist()
-        compose.onNodeWithText(string(R.string.breathe_done)).performClick()
+        compose.onNodeWithText(string(R.string.menu_close)).performClick()
         compose.onNodeWithText(string(R.string.channel_none)).assertDoesNotExist()
         assertEquals(emptyList<String>(), opened)
     }

@@ -127,24 +127,23 @@ internal fun NoteSection(guardian: Boolean) {
                 // A removed note cannot be brought back, so it is asked first, as removing a journal voice note is.
                 var confirmRemove by rememberSaveable(savedText) { mutableStateOf(false) }
                 if (confirmRemove) {
-                    Text(
+                    com.ruwano.launcher.ui.ConfirmInPlace(
                         stringResource(R.string.note_remove_confirm),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = RuwanoLightGray,
-                        modifier = Modifier.spokenWhenShown(),
-                    )
-                    com.ruwano.launcher.ui.DangerButton(stringResource(R.string.note_remove), {
-                        confirmRemove = false
-                        scope.launch {
-                            val ok = withContext(Dispatchers.IO) { NoteStore.save(context, "", byGuardian = guardian) }
-                            if (ok) {
-                                draft = ""
-                                focus.clearFocus()
+                        stringResource(R.string.note_remove),
+                        onConfirm = {
+                            confirmRemove = false
+                            scope.launch {
+                                val ok = withContext(Dispatchers.IO) { NoteStore.save(context, "", byGuardian = guardian) }
+                                if (ok) {
+                                    draft = ""
+                                    focus.clearFocus()
+                                }
+                                result = if (ok) R.string.note_removed else R.string.note_failed
                             }
-                            result = if (ok) R.string.note_removed else R.string.note_failed
-                        }
-                    })
-                    com.ruwano.launcher.ui.TextAction(stringResource(R.string.journal_keep), RuwanoWhite) { confirmRemove = false }
+                        },
+                        keepLabel = stringResource(R.string.journal_keep),
+                        onKeep = { confirmRemove = false },
+                    )
                 } else {
                     com.ruwano.launcher.ui.TextAction(stringResource(R.string.note_remove), RuwanoCoral) { confirmRemove = true }
                 }

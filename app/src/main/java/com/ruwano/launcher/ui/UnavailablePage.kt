@@ -81,8 +81,8 @@ fun UnavailablePage(
  * the accent like every text action (DESIGN.md, Affordance): a gray line is never the only form of an action.
  */
 @Composable
-fun QuietLink(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    androidx.compose.material3.TextButton(onClick = onClick, modifier = modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-        Text(text, style = MaterialTheme.typography.labelLarge, color = RuwanoAccent)
+fun QuietLink(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    androidx.compose.material3.TextButton(onClick = onClick, modifier = modifier.fillMaxWidth().heightIn(min = 48.dp), enabled = enabled) {
+        Text(text, style = MaterialTheme.typography.labelLarge, color = if (enabled) RuwanoAccent else RuwanoDarkGray)
     }
 }

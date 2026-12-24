@@ -27,6 +27,7 @@ import com.ruwano.launcher.core.DurationParts
 import com.ruwano.launcher.core.Mode
 import com.ruwano.launcher.data.AppPrefsStore
 import com.ruwano.launcher.data.BedtimeNow
+import com.ruwano.launcher.ui.CARD_INSET
 import com.ruwano.launcher.ui.RuwanoAmber
 import com.ruwano.launcher.ui.RuwanoBrand
 import com.ruwano.launcher.ui.RuwanoLightGray
@@ -59,7 +60,8 @@ internal fun BedtimeSection() {
         if (next.on && next != plan) confirming = next else BedtimeNow.request(context, next)
     }
 
-    com.ruwano.launcher.ui.RuwanoCard(padded = true) {
+    val inset = CARD_INSET
+    com.ruwano.launcher.ui.RuwanoCard {
         // The switch leads and the short description sits under it as its hint: the person sees the control first,
         // not a six-line paragraph (owner's review, 2026-12-04).
         com.ruwano.launcher.ui.SwitchRow(
@@ -67,22 +69,21 @@ internal fun BedtimeSection() {
             checked = plan.on,
             onCheckedChange = { on -> ask(plan.copy(on = on)) },
             hint = stringResource(R.string.bedtime_desc),
-        )
-        if (plan.on) com.ruwano.launcher.ui.launcher.ReachNote(Modifier.padding(top = 4.dp, bottom = 4.dp))
+        ) {
+            if (plan.on) com.ruwano.launcher.ui.launcher.ReachNote()
+        }
+        com.ruwano.launcher.ui.CardDivider()
         com.ruwano.launcher.ui.launcher.MenuRow(
             stringResource(R.string.bedtime_starts),
             timeText(context, plan.startMin),
-            danger = false,
-            chevron = true,
         ) { picking = START }
+        com.ruwano.launcher.ui.CardDivider()
         com.ruwano.launcher.ui.launcher.MenuRow(
             stringResource(R.string.bedtime_ends),
             timeText(context, plan.endMin),
-            danger = false,
-            chevron = true,
         ) { picking = END }
         if (tooLong) {
-            com.ruwano.launcher.ui.StatusNote(stringResource(R.string.bedtime_length_rule), RuwanoAmber, Modifier.padding(top = 6.dp))
+            com.ruwano.launcher.ui.StatusNote(stringResource(R.string.bedtime_length_rule), RuwanoAmber, Modifier.padding(horizontal = inset, vertical = 10.dp))
         }
         val waiting = prefs.bedtimePending
         val at = prefs.bedtimePendingAtMs
@@ -94,7 +95,7 @@ internal fun BedtimeSection() {
                 com.ruwano.launcher.ui.StatusNote(
                     stringResource(R.string.pending_bedtime, com.ruwano.launcher.ui.durationText(DurationParts.waitLeft(left))),
                     RuwanoAmber,
-                    Modifier.padding(top = 6.dp),
+                    Modifier.padding(horizontal = inset, vertical = 10.dp),
                 )
             }
         }

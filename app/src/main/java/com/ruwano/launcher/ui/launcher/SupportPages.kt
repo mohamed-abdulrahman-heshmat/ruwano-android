@@ -217,15 +217,14 @@ fun SupportPage(
                 }
                 bedtime != null -> Unit
                 confirmReversal -> {
-                    Text(stringResource(R.string.counter_reset_confirm), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
-                    // As in every decision dialog: the way on as the button, the way out as text under it.
-                    Spacer(Modifier.height(8.dp))
                     // Coral: starting over removes the count, like every step that removes something.
-                    com.ruwano.launcher.ui.DangerButton(
+                    com.ruwano.launcher.ui.ConfirmInPlace(
+                        stringResource(R.string.counter_reset_confirm),
                         stringResource(R.string.counter_reset_yes),
-                        { confirmReversal = false; choosing = false; logged = Setback.REVERSAL; onSetback(Setback.REVERSAL) },
+                        onConfirm = { confirmReversal = false; choosing = false; logged = Setback.REVERSAL; onSetback(Setback.REVERSAL) },
+                        keepLabel = stringResource(R.string.counter_reset_no),
+                        onKeep = { confirmReversal = false },
                     )
-                    TextAction(stringResource(R.string.counter_reset_no)) { confirmReversal = false }
                 }
                 choosing -> {
                     // Lightest first: a slip keeps the count, a relapse wins it back, a reversal starts over.
@@ -246,7 +245,7 @@ fun SupportPage(
                             modifier = Modifier.padding(top = 4.dp, bottom = 10.dp),
                         )
                     }
-                    TextAction(stringResource(R.string.counter_reset_no)) { choosing = false }
+                    TextAction(stringResource(R.string.counter_reset_no), RuwanoWhite) { choosing = false }
                 }
                 // Logging what happened is the everyday action; moving the start day is rare, so it is the text action.
                 else -> {

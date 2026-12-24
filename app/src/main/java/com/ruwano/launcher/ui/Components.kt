@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -352,6 +353,76 @@ fun DecisionDialog(
         confirmButton = { DialogActions(confirmLabel, onConfirm, dismissLabel, onDismiss, danger, confirmEnabled) },
         containerColor = RuwanoSurface,
     )
+}
+
+/**
+ * A dialog to pick from or to read, with nothing to confirm: it ends in one word, Close. [icon] stands before the title.
+ * [onBack], on a second step of the menu, goes to the step before it.
+ */
+@Composable
+fun MenuDialog(
+    title: String,
+    onDismiss: () -> Unit,
+    icon: @Composable () -> Unit = {},
+    onBack: (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
+                icon()
+                Text(title, color = RuwanoWhite)
+            }
+        },
+        // Scrolls with a large font or on a small screen instead of cutting off the last rows.
+        text = {
+            // Rows stand on the dialog's own edge, also when it was opened from inside a card.
+            CompositionLocalProvider(LocalRowInset provides 0.dp) {
+                Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()), content = content)
+            }
+        },
+        confirmButton = { TextAction(androidx.compose.ui.res.stringResource(R.string.menu_close), onClick = onDismiss) },
+        dismissButton = onBack?.let { back ->
+            { TextAction(androidx.compose.ui.res.stringResource(R.string.setup_back), modifier = Modifier.padding(end = 16.dp), onClick = back) }
+        },
+        containerColor = RuwanoSurface,
+    )
+}
+
+/**
+ * A question asked in place, inside a card, before something that cannot be brought back. The same order as a
+ * [DecisionDialog]: the way on is the coral button, the way out is text under it. Read out when it appears.
+ */
+@Composable
+fun ConfirmInPlace(question: String, confirmLabel: String, onConfirm: () -> Unit, keepLabel: String, onKeep: () -> Unit) {
+    Text(question, style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray, modifier = Modifier.spokenWhenShown())
+    androidx.compose.foundation.layout.Spacer(Modifier.height(8.dp))
+    DangerButton(confirmLabel, onConfirm)
+    TextAction(keepLabel, RuwanoWhite, onClick = onKeep)
+}
+
+/** A change that waits, how long is left, and the way to call it off. TalkBack hears the change with [cancelLabel], which repeats. */
+@Composable
+fun WaitingNote(text: String, cancelLabel: String, onCancel: () -> Unit) {
+    val spoken = androidx.compose.ui.res.stringResource(R.string.a11y_action_for, cancelLabel, text)
+    StatusNote(text, RuwanoAmber)
+    TextAction(cancelLabel, modifier = Modifier.semantics { contentDescription = spoken }, onClick = onCancel)
+}
+
+/** A page or a list with nothing in it yet: what will be here, and [hint] on how it gets here. */
+@Composable
+fun EmptyNote(text: String, hint: String? = null) {
+    Column(Modifier.fillMaxWidth().padding(top = 16.dp)) {
+        Text(text, style = MaterialTheme.typography.bodyLarge, color = RuwanoLightGray)
+        if (hint != null) Text(hint, style = MaterialTheme.typography.bodyMedium, color = RuwanoMuted, modifier = Modifier.padding(top = 8.dp))
+    }
+}
+
+/** Something is being read. The words beside or under it say what. */
+@Composable
+fun BusyRing(modifier: Modifier = Modifier) {
+    androidx.compose.material3.CircularProgressIndicator(modifier = modifier.size(24.dp), color = RuwanoAccent, strokeWidth = 2.dp)
 }
 
 /** The plain-text body of a [DecisionDialog]. */

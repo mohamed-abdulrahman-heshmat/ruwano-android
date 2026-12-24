@@ -13,7 +13,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -42,7 +41,6 @@ import com.ruwano.launcher.data.StrongLayer
 import com.ruwano.launcher.data.SystemScreens
 import com.ruwano.launcher.data.UninstallGuard
 import com.ruwano.launcher.data.VpnStatus
-import com.ruwano.launcher.ui.RuwanoAccent
 import com.ruwano.launcher.ui.RuwanoAmber
 import com.ruwano.launcher.ui.RuwanoCoral
 import com.ruwano.launcher.ui.RuwanoDarkGray
@@ -511,7 +509,7 @@ internal fun StrongLayerSection(
 internal fun ClosedChoices() {
     val prefs by AppPrefsStore.prefs.collectAsStateWithLifecycle()
     val context = androidx.compose.ui.platform.LocalContext.current
-    com.ruwano.launcher.ui.RuwanoCard(padded = true) {
+    com.ruwano.launcher.ui.RuwanoCard {
         com.ruwano.launcher.ui.SwitchRow(
             label = stringResource(R.string.closed_sharing),
             checked = prefs.closeSharing,
@@ -525,7 +523,7 @@ internal fun ClosedChoices() {
             },
             hint = stringResource(R.string.closed_sharing_hint),
         )
-        Spacer(Modifier.height(20.dp))
+        com.ruwano.launcher.ui.CardDivider()
         com.ruwano.launcher.ui.SwitchRow(
             label = stringResource(R.string.closed_ai),
             checked = prefs.closeAi,
@@ -538,7 +536,7 @@ internal fun ClosedChoices() {
             },
             hint = quantityString(R.plurals.closed_ai_hint, com.ruwano.launcher.core.AiSites.domains.size.toLong()),
         )
-        Spacer(Modifier.height(12.dp))
+        com.ruwano.launcher.ui.CardDivider()
         LinksClosedRow()
     }
 }
@@ -670,9 +668,5 @@ internal fun StatusChecks(actions: ProtectionActions) {
 /** The step under a check that needs a look: its text lines up with the check's words, after the round mark. */
 @Composable
 private fun StatusFix(label: Int, onClick: () -> Unit) {
-    TextButton(
-        shape = com.ruwano.launcher.ui.RuwanoButtonShape,
-        onClick = onClick,
-        modifier = Modifier.padding(start = 26.dp).heightIn(min = 48.dp),
-    ) { Text(stringResource(label), color = RuwanoAccent) }
+    com.ruwano.launcher.ui.TextAction(stringResource(label), modifier = Modifier.padding(start = 38.dp), onClick = onClick)
 }

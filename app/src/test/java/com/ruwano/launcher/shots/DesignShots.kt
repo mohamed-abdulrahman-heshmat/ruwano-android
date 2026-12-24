@@ -518,6 +518,37 @@ class DesignShots {
         )
     }
 
+    /** The approved list as the guardian finds it: some approved, one of them limited, one new, the rest. */
+    private fun approved(name: String) = shot(name) {
+        val pinterest = AppInfo("Pinterest", "com.pinterest")
+        val spotify = AppInfo("Spotify", "com.spotify.music")
+        val all = favorites + pinterest + spotify + AppInfo("Zoom", "us.zoom.videomeetings")
+        com.ruwano.launcher.ui.launcher.ApprovedAppsPage(
+            apps = all,
+            prefs = AppPrefs(
+                dnsEnabled = true,
+                allowed = setOf(favorites[0].packageName, pinterest.packageName),
+                seen = all.map { it.packageName }.toSet() - spotify.packageName,
+            ),
+            onToggle = { _, _ -> }, onSetAll = { _, _ -> }, onResume = {}, onBack = {},
+            roles = setOf(favorites[1].packageName),
+        )
+    }
+
+    @Test fun approvedList() = approved("102-approved")
+
+    @Config(qualifiers = "ar-$PHONE")
+    @Test
+    fun approvedListArabic() = approved("103-approved-ar")
+
+    @Test fun approvedListFailed() = shot("104-approved-failed") {
+        com.ruwano.launcher.ui.launcher.ApprovedAppsPage(
+            apps = emptyList(), prefs = AppPrefs(),
+            onToggle = { _, _ -> }, onSetAll = { _, _ -> }, onResume = {}, onBack = {},
+            loadError = IllegalStateException(),
+        )
+    }
+
     @Test fun limitWithoutUsageAccess() = shot("44-limit") {
         com.ruwano.launcher.ui.launcher.LimitDialog("YouTube", null, onPick = {}, onDismiss = {}, onProtection = {})
     }

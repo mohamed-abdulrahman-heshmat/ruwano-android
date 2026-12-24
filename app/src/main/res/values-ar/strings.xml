@@ -560,7 +560,6 @@
     <string name="cover_apps_title">تطبيقات تعمل فيها التغطية</string>
     <string name="cover_apps_hint">اختر التطبيقات التي تظهر لك فيها صور أشخاص: المتصفحات، وتطبيقات التواصل، والفيديو، والصور. تعمل التغطية ما دام أحدها على الشاشة، بما في ذلك الصفحات التي يفتحها داخله.</string>
     <string name="cover_apps_count">تم اختيار %1$d</string>
-    <string name="cover_apps_done">تم</string>
     <string name="cover_front_unknown">ليعرف روانو أي تطبيق على الشاشة يحتاج إذن الوصول إلى بيانات الاستخدام. إلى أن تسمح به، تعمل التغطية في كل التطبيقات.</string>
     <string name="cover_front_allow">السماح بالوصول إلى بيانات الاستخدام</string>
     <string name="cover_remind">ذكّرني عندما تكون التغطية متوقفة</string>

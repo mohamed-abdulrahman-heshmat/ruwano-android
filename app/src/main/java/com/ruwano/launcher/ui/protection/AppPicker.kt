@@ -1,19 +1,8 @@
 package com.ruwano.launcher.ui.protection
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,14 +10,8 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ruwano.launcher.R
 import com.ruwano.launcher.core.AppInfo
@@ -38,21 +21,15 @@ import com.ruwano.launcher.data.AppPrefsStore
 import com.ruwano.launcher.data.FilterScope
 import com.ruwano.launcher.data.GuardState
 import com.ruwano.launcher.data.RuwanoVpnService
-import com.ruwano.launcher.ui.NoAppsFound
-import com.ruwano.launcher.ui.PageHeader
-import com.ruwano.launcher.ui.RowChevron
-import com.ruwano.launcher.ui.RuwanoAmber
-import com.ruwano.launcher.ui.RuwanoBlack
-import com.ruwano.launcher.ui.RuwanoLightGray
-import com.ruwano.launcher.ui.RuwanoMuted
-import com.ruwano.launcher.ui.RuwanoWhite
-import com.ruwano.launcher.ui.SearchField
-import com.ruwano.launcher.ui.dragHidesKeyboard
-import com.ruwano.launcher.ui.launcher.AppRow
+import com.ruwano.launcher.ui.AppPickDialog
+import com.ruwano.launcher.ui.AppPickPage
+import com.ruwano.launcher.ui.AppTickRow
+import com.ruwano.launcher.ui.EmptyApps
+import com.ruwano.launcher.ui.GroupLabel
+import com.ruwano.launcher.ui.PickHint
+import com.ruwano.launcher.ui.group
 import com.ruwano.launcher.ui.launcher.DisclosureDialog
 import com.ruwano.launcher.ui.launcher.ExpandRow
-import com.ruwano.launcher.ui.launcher.GroupLabel
-import com.ruwano.launcher.ui.pageBody
 import com.ruwano.launcher.ui.quantityString
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -80,7 +57,7 @@ internal fun FilterAppsRow() {
     val fixed = ready?.browsers.orEmpty() + prefs.linksClosedIn
     val chosen = (prefs.filterApps ?: ready?.suggested.orEmpty()) + fixed
     val count = remember(apps, chosen) { apps.count { it.packageName in chosen && it.packageName != context.packageName } }
-    PickRow(
+    PageRow(
         title = stringResource(R.string.filter_apps_title),
         summary = when {
             ready == null || apps.isEmpty() -> stringResource(R.string.loading_apps)
@@ -90,17 +67,21 @@ internal fun FilterAppsRow() {
             count == 0 -> stringResource(R.string.filter_apps_none)
             else -> quantityString(R.plurals.filter_apps_summary, count.toLong())
         },
-        warn = ready?.browsers != null && apps.isNotEmpty() && count == 0,
+        ok = false,
+        state = ready?.browsers != null && apps.isNotEmpty() && count == 0,
     ) { open = true }
-    if (open && ready != null) {
-        AppPickPage(
+    if (open) {
+        AppPicker(
             title = stringResource(R.string.filter_apps_title),
             hint = stringResource(R.string.filter_apps_hint),
+            none = stringResource(R.string.filter_apps_none),
+            noneMatters = true,
+            ready = ready != null,
             chosen = chosen,
             fixed = fixed,
             fixedLabel = stringResource(R.string.filter_apps_always),
             onToggle = { pkg, on ->
-                AppPrefsStore.update { it.setFilterApp(pkg, on, ready.suggested) }
+                AppPrefsStore.update { it.setFilterApp(pkg, on, ready?.suggested.orEmpty()) }
                 RuwanoVpnService.appsChanged()
             },
             onClose = { open = false },
@@ -119,7 +100,7 @@ internal fun LinksClosedRow() {
     val chosen = prefs.linksClosedIn
     val count = remember(apps, chosen) { apps.count { it.packageName in chosen } }
     val needsGuard = count > 0 && !guard
-    PickRow(
+    PageRow(
         title = stringResource(R.string.links_closed_title),
         summary = when {
             count == 0 -> stringResource(R.string.links_closed_none)
@@ -127,7 +108,8 @@ internal fun LinksClosedRow() {
             needsGuard -> stringResource(R.string.links_closed_needs_guard)
             else -> quantityString(R.plurals.links_closed_summary, count.toLong())
         },
-        warn = needsGuard,
+        ok = false,
+        state = needsGuard,
     ) { open = true }
     // The app whose links are closed first, until the notice is agreed to.
     var asking by rememberSaveable { mutableStateOf<String?>(null) }
@@ -138,13 +120,14 @@ internal fun LinksClosedRow() {
     if (open) {
         // A browser is not offered: closing the links inside it would close the browser.
         val asked by produceState<BrowserFacts?>(null, apps) { value = withContext(Dispatchers.IO) { BrowserFacts(FilterScope.browsers(context)) } }
-        val ready = asked ?: return
-        AppPickPage(
+        AppPicker(
             title = stringResource(R.string.links_closed_title),
             hint = stringResource(R.string.links_closed_hint),
+            none = stringResource(R.string.links_closed_none),
+            ready = asked != null,
             more = stringResource(R.string.links_closed_more),
             chosen = chosen,
-            hidden = ready.browsers.orEmpty() - chosen,
+            hidden = asked?.browsers.orEmpty() - chosen,
             onToggle = { pkg, on -> if (on && chosen.isEmpty()) asking = pkg else save(pkg, on) },
             onClose = { open = false },
         )
@@ -165,39 +148,26 @@ internal fun LinksClosedRow() {
     }
 }
 
-@Composable
-private fun PickRow(title: String, summary: String, warn: Boolean = false, onOpen: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = 56.dp)
-            .clickable(role = Role.Button, onClick = onOpen)
-            .padding(vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, color = RuwanoWhite)
-            Text(summary, style = MaterialTheme.typography.bodyMedium, color = if (warn) RuwanoAmber else RuwanoMuted)
-        }
-        RowChevron()
-    }
-}
-
 /**
- * A page of its own to tick apps on. The ones ticked when it opened come first and stay there, so a row does not jump
- * away under the finger. Each tick is saved at once.
+ * The apps to tick for one part of protection, on the app's one choosing page ([AppPickPage]). Nothing is offered until
+ * [ready]: the apps chosen are not known before that.
  *
  * @param more the finer points, closed under [hint] until asked for: open, they pushed the apps off the screen.
+ * @param none said instead of "0 chosen".
+ * @param noneMatters nothing chosen leaves this part with nothing to do.
  * @param fixed shown ticked, under [fixedLabel], and not changeable.
  * @param hidden not offered at all.
  */
 @Composable
-private fun AppPickPage(
+private fun AppPicker(
     title: String,
     hint: String,
+    none: String,
+    ready: Boolean,
     chosen: Set<String>,
     onToggle: (String, Boolean) -> Unit,
     onClose: () -> Unit,
+    noneMatters: Boolean = false,
     fixed: Set<String> = emptySet(),
     fixedLabel: String = "",
     hidden: Set<String> = emptySet(),
@@ -205,63 +175,63 @@ private fun AppPickPage(
 ) {
     val context = LocalContext.current
     val all by AppCatalog.apps.collectAsStateWithLifecycle()
-    val apps = remember(all, hidden) { AppListModel.sorted(all.filter { it.packageName != context.packageName && it.packageName !in hidden }) }
-    val firstChosen = remember { chosen }
+    val reading by AppCatalog.loading.collectAsStateWithLifecycle()
+    val failure by AppCatalog.loadError.collectAsStateWithLifecycle()
+    val apps = remember(all, hidden, ready) {
+        if (!ready) emptyList() else AppListModel.sorted(all.filter { it.packageName != context.packageName && it.packageName !in hidden })
+    }
+    val firstChosen = remember(ready) { chosen }
     var query by rememberSaveable { mutableStateOf("") }
     var moreOpen by rememberSaveable { mutableStateOf(false) }
-    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        Column(Modifier.fillMaxSize().background(RuwanoBlack).safeDrawingPadding().pageBody(top = false)) {
-            PageHeader(title, onClose)
-            SearchField(query, { query = it })
-            val found = remember(apps, query) { if (query.isBlank()) emptyList() else AppListModel.search(apps, query) }
-            val always = remember(apps, fixed) { apps.filter { it.packageName in fixed } }
-            val mine = remember(apps, fixed) { apps.filter { it.packageName !in fixed && it.packageName in firstChosen } }
-            val rest = remember(apps, fixed) { apps.filter { it.packageName !in fixed && it.packageName !in firstChosen } }
-            LazyColumn(Modifier.weight(1f).dragHidesKeyboard()) {
-                if (query.isNotBlank()) {
-                    pickRows(found, chosen, fixed, onToggle)
-                    if (found.isEmpty()) item(key = "empty", contentType = "empty") { NoAppsFound(query) { query = "" } }
-                } else {
-                    item(key = "hint", contentType = "hint") {
-                        Column {
-                            HintText(hint)
-                            if (more != null) {
-                                ExpandRow(stringResource(R.string.pick_more), moreOpen) { moreOpen = !moreOpen }
-                                if (moreOpen) HintText(more)
-                            }
+    val found = remember(apps, query) { if (query.isBlank()) emptyList() else AppListModel.search(apps, query) }
+    val always = remember(apps, fixed) { apps.filter { it.packageName in fixed } }
+    val mine = remember(apps, fixed, firstChosen) { apps.filter { it.packageName !in fixed && it.packageName in firstChosen } }
+    val rest = remember(apps, fixed, firstChosen) { apps.filter { it.packageName !in fixed && it.packageName !in firstChosen } }
+    val count = remember(apps, chosen) { apps.count { it.packageName in chosen } }
+    AppPickDialog(onClose) {
+        AppPickPage(
+            title = title,
+            onBack = onClose,
+            query = query,
+            onQuery = { query = it },
+            count = when {
+                apps.isEmpty() -> null
+                count == 0 -> none
+                else -> stringResource(R.string.cover_apps_count, count)
+            },
+            warn = noneMatters && count == 0,
+        ) {
+            if (query.isBlank()) {
+                item(key = "hint", contentType = "hint") {
+                    Column {
+                        PickHint(hint)
+                        if (more != null) {
+                            ExpandRow(stringResource(R.string.pick_more), moreOpen) { moreOpen = !moreOpen }
+                            if (moreOpen) PickHint(more)
                         }
                     }
-                    if (mine.isNotEmpty()) {
-                        item(key = "group:chosen", contentType = "group") { GroupLabel(stringResource(R.string.cover_apps_chosen_group)) }
-                        pickRows(mine, chosen, fixed, onToggle)
-                    }
-                    if (always.isNotEmpty()) {
-                        item(key = "group:always", contentType = "group") { GroupLabel(fixedLabel) }
-                        pickRows(always, chosen, fixed, onToggle)
-                    }
-                    if (rest.isNotEmpty()) {
-                        // "Other apps" says something only under a first group.
-                        if (mine.isNotEmpty() || always.isNotEmpty()) {
-                            item(key = "group:others", contentType = "group") { GroupLabel(stringResource(R.string.cover_apps_others)) }
-                        }
-                        pickRows(rest, chosen, fixed, onToggle)
-                    }
-                    if (apps.isEmpty()) item(key = "empty", contentType = "empty") { NoAppsFound("") {} }
+                }
+                if (mine.isNotEmpty()) group("chosen") { GroupLabel(stringResource(R.string.cover_apps_chosen_group)) }
+                pickRows(mine, chosen, fixed, onToggle)
+                if (always.isNotEmpty()) group("always") { GroupLabel(fixedLabel) }
+                pickRows(always, chosen, fixed, onToggle)
+                // "Other apps" says something only under a first group.
+                if (rest.isNotEmpty() && rest.size < apps.size) group("others") { GroupLabel(stringResource(R.string.cover_apps_others)) }
+                pickRows(rest, chosen, fixed, onToggle)
+            } else {
+                pickRows(found, chosen, fixed, onToggle)
+            }
+            if (if (query.isBlank()) apps.isEmpty() else found.isEmpty()) {
+                item(key = "empty", contentType = "empty") {
+                    val loading = if (all.isEmpty()) reading else !ready
+                    EmptyApps(query, loading, failed = all.isEmpty() && failure != null, onRetry = { AppCatalog.refresh(context) }) { query = "" }
                 }
             }
         }
     }
 }
 
-@Composable
-private fun HintText(text: String) = Text(
-    text,
-    style = MaterialTheme.typography.bodyMedium,
-    color = RuwanoLightGray,
-    modifier = Modifier.padding(vertical = 12.dp),
-)
-
 private fun LazyListScope.pickRows(apps: List<AppInfo>, chosen: Set<String>, fixed: Set<String>, onToggle: (String, Boolean) -> Unit) =
     items(apps, key = { it.packageName }, contentType = { "app" }) { app ->
-        AppRow(app, checked = app.packageName in chosen, enabled = app.packageName !in fixed) { onToggle(app.packageName, it) }
+        AppTickRow(app, checked = app.packageName in chosen, enabled = app.packageName !in fixed) { onToggle(app.packageName, it) }
     }

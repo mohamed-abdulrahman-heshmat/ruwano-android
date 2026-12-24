@@ -47,7 +47,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -122,7 +121,6 @@ import com.ruwano.launcher.ui.RuwanoAccent
 import com.ruwano.launcher.ui.RuwanoAmber
 import com.ruwano.launcher.ui.RuwanoBlack
 import com.ruwano.launcher.ui.RuwanoBrand
-import com.ruwano.launcher.ui.RuwanoCoral
 import com.ruwano.launcher.ui.RuwanoLightGray
 import com.ruwano.launcher.ui.RuwanoMuted
 import com.ruwano.launcher.ui.RuwanoSurface
@@ -140,7 +138,6 @@ import com.ruwano.launcher.ui.launcher.StepAwayHeader
 import com.ruwano.launcher.ui.launcher.SupportPage
 import com.ruwano.launcher.ui.launcher.TutorialDialog
 import com.ruwano.launcher.ui.readingWidth
-import com.ruwano.launcher.ui.spokenWhenShown
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -1002,33 +999,24 @@ private fun openCalendar(open: (Intent, Int?) -> Unit) =
 private fun LanguageDialog(onDismiss: () -> Unit) {
     val context = LocalContext.current
     val current = remember { com.ruwano.launcher.data.AppLanguage.current(context) }
-    androidx.compose.material3.AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.language_title), color = RuwanoWhite) },
-        text = {
-            // One radio group for TalkBack ("1 of 3").
-            Column(Modifier.selectableGroup()) {
-                com.ruwano.launcher.data.AppLanguage.CHOICES.forEach { tag ->
-                    val label = when (tag) {
-                        null -> stringResource(R.string.language_system)
-                        "ar" -> "العربية"
-                        else -> "English"
-                    }
-                    com.ruwano.launcher.ui.ChoiceRow(label, tag == current) {
-                        onDismiss()
-                        if (tag != current && com.ruwano.launcher.data.AppLanguage.set(context, tag)) {
-                            (context as? android.app.Activity)?.recreate()
-                        }
+    com.ruwano.launcher.ui.MenuDialog(stringResource(R.string.language_title), onDismiss) {
+        // One radio group for TalkBack ("1 of 3").
+        Column(Modifier.selectableGroup()) {
+            com.ruwano.launcher.data.AppLanguage.CHOICES.forEach { tag ->
+                val label = when (tag) {
+                    null -> stringResource(R.string.language_system)
+                    "ar" -> "العربية"
+                    else -> "English"
+                }
+                com.ruwano.launcher.ui.ChoiceRow(label, tag == current) {
+                    onDismiss()
+                    if (tag != current && com.ruwano.launcher.data.AppLanguage.set(context, tag)) {
+                        (context as? android.app.Activity)?.recreate()
                     }
                 }
             }
-        },
-        confirmButton = {},
-        dismissButton = {
-            androidx.compose.material3.TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel), color = RuwanoWhite) }
-        },
-        containerColor = com.ruwano.launcher.ui.RuwanoSurface,
-    )
+        }
+    }
 }
 
 /** Index of the last tutorial card (three cards: the ring and the side letters are gone). */
@@ -1554,46 +1542,24 @@ internal fun AppListScreen(
             }
             if (shown.isEmpty() && closedFound.isEmpty()) {
                 item(key = "empty", contentType = "empty") {
-                    Column(
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(top = 32.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        when {
-                            loading -> {
-                                CircularProgressIndicator(modifier = Modifier.size(24.dp), color = RuwanoAccent, strokeWidth = 2.dp)
-                                Spacer(Modifier.height(12.dp))
-                                Text(stringResource(R.string.loading_apps), style = MaterialTheme.typography.bodyLarge, color = RuwanoLightGray)
-                            }
-                            loadError != null -> {
-                                Text(
-                                    stringResource(R.string.apps_load_failed),
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    color = RuwanoCoral,
-                                    textAlign = TextAlign.Center,
-                                    modifier = Modifier.spokenWhenShown(),
-                                )
-                                Spacer(Modifier.height(16.dp))
-                                com.ruwano.launcher.ui.PrimaryButton(stringResource(R.string.retry), { AppCatalog.refresh(context) })
-                            }
-                            // The guardian's hint is for a list with nothing approved. A search that finds
-                            // nothing (phone test, 0.6.9) says only that, on the child's phone too.
-                            mode == Mode.Guardian && query.isBlank() -> {
-                                Text(stringResource(R.string.no_apps_found), style = MaterialTheme.typography.bodyLarge, color = RuwanoLightGray)
-                                Spacer(Modifier.height(8.dp))
-                                Text(
-                                    stringResource(R.string.approved_hint),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = com.ruwano.launcher.ui.RuwanoMuted,
-                                    textAlign = TextAlign.Center,
-                                    modifier = Modifier.padding(horizontal = 16.dp),
-                                )
-                                Spacer(Modifier.height(20.dp))
-                                com.ruwano.launcher.ui.PrimaryButton(stringResource(R.string.protection_approved), onOpenProtection)
-                            }
-                            else -> com.ruwano.launcher.ui.NoAppsFound(query, Modifier) { query = "" }
+                    // The guardian's hint is for a list with nothing approved. A search that finds
+                    // nothing (phone test, 0.6.9) says only that, on the child's phone too.
+                    if (mode == Mode.Guardian && query.isBlank() && !loading && loadError == null) {
+                        Column(Modifier.fillMaxWidth().padding(top = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(stringResource(R.string.no_apps_found), style = MaterialTheme.typography.bodyLarge, color = RuwanoLightGray)
+                            Spacer(Modifier.height(8.dp))
+                            Text(
+                                stringResource(R.string.approved_hint),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = com.ruwano.launcher.ui.RuwanoMuted,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.padding(horizontal = 16.dp),
+                            )
+                            Spacer(Modifier.height(20.dp))
+                            com.ruwano.launcher.ui.PrimaryButton(stringResource(R.string.protection_approved), onOpenProtection)
                         }
+                    } else {
+                        com.ruwano.launcher.ui.EmptyApps(query, loading, loadError != null, { AppCatalog.refresh(context) }) { query = "" }
                     }
                 }
             }

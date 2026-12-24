@@ -98,7 +98,9 @@ separated by 12dp; groups by 28dp. Depth comes from surface steps, never from sh
 - **PageHeader** — back arrow on its own row, then the large title.
 - **RuwanoCard / CardDivider / SectionHeader** — the grouping system (`LocalRowInset` lets `MenuRow` and `SwitchRow`
   pad themselves inside a card and stay flush in dialogs).
-- **MenuRow** — 17sp row, optional trailing value, chevron inside cards.
+- **Rows** — `MenuRow`, `SwitchRow`, `PageRow`, `ExpandRow`: the name is titleMedium in white, the line under it bodyMedium in muted,
+  56dp or taller, a `CardDivider` between two of them. A card of rows is not padded; the rows pad themselves.
+- **MenuRow** — optional trailing value, chevron inside cards.
 - **SwitchRow** — whole row toggles; violet track when on.
 - **PrimaryButton** — full width, 52dp, brand violet, 12dp corners. One per screen.
 - **TonalButton** — the secondary action: surface-high fill, white text. Replaces outlined buttons.
@@ -120,6 +122,13 @@ separated by 12dp; groups by 28dp. Depth comes from surface steps, never from sh
   inside `ProtectionScreen`, not routes, so one PIN covers them.
 - **SearchField** — every search uses it, never a TextField of its own: lens, 12dp corners, a cross only while there are words.
   Under it, `dragHidesKeyboard()` on the list and `NoAppsFound` when nothing matches, with "Clear search".
+- **AppPickPage** — every page to choose apps on (approved apps, the filter, links, the cover). In this order: title, search, how many
+  are chosen with what can be done to all of them, then the list: `PickHint`, then `GroupLabel` groups Chosen, always on, Suggested
+  or New, Other apps. Rows are `AppTickRow`. A ticked app keeps its place until the page is opened again. Each tick is saved at once, so
+  there is no Done; a main button stays at the bottom only when the page is a step ("Continue").
+- **EmptyApps / EmptyNote / BusyRing** — a list of apps that is loading, failed (with Retry) or found nothing; any other empty page; a wait.
+- **ConfirmInPlace** — a question inside a card before something that cannot be brought back: words, coral button, "Keep" as text under it.
+- **WaitingNote** — a change that waits: the time left and the way to call it off.
 - **State marks** — a state is never a filled box (that reads as a button): a dot and the word in the state's color,
   or a StatusMark before a sentence.
 - **ChoiceCard** — selectable card with a radio mark; selected = violet border, violet tint, filled mark.
@@ -134,7 +143,8 @@ separated by 12dp; groups by 28dp. Depth comes from surface steps, never from sh
 - **BrandMark** — the launcher icon's two layers, on setup.
 - **Dialogs** — Material 3 on Surface with 16dp corners (from the theme's shapes). A dialog that asks for a
   decision is a `DecisionDialog`: the way on is a full-width filled button (violet, coral when it turns protection
-  down), the way out a full-width text button under it. Pickers that close on a choice keep one text button.
+  down), the way out a full-width text button under it. Menus, lists to pick one from
+  and notices are a `MenuDialog`: one text button, "Close", and "Back" on a second step.
 
 ## Affordance
 

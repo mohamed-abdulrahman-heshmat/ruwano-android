@@ -46,7 +46,7 @@ fun SwitchRow(
             Column(Modifier.weight(1f).padding(end = 16.dp)) {
                 Text(label, style = MaterialTheme.typography.titleMedium, color = RuwanoWhite)
                 if (hint != null) {
-                    Text(hint, style = MaterialTheme.typography.bodySmall, color = RuwanoMuted, modifier = Modifier.padding(top = 2.dp))
+                    Text(hint, style = MaterialTheme.typography.bodyMedium, color = RuwanoMuted, modifier = Modifier.padding(top = 2.dp))
                 }
             }
             // Null: the row takes the touch (see above).

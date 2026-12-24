@@ -1,27 +1,13 @@
 package com.ruwano.launcher.ui.launcher
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -30,16 +16,10 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -57,20 +37,18 @@ import com.ruwano.launcher.data.screen.CoverHost
 import com.ruwano.launcher.data.screen.CoverScrollService
 import com.ruwano.launcher.data.screen.CoverSettingsStore
 import com.ruwano.launcher.data.screen.CoverSuggestions
-import com.ruwano.launcher.ui.AppIcon
-import com.ruwano.launcher.ui.NoAppsFound
-import com.ruwano.launcher.ui.PageHeader
-import com.ruwano.launcher.ui.RuwanoAccent
+import com.ruwano.launcher.ui.AppPickDialog
+import com.ruwano.launcher.ui.AppPickPage
+import com.ruwano.launcher.ui.AppTickRow
+import com.ruwano.launcher.ui.EmptyApps
+import com.ruwano.launcher.ui.GroupLabel
+import com.ruwano.launcher.ui.PickHint
+import com.ruwano.launcher.ui.PrimaryButton
 import com.ruwano.launcher.ui.RuwanoAmber
-import com.ruwano.launcher.ui.RuwanoBlack
-import com.ruwano.launcher.ui.RuwanoLightGray
 import com.ruwano.launcher.ui.RuwanoMuted
-import com.ruwano.launcher.ui.RuwanoWhite
-import com.ruwano.launcher.ui.SearchField
 import com.ruwano.launcher.ui.SwitchRow
-import com.ruwano.launcher.ui.dragHidesKeyboard
-import com.ruwano.launcher.ui.pageBody
-import com.ruwano.launcher.ui.ruwanoCheckboxColors
+import com.ruwano.launcher.ui.TextAction
+import com.ruwano.launcher.ui.group
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -95,36 +73,25 @@ internal fun CoverAppsBlock(s: CoverSettings, running: Boolean, onChoose: () -> 
         apps.filter { it.packageName in s.apps }.map { it.label }.sortedWith(String.CASE_INSENSITIVE_ORDER)
     }
     val inset = com.ruwano.launcher.ui.LocalRowInset.current
-    Column(Modifier.fillMaxWidth().padding(start = inset, end = inset, bottom = 4.dp)) {
-        val named = labels.take(NAMED).joinToString(stringResource(R.string.cover_apps_separator))
-        // C-11: one row, "Apps to cover · 1 app (Phone) ›", that opens the list.
-        val summary = when {
-            // Off, turning it on asks for the apps first; on with none (all removed), it covers every app.
-            s.apps.isEmpty() && !running -> stringResource(R.string.cover_apps_none_yet)
-            s.apps.isEmpty() -> stringResource(R.string.cover_apps_none)
-            labels.size > NAMED -> androidx.compose.ui.res.pluralStringResource(
-                R.plurals.cover_apps_more, labels.size - NAMED, named, labels.size - NAMED,
-            )
-            else -> androidx.compose.ui.res.pluralStringResource(R.plurals.cover_apps_summary, labels.size, labels.size, named)
-        }
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = 56.dp)
-                .clickable(role = Role.Button, onClick = onChoose)
-                .padding(vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.cover_apps_title), style = MaterialTheme.typography.titleMedium, color = RuwanoWhite)
-                Text(
-                    summary,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = if (s.apps.isEmpty() && running) RuwanoAmber else RuwanoMuted,
-                )
-            }
-            com.ruwano.launcher.ui.RowChevron()
-        }
+    val named = labels.take(NAMED).joinToString(stringResource(R.string.cover_apps_separator))
+    // C-11: one row, "Apps to cover · 1 app (Phone) ›", that opens the list.
+    val summary = when {
+        // Off, turning it on asks for the apps first; on with none (all removed), it covers every app.
+        s.apps.isEmpty() && !running -> stringResource(R.string.cover_apps_none_yet)
+        s.apps.isEmpty() -> stringResource(R.string.cover_apps_none)
+        labels.size > NAMED -> androidx.compose.ui.res.pluralStringResource(
+            R.plurals.cover_apps_more, labels.size - NAMED, named, labels.size - NAMED,
+        )
+        else -> androidx.compose.ui.res.pluralStringResource(R.plurals.cover_apps_summary, labels.size, labels.size, named)
+    }
+    com.ruwano.launcher.ui.protection.PageRow(
+        stringResource(R.string.cover_apps_title),
+        summary,
+        ok = false,
+        state = s.apps.isEmpty() && running,
+        onOpen = onChoose,
+    )
+    Column(Modifier.fillMaxWidth().padding(start = inset, end = inset)) {
         if (s.apps.isNotEmpty() && !usage) {
             Text(
                 stringResource(R.string.cover_front_unknown),
@@ -217,7 +184,6 @@ internal fun CoverRemindRow(s: CoverSettings, change: ((CoverSettings) -> CoverS
             change { it.copy(remind = on) }
             if (on) askNotifications()
         },
-        modifier = Modifier.padding(top = 12.dp),
         hint = stringResource(R.string.cover_remind_hint),
     ) {
         if (s.remind && !guard && !watcher) {
@@ -239,6 +205,7 @@ internal fun CoverAppsDialog(starting: Boolean, onClose: (Boolean) -> Unit) {
     val s by remember(context) { CoverSettingsStore.loaded(context) }.collectAsStateWithLifecycle()
     val all by AppCatalog.apps.collectAsStateWithLifecycle()
     val catalogLoading by AppCatalog.loading.collectAsStateWithLifecycle()
+    val catalogFailure by AppCatalog.loadError.collectAsStateWithLifecycle()
     val apps = remember(all) { AppListModel.sorted(all.filter { it.packageName != context.packageName }) }
     // Null until read: the list shows once, in its final order. Shown first and then reordered, it kept the row on
     // top in place (a list keeps its first row), and the suggestions ended up above the screen (emulator).
@@ -252,7 +219,6 @@ internal fun CoverAppsDialog(starting: Boolean, onClose: (Boolean) -> Unit) {
     var held by rememberSaveable { mutableStateOf<String?>(null) }
     val chosen = remember(s.apps, held) { held?.let { s.apps - it } ?: s.apps }
     val count = remember(apps, chosen) { apps.count { it.packageName in chosen } }
-    val canFinish = count > 0
     fun close(done: Boolean) {
         // Left with nothing ticked: the held app is still the one the cover uses; say so.
         if (held != null) android.widget.Toast.makeText(context, context.getString(R.string.cover_apps_keep_one), android.widget.Toast.LENGTH_LONG).show()
@@ -283,151 +249,69 @@ internal fun CoverAppsDialog(starting: Boolean, onClose: (Boolean) -> Unit) {
         if (at != null && !on) android.widget.Toast.makeText(context, waitNote, android.widget.Toast.LENGTH_LONG).show()
     }
 
-    Dialog(onDismissRequest = { close(!starting) }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        Column(
-            Modifier.fillMaxSize().background(RuwanoBlack).safeDrawingPadding().pageBody(top = false),
+    // request: a waiting looser choice gets these apps too, so its end does not drop them.
+    fun addAll(ideas: List<AppInfo>) {
+        val add = ideas.map { it.packageName }.toSet()
+        val drop = setOfNotNull(held) - add
+        CoverSettingsStore.request(context) { it.copy(apps = it.apps + add - drop) }
+        held = null
+    }
+
+    val ready = suggested
+    // Worked out once per change, not each time a tick or a letter runs the list's content again.
+    val found = remember(apps, query) { if (query.isBlank()) emptyList() else AppListModel.search(apps, query) }
+    val mine = remember(apps, firstChosen) { apps.filter { it.packageName in firstChosen } }
+    val ideas = remember(apps, firstChosen, ready) { apps.filter { it.packageName !in firstChosen && it.packageName in ready.orEmpty() } }
+    val rest = remember(apps, firstChosen, ready) { apps.filter { it.packageName !in firstChosen && it.packageName !in ready.orEmpty() } }
+    val loading = if (apps.isEmpty()) catalogLoading else ready == null
+    AppPickDialog({ close(!starting) }) {
+        AppPickPage(
+            title = stringResource(if (starting) R.string.cover_apps_start_title else R.string.cover_apps_title),
+            onBack = { close(!starting) },
+            query = query,
+            onQuery = { query = it },
+            count = when {
+                loading || apps.isEmpty() -> null
+                count == 0 -> stringResource(R.string.cover_apps_need_one)
+                else -> stringResource(R.string.cover_apps_count, count)
+            },
+            warn = count == 0,
+            // On the way to turning the cover on, the page is a step with a next one.
+            bottom = if (!starting) {
+                null
+            } else {
+                { PrimaryButton(stringResource(R.string.cover_apps_continue), { close(true) }, enabled = count > 0) }
+            },
         ) {
-            PageHeader(stringResource(if (starting) R.string.cover_apps_start_title else R.string.cover_apps_title)) { close(!starting) }
-            SearchField(query, { query = it })
-            Row(
-                Modifier.fillMaxWidth().padding(top = 8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    if (canFinish) stringResource(R.string.cover_apps_count, count) else stringResource(R.string.cover_apps_need_one),
-                    style = MaterialTheme.typography.bodyMedium, color = if (canFinish) RuwanoWhite else RuwanoAmber, modifier = Modifier.weight(1f),
-                )
-                TextButton(onClick = { close(true) }, enabled = canFinish, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(
-                        stringResource(if (starting) R.string.cover_apps_continue else R.string.cover_apps_done),
-                        color = if (canFinish) RuwanoAccent else RuwanoMuted,
-                    )
+            val shown = if (query.isBlank()) apps else found
+            when {
+                loading || shown.isEmpty() -> item(key = "empty", contentType = "empty") {
+                    EmptyApps(query, loading, failed = apps.isEmpty() && catalogFailure != null, onRetry = { AppCatalog.refresh(context) }) { query = "" }
                 }
-            }
-            val ready = suggested
-            if (ready == null) {
-                // The suggestions are read from Android first: the same loading line as the app lists says so, instead
-                // of an empty space under the search.
-                Column(Modifier.fillMaxWidth().padding(top = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    androidx.compose.material3.CircularProgressIndicator(
-                        modifier = Modifier.size(24.dp),
-                        color = RuwanoAccent,
-                        strokeWidth = 2.dp,
-                    )
-                    Spacer(Modifier.height(12.dp))
-                    Text(stringResource(R.string.loading_apps), style = MaterialTheme.typography.bodyLarge, color = RuwanoLightGray)
-                }
-                return@Column
-            }
-            // Worked out once per change, not each time a tick or a letter runs the list's content again.
-            val found = remember(apps, query) { if (query.isBlank()) emptyList() else AppListModel.search(apps, query) }
-            val mine = remember(apps, firstChosen) { apps.filter { it.packageName in firstChosen } }
-            val ideas = remember(apps, firstChosen, ready) { apps.filter { it.packageName !in firstChosen && it.packageName in ready } }
-            val rest = remember(apps, firstChosen, ready) { apps.filter { it.packageName !in firstChosen && it.packageName !in ready } }
-            LazyColumn(Modifier.weight(1f).dragHidesKeyboard()) {
-                // The explanation scrolls with the list: fixed above it, at large text it left room for two rows
-                // (phone test at 200%).
-                if (query.isBlank()) {
-                    item(contentType = "hint") {
-                        Text(
-                            stringResource(R.string.cover_apps_hint),
-                            style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray,
-                            modifier = Modifier.padding(vertical = 8.dp),
-                        )
-                    }
-                }
-                if (query.isNotBlank()) {
-                    rows(found, chosen, ::toggle)
-                    // A search that finds nothing says so, as the app list does, instead of an empty page.
-                    if (found.isEmpty()) {
-                        item(key = "empty", contentType = "empty") { NoAppsFound(query) { query = "" } }
-                    }
-                } else {
-                    if (mine.isNotEmpty()) {
-                        group("chosen") { GroupLabel(stringResource(R.string.cover_apps_chosen_group)) }
-                        rows(mine, chosen, ::toggle)
-                    }
+                query.isNotBlank() -> rows(found, chosen, ::toggle)
+                else -> {
+                    item(key = "hint", contentType = "hint") { PickHint(stringResource(R.string.cover_apps_hint)) }
+                    if (mine.isNotEmpty()) group("chosen") { GroupLabel(stringResource(R.string.cover_apps_chosen_group)) }
+                    rows(mine, chosen, ::toggle)
                     if (ideas.isNotEmpty()) {
                         group("suggested") {
                             GroupLabel(stringResource(R.string.cover_apps_suggested)) {
                                 if (ideas.any { it.packageName !in chosen }) {
-                                    TextButton(
-                                        // request: a waiting looser choice gets these apps too, so its end does not drop them.
-                                        onClick = {
-                                            val add = ideas.map { a -> a.packageName }.toSet()
-                                            val drop = setOfNotNull(held) - add
-                                            CoverSettingsStore.request(context) { it.copy(apps = it.apps + add - drop) }
-                                            held = null
-                                        },
-                                        modifier = Modifier.heightIn(min = 48.dp),
-                                    ) { Text(stringResource(R.string.cover_apps_add_suggested), color = RuwanoAccent) }
+                                    TextAction(stringResource(R.string.cover_apps_add_suggested)) { addAll(ideas) }
                                 }
                             }
                         }
-                        rows(ideas, chosen, ::toggle)
                     }
-                    if (rest.isNotEmpty()) {
-                        if (mine.isNotEmpty() || ideas.isNotEmpty()) group("others") { GroupLabel(stringResource(R.string.cover_apps_others)) }
-                        rows(rest, chosen, ::toggle)
-                    }
-                    // No apps read yet, or none at all: said, as the app lists do, instead of a hint over an empty page.
-                    if (apps.isEmpty()) {
-                        item(key = "empty", contentType = "empty") {
-                            if (catalogLoading) {
-                                Text(
-                                    stringResource(R.string.loading_apps),
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    color = RuwanoLightGray,
-                                    modifier = Modifier.padding(vertical = 16.dp),
-                                )
-                            } else {
-                                NoAppsFound("") {}
-                            }
-                        }
-                    }
+                    rows(ideas, chosen, ::toggle)
+                    if (rest.isNotEmpty() && rest.size < apps.size) group("others") { GroupLabel(stringResource(R.string.cover_apps_others)) }
+                    rows(rest, chosen, ::toggle)
                 }
             }
         }
     }
 }
 
-private fun LazyListScope.group(key: String, content: @Composable () -> Unit) =
-    item(key = "group:$key", contentType = "group") { content() }
-
 private fun LazyListScope.rows(apps: List<AppInfo>, chosen: Set<String>, toggle: (String, Boolean) -> Unit) =
-    items(apps, key = { it.packageName }, contentType = { "app" }) { app -> AppRow(app, app.packageName in chosen) { toggle(app.packageName, it) } }
-
-@Composable
-internal fun GroupLabel(text: String, action: @Composable () -> Unit = {}) {
-    Row(
-        Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 4.dp).heightIn(min = 32.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(text, style = MaterialTheme.typography.bodyMedium, color = RuwanoMuted, modifier = Modifier.weight(1f).semantics { heading() })
-        action()
+    items(apps, key = { it.packageName }, contentType = { "app" }) { app ->
+        AppTickRow(app, app.packageName in chosen) { toggle(app.packageName, it) }
     }
-}
-
-@Composable
-internal fun AppRow(app: AppInfo, checked: Boolean, enabled: Boolean = true, onToggle: (Boolean) -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = 56.dp)
-            .toggleable(value = checked, enabled = enabled, role = Role.Checkbox, onValueChange = onToggle)
-            .padding(vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Checkbox(
-            checked = checked,
-            onCheckedChange = null,
-            enabled = enabled,
-            colors = ruwanoCheckboxColors(),
-        )
-        Spacer(Modifier.width(12.dp))
-        AppIcon(app.packageName, app.label)
-        Text(app.label, style = MaterialTheme.typography.titleMedium, color = if (enabled) RuwanoWhite else RuwanoMuted, modifier = Modifier.weight(1f))
-    }
-}

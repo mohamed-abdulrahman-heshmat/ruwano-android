@@ -15,11 +15,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.ruwano.launcher.ui.LocalRowInset
 import com.ruwano.launcher.ui.RuwanoMuted
 import com.ruwano.launcher.ui.RuwanoWhite
-import com.ruwano.launcher.ui.SectionHeader
 import com.ruwano.launcher.ui.pageBody
 
 /**
@@ -74,7 +72,7 @@ fun MenuRow(text: String, trailing: String?, danger: Boolean, chevron: Boolean =
     Row(
         Modifier
             .fillMaxWidth()
-            .heightIn(min = 52.dp)
+            .heightIn(min = 56.dp)
             // Read by TalkBack as a button (audit A2).
             .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
             .padding(horizontal = inset, vertical = 14.dp),
@@ -82,7 +80,7 @@ fun MenuRow(text: String, trailing: String?, danger: Boolean, chevron: Boolean =
     ) {
         Text(
             text,
-            style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp),
+            style = MaterialTheme.typography.titleMedium,
             color = if (danger) com.ruwano.launcher.ui.RuwanoCoral else RuwanoWhite,
             modifier = Modifier.weight(1f),
         )
@@ -98,9 +96,3 @@ fun MenuRow(text: String, trailing: String?, danger: Boolean, chevron: Boolean =
 // The status ring and the "Protection status" page were removed (user test 2, P5 and P6). The ring was an
 // unexplained shape beside the clock; the page repeated the Protection page and contradicted Settings.
 // What needs attention is now a plain sentence on the home page, and each state is shown where it is changed.
-
-/** A small label above a group of rows. */
-@Composable
-internal fun SectionLabel(text: String, first: Boolean = false) {
-    SectionHeader(text, first = first)
-}

@@ -3,7 +3,6 @@ package com.ruwano.launcher.ui.protection
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,7 +14,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -24,7 +22,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -32,7 +29,6 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ruwano.launcher.R
@@ -50,6 +46,7 @@ import com.ruwano.launcher.ui.RuwanoBlack
 import com.ruwano.launcher.ui.RuwanoCoral
 import com.ruwano.launcher.ui.RuwanoLightGray
 import com.ruwano.launcher.ui.RuwanoMuted
+import com.ruwano.launcher.ui.RuwanoWhite
 import com.ruwano.launcher.ui.pageBody
 import com.ruwano.launcher.ui.pin.DigitPad
 import com.ruwano.launcher.ui.pin.PinDots
@@ -143,14 +140,7 @@ fun PinPromptScreen(
                 )
                 // Under the pad, on its own line: beside Back and OK it was squeezed at a large font and in Arabic.
                 // Accent, like every other text action: in light gray it read as a caption under the pad.
-                TextButton(
-                    shape = com.ruwano.launcher.ui.RuwanoButtonShape,
-                    onClick = onForgot,
-                    enabled = !ui.saving,
-                    modifier = Modifier.align(Alignment.CenterHorizontally).heightIn(min = 48.dp),
-                ) {
-                    Text(stringResource(R.string.prompt_forgot), style = MaterialTheme.typography.labelLarge, color = RuwanoAccent)
-                }
+                com.ruwano.launcher.ui.QuietLink(stringResource(R.string.prompt_forgot), onForgot, enabled = !ui.saving)
             }
         }
         // Checking the PIN takes a moment on a slow phone: the same thin bar as setup says the tap was heard, instead of
@@ -588,38 +578,26 @@ private fun PendingChanges() {
     com.ruwano.launcher.ui.RuwanoCard(padded = true) {
         if (needsConfirm) {
             com.ruwano.launcher.ui.StatusNote(stringResource(R.string.confirm_ready_body), RuwanoAmber)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(
-                    onClick = {
-                        com.ruwano.launcher.data.LooseningConfirm.confirm(context)
-                        com.ruwano.launcher.data.LooseningConfirm.settleAll(context)
-                        refresh++
-                    },
-                    modifier = Modifier.heightIn(min = 48.dp),
-                ) { Text(stringResource(R.string.confirm_ready_yes), color = RuwanoCoral) }
-                TextButton(
-                    onClick = {
-                        com.ruwano.launcher.data.LooseningWaits.drop(context)
-                        com.ruwano.launcher.data.LooseningConfirm.refreshNotice(context)
-                        refresh++
-                    },
-                    modifier = Modifier.heightIn(min = 48.dp),
-                ) { Text(stringResource(R.string.confirm_keep_on), color = RuwanoAccent) }
+            Spacer(Modifier.height(8.dp))
+            com.ruwano.launcher.ui.DangerButton(
+                stringResource(R.string.confirm_ready_yes),
+                {
+                    com.ruwano.launcher.data.LooseningConfirm.confirm(context)
+                    com.ruwano.launcher.data.LooseningConfirm.settleAll(context)
+                    refresh++
+                },
+            )
+            com.ruwano.launcher.ui.TextAction(stringResource(R.string.confirm_keep_on), RuwanoWhite) {
+                com.ruwano.launcher.data.LooseningWaits.drop(context)
+                com.ruwano.launcher.data.LooseningConfirm.refreshNotice(context)
+                refresh++
             }
             if (lines.isNotEmpty()) Spacer(Modifier.height(10.dp))
         }
         lines.forEachIndexed { i, (text, at, cancel) ->
             if (i > 0) Spacer(Modifier.height(10.dp))
             val line = stringResource(text, com.ruwano.launcher.ui.durationText(DurationParts.waitLeft(at - now)))
-            com.ruwano.launcher.ui.StatusNote(line, RuwanoAmber)
-            // TalkBack names the wait: "Keep it on" repeats under every line.
-            val keepLabel = stringResource(R.string.a11y_action_for, stringResource(R.string.pending_cancel), line)
-            TextButton(
-                onClick = { cancel(); refresh++ },
-                modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = keepLabel },
-            ) {
-                Text(stringResource(R.string.pending_cancel), color = RuwanoAccent)
-            }
+            com.ruwano.launcher.ui.WaitingNote(line, stringResource(R.string.pending_cancel)) { cancel(); refresh++ }
         }
     }
 }

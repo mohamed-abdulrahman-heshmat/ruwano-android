@@ -3,24 +3,18 @@ package com.ruwano.launcher.ui.launcher
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -155,25 +149,18 @@ fun LimitDialog(
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val askNotify = com.ruwano.launcher.ui.rememberNotificationAsk()
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.menu_close)) } },
-        title = { Text(stringResource(R.string.limit_pick_title, appLabel)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text(stringResource(R.string.limit_pick_hint), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
-                ReachNote(Modifier.padding(top = 8.dp), countsTime = true, onProtection = onProtection, onSystemScreen = onSystemScreen)
-                Spacer(Modifier.height(8.dp))
-                // The lengths and "No limit" are one radio group for TalkBack.
-                Column(Modifier.selectableGroup()) {
-                    AppPrefs.LIMIT_MINUTES.forEach { m ->
-                        com.ruwano.launcher.ui.ChoiceRow(minutesText(context, m), m == current) { askNotify(); onPick(m) }
-                    }
-                    com.ruwano.launcher.ui.ChoiceRow(stringResource(R.string.limit_none), current == null) { onPick(null) }
-                }
+    com.ruwano.launcher.ui.MenuDialog(stringResource(R.string.limit_pick_title, appLabel), onDismiss) {
+        Text(stringResource(R.string.limit_pick_hint), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
+        ReachNote(Modifier.padding(top = 8.dp), countsTime = true, onProtection = onProtection, onSystemScreen = onSystemScreen)
+        Spacer(Modifier.height(8.dp))
+        // The lengths and "No limit" are one radio group for TalkBack.
+        Column(Modifier.selectableGroup()) {
+            AppPrefs.LIMIT_MINUTES.forEach { m ->
+                com.ruwano.launcher.ui.ChoiceRow(minutesText(context, m), m == current) { askNotify(); onPick(m) }
             }
-        },
-    )
+            com.ruwano.launcher.ui.ChoiceRow(stringResource(R.string.limit_none), current == null) { onPick(null) }
+        }
+    }
 }
 
 /**
@@ -245,86 +232,73 @@ fun AppMenuDialog(
         return
     }
     val context = androidx.compose.ui.platform.LocalContext.current
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.menu_close)) } },
+    com.ruwano.launcher.ui.MenuDialog(
+        app.label,
+        onDismiss,
+        icon = { AppIcon(app.packageName, app.label) },
         // The pause lengths can be left for the rest of the menu, not only closed (user control and freedom).
-        dismissButton = if (pausing) {
-            { TextButton(onClick = { pausing = false }) { Text(stringResource(R.string.setup_back)) } }
+        onBack = if (pausing) ({ pausing = false }) else null,
+    ) {
+        if (pausing) {
+            // Self-lock has no way to end a pause early: said before a slip onto "30 days" closes the app
+            // for a month (council review of 0.6.12).
+            com.ruwano.launcher.ui.StatusNote(stringResource(R.string.pause_no_early_end), RuwanoAmber, Modifier.padding(bottom = 4.dp))
+            ReachNote(onProtection = onProtection)
+            val hour = 3_600_000L
+            MenuRow(stringResource(R.string.pause_1h)) { onPause(hour) }
+            MenuRow(stringResource(R.string.pause_1d)) { onPause(24 * hour) }
+            MenuRow(stringResource(R.string.pause_7d)) { longPause = 7 * DAY_MS }
+            MenuRow(stringResource(R.string.pause_30d)) { longPause = 30 * DAY_MS }
         } else {
-            null
-        },
-        title = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                AppIcon(app.packageName, app.label)
-                Text(app.label)
+            if (isFavorite || !favoritesFull) {
+                MenuRow(stringResource(if (isFavorite) R.string.menu_unfavorite else R.string.menu_favorite), onFavorite)
+            } else {
+                // Said, instead of a row that does nothing when tapped.
+                Text(
+                    stringResource(R.string.menu_favorites_full, AppPrefs.MAX_FAVORITES),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = RuwanoMuted,
+                    modifier = Modifier.padding(vertical = 10.dp),
+                )
             }
-        },
-        text = {
-            // Scrolls with a large font or on a small screen instead of cutting off the last rows.
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                if (pausing) {
-                    // Self-lock has no way to end a pause early: said before a slip onto "30 days" closes the app
-                    // for a month (council review of 0.6.12).
-                    com.ruwano.launcher.ui.StatusNote(stringResource(R.string.pause_no_early_end), RuwanoAmber, Modifier.padding(bottom = 4.dp))
-                    ReachNote(onProtection = onProtection)
-                    val hour = 3_600_000L
-                    MenuRow(stringResource(R.string.pause_1h)) { onPause(hour) }
-                    MenuRow(stringResource(R.string.pause_1d)) { onPause(24 * hour) }
-                    MenuRow(stringResource(R.string.pause_7d)) { longPause = 7 * DAY_MS }
-                    MenuRow(stringResource(R.string.pause_30d)) { longPause = 30 * DAY_MS }
-                } else {
-                    if (isFavorite || !favoritesFull) {
-                        MenuRow(stringResource(if (isFavorite) R.string.menu_unfavorite else R.string.menu_favorite), onFavorite)
+            if (canMoveUp) MenuRow(stringResource(R.string.menu_move_up), onMoveUp)
+            if (!guardian) {
+                MenuRow(stringResource(R.string.menu_pause)) { pausing = true }
+                if (onBreatheFirst != null) {
+                    MenuRow(stringResource(if (breatheFirst) R.string.menu_breathe_first_off else R.string.menu_breathe_first), onBreatheFirst)
+                }
+                MenuRow(stringResource(R.string.menu_hide)) { hiding = true }
+                MenuRow(
+                    if (limitMin == null) {
+                        stringResource(R.string.menu_limit)
                     } else {
-                        // Said, instead of a row that does nothing when tapped.
-                        Text(
-                            stringResource(R.string.menu_favorites_full, AppPrefs.MAX_FAVORITES),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = RuwanoMuted,
-                            modifier = Modifier.padding(vertical = 10.dp),
-                        )
-                    }
-                    if (canMoveUp) MenuRow(stringResource(R.string.menu_move_up), onMoveUp)
-                    if (!guardian) {
-                        MenuRow(stringResource(R.string.menu_pause)) { pausing = true }
-                        if (onBreatheFirst != null) {
-                            MenuRow(stringResource(if (breatheFirst) R.string.menu_breathe_first_off else R.string.menu_breathe_first), onBreatheFirst)
-                        }
-                        MenuRow(stringResource(R.string.menu_hide)) { hiding = true }
-                        MenuRow(
-                            if (limitMin == null) {
-                                stringResource(R.string.menu_limit)
-                            } else {
-                                stringResource(R.string.menu_limit_set, minutesText(context, limitMin))
-                            },
-                        ) { limiting = true }
-                        if (limitWaiting != null) {
-                            com.ruwano.launcher.ui.StatusNote(
-                                stringResource(
-                                    R.string.limit_waiting,
-                                    if (limitWaiting.minutes > 0) minutesText(context, limitWaiting.minutes) else stringResource(R.string.limit_none),
-                                ),
-                                RuwanoAmber,
-                                Modifier.padding(vertical = 6.dp),
-                            )
-                        }
-                    }
-                    if (guardian) {
-                        // A breath the person chose before Guardian mode can still be removed: it is their own choice.
-                        if (breatheFirst && onBreatheFirst != null) MenuRow(stringResource(R.string.menu_breathe_first_off), onBreatheFirst)
-                        MenuRow(stringResource(R.string.menu_guardian_options), onGuardianOptions)
-                    } else {
-                        if (app.packageName in openContentPackages) {
-                            com.ruwano.launcher.ui.StatusNote(stringResource(R.string.menu_open_content), RuwanoAmber, Modifier.padding(vertical = 6.dp))
-                        }
-                        if (canUninstall) MenuRow(stringResource(R.string.menu_uninstall), null, danger = true, onClick = onUninstall)
-                        if (!closed) MenuRow(stringResource(R.string.menu_info), onInfo)
-                    }
+                        stringResource(R.string.menu_limit_set, minutesText(context, limitMin))
+                    },
+                ) { limiting = true }
+                if (limitWaiting != null) {
+                    com.ruwano.launcher.ui.StatusNote(
+                        stringResource(
+                            R.string.limit_waiting,
+                            if (limitWaiting.minutes > 0) minutesText(context, limitWaiting.minutes) else stringResource(R.string.limit_none),
+                        ),
+                        RuwanoAmber,
+                        Modifier.padding(vertical = 6.dp),
+                    )
                 }
             }
-        },
-    )
+            if (guardian) {
+                // A breath the person chose before Guardian mode can still be removed: it is their own choice.
+                if (breatheFirst && onBreatheFirst != null) MenuRow(stringResource(R.string.menu_breathe_first_off), onBreatheFirst)
+                MenuRow(stringResource(R.string.menu_guardian_options), onGuardianOptions)
+            } else {
+                if (app.packageName in openContentPackages) {
+                    com.ruwano.launcher.ui.StatusNote(stringResource(R.string.menu_open_content), RuwanoAmber, Modifier.padding(vertical = 6.dp))
+                }
+                if (canUninstall) MenuRow(stringResource(R.string.menu_uninstall), null, danger = true, onClick = onUninstall)
+                if (!closed) MenuRow(stringResource(R.string.menu_info), onInfo)
+            }
+        }
+    }
 }
 
 /**
@@ -367,47 +341,35 @@ fun GuardianAppOptionsDialog(
         return
     }
     val context = androidx.compose.ui.platform.LocalContext.current
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.menu_close)) } },
+    com.ruwano.launcher.ui.MenuDialog(
+        app.label,
+        onDismiss,
+        icon = { AppIcon(app.packageName, app.label) },
         // The pause lengths can be left for the rest of the menu, not only closed (user control and freedom).
-        dismissButton = if (pausing) {
-            { TextButton(onClick = { pausing = false }) { Text(stringResource(R.string.setup_back)) } }
+        onBack = if (pausing) ({ pausing = false }) else null,
+    ) {
+        Text(stringResource(R.string.guardian_options_hint), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
+        Spacer(Modifier.height(4.dp))
+        if (pausing) {
+            val hour = 3_600_000L
+            MenuRow(stringResource(R.string.pause_1h)) { onPause(hour) }
+            MenuRow(stringResource(R.string.pause_1d)) { onPause(24 * hour) }
+            MenuRow(stringResource(R.string.pause_7d)) { onPause(7 * 24 * hour) }
+            MenuRow(stringResource(R.string.pause_30d)) { onPause(30 * 24 * hour) }
         } else {
-            null
-        },
-        title = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                AppIcon(app.packageName, app.label)
-                Text(app.label)
-            }
-        },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text(stringResource(R.string.guardian_options_hint), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
-                Spacer(Modifier.height(4.dp))
-                if (pausing) {
-                    val hour = 3_600_000L
-                    MenuRow(stringResource(R.string.pause_1h)) { onPause(hour) }
-                    MenuRow(stringResource(R.string.pause_1d)) { onPause(24 * hour) }
-                    MenuRow(stringResource(R.string.pause_7d)) { onPause(7 * 24 * hour) }
-                    MenuRow(stringResource(R.string.pause_30d)) { onPause(30 * 24 * hour) }
+            MenuRow(stringResource(R.string.menu_pause)) { pausing = true }
+            MenuRow(
+                if (limitMin == null) {
+                    stringResource(R.string.menu_limit)
                 } else {
-                    MenuRow(stringResource(R.string.menu_pause)) { pausing = true }
-                    MenuRow(
-                        if (limitMin == null) {
-                            stringResource(R.string.menu_limit)
-                        } else {
-                            stringResource(R.string.menu_limit_set, minutesText(context, limitMin))
-                        },
-                    ) { limiting = true }
-                    MenuRow(stringResource(R.string.menu_remove_child), null, danger = true) { removing = true }
-                    if (canUninstall) MenuRow(stringResource(R.string.menu_uninstall), null, danger = true, onClick = onUninstall)
-                    MenuRow(stringResource(R.string.menu_info), onInfo)
-                }
-            }
-        },
-    )
+                    stringResource(R.string.menu_limit_set, minutesText(context, limitMin))
+                },
+            ) { limiting = true }
+            MenuRow(stringResource(R.string.menu_remove_child), null, danger = true) { removing = true }
+            if (canUninstall) MenuRow(stringResource(R.string.menu_uninstall), null, danger = true, onClick = onUninstall)
+            MenuRow(stringResource(R.string.menu_info), onInfo)
+        }
+    }
 }
 
 private const val DAY_MS = 24 * 3_600_000L

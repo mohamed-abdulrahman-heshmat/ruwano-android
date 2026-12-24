@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,7 +20,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -62,11 +60,10 @@ internal fun PageRow(title: String, summary: String, ok: Boolean? = null, state:
     ) {
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleMedium, color = RuwanoWhite)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (state) {
-                    com.ruwano.launcher.ui.StatusDot(color)
-                    Spacer(Modifier.width(8.dp))
-                }
+            // A state is drawn as everywhere else, its dot on the first line of the words.
+            if (state) {
+                com.ruwano.launcher.ui.StatusNote(summary, color)
+            } else {
                 Text(summary, style = MaterialTheme.typography.bodyMedium, color = color)
             }
         }
@@ -225,13 +222,7 @@ private fun ModeCard(ui: ProtectionUi, actions: ProtectionActions) {
         else -> R.string.protection_mode_test to R.string.test_mode_note
     }
     com.ruwano.launcher.ui.RuwanoCard(padded = true) {
-        Text(
-            stringResource(name),
-            style = MaterialTheme.typography.titleLarge,
-            color = RuwanoWhite,
-            modifier = Modifier.semantics { heading() },
-        )
-        Spacer(Modifier.height(6.dp))
+        com.ruwano.launcher.ui.launcher.CardTitle(stringResource(name))
         Text(
             stringResource(meaning),
             style = MaterialTheme.typography.bodyMedium,
