@@ -122,13 +122,23 @@ fun ChoiceRow(text: String, selected: Boolean, onPick: () -> Unit) {
             .selectable(selected = selected, role = Role.RadioButton, onClick = onPick),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        androidx.compose.material3.RadioButton(
-            selected = selected,
-            onClick = null,
-            colors = androidx.compose.material3.RadioButtonDefaults.colors(selectedColor = RuwanoRadioMarkOn, unselectedColor = RuwanoRadioBorderOff),
-        )
+        RadioMark(selected)
         androidx.compose.foundation.layout.Spacer(Modifier.size(12.dp))
         Text(text, style = MaterialTheme.typography.bodyLarge, color = RuwanoTextPrimary)
+    }
+}
+
+/** The round mark of a "pick one" answer, drawn only: its row or card tells TalkBack what is selected. */
+@Composable
+internal fun RadioMark(selected: Boolean, modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .size(RuwanoWidthRadio)
+            .border(RuwanoBorderSelected, if (selected) RuwanoRadioMarkOn else RuwanoRadioBorderOff, CircleShape)
+            .clearAndSetSemantics {},
+        contentAlignment = Alignment.Center,
+    ) {
+        if (selected) Box(Modifier.size(RuwanoWidthRadioMark).clip(CircleShape).background(RuwanoRadioMarkOn))
     }
 }
 
@@ -139,7 +149,7 @@ fun RowChevron() {
         Icons.AutoMirrored.Filled.KeyboardArrowRight,
         contentDescription = null,
         tint = RuwanoTextSecondary,
-        modifier = Modifier.padding(start = 8.dp).size(22.dp),
+        modifier = Modifier.padding(start = 8.dp).size(RuwanoIconSizeRow),
     )
 }
 
@@ -161,18 +171,22 @@ fun SectionHeader(text: String, modifier: Modifier = Modifier, first: Boolean = 
 
 /** A status dot drawn beside words that already say the state (never the only signal). */
 @Composable
-fun StatusDot(color: Color, size: Dp = 8.dp) {
-    Box(Modifier.size(size).clip(CircleShape).background(color).clearAndSetSemantics {})
+fun StatusDot(color: Color) {
+    Box(Modifier.size(RuwanoWidthStatusDot).clip(CircleShape).background(color).clearAndSetSemantics {})
 }
 
 /**
  * A state that takes a sentence: a dot on the first line, then the words in the state's colour. The dot sits on
  * the first line, not in the middle of the block: centred on four lines it pointed at nothing (phone test of the
- * Nocturne build).
+ * Nocturne build). Under the name of a row it takes the size of any other line there: pass bodySmall.
  */
 @Composable
-fun StatusNote(text: String, color: Color, modifier: Modifier = Modifier) {
-    val style = MaterialTheme.typography.bodyMedium
+fun StatusNote(
+    text: String,
+    color: Color,
+    modifier: Modifier = Modifier,
+    style: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.bodyMedium,
+) {
     val line = with(androidx.compose.ui.platform.LocalDensity.current) { style.lineHeight.toDp() }
     androidx.compose.foundation.layout.Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
         Box(Modifier.height(line), contentAlignment = Alignment.Center) { StatusDot(color) }
@@ -186,9 +200,9 @@ fun StatusNote(text: String, color: Color, modifier: Modifier = Modifier) {
  * a dash when the state is not known. Drawn icons on a tint of [color]. Visual only: the line's words say the state.
  */
 @Composable
-fun StatusMark(ok: Boolean?, color: Color, size: Dp = 28.dp) {
+fun StatusMark(ok: Boolean?, color: Color) {
     Box(
-        Modifier.size(size).clip(CircleShape).background(color.copy(alpha = STATUS_HALO)).clearAndSetSemantics {},
+        Modifier.size(RuwanoWidthStatusMark).clip(CircleShape).background(color.copy(alpha = STATUS_HALO)).clearAndSetSemantics {},
         contentAlignment = Alignment.Center,
     ) {
         Icon(
@@ -199,7 +213,7 @@ fun StatusMark(ok: Boolean?, color: Color, size: Dp = 28.dp) {
             },
             contentDescription = null,
             tint = color,
-            modifier = Modifier.size(size * 0.6f),
+            modifier = Modifier.size(RuwanoIconSizeSmall),
         )
     }
 }
@@ -285,12 +299,7 @@ fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifi
         // Centered when large text wraps it to two lines (phone test at 200%).
         Text(
             text,
-            // Side by side with a TonalButton it uses the same size, so neither breaks onto two lines alone.
-            style = if (compact) {
-                MaterialTheme.typography.labelLarge
-            } else {
-                MaterialTheme.typography.labelLarge.copy(fontSize = MaterialTheme.typography.titleMedium.fontSize)
-            },
+            style = MaterialTheme.typography.labelLarge,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
     }
@@ -315,7 +324,7 @@ fun TonalButton(
     ) {
         // A drawn icon says what the button does before the words are read (the journal's microphone).
         if (icon != null) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
+            Icon(icon, contentDescription = null, modifier = Modifier.size(RuwanoIconSizeButton))
             androidx.compose.foundation.layout.Spacer(Modifier.size(8.dp))
         }
         // Wraps, centered, instead of being cut off at large text sizes (phone test at 200%).

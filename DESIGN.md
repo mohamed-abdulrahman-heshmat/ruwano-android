@@ -52,7 +52,7 @@ Colors and sizes live in `app/src/main/java/com/ruwano/launcher/ui/RuwanoTokens.
 
 ## Colors
 
-The tokens of the Figma file "Ruwano Brand" (Tokens 2.2.0), dark values: the app is dark only. A token is named after what it does on
+The tokens of the Figma file "Ruwano Brand" (Tokens 2.3.0), dark values: the app is dark only. A token is named after what it does on
 screen (`RuwanoTextLink`, `RuwanoSwitchTrackOn`), so several hold the same value: pick by the role, never by the look.
 
 - **Surfaces:** screen `#2C2B30`, raised `#3A393F` (cards, dialogs, digit keys), highest `#45444B` (fields, menus, toasts), raised-pressed
@@ -79,13 +79,17 @@ One family, **IBM Plex Sans Arabic** (`res/font`, OFL in `assets/IBMPlexSansArab
 | Screen title | headlineLarge 32/48sp SemiBold | `PageHeader`, setup, PIN, covers |
 | Section/card title | titleLarge 20/30sp SemiBold | Support cards, mode cards |
 | Row label | titleMedium 17/26sp Medium | switches, filter row |
-| Body | bodyLarge 16/26sp, bodyMedium 15/24sp | text, menu rows (17sp) |
+| Body | bodyLarge 16/26sp, bodyMedium 15/24sp | text, the date on Home, a state with its mark |
+| Line under a row's name | bodySmall 13/22sp | rows of a card, notes under an app's name |
+| Button, link | labelLarge 15/24sp Medium | every button, `LinkText` |
 | Section label | labelMedium 13/20sp Medium | above each card |
-| Home favorite | 27/34sp Light | Home only; the app list uses 21/28sp Regular |
+| Home favorite | `RuwanoHomeApp` 28/40sp Light | Home only |
+| App list | `RuwanoAppList` 20/30sp Regular | the app list |
+| AM/PM | `RuwanoClockPeriod` 22/32sp Regular | beside the clock |
+| Digit key | `RuwanoKeypad` 30/40sp Light | the digit pad |
 
 No letter spacing anywhere: it pulls joined Arabic letters apart. No Bold: 600 is the heaviest weight.
-Sizes outside the scale, kept as they were: Home favorites, the app list, AM/PM 22sp, the keypad 30sp, a break's header 20sp, the
-"not available" text 18sp, the setup summary 17sp.
+The four `Ruwano…` styles are Figma's too, outside Material's scale. A screen never sets a size of its own.
 
 Digits are always Latin 0-9 (`LatinDigits`).
 
@@ -101,10 +105,11 @@ separated by 12dp; groups by 28dp. Depth comes from surface steps, never from sh
 - **PageHeader** — back arrow on its own row, then the large title.
 - **RuwanoCard / CardDivider / SectionHeader** — the grouping system (`LocalRowInset` lets `MenuRow` and `SwitchRow`
   pad themselves inside a card and stay flush in dialogs).
-- **Rows** — `MenuRow`, `SwitchRow`, `PageRow`, `ExpandRow`: the name is titleMedium in white, the line under it bodyMedium in muted,
+- **Rows** — `MenuRow`, `SwitchRow`, `PageRow`, `ExpandRow`: the name is titleMedium in white, the line under it bodySmall in muted,
   56dp or taller, a `CardDivider` between two of them. A card of rows is not padded; the rows pad themselves.
 - **MenuRow** — optional trailing value, chevron inside cards.
-- **SwitchRow** — whole row toggles; yellow track, dark thumb when on.
+- **SwitchRow** — whole row toggles; 52x32dp, yellow track with a dark 24dp thumb when on, a 16dp thumb in a bordered track when off.
+- **RadioMark** — every "pick one" mark: a 24dp ring, a 12dp dot when chosen.
 - **PrimaryButton** — full width, 52dp, yellow with dark words, 12dp corners. One per screen. Every filled button is
   drawn by `RuwanoButton` (its pressed and disabled colors, border and focus ring).
 - **TonalButton** — the secondary action: dark fill, light text, a 1.5dp border. Replaces outlined buttons.
@@ -146,7 +151,7 @@ separated by 12dp; groups by 28dp. Depth comes from surface steps, never from sh
 - **Voice note** (journal) — "Record your voice" is a TonalButton with a microphone; while recording, a danger dot,
   the time and a tonal Stop; a note is a surface row with a round play mark in the second button's colors, "Voice note" and its
   length, and "Remove voice note" as danger text under it. Save stays the one filled button.
-- **Digit pad** — 70dp round keys on surface, always left-to-right; PIN dots are 14dp yellow circles.
+- **Digit pad** — 70dp keys with 12dp corners on surface, always left-to-right; PIN dots are 14dp yellow circles, 11dp from the tenth digit.
 - **BrandMark** — the launcher icon's two layers, on setup.
 - **Dialogs** — Material 3 on Surface with 16dp corners (from the theme's shapes). A dialog that asks for a
   decision is a `DecisionDialog`: the way on is a full-width filled button (yellow, danger when it turns protection

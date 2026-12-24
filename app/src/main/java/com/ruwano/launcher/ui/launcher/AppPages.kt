@@ -253,9 +253,9 @@ private fun ApprovedRow(
         checked,
         notes = {
             if (markNew && app.packageName !in prefs.seen) {
-                Text(stringResource(R.string.approved_new), style = MaterialTheme.typography.bodyMedium, color = RuwanoTextPrimary)
+                Text(stringResource(R.string.approved_new), style = MaterialTheme.typography.bodySmall, color = RuwanoTextPrimary)
             }
-            if (warning != null) Text(stringResource(warning), style = MaterialTheme.typography.bodyMedium, color = RuwanoStatusWarning)
+            if (warning != null) Text(stringResource(warning), style = MaterialTheme.typography.bodySmall, color = RuwanoStatusWarning)
         },
         actions = {
             if (checked) {
@@ -289,7 +289,11 @@ private fun PackChips(packs: List<com.ruwano.launcher.core.AppPacks.Pack>, onPic
                 onClick = { onPick(p) },
                 label = { Text(stringResource(packLabel(p)), maxLines = 1) },
                 leadingIcon = {
-                    androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.Add, null, Modifier.size(18.dp))
+                    androidx.compose.material3.Icon(
+                        androidx.compose.material.icons.Icons.Filled.Add,
+                        contentDescription = null,
+                        modifier = Modifier.size(com.ruwano.launcher.ui.RuwanoIconSizeSmall),
+                    )
                 },
                 shape = com.ruwano.launcher.ui.RuwanoChipShape,
                 colors = androidx.compose.material3.AssistChipDefaults.assistChipColors(

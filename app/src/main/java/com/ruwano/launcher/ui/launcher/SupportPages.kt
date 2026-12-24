@@ -32,7 +32,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.ruwano.launcher.R
 import com.ruwano.launcher.core.AppPrefs
 import com.ruwano.launcher.ui.PrimaryButton
@@ -483,8 +482,7 @@ private fun HeldHeader(title: String, leftMs: Long, endText: String, lineIndex: 
     Column(Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             title,
-            fontSize = 20.sp,
-            lineHeight = 26.sp,
+            style = MaterialTheme.typography.titleLarge,
             color = RuwanoTextPrimary,
             textAlign = TextAlign.Center,
             modifier = Modifier.semantics { heading() },
@@ -492,7 +490,7 @@ private fun HeldHeader(title: String, leftMs: Long, endText: String, lineIndex: 
         Spacer(Modifier.height(16.dp))
         Text(
             timeLeftText(leftMs, standalone = true),
-            style = MaterialTheme.typography.displayMedium.copy(fontSize = 52.sp, lineHeight = 60.sp),
+            style = MaterialTheme.typography.displayMedium,
             // White like the day count: a big violet number read as something to tap.
             color = RuwanoTextPrimary,
             textAlign = TextAlign.Center,
@@ -507,8 +505,7 @@ private fun HeldHeader(title: String, leftMs: Long, endText: String, lineIndex: 
         Spacer(Modifier.height(16.dp))
         Text(
             stringResource(line),
-            fontSize = 17.sp,
-            lineHeight = 24.sp,
+            style = MaterialTheme.typography.bodyLarge,
             color = RuwanoTextSecondary,
             textAlign = TextAlign.Center,
         )

@@ -28,7 +28,7 @@ RES = ROOT / "app/src/main/res"
 OUT = ROOT / "design/design-tokens.json"
 
 # What each color is for: the role's name in the JSON, the Kotlin token (without the "Ruwano" prefix) it is read from,
-# and its meaning. The role names are older than the app's tokens (Figma "Ruwano Brand", Tokens 2.2.0) and stay as they
+# and its meaning. The role names are older than the app's tokens (Figma "Ruwano Brand", Tokens 2.3.0) and stay as they
 # are, because the other repositories read them by name. The app has more tokens than there are roles here.
 ROLES = {
     "ink": ("SurfaceScreen", "The page behind everything."),
@@ -126,8 +126,9 @@ def read_colors(source):
 def read_typography(theme):
     weights = {"ExtraLight": 200, "Light": 300, "Normal": 400, "Medium": 500, "SemiBold": 600}
     scale = {}
-    pattern = r"(\w+) = style\((\d+), (\d+), FontWeight\.(\w+)\)"
-    for role, size, line, weight in re.findall(pattern, theme):
+    # Material's roles only: the styles for one part of the app (`internal val Ruwano...`) are not in the shared file.
+    pattern = r"^ +(\w+) = style\((\d+), (\d+), FontWeight\.(\w+)\)"
+    for role, size, line, weight in re.findall(pattern, theme, re.MULTILINE):
         scale[role] = {
             "size": int(size),
             "lineHeight": int(line),
@@ -240,7 +241,7 @@ def build():
         "buttons": {
             "height": read_dp(sizes, "RuwanoControlHeight"),
             "radius": radius,
-            "label": "labelLarge (titleMedium size on a full-width PrimaryButton)",
+            "label": "labelLarge",
             "primary": {"fill": "brand", "text": "onBrand", "use": "The one main action of a screen."},
             "tonal": {"fill": "surfaceHigh", "text": "text", "use": "A second action. Replaces outlined buttons."},
             "danger": {"fill": "coral", "text": "onCoral", "use": "A step that turns protection down."},

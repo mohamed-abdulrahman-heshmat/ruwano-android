@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -58,7 +57,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.ruwano.launcher.R
 import com.ruwano.launcher.core.WindowHolds
 import com.ruwano.launcher.ui.BackspaceOutlined
@@ -124,7 +122,7 @@ private fun RowScope.Key(text: String?, description: String, enabled: Boolean, o
             Modifier
                 .alpha(if (enabled) 1f else DISABLED_ALPHA)
                 // A floor, not a fixed size: at a large font the digit grew past 70dp and was cut.
-                .sizeIn(minWidth = KEY_SIZE, minHeight = KEY_SIZE)
+                .sizeIn(minWidth = com.ruwano.launcher.ui.RuwanoHeightKeypadKey, minHeight = com.ruwano.launcher.ui.RuwanoHeightKeypadKey)
                 .clip(com.ruwano.launcher.ui.RuwanoButtonShape)
                 .background(RuwanoSurfaceRaised)
                 .semantics { contentDescription = description }
@@ -136,9 +134,14 @@ private fun RowScope.Key(text: String?, description: String, enabled: Boolean, o
             contentAlignment = Alignment.Center,
         ) {
             if (text == null) {
-                Icon(BackspaceOutlined, contentDescription = null, tint = RuwanoTextPrimary, modifier = Modifier.size(28.dp))
+                Icon(
+                    BackspaceOutlined,
+                    contentDescription = null,
+                    tint = RuwanoTextPrimary,
+                    modifier = Modifier.size(com.ruwano.launcher.ui.RuwanoIconSizeLarge),
+                )
             } else {
-                Text(text, style = MaterialTheme.typography.displaySmall.copy(fontSize = 30.sp, lineHeight = 36.sp), color = RuwanoTextPrimary)
+                Text(text, style = com.ruwano.launcher.ui.RuwanoKeypad, color = RuwanoTextPrimary)
             }
         }
     }
@@ -186,8 +189,6 @@ private val KEY_HEIGHT = 80.dp
 /** The pad while a lockout runs: still there, plainly not for pressing. */
 private const val DISABLED_ALPHA = 0.38f
 
-private val KEY_SIZE = 70.dp
-
 private val PAD_MAX_WIDTH = 400.dp
 
 // 0-9 in every language, as everywhere in Ruwano (see LatinDigits). The pad showed ٠-٩ on an Arabic phone.
@@ -198,7 +199,7 @@ private fun label(n: Int): String = n.toString()
 fun PinDots(count: Int, modifier: Modifier = Modifier) {
     val description = quantityString(R.plurals.pin_dots_desc, count.toLong())
     // A PIN can be up to 16 digits: from the tenth the dots get smaller and closer, so they stay on a narrow screen.
-    val dot = if (count <= 9) 14.dp else 11.dp
+    val dot = if (count <= 9) com.ruwano.launcher.ui.RuwanoWidthPinDot else com.ruwano.launcher.ui.RuwanoWidthPinDotSmall
     val gap = if (count <= 9) 14.dp else 6.dp
     Row(
         modifier
@@ -211,7 +212,7 @@ fun PinDots(count: Int, modifier: Modifier = Modifier) {
         // The PIN's length is not fixed, so only the digits typed are drawn; with none, one empty ring.
         if (count == 0) {
             // Not the outline gray: an empty ring must read at 3:1 against the page.
-            Box(Modifier.size(14.dp).border(com.ruwano.launcher.ui.RuwanoBorder, com.ruwano.launcher.ui.RuwanoAndroidPinDotBorderOff, CircleShape))
+            Box(Modifier.size(dot).border(com.ruwano.launcher.ui.RuwanoBorder, com.ruwano.launcher.ui.RuwanoAndroidPinDotBorderOff, CircleShape))
         }
         repeat(count) {
             Box(Modifier.size(dot).clip(CircleShape).background(com.ruwano.launcher.ui.RuwanoAndroidPinDotMarkOn))

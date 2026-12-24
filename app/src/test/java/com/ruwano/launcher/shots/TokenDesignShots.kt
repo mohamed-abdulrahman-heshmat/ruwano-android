@@ -106,4 +106,36 @@ class TokenDesignShots : ShotTest() {
     @Config(qualifiers = "ar-$PHONE")
     @Test
     fun pinLargeArabic() = shot("121-pin-large-ar") { Large { Pin() } }
+
+    @Config(qualifiers = "ar-$SMALL")
+    @Test
+    fun pinSmallArabic() = shot("122-pin-small-ar") { Pin() }
+
+    @Config(qualifiers = "ar-$SMALL")
+    @Test
+    fun pinSmallLargeArabic() = shot("123-pin-small-large-ar") { Large { Pin() } }
+
+    @Composable
+    private fun FullHome() = com.ruwano.launcher.HomeScreen(
+        nowMs = now, favorites = eightFavorites, onOpenApp = {}, onLongPressApp = {}, onOpenList = {}, onOpenSettings = {},
+        showAllApps = true, onSupport = {},
+    )
+
+    @Config(qualifiers = "ar-$PHONE")
+    @Test
+    fun homeFullArabic() = shot("124-home-full-ar") { FullHome() }
+
+    @Config(qualifiers = "ar-$SMALL")
+    @Test
+    fun homeFullSmallArabic() = shot("125-home-full-small-ar") { FullHome() }
+
+    @Config(qualifiers = "ar-$PHONE")
+    @Test
+    fun breakLargeArabic() = shot("126-break-large-ar") {
+        Large {
+            androidx.compose.foundation.layout.Column {
+                com.ruwano.launcher.ui.launcher.StepAwayHeader(untilMs = now + 125 * 60_000L, nowMs = now, lineIndex = 0)
+            }
+        }
+    }
 }

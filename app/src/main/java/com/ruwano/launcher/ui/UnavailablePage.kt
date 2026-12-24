@@ -18,7 +18,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 
 /**
  * The page for an app or screen that is not available: closed, paused, used up. The watcher opens it over the app
@@ -63,7 +62,7 @@ fun UnavailablePage(
             ScreenTitle(title)
             Spacer(Modifier.height(12.dp))
             com.ruwano.launcher.ui.protection.NoteOnPage(byGuardian = false, Modifier.padding(top = 8.dp, bottom = 20.dp))
-            Text(body, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 18.sp, lineHeight = 27.sp), color = RuwanoTextSecondary)
+            Text(body, style = MaterialTheme.typography.bodyLarge, color = RuwanoTextSecondary)
             com.ruwano.launcher.ui.protection.NoteOnPage(byGuardian = true, Modifier.padding(top = 28.dp))
             inScroll()
         }

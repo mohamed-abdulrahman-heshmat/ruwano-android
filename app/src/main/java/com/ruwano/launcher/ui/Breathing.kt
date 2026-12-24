@@ -92,12 +92,12 @@ fun BreathingDialog(
                 )
                 Spacer(Modifier.height(8.dp))
                 androidx.compose.foundation.layout.Box(
-                    Modifier.size(150.dp).clearAndSetSemantics {},
+                    Modifier.size(RuwanoWidthBreathing).clearAndSetSemantics {},
                     contentAlignment = Alignment.Center,
                 ) {
                     androidx.compose.foundation.layout.Box(
                         Modifier
-                            .size(150.dp)
+                            .size(RuwanoWidthBreathing)
                             .graphicsLayer { scaleX = scale; scaleY = scale }
                             .clip(CircleShape)
                             .background(RuwanoBreathingCircle),

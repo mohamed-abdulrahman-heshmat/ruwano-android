@@ -5,7 +5,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
 /*
- * The design tokens of Ruwano on Android: the Figma file "Ruwano Brand", Tokens 2.2.0, dark values (the app is dark only).
+ * The design tokens of Ruwano on Android: the Figma file "Ruwano Brand", Tokens 2.3.0, dark values (the app is dark only).
  * A name says what a color is for, so two names may hold the same value: pick by the role on screen, never by the look.
  * The light values, which only Windows reads, are in tools/design_tokens.py. No screen writes a color of its own.
  */
@@ -143,6 +143,40 @@ internal val RuwanoFocusRingGap = 2.dp
 /** Buttons and one-line text fields. */
 internal val RuwanoControlHeight = 52.dp
 internal val RuwanoTouchTarget = 48.dp
+
+// Icons
+/** An icon on its own. */
+internal val RuwanoIconSizeDefault = 24.dp
+
+/** The arrow at the end of a row. */
+internal val RuwanoIconSizeRow = 22.dp
+
+/** Beside the words of a button. */
+internal val RuwanoIconSizeButton = 20.dp
+
+/** Inside a chip, a small button or a status mark. */
+internal val RuwanoIconSizeSmall = 16.dp
+
+/** Backspace on the digit pad. */
+internal val RuwanoIconSizeLarge = 28.dp
+
+// Switches, radio marks and status marks
+internal val RuwanoWidthSwitch = 52.dp
+internal val RuwanoHeightSwitch = 32.dp
+internal val RuwanoWidthSwitchThumbOn = 24.dp
+internal val RuwanoWidthSwitchThumbOff = 16.dp
+internal val RuwanoWidthRadio = 24.dp
+internal val RuwanoWidthRadioMark = 12.dp
+internal val RuwanoWidthStatusMark = 28.dp
+internal val RuwanoWidthStatusDot = 8.dp
+
+// The digit pad and the breathing minute. The seconds of a breath (4, 2, 6) are in core Breathing.Phase.
+internal val RuwanoHeightKeypadKey = 70.dp
+internal val RuwanoWidthPinDot = 14.dp
+
+/** From the tenth digit, so a long PIN stays on a narrow screen. */
+internal val RuwanoWidthPinDotSmall = 11.dp
+internal val RuwanoWidthBreathing = 150.dp
 
 // Space
 internal val RuwanoScreenEdge = 20.dp

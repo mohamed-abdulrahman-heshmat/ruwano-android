@@ -2,7 +2,6 @@ package com.ruwano.launcher.ui.setup
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -13,12 +12,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -28,11 +25,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.ruwano.launcher.R
 import com.ruwano.launcher.core.Mode
 import com.ruwano.launcher.core.SetupError
@@ -41,20 +36,20 @@ import com.ruwano.launcher.core.SetupState
 import com.ruwano.launcher.core.SetupStep
 import com.ruwano.launcher.ui.BrandMark
 import com.ruwano.launcher.ui.ProtectionUi
+import com.ruwano.launcher.ui.RadioMark
 import com.ruwano.launcher.ui.RuwanoBorder
 import com.ruwano.launcher.ui.RuwanoBorderSelected
 import com.ruwano.launcher.ui.RuwanoCard
 import com.ruwano.launcher.ui.RuwanoLineDivider
 import com.ruwano.launcher.ui.RuwanoProgressBar
 import com.ruwano.launcher.ui.RuwanoProgressTrack
-import com.ruwano.launcher.ui.RuwanoRadioBorderOff
-import com.ruwano.launcher.ui.RuwanoRadioMarkOn
 import com.ruwano.launcher.ui.RuwanoSelectionMark
 import com.ruwano.launcher.ui.RuwanoStatusDanger
 import com.ruwano.launcher.ui.RuwanoSurfaceRaised
 import com.ruwano.launcher.ui.RuwanoSurfaceScreen
 import com.ruwano.launcher.ui.RuwanoTextPrimary
 import com.ruwano.launcher.ui.RuwanoTextSecondary
+import com.ruwano.launcher.ui.RuwanoWidthRadio
 import com.ruwano.launcher.ui.pageBody
 import com.ruwano.launcher.ui.pin.DigitPad
 import com.ruwano.launcher.ui.pin.PinDots
@@ -185,19 +180,9 @@ internal fun ChoiceCard(selected: Boolean, title: String, description: String, o
         Spacer(Modifier.width(14.dp))
         // Drawn only: the card already tells TalkBack it is selected.
         val markTop = with(androidx.compose.ui.platform.LocalDensity.current) {
-            ((titleStyle.lineHeight.toDp() - 24.dp) / 2).coerceAtLeast(0.dp)
+            ((titleStyle.lineHeight.toDp() - RuwanoWidthRadio) / 2).coerceAtLeast(0.dp)
         }
-        Box(
-            Modifier
-                .padding(top = markTop)
-                .size(24.dp)
-                .clip(CircleShape)
-                .border(RuwanoBorderSelected, if (selected) RuwanoRadioMarkOn else RuwanoRadioBorderOff, CircleShape)
-                .clearAndSetSemantics {},
-            contentAlignment = Alignment.Center,
-        ) {
-            if (selected) Box(Modifier.size(12.dp).clip(CircleShape).background(RuwanoRadioMarkOn))
-        }
+        RadioMark(selected, Modifier.padding(top = markTop))
     }
 }
 
@@ -211,7 +196,7 @@ private fun ColumnScope.RecapStep(state: SetupState, saving: Boolean, saveFailed
             stringResource(
                 if (child) R.string.setup_recap_child else R.string.setup_recap_test,
             ),
-            style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp, lineHeight = 26.sp),
+            style = MaterialTheme.typography.bodyLarge,
             color = RuwanoTextSecondary,
         )
         Spacer(Modifier.height(20.dp))

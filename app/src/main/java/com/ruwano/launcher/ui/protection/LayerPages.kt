@@ -128,7 +128,7 @@ internal fun StatusLine(label: String, ok: Boolean?) {
     }
     // One spoken line for TalkBack: the label carries the state, the mark is visual only.
     Row(Modifier.fillMaxWidth().padding(vertical = 7.dp).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.Top) {
-        com.ruwano.launcher.ui.StatusMark(ok, color, size = 26.dp)
+        com.ruwano.launcher.ui.StatusMark(ok, color)
         Spacer(Modifier.width(12.dp))
         Text(label, style = MaterialTheme.typography.bodyLarge, color = if (ok == false) RuwanoStatusWarning else RuwanoTextPrimary)
     }

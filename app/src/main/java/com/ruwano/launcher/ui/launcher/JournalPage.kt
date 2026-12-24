@@ -230,7 +230,7 @@ fun JournalPage(onBack: () -> Unit) {
                                     // A note with no words already reads "Voice note" as its text: said once, not twice.
                                     contentDescription = if (e.text.isBlank()) null else voiceNoteLabel,
                                     tint = RuwanoTextSecondary,
-                                    modifier = Modifier.size(16.dp).align(androidx.compose.ui.Alignment.CenterVertically),
+                                    modifier = Modifier.size(com.ruwano.launcher.ui.RuwanoIconSizeSmall).align(androidx.compose.ui.Alignment.CenterVertically),
                                 )
                                 Text(
                                     " " + JournalTime.voiceLength(e.voiceMs) + "  ·  ",
@@ -441,7 +441,7 @@ private fun JournalEditor(
                     onClick = { mood = if (selected) null else m },
                     label = { Text(moodText(m)) },
                     leadingIcon = if (selected) {
-                        { Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }
+                        { Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(com.ruwano.launcher.ui.RuwanoIconSizeSmall)) }
                     } else {
                         null
                     },
@@ -608,7 +608,7 @@ private fun VoiceNote(
                     Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics(mergeDescendants = true) {},
                     verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                 ) {
-                    com.ruwano.launcher.ui.StatusDot(RuwanoStatusDanger, 10.dp)
+                    com.ruwano.launcher.ui.StatusDot(RuwanoStatusDanger)
                     Spacer(Modifier.size(10.dp))
                     Text(
                         stringResource(
@@ -809,7 +809,7 @@ private fun VoicePlayerRow(voice: String, voiceMs: Long) {
                 if (playing) PauseIcon else Icons.Filled.PlayArrow,
                 contentDescription = null,
                 tint = com.ruwano.launcher.ui.RuwanoActionSecondaryLabel,
-                modifier = Modifier.size(24.dp),
+                modifier = Modifier.size(com.ruwano.launcher.ui.RuwanoIconSizeDefault),
             )
         }
         Spacer(Modifier.size(12.dp))

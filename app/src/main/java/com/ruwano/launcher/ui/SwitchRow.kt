@@ -1,5 +1,9 @@
 package com.ruwano.launcher.ui
 
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -7,11 +11,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
@@ -46,19 +52,13 @@ fun SwitchRow(
             Column(Modifier.weight(1f).padding(end = 16.dp)) {
                 Text(label, style = MaterialTheme.typography.titleMedium, color = RuwanoTextPrimary)
                 if (hint != null) {
-                    Text(hint, style = MaterialTheme.typography.bodyMedium, color = RuwanoTextSecondary, modifier = Modifier.padding(top = 2.dp))
+                    Text(hint, style = MaterialTheme.typography.bodySmall, color = RuwanoTextSecondary, modifier = Modifier.padding(top = 2.dp))
                 }
             }
-            // Null: the row takes the touch (see above).
             val up = with(androidx.compose.ui.platform.LocalDensity.current) {
-                ((MaterialTheme.typography.titleMedium.lineHeight.toDp() - SWITCH_HEIGHT) / 2).coerceAtMost(0.dp)
+                ((MaterialTheme.typography.titleMedium.lineHeight.toDp() - RuwanoHeightSwitch) / 2).coerceAtMost(0.dp)
             }
-            Switch(
-                checked = checked,
-                onCheckedChange = null,
-                colors = ruwanoSwitchColors(),
-                modifier = if (hint != null) Modifier.offset(y = up) else Modifier,
-            )
+            SwitchMark(checked, if (hint != null) Modifier.offset(y = up) else Modifier)
         }
         // Status lines and choices sit under the row, across its full width: they are not part of the toggle's touch.
         Column(
@@ -75,4 +75,25 @@ fun SwitchRow(
     }
 }
 
-private val SWITCH_HEIGHT = 32.dp
+/**
+ * The switch itself, drawn only: the row takes the touch and tells TalkBack the state. On is a yellow track with a dark
+ * thumb; off is quiet grays inside a border. Not Material's Switch: its border has a fixed 2dp width.
+ */
+@Composable
+private fun SwitchMark(checked: Boolean, modifier: Modifier) {
+    val thumb by animateDpAsState(if (checked) RuwanoWidthSwitchThumbOn else RuwanoWidthSwitchThumbOff, label = "switch thumb")
+    val start by animateDpAsState(
+        // On: as far from the end of the track as from its top. Off: the same at the start.
+        if (checked) RuwanoWidthSwitch - (RuwanoHeightSwitch + RuwanoWidthSwitchThumbOn) / 2 else (RuwanoHeightSwitch - RuwanoWidthSwitchThumbOff) / 2,
+        label = "switch place",
+    )
+    Box(
+        modifier
+            .size(RuwanoWidthSwitch, RuwanoHeightSwitch)
+            .background(if (checked) RuwanoSwitchTrackOn else RuwanoSwitchTrackOff, CircleShape)
+            .border(RuwanoBorder, if (checked) RuwanoSwitchTrackOn else RuwanoSwitchBorderOff, CircleShape),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Box(Modifier.offset(x = start).size(thumb).background(if (checked) RuwanoSwitchThumbOn else RuwanoSwitchThumbOff, CircleShape))
+    }
+}

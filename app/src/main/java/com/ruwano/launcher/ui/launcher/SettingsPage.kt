@@ -521,13 +521,13 @@ internal fun ExpandRow(
     ) {
         Column(Modifier.weight(1f)) {
             Text(text, style = MaterialTheme.typography.titleMedium, color = RuwanoTextPrimary)
-            if (summary != null) Text(summary, style = MaterialTheme.typography.bodyMedium, color = summaryColor)
+            if (summary != null) Text(summary, style = MaterialTheme.typography.bodySmall, color = summaryColor)
         }
         androidx.compose.material3.Icon(
             if (open) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
             contentDescription = null,
             tint = RuwanoTextSecondary,
-            modifier = Modifier.padding(start = 8.dp).size(22.dp),
+            modifier = Modifier.padding(start = 8.dp).size(com.ruwano.launcher.ui.RuwanoIconSizeRow),
         )
     }
 }

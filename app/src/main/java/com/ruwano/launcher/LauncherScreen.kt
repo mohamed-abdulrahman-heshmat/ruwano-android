@@ -85,9 +85,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Velocity
@@ -1118,7 +1116,7 @@ internal fun HomeScreen(
                 )
                 Text(
                     date,
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Normal),
+                    style = MaterialTheme.typography.bodyLarge,
                     color = RuwanoTextSecondary,
                     modifier = Modifier
                         // The empty strip under the date takes the tap too, so the date is a 48dp target (it was about
@@ -1147,10 +1145,10 @@ internal fun HomeScreen(
                                 onLongClick = { onLongPressApp(app) },
                             )
                             .semantics { customActions = allAppsAction }
-                            .padding(vertical = 9.dp),
+                            .padding(vertical = 6.dp),
                     ) {
                         AppIcon(app.packageName, app.label)
-                        Text(app.label, style = HomeAppStyle, color = RuwanoTextPrimary)
+                        Text(app.label, style = com.ruwano.launcher.ui.RuwanoHomeApp, color = RuwanoTextPrimary)
                     }
                 }
             }
@@ -1187,7 +1185,7 @@ internal fun HomeScreen(
                 Icons.Filled.KeyboardArrowUp,
                 contentDescription = null,
                 tint = RuwanoTextSecondary,
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(com.ruwano.launcher.ui.RuwanoIconSizeButton),
             )
             Spacer(Modifier.width(6.dp))
             Text(stringResource(R.string.home_all_apps), style = MaterialTheme.typography.labelLarge, color = RuwanoTextSecondary)
@@ -1195,15 +1193,6 @@ internal fun HomeScreen(
         }
     }
 }
-
-/** A favorite on Home: large and light, the launcher's signature line. */
-private val HomeAppStyle = TextStyle(
-    fontFamily = com.ruwano.launcher.ui.RuwanoFont,
-    fontWeight = FontWeight.Light,
-    fontSize = 27.sp,
-    lineHeight = 34.sp,
-    letterSpacing = 0.sp,
-)
 
 /** The hours and minutes, in Latin or Arabic-Indic digits. */
 private val CLOCK_DIGITS = Regex("[0-9\\u0660-\\u0669]+[:.][0-9\\u0660-\\u0669]+")
@@ -1218,7 +1207,8 @@ private fun clockText(time: String, scale: Float = 1f): AnnotatedString = buildA
         withStyle(SpanStyle(fontSize = 88.sp * scale)) { append(time) }
         return@buildAnnotatedString
     }
-    val small = SpanStyle(fontSize = 22.sp * scale, fontWeight = FontWeight.Normal, letterSpacing = 0.sp)
+    val period = com.ruwano.launcher.ui.RuwanoClockPeriod
+    val small = period.toSpanStyle().copy(fontSize = period.fontSize * scale)
     val before = time.substring(0, digits.range.first).trim()
     val after = time.substring(digits.range.last + 1).trim()
     if (before.isNotEmpty()) withStyle(small) { append("$before ") }
@@ -1228,8 +1218,8 @@ private fun clockText(time: String, scale: Float = 1f): AnnotatedString = buildA
 
 private const val MIN_CLOCK_SCALE = 0.6f
 
-/** Tap space added under the Home date: its 28dp line plus this reaches the 48dp minimum touch target. */
-private val DATE_TAP_EXTRA = 20.dp
+/** Tap space added under the Home date: its 26dp line plus this reaches the 48dp minimum touch target. */
+private val DATE_TAP_EXTRA = 22.dp
 
 /** A swipe up this long opens the app list when the finger lifts... */
 private val SWIPE_OPEN_END = 20.dp
@@ -1541,21 +1531,12 @@ private fun AppRow(app: AppInfo, onOpen: (AppInfo) -> Unit, onLongPress: (AppInf
                 onLongClick = { onLongPress(app) },
             )
             // No side inset: names (or icons) start on the search field's edge, one column down the page.
-            .padding(vertical = 10.dp),
+            .padding(vertical = 9.dp),
     ) {
         AppIcon(app.packageName, app.label)
-        Text(app.label, style = ListAppStyle, color = RuwanoTextPrimary)
+        Text(app.label, style = com.ruwano.launcher.ui.RuwanoAppList, color = RuwanoTextPrimary)
     }
 }
-
-/** A row of the app list: a little smaller than Home, so more apps fit on a screen. */
-private val ListAppStyle = TextStyle(
-    fontFamily = com.ruwano.launcher.ui.RuwanoFont,
-    fontWeight = FontWeight.Normal,
-    fontSize = 21.sp,
-    lineHeight = 28.sp,
-    letterSpacing = 0.sp,
-)
 
 /** How long after Home appears the app list is built in the background (Home is drawn first). */
 private const val LIST_PREBUILD_MS = 600L

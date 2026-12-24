@@ -48,6 +48,9 @@ abstract class ShotTest {
         AppInfo("Calendar", "com.google.android.calendar"),
     )
 
+    /** Home's most. */
+    protected val eightFavorites = (favorites + favorites).take(8).mapIndexed { i, a -> a.copy(packageName = "p$i") }
+
     protected fun shot(name: String, act: () -> Unit = {}, content: @Composable () -> Unit) {
         compose.setContent {
             RuwanoTheme { Box(Modifier.fillMaxSize().background(RuwanoSurfaceScreen)) { content() } }
@@ -90,4 +93,8 @@ abstract class ShotTest {
 }
 
 internal const val PHONE = "w411dp-h891dp-xxhdpi"
+
+/** A small phone: the least room a page gets. */
+internal const val SMALL = "w360dp-h640dp-xhdpi"
+
 internal const val LONG = "w411dp-h4600dp-hdpi"

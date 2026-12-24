@@ -40,9 +40,11 @@ internal class UnseenPage(private val context: Context) {
 
     private fun dp(v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, context.resources.displayMetrics)
 
-    private fun words(@FontRes font: Int, sp: Float, ink: Int) = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+    private fun sp(v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, v, context.resources.displayMetrics)
+
+    private fun words(@FontRes font: Int, size: Float, ink: Int) = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         color = ink
-        textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, sp, context.resources.displayMetrics)
+        textSize = sp(size)
         typeface = runCatching { ResourcesCompat.getFont(context, font) }.getOrNull()
     }
 
@@ -52,14 +54,16 @@ internal class UnseenPage(private val context: Context) {
         if (w == width && heading != null) return
         width = w
         val across = min(w - 2 * side, dp(READING_DP)).toInt().coerceAtLeast(1)
-        heading = laid(R.string.cover_unseen_title, title, across, 1.2f)
-        reason = laid(R.string.cover_unseen_note, body, across, 1.3f)
+        heading = laid(R.string.cover_unseen_title, title, across, TITLE_LINE_SP)
+        reason = laid(R.string.cover_unseen_note, body, across, BODY_LINE_SP)
     }
 
-    private fun laid(text: Int, paint: TextPaint, across: Int, spacing: Float): StaticLayout {
+    private fun laid(text: Int, paint: TextPaint, across: Int, lineSp: Float): StaticLayout {
         val s = context.getString(text)
+        // What the letters lack of the line height, or have too much of it: a line is as tall as on every other page.
+        val extra = sp(lineSp) - paint.fontSpacing
         return StaticLayout.Builder.obtain(s, 0, s.length, paint, across)
-            .setAlignment(Layout.Alignment.ALIGN_NORMAL).setLineSpacing(0f, spacing).build()
+            .setAlignment(Layout.Alignment.ALIGN_NORMAL).setLineSpacing(extra, 1f).build()
     }
 
     fun draw(canvas: Canvas) {
@@ -73,8 +77,10 @@ internal class UnseenPage(private val context: Context) {
     }
 
     private companion object {
-        const val TITLE_SP = 26f
-        const val BODY_SP = 18f
+        const val TITLE_SP = 28f
+        const val TITLE_LINE_SP = 40f
+        const val BODY_SP = 16f
+        const val BODY_LINE_SP = 26f
         const val READING_DP = 560f
 
         /** The height of the navigation bar at the bottom of the screen; 0 when it is at the side, or there is none. */

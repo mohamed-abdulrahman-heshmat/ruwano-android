@@ -208,7 +208,7 @@ class DesignShots : ShotTest() {
     @Composable
     private fun HomeWithLines(many: Boolean) = HomeScreen(
         nowMs = now,
-        favorites = if (many) (favorites + favorites + favorites).take(8).mapIndexed { i, a -> a.copy(packageName = "p$i") } else favorites,
+        favorites = if (many) eightFavorites else favorites,
         onOpenApp = {}, onLongPressApp = {}, onOpenList = {}, onOpenSettings = {},
         showAllApps = true, onSupport = {},
     )

@@ -61,9 +61,9 @@ internal fun PageRow(title: String, summary: String, ok: Boolean? = null, state:
             Text(title, style = MaterialTheme.typography.titleMedium, color = RuwanoTextPrimary)
             // A state is drawn as everywhere else, its dot on the first line of the words.
             if (state) {
-                com.ruwano.launcher.ui.StatusNote(summary, color)
+                com.ruwano.launcher.ui.StatusNote(summary, color, style = MaterialTheme.typography.bodySmall)
             } else {
-                Text(summary, style = MaterialTheme.typography.bodyMedium, color = color)
+                Text(summary, style = MaterialTheme.typography.bodySmall, color = color)
             }
         }
         com.ruwano.launcher.ui.RowChevron()

@@ -33,7 +33,7 @@ fun BackButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Bool
             Icons.AutoMirrored.Filled.ArrowBack,
             contentDescription = stringResource(R.string.setup_back),
             tint = if (enabled) RuwanoTextPrimary else RuwanoDisabledLabel,
-            modifier = Modifier.size(24.dp),
+            modifier = Modifier.size(RuwanoIconSizeDefault),
         )
     }
 }

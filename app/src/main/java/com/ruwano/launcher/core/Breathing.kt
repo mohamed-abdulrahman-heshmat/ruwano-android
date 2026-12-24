@@ -2,6 +2,7 @@ package com.ruwano.launcher.core
 
 /** A one-minute breathing pattern: in 4 s, hold 2 s, out 6 s, five times. Pure, so it is unit-tested. */
 object Breathing {
+    /** The seconds are the design tokens motion/breathe-in, breathe-hold and breathe-out. */
     enum class Phase(val seconds: Int) { In(4), Hold(2), Out(6) }
 
     /** [round] counts from 1 to [ROUNDS], so the person sees how much of the minute is left. */

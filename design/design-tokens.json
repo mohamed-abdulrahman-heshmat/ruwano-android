@@ -272,7 +272,7 @@
   "buttons": {
     "height": 52,
     "radius": 12,
-    "label": "labelLarge (titleMedium size on a full-width PrimaryButton)",
+    "label": "labelLarge",
     "primary": {
       "fill": "brand",
       "text": "onBrand",

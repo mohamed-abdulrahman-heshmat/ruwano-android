@@ -289,6 +289,6 @@ private fun LazyListScope.pickRows(
         app,
         checked = app.packageName in chosen,
         enabled = !locked,
-        notes = { if (locked && why != null) Text(why, style = MaterialTheme.typography.bodyMedium, color = RuwanoTextSecondary) },
+        notes = { if (locked && why != null) Text(why, style = MaterialTheme.typography.bodySmall, color = RuwanoTextSecondary) },
     ) { onToggle(app.packageName, it) }
 }

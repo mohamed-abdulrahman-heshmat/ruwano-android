@@ -9,8 +9,6 @@ import androidx.compose.material3.CheckboxColors
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
-import androidx.compose.material3.SwitchColors
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
@@ -31,17 +29,6 @@ internal val RuwanoFont = FontFamily(
     Font(R.font.ibm_plex_sans_arabic_regular, FontWeight.Normal),
     Font(R.font.ibm_plex_sans_arabic_medium, FontWeight.Medium),
     Font(R.font.ibm_plex_sans_arabic_semibold, FontWeight.SemiBold),
-)
-
-/** Every Switch in the app: a yellow track with a dark thumb when on, quiet grays when off. */
-@Composable
-internal fun ruwanoSwitchColors(): SwitchColors = SwitchDefaults.colors(
-    checkedThumbColor = RuwanoSwitchThumbOn,
-    checkedTrackColor = RuwanoSwitchTrackOn,
-    checkedBorderColor = RuwanoSwitchTrackOn,
-    uncheckedThumbColor = RuwanoSwitchThumbOff,
-    uncheckedTrackColor = RuwanoSwitchTrackOff,
-    uncheckedBorderColor = RuwanoSwitchBorderOff,
 )
 
 /** Every Checkbox in the app. A locked one (an app that is always on) keeps its tick in the disabled gray. */
@@ -83,6 +70,18 @@ private val RuwanoTypography = Typography(
     labelMedium = style(13, 20, FontWeight.Medium),
     labelSmall = style(11, 18, FontWeight.Medium),
 )
+
+/** An app's name on Home. */
+internal val RuwanoHomeApp = style(28, 40, FontWeight.Light)
+
+/** An app's name in the app list: smaller than Home, so more apps fit on a screen. */
+internal val RuwanoAppList = style(20, 30, FontWeight.Normal)
+
+/** AM or PM beside the clock. */
+internal val RuwanoClockPeriod = style(22, 32, FontWeight.Normal)
+
+/** A digit on the digit pad. */
+internal val RuwanoKeypad = style(30, 40, FontWeight.Light)
 
 /**
  * One corner for everything on the page: [RuwanoRadius]. Only what floats above the page (dialogs, sheets) takes one step
