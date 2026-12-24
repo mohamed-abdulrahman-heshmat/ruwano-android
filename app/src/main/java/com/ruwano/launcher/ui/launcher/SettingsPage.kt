@@ -69,6 +69,9 @@ fun SettingsPage(
     onProtection: () -> Unit,
     onReplayTutorial: () -> Unit,
     onBack: () -> Unit,
+    /** Ruwano's WhatsApp channel, or null while there is no link ([com.ruwano.launcher.core.ChannelLink]). */
+    channelAddress: String? = com.ruwano.launcher.core.ChannelLink.address(),
+    onChannel: (android.content.Intent) -> Unit = {},
 ) {
     PageFrame(stringResource(R.string.settings_title), onBack) {
         // One row: everything that protects the phone (filter, list, cover, guard) lives on Protection, with its
@@ -134,9 +137,46 @@ fun SettingsPage(
             MenuRow(stringResource(R.string.settings_help), onHelp)
             CardDivider()
             MenuRow(stringResource(R.string.settings_replay_tutorial), onReplayTutorial)
+            // Not with a Guardian: the phone may be a child's, and the channel is for adults.
+            if (mode != Mode.Guardian) {
+                CardDivider()
+                ChannelRow(channelAddress, onChannel)
+            }
         }
         Spacer(Modifier.height(24.dp))
     }
+}
+
+/**
+ * Ruwano's channel on WhatsApp: posts, and the dates of the 3-month groups. What others may see is said before WhatsApp opens. With no
+ * [address] yet the row is there all the same (owner, 2026-12-24) and says that the channel is not open.
+ */
+@Composable
+private fun ChannelRow(address: String?, onOpen: (android.content.Intent) -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var ask by remember { mutableStateOf(false) }
+    if (ask && address == null) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { ask = false },
+            title = { Text(stringResource(R.string.channel_title), color = RuwanoWhite) },
+            text = { com.ruwano.launcher.ui.DialogText(stringResource(R.string.channel_none)) },
+            confirmButton = { com.ruwano.launcher.ui.TextAction(stringResource(R.string.breathe_done)) { ask = false } },
+            containerColor = com.ruwano.launcher.ui.RuwanoSurface,
+        )
+    } else if (ask && address != null) {
+        DisclosureDialog(
+            title = stringResource(R.string.channel_title),
+            body = stringResource(R.string.channel_body),
+            continueLabel = stringResource(R.string.channel_open),
+            onContinue = {
+                ask = false
+                val view = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(address))
+                onOpen(view.setPackage(whatsAppPackage(context) ?: WHATSAPP_PACKAGES.first()))
+            },
+            onDismiss = { ask = false },
+        )
+    }
+    MenuRow(stringResource(R.string.channel_title)) { ask = true }
 }
 
 /**

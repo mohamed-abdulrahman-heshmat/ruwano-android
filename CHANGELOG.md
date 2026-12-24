@@ -11,6 +11,10 @@ Three features chosen by the owner after two rounds with a council of three revi
 - **Texts that promised too much are plainer:** that an urge passes within minutes, that the next time gets easier, that explicit
   pictures are covered in every case. The website filter and the screen cover now say that they can miss some.
 
+### Ruwano's WhatsApp channel, waiting for its link (2026-12-24)
+- A row in Settings opens the channel, which has posts and the dates of the 3-month groups, after saying what others may see. Until the
+  link is put in `core/ChannelLink.kt`, it says that the channel is not open yet. It is not shown with a Guardian.
+
 ### Two quiet lines (2026-12-24)
 Asked for by the owner, their form settled by a council of three reviewers. Not tried on a phone.
 - **"Just for today" on Home, for who asks for it:** a switch in Settings, off by default. One tap starts a minute of breathing.

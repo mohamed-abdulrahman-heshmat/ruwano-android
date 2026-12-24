@@ -135,6 +135,30 @@ class DesignShots {
     @Test
     fun supportFullLarge() = supportFull("85-support-full-large", large = true)
 
+    /** The WhatsApp channel in Settings: the row, then what a tap says with and without a link. */
+    private fun channel(name: String, address: String?, tap: Boolean) = shot(name, act = {
+        val row = compose.onNodeWithText(compose.activity.getString(com.ruwano.launcher.R.string.channel_title)).performScrollTo()
+        if (tap) row.performClick()
+        compose.waitForIdle()
+    }) {
+        com.ruwano.launcher.ui.launcher.SettingsPage(
+            mode = Mode.Test, showIcons = false, onShowIcons = {}, onSupport = {}, onHidden = {}, onHelp = {}, onLanguage = {},
+            onPrivacy = {}, onProtection = {}, onReplayTutorial = {}, onBack = {}, channelAddress = address,
+        )
+    }
+
+    @Config(qualifiers = "ar-$PHONE")
+    @Test
+    fun channelRowArabic() = channel("86-channel-row-ar", null, tap = false)
+
+    @Config(qualifiers = "ar-$PHONE")
+    @Test
+    fun channelNoneArabic() = channel("87-channel-none-ar", null, tap = true)
+
+    @Config(qualifiers = "ar-$PHONE")
+    @Test
+    fun channelNoticeArabic() = channel("88-channel-notice-ar", "https://whatsapp.com/channel/abc", tap = true)
+
     /** The day counter alone, at the bottom of the page: a long run after an earlier one. */
     private fun counter(name: String, prefs: AppPrefs) = shot(name, act = {
         compose.onNodeWithText(compose.activity.getString(com.ruwano.launcher.R.string.setback_log)).performScrollTo()

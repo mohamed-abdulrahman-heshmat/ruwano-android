@@ -126,6 +126,11 @@
     <string name="settings_own_reminders_desc">الدقائق الباقية من الحد اليومي، وتذكير التجربة، وتذكير تغطية الشاشة. تنبيهات توقف الحماية تصل دائمًا.</string>
     <string name="settings_help">المساعدة والأسئلة الشائعة</string>
     <string name="settings_replay_tutorial">إعادة الجولة التعليمية</string>
+    <string name="channel_title">قناة روانو على واتساب</string>
+    <string name="channel_body">للبالغين (18+) الذين يريدون ترك الإباحية. في القناة منشورات، ومواعيد مجموعات تقضي 3 أشهر معًا. القناة خارج روانو، ويمكنك المغادرة في أي وقت.\n\nمتابعو القناة لا يرون بعضهم. وإذا انضممت لاحقًا إلى مجموعة، فقد يرى أعضاؤها رقمك واسمك وصورتك في واتساب.</string>
+    <string name="channel_none">لم تُفتح القناة بعد. ستجد فيها المنشورات ومواعيد مجموعات الـ 3 أشهر.</string>
+    <string name="channel_open">فتح واتساب</string>
+    <string name="channel_failed">تعذّر فتح واتساب على هذا الهاتف.</string>
     <string name="home_settings">الإعدادات</string>
     <string name="fix_vpn">تشغيل الفلتر</string>
     <string name="vpn_disclosure_title">قبل التشغيل</string>

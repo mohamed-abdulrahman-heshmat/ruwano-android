@@ -4,9 +4,12 @@ import android.app.Application
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import com.ruwano.launcher.R
 import com.ruwano.launcher.core.Mode
 import com.ruwano.launcher.ui.launcher.SettingsPage
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -28,7 +31,7 @@ class SettingsPageTest {
     private val opened = mutableListOf<String>()
     private val iconChoices = mutableListOf<Boolean>()
 
-    private fun show(mode: Mode) {
+    private fun show(mode: Mode, channel: String? = null) {
         compose.setContent {
             RuwanoTheme {
                 SettingsPage(
@@ -43,9 +46,39 @@ class SettingsPageTest {
                     onProtection = { opened += "protection" },
                     onReplayTutorial = { opened += "tutorial" },
                     onBack = { opened += "back" },
+                    channelAddress = channel,
+                    onChannel = { opened += it.dataString.orEmpty() },
                 )
             }
         }
+    }
+
+    private val channel = "https://whatsapp.com/channel/abc"
+
+    @Test
+    fun theChannelOpensOnlyAfterItsNotice() {
+        show(Mode.Test, channel)
+        compose.onNodeWithText(string(R.string.channel_title)).performScrollTo().performClick()
+        assertEquals(emptyList<String>(), opened)
+        compose.onNodeWithText(string(R.string.channel_open)).performClick()
+        assertEquals(listOf(channel), opened)
+    }
+
+    @Test
+    fun withoutALinkTheRowSaysTheChannelIsNotOpen() {
+        show(Mode.Test)
+        compose.onNodeWithText(string(R.string.channel_title)).performScrollTo().performClick()
+        compose.onNodeWithText(string(R.string.channel_none)).assertExists()
+        compose.onNodeWithText(string(R.string.channel_open)).assertDoesNotExist()
+        compose.onNodeWithText(string(R.string.breathe_done)).performClick()
+        compose.onNodeWithText(string(R.string.channel_none)).assertDoesNotExist()
+        assertEquals(emptyList<String>(), opened)
+    }
+
+    @Test
+    fun aGuardiansPhoneHasNoChannelRow() {
+        show(Mode.Guardian, channel)
+        compose.onNodeWithText(string(R.string.channel_title)).assertDoesNotExist()
     }
 
     @Test

@@ -699,6 +699,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                             tutorialStep = 0
                         },
                         onBack = ::goBack,
+                        onChannel = { openShortcut(it, R.string.channel_failed) },
                     )
                 }
                 Screen.Privacy -> PrivacyPage(onBack = ::goBack)

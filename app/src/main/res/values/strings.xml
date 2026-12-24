@@ -132,6 +132,11 @@
     <string name="settings_own_reminders_desc">Minutes left of a daily limit, the trial\'s reminder and the screen cover\'s reminder. Notices that protection stopped always come.</string>
     <string name="settings_help">Help &amp; FAQ</string>
     <string name="settings_replay_tutorial">Replay tutorial</string>
+    <string name="channel_title">Ruwano channel on WhatsApp</string>
+    <string name="channel_body">For adults (18+) who want to quit pornography. The channel has posts, and the dates of groups that go through 3 months together. It is outside Ruwano, and you can leave at any time.\n\nPeople who follow the channel do not see each other. If you join a group later, its members may see your number, and your WhatsApp name and photo.</string>
+    <string name="channel_none">The channel is not open yet. Its posts and the dates of the 3-month groups will be there.</string>
+    <string name="channel_open">Open WhatsApp</string>
+    <string name="channel_failed">WhatsApp could not be opened on this phone.</string>
     <string name="home_settings">Settings</string>
     <string name="fix_vpn">Turn on filter</string>
     <string name="vpn_disclosure_title">Before you turn this on</string>

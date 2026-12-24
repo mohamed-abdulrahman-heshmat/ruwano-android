@@ -85,10 +85,10 @@ private fun read(context: Context, uri: Uri): TrustedPerson? = runCatching {
     }
 }.getOrNull()
 
-private val WHATSAPP_PACKAGES = listOf("com.whatsapp", "com.whatsapp.w4b")
+internal val WHATSAPP_PACKAGES = listOf("com.whatsapp", "com.whatsapp.w4b")
 
 /** The installed WhatsApp (or WhatsApp Business) package, or null. Needs the <queries> entries in the manifest. */
-private fun whatsAppPackage(context: Context): String? = WHATSAPP_PACKAGES.firstOrNull { pkg ->
+internal fun whatsAppPackage(context: Context): String? = WHATSAPP_PACKAGES.firstOrNull { pkg ->
     runCatching { context.packageManager.getPackageInfo(pkg, 0) }.isSuccess
 }
 
