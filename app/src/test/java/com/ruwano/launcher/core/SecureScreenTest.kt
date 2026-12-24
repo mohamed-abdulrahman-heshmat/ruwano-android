@@ -34,6 +34,23 @@ class SecureScreenTest {
     }
 
     @Test
+    fun anAppsBlackPageWithABackArrowAndANameIsNotBlank() {
+        // A photo that is still loading in a black viewer: about one pixel in a hundred is not black.
+        val f = frame(black)
+        for (y in 16 until 24) for (x in 4 until 26) f[y * w + x] = -1
+        assertFalse(SecureScreen.blank(f, w, h, skipTop = 10))
+    }
+
+    @Test
+    fun theCoverButtonIsLeftOutByItsPlace() {
+        val f = frame(black)
+        for (y in 100 until 113) for (x in 76 until 89) f[y * w + x] = -1
+        assertFalse(SecureScreen.blank(f, w, h, skipTop = 10))
+        val button = CoverArea(75f / w, 99f / h, 1f, 114f / h, 1f, CoverKind.Person)
+        assertTrue(SecureScreen.blank(f, w, h, skipTop = 10, covered = listOf(button)))
+    }
+
+    @Test
     fun theStatusBarAndNavigationBarDoNotCount() {
         val f = frame(black).band(0, 10).band(h - 12, h)
         assertTrue(SecureScreen.blank(f, w, h, skipTop = 10))

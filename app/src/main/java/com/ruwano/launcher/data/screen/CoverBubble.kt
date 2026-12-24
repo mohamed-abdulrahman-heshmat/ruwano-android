@@ -48,6 +48,7 @@ object CoverBubble {
     private const val EDGE_DP = 12
     private const val TOP_DP = 160
     private const val NAV_DP = 56
+    private const val ROOM_PX = 6
 
     private val main = Handler(Looper.getMainLooper())
 
@@ -80,6 +81,14 @@ object CoverBubble {
 
     fun hide() {
         main.post { remove() }
+    }
+
+    /** Where the button is on the screen, in screen pixels with a little room around it; null when it is not there. Any thread. */
+    fun place(): Rect? = view?.let { v ->
+        runCatching {
+            val at = IntArray(2).also(v::getLocationOnScreen)
+            Rect(at[0] - ROOM_PX, at[1] - ROOM_PX, at[0] + v.width + ROOM_PX, at[1] + v.height + ROOM_PX)
+        }.getOrNull()
     }
 
     /**

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Screen cover: black screens and emoji (2026-12-24)
+Two problems the owner met in WhatsApp. The fixes are not tried on a phone.
+- **The page over a screen Ruwano cannot see looks like Ruwano:** its background, letters and a short title, with the reason and the way out
+  below. The phone's Back button stays in sight. It was a gray block with one line, over that button.
+- **An app's own black page is no longer covered:** a photo or video that is still loading, with a Back arrow and a name on it.
+- **An emoji gets no cover.** The face finder took it for a person. In a test with Android's emoji, four in five of those it had taken for
+  faces are now left alone, nearly all of the yellow ones, and 2 in 1,000 photographed faces were taken for a drawing.
+
 ### The hard moment (2026-12-24)
 Three features chosen by the owner after two rounds with a council of three reviewers. Not tried on a phone.
 - **One thing to do:** "Stand up. Go where there are people or light." It is on Just for today, on the "Not available" page of someone

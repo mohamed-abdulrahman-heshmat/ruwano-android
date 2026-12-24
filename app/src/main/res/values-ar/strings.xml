@@ -425,7 +425,8 @@
     <string name="tile_label">روانو</string>
     <string name="tile_on">فلتر المواقع يعمل</string>
     <string name="tile_off">فلتر المواقع متوقف</string>
-    <string name="cover_unseen_note">لا يستطيع روانو رؤية هذه الشاشة، لذلك غطّاها. ارجع للخلف لترى التطبيق.</string>
+    <string name="cover_unseen_title">هذه الشاشة مغطّاة</string>
+    <string name="cover_unseen_note">التطبيق لا يسمح لأي تطبيق آخر برؤيتها، فلا يعرف روانو إن كان فيها أشخاص. اضغط زر الرجوع للخروج منها.</string>
     <string name="cover_tile_label">تغطية الشاشة</string>
     <string name="cover_tile_off">اضغط للتشغيل</string>
     <string name="cover_tile_on_hint">تعمل. اضغط للإيقاف</string>

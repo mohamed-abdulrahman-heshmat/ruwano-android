@@ -13,11 +13,12 @@ object SecureScreen {
     const val DARK = 3
 
     /**
-     * The share of the looked-at pixels that must be black. Not all: the cover button and a cover that has not come
-     * down yet can be in the frame. A page of an app in black theme still has text and icons on it: at least a few
-     * hundredths of its pixels are not black.
+     * The share of the looked-at pixels that must be black. A secure window has nothing else in it. An app's own black page
+     * (a photo viewer, a video that starts) has a Back arrow and a name on it: about one pixel in a hundred, and at 0.98
+     * the whole screen was covered over it. That slack was there for the cover button, which is now left out by its
+     * place ([covered] in [blank]).
      */
-    const val SHARE = 0.98f
+    const val SHARE = 0.999f
 
     /** Every [STEP]th pixel of every [STEP]th row is looked at. */
     const val STEP = 4
@@ -30,8 +31,8 @@ object SecureScreen {
 
     /**
      * Whether the frame ([pixels], [w] x [h], ARGB) shows a secure window: almost every pixel below the status bar
-     * ([skipTop] rows) and above the navigation bar is black. Pixels under [covered] (Ruwano's own covers, which
-     * the frame shows) are not looked at.
+     * ([skipTop] rows) and above the navigation bar is black. Pixels under [covered] (Ruwano's own covers and
+     * its button, which the frame shows) are not looked at.
      */
     fun blank(pixels: IntArray, w: Int, h: Int, skipTop: Int, covered: List<CoverArea> = emptyList()): Boolean {
         if (w <= 0 || h <= 0 || pixels.size < w * h) return false

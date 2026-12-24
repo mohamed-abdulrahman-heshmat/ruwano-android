@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -134,6 +135,21 @@ class DesignShots {
     @Config(qualifiers = LONG)
     @Test
     fun supportFullLarge() = supportFull("85-support-full-large", large = true)
+
+    /** What covers a screen that Ruwano cannot see, on a phone with three buttons at the bottom. */
+    private fun unseen(name: String) = shot(name) {
+        val page = androidx.compose.runtime.remember { com.ruwano.launcher.data.screen.UnseenPage(compose.activity) }
+        androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+            page.set(size.width.toInt(), size.height.toInt(), bar = (48 * density).toInt())
+            drawContext.canvas.nativeCanvas.let(page::draw)
+        }
+    }
+
+    @Test fun unseenScreen() = unseen("89-unseen")
+
+    @Config(qualifiers = "ar-$PHONE")
+    @Test
+    fun unseenScreenArabic() = unseen("90-unseen-ar")
 
     /** The WhatsApp channel in Settings: the row, then what a tap says with and without a link. */
     private fun channel(name: String, address: String?, tap: Boolean) = shot(name, act = {

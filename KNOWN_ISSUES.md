@@ -48,7 +48,7 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
 - Limits of Android that code cannot close (council review, 2026-12-09):
   - The screen cover sees nothing in a window marked secure (WhatsApp's profile photos, incognito tabs, many video
     apps): screen sharing shows it black. Since 2026-12-19 such a screen is covered whole instead, so a secure video
-    app the cover works in shows only the gray cover. A secure dialog that closes without another screen coming to
+    app the cover works in shows only the page that says so. A secure dialog that closes without another screen coming to
     the front keeps the cover up to 30 seconds (10 without Usage access); a secure screen that stays open shows for a
     moment that often, when the cover comes down to look again. Android 14 and later with the cover helper on: neither
     happens, Ruwano asks Android about the window once a second.
