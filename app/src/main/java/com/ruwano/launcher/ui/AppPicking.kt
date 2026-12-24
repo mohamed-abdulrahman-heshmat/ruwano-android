@@ -75,7 +75,7 @@ internal fun AppPickPage(
             Text(
                 count.orEmpty(),
                 style = MaterialTheme.typography.bodyMedium,
-                color = if (warn) RuwanoAmber else RuwanoWhite,
+                color = if (warn) RuwanoStatusWarning else RuwanoTextPrimary,
                 modifier = Modifier.align(Alignment.CenterVertically).padding(end = 20.dp, top = 12.dp, bottom = 12.dp),
             )
             FlowRow(horizontalArrangement = Arrangement.spacedBy(20.dp)) { actions() }
@@ -91,7 +91,7 @@ internal fun AppPickDialog(onClose: () -> Unit, content: @Composable () -> Unit)
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         // A page of its own: the card it was opened from does not inset its rows.
         CompositionLocalProvider(LocalRowInset provides 0.dp) {
-            Column(Modifier.fillMaxSize().background(RuwanoBlack).safeDrawingPadding()) { content() }
+            Column(Modifier.fillMaxSize().background(RuwanoSurfaceScreen).safeDrawingPadding()) { content() }
         }
     }
 }
@@ -101,7 +101,7 @@ internal fun AppPickDialog(onClose: () -> Unit, content: @Composable () -> Unit)
 internal fun PickHint(text: String) = Text(
     text,
     style = MaterialTheme.typography.bodyMedium,
-    color = RuwanoLightGray,
+    color = RuwanoTextSecondary,
     modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
 )
 
@@ -113,7 +113,7 @@ internal fun GroupLabel(text: String, action: @Composable () -> Unit = {}) {
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text, style = MaterialTheme.typography.labelMedium, color = RuwanoMuted, modifier = Modifier.weight(1f).semantics { heading() })
+        Text(text, style = MaterialTheme.typography.labelMedium, color = RuwanoTextSecondary, modifier = Modifier.weight(1f).semantics { heading() })
         action()
     }
 }
@@ -155,7 +155,7 @@ internal fun LazyListScope.leftOut(text: String) = item(key = "left", contentTyp
     Text(
         text,
         style = MaterialTheme.typography.bodyMedium,
-        color = RuwanoMuted,
+        color = RuwanoTextSecondary,
         modifier = Modifier.padding(top = 16.dp, bottom = 24.dp),
     )
 }
@@ -195,7 +195,7 @@ internal fun AppTickRow(
 internal fun RowScope.AppNameLine(app: AppInfo, enabled: Boolean = true, notes: @Composable ColumnScope.() -> Unit = {}) {
     AppIcon(app.packageName, app.label)
     Column(Modifier.weight(1f)) {
-        Text(app.label, style = MaterialTheme.typography.titleMedium, color = if (enabled) RuwanoWhite else RuwanoMuted)
+        Text(app.label, style = MaterialTheme.typography.titleMedium, color = if (enabled) RuwanoTextPrimary else RuwanoTextSecondary)
         notes()
     }
 }
@@ -214,12 +214,12 @@ internal fun EmptyApps(query: String, loading: Boolean, failed: Boolean, onRetry
         if (loading) {
             BusyRing()
             Spacer(Modifier.height(12.dp))
-            Text(stringResource(R.string.loading_apps), style = MaterialTheme.typography.bodyLarge, color = RuwanoLightGray)
+            Text(stringResource(R.string.loading_apps), style = MaterialTheme.typography.bodyLarge, color = RuwanoTextSecondary)
         } else {
             Text(
                 stringResource(R.string.apps_load_failed),
                 style = MaterialTheme.typography.bodyLarge,
-                color = RuwanoCoral,
+                color = RuwanoStatusDanger,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.spokenWhenShown(),
             )

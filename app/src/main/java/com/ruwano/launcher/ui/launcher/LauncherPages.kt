@@ -16,8 +16,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.ruwano.launcher.ui.LocalRowInset
-import com.ruwano.launcher.ui.RuwanoMuted
-import com.ruwano.launcher.ui.RuwanoWhite
+import com.ruwano.launcher.ui.RuwanoTextPrimary
+import com.ruwano.launcher.ui.RuwanoTextSecondary
 import com.ruwano.launcher.ui.pageBody
 
 /**
@@ -81,11 +81,11 @@ fun MenuRow(text: String, trailing: String?, danger: Boolean, chevron: Boolean =
         Text(
             text,
             style = MaterialTheme.typography.titleMedium,
-            color = if (danger) com.ruwano.launcher.ui.RuwanoCoral else RuwanoWhite,
+            color = if (danger) com.ruwano.launcher.ui.RuwanoStatusDanger else RuwanoTextPrimary,
             modifier = Modifier.weight(1f),
         )
         if (trailing != null) {
-            Text(trailing, style = MaterialTheme.typography.bodyMedium, color = RuwanoMuted, modifier = Modifier.padding(start = 12.dp))
+            Text(trailing, style = MaterialTheme.typography.bodyMedium, color = RuwanoTextSecondary, modifier = Modifier.padding(start = 12.dp))
         }
         if (chevron) {
             com.ruwano.launcher.ui.RowChevron()

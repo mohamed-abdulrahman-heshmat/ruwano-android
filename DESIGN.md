@@ -1,32 +1,33 @@
 ---
 name: Ruwano
-description: A calm, premium dark Android launcher — deep ink, one violet accent, honest status
+description: A calm, premium dark Android launcher — dark gray, one yellow accent, honest status
 colors:
-  ink: "#09080D"
-  surface: "#16151E"
-  surface-high: "#211F2C"
-  hairline: "#2A2836"
-  outline: "#636174"
-  text: "#F6F5FB"
-  text-secondary: "#CFCDDB"
-  text-muted: "#9F9EB2"
-  disabled: "#4C4A5A"
-  accent: "#C6A8FF"
-  brand: "#7B4BFF"
-  magenta: "#D02F8C"
-  good: "#6EE7B7"
-  amber: "#FFC870"
-  coral: "#FF9585"
+  surface-screen: "#2C2B30"
+  surface-raised: "#3A393F"
+  surface-raised-pressed: "#4C4A52"
+  surface-highest: "#45444B"
+  line-divider: "#4C4A52"
+  text-primary: "#FBF9F2"
+  text-secondary: "#C9C7CE"
+  text-link: "#F6D85D"
+  action-primary: "#F6D85D"
+  action-primary-label: "#2C2B30"
+  control-border: "#85838F"
+  disabled-label: "#9A98A2"
+  selection-mark: "#F6D85D"
+  status-success: "#34BC86"
+  status-warning: "#FF8049"
+  status-danger: "#FF8FB0"
 typography:
-  family: "Readex Pro (bundled, SIL OFL), one family for Arabic and Latin"
-  display: { fontSize: "88sp", fontWeight: 200, letterSpacing: "-2.5sp" }
-  headline: { fontSize: "32sp", fontWeight: 600 }
-  title: { fontSize: "20sp", fontWeight: 600 }
-  title-medium: { fontSize: "17sp", fontWeight: 500 }
-  body: { fontSize: "16sp", fontWeight: 400 }
-  label: { fontSize: "13sp", fontWeight: 500, letterSpacing: "0.4sp" }
+  family: "IBM Plex Sans Arabic (bundled, SIL OFL), one family for Arabic and Latin"
+  display: { fontSize: "88sp", lineHeight: "124sp", fontWeight: 200 }
+  headline: { fontSize: "32sp", lineHeight: "48sp", fontWeight: 600 }
+  title: { fontSize: "20sp", lineHeight: "30sp", fontWeight: 600 }
+  title-medium: { fontSize: "17sp", lineHeight: "26sp", fontWeight: 500 }
+  body: { fontSize: "16sp", lineHeight: "26sp", fontWeight: 400 }
+  label: { fontSize: "13sp", lineHeight: "20sp", fontWeight: 500 }
 rounded:
-  chip: "12dp"
+  chip: "8dp"
   input: "12dp"
   card: "12dp"
   dialog: "16dp"
@@ -38,51 +39,53 @@ spacing:
   section-gap: "28dp"
 ---
 
-# Design System: Ruwano ("Nocturne")
+# Design System: Ruwano
 
 ## Overview
 
 Ruwano is the Home screen of people who want calm and protection. It should feel like a premium, quiet object:
-deep ink instead of flat black, one violet accent taken from the logo, a single typeface that is equally at home
+dark gray instead of flat black, one yellow accent, a single typeface that is equally at home
 in Arabic and English, and status that is always said in words and backed by a real check.
 
-All tokens live in `app/src/main/java/com/ruwano/launcher/ui/RuwanoTheme.kt`; shared building blocks in
+Colors and sizes live in `app/src/main/java/com/ruwano/launcher/ui/RuwanoTokens.kt`, type in `ui/RuwanoTheme.kt`; shared building blocks in
 `ui/Components.kt`. Screens never write an inline hex, `Color.White` or a raw font.
 
 ## Colors
 
-- **Ink** `#09080D` — the background, with a trace of the logo's indigo. OLED-friendly.
-- **Surface** `#16151E` — cards, dialogs, sheets, the status chip, banners.
-- **Surface high** `#211F2C` — inputs, digit keys, tonal buttons, focused search.
-- **Hairline** `#2A2836` — dividers between rows inside a card.
-- **Outline** `#636174` — borders of outlined buttons and unselected choices (3.3:1 on ink, 3.0:1 on surface).
-- **Text** `#F6F5FB` / **secondary** `#CFCDDB` / **muted** `#9F9EB2` (7.6:1) / **disabled** `#4C4A5A`.
-- **Accent** `#C6A8FF` — what is chosen or tappable: links, selected cards, PIN dots, section labels of note.
-- **Brand** `#7B4BFF` — fills of primary buttons and switches (text `#F6F5FB` on it 4.5:1). A chosen chip takes a 16% tint of it,
-  never the full fill: that would compete with the screen's one filled button.
-- **Brand gradient** magenta `#D02F8C` → violet → indigo `#4757D6` — the logo, the breathing circle, the faint
-  glow in the corner of Home. Never behind body text.
-- **Status:** **Good** `#6EE7B7` (a real check passed), **Amber** `#FFC870` (checking, worth a look),
-  **Coral** `#FF9585` (needs attention, errors, actions that weaken protection). Soft, never alarming.
+The tokens of the Figma file "Ruwano Brand" (Tokens 2.2.0), dark values: the app is dark only. A token is named after what it does on
+screen (`RuwanoTextLink`, `RuwanoSwitchTrackOn`), so several hold the same value: pick by the role, never by the look.
+
+- **Surfaces:** screen `#2C2B30`, raised `#3A393F` (cards, dialogs, digit keys), highest `#45444B` (fields, menus, toasts), raised-pressed
+  `#4C4A52` (a row or card under the finger), divider `#4C4A52`. No pure black and no pure white anywhere.
+- **Text:** primary `#FBF9F2`, secondary `#C9C7CE` (body, dates, hints), disabled `#9A98A2`.
+- **Yellow** `#F6D85D`: the one main button, links (always underlined), what is on or chosen, progress, the breathing circle. Words and
+  icons on yellow are always dark `#2C2B30`, never light.
+- **Second button:** `#2C2B30` with light words inside a `#85838F` border. **Danger:** `#FF8FB0` with dark words.
+- **Status:** success `#34BC86` (a real check passed), warning `#FF8049` (checking, worth a look), danger `#FF8FB0` (needs attention,
+  errors). Always with a mark and a word. The halo behind a mark is 6% of its color.
 
 **The Honest Status Rule.** Good green appears only when a real check passed (`ProtectionStatus.Active`, an observed
 running filter). Every status is said in words; a dot or ✓ only echoes the words and is hidden from TalkBack.
 
 ## Typography
 
-One family, **Readex Pro** (`res/font`, OFL in `assets/ReadexPro-OFL.txt`), set on every Material text style so a
+One family, **IBM Plex Sans Arabic** (`res/font`, OFL in `assets/IBMPlexSansArabic-OFL.txt`), set on every Material text style so a
 `Text` without a style still gets it. Hierarchy uses size *and* weight:
 
 | Role | Style | Where |
 | --- | --- | --- |
-| Clock | displayLarge 88sp ExtraLight, tight tracking | Home |
-| Big numbers | displayMedium/Small, Light | Step-away timer, day counter, PIN keys |
-| Screen title | headlineLarge 32sp SemiBold | `PageHeader`, setup, PIN, covers |
-| Section/card title | titleLarge 20sp SemiBold | Support cards, mode cards |
-| Row label | titleMedium 17sp Medium | switches, filter row |
-| Body | bodyLarge 16sp / bodyMedium 15sp | text, menu rows (17sp) |
-| Section label | labelMedium 13sp Medium, tracked | above each card |
-| Home favorite | 27sp Light, -0.3sp | Home only; the app list uses 21sp Regular |
+| Clock | displayLarge 88/124sp ExtraLight | Home |
+| Big numbers | displayMedium 56/80, displaySmall 40/56, Light | Step-away timer, day counter, breathing |
+| Screen title | headlineLarge 32/48sp SemiBold | `PageHeader`, setup, PIN, covers |
+| Section/card title | titleLarge 20/30sp SemiBold | Support cards, mode cards |
+| Row label | titleMedium 17/26sp Medium | switches, filter row |
+| Body | bodyLarge 16/26sp, bodyMedium 15/24sp | text, menu rows (17sp) |
+| Section label | labelMedium 13/20sp Medium | above each card |
+| Home favorite | 27/34sp Light | Home only; the app list uses 21/28sp Regular |
+
+No letter spacing anywhere: it pulls joined Arabic letters apart. No Bold: 600 is the heaviest weight.
+Sizes outside the scale, kept as they were: Home favorites, the app list, AM/PM 22sp, the keypad 30sp, a break's header 20sp, the
+"not available" text 18sp, the setup summary 17sp.
 
 Digits are always Latin 0-9 (`LatinDigits`).
 
@@ -90,7 +93,7 @@ Digits are always Latin 0-9 (`LatinDigits`).
 
 Single column, capped at 600dp and centered on wide screens (`readingWidth()`), 20dp side margin (Home 28dp).
 Settings-like pages group related rows in **cards** (`RuwanoCard`): 12dp corners, the same as buttons, rows padded 18dp inside, hairline
-dividers, a chevron on tappable rows. A small tracked label (`SectionHeader`) sits above each group. Cards are
+dividers, a chevron on tappable rows. A small label (`SectionHeader`) sits above each group. Cards are
 separated by 12dp; groups by 28dp. Depth comes from surface steps, never from shadows.
 
 ## Components
@@ -101,15 +104,16 @@ separated by 12dp; groups by 28dp. Depth comes from surface steps, never from sh
 - **Rows** — `MenuRow`, `SwitchRow`, `PageRow`, `ExpandRow`: the name is titleMedium in white, the line under it bodyMedium in muted,
   56dp or taller, a `CardDivider` between two of them. A card of rows is not padded; the rows pad themselves.
 - **MenuRow** — optional trailing value, chevron inside cards.
-- **SwitchRow** — whole row toggles; violet track when on.
-- **PrimaryButton** — full width, 52dp, brand violet, 12dp corners. One per screen.
-- **TonalButton** — the secondary action: surface-high fill, white text. Replaces outlined buttons.
+- **SwitchRow** — whole row toggles; yellow track, dark thumb when on.
+- **PrimaryButton** — full width, 52dp, yellow with dark words, 12dp corners. One per screen. Every filled button is
+  drawn by `RuwanoButton` (its pressed and disabled colors, border and focus ring).
+- **TonalButton** — the secondary action: dark fill, light text, a 1.5dp border. Replaces outlined buttons.
 - **QuietLink** — a centred text action in the accent with a 48dp touch target, for a way out that must not compete
   with the page's one action: "Guardian unlock" under the main button of every cover page, and at the end of the
   bedtime page (Guardian mode; the trial gets "Bedtime settings"). Above it on the bedtime page,
   "Emergency call" is a TonalButton with a phone mark: a safety action is a button, not a link beside another link.
-- **DangerButton** — a step that turns protection down: filled coral, dark text, same size as PrimaryButton.
-  Inside a feature card, turning one feature off is the quieter form: coral text on a 12% coral tint.
+- **DangerButton** — a step that turns protection down: filled danger pink, dark text, same size as PrimaryButton.
+  Inside a feature card, turning one feature off is the quieter form: danger text on a 12% tint of it.
 - **FooterButtons** — the bottom of every full screen with a way back and a way on (setup, PIN, Forgot PIN, turning
   protection off): TonalButton "Back" + PrimaryButton (or DangerButton), side by side, the way on wider. Never a
   bare arrow, a small "OK" or a text-only "Not now".
@@ -122,7 +126,7 @@ separated by 12dp; groups by 28dp. Depth comes from surface steps, never from sh
 - **Protection page** — SummaryCard, then what waits, then cards of `PageRow`s: the part's name and, under it, its real state
   (dot and words) or what it holds. A part's switches and steps live on its own page, never on the first one. The pages are
   inside `ProtectionScreen`, not routes, so one PIN covers them.
-- **SearchField** — every search uses it, never a TextField of its own: lens, 12dp corners, a cross only while there are words.
+- **SearchField** — every search uses it, never a TextField of its own: lens, 12dp corners, 52dp (`RuwanoTextField`, like every text field), a cross only while there are words.
   Under it, `dragHidesKeyboard()` on the list and `NoAppsFound` when nothing matches, with "Clear search".
 - **AppPickPage** — every page to choose apps on (approved apps, the filter, links, the cover). In this order: title, search, how many
   are chosen with what can be done to all of them, then the list: `PickHint`, then `GroupLabel` groups Chosen, always on, Suggested
@@ -131,30 +135,29 @@ separated by 12dp; groups by 28dp. Depth comes from surface steps, never from sh
   wait under `moreApps` (no row to open when they are the whole list), and the last line says which apps are not there. A row that
   cannot be changed says why under its name in a search, where there are no groups. Approved apps lists every app. A main button stays at the bottom only when the page is a step ("Continue").
 - **EmptyApps / EmptyNote / BusyRing** — a list of apps that is loading, failed (with Retry) or found nothing; any other empty page; a wait.
-- **ConfirmInPlace** — a question inside a card before something that cannot be brought back: words, coral button, "Keep" as text under it.
+- **ConfirmInPlace** — a question inside a card before something that cannot be brought back: words, danger button, "Keep" as text under it.
 - **WaitingNote** — a change that waits: the time left and the way to call it off.
 - **State marks** — a state is never a filled box (that reads as a button): a dot and the word in the state's color,
   or a StatusMark before a sentence.
-- **ChoiceCard** — selectable card with a radio mark; selected = violet border, violet tint, filled mark.
-- **Choice chip** (journal mood) — outline chip, gray label; chosen = check mark, violet border, 16% violet tint,
-  white label. Never colour alone.
+- **ChoiceCard** — selectable card with a radio mark; selected = 2dp yellow border and a filled mark, no tint.
+- **Choice chip** (journal mood) — 8dp corners, gray label; chosen = check mark, yellow fill, dark label. Never colour alone.
 - **Pinned action** — on a page with a text field, the main button sits under the scrolling body
   (`PageFrame(bottomBar = …)`), so the keyboard never hides it.
-- **Voice note** (journal) — "Record your voice" is a TonalButton with a microphone; while recording, a coral dot,
-  the time and a tonal Stop; a note is a surface row with a round play mark in a violet tint, "Voice note" and its
-  length, and "Remove voice note" as coral text under it. Save stays the one filled button.
-- **Digit pad** — 70dp round keys on surface, always left-to-right; PIN dots are 14dp violet circles.
+- **Voice note** (journal) — "Record your voice" is a TonalButton with a microphone; while recording, a danger dot,
+  the time and a tonal Stop; a note is a surface row with a round play mark in the second button's colors, "Voice note" and its
+  length, and "Remove voice note" as danger text under it. Save stays the one filled button.
+- **Digit pad** — 70dp round keys on surface, always left-to-right; PIN dots are 14dp yellow circles.
 - **BrandMark** — the launcher icon's two layers, on setup.
 - **Dialogs** — Material 3 on Surface with 16dp corners (from the theme's shapes). A dialog that asks for a
-  decision is a `DecisionDialog`: the way on is a full-width filled button (violet, coral when it turns protection
-  down), the way out a full-width text button under it. Menus, lists to pick one from
+  decision is a `DecisionDialog`: the way on is a full-width filled button (yellow, danger when it turns protection
+  down), the way out a full-width link under it. Menus, lists to pick one from
   and notices are a `MenuDialog`: one text button, "Close", and "Back" on a second step.
 
 ## Affordance
 
 What can be tapped looks tappable, and nothing else does:
 
-- **Tappable:** filled buttons (violet, tonal, coral); text actions in the accent (coral when they remove
+- **Tappable:** filled buttons (yellow, second, danger); underlined text actions in yellow (danger when they remove
   something); rows in cards that end in a chevron, a switch or a radio mark; selectable cards with a radio mark.
 - **Not tappable:** body text in white or gray, status lines with a dot or a round mark, section labels, cards
   without a chevron. A gray or white line of text is never the only form of an action.
@@ -177,8 +180,8 @@ phone maker uses.
 
 `design/design-tokens.json` is this design written out for the other parts of Ruwano (Windows, the logo, the
 product map): every color with its meaning (dark, and a light set for Windows), the type scale, corners, spacing,
-buttons, and every string in English and Arabic. `tools/design_tokens.py` writes it from `RuwanoTheme.kt`,
-`Components.kt` and `res/values*/`; run it after changing any of them. CI runs it with `--check`, which fails when the
+buttons, and every string in English and Arabic. `tools/design_tokens.py` writes it from `RuwanoTokens.kt`,
+`RuwanoTheme.kt` and `res/values*/`; run it after changing any of them. CI runs it with `--check`, which fails when the
 file is out of date or a color pair falls under WCAG AA (4.5:1 for text, 3:1 for parts of controls).
 
 ## Reviewing a change

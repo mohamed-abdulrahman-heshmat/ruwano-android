@@ -40,10 +40,9 @@ import com.ruwano.launcher.ui.AppTickRow
 import com.ruwano.launcher.ui.EmptyApps
 import com.ruwano.launcher.ui.GroupLabel
 import com.ruwano.launcher.ui.PickHint
-import com.ruwano.launcher.ui.RuwanoAccent
-import com.ruwano.launcher.ui.RuwanoAmber
-import com.ruwano.launcher.ui.RuwanoBlack
-import com.ruwano.launcher.ui.RuwanoWhite
+import com.ruwano.launcher.ui.RuwanoStatusWarning
+import com.ruwano.launcher.ui.RuwanoSurfaceScreen
+import com.ruwano.launcher.ui.RuwanoTextPrimary
 import com.ruwano.launcher.ui.TextAction
 import com.ruwano.launcher.ui.group
 
@@ -254,9 +253,9 @@ private fun ApprovedRow(
         checked,
         notes = {
             if (markNew && app.packageName !in prefs.seen) {
-                Text(stringResource(R.string.approved_new), style = MaterialTheme.typography.bodyMedium, color = RuwanoAccent)
+                Text(stringResource(R.string.approved_new), style = MaterialTheme.typography.bodyMedium, color = RuwanoTextPrimary)
             }
-            if (warning != null) Text(stringResource(warning), style = MaterialTheme.typography.bodyMedium, color = RuwanoAmber)
+            if (warning != null) Text(stringResource(warning), style = MaterialTheme.typography.bodyMedium, color = RuwanoStatusWarning)
         },
         actions = {
             if (checked) {
@@ -265,7 +264,7 @@ private fun ApprovedRow(
                 RowAction(words, stringResource(R.string.limit_pick_title, app.label), onClick = onLimit)
             }
             if (prefs.pausedUntil(app.packageName, nowMs) != null) {
-                RowAction(stringResource(R.string.approved_resume), app.label, RuwanoAmber, onResume)
+                RowAction(stringResource(R.string.approved_resume), app.label, onResume)
             }
         },
         onToggle = onToggle,
@@ -274,9 +273,9 @@ private fun ApprovedRow(
 
 /** What can be done to one app, at the end of its row. TalkBack hears [about] too: the same words repeat on every row. */
 @Composable
-private fun RowAction(text: String, about: String, color: androidx.compose.ui.graphics.Color = RuwanoAccent, onClick: () -> Unit) {
+private fun RowAction(text: String, about: String, onClick: () -> Unit) {
     val spoken = stringResource(R.string.a11y_action_for, about, text)
-    TextAction(text, color, Modifier.padding(start = 16.dp).semantics { contentDescription = spoken }, onClick)
+    TextAction(text, modifier = Modifier.padding(start = 16.dp).semantics { contentDescription = spoken }, onClick = onClick)
 }
 
 @Composable
@@ -292,11 +291,11 @@ private fun PackChips(packs: List<com.ruwano.launcher.core.AppPacks.Pack>, onPic
                 leadingIcon = {
                     androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.Add, null, Modifier.size(18.dp))
                 },
-                shape = MaterialTheme.shapes.small,
+                shape = com.ruwano.launcher.ui.RuwanoChipShape,
                 colors = androidx.compose.material3.AssistChipDefaults.assistChipColors(
-                    containerColor = com.ruwano.launcher.ui.RuwanoSurfaceHigh,
-                    labelColor = RuwanoWhite,
-                    leadingIconContentColor = RuwanoAccent,
+                    containerColor = com.ruwano.launcher.ui.RuwanoSegmentBackground,
+                    labelColor = com.ruwano.launcher.ui.RuwanoSegmentLabel,
+                    leadingIconContentColor = com.ruwano.launcher.ui.RuwanoSegmentLabel,
                 ),
                 border = null,
             )
@@ -345,7 +344,7 @@ fun ApprovedAppsRoute(onBack: () -> Unit, find: String? = null, onSystemScreen: 
     androidx.activity.compose.BackHandler(onBack = reviewedThenBack)
     // This route is drawn outside the launcher's frame, so it applies the system-bar and keyboard insets
     // itself; without them the first and last rows sat under the bars (P8).
-    Column(Modifier.fillMaxSize().background(RuwanoBlack).safeDrawingPadding()) {
+    Column(Modifier.fillMaxSize().background(RuwanoSurfaceScreen).safeDrawingPadding()) {
     ApprovedAppsPage(
         apps = apps,
         prefs = prefs,

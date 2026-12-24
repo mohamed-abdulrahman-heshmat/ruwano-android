@@ -32,7 +32,7 @@ fun BackButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Bool
         Icon(
             Icons.AutoMirrored.Filled.ArrowBack,
             contentDescription = stringResource(R.string.setup_back),
-            tint = if (enabled) RuwanoWhite else RuwanoDarkGray,
+            tint = if (enabled) RuwanoTextPrimary else RuwanoDisabledLabel,
             modifier = Modifier.size(24.dp),
         )
     }
@@ -61,7 +61,7 @@ fun PageTitle(title: String) {
     androidx.compose.material3.Text(
         title,
         style = androidx.compose.material3.MaterialTheme.typography.headlineLarge,
-        color = RuwanoWhite,
+        color = RuwanoTextPrimary,
         modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 20.dp).semantics { heading() },
     )
 }
@@ -79,7 +79,7 @@ fun ScreenTitle(
     androidx.compose.material3.Text(
         title,
         style = androidx.compose.material3.MaterialTheme.typography.headlineLarge,
-        color = RuwanoWhite,
+        color = RuwanoTextPrimary,
         textAlign = textAlign,
         modifier = modifier.semantics { heading() },
     )
@@ -105,7 +105,7 @@ fun PageBackBar(onBack: () -> Unit, title: String? = null, collapsed: Boolean = 
             androidx.compose.material3.Text(
                 title,
                 style = androidx.compose.material3.MaterialTheme.typography.titleLarge,
-                color = RuwanoWhite,
+                color = RuwanoTextPrimary,
                 maxLines = 1,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 modifier = Modifier
@@ -170,7 +170,7 @@ private fun materialPath(name: String, path: String): ImageVector = ImageVector.
     defaultHeight = 24.dp,
     viewportWidth = 24f,
     viewportHeight = 24f,
-).addPath(pathData = addPathNodes(path), fill = SolidColor(RuwanoBlack)).build()
+).addPath(pathData = addPathNodes(path), fill = SolidColor(RuwanoSurfaceScreen)).build()
 
 private const val BACKSPACE_PATH =
     "M22,3H7c-0.69,0 -1.23,0.35 -1.59,0.88L0,12l5.41,8.11c0.36,0.53 0.9,0.89 1.59,0.89h15c1.1,0 2,-0.9 2,-2V5" +

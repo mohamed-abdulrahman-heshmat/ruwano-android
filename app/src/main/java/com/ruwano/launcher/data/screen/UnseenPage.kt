@@ -11,9 +11,13 @@ import android.util.TypedValue
 import android.view.WindowInsets
 import android.view.WindowManager
 import androidx.annotation.FontRes
+import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.withTranslation
 import com.ruwano.launcher.R
+import com.ruwano.launcher.ui.RuwanoSurfaceScreen
+import com.ruwano.launcher.ui.RuwanoTextPrimary
+import com.ruwano.launcher.ui.RuwanoTextSecondary
 import kotlin.math.min
 
 /**
@@ -24,9 +28,9 @@ import kotlin.math.min
  * Drawn by hand, since the covers are drawn in one window that no touch reaches.
  */
 internal class UnseenPage(private val context: Context) {
-    private val fill = Paint().apply { color = BLACK }
-    private val title = words(R.font.readex_pro_semibold, TITLE_SP, WHITE)
-    private val body = words(R.font.readex_pro_regular, BODY_SP, LIGHT_GRAY)
+    private val fill = Paint().apply { color = RuwanoSurfaceScreen.toArgb() }
+    private val title = words(R.font.ibm_plex_sans_arabic_semibold, TITLE_SP, RuwanoTextPrimary.toArgb())
+    private val body = words(R.font.ibm_plex_sans_arabic_regular, BODY_SP, RuwanoTextSecondary.toArgb())
     private val gap = dp(12f)
     private val side = dp(20f)
     private var heading: StaticLayout? = null
@@ -69,9 +73,6 @@ internal class UnseenPage(private val context: Context) {
     }
 
     private companion object {
-        const val BLACK = 0xFF09080D.toInt() // RuwanoBlack
-        const val WHITE = 0xFFF6F5FB.toInt() // RuwanoWhite
-        const val LIGHT_GRAY = 0xFFCFCDDB.toInt() // RuwanoLightGray
         const val TITLE_SP = 26f
         const val BODY_SP = 18f
         const val READING_DP = 560f

@@ -46,8 +46,8 @@ import com.ruwano.launcher.ui.EmptyApps
 import com.ruwano.launcher.ui.GroupLabel
 import com.ruwano.launcher.ui.PickHint
 import com.ruwano.launcher.ui.PrimaryButton
-import com.ruwano.launcher.ui.RuwanoAmber
-import com.ruwano.launcher.ui.RuwanoMuted
+import com.ruwano.launcher.ui.RuwanoStatusWarning
+import com.ruwano.launcher.ui.RuwanoTextSecondary
 import com.ruwano.launcher.ui.SwitchRow
 import com.ruwano.launcher.ui.TextAction
 import com.ruwano.launcher.ui.group
@@ -99,7 +99,7 @@ internal fun CoverAppsBlock(s: CoverSettings, running: Boolean, onChoose: () -> 
         if (s.apps.isNotEmpty() && !usage) {
             Text(
                 stringResource(R.string.cover_front_unknown),
-                style = MaterialTheme.typography.bodyMedium, color = RuwanoAmber, modifier = Modifier.padding(top = 8.dp),
+                style = MaterialTheme.typography.bodyMedium, color = RuwanoStatusWarning, modifier = Modifier.padding(top = 8.dp),
             )
             com.ruwano.launcher.ui.TextAction(stringResource(R.string.cover_front_allow), onClick = askUsage)
         }
@@ -155,11 +155,11 @@ internal fun CoverScrollRow(onSystemScreen: () -> Unit = {}) {
     }
     HelperNote(hint)
     // The Settings guard draws full covers too; with neither, a face shows through and nothing said so.
-    if (!on && !guard && CoverHost.needsService) HelperNote(R.string.cover_scroll_faint, color = RuwanoAmber)
+    if (!on && !guard && CoverHost.needsService) HelperNote(R.string.cover_scroll_faint, color = RuwanoStatusWarning)
 }
 
 @Composable
-private fun HelperNote(text: Int, color: androidx.compose.ui.graphics.Color = RuwanoMuted, top: androidx.compose.ui.unit.Dp = 0.dp) {
+private fun HelperNote(text: Int, color: androidx.compose.ui.graphics.Color = RuwanoTextSecondary, top: androidx.compose.ui.unit.Dp = 0.dp) {
     val inset = com.ruwano.launcher.ui.LocalRowInset.current
     Text(
         stringResource(text),
@@ -191,7 +191,7 @@ internal fun CoverRemindRow(s: CoverSettings, change: ((CoverSettings) -> CoverS
         hint = stringResource(R.string.cover_remind_hint),
     ) {
         if (s.remind && !guard && !watcher) {
-            Text(stringResource(R.string.cover_remind_needs), style = MaterialTheme.typography.bodyMedium, color = RuwanoAmber)
+            Text(stringResource(R.string.cover_remind_needs), style = MaterialTheme.typography.bodyMedium, color = RuwanoStatusWarning)
         }
     }
 }

@@ -36,17 +36,18 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ruwano.launcher.R
 import com.ruwano.launcher.core.Mode
 import com.ruwano.launcher.ui.CardDivider
-import com.ruwano.launcher.ui.RuwanoAccent
-import com.ruwano.launcher.ui.RuwanoAmber
-import com.ruwano.launcher.ui.RuwanoBlack
-import com.ruwano.launcher.ui.RuwanoBrand
 import com.ruwano.launcher.ui.RuwanoCard
-import com.ruwano.launcher.ui.RuwanoDarkGray
-import com.ruwano.launcher.ui.RuwanoLightGray
-import com.ruwano.launcher.ui.RuwanoMagenta
-import com.ruwano.launcher.ui.RuwanoMuted
-import com.ruwano.launcher.ui.RuwanoSurfaceHigh
-import com.ruwano.launcher.ui.RuwanoWhite
+import com.ruwano.launcher.ui.RuwanoCardGap
+import com.ruwano.launcher.ui.RuwanoControlBorder
+import com.ruwano.launcher.ui.RuwanoProgressBar
+import com.ruwano.launcher.ui.RuwanoProgressTrack
+import com.ruwano.launcher.ui.RuwanoSectionGap
+import com.ruwano.launcher.ui.RuwanoSelectionMark
+import com.ruwano.launcher.ui.RuwanoStatusWarning
+import com.ruwano.launcher.ui.RuwanoSurfaceHighest
+import com.ruwano.launcher.ui.RuwanoSurfaceScreen
+import com.ruwano.launcher.ui.RuwanoTextPrimary
+import com.ruwano.launcher.ui.RuwanoTextSecondary
 import com.ruwano.launcher.ui.SectionHeader
 import com.ruwano.launcher.ui.SwitchRow
 
@@ -318,7 +319,7 @@ private fun ScreenCoverRow(
         hint = stringResource(R.string.cover_subtitle),
     ) {
         if (needsOverlay) {
-            Text(stringResource(R.string.cover_needs_overlay), style = MaterialTheme.typography.bodyMedium, color = RuwanoAmber)
+            Text(stringResource(R.string.cover_needs_overlay), style = MaterialTheme.typography.bodyMedium, color = RuwanoStatusWarning)
         }
     }
 }
@@ -358,7 +359,7 @@ internal fun CoverPage(onSystemScreen: () -> Unit, onBack: () -> Unit) {
         com.ruwano.launcher.ui.PageTitle(title)
         SectionHeader(stringResource(R.string.cover_gender), first = true)
         CoverWhom(s.gender) { g -> change { it.copy(gender = g) } }
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(RuwanoSectionGap))
         RuwanoCard { CoverSwitchAndApps(s, title, onSystemScreen, ::change) }
         SectionHeader(stringResource(R.string.cover_options))
         RuwanoCard(padded = true) { CoverOptions(s, ::change) }
@@ -369,7 +370,7 @@ internal fun CoverPage(onSystemScreen: () -> Unit, onBack: () -> Unit) {
 /** Everyone, Women or Men, as three cards in words. No figures: Ruwano is a text launcher. */
 @Composable
 private fun CoverWhom(gender: com.ruwano.launcher.core.CoverGender, onPick: (com.ruwano.launcher.core.CoverGender) -> Unit) {
-    Column(Modifier.selectableGroup(), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.selectableGroup(), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(RuwanoCardGap)) {
         com.ruwano.launcher.core.CoverGender.entries.forEach { g ->
             com.ruwano.launcher.ui.setup.ChoiceCard(
                 selected = g == gender,
@@ -382,7 +383,7 @@ private fun CoverWhom(gender: com.ruwano.launcher.core.CoverGender, onPick: (com
     Text(
         stringResource(R.string.cover_gender_note),
         style = MaterialTheme.typography.bodyMedium,
-        color = RuwanoMuted,
+        color = RuwanoTextSecondary,
         modifier = Modifier.padding(top = 10.dp),
     )
 }
@@ -499,7 +500,7 @@ internal fun ExpandRow(
     text: String,
     open: Boolean,
     summary: String? = null,
-    summaryColor: androidx.compose.ui.graphics.Color = RuwanoMuted,
+    summaryColor: androidx.compose.ui.graphics.Color = RuwanoTextSecondary,
     /** The row is also the title of what it opens (a question on Help): TalkBack can jump from one to the next. */
     heading: Boolean = false,
     onClick: () -> Unit,
@@ -519,13 +520,13 @@ internal fun ExpandRow(
         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(text, style = MaterialTheme.typography.titleMedium, color = RuwanoWhite)
+            Text(text, style = MaterialTheme.typography.titleMedium, color = RuwanoTextPrimary)
             if (summary != null) Text(summary, style = MaterialTheme.typography.bodyMedium, color = summaryColor)
         }
         androidx.compose.material3.Icon(
             if (open) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
             contentDescription = null,
-            tint = RuwanoMuted,
+            tint = RuwanoTextSecondary,
             modifier = Modifier.padding(start = 8.dp).size(22.dp),
         )
     }
@@ -537,10 +538,10 @@ private fun OptionLabel(title: Int, hint: Int? = null) {
     Text(
         stringResource(title),
         style = MaterialTheme.typography.titleSmall,
-        color = RuwanoWhite,
+        color = RuwanoTextPrimary,
         modifier = Modifier.padding(top = 16.dp).semantics { heading() },
     )
-    if (hint != null) Text(stringResource(hint), style = MaterialTheme.typography.bodyMedium, color = RuwanoMuted)
+    if (hint != null) Text(stringResource(hint), style = MaterialTheme.typography.bodyMedium, color = RuwanoTextSecondary)
 }
 
 @Composable
@@ -552,9 +553,9 @@ private fun Segments(labels: List<Int>, selected: Int, onPick: (Int) -> Unit) =
 @Composable
 private fun CoverStrength(value: Int, onChange: (Int) -> Unit) {
     val label = stringResource(R.string.cover_strength, value)
-    Text(label, style = MaterialTheme.typography.titleSmall, color = RuwanoWhite, modifier = Modifier.padding(top = 16.dp))
+    Text(label, style = MaterialTheme.typography.titleSmall, color = RuwanoTextPrimary, modifier = Modifier.padding(top = 16.dp))
     val colors = androidx.compose.material3.SliderDefaults.colors(
-        thumbColor = RuwanoAccent, activeTrackColor = RuwanoBrand, inactiveTrackColor = RuwanoSurfaceHigh,
+        thumbColor = RuwanoProgressBar, activeTrackColor = RuwanoProgressBar, inactiveTrackColor = RuwanoProgressTrack,
         activeTickColor = androidx.compose.ui.graphics.Color.Transparent,
         inactiveTickColor = androidx.compose.ui.graphics.Color.Transparent,
     )
@@ -572,8 +573,13 @@ private fun CoverStrength(value: Int, onChange: (Int) -> Unit) {
         },
     )
     Row(Modifier.fillMaxWidth()) {
-        Text(stringResource(R.string.cover_strength_light), style = MaterialTheme.typography.bodySmall, color = RuwanoMuted, modifier = Modifier.weight(1f))
-        Text(stringResource(R.string.cover_strength_strong), style = MaterialTheme.typography.bodySmall, color = RuwanoMuted)
+        Text(
+            stringResource(R.string.cover_strength_light),
+            style = MaterialTheme.typography.bodySmall,
+            color = RuwanoTextSecondary,
+            modifier = Modifier.weight(1f),
+        )
+        Text(stringResource(R.string.cover_strength_strong), style = MaterialTheme.typography.bodySmall, color = RuwanoTextSecondary)
     }
 }
 
@@ -583,8 +589,8 @@ private fun CoverStrength(value: Int, onChange: (Int) -> Unit) {
  */
 @Composable
 private fun CoverPreview(s: com.ruwano.launcher.core.CoverSettings) {
-    val figure = if (s.gray) RuwanoLightGray else RuwanoMagenta
-    val back = RuwanoSurfaceHigh
+    val figure = if (s.gray) RuwanoTextSecondary else RuwanoSelectionMark
+    val back = RuwanoSurfaceHighest
     androidx.compose.foundation.Canvas(
         Modifier
             .padding(top = 12.dp)
@@ -638,10 +644,10 @@ private fun CoverPreview(s: com.ruwano.launcher.core.CoverSettings) {
                 }
             }
             com.ruwano.launcher.core.CoverStyle.Black -> drawRect(
-                RuwanoBlack, androidx.compose.ui.geometry.Offset(left, top), androidx.compose.ui.geometry.Size(boxW, size.height - top),
+                RuwanoSurfaceScreen, androidx.compose.ui.geometry.Offset(left, top), androidx.compose.ui.geometry.Size(boxW, size.height - top),
             )
             com.ruwano.launcher.core.CoverStyle.Gray -> drawRect(
-                RuwanoDarkGray, androidx.compose.ui.geometry.Offset(left, top), androidx.compose.ui.geometry.Size(boxW, size.height - top),
+                RuwanoControlBorder, androidx.compose.ui.geometry.Offset(left, top), androidx.compose.ui.geometry.Size(boxW, size.height - top),
             )
         }
     }

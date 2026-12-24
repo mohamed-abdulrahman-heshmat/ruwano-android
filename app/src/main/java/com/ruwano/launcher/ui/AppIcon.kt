@@ -55,10 +55,10 @@ fun AppIcon(packageName: String, label: String? = null) {
         }
         Box(
             // Decorative, like the icon it stands in for: the row already says the app's name.
-            Modifier.size(ROW_ICON).clip(ICON_SHAPE).background(RuwanoSurfaceHigh).clearAndSetSemantics {},
+            Modifier.size(ROW_ICON).clip(ICON_SHAPE).background(RuwanoSurfaceHighest).clearAndSetSemantics {},
             contentAlignment = Alignment.Center,
         ) {
-            Text(letter, style = MaterialTheme.typography.labelLarge, color = RuwanoLightGray)
+            Text(letter, style = MaterialTheme.typography.labelLarge, color = RuwanoTextSecondary)
         }
     }
     Spacer(Modifier.width(12.dp))

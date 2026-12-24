@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,14 +27,12 @@ import com.ruwano.launcher.R
 import com.ruwano.launcher.ui.CardDivider
 import com.ruwano.launcher.ui.LocalRowInset
 import com.ruwano.launcher.ui.PrimaryButton
-import com.ruwano.launcher.ui.RuwanoAmber
 import com.ruwano.launcher.ui.RuwanoCard
-import com.ruwano.launcher.ui.RuwanoGood
-import com.ruwano.launcher.ui.RuwanoLightGray
-import com.ruwano.launcher.ui.RuwanoMuted
-import com.ruwano.launcher.ui.RuwanoWhite
+import com.ruwano.launcher.ui.RuwanoStatusSuccess
+import com.ruwano.launcher.ui.RuwanoStatusWarning
+import com.ruwano.launcher.ui.RuwanoTextPrimary
+import com.ruwano.launcher.ui.RuwanoTextSecondary
 import com.ruwano.launcher.ui.pageBody
-import com.ruwano.launcher.ui.ruwanoAccentButtonColors
 
 /** Finding P6: the title follows the real state, every line says on or off, and Continue ends the page. */
 @Composable
@@ -82,7 +79,7 @@ fun ReadyPage(
         Column(Modifier.weight(1f).verticalScroll(scroll)) {
             com.ruwano.launcher.ui.PageTitle(title)
             // Body text, not a faded footnote: it says where the rest of protection is (owner's UX review).
-            Text(stringResource(R.string.ready_hint), style = MaterialTheme.typography.bodyLarge, color = RuwanoLightGray)
+            Text(stringResource(R.string.ready_hint), style = MaterialTheme.typography.bodyLarge, color = RuwanoTextSecondary)
             Spacer(Modifier.height(20.dp))
             RuwanoCard {
                 items.forEachIndexed { index, item ->
@@ -99,9 +96,9 @@ fun ReadyPage(
 @Composable
 private fun ReadyRow(item: ReadyItem) {
     val color = when {
-        item.ok -> RuwanoGood
-        item.optional -> RuwanoMuted
-        else -> RuwanoAmber
+        item.ok -> RuwanoStatusSuccess
+        item.optional -> RuwanoTextSecondary
+        else -> RuwanoStatusWarning
     }
     Row(
         Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = LocalRowInset.current, vertical = 10.dp),
@@ -113,19 +110,18 @@ private fun ReadyRow(item: ReadyItem) {
         Text(
             if (item.ok) item.okText else item.offText,
             style = MaterialTheme.typography.bodyLarge,
-            color = if (item.ok) RuwanoWhite else RuwanoLightGray,
+            color = if (item.ok) RuwanoTextPrimary else RuwanoTextSecondary,
             modifier = Modifier.weight(1f),
         )
         if (!item.ok && item.fix != null) {
             Spacer(Modifier.width(10.dp))
             val fixLabel = stringResource(R.string.a11y_action_for, stringResource(item.fixLabel), item.offText)
-            Button(
-                shape = com.ruwano.launcher.ui.RuwanoButtonShape,
+            com.ruwano.launcher.ui.RuwanoButton(
+                // "Continue" is the screen's one yellow button: an optional line's fix is secondary.
+                if (item.optional) com.ruwano.launcher.ui.ButtonKind.Secondary else com.ruwano.launcher.ui.ButtonKind.Primary,
                 onClick = item.fix,
-                // "Continue" is the screen's one violet button: an optional line's fix is secondary.
-                colors = if (item.optional) com.ruwano.launcher.ui.ruwanoTonalButtonColors() else ruwanoAccentButtonColors(),
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp),
-                modifier = Modifier.heightIn(min = 40.dp).semantics { contentDescription = fixLabel },
+                modifier = Modifier.semantics { contentDescription = fixLabel },
             ) {
                 Text(stringResource(item.fixLabel), style = MaterialTheme.typography.labelLarge)
             }

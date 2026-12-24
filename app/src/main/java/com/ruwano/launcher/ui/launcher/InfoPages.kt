@@ -14,9 +14,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.ruwano.launcher.R
-import com.ruwano.launcher.ui.RuwanoLightGray
-import com.ruwano.launcher.ui.RuwanoMuted
-import com.ruwano.launcher.ui.RuwanoWhite
+import com.ruwano.launcher.ui.RuwanoTextPrimary
+import com.ruwano.launcher.ui.RuwanoTextSecondary
 import kotlinx.coroutines.launch
 
 /**
@@ -38,20 +37,20 @@ fun PrivacyPage(onBack: () -> Unit) {
     PageFrame(stringResource(R.string.settings_privacy), onBack) {
         // The theme's roles (DESIGN.md, Typography): the intro is body text in white, each part a section title, so a
         // heading differs from its text by weight as well as size, as on every other page.
-        Text(stringResource(R.string.privacy_intro), style = MaterialTheme.typography.bodyLarge, color = RuwanoWhite)
+        Text(stringResource(R.string.privacy_intro), style = MaterialTheme.typography.bodyLarge, color = RuwanoTextPrimary)
         sections.forEach { (heading, body) ->
             Text(
                 stringResource(heading),
                 style = MaterialTheme.typography.titleLarge,
-                color = RuwanoWhite,
+                color = RuwanoTextPrimary,
                 modifier = Modifier.padding(top = 24.dp, bottom = 6.dp).semantics { heading() },
             )
-            Text(stringResource(body), style = MaterialTheme.typography.bodyLarge, color = RuwanoLightGray)
+            Text(stringResource(body), style = MaterialTheme.typography.bodyLarge, color = RuwanoTextSecondary)
         }
         Text(
             stringResource(R.string.privacy_updated),
             style = MaterialTheme.typography.bodyMedium,
-            color = RuwanoMuted,
+            color = RuwanoTextSecondary,
             modifier = Modifier.padding(top = 24.dp),
         )
         OpenSourceSection()
@@ -69,15 +68,15 @@ private fun OpenSourceSection() {
     Text(
         stringResource(R.string.licenses_title),
         style = MaterialTheme.typography.titleLarge,
-        color = RuwanoWhite,
+        color = RuwanoTextPrimary,
         modifier = Modifier.padding(top = 24.dp, bottom = 6.dp).semantics { heading() },
     )
-    Text(stringResource(R.string.licenses_body), style = MaterialTheme.typography.bodyLarge, color = RuwanoLightGray)
+    Text(stringResource(R.string.licenses_body), style = MaterialTheme.typography.bodyLarge, color = RuwanoTextSecondary)
     // Names and license names stay in English in every language: they are the parts' own names.
     Text(
         OPEN_SOURCE_PARTS,
         style = MaterialTheme.typography.bodyMedium,
-        color = RuwanoLightGray,
+        color = RuwanoTextSecondary,
         modifier = Modifier.padding(top = 8.dp),
     )
     com.ruwano.launcher.ui.TextAction(stringResource(if (full) R.string.licenses_hide else R.string.licenses_show)) { full = !full }
@@ -90,7 +89,7 @@ private fun OpenSourceSection() {
                 }
             }
         }
-        Text(texts, style = MaterialTheme.typography.bodySmall, color = RuwanoMuted, modifier = Modifier.padding(bottom = 16.dp))
+        Text(texts, style = MaterialTheme.typography.bodySmall, color = RuwanoTextSecondary, modifier = Modifier.padding(bottom = 16.dp))
     }
 }
 
@@ -106,7 +105,7 @@ private const val OPEN_SOURCE_PARTS =
         "(Karkkainen and Joo, 2021, CC BY 4.0) and Open Images with its MIAP labels (Google, CC BY 2.0 and 4.0)\n" +
         "• Face judge: MobileNetV3 by Ross Wightman and the pytorch-image-models authors (Apache License 2.0), " +
         "trained by the Ruwano authors on FairFace\n" +
-        "• Readex Pro font: SIL Open Font License 1.1\n" +
+        "• IBM Plex Sans Arabic font: SIL Open Font License 1.1\n" +
         "Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0"
 
 private val LICENSE_FILES = listOf(
@@ -114,7 +113,7 @@ private val LICENSE_FILES = listOf(
     "models/adult_detector.LICENSE.txt",
     "models/people_judge.LICENSE.txt",
     "models/face_judge.LICENSE.txt",
-    "ReadexPro-OFL.txt",
+    "IBMPlexSansArabic-OFL.txt",
 )
 
 /** "Just for today" as a quick settings button, one swipe away in any app. Android 13 and later can add it on a tap. */
@@ -186,7 +185,7 @@ fun HelpPage(onBack: () -> Unit, guardian: Boolean = false) {
                 if (shown) {
                     val inset = com.ruwano.launcher.ui.LocalRowInset.current
                     androidx.compose.foundation.layout.Column(Modifier.padding(start = inset, end = inset, bottom = 14.dp)) {
-                        Text(stringResource(a), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
+                        Text(stringResource(a), style = MaterialTheme.typography.bodyMedium, color = RuwanoTextSecondary)
                         if (action != null) {
                             com.ruwano.launcher.ui.TonalButton(stringResource(action.label), action.onClick, Modifier.padding(top = 12.dp))
                         }
@@ -196,7 +195,7 @@ fun HelpPage(onBack: () -> Unit, guardian: Boolean = false) {
         }
         SupportReportCard()
         if (guardian) {
-            Text(stringResource(R.string.help_ask_parent), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
+            Text(stringResource(R.string.help_ask_parent), style = MaterialTheme.typography.bodyMedium, color = RuwanoTextSecondary)
         }
     }
 }
@@ -215,10 +214,10 @@ private fun SupportReportCard() {
         Text(
             stringResource(R.string.report_title),
             style = MaterialTheme.typography.titleMedium,
-            color = RuwanoWhite,
+            color = RuwanoTextPrimary,
             modifier = Modifier.padding(bottom = 6.dp).semantics { heading() },
         )
-        Text(stringResource(R.string.report_body), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
+        Text(stringResource(R.string.report_body), style = MaterialTheme.typography.bodyMedium, color = RuwanoTextSecondary)
         com.ruwano.launcher.ui.TonalButton(
             stringResource(R.string.report_copy),
             {
@@ -239,7 +238,7 @@ private fun SupportReportCard() {
         copied?.let { ok ->
             com.ruwano.launcher.ui.StatusNote(
                 stringResource(if (ok) R.string.report_copied else R.string.report_failed),
-                if (ok) RuwanoLightGray else com.ruwano.launcher.ui.RuwanoCoral,
+                if (ok) RuwanoTextSecondary else com.ruwano.launcher.ui.RuwanoStatusDanger,
                 Modifier.padding(top = 8.dp),
             )
         }

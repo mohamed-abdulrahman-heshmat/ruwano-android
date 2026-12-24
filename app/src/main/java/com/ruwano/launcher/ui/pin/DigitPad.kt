@@ -62,10 +62,8 @@ import androidx.compose.ui.unit.sp
 import com.ruwano.launcher.R
 import com.ruwano.launcher.core.WindowHolds
 import com.ruwano.launcher.ui.BackspaceOutlined
-import com.ruwano.launcher.ui.RuwanoAccent
-import com.ruwano.launcher.ui.RuwanoMuted
-import com.ruwano.launcher.ui.RuwanoSurface
-import com.ruwano.launcher.ui.RuwanoWhite
+import com.ruwano.launcher.ui.RuwanoSurfaceRaised
+import com.ruwano.launcher.ui.RuwanoTextPrimary
 import com.ruwano.launcher.ui.quantityString
 
 /**
@@ -128,7 +126,7 @@ private fun RowScope.Key(text: String?, description: String, enabled: Boolean, o
                 // A floor, not a fixed size: at a large font the digit grew past 70dp and was cut.
                 .sizeIn(minWidth = KEY_SIZE, minHeight = KEY_SIZE)
                 .clip(com.ruwano.launcher.ui.RuwanoButtonShape)
-                .background(RuwanoSurface)
+                .background(RuwanoSurfaceRaised)
                 .semantics { contentDescription = description }
                 // A button for TalkBack, and a light tick under the finger (a keypad that gives no touch feedback feels dead).
                 .clickable(enabled = enabled, role = Role.Button) {
@@ -138,9 +136,9 @@ private fun RowScope.Key(text: String?, description: String, enabled: Boolean, o
             contentAlignment = Alignment.Center,
         ) {
             if (text == null) {
-                Icon(BackspaceOutlined, contentDescription = null, tint = RuwanoWhite, modifier = Modifier.size(28.dp))
+                Icon(BackspaceOutlined, contentDescription = null, tint = RuwanoTextPrimary, modifier = Modifier.size(28.dp))
             } else {
-                Text(text, style = MaterialTheme.typography.displaySmall.copy(fontSize = 30.sp, lineHeight = 36.sp), color = RuwanoWhite)
+                Text(text, style = MaterialTheme.typography.displaySmall.copy(fontSize = 30.sp, lineHeight = 36.sp), color = RuwanoTextPrimary)
             }
         }
     }
@@ -212,11 +210,11 @@ fun PinDots(count: Int, modifier: Modifier = Modifier) {
     ) {
         // The PIN's length is not fixed, so only the digits typed are drawn; with none, one empty ring.
         if (count == 0) {
-            // RuwanoMuted, not the outline gray: an empty ring must read at 3:1 against the black page.
-            Box(Modifier.size(14.dp).border(1.5.dp, RuwanoMuted, CircleShape))
+            // Not the outline gray: an empty ring must read at 3:1 against the page.
+            Box(Modifier.size(14.dp).border(com.ruwano.launcher.ui.RuwanoBorder, com.ruwano.launcher.ui.RuwanoAndroidPinDotBorderOff, CircleShape))
         }
         repeat(count) {
-            Box(Modifier.size(dot).clip(CircleShape).background(RuwanoAccent))
+            Box(Modifier.size(dot).clip(CircleShape).background(com.ruwano.launcher.ui.RuwanoAndroidPinDotMarkOn))
         }
     }
 }

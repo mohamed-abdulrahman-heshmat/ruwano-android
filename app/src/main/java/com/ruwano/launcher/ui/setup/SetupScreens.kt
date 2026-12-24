@@ -41,17 +41,20 @@ import com.ruwano.launcher.core.SetupState
 import com.ruwano.launcher.core.SetupStep
 import com.ruwano.launcher.ui.BrandMark
 import com.ruwano.launcher.ui.ProtectionUi
-import com.ruwano.launcher.ui.RuwanoAccent
-import com.ruwano.launcher.ui.RuwanoBlack
-import com.ruwano.launcher.ui.RuwanoBrand
+import com.ruwano.launcher.ui.RuwanoBorder
+import com.ruwano.launcher.ui.RuwanoBorderSelected
 import com.ruwano.launcher.ui.RuwanoCard
-import com.ruwano.launcher.ui.RuwanoCoral
-import com.ruwano.launcher.ui.RuwanoHairline
-import com.ruwano.launcher.ui.RuwanoLightGray
-import com.ruwano.launcher.ui.RuwanoMuted
-import com.ruwano.launcher.ui.RuwanoOutline
-import com.ruwano.launcher.ui.RuwanoSurface
-import com.ruwano.launcher.ui.RuwanoWhite
+import com.ruwano.launcher.ui.RuwanoLineDivider
+import com.ruwano.launcher.ui.RuwanoProgressBar
+import com.ruwano.launcher.ui.RuwanoProgressTrack
+import com.ruwano.launcher.ui.RuwanoRadioBorderOff
+import com.ruwano.launcher.ui.RuwanoRadioMarkOn
+import com.ruwano.launcher.ui.RuwanoSelectionMark
+import com.ruwano.launcher.ui.RuwanoStatusDanger
+import com.ruwano.launcher.ui.RuwanoSurfaceRaised
+import com.ruwano.launcher.ui.RuwanoSurfaceScreen
+import com.ruwano.launcher.ui.RuwanoTextPrimary
+import com.ruwano.launcher.ui.RuwanoTextSecondary
 import com.ruwano.launcher.ui.pageBody
 import com.ruwano.launcher.ui.pin.DigitPad
 import com.ruwano.launcher.ui.pin.PinDots
@@ -64,7 +67,7 @@ fun SetupScreen(ui: ProtectionUi, onEvent: (SetupEvent) -> Unit) {
     Column(
         Modifier
             .fillMaxSize()
-            .background(RuwanoBlack)
+            .background(RuwanoSurfaceScreen)
             .safeDrawingPadding()
             .pageBody(),
     ) {
@@ -92,7 +95,7 @@ private fun ColumnScope.PickerStep(
         Title(stringResource(R.string.setup_title))
         Spacer(Modifier.height(10.dp))
         // An instruction, so it reads as body text, not a faded hint (P10, P11).
-        Text(stringResource(R.string.setup_handover), style = MaterialTheme.typography.bodyLarge, color = RuwanoLightGray)
+        Text(stringResource(R.string.setup_handover), style = MaterialTheme.typography.bodyLarge, color = RuwanoTextSecondary)
         Spacer(Modifier.height(28.dp))
         // The trial first: it is the choice most people start with and the one that can be changed later. Guardian
         // mode cannot go back to the trial, so it is not the first card a reflex tap lands on (owner's UX review).
@@ -148,7 +151,7 @@ private fun Title(text: String) {
 
 /**
  * One choice of a set (the mode here, whom the screen cover covers): a lifted card with a radio mark. The
- * selected card gets a violet border, a violet tint and a filled mark, so the choice is clear without color alone (P11).
+ * selected card gets a yellow border and a filled mark, so the choice is clear without color alone (P11).
  */
 @Composable
 internal fun ChoiceCard(selected: Boolean, title: String, description: String, onClick: () -> Unit) {
@@ -159,8 +162,12 @@ internal fun ChoiceCard(selected: Boolean, title: String, description: String, o
         Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(if (selected) RuwanoBrand.copy(alpha = 0.16f) else RuwanoSurface)
-            .border(if (selected) 2.dp else 1.dp, if (selected) RuwanoAccent else RuwanoHairline, shape)
+            .background(RuwanoSurfaceRaised)
+            .border(
+                if (selected) RuwanoBorderSelected else RuwanoBorder,
+                if (selected) RuwanoSelectionMark else RuwanoLineDivider,
+                shape,
+            )
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .heightIn(min = 60.dp)
             .padding(horizontal = 18.dp, vertical = 16.dp),
@@ -169,10 +176,10 @@ internal fun ChoiceCard(selected: Boolean, title: String, description: String, o
         verticalAlignment = Alignment.Top,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, style = titleStyle, color = RuwanoWhite)
+            Text(title, style = titleStyle, color = RuwanoTextPrimary)
             if (description.isNotEmpty()) {
                 Spacer(Modifier.height(4.dp))
-                Text(description, style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
+                Text(description, style = MaterialTheme.typography.bodyMedium, color = RuwanoTextSecondary)
             }
         }
         Spacer(Modifier.width(14.dp))
@@ -185,11 +192,11 @@ internal fun ChoiceCard(selected: Boolean, title: String, description: String, o
                 .padding(top = markTop)
                 .size(24.dp)
                 .clip(CircleShape)
-                .border(2.dp, if (selected) RuwanoAccent else RuwanoOutline, CircleShape)
+                .border(RuwanoBorderSelected, if (selected) RuwanoRadioMarkOn else RuwanoRadioBorderOff, CircleShape)
                 .clearAndSetSemantics {},
             contentAlignment = Alignment.Center,
         ) {
-            if (selected) Box(Modifier.size(12.dp).clip(CircleShape).background(RuwanoAccent))
+            if (selected) Box(Modifier.size(12.dp).clip(CircleShape).background(RuwanoRadioMarkOn))
         }
     }
 }
@@ -205,7 +212,7 @@ private fun ColumnScope.RecapStep(state: SetupState, saving: Boolean, saveFailed
                 if (child) R.string.setup_recap_child else R.string.setup_recap_test,
             ),
             style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp, lineHeight = 26.sp),
-            color = RuwanoLightGray,
+            color = RuwanoTextSecondary,
         )
         Spacer(Modifier.height(20.dp))
         // Privacy as its own titled block instead of a gray footnote (P10). Flat, per DESIGN.md: no card.
@@ -213,11 +220,11 @@ private fun ColumnScope.RecapStep(state: SetupState, saving: Boolean, saveFailed
             Text(
                 stringResource(R.string.privacy_title),
                 style = MaterialTheme.typography.titleLarge,
-                color = RuwanoWhite,
+                color = RuwanoTextPrimary,
                 modifier = Modifier.semantics { heading() },
             )
             Spacer(Modifier.height(6.dp))
-            Text(stringResource(R.string.privacy_short), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
+            Text(stringResource(R.string.privacy_short), style = MaterialTheme.typography.bodyMedium, color = RuwanoTextSecondary)
         }
         // Finishing could not be saved: said here, where the button is (audit U4); before, nothing showed.
         if (saveFailed) {
@@ -255,7 +262,7 @@ private fun ColumnScope.PinStep(ui: ProtectionUi, onEvent: (SetupEvent) -> Unit)
         Text(
             if (message != null) stringResource(message) else "",
             style = MaterialTheme.typography.bodyMedium,
-            color = RuwanoCoral,
+            color = RuwanoStatusDanger,
             modifier = Modifier.heightIn(min = 24.dp).spokenWhenShown(),
         )
         Spacer(Modifier.height(8.dp))
@@ -266,7 +273,7 @@ private fun ColumnScope.PinStep(ui: ProtectionUi, onEvent: (SetupEvent) -> Unit)
             onEnter = { if (entry.isNotEmpty() && !ui.saving) onEvent(SetupEvent.Next) },
         )
         Spacer(Modifier.height(16.dp))
-        Text(stringResource(R.string.pin_keep), style = MaterialTheme.typography.bodyMedium, color = RuwanoMuted)
+        Text(stringResource(R.string.pin_keep), style = MaterialTheme.typography.bodyMedium, color = RuwanoTextSecondary)
     }
     Buttons(
         backEnabled = !ui.saving,
@@ -291,8 +298,8 @@ private fun Buttons(
     if (saving) {
         androidx.compose.material3.LinearProgressIndicator(
             modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-            color = RuwanoAccent,
-            trackColor = RuwanoSurface,
+            color = RuwanoProgressBar,
+            trackColor = RuwanoProgressTrack,
         )
     }
     com.ruwano.launcher.ui.FooterButtons(

@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.dp
  * no change. In landscape, on a tablet or a foldable, a full-width page made 120-character lines and switches far
  * from their labels; the column is held at this width and centered instead.
  */
-internal val MAX_READING_WIDTH = 600.dp
+internal val MAX_READING_WIDTH = RuwanoReadingWidth
 
 /**
  * Centers the page in the available width and caps it at [MAX_READING_WIDTH]. Goes after `fillMaxSize()` and any
@@ -27,4 +27,4 @@ internal fun Modifier.readingWidth(): Modifier =
  * [top] false leaves the top to a bar that sits at the very top (see PageFrame).
  */
 internal fun Modifier.pageBody(top: Boolean = true): Modifier =
-    this.readingWidth().padding(start = 20.dp, end = 20.dp, top = if (top) 16.dp else 0.dp, bottom = 16.dp)
+    this.readingWidth().padding(start = RuwanoScreenEdge, end = RuwanoScreenEdge, top = if (top) 16.dp else 0.dp, bottom = 16.dp)

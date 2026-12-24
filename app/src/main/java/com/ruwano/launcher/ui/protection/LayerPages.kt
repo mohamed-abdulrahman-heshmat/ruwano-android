@@ -5,12 +5,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,13 +37,12 @@ import com.ruwano.launcher.data.StrongLayer
 import com.ruwano.launcher.data.SystemScreens
 import com.ruwano.launcher.data.UninstallGuard
 import com.ruwano.launcher.data.VpnStatus
-import com.ruwano.launcher.ui.RuwanoAmber
-import com.ruwano.launcher.ui.RuwanoCoral
-import com.ruwano.launcher.ui.RuwanoDarkGray
-import com.ruwano.launcher.ui.RuwanoGood
-import com.ruwano.launcher.ui.RuwanoMuted
-import com.ruwano.launcher.ui.RuwanoSurfaceHigh
-import com.ruwano.launcher.ui.RuwanoWhite
+import com.ruwano.launcher.ui.ButtonKind
+import com.ruwano.launcher.ui.RuwanoButton
+import com.ruwano.launcher.ui.RuwanoStatusSuccess
+import com.ruwano.launcher.ui.RuwanoStatusWarning
+import com.ruwano.launcher.ui.RuwanoTextPrimary
+import com.ruwano.launcher.ui.RuwanoTextSecondary
 import com.ruwano.launcher.ui.quantityString
 import com.ruwano.launcher.ui.rememberDnsEnabler
 import com.ruwano.launcher.ui.turnOffDnsFilter
@@ -126,20 +122,20 @@ internal fun FilterSection(guardian: Boolean) {
 @Composable
 internal fun StatusLine(label: String, ok: Boolean?) {
     val color = when (ok) {
-        true -> RuwanoGood
-        false -> RuwanoAmber
-        null -> RuwanoMuted
+        true -> RuwanoStatusSuccess
+        false -> RuwanoStatusWarning
+        null -> RuwanoTextSecondary
     }
     // One spoken line for TalkBack: the label carries the state, the mark is visual only.
     Row(Modifier.fillMaxWidth().padding(vertical = 7.dp).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.Top) {
         com.ruwano.launcher.ui.StatusMark(ok, color, size = 26.dp)
         Spacer(Modifier.width(12.dp))
-        Text(label, style = MaterialTheme.typography.bodyLarge, color = if (ok == false) RuwanoAmber else RuwanoWhite)
+        Text(label, style = MaterialTheme.typography.bodyLarge, color = if (ok == false) RuwanoStatusWarning else RuwanoTextPrimary)
     }
 }
 
 /**
- * Safe actions are quiet filled buttons, the next recommended step is violet, actions that weaken protection are coral.
+ * Safe actions are quiet filled buttons, the next recommended step is yellow, actions that weaken protection are coral.
  * [quiet] makes a coral action plain coral text: inside a feature card, turning one feature off is a small step, not
  * the card's loudest element (owner's review). Turning all protection off keeps the outlined button.
  */
@@ -157,26 +153,12 @@ internal fun ActionButton(
         primary -> com.ruwano.launcher.ui.PrimaryButton(text, onClick, modifier, enabled)
         // Turning one feature off: a secondary button like the others in the card, tinted coral (DESIGN.md: coral text
         // on a 12% coral tint). Never bare text in one mode and a button in another.
-        danger && quiet -> Button(
-            shape = com.ruwano.launcher.ui.RuwanoButtonShape,
-            onClick = onClick,
-            enabled = enabled,
-            modifier = modifier.fillMaxWidth().heightIn(min = com.ruwano.launcher.ui.BUTTON_HEIGHT),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = RuwanoCoral.copy(alpha = 0.12f),
-                contentColor = RuwanoCoral,
-                disabledContainerColor = RuwanoSurfaceHigh,
-                disabledContentColor = RuwanoDarkGray,
-            ),
-        ) { Text(text, style = MaterialTheme.typography.labelLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
-        danger -> androidx.compose.material3.OutlinedButton(
-            shape = com.ruwano.launcher.ui.RuwanoButtonShape,
-            onClick = onClick,
-            enabled = enabled,
-            modifier = modifier.fillMaxWidth().heightIn(min = com.ruwano.launcher.ui.BUTTON_HEIGHT),
-            border = androidx.compose.foundation.BorderStroke(1.dp, if (enabled) RuwanoCoral.copy(alpha = 0.5f) else RuwanoDarkGray),
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = RuwanoCoral, disabledContentColor = RuwanoDarkGray),
-        ) { Text(text, style = MaterialTheme.typography.labelLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
+        danger && quiet -> RuwanoButton(ButtonKind.DangerQuiet, onClick, modifier.fillMaxWidth(), enabled) {
+            Text(text, style = MaterialTheme.typography.labelLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        }
+        danger -> RuwanoButton(ButtonKind.DangerOutline, onClick, modifier.fillMaxWidth(), enabled) {
+            Text(text, style = MaterialTheme.typography.labelLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        }
         else -> com.ruwano.launcher.ui.TonalButton(text, onClick, modifier, enabled)
     }
 }
@@ -185,9 +167,9 @@ internal fun ActionButton(
 @Composable
 private fun FeatureCard(title: String?, state: String, ok: Boolean?, description: String, content: @Composable () -> Unit) {
     val color = when (ok) {
-        true -> RuwanoGood
-        false -> RuwanoAmber
-        null -> RuwanoMuted
+        true -> RuwanoStatusSuccess
+        false -> RuwanoStatusWarning
+        null -> RuwanoTextSecondary
     }
     // A state of a word or two is a pill beside the title. A sentence (the filter going around Private DNS) is a
     // line of its own under the title: in the pill it took the whole row, squeezed the title to nothing and was
@@ -201,7 +183,7 @@ private fun FeatureCard(title: String?, state: String, ok: Boolean?, description
                 Modifier.fillMaxWidth().semantics(mergeDescendants = true) { heading() },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(title, style = MaterialTheme.typography.titleMedium, color = RuwanoWhite, modifier = Modifier.weight(1f))
+                Text(title, style = MaterialTheme.typography.titleMedium, color = RuwanoTextPrimary, modifier = Modifier.weight(1f))
                 if (short) {
                     // A dot and the word, no box: a tinted box beside the title looked like a small button (affordance
                     // review of 0.6.14). The same mark as every other state in the app.
@@ -223,7 +205,7 @@ private fun FeatureCard(title: String?, state: String, ok: Boolean?, description
         } else {
             com.ruwano.launcher.ui.StatusNote(state, color, Modifier.padding(bottom = 10.dp))
         }
-        Text(description, style = MaterialTheme.typography.bodyMedium, color = RuwanoMuted)
+        Text(description, style = MaterialTheme.typography.bodyMedium, color = RuwanoTextSecondary)
         if (title != null && !short) {
             com.ruwano.launcher.ui.StatusNote(state, color, Modifier.padding(top = 10.dp))
         }
@@ -308,7 +290,7 @@ internal fun StrongLayerSection(
         description = stringResource(if (guardian) R.string.strong_guard_desc_guardian else R.string.strong_guard_desc_self),
     ) {
         if (guardStuck) {
-            com.ruwano.launcher.ui.StatusNote(stringResource(R.string.strong_guard_stuck), RuwanoAmber, Modifier.padding(vertical = 6.dp))
+            com.ruwano.launcher.ui.StatusNote(stringResource(R.string.strong_guard_stuck), RuwanoStatusWarning, Modifier.padding(vertical = 6.dp))
             Spacer(Modifier.height(4.dp))
             ActionButton(stringResource(R.string.strong_open_accessibility), true, onClick = openAccessibility)
         } else if (!guardOn) {
@@ -353,7 +335,7 @@ internal fun StrongLayerSection(
                 }
             }
             if (!guardOn) {
-                com.ruwano.launcher.ui.StatusNote(stringResource(R.string.lock_partial), RuwanoAmber, Modifier.padding(vertical = 6.dp))
+                com.ruwano.launcher.ui.StatusNote(stringResource(R.string.lock_partial), RuwanoStatusWarning, Modifier.padding(vertical = 6.dp))
             }
         }
     }

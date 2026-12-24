@@ -32,11 +32,10 @@ import com.ruwano.launcher.core.SummaryFacts
 import com.ruwano.launcher.data.AppPrefsStore
 import com.ruwano.launcher.data.UninstallGuard
 import com.ruwano.launcher.ui.ProtectionUi
-import com.ruwano.launcher.ui.RuwanoAmber
-import com.ruwano.launcher.ui.RuwanoGood
-import com.ruwano.launcher.ui.RuwanoLightGray
-import com.ruwano.launcher.ui.RuwanoMuted
-import com.ruwano.launcher.ui.RuwanoWhite
+import com.ruwano.launcher.ui.RuwanoStatusSuccess
+import com.ruwano.launcher.ui.RuwanoStatusWarning
+import com.ruwano.launcher.ui.RuwanoTextPrimary
+import com.ruwano.launcher.ui.RuwanoTextSecondary
 
 /**
  * A row in a card that opens a page: its name, and under it how it is now or what it holds (P-07). [ok]: the words are a
@@ -45,9 +44,9 @@ import com.ruwano.launcher.ui.RuwanoWhite
 @Composable
 internal fun PageRow(title: String, summary: String, ok: Boolean? = null, state: Boolean = false, onOpen: () -> Unit) {
     val color = when {
-        !state || ok == null -> RuwanoMuted
-        ok -> RuwanoGood
-        else -> RuwanoAmber
+        !state || ok == null -> RuwanoTextSecondary
+        ok -> RuwanoStatusSuccess
+        else -> RuwanoStatusWarning
     }
     Row(
         Modifier
@@ -59,7 +58,7 @@ internal fun PageRow(title: String, summary: String, ok: Boolean? = null, state:
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, color = RuwanoWhite)
+            Text(title, style = MaterialTheme.typography.titleMedium, color = RuwanoTextPrimary)
             // A state is drawn as everywhere else, its dot on the first line of the words.
             if (state) {
                 com.ruwano.launcher.ui.StatusNote(summary, color)
@@ -242,7 +241,7 @@ private fun ModeCard(ui: ProtectionUi, actions: ProtectionActions) {
         Text(
             stringResource(meaning),
             style = MaterialTheme.typography.bodyMedium,
-            color = if (ui.mode == Mode.Test) RuwanoAmber else RuwanoLightGray,
+            color = if (ui.mode == Mode.Test) RuwanoStatusWarning else RuwanoTextSecondary,
         )
         if (ui.mode == Mode.Guardian) {
             Spacer(Modifier.height(8.dp))
@@ -257,7 +256,7 @@ private fun ModeCard(ui: ProtectionUi, actions: ProtectionActions) {
 @Composable
 private fun MakeItReal(ui: ProtectionUi, actions: ProtectionActions) {
     com.ruwano.launcher.ui.SectionHeader(stringResource(R.string.test_make_real))
-    Text(stringResource(R.string.test_make_real_body), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
+    Text(stringResource(R.string.test_make_real_body), style = MaterialTheme.typography.bodyMedium, color = RuwanoTextSecondary)
     Spacer(Modifier.height(8.dp))
     ActionButton(stringResource(R.string.test_make_real_pin), enabled = !ui.saving, primary = true, onClick = actions.onSwitchToGuardian)
 }

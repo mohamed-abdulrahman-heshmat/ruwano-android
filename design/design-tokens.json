@@ -3,108 +3,108 @@
   "source": "ruwano-android",
   "colors": {
     "accent": {
-      "dark": "#C6A8FF",
-      "light": "#6236D0",
-      "meaning": "What is chosen or tappable: links, selected cards, PIN dots, focus."
+      "dark": "#F6D85D",
+      "light": "#2C2B30",
+      "meaning": "What is chosen or tappable: links (always underlined), selected cards, PIN dots."
     },
     "amber": {
-      "dark": "#FFC870",
-      "light": "#845A0F",
+      "dark": "#FF8049",
+      "light": "#B8470F",
       "meaning": "Checking, worth a look."
     },
     "brand": {
-      "dark": "#7B4BFF",
-      "light": "#7B4BFF",
+      "dark": "#F6D85D",
+      "light": "#F6D85D",
       "meaning": "Fill of the one main button and of switches that are on."
     },
     "coral": {
-      "dark": "#FF9585",
-      "light": "#A8402F",
+      "dark": "#FF8FB0",
+      "light": "#97123A",
       "meaning": "Needs attention, errors, steps that weaken protection."
     },
     "disabled": {
-      "dark": "#4C4A5A",
-      "light": "#B4B2C2",
+      "dark": "#9A98A2",
+      "light": "#77747D",
       "meaning": "Disabled glyphs and text only."
     },
     "good": {
-      "dark": "#6EE7B7",
-      "light": "#0B6E4F",
+      "dark": "#34BC86",
+      "light": "#28795E",
       "meaning": "A real check passed (protection on, filter running). Never without one."
     },
     "gradientEnd": {
-      "dark": "#4757D6",
-      "light": "#4757D6",
-      "meaning": "Only inside the brand gradient."
+      "dark": "#F6D85D",
+      "light": "#F6D85D",
+      "meaning": "The brand color: there is no gradient any more."
     },
     "gradientStart": {
-      "dark": "#D02F8C",
-      "light": "#D02F8C",
-      "meaning": "Only inside the brand gradient."
+      "dark": "#F6D85D",
+      "light": "#F6D85D",
+      "meaning": "The brand color: there is no gradient any more."
     },
     "hairline": {
-      "dark": "#2A2836",
-      "light": "#E4E2EE",
+      "dark": "#4C4A52",
+      "light": "#DED9CA",
       "meaning": "Lines between rows inside a card. Decoration only."
     },
     "ink": {
-      "dark": "#09080D",
-      "light": "#FFFFFF",
-      "meaning": "The background (deep ink). Also text on light fills."
+      "dark": "#2C2B30",
+      "light": "#FBF9F2",
+      "meaning": "The page behind everything."
     },
     "onBrand": {
-      "dark": "#F6F5FB",
-      "light": "#FFFFFF",
+      "dark": "#2C2B30",
+      "light": "#2C2B30",
       "meaning": "Text on the brand fill."
     },
     "onCoral": {
-      "dark": "#09080D",
-      "light": "#FFFFFF",
+      "dark": "#2C2B30",
+      "light": "#FBF9F2",
       "meaning": "Text on the coral fill."
     },
     "outline": {
-      "dark": "#636174",
-      "light": "#7E7C8E",
-      "meaning": "Borders of outlined buttons and unselected choices."
+      "dark": "#85838F",
+      "light": "#85838F",
+      "meaning": "Borders of fields, second buttons and unselected choices."
     },
     "pressed": {
-      "dark": "#26242F",
-      "light": "#E4E2EE",
-      "meaning": "Tonal buttons, toasts and pressed rows."
+      "dark": "#4C4A52",
+      "light": "#DED9CA",
+      "meaning": "Pressed rows and cards."
     },
     "surface": {
-      "dark": "#16151E",
-      "light": "#F6F5FB",
+      "dark": "#3A393F",
+      "light": "#F3F0E6",
       "meaning": "Cards, dialogs, sheets, the status chip, banners."
     },
     "surfaceHigh": {
-      "dark": "#211F2C",
-      "light": "#EEEDF5",
-      "meaning": "Inputs, digit keys, tonal buttons, focused search."
+      "dark": "#45444B",
+      "light": "#E7E3D7",
+      "meaning": "Inputs, menus, toasts, disabled buttons."
     },
     "switchOffThumb": {
-      "dark": "#8C8A9C",
-      "light": "#7E7C8E",
+      "dark": "#C9C7CE",
+      "light": "#5C5A62",
       "meaning": "A switch that is off: thumb."
     },
     "switchOffTrack": {
-      "dark": "#26242F",
-      "light": "#E4E2EE",
+      "dark": "#45444B",
+      "light": "#E7E3D7",
       "meaning": "A switch that is off: track."
     },
     "text": {
-      "dark": "#F6F5FB",
-      "light": "#09080D",
-      "meaning": "Primary text; text on the brand fill."
+      "dark": "#FBF9F2",
+      "light": "#2C2B30",
+      "meaning": "Primary text."
     },
     "textMuted": {
-      "dark": "#9F9EB2",
-      "light": "#5E5C6E",
+      "dark": "#C9C7CE",
+      "light": "#5C5A62",
       "meaning": "Dates, hints, captions."
     },
     "textSecondary": {
-      "dark": "#CFCDDB",
-      "light": "#4C4A5A",
+      "dark": "#C9C7CE",
+      "light": "#5C5A62",
       "meaning": "Body copy under a title."
     }
   },
@@ -112,7 +112,7 @@
     "chosen": {
       "color": "brand",
       "alpha": 0.16,
-      "use": "A chosen chip or card: never the full fill."
+      "use": "Not used on Android any more: a chosen card is a 2dp accent border without a tint."
     },
     "featureOff": {
       "color": "coral",
@@ -121,17 +121,17 @@
     },
     "statusDot": {
       "color": "any status",
-      "alpha": 0.16,
+      "alpha": 0.06,
       "use": "Halo behind a status mark."
     }
   },
   "gradients": {
     "brand": [
-      "#D02F8C",
-      "#7B4BFF",
-      "#4757D6"
+      "#F6D85D",
+      "#F6D85D",
+      "#F6D85D"
     ],
-    "brandUse": "The brand mark, the breathing circle, the faint glow on Home. Never behind body text.",
+    "brandUse": "One solid color: the breathing circle. The faint glow on Home is gone.",
     "icon": [
       {
         "offset": 0.0,
@@ -149,108 +149,107 @@
     "iconUse": "The launcher icon only (the pinwheel mark on a square)."
   },
   "typography": {
-    "family": "Readex Pro",
+    "family": "IBM Plex Sans Arabic",
     "license": "SIL OFL 1.1",
     "weights": [
       200,
       300,
       400,
       500,
-      600,
-      700
+      600
     ],
     "digits": "Latin 0-9 in every language",
     "unit": "sp",
     "scale": {
       "displayLarge": {
         "size": 88,
-        "lineHeight": 92,
+        "lineHeight": 124,
         "weight": 200,
-        "letterSpacing": -2.5
+        "letterSpacing": 0.0
       },
       "displayMedium": {
         "size": 56,
-        "lineHeight": 62,
+        "lineHeight": 80,
         "weight": 300,
-        "letterSpacing": -1.0
+        "letterSpacing": 0.0
       },
       "displaySmall": {
         "size": 40,
-        "lineHeight": 46,
+        "lineHeight": 56,
         "weight": 300,
-        "letterSpacing": -0.5
+        "letterSpacing": 0.0
       },
       "headlineLarge": {
         "size": 32,
-        "lineHeight": 38,
+        "lineHeight": 48,
         "weight": 600,
-        "letterSpacing": -0.4
+        "letterSpacing": 0.0
       },
       "headlineMedium": {
         "size": 28,
-        "lineHeight": 34,
+        "lineHeight": 40,
         "weight": 600,
-        "letterSpacing": -0.3
+        "letterSpacing": 0.0
       },
       "headlineSmall": {
         "size": 24,
-        "lineHeight": 30,
+        "lineHeight": 36,
         "weight": 600,
-        "letterSpacing": -0.2
+        "letterSpacing": 0.0
       },
       "titleLarge": {
         "size": 20,
-        "lineHeight": 26,
+        "lineHeight": 30,
         "weight": 600,
         "letterSpacing": 0.0
       },
       "titleMedium": {
         "size": 17,
-        "lineHeight": 24,
+        "lineHeight": 26,
         "weight": 500,
         "letterSpacing": 0.0
       },
       "titleSmall": {
         "size": 15,
-        "lineHeight": 20,
+        "lineHeight": 24,
         "weight": 500,
         "letterSpacing": 0.0
       },
       "bodyLarge": {
         "size": 16,
-        "lineHeight": 24,
+        "lineHeight": 26,
         "weight": 400,
         "letterSpacing": 0.0
       },
       "bodyMedium": {
         "size": 15,
-        "lineHeight": 22,
+        "lineHeight": 24,
         "weight": 400,
         "letterSpacing": 0.0
       },
       "bodySmall": {
         "size": 13,
-        "lineHeight": 18,
+        "lineHeight": 22,
         "weight": 400,
         "letterSpacing": 0.0
       },
       "labelLarge": {
         "size": 15,
-        "lineHeight": 20,
+        "lineHeight": 24,
         "weight": 500,
-        "letterSpacing": 0.1
+        "letterSpacing": 0.0
       },
       "labelMedium": {
         "size": 13,
-        "lineHeight": 18,
+        "lineHeight": 20,
         "weight": 500,
-        "letterSpacing": 0.4
+        "letterSpacing": 0.0
       },
       "labelSmall": {
         "size": 11,
-        "lineHeight": 16,
+        "lineHeight": 18,
         "weight": 500,
-        "letterSpacing": 0.6
+        "letterSpacing": 0.0
       }
     }
   },
@@ -259,7 +258,7 @@
     "dialog": 16,
     "small": 8,
     "unit": "dp",
-    "use": "One corner for buttons, inputs, chips and cards; dialogs and sheets one step more."
+    "use": "One corner for buttons, inputs and cards; dialogs and sheets one step more, chips one less."
   },
   "spacing": {
     "unit": "dp",
@@ -316,7 +315,7 @@
       "fg": "text",
       "bg": "ink",
       "mode": "dark",
-      "ratio": 18.41,
+      "ratio": 13.33,
       "min": 4.5,
       "pass": true
     },
@@ -324,7 +323,7 @@
       "fg": "text",
       "bg": "ink",
       "mode": "light",
-      "ratio": 19.96,
+      "ratio": 13.33,
       "min": 4.5,
       "pass": true
     },
@@ -332,7 +331,7 @@
       "fg": "text",
       "bg": "surface",
       "mode": "dark",
-      "ratio": 16.7,
+      "ratio": 10.85,
       "min": 4.5,
       "pass": true
     },
@@ -340,7 +339,7 @@
       "fg": "text",
       "bg": "surface",
       "mode": "light",
-      "ratio": 18.41,
+      "ratio": 12.32,
       "min": 4.5,
       "pass": true
     },
@@ -348,7 +347,7 @@
       "fg": "text",
       "bg": "surfaceHigh",
       "mode": "dark",
-      "ratio": 14.94,
+      "ratio": 9.14,
       "min": 4.5,
       "pass": true
     },
@@ -356,7 +355,7 @@
       "fg": "text",
       "bg": "surfaceHigh",
       "mode": "light",
-      "ratio": 17.17,
+      "ratio": 10.95,
       "min": 4.5,
       "pass": true
     },
@@ -364,7 +363,7 @@
       "fg": "textSecondary",
       "bg": "ink",
       "mode": "dark",
-      "ratio": 12.74,
+      "ratio": 8.39,
       "min": 4.5,
       "pass": true
     },
@@ -372,7 +371,7 @@
       "fg": "textSecondary",
       "bg": "ink",
       "mode": "light",
-      "ratio": 8.63,
+      "ratio": 6.44,
       "min": 4.5,
       "pass": true
     },
@@ -380,7 +379,7 @@
       "fg": "textSecondary",
       "bg": "surface",
       "mode": "dark",
-      "ratio": 11.56,
+      "ratio": 6.83,
       "min": 4.5,
       "pass": true
     },
@@ -388,7 +387,7 @@
       "fg": "textSecondary",
       "bg": "surface",
       "mode": "light",
-      "ratio": 7.96,
+      "ratio": 5.95,
       "min": 4.5,
       "pass": true
     },
@@ -396,7 +395,7 @@
       "fg": "textMuted",
       "bg": "ink",
       "mode": "dark",
-      "ratio": 7.61,
+      "ratio": 8.39,
       "min": 4.5,
       "pass": true
     },
@@ -404,7 +403,7 @@
       "fg": "textMuted",
       "bg": "ink",
       "mode": "light",
-      "ratio": 6.5,
+      "ratio": 6.44,
       "min": 4.5,
       "pass": true
     },
@@ -412,7 +411,7 @@
       "fg": "textMuted",
       "bg": "surface",
       "mode": "dark",
-      "ratio": 6.9,
+      "ratio": 6.83,
       "min": 4.5,
       "pass": true
     },
@@ -420,7 +419,7 @@
       "fg": "textMuted",
       "bg": "surface",
       "mode": "light",
-      "ratio": 5.99,
+      "ratio": 5.95,
       "min": 4.5,
       "pass": true
     },
@@ -428,7 +427,7 @@
       "fg": "textMuted",
       "bg": "surfaceHigh",
       "mode": "dark",
-      "ratio": 6.17,
+      "ratio": 5.75,
       "min": 4.5,
       "pass": true
     },
@@ -436,7 +435,7 @@
       "fg": "textMuted",
       "bg": "surfaceHigh",
       "mode": "light",
-      "ratio": 5.59,
+      "ratio": 5.29,
       "min": 4.5,
       "pass": true
     },
@@ -444,7 +443,7 @@
       "fg": "accent",
       "bg": "ink",
       "mode": "dark",
-      "ratio": 9.93,
+      "ratio": 9.96,
       "min": 4.5,
       "pass": true
     },
@@ -452,7 +451,7 @@
       "fg": "accent",
       "bg": "ink",
       "mode": "light",
-      "ratio": 7.1,
+      "ratio": 13.33,
       "min": 4.5,
       "pass": true
     },
@@ -460,7 +459,7 @@
       "fg": "accent",
       "bg": "surface",
       "mode": "dark",
-      "ratio": 9.0,
+      "ratio": 8.11,
       "min": 4.5,
       "pass": true
     },
@@ -468,7 +467,7 @@
       "fg": "accent",
       "bg": "surface",
       "mode": "light",
-      "ratio": 6.55,
+      "ratio": 12.32,
       "min": 4.5,
       "pass": true
     },
@@ -476,7 +475,7 @@
       "fg": "accent",
       "bg": "surfaceHigh",
       "mode": "dark",
-      "ratio": 8.05,
+      "ratio": 6.83,
       "min": 4.5,
       "pass": true
     },
@@ -484,7 +483,7 @@
       "fg": "accent",
       "bg": "surfaceHigh",
       "mode": "light",
-      "ratio": 6.11,
+      "ratio": 10.95,
       "min": 4.5,
       "pass": true
     },
@@ -492,7 +491,7 @@
       "fg": "onBrand",
       "bg": "brand",
       "mode": "dark",
-      "ratio": 4.51,
+      "ratio": 9.96,
       "min": 4.5,
       "pass": true
     },
@@ -500,7 +499,7 @@
       "fg": "onBrand",
       "bg": "brand",
       "mode": "light",
-      "ratio": 4.89,
+      "ratio": 9.96,
       "min": 4.5,
       "pass": true
     },
@@ -508,7 +507,7 @@
       "fg": "onCoral",
       "bg": "coral",
       "mode": "dark",
-      "ratio": 9.4,
+      "ratio": 6.56,
       "min": 4.5,
       "pass": true
     },
@@ -516,7 +515,7 @@
       "fg": "onCoral",
       "bg": "coral",
       "mode": "light",
-      "ratio": 6.11,
+      "ratio": 8.09,
       "min": 4.5,
       "pass": true
     },
@@ -524,7 +523,7 @@
       "fg": "good",
       "bg": "ink",
       "mode": "dark",
-      "ratio": 13.09,
+      "ratio": 5.81,
       "min": 4.5,
       "pass": true
     },
@@ -532,7 +531,7 @@
       "fg": "good",
       "bg": "ink",
       "mode": "light",
-      "ratio": 6.25,
+      "ratio": 5.0,
       "min": 4.5,
       "pass": true
     },
@@ -540,7 +539,7 @@
       "fg": "good",
       "bg": "surface",
       "mode": "dark",
-      "ratio": 11.88,
+      "ratio": 4.73,
       "min": 4.5,
       "pass": true
     },
@@ -548,7 +547,7 @@
       "fg": "good",
       "bg": "surface",
       "mode": "light",
-      "ratio": 5.77,
+      "ratio": 4.62,
       "min": 4.5,
       "pass": true
     },
@@ -556,7 +555,7 @@
       "fg": "amber",
       "bg": "ink",
       "mode": "dark",
-      "ratio": 13.07,
+      "ratio": 5.64,
       "min": 4.5,
       "pass": true
     },
@@ -564,7 +563,7 @@
       "fg": "amber",
       "bg": "ink",
       "mode": "light",
-      "ratio": 6.09,
+      "ratio": 5.05,
       "min": 4.5,
       "pass": true
     },
@@ -572,7 +571,7 @@
       "fg": "amber",
       "bg": "surface",
       "mode": "dark",
-      "ratio": 11.85,
+      "ratio": 4.59,
       "min": 4.5,
       "pass": true
     },
@@ -580,7 +579,7 @@
       "fg": "amber",
       "bg": "surface",
       "mode": "light",
-      "ratio": 5.61,
+      "ratio": 4.67,
       "min": 4.5,
       "pass": true
     },
@@ -588,7 +587,7 @@
       "fg": "coral",
       "bg": "ink",
       "mode": "dark",
-      "ratio": 9.4,
+      "ratio": 6.56,
       "min": 4.5,
       "pass": true
     },
@@ -596,7 +595,7 @@
       "fg": "coral",
       "bg": "ink",
       "mode": "light",
-      "ratio": 6.11,
+      "ratio": 8.09,
       "min": 4.5,
       "pass": true
     },
@@ -604,7 +603,7 @@
       "fg": "coral",
       "bg": "surface",
       "mode": "dark",
-      "ratio": 8.52,
+      "ratio": 5.34,
       "min": 4.5,
       "pass": true
     },
@@ -612,7 +611,7 @@
       "fg": "coral",
       "bg": "surface",
       "mode": "light",
-      "ratio": 5.63,
+      "ratio": 7.48,
       "min": 4.5,
       "pass": true
     },
@@ -620,7 +619,7 @@
       "fg": "outline",
       "bg": "ink",
       "mode": "dark",
-      "ratio": 3.32,
+      "ratio": 3.77,
       "min": 3.0,
       "pass": true
     },
@@ -628,7 +627,7 @@
       "fg": "outline",
       "bg": "ink",
       "mode": "light",
-      "ratio": 4.07,
+      "ratio": 3.53,
       "min": 3.0,
       "pass": true
     },
@@ -636,7 +635,7 @@
       "fg": "outline",
       "bg": "surface",
       "mode": "dark",
-      "ratio": 3.01,
+      "ratio": 3.07,
       "min": 3.0,
       "pass": true
     },
@@ -644,7 +643,7 @@
       "fg": "outline",
       "bg": "surface",
       "mode": "light",
-      "ratio": 3.75,
+      "ratio": 3.27,
       "min": 3.0,
       "pass": true
     },
@@ -652,7 +651,7 @@
       "fg": "switchOffThumb",
       "bg": "switchOffTrack",
       "mode": "dark",
-      "ratio": 4.53,
+      "ratio": 5.75,
       "min": 3.0,
       "pass": true
     },
@@ -660,7 +659,7 @@
       "fg": "switchOffThumb",
       "bg": "switchOffTrack",
       "mode": "light",
-      "ratio": 3.18,
+      "ratio": 5.29,
       "min": 3.0,
       "pass": true
     }

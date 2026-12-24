@@ -20,6 +20,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -29,7 +30,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -37,7 +37,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -69,10 +68,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -118,14 +114,10 @@ import com.ruwano.launcher.data.TAG
 import com.ruwano.launcher.data.UninstallGuard
 import com.ruwano.launcher.data.WaitClock
 import com.ruwano.launcher.ui.AppIcon
-import com.ruwano.launcher.ui.RuwanoAccent
-import com.ruwano.launcher.ui.RuwanoAmber
-import com.ruwano.launcher.ui.RuwanoBlack
-import com.ruwano.launcher.ui.RuwanoBrand
-import com.ruwano.launcher.ui.RuwanoLightGray
-import com.ruwano.launcher.ui.RuwanoMuted
-import com.ruwano.launcher.ui.RuwanoSurface
-import com.ruwano.launcher.ui.RuwanoWhite
+import com.ruwano.launcher.ui.RuwanoStatusWarning
+import com.ruwano.launcher.ui.RuwanoSurfaceScreen
+import com.ruwano.launcher.ui.RuwanoTextPrimary
+import com.ruwano.launcher.ui.RuwanoTextSecondary
 import com.ruwano.launcher.ui.launcher.AppMenuDialog
 import com.ruwano.launcher.ui.launcher.GateClosedDialog
 import com.ruwano.launcher.ui.launcher.HelpPage
@@ -505,7 +497,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
         }
     }
 
-    Box(Modifier.fillMaxSize().background(RuwanoBlack).safeDrawingPadding()) {
+    Box(Modifier.fillMaxSize().background(RuwanoSurfaceScreen).safeDrawingPadding()) {
         if (prefs.stepAwayActive(nowMs) && screen != Screen.Journal) {
             // A break: Home is the Just for today page under the countdown, the same page as bedtime (owner, 2026-12-11).
             // Every app is closed, Phone and Camera too. The journal opens from it and comes back to it.
@@ -610,7 +602,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                                 Text(
                                     stringResource(R.string.ready_uninstall_required),
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = RuwanoAmber,
+                                    color = RuwanoStatusWarning,
                                     modifier = Modifier.padding(top = 12.dp),
                                 )
                             }
@@ -618,7 +610,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                                 Text(
                                     stringResource(R.string.lock_partial),
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = RuwanoAmber,
+                                    color = RuwanoStatusWarning,
                                     modifier = Modifier.padding(top = 12.dp),
                                 )
                             }
@@ -931,7 +923,7 @@ private fun androidx.compose.foundation.layout.BoxScope.FavoriteUndoBar(key: Str
             .padding(16.dp)
             .fillMaxWidth()
             .clip(com.ruwano.launcher.ui.RuwanoButtonShape)
-            .background(com.ruwano.launcher.ui.RuwanoSurface)
+            .background(com.ruwano.launcher.ui.RuwanoSurfaceHighest)
             .padding(start = 16.dp, end = 8.dp)
             .semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite },
         verticalAlignment = Alignment.CenterVertically,
@@ -939,7 +931,7 @@ private fun androidx.compose.foundation.layout.BoxScope.FavoriteUndoBar(key: Str
         Text(
             stringResource(R.string.favorite_removed),
             style = MaterialTheme.typography.bodyMedium,
-            color = com.ruwano.launcher.ui.RuwanoWhite,
+            color = com.ruwano.launcher.ui.RuwanoTextPrimary,
             modifier = Modifier.weight(1f),
         )
         com.ruwano.launcher.ui.TextAction(stringResource(R.string.undo), onClick = onUndo)
@@ -1050,27 +1042,10 @@ internal fun HomeScreen(
     val openSettings by rememberUpdatedState(onOpenSettings)
     val openShortcut by rememberUpdatedState(shortcut)
     val upToList = remember(openAtEnd, openAtOnce) { SwipeUpToList(openAtEnd, openAtOnce) { openList() } }
-    // The page sits inside the system bars, but its glow starts behind the status bar: drawn from the page's top
-    // only, it ended in a hard line under the bar (phone test of the Nocturne build).
-    val barTop = WindowInsets.statusBars.getTop(density).toFloat()
-    val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
 
     Column(
         Modifier
             .fillMaxSize()
-            // A faint violet glow from the top corner on the clock's far side: depth without a picture behind the text.
-            // The gradient is built once per size (drawWithCache), not on every draw.
-            .drawWithCache {
-                val top = -barTop
-                val glow = Brush.radialGradient(
-                    listOf(RuwanoBrand.copy(alpha = 0.18f), Color.Transparent),
-                    center = Offset(if (rtl) size.width * 0.1f else size.width * 0.9f, top),
-                    radius = size.width * 1.1f,
-                )
-                val glowTopLeft = Offset(0f, top)
-                val glowSize = androidx.compose.ui.geometry.Size(size.width, size.height - top)
-                onDrawBehind { drawRect(glow, topLeft = glowTopLeft, size = glowSize) }
-            }
             // H-04: a long press on any empty spot opens Settings. The clock, date and apps take their own presses.
             .pointerInput(Unit) { detectTapGestures(onLongPress = { openSettings() }) }
             .pointerInput(openAtEnd, openAtOnce) {
@@ -1089,7 +1064,7 @@ internal fun HomeScreen(
                     }
                 }
             }
-            .padding(horizontal = 28.dp),
+            .padding(horizontal = com.ruwano.launcher.ui.RuwanoHomeEdge),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
         // Main content: clock, date, favorites with app icons. Nothing sits beside the clock: the status
@@ -1126,7 +1101,7 @@ internal fun HomeScreen(
                 Text(
                     clock,
                     style = MaterialTheme.typography.displayLarge,
-                    color = RuwanoWhite,
+                    color = RuwanoTextPrimary,
                     maxLines = 1,
                     softWrap = false,
                     modifier = Modifier
@@ -1144,7 +1119,7 @@ internal fun HomeScreen(
                 Text(
                     date,
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Normal),
-                    color = RuwanoLightGray,
+                    color = RuwanoTextSecondary,
                     modifier = Modifier
                         // The empty strip under the date takes the tap too, so the date is a 48dp target (it was about
                         // 28dp) while nothing on Home moves: the space below is taken from the gap that follows.
@@ -1175,7 +1150,7 @@ internal fun HomeScreen(
                             .padding(vertical = 9.dp),
                     ) {
                         AppIcon(app.packageName, app.label)
-                        Text(app.label, style = HomeAppStyle, color = RuwanoWhite)
+                        Text(app.label, style = HomeAppStyle, color = RuwanoTextPrimary)
                     }
                 }
             }
@@ -1211,23 +1186,23 @@ internal fun HomeScreen(
             Icon(
                 Icons.Filled.KeyboardArrowUp,
                 contentDescription = null,
-                tint = RuwanoMuted,
+                tint = RuwanoTextSecondary,
                 modifier = Modifier.size(20.dp),
             )
             Spacer(Modifier.width(6.dp))
-            Text(stringResource(R.string.home_all_apps), style = MaterialTheme.typography.labelLarge, color = RuwanoMuted)
+            Text(stringResource(R.string.home_all_apps), style = MaterialTheme.typography.labelLarge, color = RuwanoTextSecondary)
         }
         }
     }
 }
 
-/** A favorite on Home: large, light and slightly tight, the launcher's signature line. */
+/** A favorite on Home: large and light, the launcher's signature line. */
 private val HomeAppStyle = TextStyle(
     fontFamily = com.ruwano.launcher.ui.RuwanoFont,
     fontWeight = FontWeight.Light,
     fontSize = 27.sp,
     lineHeight = 34.sp,
-    letterSpacing = (-0.3).sp,
+    letterSpacing = 0.sp,
 )
 
 /** The hours and minutes, in Latin or Arabic-Indic digits. */
@@ -1473,16 +1448,17 @@ internal fun AppListScreen(
                 onGo = { if (query.isNotBlank()) shown.firstOrNull()?.let(onOpenApp) },
             )
             // A square of the bar's own fill, height and corner (owner's UX review, 2026-12-15): the bare gear floated
-            // beside a 56dp bar and its edge did not line up with anything. Still outside the bar, where an icon would
+            // beside the bar and its edge did not line up with anything. Still outside the bar, where an icon would
             // read as part of the search, and narrow, so search still leads.
             IconButton(
                 onClick = onSettings,
                 modifier = Modifier
                     .padding(start = 8.dp)
-                    .size(56.dp)
-                    .background(com.ruwano.launcher.ui.RuwanoSurface, MaterialTheme.shapes.small),
+                    .size(com.ruwano.launcher.ui.RuwanoControlHeight)
+                    .background(com.ruwano.launcher.ui.RuwanoControlBackground, com.ruwano.launcher.ui.RuwanoButtonShape)
+                    .border(com.ruwano.launcher.ui.RuwanoBorder, com.ruwano.launcher.ui.RuwanoControlBorder, com.ruwano.launcher.ui.RuwanoButtonShape),
             ) {
-                Icon(Icons.Outlined.Settings, contentDescription = stringResource(R.string.home_settings), tint = RuwanoLightGray)
+                Icon(Icons.Outlined.Settings, contentDescription = stringResource(R.string.home_settings), tint = RuwanoTextSecondary)
             }
         }
 
@@ -1500,7 +1476,7 @@ internal fun AppListScreen(
                     Text(
                         stringResource(R.string.recent_title),
                         style = MaterialTheme.typography.labelMedium,
-                        color = RuwanoAccent,
+                        color = RuwanoTextSecondary,
                         // A heading, like every section label: TalkBack can jump from Recent to the full list.
                         modifier = Modifier.padding(top = 4.dp, bottom = 4.dp).semantics { heading() },
                     )
@@ -1528,12 +1504,12 @@ internal fun AppListScreen(
                     // nothing (phone test, 0.6.9) says only that, on the child's phone too.
                     if (mode == Mode.Guardian && query.isBlank() && !loading && loadError == null) {
                         Column(Modifier.fillMaxWidth().padding(top = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(stringResource(R.string.no_apps_found), style = MaterialTheme.typography.bodyLarge, color = RuwanoLightGray)
+                            Text(stringResource(R.string.no_apps_found), style = MaterialTheme.typography.bodyLarge, color = RuwanoTextSecondary)
                             Spacer(Modifier.height(8.dp))
                             Text(
                                 stringResource(R.string.approved_hint),
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = com.ruwano.launcher.ui.RuwanoMuted,
+                                color = com.ruwano.launcher.ui.RuwanoTextSecondary,
                                 textAlign = TextAlign.Center,
                                 modifier = Modifier.padding(horizontal = 16.dp),
                             )
@@ -1568,7 +1544,7 @@ private fun AppRow(app: AppInfo, onOpen: (AppInfo) -> Unit, onLongPress: (AppInf
             .padding(vertical = 10.dp),
     ) {
         AppIcon(app.packageName, app.label)
-        Text(app.label, style = ListAppStyle, color = RuwanoWhite)
+        Text(app.label, style = ListAppStyle, color = RuwanoTextPrimary)
     }
 }
 
@@ -1578,7 +1554,7 @@ private val ListAppStyle = TextStyle(
     fontWeight = FontWeight.Normal,
     fontSize = 21.sp,
     lineHeight = 28.sp,
-    letterSpacing = (-0.1).sp,
+    letterSpacing = 0.sp,
 )
 
 /** How long after Home appears the app list is built in the background (Home is drawn first). */

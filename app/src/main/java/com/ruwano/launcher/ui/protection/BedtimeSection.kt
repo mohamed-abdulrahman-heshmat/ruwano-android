@@ -26,14 +26,15 @@ import com.ruwano.launcher.core.DurationParts
 import com.ruwano.launcher.core.Mode
 import com.ruwano.launcher.data.AppPrefsStore
 import com.ruwano.launcher.data.BedtimeNow
-import com.ruwano.launcher.ui.CARD_INSET
-import com.ruwano.launcher.ui.RuwanoAmber
-import com.ruwano.launcher.ui.RuwanoBrand
-import com.ruwano.launcher.ui.RuwanoLightGray
-import com.ruwano.launcher.ui.RuwanoOutline
-import com.ruwano.launcher.ui.RuwanoSurface
-import com.ruwano.launcher.ui.RuwanoSurfaceHigh
-import com.ruwano.launcher.ui.RuwanoWhite
+import com.ruwano.launcher.ui.RuwanoCardInset
+import com.ruwano.launcher.ui.RuwanoControlBorder
+import com.ruwano.launcher.ui.RuwanoSegmentBackground
+import com.ruwano.launcher.ui.RuwanoSegmentBackgroundSelected
+import com.ruwano.launcher.ui.RuwanoSegmentLabel
+import com.ruwano.launcher.ui.RuwanoSegmentLabelSelected
+import com.ruwano.launcher.ui.RuwanoStatusWarning
+import com.ruwano.launcher.ui.RuwanoSurfaceRaised
+import com.ruwano.launcher.ui.RuwanoTextPrimary
 import java.util.Calendar
 
 /**
@@ -59,7 +60,7 @@ internal fun BedtimeSection() {
         if (next.on && next != plan) confirming = next else BedtimeNow.request(next)
     }
 
-    val inset = CARD_INSET
+    val inset = RuwanoCardInset
     com.ruwano.launcher.ui.RuwanoCard {
         // The switch leads and the short description sits under it as its hint: the person sees the control first,
         // not a six-line paragraph (owner's review, 2026-12-04).
@@ -82,7 +83,11 @@ internal fun BedtimeSection() {
             timeText(context, plan.endMin),
         ) { picking = END }
         if (tooLong) {
-            com.ruwano.launcher.ui.StatusNote(stringResource(R.string.bedtime_length_rule), RuwanoAmber, Modifier.padding(horizontal = inset, vertical = 10.dp))
+            com.ruwano.launcher.ui.StatusNote(
+                stringResource(R.string.bedtime_length_rule),
+                RuwanoStatusWarning,
+                Modifier.padding(horizontal = inset, vertical = 10.dp),
+            )
         }
     }
 
@@ -124,7 +129,10 @@ private fun BedtimeTimeDialog(title: String, minuteOfDay: Int, onPick: (Int) -> 
     val state = rememberTimePickerState(minuteOfDay / 60, minuteOfDay % 60, DateFormat.is24HourFormat(context))
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(title, color = RuwanoWhite) },
+        title = {
+            com.ruwano.launcher.ui.DialogScrim()
+            Text(title, color = RuwanoTextPrimary)
+        },
         text = {
             // The hour and minute boxes draw in displayLarge, which in Ruwano is the 88sp Home clock: "10" filled its
             // box and the minutes were cut to one clipped "0" (owner's phone, 2026-12-04). The picker gets the 56sp
@@ -142,32 +150,32 @@ private fun BedtimeTimeDialog(title: String, minuteOfDay: Int, onPick: (Int) -> 
                 onDismiss,
             )
         },
-        containerColor = RuwanoSurface,
+        containerColor = RuwanoSurfaceRaised,
     )
 }
 
 /**
  * The picker on the Ruwano palette. Without this the AM/PM choice fell back to Material's default tertiary container,
  * a muddy rose that is in no Ruwano screen, and the dial's hand was plain white. What is chosen (hour or minute box,
- * AM or PM, the hand on the dial) is brand violet with white text, like every filled choice in the app.
+ * AM or PM, the hand on the dial) is yellow with dark text, like every filled choice in the app.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun bedtimePickerColors() = TimePickerDefaults.colors(
-    clockDialColor = RuwanoSurfaceHigh,
-    selectorColor = RuwanoBrand,
-    containerColor = RuwanoSurface,
-    clockDialSelectedContentColor = RuwanoWhite,
-    clockDialUnselectedContentColor = RuwanoWhite,
-    periodSelectorBorderColor = RuwanoOutline,
-    periodSelectorSelectedContainerColor = RuwanoBrand,
-    periodSelectorUnselectedContainerColor = RuwanoSurface,
-    periodSelectorSelectedContentColor = RuwanoWhite,
-    periodSelectorUnselectedContentColor = RuwanoLightGray,
-    timeSelectorSelectedContainerColor = RuwanoBrand,
-    timeSelectorUnselectedContainerColor = RuwanoSurfaceHigh,
-    timeSelectorSelectedContentColor = RuwanoWhite,
-    timeSelectorUnselectedContentColor = RuwanoWhite,
+    clockDialColor = RuwanoSegmentBackground,
+    selectorColor = RuwanoSegmentBackgroundSelected,
+    containerColor = RuwanoSurfaceRaised,
+    clockDialSelectedContentColor = RuwanoSegmentLabelSelected,
+    clockDialUnselectedContentColor = RuwanoTextPrimary,
+    periodSelectorBorderColor = RuwanoControlBorder,
+    periodSelectorSelectedContainerColor = RuwanoSegmentBackgroundSelected,
+    periodSelectorUnselectedContainerColor = RuwanoSegmentBackground,
+    periodSelectorSelectedContentColor = RuwanoSegmentLabelSelected,
+    periodSelectorUnselectedContentColor = RuwanoSegmentLabel,
+    timeSelectorSelectedContainerColor = RuwanoSegmentBackgroundSelected,
+    timeSelectorUnselectedContainerColor = RuwanoSegmentBackground,
+    timeSelectorSelectedContentColor = RuwanoSegmentLabelSelected,
+    timeSelectorUnselectedContentColor = RuwanoTextPrimary,
 )
 
 /** Keeps the hours waiting for their read-back through a rotation or the process being stopped. */
@@ -197,7 +205,7 @@ internal fun BreakSection(mode: Mode?) {
     com.ruwano.launcher.ui.RuwanoCard(Modifier.padding(top = 12.dp), padded = true) {
         com.ruwano.launcher.ui.StatusNote(
             stringResource(R.string.away_running, com.ruwano.launcher.ui.durationText(DurationParts.waitLeft(until - now))),
-            RuwanoAmber,
+            RuwanoStatusWarning,
         )
         com.ruwano.launcher.ui.TonalButton(
             stringResource(R.string.away_end),
@@ -244,7 +252,7 @@ internal fun BedtimeConfirmDialog(next: Bedtime, plan: Bedtime, onDone: () -> Un
                 ),
             )
             if (startsNow) {
-                com.ruwano.launcher.ui.StatusNote(stringResource(R.string.bedtime_confirm_now), RuwanoAmber, Modifier.padding(top = 8.dp))
+                com.ruwano.launcher.ui.StatusNote(stringResource(R.string.bedtime_confirm_now), RuwanoStatusWarning, Modifier.padding(top = 8.dp))
             }
         }
     }

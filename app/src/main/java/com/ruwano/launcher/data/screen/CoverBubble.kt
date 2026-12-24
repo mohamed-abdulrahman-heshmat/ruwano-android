@@ -18,6 +18,7 @@ import android.view.View
 import android.view.ViewConfiguration
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityNodeInfo
+import androidx.compose.ui.graphics.toArgb
 import com.ruwano.launcher.CoverOffActivity
 import com.ruwano.launcher.CoverResumeActivity
 import com.ruwano.launcher.R
@@ -199,7 +200,7 @@ object CoverBubble {
         private val density = app.resources.displayMetrics.density
         private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
         private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = ACCENT
+            color = MARK
             style = Paint.Style.STROKE
             strokeWidth = 2 * density
         }
@@ -255,11 +256,11 @@ object CoverBubble {
             super.onDraw(canvas)
             val r = width / 2f
             // On: filled, the icon cut out of it. Off: an outline, as before, asking to be pressed.
-            fill.color = if (on) ACCENT else SURFACE
+            fill.color = if (on) MARK else BACKGROUND
             canvas.drawCircle(r, r, r - ring.strokeWidth, fill)
             canvas.drawCircle(r, r, r - ring.strokeWidth, ring)
             icon?.let {
-                it.setTint(if (on) SURFACE else ACCENT)
+                it.setTint(if (on) MARK_ON_YELLOW else MARK)
                 val half = (width * ICON_SHARE / 2).roundToInt()
                 val c = width / 2
                 it.setBounds(c - half, c - half, c + half, c + half)
@@ -331,8 +332,11 @@ object CoverBubble {
 
         private companion object {
             const val ICON_SHARE = 0.5f
-            const val SURFACE = 0xFF211F2C.toInt() // RuwanoSurfaceHigh
-            const val ACCENT = 0xFFC6A8FF.toInt() // RuwanoAccent
+            val BACKGROUND = com.ruwano.launcher.ui.RuwanoAndroidCoverBubbleBackground.toArgb()
+            val MARK = com.ruwano.launcher.ui.RuwanoAndroidCoverBubbleMark.toArgb()
+
+            /** The icon on the filled button: on yellow, an icon is dark. */
+            val MARK_ON_YELLOW = com.ruwano.launcher.ui.RuwanoActionPrimaryLabel.toArgb()
 
             /** After this long untouched, the "on" button fades; a touch brings it back. */
             const val FADE_AFTER_MS = 3_000L

@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,10 +28,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ruwano.launcher.R
 import com.ruwano.launcher.core.PersonalNote
 import com.ruwano.launcher.data.NoteStore
-import com.ruwano.launcher.ui.RuwanoCoral
-import com.ruwano.launcher.ui.RuwanoLightGray
-import com.ruwano.launcher.ui.RuwanoMuted
-import com.ruwano.launcher.ui.RuwanoWhite
+import com.ruwano.launcher.ui.RuwanoStatusDanger
+import com.ruwano.launcher.ui.RuwanoTextPrimary
+import com.ruwano.launcher.ui.RuwanoTextSecondary
 import com.ruwano.launcher.ui.spokenWhenShown
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -63,18 +61,16 @@ internal fun NoteSection(guardian: Boolean) {
         Text(
             stringResource(if (guardian) R.string.note_hint_guardian else R.string.note_hint_self),
             style = MaterialTheme.typography.bodyMedium,
-            color = RuwanoMuted,
+            color = RuwanoTextSecondary,
         )
         Spacer(Modifier.height(12.dp))
-        TextField(
+        com.ruwano.launcher.ui.RuwanoTextField(
             value = draft,
             onValueChange = {
                 draft = PersonalNote.limit(it)
                 result = null
             },
             placeholder = { Text(stringResource(R.string.note_placeholder)) },
-            shape = MaterialTheme.shapes.small,
-            colors = com.ruwano.launcher.ui.ruwanoFieldColors(onCard = true),
             // The note keeps its own direction: Arabic starts on the right even on an English page, like on the
             // "Not available" page.
             textStyle = LocalTextStyle.current.copy(textDirection = TextDirection.Content),
@@ -89,7 +85,7 @@ internal fun NoteSection(guardian: Boolean) {
                         // Read out: after Save the button goes away, and TalkBack said nothing about the result.
                         com.ruwano.launcher.ui.StatusNote(
                             stringResource(it),
-                            if (it == R.string.note_failed) RuwanoCoral else RuwanoLightGray,
+                            if (it == R.string.note_failed) RuwanoStatusDanger else RuwanoTextSecondary,
                             Modifier.spokenWhenShown(),
                         )
                     }
@@ -99,7 +95,7 @@ internal fun NoteSection(guardian: Boolean) {
                     Text(
                         "${draft.length} / ${PersonalNote.MAX_CHARS}",
                         style = MaterialTheme.typography.labelMedium,
-                        color = RuwanoMuted,
+                        color = RuwanoTextSecondary,
                         textAlign = TextAlign.End,
                         modifier = Modifier.padding(start = 12.dp),
                     )
@@ -145,7 +141,7 @@ internal fun NoteSection(guardian: Boolean) {
                         onKeep = { confirmRemove = false },
                     )
                 } else {
-                    com.ruwano.launcher.ui.TextAction(stringResource(R.string.note_remove), RuwanoCoral) { confirmRemove = true }
+                    com.ruwano.launcher.ui.TextAction(stringResource(R.string.note_remove), RuwanoStatusDanger) { confirmRemove = true }
                 }
             }
         }
@@ -167,13 +163,13 @@ fun NoteOnPage(byGuardian: Boolean, modifier: Modifier = Modifier) {
         Text(
             stringResource(if (n.byGuardian) R.string.note_label_guardian else R.string.note_label_self),
             style = MaterialTheme.typography.labelMedium,
-            color = RuwanoMuted,
+            color = RuwanoTextSecondary,
         )
         Spacer(Modifier.height(6.dp))
         Text(
             n.text,
             style = if (byGuardian) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
-            color = RuwanoWhite,
+            color = RuwanoTextPrimary,
         )
     }
 }

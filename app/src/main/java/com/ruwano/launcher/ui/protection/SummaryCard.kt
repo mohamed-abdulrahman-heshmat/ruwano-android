@@ -39,11 +39,10 @@ import com.ruwano.launcher.data.UninstallGuard
 import com.ruwano.launcher.data.VpnStatus
 import com.ruwano.launcher.data.screen.ScreenCoverService
 import com.ruwano.launcher.ui.PrimaryButton
-import com.ruwano.launcher.ui.RuwanoAmber
 import com.ruwano.launcher.ui.RuwanoCard
-import com.ruwano.launcher.ui.RuwanoLightGray
-import com.ruwano.launcher.ui.RuwanoMuted
-import com.ruwano.launcher.ui.RuwanoWhite
+import com.ruwano.launcher.ui.RuwanoStatusWarning
+import com.ruwano.launcher.ui.RuwanoTextPrimary
+import com.ruwano.launcher.ui.RuwanoTextSecondary
 import com.ruwano.launcher.ui.StatusNote
 import com.ruwano.launcher.ui.rememberDnsEnabler
 import kotlinx.coroutines.Dispatchers
@@ -107,7 +106,7 @@ internal fun rememberSummaryFacts(guardian: Boolean, uninstall: UninstallGuard, 
 }
 
 /**
- * First on the Protection page: what works now, in one sentence, and the one next step with the page's violet button.
+ * First on the Protection page: what works now, in one sentence, and the one next step with the page's yellow button.
  * The page under it is several screens long, and nothing on it said where to look first (owner, 2026-12-23).
  */
 @Composable
@@ -123,7 +122,7 @@ internal fun SummaryCard(facts: SummaryFacts, onEnableUninstall: () -> Unit, onS
         Text(
             stringResource(R.string.summary_title),
             style = MaterialTheme.typography.titleLarge,
-            color = RuwanoWhite,
+            color = RuwanoTextPrimary,
             modifier = Modifier.semantics { heading() },
         )
         Spacer(Modifier.height(6.dp))
@@ -132,24 +131,24 @@ internal fun SummaryCard(facts: SummaryFacts, onEnableUninstall: () -> Unit, onS
             Text(
                 if (on.isEmpty()) stringResource(R.string.summary_none) else stringResource(R.string.summary_on, partNames(on)),
                 style = MaterialTheme.typography.bodyLarge,
-                color = RuwanoLightGray,
+                color = RuwanoTextSecondary,
             )
         }
         if (unchecked.isNotEmpty()) {
             Text(
                 stringResource(R.string.summary_unchecked, partNames(unchecked)),
                 style = MaterialTheme.typography.bodyMedium,
-                color = RuwanoMuted,
+                color = RuwanoTextSecondary,
             )
         }
         if (next == null) return@RuwanoCard
         Text(
             stringResource(if (next.fault) R.string.summary_look else R.string.summary_next),
             style = MaterialTheme.typography.labelLarge,
-            color = RuwanoMuted,
+            color = RuwanoTextSecondary,
             modifier = Modifier.padding(top = 16.dp, bottom = 4.dp).semantics { heading() },
         )
-        StatusNote(stringResource(stepText(next.step)), if (next.fault) RuwanoAmber else RuwanoLightGray)
+        StatusNote(stringResource(stepText(next.step)), if (next.fault) RuwanoStatusWarning else RuwanoTextSecondary)
         // A step without a button is done in Android or on another network: its words say where.
         val action: Pair<Int, () -> Unit>? = when (next.step) {
             Step.Home -> R.string.not_home_fix to requestHome

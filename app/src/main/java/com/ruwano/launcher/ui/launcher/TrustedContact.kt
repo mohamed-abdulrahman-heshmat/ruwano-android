@@ -38,7 +38,7 @@ import com.ruwano.launcher.R
 import com.ruwano.launcher.core.TrustedPeople
 import com.ruwano.launcher.core.TrustedPerson
 import com.ruwano.launcher.ui.RuwanoCard
-import com.ruwano.launcher.ui.RuwanoLightGray
+import com.ruwano.launcher.ui.RuwanoTextSecondary
 import com.ruwano.launcher.ui.TextAction
 import com.ruwano.launcher.ui.TonalButton
 import kotlinx.coroutines.launch
@@ -179,7 +179,7 @@ internal fun TrustedContactCard(
     RuwanoCard(padded = true) {
         CardTitle(stringResource(R.string.trusted_title))
         if (people.isEmpty()) {
-            Text(stringResource(R.string.trusted_body), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
+            Text(stringResource(R.string.trusted_body), style = MaterialTheme.typography.bodyMedium, color = RuwanoTextSecondary)
             Spacer(Modifier.height(12.dp))
             TonalButton(stringResource(R.string.trusted_choose), { choose(0) })
         }
@@ -231,7 +231,7 @@ private fun PersonRows(
     // One line for a person; a long name or large text puts the buttons under it.
     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         Row(Modifier.heightIn(min = 56.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            Text(shown, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.bodyLarge, color = RuwanoLightGray)
+            Text(shown, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.bodyLarge, color = RuwanoTextSecondary)
             if (!callOnly) {
                 var menu by remember { mutableStateOf(false) }
                 androidx.compose.foundation.layout.Box {
@@ -239,13 +239,13 @@ private fun PersonRows(
                         androidx.compose.material3.Icon(
                             Icons.Filled.MoreVert,
                             stringResource(R.string.trusted_more, shown),
-                            tint = com.ruwano.launcher.ui.RuwanoMuted,
+                            tint = com.ruwano.launcher.ui.RuwanoTextSecondary,
                         )
                     }
                     androidx.compose.material3.DropdownMenu(
                         menu,
                         { menu = false },
-                        containerColor = com.ruwano.launcher.ui.RuwanoSurfaceHigh,
+                        containerColor = com.ruwano.launcher.ui.RuwanoSurfaceHighest,
                     ) {
                         androidx.compose.material3.DropdownMenuItem(
                             { Text(stringResource(R.string.trusted_change)) },
@@ -256,7 +256,7 @@ private fun PersonRows(
                         )
                         androidx.compose.material3.DropdownMenuItem(
                             // Coral: it removes something.
-                            { Text(stringResource(R.string.trusted_remove), color = com.ruwano.launcher.ui.RuwanoCoral) },
+                            { Text(stringResource(R.string.trusted_remove), color = com.ruwano.launcher.ui.RuwanoStatusDanger) },
                             {
                                 menu = false
                                 onRemove()
@@ -271,7 +271,7 @@ private fun PersonRows(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
         ) {
-            // Tonal: breathing, right above, is the page's one violet button (DESIGN.md).
+            // Tonal: breathing, right above, is the page's one yellow button (DESIGN.md).
             val call = stringResource(R.string.trusted_call)
             TonalButton(call, onCall, Modifier.width(IntrinsicSize.Max).semantics { contentDescription = "$call: $shown" }, compact = true)
             if (whatsApp != null && !callOnly) {

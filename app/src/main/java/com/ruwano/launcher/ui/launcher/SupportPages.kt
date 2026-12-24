@@ -14,7 +14,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Call
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,9 +37,8 @@ import com.ruwano.launcher.R
 import com.ruwano.launcher.core.AppPrefs
 import com.ruwano.launcher.ui.PrimaryButton
 import com.ruwano.launcher.ui.RuwanoCard
-import com.ruwano.launcher.ui.RuwanoLightGray
-import com.ruwano.launcher.ui.RuwanoMuted
-import com.ruwano.launcher.ui.RuwanoWhite
+import com.ruwano.launcher.ui.RuwanoTextPrimary
+import com.ruwano.launcher.ui.RuwanoTextSecondary
 import com.ruwano.launcher.ui.TextAction
 import com.ruwano.launcher.ui.TonalButton
 import com.ruwano.launcher.ui.pageBody
@@ -125,7 +123,7 @@ fun SupportPage(
                 if (!trustedChosen(androidx.compose.ui.platform.LocalContext.current)) {
                     com.ruwano.launcher.ui.StatusNote(
                         stringResource(R.string.away_no_trusted),
-                        com.ruwano.launcher.ui.RuwanoAmber,
+                        com.ruwano.launcher.ui.RuwanoStatusWarning,
                         Modifier.padding(top = 12.dp),
                     )
                     com.ruwano.launcher.ui.TextAction(stringResource(R.string.away_choose_trusted)) {
@@ -151,12 +149,12 @@ fun SupportPage(
                 stringResource(R.string.hard_moment_step),
                 Modifier.padding(bottom = 16.dp),
                 style = MaterialTheme.typography.titleLarge,
-                color = RuwanoWhite,
+                color = RuwanoTextPrimary,
             )
         }
         RuwanoCard(padded = true) {
             CardTitle(stringResource(R.string.breathe_title))
-            Text(stringResource(R.string.breathe_intro), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
+            Text(stringResource(R.string.breathe_intro), style = MaterialTheme.typography.bodyMedium, color = RuwanoTextSecondary)
             Spacer(Modifier.height(12.dp))
             PrimaryButton(stringResource(R.string.breathe_open), { breathing = true })
         }
@@ -170,7 +168,7 @@ fun SupportPage(
                 Text(
                     stringResource(if (breakEndsEarly) R.string.away_body_trial else R.string.away_body),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = RuwanoLightGray,
+                    color = RuwanoTextSecondary,
                 )
                 Spacer(Modifier.height(12.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -257,21 +255,21 @@ private fun CounterCard(
         // On its own page the page's title is the name.
         if (readOnly) CardTitle(stringResource(R.string.counter_title))
         val days = prefs.counterDays(nowMs)
-        // The count is the card's headline, in white: violet is kept for what can be tapped, and a violet number
+        // The count is the card's headline, in white: the accent is kept for what can be tapped, and a violet number
         // read as a link (owner's review, 2026-12-03).
         Text(
             if (days == null) stringResource(R.string.counter_none) else quantityString(R.plurals.counter_days, days),
             style = if (days == null) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.displaySmall,
-            color = if (days == null) RuwanoLightGray else RuwanoWhite,
+            color = if (days == null) RuwanoTextSecondary else RuwanoTextPrimary,
         )
         CounterLines(prefs, nowMs)
         // What was just logged is a status line, not a link: a mark and plain text.
         // Read out when it appears: the buttons that logged it are gone, so TalkBack had nothing to say.
-        logged?.let { com.ruwano.launcher.ui.StatusNote(stringResource(it.done), RuwanoMuted, Modifier.padding(top = 4.dp).spokenWhenShown()) }
+        logged?.let { com.ruwano.launcher.ui.StatusNote(stringResource(it.done), RuwanoTextSecondary, Modifier.padding(top = 4.dp).spokenWhenShown()) }
         Text(
             stringResource(R.string.counter_note),
             style = MaterialTheme.typography.bodySmall,
-            color = RuwanoMuted,
+            color = RuwanoTextSecondary,
             modifier = Modifier.padding(top = 6.dp),
         )
         // During bedtime the count is to read, not to change (owner's review, 2026-12-11): a setback or another
@@ -280,7 +278,7 @@ private fun CounterCard(
         if (days == null || !readOnly) Spacer(Modifier.height(12.dp))
         when {
             // One main way to start, and the rarer one under it (owner's review, 2026-12-03): two equal buttons
-            // side by side said both mattered the same. The violet button and the text action, as in the
+            // side by side said both mattered the same. The yellow button and the text action, as in the
             // trusted-person card, so the second still reads as something to tap.
             days == null -> {
                 PrimaryButton(stringResource(R.string.counter_start), onStartCounter)
@@ -312,11 +310,11 @@ private fun CounterCard(
                     Text(
                         stringResource(kind.hint),
                         style = MaterialTheme.typography.bodySmall,
-                        color = RuwanoMuted,
+                        color = RuwanoTextSecondary,
                         modifier = Modifier.padding(top = 4.dp, bottom = 10.dp),
                     )
                 }
-                TextAction(stringResource(R.string.counter_reset_no), RuwanoWhite) { choosing = false }
+                TextAction(stringResource(R.string.counter_reset_no)) { choosing = false }
             }
             // Logging what happened is the everyday action; moving the start day is rare, so it is the text action.
             else -> {
@@ -338,7 +336,7 @@ private fun CounterLines(prefs: AppPrefs, nowMs: Long) {
         Text(
             stringResource(R.string.counter_all, quantityString(R.plurals.counter_days, all)),
             style = MaterialTheme.typography.bodyMedium,
-            color = RuwanoLightGray,
+            color = RuwanoTextSecondary,
         )
     }
     // What is near, not only how far it is: "19 days" alone gave nothing to head for (12 of 26 other apps show it,
@@ -349,7 +347,7 @@ private fun CounterLines(prefs: AppPrefs, nowMs: Long) {
         Text(
             stringResource(if (days == 0L) R.string.counter_first_stop else R.string.counter_next_stop, stopText),
             style = MaterialTheme.typography.bodyMedium,
-            color = RuwanoLightGray,
+            color = RuwanoTextSecondary,
         )
     }
     val best = prefs.bestDays(nowMs)
@@ -359,14 +357,14 @@ private fun CounterLines(prefs: AppPrefs, nowMs: Long) {
         Text(
             stringResource(R.string.counter_best, quantityString(R.plurals.counter_days, best)),
             style = MaterialTheme.typography.bodyMedium,
-            color = RuwanoLightGray,
+            color = RuwanoTextSecondary,
         )
     }
     if (prefs.recovering(nowMs)) {
         Text(
             stringResource(R.string.counter_recovering, quantityString(R.plurals.counter_days, prefs.recoverTo)),
             style = MaterialTheme.typography.bodyMedium,
-            color = RuwanoLightGray,
+            color = RuwanoTextSecondary,
         )
     }
 }
@@ -399,10 +397,8 @@ private fun PastDayDialog(nowMs: Long, currentStartMs: Long?, onPick: (Long) -> 
     androidx.compose.material3.DatePickerDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
-            androidx.compose.material3.Button(
-                shape = com.ruwano.launcher.ui.RuwanoButtonShape,
-                colors = com.ruwano.launcher.ui.ruwanoAccentButtonColors(),
-                onClick = {
+            com.ruwano.launcher.ui.DialogScrim()
+            com.ruwano.launcher.ui.RuwanoButton(com.ruwano.launcher.ui.ButtonKind.Primary, onClick = {
                 val utc = state.selectedDateMillis
                 if (utc == null || utc == current) {
                     onDismiss()
@@ -414,11 +410,11 @@ private fun PastDayDialog(nowMs: Long, currentStartMs: Long?, onPick: (Long) -> 
             }) { Text(stringResource(R.string.counter_from_pick)) }
         },
         dismissButton = {
-            androidx.compose.material3.TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel), color = RuwanoWhite) }
+            androidx.compose.material3.TextButton(onClick = onDismiss) { com.ruwano.launcher.ui.LinkText(stringResource(R.string.cancel)) }
         },
     ) {
         androidx.compose.material3.DatePicker(state, title = {
-            Text(stringResource(R.string.counter_from_title), Modifier.padding(start = 24.dp, top = 16.dp), color = RuwanoWhite)
+            Text(stringResource(R.string.counter_from_title), Modifier.padding(start = 24.dp, top = 16.dp), color = RuwanoTextPrimary)
         })
     }
 }
@@ -429,7 +425,7 @@ internal fun CardTitle(text: String) {
     Text(
         text,
         style = MaterialTheme.typography.titleLarge,
-        color = RuwanoWhite,
+        color = RuwanoTextPrimary,
         modifier = Modifier.padding(bottom = 6.dp).semantics { heading() },
     )
 }
@@ -489,7 +485,7 @@ private fun HeldHeader(title: String, leftMs: Long, endText: String, lineIndex: 
             title,
             fontSize = 20.sp,
             lineHeight = 26.sp,
-            color = RuwanoWhite,
+            color = RuwanoTextPrimary,
             textAlign = TextAlign.Center,
             modifier = Modifier.semantics { heading() },
         )
@@ -498,14 +494,14 @@ private fun HeldHeader(title: String, leftMs: Long, endText: String, lineIndex: 
             timeLeftText(leftMs, standalone = true),
             style = MaterialTheme.typography.displayMedium.copy(fontSize = 52.sp, lineHeight = 60.sp),
             // White like the day count: a big violet number read as something to tap.
-            color = RuwanoWhite,
+            color = RuwanoTextPrimary,
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(4.dp))
         Text(
             stringResource(R.string.away_until, endText.replace(' ', NO_BREAK_SPACE)),
             style = MaterialTheme.typography.bodyLarge,
-            color = RuwanoMuted,
+            color = RuwanoTextSecondary,
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(16.dp))
@@ -513,7 +509,7 @@ private fun HeldHeader(title: String, leftMs: Long, endText: String, lineIndex: 
             stringResource(line),
             fontSize = 17.sp,
             lineHeight = 24.sp,
-            color = RuwanoLightGray,
+            color = RuwanoTextSecondary,
             textAlign = TextAlign.Center,
         )
     }

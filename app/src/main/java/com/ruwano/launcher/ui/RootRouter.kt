@@ -150,13 +150,13 @@ fun RootRouter(homeSignal: Int, vm: ProtectionViewModel = viewModel()) {
         when (ui.route) {
             // The first frames, while the lock state loads: the mark and a progress ring, not an empty screen.
             Route.Loading -> Column(
-                Modifier.fillMaxSize().background(RuwanoBlack),
+                Modifier.fillMaxSize().background(RuwanoSurfaceScreen),
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 BrandMark(64.dp)
                 Spacer(Modifier.height(28.dp))
-                CircularProgressIndicator(modifier = Modifier.size(28.dp), color = RuwanoAccent, strokeWidth = 3.dp)
+                CircularProgressIndicator(modifier = Modifier.size(28.dp), color = RuwanoProgressBar, strokeWidth = 3.dp)
             }
             Route.Setup, Route.SwitchGuardian, Route.ChangePin -> SetupScreen(ui = ui, onEvent = setupEvents)
             Route.PinPrompt -> PinPromptScreen(

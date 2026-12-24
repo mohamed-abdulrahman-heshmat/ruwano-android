@@ -7,6 +7,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -29,7 +30,7 @@ import com.ruwano.launcher.core.SetupFlow
 import com.ruwano.launcher.core.SetupStep
 import com.ruwano.launcher.data.UninstallGuard
 import com.ruwano.launcher.ui.ProtectionUi
-import com.ruwano.launcher.ui.RuwanoBlack
+import com.ruwano.launcher.ui.RuwanoSurfaceScreen
 import com.ruwano.launcher.ui.RuwanoTheme
 import com.ruwano.launcher.ui.launcher.ReadyItem
 import com.ruwano.launcher.ui.launcher.ReadyPage
@@ -78,7 +79,7 @@ class DesignShots {
 
     private fun shot(name: String, act: () -> Unit = {}, content: @Composable () -> Unit) {
         compose.setContent {
-            RuwanoTheme { Box(Modifier.fillMaxSize().background(RuwanoBlack)) { content() } }
+            RuwanoTheme { Box(Modifier.fillMaxSize().background(RuwanoSurfaceScreen)) { content() } }
         }
         compose.waitForIdle()
         act()
@@ -225,9 +226,11 @@ class DesignShots {
         SetupScreen(ProtectionUi(setup = SetupFlow.initial().copy(mode = Mode.Guardian)), onEvent = {})
     }
 
-    @Test fun pin() = shot("09-pin") {
+    @Composable
+    private fun Pin() =
         PinPromptScreen(ProtectionUi(pinEntry = "123"), onDigit = {}, onDelete = {}, onSubmit = {}, onForgot = {}, onBack = {})
-    }
+
+    @Test fun pin() = shot("09-pin") { Pin() }
 
     @Test fun ready() = shot("11-ready") {
         ReadyPage(
@@ -688,13 +691,13 @@ class DesignShots {
                 androidx.compose.foundation.layout.Column(
                     Modifier
                         .clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
-                        .background(com.ruwano.launcher.ui.RuwanoSurface)
+                        .background(com.ruwano.launcher.ui.RuwanoSurfaceRaised)
                         .padding(24.dp),
                 ) {
                     androidx.compose.material3.Text(
                         if (danger) "Turn off protection?" else "Start a 30-minute break?",
                         style = androidx.compose.material3.MaterialTheme.typography.headlineSmall,
-                        color = com.ruwano.launcher.ui.RuwanoWhite,
+                        color = com.ruwano.launcher.ui.RuwanoTextPrimary,
                     )
                     androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 16.dp))
                     com.ruwano.launcher.ui.DialogText(
@@ -712,6 +715,93 @@ class DesignShots {
             }
         }
     }
+
+    @Composable
+    private fun Settings() = com.ruwano.launcher.ui.launcher.SettingsPage(
+        mode = Mode.Guardian, showIcons = true, onShowIcons = {}, onSupport = {}, onHidden = {}, onHelp = {}, onLanguage = {},
+        onPrivacy = {}, onProtection = {}, onReplayTutorial = {}, onBack = {},
+    )
+
+    @Config(qualifiers = LONG)
+    @Test
+    fun settings() = shot("110-settings") { Settings() }
+
+    @Config(qualifiers = "ar-$LONG")
+    @Test
+    fun settingsArabic() = shot("111-settings-ar") { Settings() }
+
+    @Config(qualifiers = "ar-$LONG")
+    @Test
+    fun settingsLargeArabic() = shot("112-settings-large-ar") { Large { Settings() } }
+
+    /** The minute never ends by itself here: the clock stops on its first second. */
+    private fun breathing(name: String, large: Boolean) {
+        compose.mainClock.autoAdvance = false
+        shot(name, act = { compose.mainClock.advanceTimeBy(500) }) {
+            val page = @Composable { com.ruwano.launcher.ui.BreathingDialog({}) }
+            if (large) Large(page) else page()
+        }
+    }
+
+    @Test fun breathing() = breathing("113-breathing", large = false)
+
+    @Config(qualifiers = "ar-$PHONE")
+    @Test
+    fun breathingArabic() = breathing("114-breathing-ar", large = false)
+
+    @Config(qualifiers = "ar-$PHONE")
+    @Test
+    fun breathingLargeArabic() = breathing("115-breathing-large-ar", large = true)
+
+    /** Every button at rest and disabled, a switch on and off, and a text field empty, filled and with an error. */
+    @Composable
+    private fun Parts() = androidx.compose.foundation.layout.Column(
+        Modifier.padding(20.dp),
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
+    ) {
+        val word = androidx.compose.ui.res.stringResource(com.ruwano.launcher.R.string.settings_title)
+        listOf(true, false).forEach { on ->
+            com.ruwano.launcher.ui.PrimaryButton(word, enabled = on, onClick = {})
+            com.ruwano.launcher.ui.TonalButton(word, enabled = on, onClick = {})
+            com.ruwano.launcher.ui.DangerButton(word, enabled = on, onClick = {})
+        }
+        com.ruwano.launcher.ui.RuwanoCard {
+            com.ruwano.launcher.ui.SwitchRow(word, true, {})
+            com.ruwano.launcher.ui.CardDivider()
+            com.ruwano.launcher.ui.SwitchRow(word, false, {})
+        }
+        com.ruwano.launcher.ui.SegmentedChoice(listOf(word, word), 0, {})
+        val hint = @Composable { androidx.compose.material3.Text(word) }
+        val wide = Modifier.fillMaxWidth()
+        com.ruwano.launcher.ui.RuwanoTextField("", {}, wide, placeholder = hint, singleLine = true)
+        com.ruwano.launcher.ui.RuwanoTextField(word, {}, wide, singleLine = true)
+        com.ruwano.launcher.ui.RuwanoTextField(word, {}, wide, singleLine = true, isError = true)
+        com.ruwano.launcher.ui.TextAction(word) {}
+    }
+
+    @Config(qualifiers = "w411dp-h1400dp-xhdpi")
+    @Test
+    fun parts() = shot("116-parts") { Parts() }
+
+    @Config(qualifiers = "ar-w411dp-h1400dp-xhdpi")
+    @Test
+    fun partsArabic() = shot("117-parts-ar") { Parts() }
+
+    @Config(qualifiers = "ar-w411dp-h2400dp-hdpi")
+    @Test
+    fun partsLargeArabic() = shot("118-parts-large-ar") { Large { Parts() } }
+
+    @Config(qualifiers = "ar-$PHONE")
+    @Test
+    fun homeLargeArabic() = shot("119-home-large-ar") { Large { Home() } }
+
+    @Config(qualifiers = "ar-$PHONE")
+    @Test
+    fun pinArabic() = shot("120-pin-ar") { Pin() }
+
+    @Config(qualifiers = "ar-$PHONE")
+    @Test
+    fun pinLargeArabic() = shot("121-pin-large-ar") { Large { Pin() } }
 }
 
 private const val PHONE = "w411dp-h891dp-xxhdpi"

@@ -30,10 +30,9 @@ import com.ruwano.launcher.core.ActivityKind
 import com.ruwano.launcher.core.ActivityLog
 import com.ruwano.launcher.core.JournalTime
 import com.ruwano.launcher.data.ActivityStore
-import com.ruwano.launcher.ui.RuwanoAmber
-import com.ruwano.launcher.ui.RuwanoLightGray
-import com.ruwano.launcher.ui.RuwanoMuted
-import com.ruwano.launcher.ui.RuwanoWhite
+import com.ruwano.launcher.ui.RuwanoStatusWarning
+import com.ruwano.launcher.ui.RuwanoTextPrimary
+import com.ruwano.launcher.ui.RuwanoTextSecondary
 import java.util.Date
 
 /**
@@ -59,13 +58,13 @@ fun ActivityPage(onBack: () -> Unit) {
     // This route is drawn outside the launcher's frame, so it applies the system-bar insets itself (like
     // ApprovedAppsRoute); without them the back arrow sat under the status bar (owner's phone test).
     androidx.compose.foundation.layout.Box(
-        Modifier.fillMaxSize().background(com.ruwano.launcher.ui.RuwanoBlack).safeDrawingPadding(),
+        Modifier.fillMaxSize().background(com.ruwano.launcher.ui.RuwanoSurfaceScreen).safeDrawingPadding(),
     ) {
         com.ruwano.launcher.ui.launcher.PageFrame(stringResource(R.string.activity_title), onBack) {
-            Text(stringResource(R.string.activity_intro), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
+            Text(stringResource(R.string.activity_intro), style = MaterialTheme.typography.bodyMedium, color = RuwanoTextSecondary)
             sinceAtOpen?.let { since ->
                 activitySinceText(since)?.let {
-                    com.ruwano.launcher.ui.StatusNote(it, if (since.needsLook > 0) RuwanoAmber else RuwanoLightGray, Modifier.padding(top = 12.dp))
+                    com.ruwano.launcher.ui.StatusNote(it, if (since.needsLook > 0) RuwanoStatusWarning else RuwanoTextSecondary, Modifier.padding(top = 12.dp))
                 }
             }
             val list = events ?: return@PageFrame
@@ -128,10 +127,10 @@ private fun ActivityRow(e: ActivityEvent, timeFormat: java.text.DateFormat) {
         Text(
             timeFormat.format(Date(e.atMs)),
             style = MaterialTheme.typography.bodyMedium,
-            color = RuwanoMuted,
+            color = RuwanoTextSecondary,
             modifier = Modifier.widthIn(min = 64.dp),
         )
         Spacer(Modifier.width(12.dp))
-        Text(words, style = MaterialTheme.typography.bodyLarge, color = if (e.kind.needsLook) RuwanoAmber else RuwanoWhite)
+        Text(words, style = MaterialTheme.typography.bodyLarge, color = if (e.kind.needsLook) RuwanoStatusWarning else RuwanoTextPrimary)
     }
 }

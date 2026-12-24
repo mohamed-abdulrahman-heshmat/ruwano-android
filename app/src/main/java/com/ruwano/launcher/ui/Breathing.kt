@@ -61,14 +61,17 @@ fun BreathingDialog(
         onDismissRequest = onDismiss,
         // Only Stop ends it: a stray touch beside the card must not cut the minute short. Back still closes it.
         properties = androidx.compose.ui.window.DialogProperties(dismissOnClickOutside = false),
-        containerColor = RuwanoSurface,
+        containerColor = RuwanoSurfaceRaised,
         confirmButton = {
             TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(if (step == null) R.string.breathe_done else R.string.breathe_stop), color = RuwanoAccent)
+                LinkText(stringResource(if (step == null) R.string.breathe_done else R.string.breathe_stop))
             }
         },
         // The title is a quiet label; the changing instruction below is what the eye follows.
-        title = { Text(stringResource(R.string.breathe_title), style = MaterialTheme.typography.titleMedium, color = RuwanoLightGray) },
+        title = {
+            DialogScrim()
+            Text(stringResource(R.string.breathe_title), style = MaterialTheme.typography.titleMedium, color = RuwanoTextSecondary)
+        },
         text = {
             // Scrolls at a large font or in landscape, like every other dialog: there the 150dp circle and the words
             // can be taller than the dialog, and the hint under them would be cut off.
@@ -97,11 +100,10 @@ fun BreathingDialog(
                             .size(150.dp)
                             .graphicsLayer { scaleX = scale; scaleY = scale }
                             .clip(CircleShape)
-                            .background(RuwanoBrandGradient)
-                            .graphicsLayer { alpha = 0.85f },
+                            .background(RuwanoBreathingCircle),
                     )
                     if (step != null) {
-                        Text(step.secondsLeft.toString(), style = MaterialTheme.typography.displaySmall, color = RuwanoWhite)
+                        Text(step.secondsLeft.toString(), style = MaterialTheme.typography.displaySmall, color = RuwanoBreathingLabel)
                     }
                 }
                 Spacer(Modifier.height(20.dp))
@@ -115,7 +117,7 @@ fun BreathingDialog(
                         },
                     ),
                     style = MaterialTheme.typography.headlineMedium,
-                    color = RuwanoWhite,
+                    color = RuwanoTextPrimary,
                     textAlign = TextAlign.Center,
                     // TalkBack says each new instruction, so the minute can be followed with the eyes closed.
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
@@ -126,7 +128,7 @@ fun BreathingDialog(
                         // Digits 0-9 in every language, like the rest of the app.
                         stringResource(R.string.breathe_round, step.round.toString(), Breathing.ROUNDS.toString()),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = RuwanoLightGray,
+                        color = RuwanoTextSecondary,
                         textAlign = TextAlign.Center,
                     )
                 }
@@ -135,7 +137,7 @@ fun BreathingDialog(
                 Text(
                     stringResource(if (over) R.string.hard_moment_step else R.string.breathe_hint),
                     style = if (over) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium,
-                    color = if (over) RuwanoWhite else RuwanoMuted,
+                    color = if (over) RuwanoTextPrimary else RuwanoTextSecondary,
                     textAlign = TextAlign.Center,
                 )
             }

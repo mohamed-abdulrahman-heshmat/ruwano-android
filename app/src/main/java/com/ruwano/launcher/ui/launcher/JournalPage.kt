@@ -25,7 +25,6 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -55,12 +54,10 @@ import com.ruwano.launcher.data.VoiceRecorder
 import com.ruwano.launcher.data.voicePlayer
 import com.ruwano.launcher.ui.MicIcon
 import com.ruwano.launcher.ui.PauseIcon
-import com.ruwano.launcher.ui.RuwanoAccent
-import com.ruwano.launcher.ui.RuwanoAmber
-import com.ruwano.launcher.ui.RuwanoCoral
-import com.ruwano.launcher.ui.RuwanoLightGray
-import com.ruwano.launcher.ui.RuwanoMuted
-import com.ruwano.launcher.ui.RuwanoWhite
+import com.ruwano.launcher.ui.RuwanoStatusDanger
+import com.ruwano.launcher.ui.RuwanoStatusWarning
+import com.ruwano.launcher.ui.RuwanoTextPrimary
+import com.ruwano.launcher.ui.RuwanoTextSecondary
 import com.ruwano.launcher.ui.StopIcon
 import com.ruwano.launcher.ui.spokenWhenShown
 import java.util.Date
@@ -145,9 +142,9 @@ fun JournalPage(onBack: () -> Unit) {
     BackHandler(onBack = onBack)
     PageFrameWithoutScroll(stringResource(R.string.journal_title), onBack) {
         // Read out when it appears: the save went wrong after the person had already left the editor.
-        if (unsaved) com.ruwano.launcher.ui.StatusNote(stringResource(R.string.journal_not_saved_yet), RuwanoAmber, Modifier.spokenWhenShown())
+        if (unsaved) com.ruwano.launcher.ui.StatusNote(stringResource(R.string.journal_not_saved_yet), RuwanoStatusWarning, Modifier.spokenWhenShown())
         if (!readable) {
-            com.ruwano.launcher.ui.StatusNote(stringResource(R.string.journal_unreadable), RuwanoAmber)
+            com.ruwano.launcher.ui.StatusNote(stringResource(R.string.journal_unreadable), RuwanoStatusWarning)
             // Only when reading again cannot help: the old journal is moved aside, never deleted.
             if (damaged) {
                 var confirmNew by rememberSaveable { mutableStateOf(false) }
@@ -155,14 +152,14 @@ fun JournalPage(onBack: () -> Unit) {
                     Text(
                         stringResource(R.string.journal_start_new_confirm),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = RuwanoLightGray,
+                        color = RuwanoTextSecondary,
                         modifier = Modifier.padding(top = 8.dp),
                     )
                     com.ruwano.launcher.ui.PrimaryButton(stringResource(R.string.journal_start_new), {
                         JournalStore.startNewAsync(context)
                         confirmNew = false
                     }, Modifier.padding(top = 8.dp))
-                    com.ruwano.launcher.ui.TextAction(stringResource(R.string.journal_keep), RuwanoWhite) { confirmNew = false }
+                    com.ruwano.launcher.ui.TextAction(stringResource(R.string.journal_keep)) { confirmNew = false }
                 } else {
                     com.ruwano.launcher.ui.TextAction(stringResource(R.string.journal_start_new)) { confirmNew = true }
                 }
@@ -215,12 +212,12 @@ fun JournalPage(onBack: () -> Unit) {
                     verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f)) {
-                        // The words lead; when and how it felt follow in muted type. Violet is kept for what is
-                        // tapped: the date in violet read as a link of its own.
+                        // The words lead; when and how it felt follow in muted type. Yellow is kept for what is
+                        // tapped: the date in the accent read as a link of its own.
                         Text(
                             e.text.ifBlank { voiceNoteLabel },
                             style = entryStyle,
-                            color = RuwanoWhite,
+                            color = RuwanoTextPrimary,
                             maxLines = 3,
                             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                         )
@@ -232,20 +229,20 @@ fun JournalPage(onBack: () -> Unit) {
                                     MicIcon,
                                     // A note with no words already reads "Voice note" as its text: said once, not twice.
                                     contentDescription = if (e.text.isBlank()) null else voiceNoteLabel,
-                                    tint = RuwanoMuted,
+                                    tint = RuwanoTextSecondary,
                                     modifier = Modifier.size(16.dp).align(androidx.compose.ui.Alignment.CenterVertically),
                                 )
                                 Text(
                                     " " + JournalTime.voiceLength(e.voiceMs) + "  ·  ",
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = RuwanoMuted,
+                                    color = RuwanoTextSecondary,
                                 )
                             }
                             val whenText = journalWhen(e.atMs)
                             Text(
                                 e.mood?.let { stringResource(R.string.journal_meta_pair, whenText, moodText(it)) } ?: whenText,
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = RuwanoMuted,
+                                color = RuwanoTextSecondary,
                             )
                         }
                     }
@@ -433,12 +430,12 @@ private fun JournalEditor(
             }
         },
     ) {
-        Text(stringResource(R.string.journal_mood), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
+        Text(stringResource(R.string.journal_mood), style = MaterialTheme.typography.bodyMedium, color = RuwanoTextSecondary)
         FlowRow(Modifier.padding(top = 4.dp)) {
             Mood.entries.forEach { m ->
                 val selected = mood == m
-                // The chosen mood is marked by a check, not by colour alone, and by a tint rather than the brand fill:
-                // a filled violet chip competed with Save, the page's one filled action.
+                // The chosen mood is marked by a check, not by colour alone. Its fill is solid, like the chosen segment
+                // (Tokens 2.2.0); it was a 16% tint.
                 FilterChip(
                     selected = selected,
                     onClick = { mood = if (selected) null else m },
@@ -448,37 +445,37 @@ private fun JournalEditor(
                     } else {
                         null
                     },
-                    shape = com.ruwano.launcher.ui.RuwanoButtonShape,
+                    shape = com.ruwano.launcher.ui.RuwanoChipShape,
                     modifier = Modifier.padding(end = 8.dp),
                     colors = FilterChipDefaults.filterChipColors(
-                        labelColor = RuwanoLightGray,
-                        selectedContainerColor = com.ruwano.launcher.ui.RuwanoBrand.copy(alpha = 0.16f),
-                        selectedLabelColor = RuwanoWhite,
-                        selectedLeadingIconColor = RuwanoAccent,
+                        containerColor = com.ruwano.launcher.ui.RuwanoSegmentBackground,
+                        labelColor = com.ruwano.launcher.ui.RuwanoSegmentLabel,
+                        selectedContainerColor = com.ruwano.launcher.ui.RuwanoSegmentBackgroundSelected,
+                        selectedLabelColor = com.ruwano.launcher.ui.RuwanoSegmentLabelSelected,
+                        selectedLeadingIconColor = com.ruwano.launcher.ui.RuwanoSegmentLabelSelected,
                     ),
                     border = FilterChipDefaults.filterChipBorder(
                         enabled = true,
                         selected = selected,
-                        borderColor = com.ruwano.launcher.ui.RuwanoOutline,
-                        selectedBorderColor = RuwanoAccent,
-                        selectedBorderWidth = 1.5.dp,
+                        borderColor = com.ruwano.launcher.ui.RuwanoControlBorder,
+                        selectedBorderColor = com.ruwano.launcher.ui.RuwanoSegmentBackgroundSelected,
+                        borderWidth = com.ruwano.launcher.ui.RuwanoBorder,
+                        selectedBorderWidth = com.ruwano.launcher.ui.RuwanoBorder,
                     ),
                 )
             }
         }
         Spacer(Modifier.height(16.dp))
-        TextField(
+        com.ruwano.launcher.ui.RuwanoTextField(
             value = text,
             onValueChange = { text = it.take(com.ruwano.launcher.core.Journal.MAX_TEXT) },
             placeholder = { Text(stringResource(R.string.journal_placeholder)) },
             // Arabic and English in one entry: each paragraph follows its own first letters (owner's user test).
             textStyle = androidx.compose.material3.LocalTextStyle.current.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Content),
-            shape = androidx.compose.material3.MaterialTheme.shapes.small,
-            colors = com.ruwano.launcher.ui.ruwanoFieldColors(),
             modifier = Modifier.fillMaxWidth().heightIn(min = 180.dp).focusRequester(focus),
         )
         if (JournalStore.unsaved.collectAsStateWithLifecycle().value) {
-            com.ruwano.launcher.ui.StatusNote(stringResource(R.string.journal_not_saved_yet), RuwanoAmber, Modifier.spokenWhenShown())
+            com.ruwano.launcher.ui.StatusNote(stringResource(R.string.journal_not_saved_yet), RuwanoStatusWarning, Modifier.spokenWhenShown())
         }
         VoiceNote(
             voice = voice,
@@ -512,13 +509,13 @@ private fun JournalEditor(
         Text(
             stringResource(R.string.journal_hint),
             style = MaterialTheme.typography.bodyMedium,
-            color = RuwanoMuted,
+            color = RuwanoTextSecondary,
             modifier = Modifier.padding(top = 8.dp),
         )
         if (existing != null && !confirmDelete) {
             // At the end of the entry, far from Save: a step that removes something is never next to the main action.
             Spacer(Modifier.height(32.dp))
-            com.ruwano.launcher.ui.TextAction(stringResource(R.string.journal_delete), RuwanoCoral) { confirmDelete = true }
+            com.ruwano.launcher.ui.TextAction(stringResource(R.string.journal_delete), RuwanoStatusDanger) { confirmDelete = true }
         }
     }
 }
@@ -611,7 +608,7 @@ private fun VoiceNote(
                     Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics(mergeDescendants = true) {},
                     verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                 ) {
-                    com.ruwano.launcher.ui.StatusDot(RuwanoCoral, 10.dp)
+                    com.ruwano.launcher.ui.StatusDot(RuwanoStatusDanger, 10.dp)
                     Spacer(Modifier.size(10.dp))
                     Text(
                         stringResource(
@@ -620,7 +617,7 @@ private fun VoiceNote(
                             JournalTime.voiceLength(JournalVoice.MAX_MS.toLong()),
                         ),
                         style = MaterialTheme.typography.bodyLarge,
-                        color = RuwanoWhite,
+                        color = RuwanoTextPrimary,
                     )
                 }
                 com.ruwano.launcher.ui.TonalButton(stringResource(R.string.journal_stop), onStop, icon = StopIcon)
@@ -641,7 +638,7 @@ private fun VoiceNote(
                         onKeep = { confirmRemove = false },
                     )
                 } else {
-                    com.ruwano.launcher.ui.TextAction(stringResource(R.string.journal_voice_remove), RuwanoCoral) { confirmRemove = true }
+                    com.ruwano.launcher.ui.TextAction(stringResource(R.string.journal_voice_remove), RuwanoStatusDanger) { confirmRemove = true }
                 }
             }
             else -> com.ruwano.launcher.ui.TonalButton(stringResource(R.string.journal_record), record, icon = MicIcon)
@@ -650,7 +647,7 @@ private fun VoiceNote(
             Text(
                 stringResource(R.string.journal_voice_stopped_early),
                 style = MaterialTheme.typography.bodyMedium,
-                color = RuwanoLightGray,
+                color = RuwanoTextSecondary,
                 modifier = Modifier.padding(top = 8.dp).spokenWhenShown(),
             )
         }
@@ -658,7 +655,7 @@ private fun VoiceNote(
             Text(
                 stringResource(R.string.journal_mic_off),
                 style = MaterialTheme.typography.bodyMedium,
-                color = RuwanoLightGray,
+                color = RuwanoTextSecondary,
                 modifier = Modifier.padding(top = 8.dp).spokenWhenShown(),
             )
             com.ruwano.launcher.ui.TextAction(stringResource(R.string.help_battery_button)) {
@@ -676,7 +673,7 @@ private fun VoiceNote(
             Text(
                 stringResource(R.string.journal_voice_not_saved),
                 style = MaterialTheme.typography.bodyMedium,
-                color = RuwanoAmber,
+                color = RuwanoStatusWarning,
                 modifier = Modifier.padding(top = 8.dp).spokenWhenShown(),
             )
         }
@@ -685,7 +682,7 @@ private fun VoiceNote(
             Text(
                 stringResource(it),
                 style = MaterialTheme.typography.bodyMedium,
-                color = RuwanoAmber,
+                color = RuwanoStatusWarning,
                 modifier = Modifier.padding(top = 8.dp).spokenWhenShown(),
             )
         }
@@ -797,30 +794,31 @@ private fun VoicePlayerRow(voice: String, voiceMs: Long) {
         Modifier
             .fillMaxWidth()
             .clip(com.ruwano.launcher.ui.RuwanoButtonShape)
-            .background(com.ruwano.launcher.ui.RuwanoSurface)
+            .background(com.ruwano.launcher.ui.RuwanoSurfaceRaised)
             .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = playLabel, onClick = toggle)
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
     ) {
-        // A round play mark in a violet tint: reads as "press to hear" without a second full violet fill beside Save.
+        // A round play mark in the second button's colors: reads as "press to hear" without a second yellow fill beside Save.
         Box(
-            Modifier.size(40.dp).clip(androidx.compose.foundation.shape.CircleShape).background(com.ruwano.launcher.ui.RuwanoBrand.copy(alpha = 0.24f)),
+            Modifier.size(40.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                .background(com.ruwano.launcher.ui.RuwanoActionSecondaryBackground),
             contentAlignment = androidx.compose.ui.Alignment.Center,
         ) {
             Icon(
                 if (playing) PauseIcon else Icons.Filled.PlayArrow,
                 contentDescription = null,
-                tint = RuwanoAccent,
+                tint = com.ruwano.launcher.ui.RuwanoActionSecondaryLabel,
                 modifier = Modifier.size(24.dp),
             )
         }
         Spacer(Modifier.size(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.journal_voice_note), style = MaterialTheme.typography.bodyLarge, color = RuwanoWhite)
+            Text(stringResource(R.string.journal_voice_note), style = MaterialTheme.typography.bodyLarge, color = RuwanoTextPrimary)
             Text(
                 if (playing || position > 0L) JournalTime.voiceLength(position) + " / " + total else total,
                 style = MaterialTheme.typography.bodyMedium,
-                color = RuwanoMuted,
+                color = RuwanoTextSecondary,
             )
         }
     }
@@ -828,7 +826,7 @@ private fun VoicePlayerRow(voice: String, voiceMs: Long) {
         Text(
             stringResource(R.string.journal_voice_failed),
             style = MaterialTheme.typography.bodyMedium,
-            color = RuwanoAmber,
+            color = RuwanoStatusWarning,
             modifier = Modifier.padding(top = 8.dp).spokenWhenShown(),
         )
     }

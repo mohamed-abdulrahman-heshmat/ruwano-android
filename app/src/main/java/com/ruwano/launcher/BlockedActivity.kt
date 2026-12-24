@@ -223,7 +223,7 @@ class BlockedActivity : ComponentActivity() {
                         Text(
                             stringResource(R.string.hard_moment_step),
                             style = MaterialTheme.typography.titleMedium,
-                            color = com.ruwano.launcher.ui.RuwanoWhite,
+                            color = com.ruwano.launcher.ui.RuwanoTextPrimary,
                         )
                     }
                 }

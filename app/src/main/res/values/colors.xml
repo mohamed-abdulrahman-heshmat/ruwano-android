@@ -2,8 +2,8 @@
 <resources>
     <!--
         The window's own color, drawn by Android before the first Compose frame (cold start, the splash on
-        Android 12+). XML cannot read Kotlin, so this repeats RuwanoBlack from ui/RuwanoTheme.kt: change both
+        Android 12+). XML cannot read Kotlin, so this repeats RuwanoSurfaceScreen from ui/RuwanoTokens.kt: change both
         together. Pure black here made a black screen that then jumped to the ink of the app.
     -->
-    <color name="ruwano_window">#FF09080D</color>
+    <color name="ruwano_window">#FF2C2B30</color>
 </resources>

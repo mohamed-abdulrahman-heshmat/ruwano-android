@@ -48,7 +48,7 @@ fun UnavailablePage(
     Column(
         modifier
             .fillMaxSize()
-            .background(RuwanoBlack)
+            .background(RuwanoSurfaceScreen)
             .safeDrawingPadding()
             // Held at the reading width and centered, like every other page: in landscape or on a tablet the
             // reason ran in 120-character lines and the button stretched across the whole screen.
@@ -63,7 +63,7 @@ fun UnavailablePage(
             ScreenTitle(title)
             Spacer(Modifier.height(12.dp))
             com.ruwano.launcher.ui.protection.NoteOnPage(byGuardian = false, Modifier.padding(top = 8.dp, bottom = 20.dp))
-            Text(body, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 18.sp, lineHeight = 27.sp), color = RuwanoLightGray)
+            Text(body, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 18.sp, lineHeight = 27.sp), color = RuwanoTextSecondary)
             com.ruwano.launcher.ui.protection.NoteOnPage(byGuardian = true, Modifier.padding(top = 28.dp))
             inScroll()
         }
@@ -83,6 +83,6 @@ fun UnavailablePage(
 @Composable
 fun QuietLink(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     androidx.compose.material3.TextButton(onClick = onClick, modifier = modifier.fillMaxWidth().heightIn(min = 48.dp), enabled = enabled) {
-        Text(text, style = MaterialTheme.typography.labelLarge, color = if (enabled) RuwanoAccent else RuwanoDarkGray)
+        LinkText(text, enabled = enabled)
     }
 }

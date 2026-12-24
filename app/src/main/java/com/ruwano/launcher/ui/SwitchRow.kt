@@ -44,9 +44,9 @@ fun SwitchRow(
             verticalAlignment = if (hint != null) Alignment.Top else Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f).padding(end = 16.dp)) {
-                Text(label, style = MaterialTheme.typography.titleMedium, color = RuwanoWhite)
+                Text(label, style = MaterialTheme.typography.titleMedium, color = RuwanoTextPrimary)
                 if (hint != null) {
-                    Text(hint, style = MaterialTheme.typography.bodyMedium, color = RuwanoMuted, modifier = Modifier.padding(top = 2.dp))
+                    Text(hint, style = MaterialTheme.typography.bodyMedium, color = RuwanoTextSecondary, modifier = Modifier.padding(top = 2.dp))
                 }
             }
             // Null: the row takes the touch (see above).

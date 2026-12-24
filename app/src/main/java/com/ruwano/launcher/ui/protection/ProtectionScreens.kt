@@ -36,12 +36,10 @@ import com.ruwano.launcher.core.RemovalStatus
 import com.ruwano.launcher.data.UninstallGuard
 import com.ruwano.launcher.ui.PinError
 import com.ruwano.launcher.ui.ProtectionUi
-import com.ruwano.launcher.ui.RuwanoAccent
-import com.ruwano.launcher.ui.RuwanoAmber
-import com.ruwano.launcher.ui.RuwanoBlack
-import com.ruwano.launcher.ui.RuwanoCoral
-import com.ruwano.launcher.ui.RuwanoLightGray
-import com.ruwano.launcher.ui.RuwanoMuted
+import com.ruwano.launcher.ui.RuwanoStatusDanger
+import com.ruwano.launcher.ui.RuwanoStatusWarning
+import com.ruwano.launcher.ui.RuwanoSurfaceScreen
+import com.ruwano.launcher.ui.RuwanoTextSecondary
 import com.ruwano.launcher.ui.pageBody
 import com.ruwano.launcher.ui.pin.DigitPad
 import com.ruwano.launcher.ui.pin.PinDots
@@ -54,7 +52,7 @@ private fun ScreenFrame(top: Boolean = true, content: @Composable androidx.compo
     Column(
         Modifier
             .fillMaxSize()
-            .background(RuwanoBlack)
+            .background(RuwanoSurfaceScreen)
             .safeDrawingPadding()
             .pageBody(top),
         content = content,
@@ -114,7 +112,7 @@ fun PinPromptScreen(
                 Text(
                     message,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = RuwanoCoral,
+                    color = RuwanoStatusDanger,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -142,8 +140,8 @@ fun PinPromptScreen(
         if (ui.saving) {
             androidx.compose.material3.LinearProgressIndicator(
                 modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-                color = RuwanoAccent,
-                trackColor = com.ruwano.launcher.ui.RuwanoSurface,
+                color = com.ruwano.launcher.ui.RuwanoProgressBar,
+                trackColor = com.ruwano.launcher.ui.RuwanoProgressTrack,
             )
         }
         // The same footer as setup: Back and the way on are both full buttons (an arrow and a small OK before).
@@ -167,7 +165,7 @@ fun ForgotPinScreen(ui: ProtectionUi, onConfirm: () -> Unit, onKeep: () -> Unit,
             if (counting != null) {
                 com.ruwano.launcher.ui.StatusNote(
                     stringResource(R.string.protection_counting, com.ruwano.launcher.ui.durationText(DurationParts.waitLeft(counting.remainingMs))),
-                    RuwanoAmber,
+                    RuwanoStatusWarning,
                 )
                 // When it ends, as a date and time: the countdown alone does not say whether the wait has started.
                 val endsAt = remember(counting.remainingMs) {
@@ -182,16 +180,16 @@ fun ForgotPinScreen(ui: ProtectionUi, onConfirm: () -> Unit, onKeep: () -> Unit,
                     "\u2066" + plain + "\u2069"
                 }
                 Spacer(Modifier.height(8.dp))
-                Text(stringResource(R.string.forgot_started, endsAt), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
+                Text(stringResource(R.string.forgot_started, endsAt), style = MaterialTheme.typography.bodyMedium, color = RuwanoTextSecondary)
                 Spacer(Modifier.height(16.dp))
                 com.ruwano.launcher.ui.PrimaryButton(stringResource(R.string.keep_protection), onKeep, enabled = !ui.saving)
             } else if (ui.removal == RemovalStatus.Eligible) {
-                Text(stringResource(R.string.forgot_ready), style = MaterialTheme.typography.bodyLarge, color = RuwanoLightGray)
+                Text(stringResource(R.string.forgot_ready), style = MaterialTheme.typography.bodyLarge, color = RuwanoTextSecondary)
             } else {
-                Text(stringResource(R.string.forgot_body), style = MaterialTheme.typography.bodyLarge, color = RuwanoLightGray)
+                Text(stringResource(R.string.forgot_body), style = MaterialTheme.typography.bodyLarge, color = RuwanoTextSecondary)
             }
             Spacer(Modifier.height(12.dp))
-            Text(stringResource(R.string.forgot_limits), style = MaterialTheme.typography.bodyMedium, color = RuwanoMuted)
+            Text(stringResource(R.string.forgot_limits), style = MaterialTheme.typography.bodyMedium, color = RuwanoTextSecondary)
             if (ui.saveFailed) {
                 Spacer(Modifier.height(12.dp))
                 SaveFailedNote()
@@ -221,7 +219,7 @@ fun FinishRemovalScreen(ui: ProtectionUi, onFinish: () -> Unit, onBack: () -> Un
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             com.ruwano.launcher.ui.ScreenTitle(stringResource(R.string.finish_title))
             Spacer(Modifier.height(16.dp))
-            Text(stringResource(R.string.finish_body), style = MaterialTheme.typography.bodyLarge, color = RuwanoLightGray)
+            Text(stringResource(R.string.finish_body), style = MaterialTheme.typography.bodyLarge, color = RuwanoTextSecondary)
             if (ui.saveFailed) {
                 Spacer(Modifier.height(12.dp))
                 SaveFailedNote()
@@ -250,7 +248,7 @@ fun ProtectionOffScreen(onTurnOn: () -> Unit, onBack: () -> Unit) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             com.ruwano.launcher.ui.ScreenTitle(stringResource(R.string.protection_off_title))
             Spacer(Modifier.height(16.dp))
-            Text(stringResource(R.string.protection_off_body), style = MaterialTheme.typography.bodyLarge, color = RuwanoLightGray)
+            Text(stringResource(R.string.protection_off_body), style = MaterialTheme.typography.bodyLarge, color = RuwanoTextSecondary)
         }
         com.ruwano.launcher.ui.FooterButtons(
             primaryLabel = stringResource(R.string.protection_turn_on),
@@ -486,14 +484,14 @@ private fun RemovalNote(ui: ProtectionUi, actions: ProtectionActions, onFinish: 
             Spacer(Modifier.height(8.dp))
             com.ruwano.launcher.ui.StatusNote(
                 stringResource(R.string.protection_counting, com.ruwano.launcher.ui.durationText(DurationParts.waitLeft(removal.remainingMs))),
-                RuwanoAmber,
+                RuwanoStatusWarning,
                 Modifier.padding(vertical = 6.dp),
             )
             ActionButton(stringResource(R.string.protection_cancel_off), enabled = !ui.saving, onClick = actions.onCancelTurnOff)
         }
         RemovalStatus.Eligible -> {
             Spacer(Modifier.height(8.dp))
-            com.ruwano.launcher.ui.StatusNote(stringResource(R.string.protection_eligible), RuwanoAmber, Modifier.padding(vertical = 6.dp))
+            com.ruwano.launcher.ui.StatusNote(stringResource(R.string.protection_eligible), RuwanoStatusWarning, Modifier.padding(vertical = 6.dp))
             // Ends all protection: asks first, like every other action in coral here.
             ActionButton(stringResource(R.string.finish_confirm), enabled = !ui.saving, danger = true, onClick = onFinish)
             // The guardian is behind the PIN here, so the wait can be called off in child mode too.
@@ -508,7 +506,7 @@ internal fun SaveFailedNote() {
     Text(
         stringResource(R.string.save_failed),
         style = MaterialTheme.typography.bodyMedium,
-        color = RuwanoCoral,
+        color = RuwanoStatusDanger,
         modifier = Modifier.spokenWhenShown(),
     )
 }
