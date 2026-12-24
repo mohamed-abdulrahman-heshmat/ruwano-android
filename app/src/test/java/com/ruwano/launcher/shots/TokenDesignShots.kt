@@ -38,11 +38,13 @@ class TokenDesignShots : ShotTest() {
 
     /** The minute never ends by itself here: the clock stops on its first second. */
     private fun breathing(name: String, large: Boolean) {
-        compose.mainClock.autoAdvance = false
-        shot(name, act = { compose.mainClock.advanceTimeBy(500) }) {
-            val page = @Composable { com.ruwano.launcher.ui.BreathingDialog({}) }
-            if (large) Large(page) else page()
+        // A dialog is a window of its own and takes the phone's text size, not the page's ([Large] does not reach it).
+        if (large) {
+            org.robolectric.RuntimeEnvironment.setFontScale(2f)
+            compose.activityRule.scenario.recreate()
         }
+        compose.mainClock.autoAdvance = false
+        shot(name, act = { compose.mainClock.advanceTimeBy(500) }) { com.ruwano.launcher.ui.BreathingDialog({}) }
     }
 
     @Test fun breathing() = breathing("113-breathing", large = false)
