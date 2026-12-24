@@ -164,7 +164,7 @@ internal fun SummaryCard(facts: SummaryFacts, onEnableUninstall: () -> Unit, onS
 
 /** "Website filter, Settings guard, and App guard", joined as the language does it. */
 @Composable
-private fun partNames(parts: List<Part>): String {
+internal fun partNames(parts: List<Part>): String {
     val names = parts.map { stringResource(partName(it)) }
     // The language of the texts, not of the phone: on a French phone the names are English, and so is the "and".
     val arabic = LocalConfiguration.current.locales[0].language == "ar"

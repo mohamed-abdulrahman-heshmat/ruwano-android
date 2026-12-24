@@ -301,8 +301,8 @@ class DesignShots {
         ProtectionScreen(ProtectionUi(mode = Mode.Guardian, removal = RemovalStatus.Counting(30 * 3_600_000L)), actions())
     }
 
-    /** Apps on the pretend phone, one of them a browser, and the cover set to women. Then a tap on [row], and on [then]. */
-    private fun open(row: Int?, then: Int?): () -> Unit = {
+    /** Apps on the pretend phone, one of them a browser, and the cover set to women. Then a tap on each of [rows]. */
+    private fun open(vararg rows: Int?): () -> Unit = {
         val context = compose.activity
         val pm = org.robolectric.Shadows.shadowOf(context.packageManager)
         listOf("Chrome", "Instagram", "TikTok", "WhatsApp", "YouTube").forEach { app ->
@@ -320,22 +320,54 @@ class DesignShots {
         val until = System.nanoTime() + 5_000_000_000L
         while (com.ruwano.launcher.data.AppCatalog.apps.value.size < 5 && System.nanoTime() < until) Thread.sleep(50)
         compose.waitForIdle()
-        if (row != null) compose.onNodeWithText(context.getString(row)).performScrollTo().performClick()
         fun settle() = repeat(5) {
             Thread.sleep(100)
             compose.waitForIdle()
         }
         settle()
-        if (then != null) {
-            compose.onNodeWithText(context.getString(then)).performScrollTo().performClick()
+        rows.filterNotNull().forEach { row ->
+            compose.onNodeWithText(context.getString(row)).performScrollTo().performClick()
             settle()
         }
     }
 
-    /** The Protection page whole, on a very tall screen, after a tap on [row]: a page it opens is the picture then. */
-    private fun protectionLong(name: String, row: Int?, then: Int? = null) = shot(name, act = open(row, then)) {
-        ProtectionScreen(ProtectionUi(mode = Mode.Test, guardOn = true), actions())
+    /** The Protection page whole, on a very tall screen, after a tap on each of [rows]: the page they open is the picture then. */
+    private fun protectionLong(name: String, vararg rows: Int?, mode: Mode = Mode.Test) = shot(name, act = open(*rows)) {
+        ProtectionScreen(ProtectionUi(mode = mode, guardOn = true), actions())
     }
+
+    /** Each page behind a row of Protection, in Arabic. */
+    private fun part(name: String, row: Int, mode: Mode = Mode.Test) = protectionLong(name, row, mode = mode)
+
+    @Config(qualifiers = "ar-$PHONE")
+    @Test
+    fun partFilter() = part("91-part-filter-ar", com.ruwano.launcher.R.string.dns_filter_title)
+
+    @Config(qualifiers = "ar-$PHONE")
+    @Test
+    fun partClosed() = part("92-part-closed-ar", com.ruwano.launcher.R.string.closed_group)
+
+    @Config(qualifiers = "ar-$PHONE")
+    @Test
+    fun partStrong() = part("93-part-strong-ar", com.ruwano.launcher.R.string.strong_title)
+
+    @Config(qualifiers = "ar-$PHONE")
+    @Test
+    fun partBedtime() = part("94-part-bedtime-ar", com.ruwano.launcher.R.string.bedtime_title)
+
+    @Config(qualifiers = "ar-$PHONE")
+    @Test
+    fun partNote() = part("95-part-note-ar", com.ruwano.launcher.R.string.note_section)
+
+    @Config(qualifiers = "ar-$PHONE")
+    @Test
+    fun partChecks() = part("96-part-checks-ar", com.ruwano.launcher.R.string.status_title)
+
+    @Config(qualifiers = "ar-$PHONE")
+    @Test
+    fun partMode() = part("97-part-mode-ar", com.ruwano.launcher.R.string.mode_row_test)
+
+    @Test fun partModeGuardian() = part("98-part-mode-guardian", com.ruwano.launcher.R.string.mode_row_guardian, Mode.Guardian)
 
     @Config(qualifiers = LONG)
     @Test
@@ -347,21 +379,26 @@ class DesignShots {
 
     @Test fun coverApps() = protectionLong("34-cover-apps", com.ruwano.launcher.R.string.cover_title, com.ruwano.launcher.R.string.cover_apps_title)
 
-    @Test fun filterApps() = protectionLong("35-filter-apps", com.ruwano.launcher.R.string.filter_apps_title)
+    @Test fun filterApps() = protectionLong("35-filter-apps", com.ruwano.launcher.R.string.dns_filter_title, com.ruwano.launcher.R.string.filter_apps_title)
 
     @Test
     fun linksClosedMore() =
-        protectionLong("40-links-closed-more", com.ruwano.launcher.R.string.links_closed_title, com.ruwano.launcher.R.string.pick_more)
+        protectionLong(
+            "40-links-closed-more",
+            com.ruwano.launcher.R.string.closed_group,
+            com.ruwano.launcher.R.string.links_closed_title,
+            com.ruwano.launcher.R.string.pick_more,
+        )
 
-    @Test fun linksClosed() = protectionLong("36-links-closed", com.ruwano.launcher.R.string.links_closed_title)
+    @Test fun linksClosed() = protectionLong("36-links-closed", com.ruwano.launcher.R.string.closed_group, com.ruwano.launcher.R.string.links_closed_title)
 
     @Config(qualifiers = "ar-$PHONE")
     @Test
-    fun filterAppsArabic() = protectionLong("37-filter-apps-ar", com.ruwano.launcher.R.string.filter_apps_title)
+    fun filterAppsArabic() = protectionLong("37-filter-apps-ar", com.ruwano.launcher.R.string.dns_filter_title, com.ruwano.launcher.R.string.filter_apps_title)
 
     @Config(qualifiers = "ar-$PHONE")
     @Test
-    fun linksClosedArabic() = protectionLong("38-links-closed-ar", com.ruwano.launcher.R.string.links_closed_title)
+    fun linksClosedArabic() = protectionLong("38-links-closed-ar", com.ruwano.launcher.R.string.closed_group, com.ruwano.launcher.R.string.links_closed_title)
 
     @Test fun coverHelper() = protectionLong("39-cover-helper", com.ruwano.launcher.R.string.cover_title, com.ruwano.launcher.R.string.cover_scroll_turn_on)
 
@@ -383,7 +420,7 @@ class DesignShots {
         )
     }
 
-    private fun protectionLarge(name: String, row: Int?) = shot(name, act = open(row, null)) {
+    private fun protectionLarge(name: String, row: Int?) = shot(name, act = open(row)) {
         Large { ProtectionScreen(ProtectionUi(mode = Mode.Test, guardOn = true), actions()) }
     }
 

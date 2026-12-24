@@ -37,7 +37,7 @@ import com.ruwano.launcher.ui.RuwanoWhite
 import java.util.Calendar
 
 /**
- * Bedtime's hours, on Protection: in Guardian mode only the guardian sets them, behind the PIN. Covering more of the
+ * Bedtime's hours, a page of Protection: in Guardian mode only the guardian sets them, behind the PIN. Covering more of the
  * night or less is at once ([BedtimeNow.request]).
  */
 @Composable
@@ -59,8 +59,7 @@ internal fun BedtimeSection() {
         if (next.on && next != plan) confirming = next else BedtimeNow.request(context, next)
     }
 
-    com.ruwano.launcher.ui.SectionHeader(stringResource(R.string.bedtime_title))
-    com.ruwano.launcher.ui.RuwanoCard(Modifier.padding(top = 12.dp), padded = true) {
+    com.ruwano.launcher.ui.RuwanoCard(padded = true) {
         // The switch leads and the short description sits under it as its hint: the person sees the control first,
         // not a six-line paragraph (owner's review, 2026-12-04).
         com.ruwano.launcher.ui.SwitchRow(

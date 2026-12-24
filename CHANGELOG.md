@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### A short Protection page (2026-12-24)
+Asked for by the owner. Not tried on a phone.
+- **Protection is one page of rows instead of five screens:** what works now and the one next step, then a row for each part with its
+  real state. A row opens a page of its own: the website filter, closed apps and links, the screen cover, the two guards, bedtime, your
+  note, the locks, the phone checks, and the mode with turning protection off. The PIN is asked once for all of them.
+- **"Just for today" on Home opens the page and starts nothing.** The breathing began by itself, before the person had chosen it.
+- **Just for today is tighter:** no "Right now" label under the title, and each person's buttons sit next to their name.
+
 ### Screen cover: black screens and emoji (2026-12-24)
 Two problems the owner met in WhatsApp. The fixes are not tried on a phone.
 - **The page over a screen Ruwano cannot see looks like Ruwano:** its background, letters and a short title, with the reason and the way out
@@ -25,7 +33,7 @@ Three features chosen by the owner after two rounds with a council of three revi
 
 ### Two quiet lines (2026-12-24)
 Asked for by the owner, their form settled by a council of three reviewers. Not tried on a phone.
-- **"Just for today" on Home, for who asks for it:** a switch in Settings, off by default. One tap starts a minute of breathing.
+- **"Just for today" on Home, for who asks for it:** a switch in Settings, off by default. One tap opens that page.
 - **The end of setup says how the website filter is:** off, on, not checked yet, or in need of a look. "On" needs a real check. Its button opens
   the Protection page and starts nothing.
 

@@ -59,7 +59,6 @@ internal fun NoteSection(guardian: Boolean) {
     // cursor (owner's phone test, 2026-12-08).
     val focus = LocalFocusManager.current
 
-    com.ruwano.launcher.ui.SectionHeader(stringResource(R.string.note_section))
     com.ruwano.launcher.ui.RuwanoCard(padded = true) {
         Text(
             stringResource(if (guardian) R.string.note_hint_guardian else R.string.note_hint_self),

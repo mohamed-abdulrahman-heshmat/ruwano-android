@@ -361,7 +361,13 @@ internal fun CoverRow(onOpen: () -> Unit) {
     val s by remember(context) { com.ruwano.launcher.data.screen.CoverSettingsStore.loaded(context) }.collectAsStateWithLifecycle()
     val running by com.ruwano.launcher.data.screen.ScreenCoverService.running.collectAsStateWithLifecycle()
     val state = stringResource(if (running) R.string.cover_state_on else R.string.cover_state_off)
-    com.ruwano.launcher.ui.protection.ListRow(stringResource(R.string.cover_title), state + " · " + coverSummary(s), onOpen)
+    com.ruwano.launcher.ui.protection.PageRow(
+        stringResource(R.string.cover_title),
+        if (running) state + " · " + coverSummary(s) else state,
+        ok = if (running) true else null,
+        state = true,
+        onOpen = onOpen,
+    )
 }
 
 /**

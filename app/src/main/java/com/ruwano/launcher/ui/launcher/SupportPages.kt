@@ -80,13 +80,6 @@ fun SupportPage(
     onTrustedCall: () -> Unit = {},
     /** Opens the trusted person's WhatsApp under WhatsApp's own rules (paused, hidden, approved). */
     onOpenShortcut: ((android.content.Intent, Int?) -> Unit)? = null,
-    /**
-     * The page was opened from Home's "Just for today" line: the minute of breathing starts at once, with no second tap
-     * (benchmark, 2026-12-14: in the hard moment help has seconds, not minutes). [onBreatheShown] marks it used, so
-     * coming back to the page later does not start it again.
-     */
-    breatheNow: Boolean = false,
-    onBreatheShown: () -> Unit = {},
     /** The trial: a break ends in one tap there, so the page does not say it cannot. */
     breakEndsEarly: Boolean = false,
     /** Opens the Protection page from the break's question, when a break would hold only Ruwano's Home ([ReachNote]). */
@@ -98,13 +91,6 @@ fun SupportPage(
     var confirmReversal by remember { mutableStateOf(false) }
     var pickDay by remember { mutableStateOf(false) }
     var breathing by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
-    val breatheShown by androidx.compose.runtime.rememberUpdatedState(onBreatheShown)
-    LaunchedEffect(breatheNow) {
-        if (breatheNow) {
-            breathing = true
-            breatheShown()
-        }
-    }
     // Changes to the count go through the phone's own lock when the counter lock is on (like the journal's).
     val guarded = rememberPhoneLockGate(stringResource(R.string.counter_lock_title)) { CounterLock.on(it) }
     // The daily line moved out of the app (owner, 2026-12-02): a reminder still on from an older version is stopped.
@@ -149,7 +135,8 @@ fun SupportPage(
         bedtime?.invoke(this)
         // In a hard moment the lightest help comes first, then the one that asks for more: breathe, someone you
         // trust, a break from the phone. Progress and the daily habits follow (owner's review).
-        com.ruwano.launcher.ui.SectionHeader(stringResource(R.string.support_now), first = true)
+        // The label only under the countdown of a break or bedtime: right under the page's own title it said nothing.
+        if (bedtime != null) com.ruwano.launcher.ui.SectionHeader(stringResource(R.string.support_now), first = true)
         // First why, then the one thing to do (owner, 2026-12-24). Not in a break or bedtime: the page is Home then, in sight
         // of anyone for hours, and at night the place to go is bed.
         if (bedtime == null) {

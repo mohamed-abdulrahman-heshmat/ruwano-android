@@ -85,7 +85,7 @@ class QuietLinesTest {
         compose.onNodeWithText(string(R.string.ready_item_filter)).assertExists()
     }
 
-    @Test fun homesLineStartsTheBreathingAndALaterVisitDoesNot() {
+    @Test fun homesLineOpensThePageAndStartsNothing() {
         AppPrefsStore.update { it.setShowSupportOnHome(true) }
         show()
         compose.onNodeWithText(string(R.string.ready_continue)).performClick()
@@ -93,11 +93,6 @@ class QuietLinesTest {
         compose.mainClock.autoAdvance = false
         compose.onNodeWithText(string(R.string.settings_support)).performClick()
         compose.mainClock.advanceTimeBy(500)
-        compose.onNodeWithText(string(R.string.breathe_stop)).assertExists()
-        signal++
-        compose.mainClock.advanceTimeBy(1_000)
-        com.ruwano.launcher.data.SupportRequest.asked.value = true
-        compose.mainClock.advanceTimeBy(1_000)
         compose.onNodeWithText(string(R.string.breathe_intro)).assertExists()
         compose.onNodeWithText(string(R.string.breathe_stop)).assertDoesNotExist()
     }

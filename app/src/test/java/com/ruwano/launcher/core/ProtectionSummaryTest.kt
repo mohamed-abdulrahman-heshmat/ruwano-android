@@ -53,6 +53,21 @@ class ProtectionSummaryTest {
         assertEquals(Next(Step.FilterStart, fault = true), ProtectionSummary.next(all.copy(filterRuns = false)))
     }
 
+    @Test fun theTwoGuardsHaveARowOfTheirOwn() {
+        assertEquals(listOf(Part.SettingsGuard, Part.AppGuard), ProtectionSummary.strongParts(all))
+        assertEquals(false, ProtectionSummary.strongFault(all))
+        // Still connecting: not named as working, and not a fault.
+        val asking = all.copy(guardWorks = null)
+        assertEquals(listOf(Part.AppGuard), ProtectionSummary.strongParts(asking))
+        assertEquals(false, ProtectionSummary.strongFault(asking))
+        assertEquals(true, ProtectionSummary.strongFault(all.copy(guardWorks = false)))
+        assertEquals(true, ProtectionSummary.strongFault(all.copy(appGuardRuns = false, appGuardLost = true)))
+        // Off is a gap with a Guardian, and a choice without one.
+        val off = all.copy(guardEnabled = false, guardWorks = false)
+        assertEquals(true, ProtectionSummary.strongFault(off))
+        assertEquals(false, ProtectionSummary.strongFault(off.copy(guardian = false)))
+    }
+
     @Test fun withAGuardianAGapIsAFault() {
         val off = all.copy(uninstallOn = false, guardEnabled = false, guardWorks = false)
         assertEquals(Next(Step.Uninstall, fault = true), ProtectionSummary.next(off))

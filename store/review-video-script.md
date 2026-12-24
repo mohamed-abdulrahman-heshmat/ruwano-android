@@ -27,7 +27,7 @@ Guardian mode ("Protecting a child") for B1, and one set up in Self-lock mode fo
 
 ### B1. Guardian mode (parental control)
 
-1. Protection page (enter the PIN) > "Settings guard" > "Turn on settings guard".
+1. Protection page (enter the PIN) > "Stronger protection" > "Settings guard" > "Turn on settings guard".
 2. **Must see** the dialog "Before you turn on Settings Guard". Scroll it slowly: it says the service uses
    only app and screen names and, in apps whose links are closed, the kind of the part in use; that it does not read
    the text on the screen, saves and sends nothing; and it lists what it covers in
@@ -46,7 +46,7 @@ Guardian mode ("Protecting a child") for B1, and one set up in Self-lock mode fo
 
 ### B2. Self-lock mode
 
-1. Protection page > "Settings guard" > "Turn on settings guard".
+1. Protection page > "Stronger protection" > "Settings guard" > "Turn on settings guard".
 2. **Must see** the dialog: it lists only apps that are not available and in-app browser tabs, and says that
    it never covers Android settings screens and can be turned off in Android at any time. Pause on it.
 3. "Continue to Accessibility settings", turn on "Ruwano", accept Android's warning.
@@ -57,7 +57,7 @@ Guardian mode ("Protecting a child") for B1, and one set up in Self-lock mode fo
 
 ### B3. Links inside apps (Settings Guard)
 
-1. Protection page > "Also close" > "Links inside apps". Tick an app that opens web pages inside itself.
+1. Protection page > "Closed apps and links" > "Links inside apps". Tick an app that opens web pages inside itself.
 2. **Must see** the dialog "Before you close links inside an app". Pause on it. Tap "Not now" once (**must see** the app stay
    unticked), tick it again, then tap "Continue".
 3. Open that app and a link in it. **Must see** the app go back by itself and the note "Links are closed inside ...".
@@ -74,7 +74,7 @@ Use a phone with Android 14 or later: only there does the service take pictures.
 
 ## C. App watcher (usage access, foreground service: specialUse)
 
-1. Protection page > "App watcher" > "Step 1: Allow usage access".
+1. Protection page > "Stronger protection" > "App watcher" > "Step 1: Allow usage access".
 2. **Must see** the dialog "Before you allow usage access": Ruwano reads which app is in front and how long
    each app was in front today, uses it on the phone only, saves and sends nothing. Pause two seconds.
 3. Tap "Not now" once (nothing opens), tap the step again, then "Continue to Usage access settings".

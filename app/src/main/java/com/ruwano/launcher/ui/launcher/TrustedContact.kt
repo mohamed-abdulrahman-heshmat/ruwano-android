@@ -179,7 +179,7 @@ internal fun TrustedContactCard(
             TonalButton(stringResource(R.string.trusted_choose), { choose(0) })
         }
         people.forEachIndexed { index, person ->
-            if (index > 0) Spacer(Modifier.height(16.dp))
+            if (index > 0) Spacer(Modifier.height(8.dp))
             PersonRows(
                 person = person,
                 callOnly = callOnly,
@@ -258,7 +258,8 @@ private fun PersonRows(
             }
         }
     }
-    Spacer(Modifier.height(12.dp))
+    // Close to the name it belongs to: with two people, the gap says whose buttons these are.
+    Spacer(Modifier.height(if (callOnly) 8.dp else 2.dp))
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         // Tonal: breathing, right above, is the page's one violet button (DESIGN.md).
         val call = stringResource(R.string.trusted_call)

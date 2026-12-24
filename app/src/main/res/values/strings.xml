@@ -106,7 +106,7 @@
     <string name="summary_filter_offline">The website filter cannot reach its service right now. Try another network.</string>
     <string name="summary_app_guard_stopped">App guard is on, but Android stopped it</string>
     <string name="summary_app_guard_lost">App guard stopped: a permission was removed. Allow it again below, under Stronger protection.</string>
-    <string name="status_title">Status</string>
+    <string name="status_title">Phone checks</string>
     <string name="guard_off_title">Uninstall protection is off</string>
     <string name="guard_off_body">Ruwano can be uninstalled now. Open Ruwano and turn it on again on the Protection page.</string>
     <string name="watcher_lost_title">App guard stopped</string>
@@ -126,7 +126,7 @@
     <string name="settings_language">Language</string>
     <string name="settings_show_icons">Show app icons</string>
     <string name="settings_show_support">Show “Just for today” on Home</string>
-    <string name="settings_show_support_desc">One tap starts a minute of breathing.</string>
+    <string name="settings_show_support_desc">One tap opens it: breathing, someone you trust, a break.</string>
     <string name="settings_show_all_apps">Show All apps button on Home</string>
     <string name="settings_own_reminders">Ruwano\'s reminders</string>
     <string name="settings_own_reminders_desc">Minutes left of a daily limit, the trial\'s reminder and the screen cover\'s reminder. Notices that protection stopped always come.</string>
@@ -183,7 +183,7 @@
     <string name="counter_reset_no">Keep counting</string>
     <string name="counter_note">For you only. Stored on this phone.</string>
     <string name="help_q1">Why is an app or site not available?</string>
-    <string name="help_a1">It is closed by your protection mode, by a switch under “Also close” on the Protection page, or by the website filter. Names of sites are checked; pages are not read.</string>
+    <string name="help_a1">It is closed by your protection mode, by a switch under “Closed apps and links” on the Protection page, or by the website filter. Names of sites are checked; pages are not read.</string>
     <string name="help_q_urge">Where do I find help in a hard moment?</string>
     <string name="help_a_urge">On Home, press and hold an empty spot and open Just for today: breathing, someone you trust, and a break from the phone. To have it one swipe away in any app, add the “Just for today” button to your phone\'s quick settings: swipe down from the top of the screen, tap the pencil, and drag the button up.</string>
     <string name="help_tile_button">Add to quick settings</string>
@@ -194,7 +194,7 @@
     <string name="help_q4">I forgot the PIN.</string>
     <string name="help_a4">Choose Forgot PIN on the PIN screen. Protection can be turned off after a wait, with the phone on. Until then, choose Forgot PIN again and tap “Keep protection on” to cancel the wait, without the PIN. When the wait ends, Forgot PIN opens “Finish turning off”.</string>
     <string name="help_q5">How do I uninstall Ruwano?</string>
-    <string name="help_a5">Turn off protection on the Protection page. In the trial it is off at once. With a Guardian, the Guardian does it with the PIN, and a wait starts. Then choose “Finish turning off”. Android then lets you uninstall Ruwano.</string>
+    <string name="help_a5">On the Protection page, the last row turns protection off. In the trial it is off at once. With a Guardian, the Guardian does it with the PIN, and a wait starts. Then choose “Finish turning off”. Android then lets you uninstall Ruwano.</string>
     <string name="help_q6">An app will not open.</string>
     <string name="help_a6">It may be paused or not approved. If the website filter is turned on but not running, apps stay closed until it runs again. Turn it on again on the Protection page.</string>
     <string name="approved_title">Approved apps</string>
@@ -272,7 +272,6 @@
     <string name="retry">Retry</string>
     <string name="settings_privacy">Privacy policy</string>
     <string name="privacy_title">Your privacy</string>
-    <string name="protection_group_danger">Change mode or turn off</string>
     <string name="strong_guard_desc_guardian">Recommended. Keeps hidden and paused apps from opening inside other apps, stops installing apps from outside Play Store, closes the Android screens that can switch protection off, and covers other Home apps.</string>
     <string name="strong_guard_desc_self">Keeps hidden and paused apps from opening from inside other apps. It never closes Android settings.</string>
     <string name="strong_step_done">Done</string>
@@ -341,7 +340,7 @@
     <string name="links_closed_disclosure_title">Before you close links inside an app</string>
     <string name="links_closed_disclosure_body">Settings guard does this. It is an Android Accessibility service. While an app you choose here is open, it uses the name of the app\'s screen and the kind of the part in use (for example “web page”), and it goes back when the app opens a web page inside itself.\n\nIt does not read the text on the screen or what you type, and it does not save or send any of this.\n\nTo stop, take the app off this list, or turn Settings guard off.</string>
     <string name="links_closed_toast">Links are closed inside %1$s</string>
-    <string name="links_closed_body">Web pages do not open inside this app. You can change this on the Protection page, under “Also close”.</string>
+    <string name="links_closed_body">Web pages do not open inside this app. You can change this on the Protection page, under “Closed apps and links”.</string>
     <string name="dns_filter_running">Running</string>
     <string name="dns_filter_unreachable">On, but it cannot reach the filter service right now. Browsers open no sites until it can. Try another network.</string>
     <string name="dns_filter_unchecked">On. Not checked yet.</string>
@@ -364,7 +363,7 @@
     <string name="blocked_settings_body_guardian">This Android page can turn protection off, so Ruwano keeps it closed. Guardian: change protection from the Protection page in Ruwano, with your PIN.</string>
     <string name="blocked_settings_body_waiting">This Android page can turn protection off, so Ruwano keeps it closed during the wait too. When the wait ends, finish turning protection off in Ruwano.</string>
     <string name="blocked_install_title">Installing apps is not available here</string>
-    <string name="blocked_install_body">Apps from outside Play Store cannot be installed on this phone. Guardian: open Protection in Ruwano and choose “Allow for 10 minutes”.</string>
+    <string name="blocked_install_body">Apps from outside Play Store cannot be installed on this phone. Guardian: open Protection in Ruwano, then “Stronger protection”, and choose “Allow for 10 minutes”.</string>
     <string name="blocked_home_title">Ruwano stays your Home app</string>
     <string name="blocked_home_body">Another Home app cannot be used while protection is on. Guardian: set Ruwano as the Home app again.</string>
     <string name="strong_not_working">Not working</string>
@@ -439,7 +438,22 @@
     <string name="cover_resume_needs_overlay">The screen cover first needs “Display over other apps”. On the Protection page, open “Cover people on screen” and tap the switch.</string>
     <string name="cover_resume_needs_overlay_guardian">The screen cover first needs “Display over other apps”. Ask the person who holds the PIN to allow it.</string>
     <string name="closed_ai">Sexual AI chat and image sites</string>
-    <string name="closed_group">Also close</string>
+    <string name="protection_group_parts">What protects you</string>
+    <string name="protection_group_daily">Every day</string>
+    <string name="protection_group_phone">Phone and mode</string>
+    <string name="closed_group_hint">Choose what stays closed</string>
+    <string name="bedtime_row_on">Every night, %1$s to %2$s</string>
+    <string name="note_row_on">Written. Tap to read or change it.</string>
+    <string name="note_row_off">Not written yet</string>
+    <string name="locks_none">Not locked</string>
+    <string name="locks_one">One of the two is locked</string>
+    <string name="locks_both">Both are locked</string>
+    <string name="status_all_ok">All in order</string>
+    <string name="mode_row_test">Add a Guardian or turn off</string>
+    <string name="mode_row_guardian">PIN and turning off</string>
+    <string name="mode_row_test_now">Now: Try it first. Can be turned off at once.</string>
+    <string name="mode_row_guardian_now">Now: With a Guardian</string>
+    <string name="closed_group">Closed apps and links</string>
     <string name="closed_sharing_hint">Closes Telegram, Discord, Reddit, X, Tumblr and Snapchat, and their sites. Adult channels, groups and bots inside these apps cannot be filtered, so the apps stay closed.</string>
     <string name="closed_sharing">Apps where adult content is shared</string>
     <string name="breathe_title">Breathe for a minute</string>
@@ -660,8 +674,6 @@
         <item quantity="one">%1$d app (%2$s)</item>
         <item quantity="other">%1$d apps (%2$s)</item>
     </plurals>
-    <string name="protection_group_main">Websites</string>
-    <string name="protection_group_pictures">Pictures</string>
     <string name="cancel_turning_off">Cancel turning off</string>
     <string name="trusted_title">Someone you trust</string>
     <string name="trusted_body">Choose a person to call in a hard moment. The name and number stay on this phone.</string>

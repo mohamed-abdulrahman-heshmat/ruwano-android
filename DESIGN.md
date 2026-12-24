@@ -114,7 +114,10 @@ separated by 12dp; groups by 28dp. Depth comes from surface steps, never from sh
 - **All apps handle** (Home) — a chevron and "All apps" in muted text at the bottom, one tap opens the list;
   swiping up anywhere does the same. The only sign on Home that the apps are there.
 - **Just for today line** (Home) — a QuietLink above the All apps handle, only when switched on in Settings (off by default).
-  Its name alone: no icon and no explanation on Home, since others see that page.
+  Its name alone: no icon and no explanation on Home, since others see that page. It opens the page and starts nothing.
+- **Protection page** — SummaryCard, then what waits, then cards of `PageRow`s: the part's name and, under it, its real state
+  (dot and words) or what it holds. A part's switches and steps live on its own page, never on the first one. The pages are
+  inside `ProtectionScreen`, not routes, so one PIN covers them.
 - **State marks** — a state is never a filled box (that reads as a button): a dot and the word in the state's color,
   or a StatusMark before a sentence.
 - **ChoiceCard** — selectable card with a radio mark; selected = violet border, violet tint, filled mark.

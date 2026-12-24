@@ -201,8 +201,6 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
     var screen by rememberSaveable { mutableStateOf(Screen.Home) }
     var isHome by remember { mutableStateOf(true) }
     var screenEnteredFrom by rememberSaveable { mutableStateOf<Screen?>(null) }
-    // Home's "Just for today" line: the page opens with the breathing minute already running.
-    var breatheOnOpen by rememberSaveable { mutableStateOf(false) }
     // The Ready page's bedtime line asks to turn bedtime on with its usual hours.
     var bedtimeAsk by rememberSaveable { mutableStateOf(false) }
     var menuApp by remember { mutableStateOf<AppInfo?>(null) }
@@ -452,8 +450,6 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
             onStartCounter = { AppPrefsStore.update { it.startCounter(CalendarTime.now(context)) } },
             // Opened from Home's link or the tile, Back goes back Home; from Settings, to Settings: as the system Back does.
             onBack = ::goBack,
-            breatheNow = breatheOnOpen && bedtime == null,
-            onBreatheShown = { breatheOnOpen = false },
             onJournal = {
                 com.ruwano.launcher.ui.launcher.JournalLock.opened = true
                 screen = Screen.Journal
@@ -492,8 +488,6 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
     val heldHome = prefs.stepAwayActive(nowMs) || bedtimeEnds != null
     LaunchedEffect(heldHome) {
         if (!heldHome) return@LaunchedEffect
-        // Tapped just as the break began: kept, it would start the breathing unasked on a later visit.
-        breatheOnOpen = false
         if (screen != Screen.Journal && screen != Screen.Ready) screen = Screen.Home
         menuApp = null
         languageOpen = false
@@ -664,14 +658,8 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                     onOpenSettings = { enterScreen(Screen.Settings) },
                     onOpenShortcut = ::openShortcut,
                     showAllApps = prefs.showAllAppsButton,
-                    onSupport = if (prefs.showSupportOnHome) {
-                        {
-                            breatheOnOpen = true
-                            enterScreen(Screen.Support)
-                        }
-                    } else {
-                        null
-                    },
+                    // Opens the page, as its name says. It started the breathing at once, before the person chose (owner, 2026-12-24).
+                    onSupport = if (prefs.showSupportOnHome) ({ enterScreen(Screen.Support) }) else null,
                 )
                 // Drawn below: the list is kept composed so that it opens without being built again.
                 Screen.List -> Unit

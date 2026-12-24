@@ -68,6 +68,13 @@ object ProtectionSummary {
     /** Faults first, the widest gap leading; then what would add the most. Null when neither is known. */
     fun next(f: SummaryFacts): Next? = fault(f)?.let { Next(it, fault = true) } ?: suggestion(f)?.let { Next(it, fault = false) }
 
+    /** The two guards behind the "Stronger protection" row, only what works. */
+    fun strongParts(f: SummaryFacts): List<Part> = on(f).filter { it == Part.SettingsGuard || it == Part.AppGuard }
+
+    /** One of the two is wanted and does not work, or a Guardian's phone has no Settings guard. */
+    fun strongFault(f: SummaryFacts): Boolean =
+        (f.guardEnabled && f.guardWorks == false) || (f.guardian && !f.guardEnabled) || f.appGuardLost || f.appGuardStopped
+
     private fun fault(f: SummaryFacts): Step? = when {
         f.isHome == false -> Step.Home
         f.guardian && !f.uninstallOn -> Step.Uninstall

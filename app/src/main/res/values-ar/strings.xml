@@ -100,7 +100,7 @@
     <string name="summary_filter_offline">فلتر المواقع لا يصل إلى خدمته الآن. جرّب شبكة أخرى.</string>
     <string name="summary_app_guard_stopped">حارس التطبيقات مفعّل، لكن أندرويد أوقفه</string>
     <string name="summary_app_guard_lost">توقف حارس التطبيقات لأن إذنًا أُزيل. اسمح به من جديد أدناه، ضمن «حماية أقوى».</string>
-    <string name="status_title">الحالة</string>
+    <string name="status_title">فحص الهاتف</string>
     <string name="guard_off_title">حماية الحذف متوقفة</string>
     <string name="guard_off_body">يمكن حذف روانو الآن. افتح روانو وشغّلها من جديد من صفحة الحماية.</string>
     <string name="watcher_lost_title">حارس التطبيقات متوقف</string>
@@ -120,7 +120,7 @@
     <string name="settings_language">اللغة</string>
     <string name="settings_show_icons">إظهار أيقونات التطبيقات</string>
     <string name="settings_show_support">إظهار «لليوم فقط» في الشاشة الرئيسية</string>
-    <string name="settings_show_support_desc">ضغطة واحدة تبدأ دقيقة من التنفّس.</string>
+    <string name="settings_show_support_desc">ضغطة واحدة تفتحها: التنفّس، وشخص تثق به، واستراحة.</string>
     <string name="settings_show_all_apps">إظهار زر «كل التطبيقات» في الشاشة الرئيسية</string>
     <string name="settings_own_reminders">تذكيرات روانو</string>
     <string name="settings_own_reminders_desc">الدقائق الباقية من الحد اليومي، وتذكير التجربة، وتذكير تغطية الشاشة. تنبيهات توقف الحماية تصل دائمًا.</string>
@@ -181,7 +181,7 @@
     <string name="counter_reset_no">متابعة العدّ</string>
     <string name="counter_note">لك وحدك. محفوظ على هذا الهاتف.</string>
     <string name="help_q1">لماذا لا يتوفر تطبيق أو موقع؟</string>
-    <string name="help_a1">هو مغلق بحسب وضع الحماية، أو بأحد مفاتيح «أغلق أيضًا» في صفحة الحماية، أو بفلتر المواقع. تُفحص أسماء المواقع ولا تُقرأ الصفحات.</string>
+    <string name="help_a1">هو مغلق بحسب وضع الحماية، أو بأحد مفاتيح «تطبيقات وروابط مغلقة» في صفحة الحماية، أو بفلتر المواقع. تُفحص أسماء المواقع ولا تُقرأ الصفحات.</string>
     <string name="help_q_urge">أين أجد المساعدة في لحظة صعبة؟</string>
     <string name="help_a_urge">في الشاشة الرئيسية اضغط مطولًا على مكان فارغ وافتح «لليوم فقط»: تنفّس، وشخص تثق به، واستراحة من الهاتف. ولتكون على بُعد سحبة واحدة في أي تطبيق، أضف زر «لليوم فقط» إلى الإعدادات السريعة في هاتفك: اسحب من أعلى الشاشة، واضغط على القلم، ثم اسحب الزر لأعلى.</string>
     <string name="help_tile_button">إضافة إلى الإعدادات السريعة</string>
@@ -192,7 +192,7 @@
     <string name="help_q4">نسيت رمز PIN‏.</string>
     <string name="help_a4">اختر «نسيت الرمز» في شاشة الرمز. يمكن إيقاف الحماية بعد انتظار والهاتف يعمل. وحتى ذلك الحين، اختر «نسيت الرمز» مرة أخرى واضغط «إبقاء الحماية تعمل» لإلغاء الانتظار دون الرمز. وعند انتهاء الانتظار، يفتح «نسيت الرمز» «إتمام الإيقاف».</string>
     <string name="help_q5">كيف أحذف روانو؟</string>
-    <string name="help_a5">أوقف الحماية من صفحة الحماية. في «جرّبه أولًا» تتوقف فورًا. ومع مشرف يتم ذلك برمز PIN‏ الخاص به ويبدأ انتظار. ثم اختر «إتمام الإيقاف». بعدها يسمح أندرويد بحذف روانو.</string>
+    <string name="help_a5">أوقف الحماية من آخر سطر في صفحة الحماية. في «جرّبه أولًا» تتوقف فورًا. ومع مشرف يتم ذلك برمز PIN‏ الخاص به ويبدأ انتظار. ثم اختر «إتمام الإيقاف». بعدها يسمح أندرويد بحذف روانو.</string>
     <string name="help_q6">تطبيق لا يفتح.</string>
     <string name="help_a6">قد يكون متوقفًا مؤقتًا أو غير معتمد. وإذا كان فلتر المواقع مفعّلًا لكنه متوقف، تُغلق التطبيقات حتى يعمل من جديد. شغّله من صفحة الحماية.</string>
     <string name="approved_title">التطبيقات المعتمدة</string>
@@ -270,7 +270,6 @@
     <string name="retry">إعادة المحاولة</string>
     <string name="settings_privacy">سياسة الخصوصية</string>
     <string name="privacy_title">خصوصيتك</string>
-    <string name="protection_group_danger">تغيير الوضع أو الإيقاف</string>
     <string name="strong_guard_desc_guardian">موصى به. يُبقي التطبيقات المخفية أو الموقوفة مؤقتًا مغلقة داخل التطبيقات الأخرى، ويوقف تثبيت تطبيقات من خارج متجر Play‏، ويغلق شاشات إعدادات أندرويد التي تستطيع إيقاف الحماية، ويغطي أي شاشة رئيسية أخرى.</string>
     <string name="strong_guard_desc_self">يُبقي التطبيقات المخفية أو الموقوفة مؤقتًا مغلقة داخل التطبيقات الأخرى. ولا يغلق إعدادات أندرويد أبدًا.</string>
     <string name="strong_step_done">تم</string>
@@ -347,7 +346,7 @@
     <string name="links_closed_disclosure_title">قبل إغلاق الروابط داخل تطبيق</string>
     <string name="links_closed_disclosure_body">يقوم بهذا حارس الإعدادات، وهو خدمة من خدمات إمكانية الوصول في أندرويد. ما دام تطبيق اخترته هنا مفتوحًا، يستخدم اسم شاشته ونوع الجزء المستخدم منها (مثل «صفحة ويب»)، ويرجع إلى الخلف إذا فتح التطبيق صفحة ويب داخله.\n\nلا يقرأ النصوص على الشاشة ولا ما تكتبه، ولا يحفظ شيئًا من ذلك ولا يرسله.\n\nللإيقاف، أزل التطبيق من هذه القائمة، أو أوقف حارس الإعدادات.</string>
     <string name="links_closed_toast">الروابط مغلقة داخل %1$s</string>
-    <string name="links_closed_body">لا تُفتح صفحات الويب داخل هذا التطبيق. يمكنك تغيير ذلك من صفحة «الحماية»، تحت «أغلق أيضًا».</string>
+    <string name="links_closed_body">لا تُفتح صفحات الويب داخل هذا التطبيق. يمكنك تغيير ذلك من صفحة «الحماية»، تحت «تطبيقات وروابط مغلقة».</string>
     <string name="dns_filter_running">يعمل</string>
     <string name="dns_filter_unreachable">مفعّل، لكنه لا يصل إلى خدمة الفلتر الآن. لا تفتح المتصفحات أي موقع إلى أن يصل إليها. جرّب شبكة أخرى.</string>
     <string name="dns_filter_unchecked">مفعّل. لم يُفحص بعد.</string>
@@ -370,7 +369,7 @@
     <string name="blocked_settings_body_guardian">صفحة أندرويد هذه تستطيع إيقاف الحماية، لذلك يُبقيها روانو مغلقة. المشرف: غيّر الحماية من صفحة «الحماية» في روانو برمز PIN‏.</string>
     <string name="blocked_settings_body_waiting">صفحة أندرويد هذه تستطيع إيقاف الحماية، لذلك يُبقيها روانو مغلقة أثناء الانتظار أيضًا. عند انتهاء الانتظار، أتمّ إيقاف الحماية من روانو.</string>
     <string name="blocked_install_title">تثبيت التطبيقات غير متاح هنا</string>
-    <string name="blocked_install_body">لا يمكن تثبيت تطبيقات من خارج متجر Play على هذا الهاتف. المشرف: افتح «الحماية» في روانو واختر «السماح لمدة 10 دقائق».</string>
+    <string name="blocked_install_body">لا يمكن تثبيت تطبيقات من خارج متجر Play على هذا الهاتف. المشرف: افتح «الحماية» في روانو، ثم «حماية أقوى»، واختر «السماح لمدة 10 دقائق».</string>
     <string name="blocked_home_title">روانو يبقى شاشتك الرئيسية</string>
     <string name="blocked_home_body">لا يمكن استخدام شاشة رئيسية أخرى ما دامت الحماية تعمل. المشرف: عيّن روانو شاشةً رئيسية من جديد.</string>
     <string name="strong_not_working">لا يعمل</string>
@@ -445,7 +444,22 @@
     <string name="cover_resume_needs_overlay">تحتاج التغطية أولًا إلى إذن «الظهور فوق التطبيقات الأخرى». من صفحة الحماية افتح «تغطية الأشخاص على الشاشة» واضغط المفتاح.</string>
     <string name="cover_resume_needs_overlay_guardian">تحتاج التغطية أولًا إلى إذن «الظهور فوق التطبيقات الأخرى». اطلب من صاحب الرمز السماح به.</string>
     <string name="closed_ai">مواقع الذكاء الاصطناعي للمحادثة والصور الجنسية</string>
-    <string name="closed_group">أغلق أيضًا</string>
+    <string name="protection_group_parts">ما يحميك</string>
+    <string name="protection_group_daily">كل يوم</string>
+    <string name="protection_group_phone">الهاتف والوضع</string>
+    <string name="closed_group_hint">اختر ما يبقى مغلقًا</string>
+    <string name="bedtime_row_on">كل ليلة، من %1$s إلى %2$s</string>
+    <string name="note_row_on">مكتوبة. اضغط لتقرأها أو تغيّرها.</string>
+    <string name="note_row_off">لم تُكتب بعد</string>
+    <string name="locks_none">بلا قفل</string>
+    <string name="locks_one">واحد منهما مقفول</string>
+    <string name="locks_both">الاثنان مقفولان</string>
+    <string name="status_all_ok">كل شيء على ما يرام</string>
+    <string name="mode_row_test">أضف مشرفًا أو أوقف الحماية</string>
+    <string name="mode_row_guardian">رمز PIN‏ وإيقاف الحماية</string>
+    <string name="mode_row_test_now">الآن: جرّبه أولًا. يمكن إيقافها فورًا.</string>
+    <string name="mode_row_guardian_now">الآن: مع مشرف</string>
+    <string name="closed_group">تطبيقات وروابط مغلقة</string>
     <string name="closed_sharing_hint">يُغلق تيليجرام وديسكورد وريديت وX وتمبلر وسناب شات ومواقعها. لا يمكن ترشيح القنوات والمجموعات والبوتات للبالغين داخل هذه التطبيقات، لذلك تبقى التطبيقات مغلقة.</string>
     <string name="closed_sharing">التطبيقات التي يُتداول فيها محتوى للبالغين</string>
     <string name="breathe_title">تنفّس لدقيقة</string>
@@ -674,8 +688,6 @@
         <item quantity="many">%1$d تطبيقًا (%2$s)</item>
         <item quantity="other">%1$d تطبيق (%2$s)</item>
     </plurals>
-    <string name="protection_group_main">المواقع</string>
-    <string name="protection_group_pictures">الصور</string>
     <string name="cancel_turning_off">إلغاء الإيقاف</string>
     <string name="trusted_title">شخص تثق به</string>
     <string name="trusted_body">اختر شخصًا تتصل به في لحظة صعبة. يبقى الاسم والرقم على هذا الهاتف.</string>
