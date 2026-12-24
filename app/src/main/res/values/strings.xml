@@ -168,8 +168,8 @@
     <string name="hidden_empty">Hidden apps don\'t show on Home or in the app list. To hide one, press and hold it in the app list and choose Hide.</string>
     <string name="hidden_show">Show</string>
     <string name="away_title">Delay your decision</string>
-    <string name="away_body">Urges pass within minutes. Take a break from the phone. Every app closes until it ends. Incoming calls still work. You cannot end it early.</string>
-    <string name="away_body_trial">Urges pass within minutes. Take a break from the phone. Every app closes until it ends. Incoming calls still work. You can end it early.</string>
+    <string name="away_body">An urge often passes if you wait. Take a break from the phone. Every app closes until it ends. Incoming calls still work. You cannot end it early.</string>
+    <string name="away_body_trial">An urge often passes if you wait. Take a break from the phone. Every app closes until it ends. Incoming calls still work. You can end it early.</string>
     <string name="counter_title">Day counter</string>
     <string name="counter_none">Not started.</string>
     <string name="counter_start">Start today</string>
@@ -261,7 +261,7 @@
     <string name="app_installed_success">%1$s was installed successfully</string>
     <string name="app_installed_guardian">%1$s was installed. It appears after the Guardian approves it.</string>
     <string name="dns_filter_title">Website filter</string>
-    <string name="dns_filter_subtitle">Filters adult sites in your browsers and in the apps you choose. Other apps are not filtered. Site names are checked by Cloudflare for Families.</string>
+    <string name="dns_filter_subtitle">Filters adult sites in your browsers and in the apps you choose. Other apps are not filtered, and no filter catches every site. Site names are checked by Cloudflare for Families.</string>
     <string name="loading_apps">Loading apps…</string>
     <string name="apps_load_failed">Could not load apps</string>
     <string name="retry">Retry</string>
@@ -293,7 +293,7 @@
     <string name="ready_item_apps_none">No apps approved yet</string>
     <string name="ready_continue">Continue</string>
     <string name="ready_item_night">Bedtime covers %1$s to %2$s</string>
-    <string name="ready_item_night_off">Bedtime is off. Late night, %1$s to %2$s, is the hardest time for many.</string>
+    <string name="ready_item_night_off">Bedtime is off. It can close your apps late at night, %1$s to %2$s.</string>
     <string name="ready_item_night_part">Bedtime is on, but it leaves part of %1$s to %2$s open.</string>
     <string name="ready_change">Change</string>
     <string name="ready_turn_on">Turn on</string>
@@ -374,15 +374,15 @@
     <!-- Step away -->
     <string name="away_heading">You are taking a break from the phone</string>
     <string name="away_until">Apps open again at %1$s</string>
-    <string name="keep_going_1">Urges pass like a wave. This one will pass too.</string>
-    <string name="keep_going_2">Every time you wait it out, the next time gets easier.</string>
+    <string name="keep_going_1">An urge rises and falls like a wave. Give this one time.</string>
+    <string name="keep_going_2">You waited. That matters.</string>
     <string name="keep_going_3">You only have to get through today.</string>
-    <string name="keep_going_4">One breath at a time. You are doing well.</string>
+    <string name="keep_going_4">One breath at a time.</string>
 
     <!-- Privacy policy, shown inside the app. Keep every sentence true to what the code does. -->
     <string name="privacy_intro">Ruwano works on this phone only. It has no account, no ads and no analytics, and it sends nothing about you or the person you protect to Ruwano.</string>
     <string name="privacy_h_phone">What is saved on this phone</string>
-    <string name="privacy_p_phone">• The protection mode\n• The PIN, kept only as a one-way code, never the PIN itself\n• Your choices about apps: approved, hidden, paused, favorites, daily limits\n• What you chose to close: apps where adult content is shared, sexual AI sites\n• The screen cover\'s choices\n• The day counter\n• The person you trust, if you choose one: name and number\n• Your journal, written and spoken, which is encrypted\n• The note on the “Not available” page, if one is written\n• With a Guardian: the activity log, which holds changes to protection only (never apps or sites) and is emptied when Guardian mode ends\n\nAll of it stays on this phone and is not included in Android backups.</string>
+    <string name="privacy_p_phone">• The protection mode\n• The PIN, kept only as a one-way code, never the PIN itself\n• Your choices about apps: approved, hidden, paused, favorites, daily limits\n• What you chose to close: apps where adult content is shared, sexual AI sites\n• The screen cover\'s choices\n• The day counter\n• The people you trust, if you choose any: names and numbers\n• Your journal, written and spoken, which is encrypted\n• The note on the “Not available” page, if one is written\n• With a Guardian: the activity log, which holds changes to protection only (never apps or sites) and is emptied when Guardian mode ends\n\nAll of it stays on this phone and is not included in Android backups.</string>
     <string name="privacy_h_filter">Website filter (optional)</string>
     <string name="privacy_p_filter">The filter is off until you turn it on. While it is on, the names of the sites that your browsers and the apps you chose look up (such as example.com) are sent encrypted to Cloudflare for Families instead of your internet provider, so that adult sites can be refused. Ruwano does not record or keep these names, and it never sees pages, searches, messages or photos. Cloudflare handles the lookups under its own privacy policy.</string>
     <string name="privacy_h_cover">Screen cover (optional)</string>
@@ -428,7 +428,7 @@
     <string name="cover_disclosure_continue">Continue</string>
     <string name="cover_prompt_help">Next, Android asks to share your screen. Tap “Start now” (or “Start”). Android\'s message says passwords and messages can be seen: Ruwano looks on this phone only, to cover faces and people.</string>
     <string name="cover_prompt_remember">On this phone, Android\'s question has a “Don\'t show again” box. Tick it before “Start now”, and the cover can start later without the question.</string>
-    <string name="cover_subtitle">Covers faces and people in photos and videos, in the apps you choose. Checked on the phone; nothing is sent.</string>
+    <string name="cover_subtitle">Covers faces and people in photos and videos, in the apps you choose. It can miss some. Checked on the phone; nothing is sent.</string>
     <string name="cover_needs_overlay">First allow “Display over other apps”. Tap the switch.</string>
     <string name="cover_resume_needs_overlay">The screen cover first needs “Display over other apps”. On the Protection page, open “Cover people on screen” and tap the switch.</string>
     <string name="cover_resume_needs_overlay_guardian">The screen cover first needs “Display over other apps”. Ask the person who holds the PIN to allow it.</string>
@@ -437,7 +437,7 @@
     <string name="closed_sharing_hint">Closes Telegram, Discord, Reddit, X, Tumblr and Snapchat, and their sites. Adult channels, groups and bots inside these apps cannot be filtered, so the apps stay closed.</string>
     <string name="closed_sharing">Apps where adult content is shared</string>
     <string name="breathe_title">Breathe for a minute</string>
-    <string name="breathe_intro">Slow breathing helps a strong urge pass.</string>
+    <string name="breathe_intro">A minute of slow breathing gives you time before you decide.</string>
     <string name="breathe_open">Start breathing</string>
     <string name="breathe_in">Breathe in</string>
     <string name="breathe_hold">Hold</string>
@@ -447,12 +447,7 @@
     <string name="breathe_round">Round %1$s of %2$s</string>
     <string name="breathe_stop">Stop</string>
     <string name="breathe_done">Done</string>
-    <string name="calm_1">This feeling will pass. You do not have to act on it.</string>
-    <string name="calm_2">Stand up, drink some water, change your place.</string>
-    <string name="calm_3">Every time you walk away, the next time gets easier.</string>
-    <string name="calm_4">Call or message someone you trust.</string>
-    <string name="calm_5">You set this up on a calm day. Trust that choice.</string>
-    <string name="calm_6">Ten slow breaths. Then decide.</string>
+    <string name="hard_moment_step">Stand up. Go where there are people or light.</string>
     <string name="counter_best">Best: %1$s</string>
     <string name="counter_first_stop">First stop: %1$s.</string>
     <string name="counter_next_stop">Next stop: %1$s.</string>
@@ -582,7 +577,7 @@
     <string name="cover_off_title">The screen cover is off</string>
     <string name="cover_off_body">Android asks for permission every time the cover starts, and after every restart of the phone. Tap here to turn it on again.</string>
     <string name="cover_adult">Explicit pictures</string>
-    <string name="cover_adult_hint">Covered in every case, whatever you chose above.</string>
+    <string name="cover_adult_hint">Looked for whatever you chose above. Some can be missed.</string>
     <string name="cover_sens_hint">Higher covers more, and sometimes covers by mistake.</string>
     <string name="setup_test">Try it first</string>
     <string name="setup_test_desc">Protection works, and you can turn it off right away. Add a Guardian later, when you are ready.</string>
@@ -663,15 +658,16 @@
     <string name="protection_group_pictures">Pictures</string>
     <string name="cancel_turning_off">Cancel turning off</string>
     <string name="trusted_title">Someone you trust</string>
-    <string name="trusted_body">Choose one person to call in a hard moment. Their name and number stay on this phone.</string>
+    <string name="trusted_body">Choose a person to call in a hard moment. The name and number stay on this phone.</string>
     <string name="trusted_choose">Choose a contact</string>
     <string name="trusted_call">Call</string>
     <string name="trusted_whatsapp">WhatsApp</string>
     <string name="trusted_open_failed">This could not be opened on this phone. Try the number from your phone app.</string>
     <string name="trusted_read_failed">This contact could not be read. Try another contact with a phone number.</string>
+    <string name="trusted_add">Add a second person</string>
     <string name="trusted_change">Change person</string>
     <string name="trusted_remove">Remove</string>
-    <string name="trusted_more">More for this person</string>
+    <string name="trusted_more">More for %1$s</string>
     <string name="journal_lock">Lock the journal</string>
     <string name="lock_prompt_failed">The phone lock could not be asked right now. Try again.</string>
     <string name="journal_lock_hint_on">Opening it asks for your fingerprint, face or the phone\'s PIN. Android checks it; Ruwano never sees it.</string>
@@ -690,7 +686,7 @@
     <string name="cover_apps_keep_one">No app is ticked, so the cover keeps using the last one. Tick another app, or turn off “Cover people on screen” to stop the cover.</string>
     <string name="setback_log">Log a setback</string>
     <string name="setback_slip">I stopped in time</string>
-    <string name="setback_slip_hint">You stopped at once and learned from it. Your count stays.</string>
+    <string name="setback_slip_hint">You stopped at once. Your count stays.</string>
     <string name="setback_slip_done">You stopped in time. Your count stays.</string>
     <string name="setback_relapse">I went back, and I want to go on</string>
     <string name="setback_relapse_hint">The count starts at zero. Your earlier days come back little by little over 10 days.</string>
@@ -740,13 +736,13 @@
     <string name="licenses_show">Show licenses</string>
     <string name="licenses_hide">Hide licenses</string>
     <!-- The note on the "Not available" page, written on Protection (owner, 2026-12-04). -->
-    <string name="note_section">Note on the “Not available” page</string>
-    <string name="note_hint_self">A few words to yourself, shown whenever an app is not available: why you chose this, or what helps.</string>
-    <string name="note_hint_guardian">A few words for the person using this phone, shown whenever an app is not available. Only you can change it, with the PIN.</string>
+    <string name="note_section">Your note</string>
+    <string name="note_hint_self">A few words to yourself: why you chose this, or what helps. Shown on Just for today and whenever an app is not available.</string>
+    <string name="note_hint_guardian">A few words for the person using this phone. Shown on Just for today and whenever an app is not available. Only you can change it, with the PIN.</string>
     <string name="note_placeholder">Write your note</string>
     <string name="note_save">Save note</string>
     <string name="note_remove">Remove note</string>
-    <string name="note_saved">Saved. It shows on the “Not available” page.</string>
+    <string name="note_saved">Saved. It shows on Just for today and on the “Not available” page.</string>
     <string name="note_remove_confirm">Remove this note? It cannot be brought back.</string>
     <string name="note_removed">The note was removed.</string>
     <string name="note_failed">Could not save. What you wrote is still here, so you can try again.</string>

@@ -111,6 +111,30 @@ class DesignShots {
         SupportPage(prefs = AppPrefs(), nowMs = now, onStepAway = {}, onStartCounter = {}, onBack = {})
     }
 
+    /** Just for today with the person's note and two people to call. */
+    private fun supportFull(name: String, large: Boolean) {
+        val c = compose.activity
+        val ar = name.endsWith("-ar")
+        val people = c.getSharedPreferences("ruwano_trusted", android.content.Context.MODE_PRIVATE)
+        com.ruwano.launcher.data.NoteStore.save(c, if (ar) "من أجل أهلي ونفسي." else "For my family, and for myself.", byGuardian = false)
+        people.edit().putString("name", if (ar) "سارة" else "Sara").putString("number", "0100")
+            .putString("name2", if (ar) "عمر" else "Omar").putString("number2", "0111").commit()
+        shot(name) {
+            val page = @Composable { SupportPage(prefs = AppPrefs(), nowMs = now, onStepAway = {}, onStartCounter = {}, onBack = {}) }
+            if (large) Large(page) else page()
+        }
+        com.ruwano.launcher.data.NoteStore.save(c, "", byGuardian = false)
+        people.edit().clear().commit()
+    }
+
+    @Config(qualifiers = "ar-$PHONE")
+    @Test
+    fun supportFullArabic() = supportFull("84-support-full-ar", large = false)
+
+    @Config(qualifiers = LONG)
+    @Test
+    fun supportFullLarge() = supportFull("85-support-full-large", large = true)
+
     /** The day counter alone, at the bottom of the page: a long run after an earlier one. */
     private fun counter(name: String, prefs: AppPrefs) = shot(name, act = {
         compose.onNodeWithText(compose.activity.getString(com.ruwano.launcher.R.string.setback_log)).performScrollTo()

@@ -110,7 +110,7 @@ fun SupportPage(
     // The daily line moved out of the app (owner, 2026-12-02): a reminder still on from an older version is stopped.
     LaunchedEffect(prefs.dailyReminder) { if (prefs.dailyReminder) onReminder(false) }
     if (pickDay) PastDayDialog(nowMs, prefs.counterStart, onPick = { pickDay = false; onCounterFrom(it) }, onDismiss = { pickDay = false })
-    if (breathing) com.ruwano.launcher.ui.BreathingDialog(onDismiss = { breathing = false })
+    if (breathing) com.ruwano.launcher.ui.BreathingDialog(onDismiss = { breathing = false }, nextStep = bedtime == null)
     // SU-04: a break cannot be ended early, so it is confirmed first, with its length and what still opens.
     var awayAsk by remember { mutableStateOf<Int?>(null) }
     // Asks the trusted card to open the contact picker, from the break's confirm dialog.
@@ -150,6 +150,18 @@ fun SupportPage(
         // In a hard moment the lightest help comes first, then the one that asks for more: breathe, someone you
         // trust, a break from the phone. Progress and the daily habits follow (owner's review).
         com.ruwano.launcher.ui.SectionHeader(stringResource(R.string.support_now), first = true)
+        // First why, then the one thing to do (owner, 2026-12-24). Not in a break or bedtime: the page is Home then, in sight
+        // of anyone for hours, and at night the place to go is bed.
+        if (bedtime == null) {
+            com.ruwano.launcher.ui.protection.NoteOnPage(byGuardian = false, Modifier.padding(bottom = 16.dp))
+            com.ruwano.launcher.ui.protection.NoteOnPage(byGuardian = true, Modifier.padding(bottom = 16.dp))
+            Text(
+                stringResource(R.string.hard_moment_step),
+                Modifier.padding(bottom = 16.dp),
+                style = MaterialTheme.typography.titleLarge,
+                color = RuwanoWhite,
+            )
+        }
         RuwanoCard(padded = true) {
             CardTitle(stringResource(R.string.breathe_title))
             Text(stringResource(R.string.breathe_intro), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)

@@ -56,6 +56,7 @@ class BlockedPageTest {
 
     @Test fun aloneItOffersBreathingAsBefore() = open(BlockKind.App, guardian = false) {
         breathe().assertExists()
+        compose.onNodeWithText(context.getString(R.string.hard_moment_step)).assertExists()
         help().assertDoesNotExist()
     }
 }

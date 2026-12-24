@@ -17,36 +17,46 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import com.ruwano.launcher.R
+import com.ruwano.launcher.core.TrustedPeople
+import com.ruwano.launcher.core.TrustedPerson
 import com.ruwano.launcher.ui.RuwanoCard
 import com.ruwano.launcher.ui.RuwanoLightGray
+import com.ruwano.launcher.ui.TextAction
 import com.ruwano.launcher.ui.TonalButton
 import kotlinx.coroutines.launch
 
-/** One person the user chose to reach in a hard moment. Kept on this phone only; never sent anywhere. */
-private data class Trusted(val name: String, val number: String)
-
 private const val FILE = "ruwano_trusted"
 
-/** True when a trusted person is chosen, so the break's confirm can say when there is no one to call. */
-internal fun trustedChosen(context: Context): Boolean = load(context) != null
+/** The keys of each place in [TrustedPeople]. The first keeps the names it had when there was one person. */
+private val KEYS = listOf("name" to "number", "name2" to "number2")
 
-private fun load(context: Context): Trusted? {
+/** True when a trusted person is chosen, so the break's confirm can say when there is no one to call. */
+internal fun trustedChosen(context: Context): Boolean = load(context).isNotEmpty()
+
+/** Kept on this phone only; never sent anywhere. */
+private fun load(context: Context): List<TrustedPerson> {
     val p = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
-    val number = p.getString("number", null) ?: return null
-    return Trusted(p.getString("name", null).orEmpty().ifBlank { number }, number)
+    return KEYS.mapNotNull { (name, number) ->
+        p.getString(number, null)?.let { TrustedPerson(p.getString(name, null).orEmpty().ifBlank { it }, it) }
+    }
 }
 
-private fun save(context: Context, t: Trusted?) = context.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit {
-    if (t == null) clear() else putString("name", t.name).putString("number", t.number)
+private fun save(context: Context, people: List<TrustedPerson>) = context.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit {
+    clear()
+    people.zip(KEYS).forEach { (person, keys) -> putString(keys.first, person.name).putString(keys.second, person.number) }
 }
 
 /**
@@ -61,7 +71,7 @@ private object PickPhone : ActivityResultContract<Unit, Uri?>() {
         if (resultCode == android.app.Activity.RESULT_OK) intent?.data else null
 }
 
-private fun read(context: Context, uri: Uri): Trusted? = runCatching {
+private fun read(context: Context, uri: Uri): TrustedPerson? = runCatching {
     context.contentResolver.query(
         uri,
         arrayOf(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER),
@@ -71,7 +81,7 @@ private fun read(context: Context, uri: Uri): Trusted? = runCatching {
     )?.use { c ->
         if (!c.moveToFirst()) return@use null
         val number = c.getString(1)?.trim().orEmpty()
-        if (number.isEmpty()) null else Trusted(c.getString(0).orEmpty(), number)
+        if (number.isEmpty()) null else TrustedPerson(c.getString(0).orEmpty(), number)
     }
 }.getOrNull()
 
@@ -121,7 +131,9 @@ internal fun TrustedContactCard(
     pickRequest: Int = 0,
 ) {
     val context = LocalContext.current
-    var who by remember { mutableStateOf(load(context)) }
+    var people by remember { mutableStateOf(load(context)) }
+    // Which place the open picker fills. Saved: Android may end Ruwano while the Contacts app is in front.
+    var picking by rememberSaveable { mutableIntStateOf(0) }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val pick = rememberLauncherForActivityResult(PickPhone) { uri ->
         uri ?: return@rememberLauncherForActivityResult
@@ -133,18 +145,22 @@ internal fun TrustedContactCard(
                 android.widget.Toast.makeText(context, R.string.trusted_read_failed, android.widget.Toast.LENGTH_LONG).show()
                 return@launch
             }
-            save(context, t)
-            who = t
+            people = TrustedPeople.put(people, picking, t)
+            save(context, people)
         }
     }
     // Only a new request opens the picker. The card is built again when the page moves between its two frames (a
     // break starting or ending on this page): keyed on the value alone, the effect ran again with the old request and
     // the contact picker opened by itself.
-    var pickHandled by remember { androidx.compose.runtime.mutableIntStateOf(pickRequest) }
+    var pickHandled by remember { mutableIntStateOf(pickRequest) }
+    fun choose(index: Int) {
+        picking = index
+        runCatching { pick.launch(Unit) }
+    }
     androidx.compose.runtime.LaunchedEffect(pickRequest) {
         if (pickRequest != pickHandled) {
             pickHandled = pickRequest
-            if (!callOnly) runCatching { pick.launch(Unit) }
+            if (!callOnly) choose(people.size)
         }
     }
     fun open(intent: Intent) {
@@ -154,84 +170,108 @@ internal fun TrustedContactCard(
         }
     }
     // During bedtime the contact picker (the Contacts app) is closed too: the card shows only a person already chosen.
-    if (callOnly && who == null) return
+    if (callOnly && people.isEmpty()) return
     RuwanoCard(padded = true) {
         CardTitle(stringResource(R.string.trusted_title))
-        val t = who
-        val whatsApp = remember(t) { t?.let { whatsAppPackage(context)?.let { pkg -> whatsAppDigits(context, it.number)?.let { d -> pkg to d } } } }
-        if (t == null) {
+        if (people.isEmpty()) {
             Text(stringResource(R.string.trusted_body), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
             Spacer(Modifier.height(12.dp))
-            TonalButton(stringResource(R.string.trusted_choose), { runCatching { pick.launch(Unit) } })
-        } else {
-            // Change and Remove sat under the buttons as two links of equal weight, and one tap on Remove dropped the
-            // person at once (owner, 2026-12-17). Both are rare, so they live in the menu beside the name: the card shows
-            // one thing to do, Call, and Remove takes two deliberate taps.
-            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                // A contact with no name shows its number: isolated as one left-to-right unit (LRI ... PDI), so on an
-                // Arabic page "+20 100 123 4567" keeps its order instead of its groups being reversed.
-                val shown = if (t.name == t.number) "\u2066" + t.number + "\u2069" else t.name
-                Text(shown, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = RuwanoLightGray)
-                if (!callOnly) {
-                    var menu by remember { mutableStateOf(false) }
-                    androidx.compose.foundation.layout.Box {
-                        androidx.compose.material3.IconButton({ menu = true }) {
-                            androidx.compose.material3.Icon(
-                                Icons.Filled.MoreVert,
-                                stringResource(R.string.trusted_more),
-                                tint = com.ruwano.launcher.ui.RuwanoMuted,
-                            )
-                        }
-                        androidx.compose.material3.DropdownMenu(
-                            menu,
-                            { menu = false },
-                            containerColor = com.ruwano.launcher.ui.RuwanoSurfaceHigh,
-                        ) {
-                            androidx.compose.material3.DropdownMenuItem(
-                                { Text(stringResource(R.string.trusted_change)) },
-                                {
-                                    menu = false
-                                    runCatching { pick.launch(Unit) }
-                                },
-                            )
-                            androidx.compose.material3.DropdownMenuItem(
-                                // Coral: it removes something.
-                                { Text(stringResource(R.string.trusted_remove), color = com.ruwano.launcher.ui.RuwanoCoral) },
-                                {
-                                    menu = false
-                                    save(context, null)
-                                    who = null
-                                },
-                            )
-                        }
-                    }
+            TonalButton(stringResource(R.string.trusted_choose), { choose(0) })
+        }
+        people.forEachIndexed { index, person ->
+            if (index > 0) Spacer(Modifier.height(16.dp))
+            PersonRows(
+                person = person,
+                callOnly = callOnly,
+                onChange = { choose(index) },
+                onRemove = {
+                    people = TrustedPeople.remove(people, index)
+                    save(context, people)
+                },
+                onCall = {
+                    beforeCall()
+                    open(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", person.number, null)))
+                },
+                onChat = { chat -> if (onOpenApp != null) onOpenApp(chat, R.string.trusted_open_failed) else open(chat) },
+            )
+        }
+        // One more, for when the first does not answer. A quiet line: with someone chosen, Call is what the card is for.
+        if (!callOnly && people.isNotEmpty() && people.size < TrustedPeople.MAX) {
+            TextAction(stringResource(R.string.trusted_add)) { choose(people.size) }
+        }
+    }
+}
+
+/** One person: the name with its menu, then Call and WhatsApp. TalkBack hears the name on each button, since two people have the same ones. */
+@Composable
+private fun PersonRows(
+    person: TrustedPerson,
+    callOnly: Boolean,
+    onChange: () -> Unit,
+    onRemove: () -> Unit,
+    onCall: () -> Unit,
+    onChat: (Intent) -> Unit,
+) {
+    val context = LocalContext.current
+    val whatsApp = remember(person) {
+        whatsAppPackage(context)?.let { pkg -> whatsAppDigits(context, person.number)?.let { d -> pkg to d } }
+    }
+    // A contact with no name shows its number: isolated as one left-to-right unit (LRI ... PDI), so on an
+    // Arabic page "+20 100 123 4567" keeps its order instead of its groups being reversed.
+    val shown = if (person.name == person.number) "\u2066" + person.number + "\u2069" else person.name
+    // Change and Remove sat under the buttons as two links of equal weight, and one tap on Remove dropped the
+    // person at once (owner, 2026-12-17). Both are rare, so they live in the menu beside the name: the card shows
+    // one thing to do, Call, and Remove takes two deliberate taps.
+    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        Text(shown, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = RuwanoLightGray)
+        if (!callOnly) {
+            var menu by remember { mutableStateOf(false) }
+            androidx.compose.foundation.layout.Box {
+                androidx.compose.material3.IconButton({ menu = true }) {
+                    androidx.compose.material3.Icon(
+                        Icons.Filled.MoreVert,
+                        stringResource(R.string.trusted_more, shown),
+                        tint = com.ruwano.launcher.ui.RuwanoMuted,
+                    )
                 }
-            }
-            Spacer(Modifier.height(12.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                // Tonal: breathing, right above, is the page's one violet button (DESIGN.md).
-                TonalButton(
-                    stringResource(R.string.trusted_call),
-                    {
-                        beforeCall()
-                        open(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", t.number, null)))
-                    },
-                    Modifier.weight(1f),
-                    compact = true,
-                )
-                if (whatsApp != null && !callOnly) {
-                    val (pkg, digits) = whatsApp
-                    TonalButton(
-                        stringResource(R.string.trusted_whatsapp),
+                androidx.compose.material3.DropdownMenu(
+                    menu,
+                    { menu = false },
+                    containerColor = com.ruwano.launcher.ui.RuwanoSurfaceHigh,
+                ) {
+                    androidx.compose.material3.DropdownMenuItem(
+                        { Text(stringResource(R.string.trusted_change)) },
                         {
-                            val chat = Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$digits")).setPackage(pkg)
-                            if (onOpenApp != null) onOpenApp(chat, R.string.trusted_open_failed) else open(chat)
+                            menu = false
+                            onChange()
                         },
-                        Modifier.weight(1f),
-                        compact = true,
+                    )
+                    androidx.compose.material3.DropdownMenuItem(
+                        // Coral: it removes something.
+                        { Text(stringResource(R.string.trusted_remove), color = com.ruwano.launcher.ui.RuwanoCoral) },
+                        {
+                            menu = false
+                            onRemove()
+                        },
                     )
                 }
             }
+        }
+    }
+    Spacer(Modifier.height(12.dp))
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Tonal: breathing, right above, is the page's one violet button (DESIGN.md).
+        val call = stringResource(R.string.trusted_call)
+        TonalButton(call, onCall, Modifier.weight(1f).semantics { contentDescription = "$call: $shown" }, compact = true)
+        if (whatsApp != null && !callOnly) {
+            val (pkg, digits) = whatsApp
+            val label = stringResource(R.string.trusted_whatsapp)
+            TonalButton(
+                label,
+                { onChat(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$digits")).setPackage(pkg)) },
+                Modifier.weight(1f).semantics { contentDescription = "$label: $shown" },
+                compact = true,
+            )
         }
     }
 }

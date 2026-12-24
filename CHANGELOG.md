@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### The hard moment (2026-12-24)
+Three features chosen by the owner after two rounds with a council of three reviewers. Not tried on a phone.
+- **One thing to do:** "Stand up. Go where there are people or light." It is on Just for today, on the "Not available" page of someone
+  who protects themselves, and at the end of the minute of breathing. The six lines that took turns there are gone.
+- **Your note is on Just for today too,** above that line. Not during a break or bedtime, when the page is Home.
+- **A second person you trust,** for when the first does not answer. Both can be called during a break. The one already chosen stays.
+- **Texts that promised too much are plainer:** that an urge passes within minutes, that the next time gets easier, that explicit
+  pictures are covered in every case. The website filter and the screen cover now say that they can miss some.
+
 ### Two quiet lines (2026-12-24)
 Asked for by the owner, their form settled by a council of three reviewers. Not tried on a phone.
 - **"Just for today" on Home, for who asks for it:** a switch in Settings, off by default. One tap starts a minute of breathing.

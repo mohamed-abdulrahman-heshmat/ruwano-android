@@ -28,7 +28,6 @@ import com.ruwano.launcher.core.RemovalStatus
 import com.ruwano.launcher.data.GuardState
 import com.ruwano.launcher.data.LockEngineProvider
 import com.ruwano.launcher.data.WaitClock
-import com.ruwano.launcher.ui.RuwanoAccent
 import com.ruwano.launcher.ui.RuwanoTheme
 import com.ruwano.launcher.ui.blackSystemBars
 import com.ruwano.launcher.ui.launcher.timeLeftText
@@ -209,13 +208,16 @@ class BlockedActivity : ComponentActivity() {
             // TalkBack says the title when the page comes up over the closed app.
             modifier = Modifier.semantics { paneTitle = title },
             inScroll = {
-                // The person's or the guardian's own note says more than a rotating line: one card, not two.
-                if (calm && com.ruwano.launcher.data.NoteStore.note.collectAsState().value == null) {
-                    // A new calm line on each visit (spec: rotating supportive message).
-                    val line = remember(r) { com.ruwano.launcher.ui.calmLinesFor(r.guardian).random() }
+                // One thing to do, the same on each visit: a rotating line was a tip one time and a kind word the next
+                // (owner, 2026-12-24). With the person's own note too: that says why, this says what now.
+                if (calm) {
                     Spacer(Modifier.height(28.dp))
                     com.ruwano.launcher.ui.RuwanoCard(padded = true) {
-                        Text(stringResource(line), style = MaterialTheme.typography.titleMedium, color = RuwanoAccent)
+                        Text(
+                            stringResource(R.string.hard_moment_step),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = com.ruwano.launcher.ui.RuwanoWhite,
+                        )
                     }
                 }
             },
