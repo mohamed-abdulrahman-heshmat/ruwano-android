@@ -13,24 +13,32 @@ import androidx.compose.ui.unit.dp
 // Surfaces
 /** The page behind everything. */
 internal val RuwanoSurfaceScreen = Color(0xFF2C2B30)
+
 /** Cards, dialogs, sheets, digit keys. */
 internal val RuwanoSurfaceRaised = Color(0xFF3A393F)
+
 /** A row or a card while it is pressed. */
 internal val RuwanoSurfaceRaisedPressed = Color(0xFF4C4A52)
+
 /** Menus, toasts and quiet notes: what lies over a card. */
 internal val RuwanoSurfaceHighest = Color(0xFF45444B)
+
 /** Behind dialogs (70%). */
 internal val RuwanoSurfaceScrim = Color(0xB3151515)
+
 /** Lines between rows. Decoration only. */
 internal val RuwanoLineDivider = Color(0xFF4C4A52)
 
 // Text
 /** Titles, names and values. */
 internal val RuwanoTextPrimary = Color(0xFFFBF9F2)
+
 /** Body copy under a title, dates, hints, captions. */
 internal val RuwanoTextSecondary = Color(0xFFC9C7CE)
+
 /** Words that can be tapped, always underlined. */
 internal val RuwanoTextLink = Color(0xFFF6D85D)
+
 /** Words or a mark on a solid status fill. */
 internal val RuwanoTextOnStatus = Color(0xFF2C2B30)
 
@@ -38,18 +46,22 @@ internal val RuwanoTextOnStatus = Color(0xFF2C2B30)
 /** The one main button of a screen. */
 internal val RuwanoActionPrimaryBackground = Color(0xFFF6D85D)
 internal val RuwanoActionPrimaryBackgroundPressed = Color(0xFFE5C644)
+
 /** Dark on yellow: light words on yellow cannot be read. */
 internal val RuwanoActionPrimaryLabel = Color(0xFF2C2B30)
 internal val RuwanoActionPrimaryBorder = Color(0xFFA18414)
+
 /** A second action. */
 internal val RuwanoActionSecondaryBackground = Color(0xFF2C2B30)
 internal val RuwanoActionSecondaryBackgroundPressed = Color(0xFF1E1D21)
 internal val RuwanoActionSecondaryLabel = Color(0xFFFBF9F2)
 internal val RuwanoActionSecondaryBorder = Color(0xFF85838F)
+
 /** A step that turns protection down or removes something. */
 internal val RuwanoActionDangerBackground = Color(0xFFFF8FB0)
 internal val RuwanoActionDangerBackgroundPressed = Color(0xFFEC7E9F)
 internal val RuwanoActionDangerLabel = Color(0xFF2C2B30)
+
 /** Any button that cannot be pressed yet. */
 internal val RuwanoDisabledBackground = Color(0xFF45444B)
 internal val RuwanoDisabledLabel = Color(0xFF9A98A2)
@@ -58,16 +70,20 @@ internal val RuwanoDisabledLabel = Color(0xFF9A98A2)
 /** Text fields. */
 internal val RuwanoControlBackground = Color(0xFF45444B)
 internal val RuwanoControlBorder = Color(0xFF85838F)
+
 /** The border or mark of what is chosen. Never text. */
 internal val RuwanoSelectionMark = Color(0xFFF6D85D)
+
 /** What a keyboard or a D-pad stands on. */
 internal val RuwanoFocusRing = Color(0xFFFBF9F2)
 
 // Status: always with a mark and a word
 /** A real check passed. Never shown without one. */
 internal val RuwanoStatusSuccess = Color(0xFF34BC86)
+
 /** Being checked, or worth a look. */
 internal val RuwanoStatusWarning = Color(0xFFFF8049)
+
 /** Errors and what needs attention. */
 internal val RuwanoStatusDanger = Color(0xFFFF8FB0)
 
