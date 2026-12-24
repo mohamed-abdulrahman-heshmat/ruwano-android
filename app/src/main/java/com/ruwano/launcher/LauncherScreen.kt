@@ -43,20 +43,15 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -98,7 +93,6 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Velocity
@@ -1501,32 +1495,12 @@ internal fun AppListScreen(
             Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            TextField(
-                value = query,
-                onValueChange = { query = it },
-                placeholder = { Text(stringResource(R.string.search_apps), color = RuwanoMuted) },
-                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null, tint = RuwanoMuted) },
-                // Only while there is something to clear: an icon inside the bar belongs to the search.
-                trailingIcon = if (query.isEmpty()) {
-                    null
-                } else {
-                    {
-                        IconButton(onClick = { query = "" }) {
-                            Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.clear_search), tint = RuwanoLightGray)
-                        }
-                    }
-                },
-                // Each line takes its direction from its own first letters: Arabic with English words, or the other
-                // way round, stays on its own side (owner's user test, 2026-12-15).
-                textStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Content),
-                singleLine = true,
+            com.ruwano.launcher.ui.SearchField(
+                query,
+                { query = it },
+                Modifier.weight(1f),
                 // The keyboard's action key opens the first app found, so a search ends in one tap.
-                keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Go),
-                keyboardActions = KeyboardActions(onGo = { if (query.isNotBlank()) shown.firstOrNull()?.let(onOpenApp) }),
-                // 12dp on a 56dp field (the theme's small shape): a soft square, not a pill (owner's choice).
-                shape = MaterialTheme.shapes.small,
-                colors = com.ruwano.launcher.ui.ruwanoFieldColors(),
-                modifier = Modifier.weight(1f),
+                onGo = { if (query.isNotBlank()) shown.firstOrNull()?.let(onOpenApp) },
             )
             // A square of the bar's own fill, height and corner (owner's UX review, 2026-12-15): the bare gear floated
             // beside a 56dp bar and its edge did not line up with anything. Still outside the bar, where an icon would
@@ -1618,15 +1592,7 @@ internal fun AppListScreen(
                                 Spacer(Modifier.height(20.dp))
                                 com.ruwano.launcher.ui.PrimaryButton(stringResource(R.string.protection_approved), onOpenProtection)
                             }
-                            else -> {
-                                Text(stringResource(R.string.no_apps_found), style = MaterialTheme.typography.bodyLarge, color = RuwanoLightGray)
-                                // A search that found nothing offers the way back to the whole list (Pencil and Paper,
-                                // empty states), not only the small cross at the end of the search field.
-                                if (query.isNotBlank()) {
-                                    Spacer(Modifier.height(8.dp))
-                                    com.ruwano.launcher.ui.TextAction(stringResource(R.string.clear_search)) { query = "" }
-                                }
-                            }
+                            else -> com.ruwano.launcher.ui.NoAppsFound(query, Modifier) { query = "" }
                         }
                     }
                 }

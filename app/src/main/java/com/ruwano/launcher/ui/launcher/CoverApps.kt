@@ -22,7 +22,6 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -59,6 +58,7 @@ import com.ruwano.launcher.data.screen.CoverScrollService
 import com.ruwano.launcher.data.screen.CoverSettingsStore
 import com.ruwano.launcher.data.screen.CoverSuggestions
 import com.ruwano.launcher.ui.AppIcon
+import com.ruwano.launcher.ui.NoAppsFound
 import com.ruwano.launcher.ui.PageHeader
 import com.ruwano.launcher.ui.RuwanoAccent
 import com.ruwano.launcher.ui.RuwanoAmber
@@ -66,7 +66,9 @@ import com.ruwano.launcher.ui.RuwanoBlack
 import com.ruwano.launcher.ui.RuwanoLightGray
 import com.ruwano.launcher.ui.RuwanoMuted
 import com.ruwano.launcher.ui.RuwanoWhite
+import com.ruwano.launcher.ui.SearchField
 import com.ruwano.launcher.ui.SwitchRow
+import com.ruwano.launcher.ui.dragHidesKeyboard
 import com.ruwano.launcher.ui.pageBody
 import com.ruwano.launcher.ui.ruwanoCheckboxColors
 import kotlinx.coroutines.Dispatchers
@@ -282,29 +284,11 @@ internal fun CoverAppsDialog(starting: Boolean, onClose: (Boolean) -> Unit) {
     }
 
     Dialog(onDismissRequest = { close(!starting) }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        // Read inside the dialog: it is a window of its own, with its own focus.
-        val searchFocus = androidx.compose.ui.platform.LocalFocusManager.current
         Column(
             Modifier.fillMaxSize().background(RuwanoBlack).safeDrawingPadding().pageBody(top = false),
         ) {
             PageHeader(stringResource(if (starting) R.string.cover_apps_start_title else R.string.cover_apps_title)) { close(!starting) }
-            TextField(
-                value = query,
-                onValueChange = { query = it },
-                placeholder = { Text(stringResource(R.string.search_apps)) },
-                singleLine = true,
-                textStyle = androidx.compose.material3.LocalTextStyle.current.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Content),
-                // A name typed to find an app, not a word to correct. The keyboard's search key puts the keyboard away, so the
-                // list under it can be read, the whole screen free.
-                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
-                    autoCorrectEnabled = false,
-                    imeAction = androidx.compose.ui.text.input.ImeAction.Search,
-                ),
-                keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { searchFocus.clearFocus() }),
-                shape = MaterialTheme.shapes.small,
-                colors = com.ruwano.launcher.ui.ruwanoFieldColors(),
-                modifier = Modifier.fillMaxWidth(),
-            )
+            SearchField(query, { query = it })
             Row(
                 Modifier.fillMaxWidth().padding(top = 8.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -341,7 +325,7 @@ internal fun CoverAppsDialog(starting: Boolean, onClose: (Boolean) -> Unit) {
             val mine = remember(apps, firstChosen) { apps.filter { it.packageName in firstChosen } }
             val ideas = remember(apps, firstChosen, ready) { apps.filter { it.packageName !in firstChosen && it.packageName in ready } }
             val rest = remember(apps, firstChosen, ready) { apps.filter { it.packageName !in firstChosen && it.packageName !in ready } }
-            LazyColumn(Modifier.weight(1f)) {
+            LazyColumn(Modifier.weight(1f).dragHidesKeyboard()) {
                 // The explanation scrolls with the list: fixed above it, at large text it left room for two rows
                 // (phone test at 200%).
                 if (query.isBlank()) {
@@ -357,14 +341,7 @@ internal fun CoverAppsDialog(starting: Boolean, onClose: (Boolean) -> Unit) {
                     rows(found, chosen, ::toggle)
                     // A search that finds nothing says so, as the app list does, instead of an empty page.
                     if (found.isEmpty()) {
-                        item(key = "empty", contentType = "empty") {
-                            Text(
-                                stringResource(R.string.no_apps_found),
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = RuwanoLightGray,
-                                modifier = Modifier.padding(vertical = 16.dp),
-                            )
-                        }
+                        item(key = "empty", contentType = "empty") { NoAppsFound(query) { query = "" } }
                     }
                 } else {
                     if (mine.isNotEmpty()) {
@@ -397,12 +374,16 @@ internal fun CoverAppsDialog(starting: Boolean, onClose: (Boolean) -> Unit) {
                     // No apps read yet, or none at all: said, as the app lists do, instead of a hint over an empty page.
                     if (apps.isEmpty()) {
                         item(key = "empty", contentType = "empty") {
-                            Text(
-                                stringResource(if (catalogLoading) R.string.loading_apps else R.string.no_apps_found),
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = RuwanoLightGray,
-                                modifier = Modifier.padding(vertical = 16.dp),
-                            )
+                            if (catalogLoading) {
+                                Text(
+                                    stringResource(R.string.loading_apps),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = RuwanoLightGray,
+                                    modifier = Modifier.padding(vertical = 16.dp),
+                                )
+                            } else {
+                                NoAppsFound("") {}
+                            }
                         }
                     }
                 }

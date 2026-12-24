@@ -483,6 +483,31 @@ class DesignShots {
     @Test
     fun searchForAClosedAppArabic() = searchClosed("42-search-closed-ar")
 
+    /** The one search field on the pages of Protection, with [words] typed. */
+    private fun searchOn(name: String, words: String, vararg rows: Int?) = shot(
+        name,
+        act = {
+            open(*rows)()
+            compose.onNode(androidx.compose.ui.test.hasSetTextAction()).performTextInput(words)
+            compose.waitForIdle()
+        },
+    ) {
+        ProtectionScreen(ProtectionUi(mode = Mode.Test, guardOn = true), actions())
+    }
+
+    @Test fun searchOnFilterApps() =
+        searchOn("99-search-filter-apps", "You", com.ruwano.launcher.R.string.dns_filter_title, com.ruwano.launcher.R.string.filter_apps_title)
+
+    @Config(qualifiers = "ar-$PHONE")
+    @Test
+    fun searchOnFilterAppsArabic() =
+        searchOn("100-search-filter-apps-ar", "zz", com.ruwano.launcher.R.string.dns_filter_title, com.ruwano.launcher.R.string.filter_apps_title)
+
+    @Config(qualifiers = "ar-$PHONE")
+    @Test
+    fun searchOnCoverAppsArabic() =
+        searchOn("101-search-cover-apps-ar", "You", com.ruwano.launcher.R.string.cover_title, com.ruwano.launcher.R.string.cover_apps_title)
+
     /** The approved list opened on one app from its closed page, with an app whose sites the filter closes. */
     @Test fun approvedOnOneApp() = shot("43-approved-find") {
         com.ruwano.launcher.ui.launcher.ApprovedAppsPage(

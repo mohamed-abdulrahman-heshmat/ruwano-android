@@ -12,12 +12,8 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,11 +24,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -45,6 +38,7 @@ import com.ruwano.launcher.data.AppPrefsStore
 import com.ruwano.launcher.data.FilterScope
 import com.ruwano.launcher.data.GuardState
 import com.ruwano.launcher.data.RuwanoVpnService
+import com.ruwano.launcher.ui.NoAppsFound
 import com.ruwano.launcher.ui.PageHeader
 import com.ruwano.launcher.ui.RowChevron
 import com.ruwano.launcher.ui.RuwanoAmber
@@ -52,13 +46,14 @@ import com.ruwano.launcher.ui.RuwanoBlack
 import com.ruwano.launcher.ui.RuwanoLightGray
 import com.ruwano.launcher.ui.RuwanoMuted
 import com.ruwano.launcher.ui.RuwanoWhite
+import com.ruwano.launcher.ui.SearchField
+import com.ruwano.launcher.ui.dragHidesKeyboard
 import com.ruwano.launcher.ui.launcher.AppRow
 import com.ruwano.launcher.ui.launcher.DisclosureDialog
 import com.ruwano.launcher.ui.launcher.ExpandRow
 import com.ruwano.launcher.ui.launcher.GroupLabel
 import com.ruwano.launcher.ui.pageBody
 import com.ruwano.launcher.ui.quantityString
-import com.ruwano.launcher.ui.ruwanoFieldColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -215,30 +210,17 @@ private fun AppPickPage(
     var query by rememberSaveable { mutableStateOf("") }
     var moreOpen by rememberSaveable { mutableStateOf(false) }
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        // Read inside the dialog: it is a window of its own, with its own focus.
-        val focus = LocalFocusManager.current
         Column(Modifier.fillMaxSize().background(RuwanoBlack).safeDrawingPadding().pageBody(top = false)) {
             PageHeader(title, onClose)
-            TextField(
-                value = query,
-                onValueChange = { query = it },
-                placeholder = { Text(stringResource(R.string.search_apps)) },
-                singleLine = true,
-                textStyle = LocalTextStyle.current.copy(textDirection = TextDirection.Content),
-                keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
-                shape = MaterialTheme.shapes.small,
-                colors = ruwanoFieldColors(),
-                modifier = Modifier.fillMaxWidth(),
-            )
+            SearchField(query, { query = it })
             val found = remember(apps, query) { if (query.isBlank()) emptyList() else AppListModel.search(apps, query) }
             val always = remember(apps, fixed) { apps.filter { it.packageName in fixed } }
             val mine = remember(apps, fixed) { apps.filter { it.packageName !in fixed && it.packageName in firstChosen } }
             val rest = remember(apps, fixed) { apps.filter { it.packageName !in fixed && it.packageName !in firstChosen } }
-            LazyColumn(Modifier.weight(1f)) {
+            LazyColumn(Modifier.weight(1f).dragHidesKeyboard()) {
                 if (query.isNotBlank()) {
                     pickRows(found, chosen, fixed, onToggle)
-                    if (found.isEmpty()) item(key = "empty", contentType = "empty") { EmptyLine() }
+                    if (found.isEmpty()) item(key = "empty", contentType = "empty") { NoAppsFound(query) { query = "" } }
                 } else {
                     item(key = "hint", contentType = "hint") {
                         Column {
@@ -264,7 +246,7 @@ private fun AppPickPage(
                         }
                         pickRows(rest, chosen, fixed, onToggle)
                     }
-                    if (apps.isEmpty()) item(key = "empty", contentType = "empty") { EmptyLine() }
+                    if (apps.isEmpty()) item(key = "empty", contentType = "empty") { NoAppsFound("") {} }
                 }
             }
         }
@@ -277,14 +259,6 @@ private fun HintText(text: String) = Text(
     style = MaterialTheme.typography.bodyMedium,
     color = RuwanoLightGray,
     modifier = Modifier.padding(vertical = 12.dp),
-)
-
-@Composable
-private fun EmptyLine() = Text(
-    stringResource(R.string.no_apps_found),
-    style = MaterialTheme.typography.bodyLarge,
-    color = RuwanoLightGray,
-    modifier = Modifier.padding(vertical = 16.dp),
 )
 
 private fun LazyListScope.pickRows(apps: List<AppInfo>, chosen: Set<String>, fixed: Set<String>, onToggle: (String, Boolean) -> Unit) =

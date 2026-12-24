@@ -118,6 +118,8 @@ separated by 12dp; groups by 28dp. Depth comes from surface steps, never from sh
 - **Protection page** — SummaryCard, then what waits, then cards of `PageRow`s: the part's name and, under it, its real state
   (dot and words) or what it holds. A part's switches and steps live on its own page, never on the first one. The pages are
   inside `ProtectionScreen`, not routes, so one PIN covers them.
+- **SearchField** — every search uses it, never a TextField of its own: lens, 12dp corners, a cross only while there are words.
+  Under it, `dragHidesKeyboard()` on the list and `NoAppsFound` when nothing matches, with "Clear search".
 - **State marks** — a state is never a filled box (that reads as a button): a dot and the word in the state's color,
   or a StatusMark before a sentence.
 - **ChoiceCard** — selectable card with a radio mark; selected = violet border, violet tint, filled mark.

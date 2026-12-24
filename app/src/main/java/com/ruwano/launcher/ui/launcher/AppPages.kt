@@ -19,7 +19,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -47,6 +46,7 @@ import com.ruwano.launcher.ui.RuwanoAmber
 import com.ruwano.launcher.ui.RuwanoBlack
 import com.ruwano.launcher.ui.RuwanoLightGray
 import com.ruwano.launcher.ui.RuwanoWhite
+import com.ruwano.launcher.ui.dragHidesKeyboard
 import com.ruwano.launcher.ui.ruwanoCheckboxColors
 import com.ruwano.launcher.ui.spokenWhenShown
 
@@ -168,7 +168,6 @@ fun ApprovedAppsPage(
     val nowMs = remember(tick, prefs) { com.ruwano.launcher.data.WaitClock.now(clockContext) }
     // Saveable: the search survives a rotation.
     var query by rememberSaveable { mutableStateOf(find.orEmpty()) }
-    val searchFocus = androidx.compose.ui.platform.LocalFocusManager.current
     var limitApp by remember { mutableStateOf<AppInfo?>(null) }
     // Approve all / Clear all ask first: one tap must not change dozens of apps, Phone and Settings included.
     var bulk by remember { mutableStateOf<Boolean?>(null) }
@@ -236,37 +235,8 @@ fun ApprovedAppsPage(
     PageFrameWithoutScroll(stringResource(R.string.approved_title), onBack) {
         Text(stringResource(R.string.approved_hint), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
         Spacer(Modifier.height(12.dp))
-        androidx.compose.material3.TextField(
-            value = query,
-            onValueChange = { query = it },
-            placeholder = { Text(stringResource(R.string.search_apps)) },
-            // The way to the whole list when the page opened on one app.
-            trailingIcon = if (query.isEmpty()) {
-                null
-            } else {
-                {
-                    androidx.compose.material3.IconButton(onClick = { query = "" }) {
-                        androidx.compose.material3.Icon(
-                            androidx.compose.material.icons.Icons.Outlined.Close,
-                            stringResource(R.string.clear_search),
-                            tint = RuwanoLightGray,
-                        )
-                    }
-                }
-            },
-            singleLine = true,
-            textStyle = androidx.compose.material3.LocalTextStyle.current.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Content),
-            // A name typed to find an app, not a word to correct. The keyboard's search key puts the keyboard away, so the
-            // list under it can be read, the whole screen free.
-            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
-                autoCorrectEnabled = false,
-                imeAction = androidx.compose.ui.text.input.ImeAction.Search,
-            ),
-            keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { searchFocus.clearFocus() }),
-            shape = androidx.compose.material3.MaterialTheme.shapes.small,
-            colors = com.ruwano.launcher.ui.ruwanoFieldColors(),
-            modifier = Modifier.fillMaxWidth(),
-        )
+        // Its cross is also the way to the whole list when the page opened on one app.
+        com.ruwano.launcher.ui.SearchField(query, { query = it })
         Row(
             Modifier.fillMaxWidth().padding(top = 8.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -328,7 +298,7 @@ fun ApprovedAppsPage(
                 if (prefs.dnsEnabled) com.ruwano.launcher.data.FilterScope.now(context) else emptySet()
             }
         }
-        LazyColumn(Modifier.fillMaxSize()) {
+        LazyColumn(Modifier.fillMaxSize().dragHidesKeyboard()) {
             items(shown, key = { it.packageName }, contentType = { "app" }) { app ->
                 val checked = app.packageName in prefs.allowed
                 val warning = when {
@@ -419,7 +389,7 @@ fun ApprovedAppsPage(
                                 Spacer(Modifier.height(16.dp))
                                 com.ruwano.launcher.ui.PrimaryButton(stringResource(R.string.retry), onRetry)
                             }
-                            else -> Text(stringResource(R.string.no_apps_found), style = MaterialTheme.typography.bodyLarge, color = RuwanoLightGray)
+                            else -> com.ruwano.launcher.ui.NoAppsFound(query, Modifier) { query = "" }
                         }
                     }
                 }

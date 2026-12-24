@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### One search field (2026-12-24)
+Asked for by the owner. Not tried on a phone.
+- **Every list of apps is searched with the same field as the All apps list:** a lens, a cross that clears what was typed, and "Clear
+  search" when nothing was found. Before, the lists for the website filter, links inside apps and the screen cover had none of these.
+- **A drag on the list puts the keyboard away** on those pages too.
+
 ### A short Protection page (2026-12-24)
 Asked for by the owner. Not tried on a phone.
 - **Protection is one page of rows instead of five screens:** what works now and the one next step, then a row for each part with its
