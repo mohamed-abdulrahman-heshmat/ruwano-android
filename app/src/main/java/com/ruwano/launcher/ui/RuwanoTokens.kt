@@ -15,19 +15,19 @@ import androidx.compose.ui.unit.dp
 internal val RuwanoSurfaceScreen = Color(0xFF17161A)
 
 /** Cards, dialogs, sheets, digit keys. */
-internal val RuwanoSurfaceRaised = Color(0xFF35343A)
+internal val RuwanoSurfaceRaised = Color(0xFF323137)
 
 /** A row or a card while it is pressed. */
-internal val RuwanoSurfaceRaisedPressed = Color(0xFF4C4A52)
+internal val RuwanoSurfaceRaisedPressed = Color(0xFF4A4850)
 
 /** Menus, toasts and quiet notes: what lies over a card. */
-internal val RuwanoSurfaceHighest = Color(0xFF414047)
+internal val RuwanoSurfaceHighest = Color(0xFF3E3D44)
 
 /** Behind dialogs (70%). */
 internal val RuwanoSurfaceScrim = Color(0xB3151515)
 
 /** Lines between rows. Decoration only. */
-internal val RuwanoLineDivider = Color(0xFF4C4A52)
+internal val RuwanoLineDivider = Color(0xFF4A4850)
 
 // Text
 /** Titles, names and values. */
@@ -53,7 +53,7 @@ internal val RuwanoActionPrimaryBorder = Color(0xFFA18414)
 
 /** A second action. On the page its border carries it: the fill is close to the page's own color. */
 internal val RuwanoActionSecondaryBackground = Color(0xFF252428)
-internal val RuwanoActionSecondaryBackgroundPressed = Color(0xFF4C4A52)
+internal val RuwanoActionSecondaryBackgroundPressed = Color(0xFF4A4850)
 internal val RuwanoActionSecondaryLabel = Color(0xFFF3F0E6)
 internal val RuwanoActionSecondaryBorder = Color(0xFF85838F)
 
@@ -63,12 +63,12 @@ internal val RuwanoActionDangerBackgroundPressed = Color(0xFFEC7E9F)
 internal val RuwanoActionDangerLabel = Color(0xFF2C2B30)
 
 /** Any button that cannot be pressed yet. */
-internal val RuwanoDisabledBackground = Color(0xFF414047)
+internal val RuwanoDisabledBackground = Color(0xFF3E3D44)
 internal val RuwanoDisabledLabel = Color(0xFF9A98A2)
 
 // Fields, choice and focus
 /** Text fields. */
-internal val RuwanoControlBackground = Color(0xFF414047)
+internal val RuwanoControlBackground = Color(0xFF3E3D44)
 internal val RuwanoControlBorder = Color(0xFF85838F)
 
 /** The border or mark of what is chosen. Never text. */
@@ -90,7 +90,7 @@ internal val RuwanoStatusDanger = Color(0xFFFF8FB0)
 // Switch
 internal val RuwanoSwitchTrackOn = Color(0xFFF6D85D)
 internal val RuwanoSwitchThumbOn = Color(0xFF2C2B30)
-internal val RuwanoSwitchTrackOff = Color(0xFF414047)
+internal val RuwanoSwitchTrackOff = Color(0xFF3E3D44)
 internal val RuwanoSwitchThumbOff = Color(0xFFC9C7CE)
 internal val RuwanoSwitchBorderOff = Color(0xFF85838F)
 
@@ -102,21 +102,21 @@ internal val RuwanoRadioMarkOn = Color(0xFFF6D85D)
 internal val RuwanoRadioBorderOff = Color(0xFFC9C7CE)
 
 // Segments and chips
-internal val RuwanoSegmentBackground = Color(0xFF414047)
+internal val RuwanoSegmentBackground = Color(0xFF3E3D44)
 internal val RuwanoSegmentBackgroundSelected = Color(0xFFF6D85D)
 internal val RuwanoSegmentLabel = Color(0xFFC9C7CE)
 internal val RuwanoSegmentLabelSelected = Color(0xFF2C2B30)
 
 // Progress and breathing
 internal val RuwanoProgressBar = Color(0xFFF6D85D)
-internal val RuwanoProgressTrack = Color(0xFF414047)
+internal val RuwanoProgressTrack = Color(0xFF3E3D44)
 internal val RuwanoBreathingCircle = Color(0xFFF6D85D)
 internal val RuwanoBreathingLabel = Color(0xFF2C2B30)
 
 // Android only: the PIN dots and the cover's floating button
 internal val RuwanoAndroidPinDotMarkOn = Color(0xFFF6D85D)
 internal val RuwanoAndroidPinDotBorderOff = Color(0xFFC9C7CE)
-internal val RuwanoAndroidCoverBubbleBackground = Color(0xFF414047)
+internal val RuwanoAndroidCoverBubbleBackground = Color(0xFF3E3D44)
 internal val RuwanoAndroidCoverBubbleMark = Color(0xFFF6D85D)
 
 // Corners

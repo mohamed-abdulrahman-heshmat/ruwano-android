@@ -43,7 +43,7 @@
       "meaning": "The brand color: there is no gradient any more."
     },
     "hairline": {
-      "dark": "#4C4A52",
+      "dark": "#4A4850",
       "light": "#DED9CA",
       "meaning": "Lines between rows inside a card. Decoration only."
     },
@@ -68,17 +68,17 @@
       "meaning": "Borders of fields, second buttons and unselected choices."
     },
     "pressed": {
-      "dark": "#4C4A52",
+      "dark": "#4A4850",
       "light": "#DED9CA",
       "meaning": "Pressed rows and cards."
     },
     "surface": {
-      "dark": "#35343A",
+      "dark": "#323137",
       "light": "#F3F0E6",
       "meaning": "Cards, dialogs, sheets, the status chip, banners."
     },
     "surfaceHigh": {
-      "dark": "#414047",
+      "dark": "#3E3D44",
       "light": "#E7E3D7",
       "meaning": "Inputs, menus, toasts, disabled buttons."
     },
@@ -88,7 +88,7 @@
       "meaning": "A switch that is off: thumb."
     },
     "switchOffTrack": {
-      "dark": "#414047",
+      "dark": "#3E3D44",
       "light": "#E7E3D7",
       "meaning": "A switch that is off: track."
     },
@@ -327,7 +327,7 @@
       "fg": "text",
       "bg": "surface",
       "mode": "dark",
-      "ratio": 10.81,
+      "ratio": 11.3,
       "min": 4.5,
       "pass": true
     },
@@ -343,7 +343,7 @@
       "fg": "text",
       "bg": "surfaceHigh",
       "mode": "dark",
-      "ratio": 8.99,
+      "ratio": 9.42,
       "min": 4.5,
       "pass": true
     },
@@ -375,7 +375,7 @@
       "fg": "textSecondary",
       "bg": "surface",
       "mode": "dark",
-      "ratio": 7.36,
+      "ratio": 7.7,
       "min": 4.5,
       "pass": true
     },
@@ -407,7 +407,7 @@
       "fg": "textMuted",
       "bg": "surface",
       "mode": "dark",
-      "ratio": 7.36,
+      "ratio": 7.7,
       "min": 4.5,
       "pass": true
     },
@@ -423,7 +423,7 @@
       "fg": "textMuted",
       "bg": "surfaceHigh",
       "mode": "dark",
-      "ratio": 6.12,
+      "ratio": 6.41,
       "min": 4.5,
       "pass": true
     },
@@ -455,7 +455,7 @@
       "fg": "accent",
       "bg": "surface",
       "mode": "dark",
-      "ratio": 8.75,
+      "ratio": 9.14,
       "min": 4.5,
       "pass": true
     },
@@ -471,7 +471,7 @@
       "fg": "accent",
       "bg": "surfaceHigh",
       "mode": "dark",
-      "ratio": 7.27,
+      "ratio": 7.62,
       "min": 4.5,
       "pass": true
     },
@@ -535,7 +535,7 @@
       "fg": "good",
       "bg": "surface",
       "mode": "dark",
-      "ratio": 5.1,
+      "ratio": 5.33,
       "min": 4.5,
       "pass": true
     },
@@ -567,7 +567,7 @@
       "fg": "amber",
       "bg": "surface",
       "mode": "dark",
-      "ratio": 4.95,
+      "ratio": 5.18,
       "min": 4.5,
       "pass": true
     },
@@ -599,7 +599,7 @@
       "fg": "coral",
       "bg": "surface",
       "mode": "dark",
-      "ratio": 5.76,
+      "ratio": 6.02,
       "min": 4.5,
       "pass": true
     },
@@ -631,7 +631,7 @@
       "fg": "outline",
       "bg": "surface",
       "mode": "dark",
-      "ratio": 3.31,
+      "ratio": 3.46,
       "min": 3.0,
       "pass": true
     },
@@ -647,7 +647,7 @@
       "fg": "switchOffThumb",
       "bg": "switchOffTrack",
       "mode": "dark",
-      "ratio": 6.12,
+      "ratio": 6.41,
       "min": 3.0,
       "pass": true
     },

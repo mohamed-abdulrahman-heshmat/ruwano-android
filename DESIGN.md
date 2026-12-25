@@ -3,10 +3,10 @@ name: Ruwano
 description: A calm, premium dark Android launcher — dark gray, one yellow accent, honest status
 colors:
   surface-screen: "#17161A"
-  surface-raised: "#35343A"
-  surface-raised-pressed: "#4C4A52"
-  surface-highest: "#414047"
-  line-divider: "#4C4A52"
+  surface-raised: "#323137"
+  surface-raised-pressed: "#4A4850"
+  surface-highest: "#3E3D44"
+  line-divider: "#4A4850"
   text-primary: "#F3F0E6"
   text-secondary: "#C9C7CE"
   text-link: "#F6D85D"
@@ -53,11 +53,11 @@ Colors and sizes live in `app/src/main/java/com/ruwano/launcher/ui/RuwanoTokens.
 
 ## Colors
 
-The tokens of the Figma file "Ruwano Brand" (Tokens 2.3.3), dark values: the app is dark only. A token is named after what it does on
+The tokens of the Figma file "Ruwano Brand" (Tokens 2.3.4), dark values: the app is dark only. A token is named after what it does on
 screen (`RuwanoTextLink`, `RuwanoSwitchTrackOn`), so several hold the same value: pick by the role, never by the look.
 
-- **Surfaces:** screen `#17161A`, raised `#35343A` (cards, dialogs, digit keys), highest `#414047` (fields, menus, toasts), raised-pressed
-  `#4C4A52` (a row, a card or the second button under the finger), divider `#4C4A52`. No pure black and no pure white anywhere, except the cover's own "Black" style and its preview.
+- **Surfaces:** screen `#17161A`, raised `#323137` (cards, dialogs, digit keys), highest `#3E3D44` (fields, menus, toasts), raised-pressed
+  `#4A4850` (a row, a card or the second button under the finger), divider `#4A4850`. No pure black and no pure white anywhere, except the cover's own "Black" style and its preview.
 - **Text:** primary `#F3F0E6`, secondary `#C9C7CE` (body, dates, hints), disabled `#9A98A2`.
 - **Yellow** `#F6D85D`: the one main button, a link to a website (always underlined), what is on or chosen, progress, the breathing circle. Words and
   icons on yellow are always dark `#2C2B30`, never light.

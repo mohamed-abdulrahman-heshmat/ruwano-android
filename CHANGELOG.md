@@ -4,7 +4,7 @@
 
 ### A darker page (2026-12-25)
 Asked for by the owner. Not tried on a phone.
-- **The page, cards, fields and second button are darker, and the main text a little softer** (Brand tokens 2.3.3). The launch screen
+- **The page, cards, fields and second button are darker, and the main text a little softer** (Brand tokens 2.3.4). The launch screen
   follows. Secondary text, yellow and the status colors did not change.
 
 ### Notifications are two switches (2026-12-25)

@@ -28,7 +28,7 @@ RES = ROOT / "app/src/main/res"
 OUT = ROOT / "design/design-tokens.json"
 
 # What each color is for: the role's name in the JSON, the Kotlin token (without the "Ruwano" prefix) it is read from,
-# and its meaning. The role names are older than the app's tokens (Figma "Ruwano Brand", Tokens 2.3.3) and stay as they
+# and its meaning. The role names are older than the app's tokens (Figma "Ruwano Brand", Tokens 2.3.4) and stay as they
 # are, because the other repositories read them by name. The app has more tokens than there are roles here.
 ROLES = {
     "ink": ("SurfaceScreen", "The page behind everything."),
