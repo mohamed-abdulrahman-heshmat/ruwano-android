@@ -169,7 +169,7 @@ available") is a `ScreenFrame`: 16dp above and below, its actions at the bottom.
   (`PageFrame(bottomBar = …)`), so the keyboard never hides it.
 - **Voice note** (journal) — "Record your voice" is a TonalButton with a microphone; while recording, a danger dot,
   the time and a tonal Stop; a note is a surface row with a round play mark in the second button's colors, "Voice note" and its
-  length, and "Remove voice note" as a small danger button under it. Save stays the one filled button.
+  length, and "Delete voice note" as a small danger button under it. Save stays the one filled button.
 - **Digit pad** — 70dp keys with 12dp corners on surface, 12dp apart both ways, always left-to-right; PIN dots are 14dp yellow circles, 11dp from the tenth digit.
 - **BrandMark** — the yellow mark alone (`ic_brand_mark`), on setup and the loading screen: 48dp or wider, a quarter of its width free around it.
 - **App icon** — the yellow mark on a `#2C2B30` tile, 49.5dp wide in the 108dp file. Below 48dp (notifications)
@@ -217,6 +217,32 @@ phone maker uses.
 - Never show protection as on/active without a real check.
 - Calm, non-shaming tone: no hard reds, no fear framing.
 - Full Arabic RTL; every string in `values/` and `values-ar/`.
+
+## Words
+
+The same words as Ruwano for Windows and the browser extension. Boards 48 and 49 of the Brand file hold the full list.
+
+| Say (English) | Say (Arabic) | Not |
+|---|---|---|
+| Ruwano | Ruwano (Latin letters, also inside Arabic) | روانو, this app, this program |
+| WhatsApp, YouTube, Android and other product names | the same Latin letters | واتساب, يوتيوب, أندرويد |
+| Website filter | فلتر المواقع | filtering, DNS filter, التصفية as a name |
+| filtered, filters | مُصفّى, يصفّي | مُرشَّح, يرشّح, مُفلتَر |
+| Turn on, Turn off | تشغيل, إيقاف | enable, disable, تفعيل |
+| On, Off (a switch) | مفعّل, متوقف | |
+| is running (after a real check) | يعمل | مفعّل without a check |
+| Daily limit | الحد اليومي | time limit, الوقت اليومي |
+| pictures; explicit pictures | الصور; الصور الإباحية | images, الصور الفاضحة |
+| lower protection | تخفيف الحماية | loosen, weaken |
+| Needs a look | يحتاج إلى مراجعة | انتباه, نظرة |
+| Remove (comes back) / Delete (does not) | إزالة / حذف | |
+| again (a state) / try again | من جديد / مرة أخرى | مجددًا |
+
+- Buttons: a verb in English ("Turn on filter"), an action noun in Arabic («تشغيل الفلتر»). Sentence case, no full stop, no dots.
+- The way out of a step that lowers protection names what stays: "Keep hidden", «إبقاؤها مخفية». "Not now" declines an offer; "Cancel" leaves
+  something already begun.
+- An error says what did not happen, then what to do. No blame, no exclamation mark, no long dash, no contractions, American spelling.
+- `WordsTest` keeps the words that can be checked by a machine.
 
 ## Design tokens
 

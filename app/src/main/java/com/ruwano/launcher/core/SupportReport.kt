@@ -44,7 +44,7 @@ object SupportReport {
         fun known(b: Boolean?) = b?.let(::yes) ?: "unknown"
         val mode = when (f.mode) {
             Mode.Guardian -> "guardian"
-            Mode.Test -> "trial"
+            Mode.Test -> "try it first"
             null -> "not set up"
         }
         val filter = when {
@@ -65,7 +65,7 @@ object SupportReport {
             "mode: $mode · turning off: ${f.removal}",
             "home app: ${yes(f.isHome)} · uninstall protection: ${f.uninstallGuard} · battery unrestricted: ${known(f.batteryUnrestricted)}",
             "website filter: $filter",
-            "settings guard: ${known(f.settingsGuard)} · app watcher: $watcher · screen cover: ${if (f.coverRunning) "on" else "off"}",
+            "settings guard: ${known(f.settingsGuard)} · app guard: $watcher · screen cover: ${if (f.coverRunning) "on" else "off"}",
             "other apps' notifications: ${yes(f.otherNotices)} · sharing apps closed: ${yes(f.closeSharing)} · " +
                 "AI sites closed: ${yes(f.closeAi)} · bedtime: ${if (f.bedtimeOn) "on" else "off"}",
             // How many, not which: the lists are the person's own.

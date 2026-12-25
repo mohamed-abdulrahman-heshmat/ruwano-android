@@ -109,7 +109,7 @@ class AgreedFeaturesTest {
         assertTrue(text.startsWith("Ruwano 0.6.14 for Android\n"))
         assertTrue(text, text.contains("mode: guardian"))
         assertTrue(text, text.contains("website filter: running, lookups go around it"))
-        assertTrue(text, text.contains("app watcher: wanted, permission missing"))
+        assertTrue(text, text.contains("app guard: wanted, permission missing"))
         assertTrue(text, text.contains("battery unrestricted: unknown"))
         assertTrue(text, text.contains("apps: 12 approved, 0 hidden, 1 paused, 2 with a daily limit"))
     }

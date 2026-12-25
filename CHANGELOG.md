@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### One set of words with Windows (2026-12-25)
+Asked for by the owner. Not tried on a phone.
+- **The same thing has the same name** on the phone, on Windows and in the browser extension, in English and Arabic: "Website filter /
+  فلتر المواقع", "Daily limit / الحد اليومي", "lower protection / تخفيف الحماية", "Needs a look / يحتاج إلى مراجعة". The list is in `DESIGN.md`, "Words".
+- **The name is Ruwano in Arabic too,** and other product names keep their Latin letters.
+- **Sentences that were not true now are:** who can end a break early, which apps Settings guard covers, what is saved on the phone, what the
+  usage access and "display over other apps" are for, and what the support report holds.
+- The support report says "app guard" and "try it first", the names the app shows.
+
 ### The owner's marks on seven screens (2026-12-25)
 From the owner's phone test, drawn in Figma first. Not tried on a phone.
 - A settings row shows its value under its name.
