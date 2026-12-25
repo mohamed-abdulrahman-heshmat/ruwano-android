@@ -41,6 +41,15 @@ data class CoverArea(
      * [PeopleJudge.NO_PICTURE]: it waits, but nothing was cut out. Null: it does not wait for anybody.
      */
     val picture: Long? = null,
+
+    /**
+     * Whether the photo shows nobody else ([CoverRules.alone]): above 0 (how tall the photo was then) when a full look found no
+     * sign of one, [CoverRules.SOMEBODY] when it did, 0 while nobody looked.
+     */
+    val alone: Float = 0f,
+
+    /** "Face only" is chosen: its cover is the face, not the person in the photo ([CoverRules.cover]). */
+    val faceOnly: Boolean = false,
 ) {
     val width get() = right - left
     val height get() = bottom - top
@@ -136,11 +145,82 @@ object CoverRules {
     private const val FACE_SIZE_RATIO = 3f
 
     /**
-     * What a face's cover draws: the face grown a little so hair and chin are covered too, and, when the face is
-     * in a photo whose frame was found, the whole photo: a cover that stops at the photo's edge hides the picture,
-     * not a patch of it and a bit of the page around.
+     * What a face's cover draws. In a photo whose frame was found it is the whole photo, until a full look says that nobody
+     * else is in it ([alone]). Then it is the person: from the photo's upper to its lower edge and [BESIDE] faces to each side
+     * of the face's middle, or with [CoverArea.faceOnly] the face and [AROUND_FACE] of it on every side. It always took the whole
+     * photo before, so a small face in a wide picture hid all of it (owner, 2026-12-25: "it covers too much"). The height
+     * stays the photo's: most pages scroll up and down, and a cover that runs a little behind its face still hides it. On a
+     * moving page ([CoverArea.guessed]) the place is not sure: the whole photo until the page stands still.
      */
     fun cover(d: CoverArea, uncovered: List<CoverArea> = emptyList()): CoverArea {
+        val whole = photoCover(d, uncovered)
+        val photo = d.photo ?: return whole
+        if (d.kind != CoverKind.Face || d.guessed || d.alone <= 0f || tall(photo) > d.alone * GREW) return whole
+        val near = if (d.faceOnly) grow(d, AROUND_FACE) else column(d)
+        return whole.copy(
+            left = max(whole.left, near.left),
+            top = if (d.faceOnly) max(whole.top, near.top) else whole.top,
+            right = min(whole.right, near.right),
+            bottom = if (d.faceOnly) min(whole.bottom, near.bottom) else whole.bottom,
+        )
+    }
+
+    /**
+     * [faces] after a full look that also found [hints], everything that could be a person or a face however unsure:
+     * [CoverArea.alone] says whether each face's photo shows somebody who is not in the column of a face, whose cover the
+     * whole photo has to stay for. [looked]: whether the look searched that photo for people from near; if not, nothing is said.
+     */
+    fun alone(faces: List<CoverArea>, hints: List<CoverArea>, looked: (Extent) -> Boolean): List<CoverArea> = faces.map { f ->
+        val photo = f.photo ?: return@map f
+        val there = hints.mapNotNull { within(it, photo) }
+        val columns = faces.filter { within(it, photo) != null }.map(::column)
+        when {
+            there.any { h -> columns.sumOf { inside(h, it).toDouble() } < EXPLAINED } -> f.copy(alone = SOMEBODY)
+            looked(photo) -> f.copy(alone = tall(photo))
+            else -> f
+        }
+    }
+
+    /** The part of [a] on [photo], when its middle is there; null when it is not. */
+    private fun within(a: CoverArea, photo: Extent): CoverArea? {
+        val y = (a.top + a.bottom) / 2
+        if (middleX(a) !in photo.left..photo.right || y !in photo.top..photo.bottom) return null
+        return a.copy(
+            left = max(a.left, photo.left), top = max(a.top, photo.top),
+            right = min(a.right, photo.right), bottom = min(a.bottom, photo.bottom),
+        )
+    }
+
+    /** The height of [photo] for its width: the same wherever the page scrolls or zooms to, more when more of it shows. */
+    private fun tall(photo: Extent) = (photo.bottom - photo.top) / (photo.right - photo.left).coerceAtLeast(1e-6f)
+
+    /** From the top to the bottom of the picture, as wide as a person with this face. */
+    private fun column(f: CoverArea) = f.copy(
+        left = middleX(f) - BESIDE * f.width, top = 0f, right = middleX(f) + BESIDE * f.width, bottom = 1f,
+    )
+
+    private fun middleX(d: CoverArea) = (d.left + d.right) / 2
+
+    /** [CoverArea.alone] when the photo may show somebody else. */
+    const val SOMEBODY = -1f
+
+    /** A photo that shows this much more of itself than when it was searched may show more people too. */
+    private const val GREW = 1.1f
+
+    /** The share of a sign of a person that lies in the columns of the faces when it is one of them. */
+    private const val EXPLAINED = 0.5
+
+    /** How far a person reaches from the middle of the face, in widths of the face: shoulders are one and a half, arms two. */
+    private const val BESIDE = 2f
+
+    /** The room around the face with "Face only", in sizes of the face: hair, chin, and what the cover lags behind on a scroll. */
+    private const val AROUND_FACE = 0.35f
+
+    /**
+     * The face grown a little so hair and chin are in it too, joined with its whole photo when the frame of that was found. Where
+     * a photo is ([PhotoBounds.beside], [sharesPhoto]); what is drawn is [cover].
+     */
+    fun photoCover(d: CoverArea, uncovered: List<CoverArea> = emptyList()): CoverArea {
         val g = grow(d)
         val p = d.photo?.let { apart(it, d, uncovered) } ?: return g
         return g.copy(
@@ -198,7 +278,7 @@ object CoverRules {
     private const val NOT_SEEN = -1
 
     /** Whether the covers of [a] and [b] lie on one photo. */
-    fun sharesPhoto(a: CoverArea, b: CoverArea): Boolean = inside(cover(a), cover(b)) > ONE_PHOTO
+    fun sharesPhoto(a: CoverArea, b: CoverArea): Boolean = inside(photoCover(a), photoCover(b)) > ONE_PHOTO
 
     /**
      * Whether the guess [a] cannot be right because of [b]: it lies partly over the photo of [b], and that photo was seen to end
@@ -209,7 +289,7 @@ object CoverRules {
         val p = b.photo ?: return false
         val within = a.width * IN_SIDES
         if (a.left + within < p.left || a.right - within > p.right) return false
-        val (ca, cb) = cover(a) to cover(b)
+        val (ca, cb) = photoCover(a) to photoCover(b)
         val ends = if (ca.top + ca.bottom >= cb.top + cb.bottom) p.below else p.above
         return ends >= 0 && sharesPhoto(a, b)
     }
@@ -229,7 +309,7 @@ object CoverRules {
         if (moved.isEmpty()) found else found.filter { f -> moved.none { sharesPhoto(f, it) } }
 
     /**
-     * [held] without the people that lie in the photo of a covered face: the photo's cover hides them, and their own, grown a
+     * [held] without the people that the cover of a face in a photo hides: their own, grown a
      * little, stuck out of it over the name below (owner's phone, 2026-12-23). Only what is drawn: such a person is still held. The
      * photo's cover as it is drawn, cut back beside the faces that get none ([uncovered]): the body past the cut stays covered.
      */
@@ -462,8 +542,18 @@ class CoverTracker(private val grid: Int = 16, private val cellDiff: Int = 24) {
             }
         }
         lastLetGo = if (hold + leave + ring == 0) "" else "letGo=hold$hold/new$leave/ring$ring"
-        held = (found.map { Held(it, now, cells.copyOf()) } + kept).take(CoverRules.MAX_AREAS)
+        held = (found.map { Held(it.copy(alone = alone(it)), now, cells.copyOf()) } + kept).take(CoverRules.MAX_AREAS)
         return current
+    }
+
+    /**
+     * [CoverArea.alone] of [found], with what was known of its cover that is up: a quick look does not look for people, and
+     * one that saw somebody in the photo is right also when the next one misses them. The cover would jump in and out.
+     */
+    private fun alone(found: CoverArea): Float {
+        val known = held.filter { it.area.kind == found.kind }.maxByOrNull { CoverRules.overlap(it.area, found) }
+            ?.takeIf { CoverRules.overlap(it.area, found) > SAME }?.area?.alone ?: 0f
+        return if (found.alone == 0f || known < 0f) known else found.alone
     }
 
     /** Whether [found], the covers of this look, take the place of the held cover [a]. */

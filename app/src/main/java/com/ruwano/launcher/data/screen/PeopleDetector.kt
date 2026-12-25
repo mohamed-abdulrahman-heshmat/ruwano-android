@@ -14,6 +14,7 @@ import com.ruwano.launcher.core.CoverRules
 import com.ruwano.launcher.core.CoverTiles
 import com.ruwano.launcher.core.CoverWho
 import com.ruwano.launcher.core.DrawnFace
+import com.ruwano.launcher.core.Extent
 import com.ruwano.launcher.core.FaceFinder
 import com.ruwano.launcher.core.PhotoBounds
 
@@ -170,15 +171,54 @@ class PeopleDetector(private val context: Context) {
                 }
                 if (who != CoverWho.Faces && !stopped) onFaces?.invoke(out.toList())
             }
-            if (who != CoverWho.Faces) {
-                detect(bitmap, null, CoverKind.Person, out)
-                if (large.size > 1) detect(bitmap, large[n % large.size], CoverKind.Person, out)
-            }
+            findPeople(bitmap, who, large, n, out)
         }
         this.stopIf = null
         lastStats = "quick=$quick face=${faceRuns}x${faceNs / 1_000_000}ms person=${personRuns}x${personNs / 1_000_000}ms" +
             if (stopped) " stopped" else ""
         return out
+    }
+
+    /**
+     * The people of a full look ([turn]: its number), and what they say of the photos of the faces in [out]. With [CoverWho.Faces]
+     * only that: they get no cover, and are not looked for on a page without photos.
+     */
+    private fun findPeople(frame: Bitmap, who: CoverWho, large: List<CoverTiles.Tile>, turn: Int, out: MutableList<CoverArea>) {
+        val photos = out.mapNotNull { it.photo }
+        if (who == CoverWho.Faces && photos.isEmpty()) return
+        val tiles = peopleTiles(photos, large, turn, frame.width, frame.height)
+        detect(frame, null, CoverKind.Person, out)
+        tiles.forEach { detect(frame, it, CoverKind.Person, out) }
+        if (!stopped && people != null) nobodyElse(out, tiles, frame.width, frame.height)
+        if (who == CoverWho.Faces) out.removeAll { it.kind == CoverKind.Person }
+    }
+
+    /** The large squares to look for people in: one by turns, and the one that holds the most of [photos] when that is another. */
+    private fun peopleTiles(photos: List<Extent>, large: List<CoverTiles.Tile>, turn: Int, w: Int, h: Int): List<CoverTiles.Tile> {
+        if (large.size < 2) return emptyList()
+        val best = large.maxByOrNull { t -> photos.sumOf { shown(it, t, w, h).toDouble() } }?.takeIf { photos.isNotEmpty() }
+        return listOfNotNull(large[turn % large.size], best).distinct()
+    }
+
+    /** Tells each face of [out] whether anybody else may be in its photo ([CoverRules.alone]). */
+    private fun nobodyElse(out: MutableList<CoverArea>, tiles: List<CoverTiles.Tile>, w: Int, h: Int) {
+        val (faces, people) = out.partition { it.kind == CoverKind.Face }
+        val told = CoverRules.alone(faces, people) { p ->
+            // A cover over a part of the photo hides who is there.
+            coversIn.none { it.left < p.right && it.right > p.left && it.top < p.bottom && it.bottom > p.top } &&
+                (tiles.isEmpty() || tiles.any { shown(p, it, w, h) >= SEEN_NEAR })
+        }
+        out.clear()
+        out += told
+        out += people
+    }
+
+    /** The share of [photo] that lies in [tile]. */
+    private fun shown(photo: Extent, tile: CoverTiles.Tile, w: Int, h: Int): Float {
+        val x = minOf(photo.right * w, (tile.x + tile.size).toFloat()) - maxOf(photo.left * w, tile.x.toFloat())
+        val y = minOf(photo.bottom * h, (tile.y + tile.size).toFloat()) - maxOf(photo.top * h, tile.y.toFloat())
+        val whole = (photo.right - photo.left) * w * (photo.bottom - photo.top) * h
+        return if (x <= 0f || y <= 0f || whole <= 0f) 0f else x * y / whole
     }
 
     /**
@@ -338,6 +378,9 @@ class PeopleDetector(private val context: Context) {
     private companion object {
         const val TAG = "Ruwano"
         const val FLOOR = 0.2f
+
+        /** A photo was searched for people when this much of it was in one of the large squares. */
+        const val SEEN_NEAR = 0.8f
 
         /** The small squares are spread over this many frames. */
         const val SMALL_TURNS = 2

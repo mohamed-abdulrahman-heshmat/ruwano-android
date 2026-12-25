@@ -306,6 +306,56 @@ class PhotoBoundsTest {
         assertEquals(CoverRules.grow(f.copy(photo = null)), CoverRules.cover(f.copy(photo = null)))
     }
 
+    private val wide = face(150, 280, 180, 315).copy(photo = Extent(0f, 200f / h, 1f, 600f / h))
+    private fun looked(f: CoverArea, vararg hints: CoverArea) = CoverRules.alone(listOf(f), hints.toList()) { true }.single()
+    private fun person(l: Int, t: Int, r: Int, b: Int) = face(l, t, r, b).copy(score = 0.2f, kind = CoverKind.Person)
+
+    @Test fun aPhotoWithNobodyElseIsCoveredWhereThePersonIs() {
+        val c = CoverRules.cover(looked(wide, person(120, 270, 210, 600)))
+        // Two faces of 30 to each side of the middle (165), over the whole height of the photo.
+        assertEquals(105f / w, c.left, 1e-4f)
+        assertEquals(225f / w, c.right, 1e-4f)
+        assertEquals(200f / h, c.top, 1e-4f)
+        assertEquals(600f / h, c.bottom, 1e-4f)
+        // With "Face only": the face and a third of it around it.
+        val small = CoverRules.cover(looked(wide).copy(faceOnly = true))
+        assertTrue(small.width < 60f / w && small.bottom < 340f / h && small.top < 280f / h && small.left < 150f / w)
+    }
+
+    @Test fun aSignOfSomebodyElseKeepsTheWholePhotoCovered() {
+        for (hint in listOf(person(260, 300, 340, 600), face(280, 300, 300, 325).copy(score = 0.3f))) {
+            val f = looked(wide, person(120, 270, 210, 600), hint)
+            assertEquals(CoverRules.photoCover(f), CoverRules.cover(f))
+            assertEquals(CoverRules.photoCover(f).width, CoverRules.cover(f.copy(faceOnly = true)).width, 1e-6f)
+        }
+        // In the photo below it, somebody is somebody else's matter.
+        assertTrue(CoverRules.cover(looked(wide, person(260, 650, 340, 790))).width < 0.5f)
+    }
+
+    @Test fun theWholePhotoIsCoveredWhileNobodyLookedOrThePageMoves() {
+        assertEquals(1f, CoverRules.cover(wide).width, 1e-6f)
+        val near = CoverRules.alone(listOf(wide), emptyList()) { false }.single()
+        assertEquals(1f, CoverRules.cover(near).width, 1e-6f)
+        assertEquals(1f, CoverRules.cover(looked(wide).copy(guessed = true)).width, 1e-6f)
+        // More of the photo came into view: nobody looked there yet. Scrolled as it is, nothing changes.
+        val f = looked(wide)
+        assertEquals(1f, CoverRules.cover(f.copy(photo = f.photo!!.copy(bottom = 700f / h))).width, 1e-6f)
+        assertEquals(CoverRules.cover(f).width, CoverRules.cover(CoverRules.shift(f, 0.1f)!!).width, 1e-5f)
+    }
+
+    @Test fun theCoverDoesNotJumpBetweenLooks() {
+        val tracker = CoverTracker()
+        val cells = IntArray(FrameCells.GRID * FrameCells.GRID)
+        fun shown(f: CoverArea, at: Long) = CoverRules.cover(tracker.update(cells, listOf(f), at).first()).width
+        assertEquals(1f, shown(wide, 0), 1e-6f)
+        assertTrue(shown(looked(wide), 1000) < 0.5f)
+        // A quick look found the face again and did not look for people.
+        assertTrue(shown(wide, 2000) < 0.5f)
+        // Somebody was seen: that stays, also when the next look misses them.
+        assertEquals(1f, shown(looked(wide, person(260, 300, 340, 600)), 3000), 1e-6f)
+        assertEquals(1f, shown(looked(wide), 4000), 1e-6f)
+    }
+
     @Test fun thePhotoMovesWithThePage() {
         val f = face(150, 280, 210, 350).copy(photo = Extent(0.1f, 0.25f, 0.9f, 0.75f))
         val moved = CoverRules.shift(f, 0.1f)!!

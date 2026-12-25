@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Covers are the person, not the whole photo (2026-12-25)
+The owner: "it covers too much". Measured on 3,600 photos of COCO with the app's own models on a computer. Not tried on a phone.
+- **When a photo shows nobody else, its cover is the person:** from the photo's upper to its lower edge, two faces to each side of
+  the face. With "Face only" it is the face and a third around it; it was the whole photo until now, with both choices.
+- **The whole photo stays covered** until a full look has searched it for people, when there is any sign of somebody else in it, and on a
+  moving page. Once somebody was seen it stays whole, so a cover does not jump in and out.
+- 509 of 1,214 photos with a covered face get the smaller cover. Of 4,239 people in them, 11 that only the whole photo hid are open
+  now; looked at one by one, none shows a face (an arm at the edge, a driver behind a windscreen).
+- "Face only" for everyone now also runs the person model, once for a photo it found a face in, to know that.
+
 ### One set of words with Windows (2026-12-25)
 Asked for by the owner. Not tried on a phone.
 - **The same thing has the same name** on the phone, on Windows and in the browser extension, in English and Arabic: "Website filter /

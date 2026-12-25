@@ -277,7 +277,7 @@ object PhotoBounds {
 
     /** [cut] with the grey of the plain page above and below the cover of [face] ([Extent.above]). */
     private fun withPage(luma: IntArray, w: Int, h: Int, face: CoverArea, cut: Extent, covers: List<CoverArea>): Extent {
-        val cover = CoverRules.cover(face.copy(photo = cut))
+        val cover = CoverRules.photoCover(face.copy(photo = cut))
         val above = page(luma, w, h, cover, (cover.top * h).toInt() - OUTSIDE, covers)
         val below = page(luma, w, h, cover, (cover.bottom * h).toInt() + OUTSIDE, covers)
         return cut.copy(above = above, below = below)
@@ -383,7 +383,7 @@ object PhotoBounds {
     ): Place {
         val photo = face.photo ?: return UNKNOWN
         if (argb.size != w * h) return UNKNOWN
-        val cover = CoverRules.cover(face)
+        val cover = CoverRules.photoCover(face)
         val lines = Lines(argb, w, h, middle(cover, w), others.filter { it.left < cover.right && it.right > cover.left }, from, to)
         val top = (cover.top * h).toInt() - OUTSIDE
         val bottom = (cover.bottom * h).toInt() + OUTSIDE

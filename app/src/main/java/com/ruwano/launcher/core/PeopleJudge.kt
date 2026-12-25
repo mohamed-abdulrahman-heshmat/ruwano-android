@@ -219,7 +219,7 @@ object PeopleJudge {
      */
     fun byWho(chosen: List<CoverArea>, who: CoverWho): List<CoverArea> = when (who) {
         CoverWho.Both -> chosen
-        CoverWho.Faces -> chosen.filter { it.kind == CoverKind.Face }
+        CoverWho.Faces -> chosen.filter { it.kind == CoverKind.Face }.map { it.copy(faceOnly = true) }
         CoverWho.People -> {
             val people = chosen.filter { it.kind == CoverKind.Person }
             people + chosen.filter { it.kind == CoverKind.Face && people.none { p -> holdsFace(p, listOf(it)) } }
