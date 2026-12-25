@@ -144,9 +144,12 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private enum class Screen { Home, List, Settings, Support, Help, Hidden, Privacy, Ready, Journal, Notices }
+private enum class Screen { Home, List, Settings, Support, Help, Hidden, Privacy, Ready, Journal }
 
 private const val SETTINGS_STATE_KEY = "settings"
+
+/** In place of an app's package name in [LauncherInputs.onAppOptions]: the PIN is asked for Ruwano's notifications. */
+internal const val NOTICES_PIN = "ruwano:notices"
 
 /**
  * What the launcher needs from the protection layer; the router builds it from the ViewModel state.
@@ -651,9 +654,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                         onShowAllApps = { on -> AppPrefsStore.update { it.setShowAllAppsButton(on) } },
                         showSupport = prefs.showSupportOnHome,
                         onShowSupport = { on -> AppPrefsStore.update { it.setShowSupportOnHome(on) } },
-                        ownReminders = prefs.ownReminders,
-                        onOwnReminders = { on -> com.ruwano.launcher.data.OwnNotices.setReminders(context, on) },
-                        onNotices = { enterScreen(Screen.Notices) },
+                        onNoticesPin = { input.onAppOptions(NOTICES_PIN) },
                         onSupport = { enterScreen(Screen.Support) },
                         onHidden = { enterScreen(Screen.Hidden) },
                         onHelp = { enterScreen(Screen.Help) },
@@ -670,12 +671,6 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                     )
                 }
                 Screen.Privacy -> PrivacyPage(onBack = ::goBack)
-                // Left open from before Guardian mode: from then on it is on Protection, behind the PIN.
-                Screen.Notices -> if (mode == Mode.Guardian) {
-                    LaunchedEffect(Unit) { screen = Screen.Settings }
-                } else {
-                    com.ruwano.launcher.ui.launcher.NoticesPage(onBack = ::goBack)
-                }
                 Screen.Support -> SupportScreen(bedtime = null)
                 // A restored screen (the app was recreated) never skips the lock: it must have been opened through it.
                 Screen.Journal -> if (com.ruwano.launcher.ui.launcher.JournalLock.mayShow(context)) {
@@ -791,7 +786,17 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                 },
             )
         }
-        input.unlockedApp?.let { pkg ->
+        // The PIN was entered to turn Ruwano's notifications off: the confirmation follows it.
+        if (input.unlockedApp == NOTICES_PIN) {
+            com.ruwano.launcher.ui.launcher.NoticesOffDialog(
+                onConfirm = {
+                    com.ruwano.launcher.data.OwnNotices.setOn(context, false)
+                    input.onAppOptionsDone()
+                },
+                onDismiss = input.onAppOptionsDone,
+            )
+        }
+        input.unlockedApp?.takeIf { it != NOTICES_PIN }?.let { pkg ->
             val app = apps.firstOrNull { it.packageName == pkg }
             if (app == null) {
                 // Removed meanwhile (for example just uninstalled): nothing left to show.

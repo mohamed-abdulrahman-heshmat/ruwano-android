@@ -262,7 +262,7 @@ class ProtectionActions(
 )
 
 /** The pages behind the rows of [ProtectionScreen]. */
-private enum class SubPage { Filter, Closed, Cover, Strong, Bedtime, Note, Locks, Checks, Mode, Notices }
+private enum class SubPage { Filter, Closed, Cover, Strong, Bedtime, Note, Locks, Checks, Mode }
 
 /**
  * The Protection page: what works now and the one next step, what waits, then one row for each part. Each row says how its
@@ -301,11 +301,7 @@ fun ProtectionScreen(ui: ProtectionUi, actions: ProtectionActions) {
         ProtectionIndex(ui, actions, scroll, onFinish = { pending = Pending.Finish }) { open = it }
     } else {
         androidx.activity.compose.BackHandler { back() }
-        val toNotices = {
-            openedFrom = page
-            open = SubPage.Notices
-        }
-        SubPageContent(page, ui, actions, onPending = { pending = it }, onNotices = toNotices) { back() }
+        SubPageContent(page, ui, actions, onPending = { pending = it }) { back() }
     }
 
     pending?.let { which ->
@@ -401,11 +397,6 @@ private fun ProtectionIndex(
             ChecksRow(actions.guard) { onOpen(SubPage.Checks) }
             com.ruwano.launcher.ui.CardDivider()
             ModeRow(ui.mode) { onOpen(SubPage.Mode) }
-            // In the trial the page is in Settings, with the reminders.
-            if (guardian) {
-                com.ruwano.launcher.ui.CardDivider()
-                com.ruwano.launcher.ui.launcher.MenuRow(stringResource(R.string.notices_title)) { onOpen(SubPage.Notices) }
-            }
         }
         if (ui.saveFailed) {
             Spacer(Modifier.height(RuwanoSpace12))
@@ -421,7 +412,6 @@ private fun SubPageContent(
     ui: ProtectionUi,
     actions: ProtectionActions,
     onPending: (Pending) -> Unit,
-    onNotices: () -> Unit,
     onBack: () -> Unit,
 ) {
     val guardian = ui.mode == Mode.Guardian
@@ -439,21 +429,12 @@ private fun SubPageContent(
         SubPage.Locks -> R.string.protection_group_journal
         SubPage.Checks -> R.string.status_title
         SubPage.Mode -> modeRowTitle(ui.mode)
-        SubPage.Notices -> R.string.notices_title
     }
     PageColumn(stringResource(title), onBack, rememberScrollState()) {
         when (page) {
             SubPage.Filter -> FilterSection(guardian)
             SubPage.Closed -> {
                 ClosedChoices()
-                // Guardian mode: quiet notifications are turned off here, behind the PIN (Settings sends the guardian here).
-                if (guardian) {
-                    com.ruwano.launcher.ui.RuwanoCard(Modifier.padding(top = RuwanoSpace12)) {
-                        com.ruwano.launcher.ui.launcher.QuietNotificationsRow(actions.onSystemScreen)
-                        com.ruwano.launcher.ui.CardDivider()
-                        com.ruwano.launcher.ui.launcher.OtherNoticesRow(actions.onSystemScreen)
-                    }
-                }
             }
             SubPage.Cover -> Unit
             SubPage.Strong -> StrongLayerSection(
@@ -465,9 +446,8 @@ private fun SubPageContent(
             SubPage.Bedtime -> BedtimeSection()
             SubPage.Note -> NoteSection(guardian)
             SubPage.Locks -> LocksSection()
-            SubPage.Checks -> StatusChecks(actions, onNotices)
+            SubPage.Checks -> StatusChecks(actions)
             SubPage.Mode -> ModePage(ui, actions) { onPending(Pending.TurnOff) }
-            SubPage.Notices -> com.ruwano.launcher.ui.launcher.NoticesContent(showReminders = !guardian, onSystemScreen = actions.onSystemScreen)
         }
     }
 }

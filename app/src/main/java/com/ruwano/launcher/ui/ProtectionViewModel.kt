@@ -139,7 +139,7 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
             _ui.collect {
                 SystemScreenPassOpen.set(it.route)
                 val pass = com.ruwano.launcher.data.SystemScreenPass
-                val optionsOpen = it.unlockedApp != null
+                val optionsOpen = it.unlockedApp != null && it.unlockedApp != com.ruwano.launcher.NOTICES_PIN
                 // The options close as they open an Android page, so that page keeps its pass: ending it here closed the
                 // page at once. It ends as every step does: back in Ruwano, another app, the screen off, or the time.
                 pass.appOptionsOpen = optionsOpen

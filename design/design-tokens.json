@@ -48,7 +48,7 @@
       "meaning": "Lines between rows inside a card. Decoration only."
     },
     "ink": {
-      "dark": "#1E1D21",
+      "dark": "#17161A",
       "light": "#FBF9F2",
       "meaning": "The page behind everything."
     },
@@ -73,12 +73,12 @@
       "meaning": "Pressed rows and cards."
     },
     "surface": {
-      "dark": "#3A393F",
+      "dark": "#35343A",
       "light": "#F3F0E6",
       "meaning": "Cards, dialogs, sheets, the status chip, banners."
     },
     "surfaceHigh": {
-      "dark": "#45444B",
+      "dark": "#414047",
       "light": "#E7E3D7",
       "meaning": "Inputs, menus, toasts, disabled buttons."
     },
@@ -88,12 +88,12 @@
       "meaning": "A switch that is off: thumb."
     },
     "switchOffTrack": {
-      "dark": "#45444B",
+      "dark": "#414047",
       "light": "#E7E3D7",
       "meaning": "A switch that is off: track."
     },
     "text": {
-      "dark": "#FBF9F2",
+      "dark": "#F3F0E6",
       "light": "#2C2B30",
       "meaning": "Primary text."
     },
@@ -311,7 +311,7 @@
       "fg": "text",
       "bg": "ink",
       "mode": "dark",
-      "ratio": 15.91,
+      "ratio": 15.79,
       "min": 4.5,
       "pass": true
     },
@@ -327,7 +327,7 @@
       "fg": "text",
       "bg": "surface",
       "mode": "dark",
-      "ratio": 10.85,
+      "ratio": 10.81,
       "min": 4.5,
       "pass": true
     },
@@ -343,7 +343,7 @@
       "fg": "text",
       "bg": "surfaceHigh",
       "mode": "dark",
-      "ratio": 9.14,
+      "ratio": 8.99,
       "min": 4.5,
       "pass": true
     },
@@ -359,7 +359,7 @@
       "fg": "textSecondary",
       "bg": "ink",
       "mode": "dark",
-      "ratio": 10.01,
+      "ratio": 10.76,
       "min": 4.5,
       "pass": true
     },
@@ -375,7 +375,7 @@
       "fg": "textSecondary",
       "bg": "surface",
       "mode": "dark",
-      "ratio": 6.83,
+      "ratio": 7.36,
       "min": 4.5,
       "pass": true
     },
@@ -391,7 +391,7 @@
       "fg": "textMuted",
       "bg": "ink",
       "mode": "dark",
-      "ratio": 10.01,
+      "ratio": 10.76,
       "min": 4.5,
       "pass": true
     },
@@ -407,7 +407,7 @@
       "fg": "textMuted",
       "bg": "surface",
       "mode": "dark",
-      "ratio": 6.83,
+      "ratio": 7.36,
       "min": 4.5,
       "pass": true
     },
@@ -423,7 +423,7 @@
       "fg": "textMuted",
       "bg": "surfaceHigh",
       "mode": "dark",
-      "ratio": 5.75,
+      "ratio": 6.12,
       "min": 4.5,
       "pass": true
     },
@@ -439,7 +439,7 @@
       "fg": "accent",
       "bg": "ink",
       "mode": "dark",
-      "ratio": 11.89,
+      "ratio": 12.78,
       "min": 4.5,
       "pass": true
     },
@@ -455,7 +455,7 @@
       "fg": "accent",
       "bg": "surface",
       "mode": "dark",
-      "ratio": 8.11,
+      "ratio": 8.75,
       "min": 4.5,
       "pass": true
     },
@@ -471,7 +471,7 @@
       "fg": "accent",
       "bg": "surfaceHigh",
       "mode": "dark",
-      "ratio": 6.83,
+      "ratio": 7.27,
       "min": 4.5,
       "pass": true
     },
@@ -519,7 +519,7 @@
       "fg": "good",
       "bg": "ink",
       "mode": "dark",
-      "ratio": 6.93,
+      "ratio": 7.45,
       "min": 4.5,
       "pass": true
     },
@@ -535,7 +535,7 @@
       "fg": "good",
       "bg": "surface",
       "mode": "dark",
-      "ratio": 4.73,
+      "ratio": 5.1,
       "min": 4.5,
       "pass": true
     },
@@ -551,7 +551,7 @@
       "fg": "amber",
       "bg": "ink",
       "mode": "dark",
-      "ratio": 6.73,
+      "ratio": 7.23,
       "min": 4.5,
       "pass": true
     },
@@ -567,7 +567,7 @@
       "fg": "amber",
       "bg": "surface",
       "mode": "dark",
-      "ratio": 4.59,
+      "ratio": 4.95,
       "min": 4.5,
       "pass": true
     },
@@ -583,7 +583,7 @@
       "fg": "coral",
       "bg": "ink",
       "mode": "dark",
-      "ratio": 7.83,
+      "ratio": 8.41,
       "min": 4.5,
       "pass": true
     },
@@ -599,7 +599,7 @@
       "fg": "coral",
       "bg": "surface",
       "mode": "dark",
-      "ratio": 5.34,
+      "ratio": 5.76,
       "min": 4.5,
       "pass": true
     },
@@ -615,7 +615,7 @@
       "fg": "outline",
       "bg": "ink",
       "mode": "dark",
-      "ratio": 4.5,
+      "ratio": 4.84,
       "min": 3.0,
       "pass": true
     },
@@ -631,7 +631,7 @@
       "fg": "outline",
       "bg": "surface",
       "mode": "dark",
-      "ratio": 3.07,
+      "ratio": 3.31,
       "min": 3.0,
       "pass": true
     },
@@ -647,7 +647,7 @@
       "fg": "switchOffThumb",
       "bg": "switchOffTrack",
       "mode": "dark",
-      "ratio": 5.75,
+      "ratio": 6.12,
       "min": 3.0,
       "pass": true
     },
@@ -802,8 +802,6 @@
         "confirm_hide_title": "Hide %1$s?",
         "confirm_keep_on": "Keep protection on",
         "confirm_long_pause_title": "Pause %1$s for this long?",
-        "confirm_quiet_off_body": "Notifications from apps that are not available will show again.",
-        "confirm_quiet_off_title": "Turn off quiet notifications?",
         "confirm_remove_child_body": "It will not open on this phone until you approve it again.",
         "confirm_remove_child_title": "Remove %1$s from approved apps?",
         "confirm_start_wait": "Start the wait",
@@ -1138,12 +1136,9 @@
         "notices_alerts_off_body": "If the website filter or another part of protection stops, Ruwano will not tell you.",
         "notices_alerts_off_confirm": "Turn off alerts",
         "notices_alerts_off_title": "Turn off protection alerts?",
-        "notices_allowed": "Allowed",
-        "notices_off_android": "Ruwano's notifications are off in Android, so nothing here can reach you.",
-        "notices_off_ask_guardian": "Ruwano's notifications are off in Android. The Guardian can turn them on in Protection.",
+        "notices_hint": "Reminders and protection alerts. Android still shows one notice while protection runs.",
+        "notices_hint_pin": "Reminders and protection alerts. Android still shows one notice while protection runs. Turning this off needs the PIN.",
         "notices_off_in_android": "Off in Android",
-        "notices_protection": "Protection notice",
-        "notices_reminders_off_android": "Reminders are off in Android's notification settings.",
         "notices_title": "Ruwano's notifications",
         "overlay_home": "Go to Home",
         "overlay_paused": "This app is paused for now.",
@@ -1181,7 +1176,7 @@
         "privacy_p_delete": "Everything Ruwano saved is erased when protection is turned off and the app is uninstalled, or when its data is cleared in Android settings.",
         "privacy_p_filter": "The filter is off until you turn it on. While it is on, the names of the sites that your browsers and the apps you chose look up (such as example.com) are sent encrypted to Cloudflare for Families instead of your internet provider, so that adult sites can be refused. Ruwano does not record or keep these names, and it never sees pages, searches, messages or photos. Cloudflare handles the lookups under its own privacy policy.",
         "privacy_p_guard": "Settings guard uses only the name of the app and of the screen that opens, so it can cover hidden and paused apps and, in “With a Guardian” only, the screens that turn protection off. In the apps where you closed links, it also uses the kind of the part in use (for example “web page”), and it goes back when the app opens a web page inside itself. It also reminds you when an app you chose for the screen cover opens while the cover is off, and on Android 12 and later it draws the screen cover's squares. App guard reads which app is in front and for how long today, for closed apps, daily limits and the screen cover's apps. None of them reads what is on the screen, and nothing of this is saved or sent. The cover helper is described with the screen cover.",
-        "privacy_p_permissions": "Device admin is used only so that Ruwano cannot be uninstalled by accident or by a child. The list of installed apps is used only to show your apps and to suggest apps for the screen cover and the website filter. Notifications show that protection is running, warn before a daily limit ends, and say when the website filter or the screen cover is off. Quiet notifications, if you turn it on, looks only at which app sent a notification and whether it is a call, never at its text. If you turn off other apps' notifications, Ruwano looks only at which app sent a notification and what kind it is, such as a call or an alarm, never at its text. The microphone is used only while you record a voice note in your journal.",
+        "privacy_p_permissions": "Device admin is used only so that Ruwano cannot be uninstalled by accident or by a child. The list of installed apps is used only to show your apps and to suggest apps for the screen cover and the website filter. Notifications show that protection is running, warn before a daily limit ends, and say when the website filter or the screen cover is off. If you allow notification access, Ruwano looks only at which app sent a notification and what kind it is, such as a call or an alarm, never at its text, and removes those of apps that are hidden, closed or paused, and of other apps if you turn their notifications off. The microphone is used only while you record a voice note in your journal.",
         "privacy_p_phone": "• The protection mode\n• The PIN, kept only as a one-way code, never the PIN itself\n• Your choices about apps: approved, hidden, paused, favorites, daily limits\n• What you chose to close: apps where adult content is shared, sexual AI sites\n• The screen cover's choices\n• The day counter\n• The people you trust, if you choose any: names and numbers\n• Your journal, written and spoken, which is encrypted\n• The note on the “Not available” page, if one is written\n• With a Guardian: the activity log, which holds changes to protection only (never apps or sites) and is emptied when Guardian mode ends\n\nAll of it stays on this phone and is not included in Android backups.",
         "privacy_short": "Ruwano keeps no record of the sites you visit: no history, no links, no photos. If you turn on the optional website filter, site names are sent, encrypted, to Cloudflare for Families to be checked.",
         "privacy_title": "Your privacy",
@@ -1214,10 +1209,8 @@
         "protection_turn_off": "Turn off protection now",
         "protection_turn_off_after": "Turn off protection after %1$s",
         "protection_turn_on": "Turn protection on",
-        "quiet_disclosure_body": "Android will open its Notification access settings. With this permission Android gives Ruwano each new notification. Ruwano looks only at which app sent it and whether it is a call, and removes it when that app is hidden or closed in Ruwano, or paused for longer than a day. When the app is out of time today, or its pause ends within a day, Ruwano sets it aside until that time is over. It does not read the title or text of notifications, and it does not save or send anything. Calls and Ruwano's own notices are never removed. To stop, turn this switch off or remove the access in Android settings.",
         "quiet_disclosure_continue": "Continue",
         "quiet_disclosure_title": "Before you allow notification access",
-        "quiet_turn_off": "Turn off",
         "reach_from_ruwano": "For now this covers only apps opened from Ruwano. For recent apps and notifications, turn on Settings guard or App guard.",
         "reach_no_time": "Not counting yet: Ruwano needs usage access to see how long the app was open.",
         "ready_change": "Change",
@@ -1276,12 +1269,8 @@
         "settings_help": "Help & FAQ",
         "settings_hidden": "Hidden apps",
         "settings_language": "Language",
-        "settings_own_reminders": "Ruwano's reminders",
-        "settings_own_reminders_desc": "Minutes left of a daily limit, the trial's reminder and the screen cover's reminder.",
         "settings_privacy": "Privacy policy",
         "settings_protection": "Protection",
-        "settings_quiet": "Quiet notifications",
-        "settings_quiet_hint": "Notifications from apps that are hidden, closed or paused for longer than a day are removed. From an app that is out of time today, or whose pause ends within a day, they come back when that time is over, even if you end the pause sooner. Calls always come through.",
         "settings_replay_tutorial": "Replay tutorial",
         "settings_show_all_apps": "Show All apps button on Home",
         "settings_show_icons": "Show app icons",
@@ -1304,17 +1293,11 @@
         "setup_test": "Try it first",
         "setup_test_desc": "Protection works, and you can turn it off right away. Add a Guardian later, when you are ready.",
         "setup_title": "How do you want to start?",
-        "silenced_allow": "Allow notification access",
         "silenced_app_info": "Open App info",
-        "silenced_app_off": "Off",
-        "silenced_disclosure_body": "Ticking an app turns off its notifications. Android has to allow this first: Ruwano will open the Notification access settings.\n\nWith this permission Android gives Ruwano each new notification. Ruwano looks only at which app sent it and what kind it is, such as a call or an alarm, and removes it when you have ticked that app. It does not read the title or text, and it does not save or send anything. To stop, untick the app or remove the access in Android settings.",
+        "silenced_disclosure_body": "Android has to allow this first: Ruwano will open the Notification access settings.\n\nRuwano looks only at which app sent each notification and what kind it is, such as a call or an alarm, and removes it. It does not read, save or send any text. Apps that are hidden, closed or paused stay silent even after you turn this back on.",
         "silenced_greyed_out": "Greyed out in Android? Open App info, tap the three-dot menu, then Allow restricted settings.",
-        "silenced_group_apps": "Apps",
-        "silenced_group_off": "Notifications off",
-        "silenced_hint": "Tick an app to turn off its notifications. Ruwano removes each one after it arrives, so it may still ring or show for a moment, and it does not come back. Incoming and missed calls, ringing alarms and ongoing notifications (such as music) still come through.",
-        "silenced_needs_access": "Needs access",
+        "silenced_hint": "When off, only calls, missed calls, alarms and ongoing ones like music come through.",
         "silenced_no_access": "Nothing is turned off. Ruwano does not have notification access in Android.",
-        "silenced_none": "No app chosen",
         "silenced_title": "Other apps' notifications",
         "state_collapsed": "Collapsed",
         "state_expanded": "Expanded",
@@ -1397,7 +1380,7 @@
         "usage_disclosure_body": "Android will open Usage access settings. Ruwano then reads which app is in front and for how long today, only on this phone, to cover closed apps, keep daily limits, and cover people in your cover apps. It does not read inside apps, and saves and sends none of it.",
         "usage_disclosure_continue": "Continue",
         "usage_disclosure_title": "Before you allow usage access",
-        "vpn_disclosure_body": "Android will ask you to allow a VPN. Ruwano uses it only to check site names, never pages, photos or messages. Names go encrypted to Cloudflare for Families instead of your internet provider.",
+        "vpn_disclosure_body": "Android will ask you to allow a VPN. Ruwano uses it only to check site names, never pages, photos or messages. Site names are sent encrypted to Cloudflare for Families, which checks them instead of your internet provider.",
         "vpn_disclosure_cancel": "Not now",
         "vpn_disclosure_continue": "Continue",
         "vpn_disclosure_title": "Before you turn this on",
@@ -1492,14 +1475,6 @@
         "prompt_locked": {
           "one": "Too many tries. Wait %1$d second.",
           "other": "Too many tries. Wait %1$d seconds."
-        },
-        "silenced_chosen": {
-          "one": "%1$d app chosen",
-          "other": "%1$d apps chosen"
-        },
-        "silenced_summary": {
-          "one": "Off for %1$d app",
-          "other": "Off for %1$d apps"
         }
       },
       "arrays": {}
@@ -1645,8 +1620,6 @@
         "confirm_hide_title": "إخفاء %1$s؟",
         "confirm_keep_on": "إبقاء الحماية تعمل",
         "confirm_long_pause_title": "إيقاف %1$s مؤقتًا هذه المدة؟",
-        "confirm_quiet_off_body": "ستظهر من جديد إشعارات التطبيقات غير المتاحة.",
-        "confirm_quiet_off_title": "إيقاف الإشعارات الهادئة؟",
         "confirm_remove_child_body": "لن يفتح على هذا الهاتف حتى توافق عليه من جديد.",
         "confirm_remove_child_title": "إزالة %1$s من التطبيقات المعتمدة؟",
         "confirm_start_wait": "بدء الانتظار",
@@ -1775,7 +1748,7 @@
         "dns_filter_not_running": "لا يعمل بعد",
         "dns_filter_private_dns": "مفعّل، لكنه لا يرشّح: «DNS الخاص» يتخطّاه. اضبطه على «إيقاف» أو «تلقائي» في إعدادات أندرويد.",
         "dns_filter_running": "يعمل",
-        "dns_filter_subtitle": "يرشّح مواقع البالغين في المتصفحات والتطبيقات التي تختارها فقط. لا يوجد فلتر يعرف كل المواقع. تفحص Cloudflare for Families أسماء المواقع.",
+        "dns_filter_subtitle": "يرشّح مواقع البالغين في المتصفحات والتطبيقات التي تختارها فقط. لا يوجد فلتر يعرف كل المواقع. تفحص Cloudflare for Families أسماء المواقع.",
         "dns_filter_title": "فلتر المواقع",
         "dns_filter_unchecked": "مفعّل. لم يُفحص بعد.",
         "dns_filter_unreachable": "مفعّل، لكنه لا يصل إلى خدمة الفلتر الآن. لا تفتح المتصفحات أي موقع إلى أن يصل إليها. جرّب شبكة أخرى.",
@@ -1816,7 +1789,7 @@
         "guardian_options_hint": "تم قبول رمز PIN‏. هذه الخيارات لهذا التطبيق فقط، وتُغلق عند الخروج من روانو.",
         "hard_moment_step": "قم من مكانك، واذهب إلى حيث يوجد ناس أو ضوء.",
         "help_a1": "يغلقه وضع الحماية، أو مفتاح في «تطبيقات وروابط مغلقة» بصفحة الحماية، أو فلتر المواقع. تُفحص أسماء المواقع ولا تُقرأ الصفحات.",
-        "help_a2": "لا. لا يحتفظ روانو بسجل أو روابط أو صور. مع فلتر المواقع، تفحص Cloudflare for Families أسماء المواقع. ولا يخرج من الهاتف غير ذلك.",
+        "help_a2": "لا. لا يحتفظ روانو بسجل أو روابط أو صور. مع فلتر المواقع، تفحص Cloudflare for Families أسماء المواقع. ولا يخرج من الهاتف غير ذلك.",
         "help_a3": "اضغط مطولًا على مكان فارغ في الشاشة الرئيسية لفتح الإعدادات، ثم افتح «الحماية». مع مشرف تُدخل رمز PIN‏ أولًا.",
         "help_a4": "اختر «نسيت الرمز» في شاشة الرمز. تتوقف الحماية بعد انتظار والهاتف يعمل. للإلغاء، افتح «نسيت الرمز» مرة أخرى واضغط «إبقاء الحماية تعمل». وعند انتهاء الانتظار يفتح «إتمام الإيقاف».",
         "help_a5": "من آخر سطر في صفحة الحماية. في «جرّبه أولًا» تتوقف فورًا. ومع مشرف، يدخل المشرف رمز PIN ويبدأ انتظار. ثم اختر «إتمام الإيقاف»، فيسمح أندرويد بحذف روانو.",
@@ -1981,12 +1954,9 @@
         "notices_alerts_off_body": "إذا توقف فلتر المواقع أو جزء آخر من الحماية، فلن يخبرك روانو.",
         "notices_alerts_off_confirm": "إيقاف التنبيهات",
         "notices_alerts_off_title": "إيقاف تنبيهات الحماية؟",
-        "notices_allowed": "مسموح",
-        "notices_off_android": "إشعارات روانو متوقفة في أندرويد، فلن يصلك شيء مما هنا.",
-        "notices_off_ask_guardian": "إشعارات روانو متوقفة في أندرويد. يستطيع المشرف تشغيلها من «الحماية».",
+        "notices_hint": "التذكيرات وتنبيهات الحماية. ويظل أندرويد يعرض إشعارًا واحدًا ما دامت الحماية تعمل.",
+        "notices_hint_pin": "التذكيرات وتنبيهات الحماية. ويظل أندرويد يعرض إشعارًا واحدًا ما دامت الحماية تعمل. إيقافها يحتاج رمز PIN‏.",
         "notices_off_in_android": "متوقف في أندرويد",
-        "notices_protection": "إشعار الحماية",
-        "notices_reminders_off_android": "التذكيرات متوقفة في إعدادات إشعارات أندرويد.",
         "notices_title": "إشعارات روانو",
         "overlay_home": "العودة للرئيسية",
         "overlay_paused": "هذا التطبيق متوقف مؤقتًا.",
@@ -2024,7 +1994,7 @@
         "privacy_p_delete": "يُمحى كل ما حفظه روانو عند إيقاف الحماية وحذف التطبيق، أو عند مسح بياناته من إعدادات أندرويد.",
         "privacy_p_filter": "الفلتر متوقف حتى تشغّله أنت. وأثناء عمله، تُرسل أسماء المواقع التي تطلبها المتصفحات والتطبيقات التي اخترتها (مثل example.com) مشفّرة إلى Cloudflare for Families بدل مزوّد الإنترنت، حتى تُرفض مواقع البالغين. لا يسجّل روانو هذه الأسماء ولا يحتفظ بها، ولا يرى الصفحات أو عمليات البحث أو الرسائل أو الصور أبدًا. وتعالج Cloudflare هذه الطلبات وفق سياسة الخصوصية الخاصة بها.",
         "privacy_p_guard": "يستخدم حارس الإعدادات اسم التطبيق واسم الشاشة التي تُفتح فقط، ليغطي التطبيقات المخفية والموقوفة مؤقتًا، وفي وضع «مع مشرف» فقط الشاشات التي توقف الحماية. وفي التطبيقات التي أغلقت الروابط داخلها، يستخدم أيضًا نوع الجزء المستخدم من الشاشة (مثل «صفحة ويب»)، ويرجع إلى الخلف إذا فتح التطبيق صفحة ويب داخله. ويذكّرك أيضًا إذا فُتح تطبيق اخترته لتغطية الشاشة والتغطية متوقفة، وفي أندرويد 12 وما بعده يرسم مربعات تغطية الشاشة. ويقرأ حارس التطبيقات أي تطبيق في المقدمة وكم بقي فيها اليوم، للتطبيقات المغلقة وحدود الوقت اليومية وتطبيقات تغطية الشاشة. لا يقرأ أيٌّ منها ما على الشاشة، ولا يُحفظ شيء من ذلك ولا يُرسَل. ومساعد التغطية موصوف مع تغطية الشاشة.",
-        "privacy_p_permissions": "يُستخدم إذن مدير الجهاز فقط حتى لا يُحذف روانو بالخطأ أو على يد طفل. وتُستخدم قائمة التطبيقات المثبّتة فقط لعرض تطبيقاتك ولاقتراح تطبيقات لتغطية الشاشة وفلتر المواقع. وتُظهر الإشعارات أن الحماية تعمل، وتنبّه قبل انتهاء الحد اليومي، وتخبرك إذا توقف فلتر المواقع أو تغطية الشاشة. والإشعارات الهادئة، إن شغّلتها، لا تنظر إلا إلى التطبيق الذي أرسل الإشعار وهل هو مكالمة، ولا تقرأ نصه أبدًا. وإذا أوقفت إشعارات تطبيقات أخرى، لا ينظر روانو إلا إلى التطبيق الذي أرسل الإشعار ونوعه، مثل مكالمة أو منبّه، ولا يقرأ نصه أبدًا. ولا يُستخدم الميكروفون إلا وأنت تسجّل ملاحظة صوتية في يومياتك.",
+        "privacy_p_permissions": "يُستخدم إذن مدير الجهاز فقط حتى لا يُحذف روانو بالخطأ أو على يد طفل. وتُستخدم قائمة التطبيقات المثبّتة فقط لعرض تطبيقاتك ولاقتراح تطبيقات لتغطية الشاشة وفلتر المواقع. وتُظهر الإشعارات أن الحماية تعمل، وتنبّه قبل انتهاء الحد اليومي، وتخبرك إذا توقف فلتر المواقع أو تغطية الشاشة. وإذا سمحت بالوصول إلى الإشعارات، لا ينظر روانو إلا إلى التطبيق الذي أرسل الإشعار ونوعه، مثل مكالمة أو منبّه، ولا يقرأ نصه أبدًا، ويزيل إشعارات التطبيقات المخفية أو المغلقة أو الموقوفة، وإشعارات باقي التطبيقات إذا أوقفتها. ولا يُستخدم الميكروفون إلا وأنت تسجّل ملاحظة صوتية في يومياتك.",
         "privacy_p_phone": "• وضع الحماية\n• رمز PIN محفوظًا كرمز في اتجاه واحد فقط، لا الرمز نفسه\n• اختياراتك للتطبيقات: المعتمدة والمخفية والموقوفة مؤقتًا والمفضلة وحدود الوقت اليومية\n• ما اخترت إغلاقه: التطبيقات التي يُتداول فيها محتوى للبالغين، ومواقع الذكاء الاصطناعي الجنسية\n• اختيارات تغطية الشاشة\n• عدّاد الأيام\n• من تثق بهم إن اخترتهم: الأسماء والأرقام\n• يومياتك المكتوبة والمسجّلة بصوتك، وهي مشفّرة\n• الملاحظة في صفحة «غير متاح» إن كُتبت\n• مع مشرف: سجل النشاط، وفيه التغييرات على الحماية فقط (لا تطبيقات ولا مواقع)، ويُمحى عند انتهاء وضع المشرف\n\nكل ذلك يبقى على هذا الهاتف ولا يدخل في النسخ الاحتياطي لأندرويد.",
         "privacy_short": "لا يحتفظ روانو بأي سجل للمواقع التي تزورها: لا سجل، ولا روابط، ولا صور. وإذا شغّلت فلتر المواقع الاختياري، تُرسَل أسماء المواقع، مشفّرة، إلى Cloudflare for Families‏ لفحصها.",
         "privacy_title": "خصوصيتك",
@@ -2057,10 +2027,8 @@
         "protection_turn_off": "إيقاف الحماية الآن",
         "protection_turn_off_after": "إيقاف الحماية بعد %1$s",
         "protection_turn_on": "تشغيل الحماية",
-        "quiet_disclosure_body": "سيفتح أندرويد إعدادات الوصول إلى الإشعارات. بهذا الإذن يعطي أندرويد روانو كل إشعار جديد. ينظر روانو فقط إلى التطبيق الذي أرسله وهل هو مكالمة، ويزيله إذا كان هذا التطبيق مخفيًا أو مغلقًا في روانو، أو متوقفًا مؤقتًا لأكثر من يوم. وإذا انتهى وقت التطبيق اليوم، أو كان إيقافه المؤقت ينتهي خلال يوم، يؤجله روانو حتى تنتهي تلك المدة. لا يقرأ عنوان الإشعار ولا نصه، ولا يحفظ أو يرسل أي شيء. المكالمات وتنبيهات روانو نفسه لا تُزال أبدًا. للإيقاف، أطفئ هذا المفتاح أو أزل الإذن من إعدادات أندرويد.",
         "quiet_disclosure_continue": "متابعة",
         "quiet_disclosure_title": "قبل أن تسمح بالوصول إلى الإشعارات",
-        "quiet_turn_off": "إيقاف",
         "reach_from_ruwano": "يسري هذا الآن على ما يُفتح من روانو فقط. للتطبيقات الأخيرة والإشعارات، شغّل حارس الإعدادات أو حارس التطبيقات.",
         "reach_no_time": "لا يُحسب الوقت بعد: يحتاج روانو إلى إذن الوصول إلى بيانات الاستخدام ليعرف كم بقي التطبيق مفتوحًا.",
         "ready_change": "تغيير",
@@ -2119,12 +2087,8 @@
         "settings_help": "المساعدة والأسئلة الشائعة",
         "settings_hidden": "التطبيقات المخفية",
         "settings_language": "اللغة",
-        "settings_own_reminders": "تذكيرات روانو",
-        "settings_own_reminders_desc": "الدقائق الباقية من الحد اليومي، وتذكير التجربة، وتذكير تغطية الشاشة.",
         "settings_privacy": "سياسة الخصوصية",
         "settings_protection": "الحماية",
-        "settings_quiet": "الإشعارات الهادئة",
-        "settings_quiet_hint": "تُزال إشعارات التطبيقات المخفية أو المغلقة أو المتوقفة مؤقتًا لأكثر من يوم. أما التطبيق الذي انتهى وقته اليوم، أو ينتهي إيقافه المؤقت خلال يوم، فتعود إشعاراته عند انتهاء تلك المدة، حتى لو أنهيت الإيقاف قبلها. المكالمات تصل دائمًا.",
         "settings_replay_tutorial": "إعادة الجولة التعليمية",
         "settings_show_all_apps": "إظهار زر «كل التطبيقات» في الشاشة الرئيسية",
         "settings_show_icons": "إظهار أيقونات التطبيقات",
@@ -2147,17 +2111,11 @@
         "setup_test": "جرّبه أولًا",
         "setup_test_desc": "الحماية تعمل، ويمكنك إيقافها فورًا. أضف مشرفًا لاحقًا، عندما تكون مستعدًا.",
         "setup_title": "كيف تريد أن تبدأ؟",
-        "silenced_allow": "السماح بالوصول إلى الإشعارات",
         "silenced_app_info": "فتح معلومات التطبيق",
-        "silenced_app_off": "متوقفة",
-        "silenced_disclosure_body": "اختيار تطبيق هنا يوقف إشعاراته. يجب أن يسمح أندرويد بذلك أولًا: سيفتح روانو إعدادات الوصول إلى الإشعارات.\n\nبهذا الإذن يعطي أندرويد روانو كل إشعار جديد. ينظر روانو فقط إلى التطبيق الذي أرسله ونوعه، مثل مكالمة أو منبّه، ويزيله إذا كنت قد اخترت هذا التطبيق. لا يقرأ عنوان الإشعار ولا نصه، ولا يحفظ أو يرسل أي شيء. للتوقف، ألغِ اختيار التطبيق أو أزل الإذن من إعدادات أندرويد.",
+        "silenced_disclosure_body": "يجب أن يسمح أندرويد أولًا: سيفتح روانو إعدادات الوصول إلى الإشعارات.\n\nينظر روانو فقط إلى التطبيق الذي أرسل كل إشعار ونوعه، مثل مكالمة أو منبّه، ويزيله. لا يقرأ أي نص ولا يحفظه أو يرسله. والتطبيقات المخفية أو المغلقة أو الموقوفة تبقى صامتة حتى بعد أن تعيد تشغيل الإشعارات.",
         "silenced_greyed_out": "الخيار باهت في أندرويد؟ افتح معلومات التطبيق، واضغط قائمة النقاط الثلاث، ثم «السماح بالإعدادات المحظورة».",
-        "silenced_group_apps": "التطبيقات",
-        "silenced_group_off": "إشعاراتها متوقفة",
-        "silenced_hint": "اختر تطبيقًا لإيقاف إشعاراته. يزيل روانو كل إشعار بعد وصوله، فقد يرنّ أو يظهر للحظة، ولا يعود. أما المكالمات الواردة والفائتة، والمنبّهات التي ترنّ، والإشعارات المستمرة (مثل الموسيقى) فتصل دائمًا.",
-        "silenced_needs_access": "يحتاج إلى إذن",
+        "silenced_hint": "عند الإيقاف تصل فقط المكالمات، والفائتة، والمنبّهات، والإشعارات المستمرة مثل الموسيقى.",
         "silenced_no_access": "لم يتوقف أي إشعار. ليس لدى روانو إذن الوصول إلى الإشعارات في أندرويد.",
-        "silenced_none": "لم تختر أي تطبيق",
         "silenced_title": "إشعارات التطبيقات الأخرى",
         "state_collapsed": "مطوي",
         "state_expanded": "موسّع",
@@ -2240,7 +2198,7 @@
         "usage_disclosure_body": "سيفتح أندرويد إعدادات الوصول إلى بيانات الاستخدام. يقرأ روانو أي تطبيق في الواجهة وكم بقي اليوم، على هذا الهاتف فقط، ليغطي التطبيقات المغلقة ويطبّق الحدود اليومية ويغطي الأشخاص في تطبيقات التغطية. لا يقرأ ما بداخلها، ولا يحفظ أو يرسل ذلك.",
         "usage_disclosure_continue": "متابعة",
         "usage_disclosure_title": "قبل السماح بالوصول إلى بيانات الاستخدام",
-        "vpn_disclosure_body": "سيطلب أندرويد السماح بشبكة VPN‏. يستخدمها روانو لفحص أسماء المواقع فقط، لا الصفحات أو الصور أو الرسائل. تُرسَل الأسماء مشفّرة إلى Cloudflare for Families بدل مزوّد الإنترنت.",
+        "vpn_disclosure_body": "سيطلب أندرويد السماح بشبكة VPN‏. يستخدمها روانو لفحص أسماء المواقع فقط، ولا يقرأ الصفحات أو الصور أو الرسائل أبدًا. تُرسَل أسماء المواقع مشفّرة إلى Cloudflare for Families لتفحصها بدل مزوّد الإنترنت.",
         "vpn_disclosure_cancel": "ليس الآن",
         "vpn_disclosure_continue": "متابعة",
         "vpn_disclosure_title": "قبل التشغيل",
@@ -2419,22 +2377,6 @@
           "few": "محاولات كثيرة. انتظر %1$d ثوانٍ.",
           "many": "محاولات كثيرة. انتظر %1$d ثانية.",
           "other": "محاولات كثيرة. انتظر %1$d ثانية."
-        },
-        "silenced_chosen": {
-          "zero": "اخترت %1$d تطبيق",
-          "one": "اخترت تطبيقًا واحدًا",
-          "two": "اخترت تطبيقين",
-          "few": "اخترت %1$d تطبيقات",
-          "many": "اخترت %1$d تطبيقًا",
-          "other": "اخترت %1$d تطبيق"
-        },
-        "silenced_summary": {
-          "zero": "متوقفة في %1$d تطبيق",
-          "one": "متوقفة في تطبيق واحد",
-          "two": "متوقفة في تطبيقين",
-          "few": "متوقفة في %1$d تطبيقات",
-          "many": "متوقفة في %1$d تطبيقًا",
-          "other": "متوقفة في %1$d تطبيق"
         }
       },
       "arrays": {}

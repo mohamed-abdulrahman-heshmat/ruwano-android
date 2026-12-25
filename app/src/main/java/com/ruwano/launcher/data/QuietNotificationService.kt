@@ -13,10 +13,10 @@ import com.ruwano.launcher.core.NoticeTraits
 import com.ruwano.launcher.core.NotificationQuiet
 
 /**
- * Quiet notifications and "Other apps' notifications" (both opt-in, Settings). Android hands every new notification to this
- * listener; Ruwano looks only at which app posted it and what kind it is, such as a call. It removes it when the person turned
- * that app's notifications off, or, with Quiet notifications on, when that app is not available right now. It never reads the
- * title or text, and stores and sends nothing.
+ * Ruwano's Notification access (asked for when the person turns "Other apps' notifications" off). Android hands every new
+ * notification to this listener; Ruwano looks only at which app posted it and what kind it is, such as a call. It removes it when
+ * the person turned other apps' notifications off, or when that app is not available right now. It never reads the title or text,
+ * and stores and sends nothing.
  */
 class QuietNotificationService : NotificationListenerService() {
     // The callbacks run on the main thread, which is also the home screen's: the check runs here instead, one at a
@@ -30,11 +30,9 @@ class QuietNotificationService : NotificationListenerService() {
     }
 
     override fun onListenerDisconnected() {
-        // Some phones unbind a listener and never bind it again: asked back while the switch is on (council review), or an
-        // app is chosen.
-        val prefs = AppPrefsStore.prefs.value
-        if (prefs.quietNotifications || prefs.silencedApps.isNotEmpty()) {
-            runCatching { requestRebind(android.content.ComponentName(this, QuietNotificationService::class.java)) }
+        // Some phones unbind a listener and never bind it again: asked back while the access is there (council review).
+        if (hasAccess(this)) {
+            runCatching { requestRebind(ComponentName(this, QuietNotificationService::class.java)) }
         }
         super.onListenerDisconnected()
     }
@@ -63,16 +61,13 @@ class QuietNotificationService : NotificationListenerService() {
     private fun check(sbn: StatusBarNotification) {
         AppPrefsStore.init(this)
         val prefs = AppPrefsStore.prefs.value
-        // First, and also while Quiet notifications or all protection is off: removed for good, never set aside.
+        // First, and also while all protection is off: removed for good, never set aside.
         if (turnedOff(sbn, prefs)) {
             runCatching { cancelNotification(sbn.key) }
             return
         }
-        if (!prefs.quietNotifications || nothingClosed()) return
-        // Loaded once for this service when the app list is not in memory (the listener runs without the UI): a burst of
-        // chat notifications scanned every installed app once per notification.
-        val apps = AppCatalog.apps.value.ifEmpty { ownList ?: AppRepository.loadApps(this).also { ownList = it } }
-        val app = apps.firstOrNull { it.packageName == sbn.packageName }
+        if (nothingClosed()) return
+        val app = appOf(sbn.packageName)
         val mode = LockEngineProvider.get(applicationContext).mode ?: Mode.Test
         val gate = Gate.healthy(prefs.dnsEnabled, VpnStatus.running.value, VpnStatus.lookupsReachFilter.value == false)
         val isCall = sbn.notification?.category == Notification.CATEGORY_CALL
@@ -117,10 +112,18 @@ class QuietNotificationService : NotificationListenerService() {
         }
     }
 
-    /** The person turned this app's notifications off, and this one goes. A work copy of the app is another user's: not chosen. */
+    // Loaded once for this service when the app list is not in memory (the listener runs without the UI): a burst of
+    // chat notifications scanned every installed app once per notification.
+    private fun appOf(pkg: String): com.ruwano.launcher.core.AppInfo? {
+        val apps = AppCatalog.apps.value.ifEmpty { ownList ?: AppRepository.loadApps(this).also { ownList = it } }
+        return apps.firstOrNull { it.packageName == pkg }
+    }
+
+    /** "Other apps' notifications" is off, and this one goes. A work profile's app is another user's: left alone. */
     private fun turnedOff(sbn: StatusBarNotification, prefs: com.ruwano.launcher.core.AppPrefs): Boolean {
-        if (sbn.user != android.os.Process.myUserHandle()) return false
-        if (!NotificationQuiet.turnedOff(sbn.packageName, packageName, prefs, traits(sbn))) return false
+        if (prefs.otherNotices || sbn.user != android.os.Process.myUserHandle()) return false
+        val isApp = appOf(sbn.packageName) != null || isUnlistedUserApp(sbn.packageName)
+        if (!NotificationQuiet.turnedOff(sbn.packageName, packageName, prefs, traits(sbn), isApp)) return false
         if (!isSummary(sbn)) return true
         // Not known what else is in the group: the summary stays.
         val group = runCatching { activeNotifications?.filter { it.groupKey == sbn.groupKey && !isSummary(it) } }.getOrNull() ?: return false

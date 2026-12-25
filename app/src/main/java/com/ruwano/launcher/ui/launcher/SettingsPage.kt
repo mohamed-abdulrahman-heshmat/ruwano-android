@@ -62,10 +62,8 @@ fun SettingsPage(
     onShowAllApps: (Boolean) -> Unit = {},
     showSupport: Boolean = false,
     onShowSupport: (Boolean) -> Unit = {},
-    ownReminders: Boolean = true,
-    onOwnReminders: (Boolean) -> Unit = {},
-    /** "Ruwano's notifications", in the trial. With a Guardian the page is on Protection, behind the PIN. */
-    onNotices: () -> Unit = {},
+    /** With a Guardian: asks for the PIN before Ruwano's notifications can be turned off. */
+    onNoticesPin: () -> Unit = {},
     noticeAccess: com.ruwano.launcher.core.NoticeAccess = rememberNoticeAccess(),
     onSupport: () -> Unit,
     onHidden: () -> Unit,
@@ -128,21 +126,12 @@ fun SettingsPage(
             }
         }
 
-        // Ruwano's own notifications, then those of the other apps (owner, 2026-12-25: two features, not one).
+        // Ruwano's own notifications, then those of the other apps (owner, 2026-12-25: two switches, no pages).
         SectionHeader(stringResource(R.string.settings_group_notices))
         RuwanoCard {
-            if (mode == Mode.Guardian) {
-                // The other rows live on Protection only, behind the PIN, with the other protections. Here Quiet
-                // notifications was a switch the child could not use: tapping it asked for the PIN (owner's UX review,
-                // 2026-12-15).
-                GuardianRemindersRow(ownReminders, noticeAccess, onOwnReminders)
-            } else {
-                MenuRow(stringResource(R.string.notices_title), onNotices)
-                CardDivider()
-                OtherNoticesRow()
-                CardDivider()
-                QuietNotificationsRow()
-            }
+            OwnNoticesSwitch(onNoticesPin.takeIf { mode == Mode.Guardian }, noticeAccess)
+            CardDivider()
+            OtherNoticesSwitch()
         }
 
         SectionHeader(stringResource(R.string.settings_group_help))
@@ -185,62 +174,6 @@ private fun ChannelRow(address: String?, onOpen: (android.content.Intent) -> Uni
         )
     }
     MenuRow(stringResource(R.string.channel_title)) { ask = true }
-}
-
-/**
- * Quiet notifications. On only while Android really lets Ruwano see notifications (read again on every return), so
- * the switch never claims more than it does. Turning it on shows the disclosure first, then Android's own screen.
- * [onSystemScreen]: that screen is about to open, so Protection is still open on return.
- */
-@Composable
-internal fun QuietNotificationsRow(onSystemScreen: () -> Unit = {}) {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val prefs by com.ruwano.launcher.data.AppPrefsStore.prefs.collectAsStateWithLifecycle()
-    val access = rememberListenerAccess()
-    var disclose by remember { mutableStateOf(false) }
-    var confirmOff by remember { mutableStateOf(false) }
-    if (confirmOff) {
-        // Not one tap: notices of apps that are not available would show again (audit G21).
-        DisclosureDialog(
-            title = stringResource(R.string.confirm_quiet_off_title),
-            body = stringResource(R.string.confirm_quiet_off_body),
-            continueLabel = stringResource(R.string.quiet_turn_off),
-            kind = com.ruwano.launcher.ui.DecisionKind.Protect,
-            onContinue = {
-                confirmOff = false
-                com.ruwano.launcher.data.AppPrefsStore.update { it.setQuietNotifications(false) }
-            },
-            onDismiss = { confirmOff = false },
-        )
-    }
-    if (disclose) {
-        DisclosureDialog(
-            title = stringResource(R.string.quiet_disclosure_title),
-            body = stringResource(R.string.quiet_disclosure_body),
-            continueLabel = stringResource(R.string.quiet_disclosure_continue),
-            onContinue = {
-                disclose = false
-                com.ruwano.launcher.data.AppPrefsStore.update { it.setQuietNotifications(true) }
-                onSystemScreen()
-                if (!com.ruwano.launcher.data.SystemScreens.open(context, com.ruwano.launcher.data.SystemScreens.notificationAccess())) {
-                    android.widget.Toast.makeText(context, R.string.screen_not_available, android.widget.Toast.LENGTH_LONG).show()
-                }
-            },
-            onDismiss = { disclose = false },
-        )
-    }
-    SwitchRow(
-        stringResource(R.string.settings_quiet),
-        prefs.quietNotifications && access,
-        { on ->
-            when {
-                !on -> confirmOff = true
-                access -> com.ruwano.launcher.data.AppPrefsStore.update { it.setQuietNotifications(true) }
-                else -> disclose = true
-            }
-        },
-        hint = stringResource(R.string.settings_quiet_hint),
-    )
 }
 
 /** Opt-in app icons (off by default: DESIGN.md's text-only launcher). */

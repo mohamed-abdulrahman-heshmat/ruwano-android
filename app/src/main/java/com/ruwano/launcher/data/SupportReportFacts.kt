@@ -43,7 +43,7 @@ object SupportReportFacts {
             watcherWanted = runCatching { StrongLayer.watcherWanted(c) }.getOrDefault(false),
             watcherRunning = runCatching { StrongLayer.watcherRunning(c) }.getOrDefault(false),
             coverRunning = com.ruwano.launcher.data.screen.ScreenCoverService.running.value,
-            quietNotifications = prefs.quietNotifications,
+            otherNotices = prefs.otherNotices,
             closeSharing = prefs.closeSharing,
             closeAi = prefs.closeAi,
             bedtimeOn = prefs.bedtime.on,
@@ -51,7 +51,6 @@ object SupportReportFacts {
             hiddenApps = prefs.hidden.size,
             pausedApps = prefs.pausedUntil.values.count { it > now },
             dailyLimits = prefs.dailyLimitMin.count { it.value > 0 },
-            silencedApps = prefs.silencedApps.size,
             language = runCatching { AppLanguage.current(c) }.getOrNull() ?: "system",
         )
     }

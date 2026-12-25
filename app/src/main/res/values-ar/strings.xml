@@ -123,18 +123,13 @@
     <string name="settings_show_all_apps">إظهار زر «كل التطبيقات» في الشاشة الرئيسية</string>
     <!-- Draft words: they wait for the work on voice and tone. -->
     <string name="notices_title">إشعارات روانو</string>
-    <string name="notices_protection">إشعار الحماية</string>
-    <string name="notices_allowed">مسموح</string>
+    <string name="notices_hint">التذكيرات وتنبيهات الحماية. ويظل أندرويد يعرض إشعارًا واحدًا ما دامت الحماية تعمل.</string>
+    <string name="notices_hint_pin">التذكيرات وتنبيهات الحماية. ويظل أندرويد يعرض إشعارًا واحدًا ما دامت الحماية تعمل. إيقافها يحتاج رمز PIN‏.</string>
     <string name="notices_off_in_android">متوقف في أندرويد</string>
-    <string name="notices_off_android">إشعارات روانو متوقفة في أندرويد، فلن يصلك شيء مما هنا.</string>
-    <string name="notices_off_ask_guardian">إشعارات روانو متوقفة في أندرويد. يستطيع المشرف تشغيلها من «الحماية».</string>
-    <string name="notices_reminders_off_android">التذكيرات متوقفة في إعدادات إشعارات أندرويد.</string>
     <string name="notices_alerts_off_title">إيقاف تنبيهات الحماية؟</string>
     <string name="notices_alerts_off_body">إذا توقف فلتر المواقع أو جزء آخر من الحماية، فلن يخبرك روانو.</string>
     <string name="notices_alerts_off_confirm">إيقاف التنبيهات</string>
     <string name="notices_alerts_keep">إبقاؤها تعمل</string>
-    <string name="settings_own_reminders">تذكيرات روانو</string>
-    <string name="settings_own_reminders_desc">الدقائق الباقية من الحد اليومي، وتذكير التجربة، وتذكير تغطية الشاشة.</string>
     <string name="settings_help">المساعدة والأسئلة الشائعة</string>
     <string name="settings_replay_tutorial">إعادة الجولة التعليمية</string>
     <string name="channel_title">قناة روانو على واتساب</string>
@@ -145,7 +140,7 @@
     <string name="home_settings">الإعدادات</string>
     <string name="fix_vpn">تشغيل الفلتر</string>
     <string name="vpn_disclosure_title">قبل التشغيل</string>
-    <string name="vpn_disclosure_body">سيطلب أندرويد السماح بشبكة VPN‏. يستخدمها روانو لفحص أسماء المواقع فقط، لا الصفحات أو الصور أو الرسائل. تُرسَل الأسماء مشفّرة إلى Cloudflare for Families بدل مزوّد الإنترنت.</string>
+    <string name="vpn_disclosure_body">سيطلب أندرويد السماح بشبكة VPN‏. يستخدمها روانو لفحص أسماء المواقع فقط، ولا يقرأ الصفحات أو الصور أو الرسائل أبدًا. تُرسَل أسماء المواقع مشفّرة إلى Cloudflare for Families لتفحصها بدل مزوّد الإنترنت.</string>
     <string name="vpn_disclosure_continue">متابعة</string>
     <string name="vpn_disclosure_cancel">ليس الآن</string>
     <string name="menu_favorite">إضافة إلى المفضلة</string>
@@ -197,7 +192,7 @@
     <string name="help_a_urge">اضغط مطولًا على مكان فارغ في الشاشة الرئيسية وافتح «لليوم فقط»: تنفّس، وشخص تثق به، واستراحة. للوصول إليه من أي تطبيق: اسحب من أعلى الشاشة، واضغط القلم، وأضف «لليوم فقط» إلى الإعدادات السريعة.</string>
     <string name="help_tile_button">إضافة إلى الإعدادات السريعة</string>
     <string name="help_q2">هل يسجّل روانو تصفحي؟</string>
-    <string name="help_a2">لا. لا يحتفظ روانو بسجل أو روابط أو صور. مع فلتر المواقع، تفحص Cloudflare for Families أسماء المواقع. ولا يخرج من الهاتف غير ذلك.</string>
+    <string name="help_a2">لا. لا يحتفظ روانو بسجل أو روابط أو صور. مع فلتر المواقع، تفحص Cloudflare for Families أسماء المواقع. ولا يخرج من الهاتف غير ذلك.</string>
     <string name="help_q3">كيف أغيّر إعدادًا؟</string>
     <string name="help_a3">اضغط مطولًا على مكان فارغ في الشاشة الرئيسية لفتح الإعدادات، ثم افتح «الحماية». مع مشرف تُدخل رمز PIN‏ أولًا.</string>
     <string name="help_q4">نسيت رمز PIN‏.</string>
@@ -275,7 +270,7 @@
     <string name="app_installed_success">تم تثبيت %1$s بنجاح</string>
     <string name="app_installed_guardian">تم تثبيت %1$s. سيظهر بعد موافقة المشرف.</string>
     <string name="dns_filter_title">فلتر المواقع</string>
-    <string name="dns_filter_subtitle">يرشّح مواقع البالغين في المتصفحات والتطبيقات التي تختارها فقط. لا يوجد فلتر يعرف كل المواقع. تفحص Cloudflare for Families أسماء المواقع.</string>
+    <string name="dns_filter_subtitle">يرشّح مواقع البالغين في المتصفحات والتطبيقات التي تختارها فقط. لا يوجد فلتر يعرف كل المواقع. تفحص Cloudflare for Families أسماء المواقع.</string>
     <string name="loading_apps">جارٍ تحميل التطبيقات…</string>
     <string name="apps_load_failed">تعذّر تحميل التطبيقات</string>
     <string name="retry">إعادة المحاولة</string>
@@ -412,7 +407,7 @@
     <string name="privacy_h_guard">حارس الإعدادات وحارس التطبيقات (اختياريان)</string>
     <string name="privacy_p_guard">يستخدم حارس الإعدادات اسم التطبيق واسم الشاشة التي تُفتح فقط، ليغطي التطبيقات المخفية والموقوفة مؤقتًا، وفي وضع «مع مشرف» فقط الشاشات التي توقف الحماية. وفي التطبيقات التي أغلقت الروابط داخلها، يستخدم أيضًا نوع الجزء المستخدم من الشاشة (مثل «صفحة ويب»)، ويرجع إلى الخلف إذا فتح التطبيق صفحة ويب داخله. ويذكّرك أيضًا إذا فُتح تطبيق اخترته لتغطية الشاشة والتغطية متوقفة، وفي أندرويد 12 وما بعده يرسم مربعات تغطية الشاشة. ويقرأ حارس التطبيقات أي تطبيق في المقدمة وكم بقي فيها اليوم، للتطبيقات المغلقة وحدود الوقت اليومية وتطبيقات تغطية الشاشة. لا يقرأ أيٌّ منها ما على الشاشة، ولا يُحفظ شيء من ذلك ولا يُرسَل. ومساعد التغطية موصوف مع تغطية الشاشة.</string>
     <string name="privacy_h_permissions">الأذونات</string>
-    <string name="privacy_p_permissions">يُستخدم إذن مدير الجهاز فقط حتى لا يُحذف روانو بالخطأ أو على يد طفل. وتُستخدم قائمة التطبيقات المثبّتة فقط لعرض تطبيقاتك ولاقتراح تطبيقات لتغطية الشاشة وفلتر المواقع. وتُظهر الإشعارات أن الحماية تعمل، وتنبّه قبل انتهاء الحد اليومي، وتخبرك إذا توقف فلتر المواقع أو تغطية الشاشة. والإشعارات الهادئة، إن شغّلتها، لا تنظر إلا إلى التطبيق الذي أرسل الإشعار وهل هو مكالمة، ولا تقرأ نصه أبدًا. وإذا أوقفت إشعارات تطبيقات أخرى، لا ينظر روانو إلا إلى التطبيق الذي أرسل الإشعار ونوعه، مثل مكالمة أو منبّه، ولا يقرأ نصه أبدًا. ولا يُستخدم الميكروفون إلا وأنت تسجّل ملاحظة صوتية في يومياتك.</string>
+    <string name="privacy_p_permissions">يُستخدم إذن مدير الجهاز فقط حتى لا يُحذف روانو بالخطأ أو على يد طفل. وتُستخدم قائمة التطبيقات المثبّتة فقط لعرض تطبيقاتك ولاقتراح تطبيقات لتغطية الشاشة وفلتر المواقع. وتُظهر الإشعارات أن الحماية تعمل، وتنبّه قبل انتهاء الحد اليومي، وتخبرك إذا توقف فلتر المواقع أو تغطية الشاشة. وإذا سمحت بالوصول إلى الإشعارات، لا ينظر روانو إلا إلى التطبيق الذي أرسل الإشعار ونوعه، مثل مكالمة أو منبّه، ولا يقرأ نصه أبدًا، ويزيل إشعارات التطبيقات المخفية أو المغلقة أو الموقوفة، وإشعارات باقي التطبيقات إذا أوقفتها. ولا يُستخدم الميكروفون إلا وأنت تسجّل ملاحظة صوتية في يومياتك.</string>
     <string name="privacy_h_child">الأطفال</string>
     <string name="privacy_p_child">مع مشرف، يضبط المشرف روانو بنفسه، وقد يكون الهاتف لطفل. ولا يطلب روانو أي معلومات عن مستخدم الهاتف. وأثناء عمل فلتر المواقع، تُرسَل أسماء المواقع التي تطلبها المتصفحات والتطبيقات المختارة إلى Cloudflare for Families‏.</string>
     <string name="privacy_h_delete">حذف بياناتك</string>
@@ -734,21 +729,12 @@
     <!-- Drafts, until the voice and tone are settled. "السماح بالإعدادات المحظورة" is Android's own name of that menu item. -->
     <string name="settings_group_notices">الإشعارات</string>
     <string name="silenced_title">إشعارات التطبيقات الأخرى</string>
-    <string name="silenced_needs_access">يحتاج إلى إذن</string>
-    <string name="silenced_none">لم تختر أي تطبيق</string>
-    <string name="silenced_hint">اختر تطبيقًا لإيقاف إشعاراته. يزيل روانو كل إشعار بعد وصوله، فقد يرنّ أو يظهر للحظة، ولا يعود. أما المكالمات الواردة والفائتة، والمنبّهات التي ترنّ، والإشعارات المستمرة (مثل الموسيقى) فتصل دائمًا.</string>
-    <string name="silenced_group_off">إشعاراتها متوقفة</string>
-    <string name="silenced_group_apps">التطبيقات</string>
-    <string name="silenced_app_off">متوقفة</string>
-    <string name="silenced_disclosure_body">اختيار تطبيق هنا يوقف إشعاراته. يجب أن يسمح أندرويد بذلك أولًا: سيفتح روانو إعدادات الوصول إلى الإشعارات.\n\nبهذا الإذن يعطي أندرويد روانو كل إشعار جديد. ينظر روانو فقط إلى التطبيق الذي أرسله ونوعه، مثل مكالمة أو منبّه، ويزيله إذا كنت قد اخترت هذا التطبيق. لا يقرأ عنوان الإشعار ولا نصه، ولا يحفظ أو يرسل أي شيء. للتوقف، ألغِ اختيار التطبيق أو أزل الإذن من إعدادات أندرويد.</string>
+    <string name="silenced_hint">عند الإيقاف تصل فقط المكالمات، والفائتة، والمنبّهات، والإشعارات المستمرة مثل الموسيقى.</string>
+    <string name="silenced_disclosure_body">يجب أن يسمح أندرويد أولًا: سيفتح روانو إعدادات الوصول إلى الإشعارات.\n\nينظر روانو فقط إلى التطبيق الذي أرسل كل إشعار ونوعه، مثل مكالمة أو منبّه، ويزيله. لا يقرأ أي نص ولا يحفظه أو يرسله. والتطبيقات المخفية أو المغلقة أو الموقوفة تبقى صامتة حتى بعد أن تعيد تشغيل الإشعارات.</string>
     <string name="silenced_no_access">لم يتوقف أي إشعار. ليس لدى روانو إذن الوصول إلى الإشعارات في أندرويد.</string>
-    <string name="silenced_allow">السماح بالوصول إلى الإشعارات</string>
     <string name="silenced_greyed_out">الخيار باهت في أندرويد؟ افتح معلومات التطبيق، واضغط قائمة النقاط الثلاث، ثم «السماح بالإعدادات المحظورة».</string>
     <string name="silenced_app_info">فتح معلومات التطبيق</string>
-    <string name="settings_quiet">الإشعارات الهادئة</string>
-    <string name="settings_quiet_hint">تُزال إشعارات التطبيقات المخفية أو المغلقة أو المتوقفة مؤقتًا لأكثر من يوم. أما التطبيق الذي انتهى وقته اليوم، أو ينتهي إيقافه المؤقت خلال يوم، فتعود إشعاراته عند انتهاء تلك المدة، حتى لو أنهيت الإيقاف قبلها. المكالمات تصل دائمًا.</string>
     <string name="quiet_disclosure_title">قبل أن تسمح بالوصول إلى الإشعارات</string>
-    <string name="quiet_disclosure_body">سيفتح أندرويد إعدادات الوصول إلى الإشعارات. بهذا الإذن يعطي أندرويد روانو كل إشعار جديد. ينظر روانو فقط إلى التطبيق الذي أرسله وهل هو مكالمة، ويزيله إذا كان هذا التطبيق مخفيًا أو مغلقًا في روانو، أو متوقفًا مؤقتًا لأكثر من يوم. وإذا انتهى وقت التطبيق اليوم، أو كان إيقافه المؤقت ينتهي خلال يوم، يؤجله روانو حتى تنتهي تلك المدة. لا يقرأ عنوان الإشعار ولا نصه، ولا يحفظ أو يرسل أي شيء. المكالمات وتنبيهات روانو نفسه لا تُزال أبدًا. للإيقاف، أطفئ هذا المفتاح أو أزل الإذن من إعدادات أندرويد.</string>
     <string name="quiet_disclosure_continue">متابعة</string>
     <string name="counter_lock">قفل عدّاد الأيام</string>
     <string name="counter_lock_hint_on">تغيير العدّ يطلب البصمة أو الوجه أو رمز الهاتف. يتحقق أندرويد منه ولا يراه روانو.</string>
@@ -761,9 +747,6 @@
     <string name="journal_lock_off_title">إيقاف قفل اليوميات</string>
     <string name="prompt_locked_long">محاولات كثيرة. انتظر %1$s.</string>
     <string name="guard_turned_off_at">أُوقفت حماية الحذف من إعدادات أندرويد في %1$s.</string>
-    <string name="quiet_turn_off">إيقاف</string>
-    <string name="confirm_quiet_off_title">إيقاف الإشعارات الهادئة؟</string>
-    <string name="confirm_quiet_off_body">ستظهر من جديد إشعارات التطبيقات غير المتاحة.</string>
     <string name="confirm_dns_off_title">إيقاف فلتر المواقع؟</string>
     <string name="confirm_dns_off_body">لن تُفلتَر المواقع على هذا الهاتف حتى يعمل الفلتر من جديد.</string>
     <string name="confirm_watcher_off_title">إيقاف حارس التطبيقات؟</string>

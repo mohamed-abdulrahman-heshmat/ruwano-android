@@ -1,16 +1,18 @@
 package com.ruwano.launcher.core
 
 /**
- * Quiet notifications: an app that is not available right now (hidden, not approved, paused, closed, or closed by the
+ * With Notification access: an app that is not available right now (hidden, not approved, paused, closed, or closed by the
  * gate) should not reach the person through its notifications either. Pure, so it is unit-tested.
  */
 object NotificationQuiet {
     /**
-     * True when the person turned off the notifications of [pkg] ([AppPrefs.silencedApps]) and [notice] is one that goes. It
-     * does not depend on Quiet notifications or on whether the app is available: it is a choice of its own.
+     * True when the person turned "Other apps' notifications" off and [notice] is one that goes. It does not depend on whether
+     * the app is available. Only apps: Android's own warnings, from system parts with no icon, are not "another app".
+     *
+     * @param isApp [pkg] has an icon in the launcher, or was installed by the person.
      */
-    fun turnedOff(pkg: String, ownPackage: String, prefs: AppPrefs, notice: NoticeTraits): Boolean =
-        pkg in prefs.silencedApps && pkg != ownPackage && !notice.stays
+    fun turnedOff(pkg: String, ownPackage: String, prefs: AppPrefs, notice: NoticeTraits, isApp: Boolean): Boolean =
+        !prefs.otherNotices && isApp && pkg != ownPackage && !notice.stays
 
     /**
      * Android removes a group's whole content with its summary. So the summary of a chosen app goes only when nothing in the
@@ -45,7 +47,7 @@ object NotificationQuiet {
         isAlarm: Boolean = false,
         unlistedUserApp: Boolean = false,
     ): Boolean {
-        if (!prefs.quietNotifications || isCall || pkg == ownPackage) return false
+        if (isCall || pkg == ownPackage) return false
         // An app the person installed with no icon here: quiet when the app watcher closes it too (a break, bedtime,
         // Guardian mode), so a hidden-icon chat app cannot be used from the shade (council review, 2026-12-15).
         if (app == null) return unlistedUserApp && (((prefs.stepAwayActive(nowMs) || bedtimeNow) && !isAlarm) || mode == Mode.Guardian)
@@ -69,7 +71,7 @@ object NotificationQuiet {
         maxOf(pausedLeftMs, limitLeftMs, holdLeftMs).takeIf { opensOtherwise && it in 1..MAX_ASIDE_MS }
 
     /**
-     * A notification that is not set aside is removed, but not that of a missed call: Quiet notifications says that calls are
+     * A notification that is not set aside is removed, but not that of a missed call: Ruwano says that calls are
      * never removed, and nothing else on the phone may tell of a call missed in a hidden app (council, 2026-12-25). It can wait
      * for the end of a break or a pause like any other.
      */

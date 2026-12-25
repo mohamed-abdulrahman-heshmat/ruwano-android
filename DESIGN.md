@@ -2,12 +2,12 @@
 name: Ruwano
 description: A calm, premium dark Android launcher — dark gray, one yellow accent, honest status
 colors:
-  surface-screen: "#1E1D21"
-  surface-raised: "#3A393F"
+  surface-screen: "#17161A"
+  surface-raised: "#35343A"
   surface-raised-pressed: "#4C4A52"
-  surface-highest: "#45444B"
+  surface-highest: "#414047"
   line-divider: "#4C4A52"
-  text-primary: "#FBF9F2"
+  text-primary: "#F3F0E6"
   text-secondary: "#C9C7CE"
   text-link: "#F6D85D"
   action-primary: "#F6D85D"
@@ -53,15 +53,15 @@ Colors and sizes live in `app/src/main/java/com/ruwano/launcher/ui/RuwanoTokens.
 
 ## Colors
 
-The tokens of the Figma file "Ruwano Brand" (Tokens 2.3.2), dark values: the app is dark only. A token is named after what it does on
+The tokens of the Figma file "Ruwano Brand" (Tokens 2.3.3), dark values: the app is dark only. A token is named after what it does on
 screen (`RuwanoTextLink`, `RuwanoSwitchTrackOn`), so several hold the same value: pick by the role, never by the look.
 
-- **Surfaces:** screen `#1E1D21`, raised `#3A393F` (cards, dialogs, digit keys), highest `#45444B` (fields, menus, toasts), raised-pressed
+- **Surfaces:** screen `#17161A`, raised `#35343A` (cards, dialogs, digit keys), highest `#414047` (fields, menus, toasts), raised-pressed
   `#4C4A52` (a row, a card or the second button under the finger), divider `#4C4A52`. No pure black and no pure white anywhere, except the cover's own "Black" style and its preview.
-- **Text:** primary `#FBF9F2`, secondary `#C9C7CE` (body, dates, hints), disabled `#9A98A2`.
+- **Text:** primary `#F3F0E6`, secondary `#C9C7CE` (body, dates, hints), disabled `#9A98A2`.
 - **Yellow** `#F6D85D`: the one main button, a link to a website (always underlined), what is on or chosen, progress, the breathing circle. Words and
   icons on yellow are always dark `#2C2B30`, never light.
-- **Second button:** `#2C2B30` with light words inside a `#85838F` border. The border carries it: its fill is close to the page. **Danger:** `#FF8FB0` with dark words.
+- **Second button:** `#252428` with light words inside a `#85838F` border. The border carries it: its fill is close to the page. **Danger:** `#FF8FB0` with dark words.
 - **Status:** success `#34BC86` (a real check passed), warning `#FF8049` (checking, worth a look), danger `#FF8FB0` (needs attention,
   errors). Always with a mark and a word: the mark has the color, the words stay in the text
   color. Pink words are only in the outlined danger button and in a row that removes something. The halo is 6%, behind the gray marks only.
@@ -158,10 +158,9 @@ available") is a `ScreenFrame`: 16dp above and below, its actions at the bottom.
   16dp with bodySmall, and 8dp to the words.
 - **State marks** — a state is never a filled box (that reads as a button): the same icon and the word,
   or a StatusMark before a sentence (the icon in a 28dp space; not known and optional are gray).
-- **Other apps' notifications** (`OtherNoticesPage`) — the choosing page. "Off", "Off for 2 apps" and "Notifications off" only while Android
-  gives the access; without it a warning card with the main button, "2 apps chosen" and "Chosen".
-- **Ruwano's notifications** (`NoticesPage`) — a switch is on only when the choice, the app's notifications and the channel in Android all
-  allow it. What only Android can change is a row with a state and an arrow, never a switch.
+- **Notifications** (Settings, both modes) — two switches and no pages. "Ruwano's notifications" is on only when the choice, the app's
+  notifications and its channels in Android all allow it; off in Android, "Off in Android" sits under it. "Other apps' notifications" is
+  off only while Android gives the access; until then it stays on, with a warning under it and the way to App info.
 - **ChoiceCard** — selectable card with a radio mark; selected = 2dp yellow border and a filled mark, no tint.
 - **AddChip** (quick picks of the approved apps) — a plus sign and the words in the second button's colors, 8dp corners.
 - **ChoiceChip** (journal mood) — 8dp corners, gray label; chosen = check mark, yellow fill, dark label. Never colour alone.

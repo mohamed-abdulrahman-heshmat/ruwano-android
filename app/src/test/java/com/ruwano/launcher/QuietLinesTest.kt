@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.ruwano.launcher.core.Mode
@@ -93,7 +94,7 @@ class QuietLinesTest {
         compose.onNodeWithText(string(R.string.ready_continue)).performClick()
         compose.waitForIdle()
         compose.mainClock.autoAdvance = false
-        compose.onNodeWithText(string(R.string.settings_support)).performClick()
+        compose.onNodeWithContentDescription(string(R.string.settings_support)).performClick()
         compose.mainClock.advanceTimeBy(500)
         compose.onNodeWithText(string(R.string.breathe_intro)).assertExists()
         compose.onNodeWithText(string(R.string.breathe_stop)).assertDoesNotExist()

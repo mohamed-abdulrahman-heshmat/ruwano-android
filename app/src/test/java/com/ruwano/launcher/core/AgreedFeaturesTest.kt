@@ -99,8 +99,8 @@ class AgreedFeaturesTest {
         appVersion = "0.6.14", androidVersion = "9", sdk = 28, maker = "INFINIX", model = "X650C", mode = Mode.Guardian,
         removal = "not started", isHome = true, uninstallGuard = "admin", batteryUnrestricted = null,
         filterWanted = true, filterRunning = true, lookupsReachFilter = false, settingsGuard = true,
-        watcherWanted = true, watcherRunning = false, coverRunning = false, quietNotifications = true,
-        closeSharing = true, closeAi = false, bedtimeOn = true, approvedApps = 12, hiddenApps = 0, pausedApps = 1, silencedApps = 2,
+        watcherWanted = true, watcherRunning = false, coverRunning = false, otherNotices = true,
+        closeSharing = true, closeAi = false, bedtimeOn = true, approvedApps = 12, hiddenApps = 0, pausedApps = 1,
         dailyLimits = 2, language = "ar",
     )
 

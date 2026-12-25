@@ -180,23 +180,32 @@ class TokenDesignShots : ShotTest() {
         }
     }
 
-    private val allowed = com.ruwano.launcher.core.NoticeAccess(app = true, reminders = true, alerts = true, protectionNotice = true)
+    private val allowed = com.ruwano.launcher.core.NoticeAccess(app = true, reminders = true, alerts = true)
 
-    private fun notices(name: String, access: com.ruwano.launcher.core.NoticeAccess, reminders: Boolean = true, large: Boolean = false) = shot(name) {
-        val page = @Composable {
-            com.ruwano.launcher.ui.launcher.PageFrame(
-                androidx.compose.ui.res.stringResource(com.ruwano.launcher.R.string.notices_title), {},
-            ) {
-                com.ruwano.launcher.ui.launcher.NoticesBody(
-                    access, reminders = true, alerts = true, showReminders = reminders,
-                    onAllow = {}, onReminders = { _, _ -> }, onAlerts = { _, _ -> }, onNotice = {},
-                )
+    /** The "Notifications" group of Settings: its two switches. */
+    private fun notices(
+        name: String,
+        access: com.ruwano.launcher.core.NoticeAccess = allowed,
+        guardian: Boolean = false,
+        waiting: Boolean = false,
+        large: Boolean = false,
+    ) {
+        com.ruwano.launcher.data.AppPrefsStore.init(compose.activity)
+        com.ruwano.launcher.data.AppPrefsStore.update { it.setOtherNotices(!waiting) }
+        shot(name) {
+            val group = @Composable {
+                com.ruwano.launcher.ui.RuwanoCard(Modifier.padding(20.dp)) {
+                    com.ruwano.launcher.ui.launcher.OwnNoticesSwitch(if (guardian) ({}) else null, access)
+                    com.ruwano.launcher.ui.CardDivider()
+                    com.ruwano.launcher.ui.launcher.OtherNoticesSwitch(access = false, mayBeGreyedOut = true)
+                }
             }
+            if (large) Large(group) else group()
         }
-        if (large) Large(page) else page()
+        com.ruwano.launcher.data.AppPrefsStore.update { it.setOtherNotices(true) }
     }
 
-    @Test fun noticesPage() = notices("128-notices", allowed)
+    @Test fun noticesSwitches() = notices("128-notices")
 
     @Config(qualifiers = "ar-$PHONE")
     @Test
@@ -210,7 +219,7 @@ class TokenDesignShots : ShotTest() {
 
     @Config(qualifiers = "ar-$PHONE")
     @Test
-    fun noticesGuardianArabic() = notices("132-notices-guardian-ar", allowed, reminders = false)
+    fun noticesGuardianArabic() = notices("132-notices-guardian-ar", guardian = true)
 
     @Composable
     private fun AlertsQuestion() = androidx.compose.foundation.layout.Column(Modifier.padding(24.dp)) {
@@ -277,7 +286,7 @@ class TokenDesignShots : ShotTest() {
         )
     }
 
-    /** Settings in the trial: the notifications are a row that opens their page. */
+    /** Settings in the trial. */
     @Config(qualifiers = "ar-$PHONE")
     @Test
     fun settingsTrialArabic() = shot("139-settings-trial-ar") {
@@ -297,31 +306,16 @@ class TokenDesignShots : ShotTest() {
         )
     }
 
-    /** "Other apps' notifications", with two apps chosen. */
-    private fun otherNotices(name: String, access: Boolean, two: Boolean = true, large: Boolean = false, act: () -> Unit = {}) = shot(name, act = act) {
-        val apps = listOf("Clock", "Instagram", "Messages", "Spotify", "WhatsApp", "YouTube").map { com.ruwano.launcher.core.AppInfo(it, "com.example.$it") }
-        val page = @Composable {
-            com.ruwano.launcher.ui.launcher.OtherNoticesPage(
-                apps, if (two) setOf("com.example.Instagram", "com.example.YouTube") else emptySet(), access, mayBeGreyedOut = true,
-                onToggle = { _, _ -> }, onAllow = {}, onAppInfo = {}, onBack = {},
-            )
-        }
-        if (large) Large(page) else page()
-    }
-
-    @Test fun otherNotices() = otherNotices("141-other-notices", access = true)
+    /** Other apps' notifications turned off, with the access not given yet. */
+    @Test fun otherNotices() = notices("141-other-notices-no-access", waiting = true)
 
     @Config(qualifiers = "ar-$PHONE")
     @Test
-    fun otherNoticesArabic() = otherNotices("142-other-notices-ar", access = true)
+    fun otherNoticesArabic() = notices("142-other-notices-no-access-ar", waiting = true)
 
     @Config(qualifiers = "ar-$PHONE")
     @Test
-    fun otherNoticesNoAccessArabic() = otherNotices("143-other-notices-no-access-ar", access = false)
-
-    @Config(qualifiers = "ar-$PHONE")
-    @Test
-    fun otherNoticesLargeArabic() = otherNotices("144-other-notices-large-ar", access = false, large = true)
+    fun otherNoticesLargeArabic() = notices("143-other-notices-large-ar", waiting = true, large = true)
 
     /** Approving many apps at once, and the last tip of the tutorial, as their dialogs end. */
     @Config(qualifiers = "ar-$PHONE")

@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+### A darker page (2026-12-25)
+Asked for by the owner. Not tried on a phone.
+- **The page, cards, fields and second button are darker, and the main text a little softer** (Brand tokens 2.3.3). The launch screen
+  follows. Secondary text, yellow and the status colors did not change.
+
+### Notifications are two switches (2026-12-25)
+Asked for by the owner. Not tried on a phone.
+- **Settings has two switches and no pages:** "Ruwano's notifications" (reminders and protection alerts; with a Guardian, turning it off
+  needs the PIN) and "Other apps' notifications" (off: only calls, missed calls, alarms and ongoing ones come through).
+- **Gone:** both notification pages, the per-app ticks, the "Quiet notifications" switch and the notification rows of Protection. Hidden,
+  closed and paused apps are now always silent once Ruwano has the notification access.
+- **Updating:** Ruwano's switch stays off only for someone who had both of the old ones off. Ticks are dropped. The privacy policy's
+  paragraph about permissions says what the new switch does.
+
 ### "Just for today" is a button with waves (2026-12-25)
 Asked for by the owner. Not tried on a phone.
 - **On Home it is a small square with three waves** in the bottom corner, on one row with "All apps". The words in the middle of Home are gone.

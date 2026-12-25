@@ -472,7 +472,7 @@ internal fun rememberPhoneChecks(guard: UninstallGuard): PhoneChecks {
 private fun readPhoneChecks(guard: UninstallGuard, refresh: Int): PhoneChecks {
     val context = LocalContext.current
     val prefs by AppPrefsStore.prefs.collectAsStateWithLifecycle()
-    return remember(guard, refresh, prefs.protectionAlerts) {
+    return remember(guard, refresh, prefs.ownNotices) {
         PhoneChecks(
             isHome = com.ruwano.launcher.AppRepository.isDefaultHome(context),
             uninstallOn = guard != UninstallGuard.Off,
@@ -492,7 +492,7 @@ private fun readPhoneChecks(guard: UninstallGuard, refresh: Int): PhoneChecks {
  * choice), so a Ruwano that is not the Home app is said here, with the way to fix it.
  */
 @Composable
-internal fun StatusChecks(actions: ProtectionActions, onNotices: () -> Unit) {
+internal fun StatusChecks(actions: ProtectionActions) {
     val context = LocalContext.current
     var refresh by remember { mutableIntStateOf(0) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { refresh++ }
@@ -546,15 +546,15 @@ internal fun StatusChecks(actions: ProtectionActions, onNotices: () -> Unit) {
             }
         }
         val prefs by AppPrefsStore.prefs.collectAsStateWithLifecycle()
-        val alertsWanted = prefs.protectionAlerts
+        val alertsWanted = prefs.ownNotices
         val alertsWords = when {
             alertsOn -> R.string.alerts_ok
             alertsWanted -> R.string.alerts_off_note
             else -> R.string.alerts_off_here
         }
         StatusLine(stringResource(alertsWords), ok = alertsOn)
-        // Turned off in Ruwano: its own page, not Android's, has the switch.
-        if (!alertsWanted) StatusFix(R.string.notices_title, onNotices)
+        // Turned off in Ruwano: turned on here, behind the PIN that is already in.
+        if (!alertsWanted) StatusFix(R.string.ready_turn_on) { com.ruwano.launcher.data.OwnNotices.setOn(context, true) }
         if (!alertsOn && alertsWanted) {
             StatusFix(R.string.alerts_fix) {
                 actions.onSystemScreen()

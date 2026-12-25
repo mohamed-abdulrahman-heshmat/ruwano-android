@@ -114,20 +114,4 @@
         <item quantity="many">مغلقة في %1$d تطبيقًا</item>
         <item quantity="other">مغلقة في %1$d تطبيق</item>
     </plurals>
-    <plurals name="silenced_summary">
-        <item quantity="zero">متوقفة في %1$d تطبيق</item>
-        <item quantity="one">متوقفة في تطبيق واحد</item>
-        <item quantity="two">متوقفة في تطبيقين</item>
-        <item quantity="few">متوقفة في %1$d تطبيقات</item>
-        <item quantity="many">متوقفة في %1$d تطبيقًا</item>
-        <item quantity="other">متوقفة في %1$d تطبيق</item>
-    </plurals>
-    <plurals name="silenced_chosen">
-        <item quantity="zero">اخترت %1$d تطبيق</item>
-        <item quantity="one">اخترت تطبيقًا واحدًا</item>
-        <item quantity="two">اخترت تطبيقين</item>
-        <item quantity="few">اخترت %1$d تطبيقات</item>
-        <item quantity="many">اخترت %1$d تطبيقًا</item>
-        <item quantity="other">اخترت %1$d تطبيق</item>
-    </plurals>
 </resources>

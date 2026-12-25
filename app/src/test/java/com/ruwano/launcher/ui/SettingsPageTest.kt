@@ -18,7 +18,7 @@ import org.robolectric.annotation.Config
 
 /**
  * Settings, drawn with callbacks: each row leads where it says, Hidden apps is not offered in Guardian mode (it is the
- * guardian's, behind the PIN), and Quiet notifications shows its disclosure before Android's screen, changing nothing.
+ * guardian's, behind the PIN), and the two notification switches are there in both modes.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class, qualifiers = "w411dp-h891dp-xxhdpi")
@@ -85,10 +85,9 @@ class SettingsPageTest {
     fun guardianModeDoesNotOfferHiddenApps() {
         show(Mode.Guardian)
         compose.onNodeWithText(string(R.string.settings_hidden)).assertDoesNotExist()
-        // Quiet notifications is on Protection only, behind the PIN: no switch here that asks for the PIN.
-        compose.onNodeWithText(string(R.string.settings_quiet)).assertDoesNotExist()
-        // The same for the notifications of other apps.
-        compose.onNodeWithText(string(R.string.silenced_title)).assertDoesNotExist()
+        // Both notification switches are here in this mode too.
+        compose.onNodeWithText(string(R.string.notices_title)).assertExists()
+        compose.onNodeWithText(string(R.string.silenced_title)).assertExists()
         // The Protection row names the mode in use.
         compose.onNodeWithText(string(R.string.protection_mode_guardian)).assertExists()
     }
