@@ -87,7 +87,6 @@ class TokenDesignShots : ShotTest() {
             com.ruwano.launcher.ui.SmallButton(word, {}, danger = true, enabled = on)
             com.ruwano.launcher.ui.ArrowAction(word, {}, enabled = on)
         }
-        com.ruwano.launcher.ui.LinkText(word)
         com.ruwano.launcher.ui.RuwanoCard {
             com.ruwano.launcher.ui.SwitchRow(word, true, {}, enabled = false)
             com.ruwano.launcher.ui.SwitchRow(word, false, {}, enabled = false)

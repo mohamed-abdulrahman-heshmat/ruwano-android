@@ -81,18 +81,6 @@ fun CardDivider() {
     RuwanoDivider(Modifier.padding(horizontal = LocalRowInset.current))
 }
 
-/** A link to a website outside the app, and nothing else: yellow and underlined, so the color is not the only sign. */
-@Composable
-internal fun LinkText(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text,
-        modifier,
-        style = MaterialTheme.typography.labelLarge,
-        color = RuwanoTextLink,
-        textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline,
-    )
-}
-
 /**
  * Opens another page, or the choices of a row: words and an arrow, no underline. Its first letter is on the content edge.
  * A step that does something where it stands is a [SmallButton].

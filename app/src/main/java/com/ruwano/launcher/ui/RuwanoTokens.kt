@@ -36,7 +36,7 @@ internal val RuwanoTextPrimary = Color(0xFFFBF9F2)
 /** Body copy under a title, dates, hints, captions. */
 internal val RuwanoTextSecondary = Color(0xFFC9C7CE)
 
-/** A link to a website outside the app, always underlined. Nothing else is one. */
+/** A link to a website outside the app, always underlined. Nothing else is one. No screen has one; `tools/design_tokens.py` reads it. */
 internal val RuwanoTextLink = Color(0xFFF6D85D)
 
 /** Words or a mark on a solid status fill. */
@@ -186,7 +186,6 @@ internal val RuwanoSpace12 = 12.dp
 internal val RuwanoSpace16 = 16.dp
 internal val RuwanoSpace24 = 24.dp
 internal val RuwanoSpace32 = 32.dp
-internal val RuwanoSpace48 = 48.dp
 internal val RuwanoScreenEdge = 20.dp
 internal val RuwanoHomeEdge = 28.dp
 internal val RuwanoCardInset = 18.dp

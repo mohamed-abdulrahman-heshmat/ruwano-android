@@ -83,7 +83,7 @@ One family, **IBM Plex Sans Arabic** (`res/font`, OFL in `assets/IBMPlexSansArab
 | Row label | titleMedium 17/26sp Medium | switches, filter row |
 | Body | bodyLarge 16/26sp, bodyMedium 15/24sp | text, the date on Home, a state with its mark |
 | Line under a row's name | bodySmall 13/22sp | rows of a card, notes under an app's name |
-| Button, link | labelLarge 15/24sp Medium | every button, `ArrowAction`, `LinkText` |
+| Button | labelLarge 15/24sp Medium | every button, `ArrowAction` |
 | Section label | labelMedium 13/20sp Medium | above each card |
 | Home favorite | `RuwanoHomeApp` 28/40sp Light | Home only |
 | App list | `RuwanoAppList` 20/30sp Regular | the app list |
@@ -101,7 +101,7 @@ Single column, capped at 600dp and centered on wide screens (`readingWidth()`), 
 Settings-like pages group related rows in **cards** (`RuwanoCard`): 12dp corners, the same as buttons, rows padded 18dp inside, hairline
 dividers, a chevron on tappable rows. A small label (`SectionHeader`) sits above each group. Cards are
 separated by 12dp; groups by 28dp, with 12dp under a group's label. Every other gap and padding is a step of the scale
-(`RuwanoSpace4` to `RuwanoSpace48`): a screen never types its own number (`SpacingScaleTest`). Depth comes from surface steps, never from shadows.
+(`RuwanoSpace4` to `RuwanoSpace32`; no screen needs 48 now): a screen never types its own number (`SpacingScaleTest`). Depth comes from surface steps, never from shadows.
 
 A page that is read or changed is a `PageFrame` (24dp under it). A step of something (setup, the PIN, turning protection off, "Not
 available") is a `ScreenFrame`: 16dp above and below, its actions at the bottom. Drawn outside the launcher, a page stands on `screenSurface()`.
@@ -126,7 +126,7 @@ available") is a `ScreenFrame`: 16dp above and below, its actions at the bottom.
   Centred when it is a way out that must not compete with the page's one action: "Guardian unlock" under the main button of every cover
   page, and at the end of the bedtime page (Guardian mode; the trial gets "Bedtime settings"). Above it on the bedtime page,
   "Emergency call" is a TonalButton with a phone mark: a safety action is a button.
-- **LinkText** — yellow and underlined: a link to a website outside the app, nothing else. No screen has one now.
+- A link to a website outside the app is yellow and underlined, and nothing else is. No screen has one now, so there is no part for it.
 - **DangerButton** — the last step before something is removed: filled danger pink, dark text, same size as PrimaryButton.
 - **DangerOutlineButton** — a step that turns protection down, on a page, in a card or in a dialog: danger text inside a danger border, no fill.
 - **FooterButtons** — the bottom of every full screen with a way back and a way on (setup, PIN, Forgot PIN, turning
