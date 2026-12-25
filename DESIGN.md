@@ -155,7 +155,7 @@ separated by 12dp; groups by 28dp. Depth comes from surface steps, never from sh
 - **Digit pad** — 70dp keys with 12dp corners on surface, 12dp apart both ways, always left-to-right; PIN dots are 14dp yellow circles, 11dp from the tenth digit.
 - **BrandMark** — the yellow mark alone (`ic_brand_mark`), on setup and the loading screen: 48dp or wider, a quarter of its width free around it.
 - **App icon** — the yellow mark on a `#2C2B30` tile, 49.5dp wide in the 108dp file. Below 48dp (notifications, the cover's Quick Settings
-  button) the close-up `ic_notification`, in one color.
+  button) the brand's one-color close-up `ic_notification`, its circle 86% of the canvas.
 - **Dialogs** — Material 3 on Surface with 16dp corners (from the theme's shapes). A dialog that asks for a
   decision is a `DecisionDialog`: the way on is a full-width filled button (yellow, danger when it turns protection
   down), the way out a full-width link under it. Menus, lists to pick one from
