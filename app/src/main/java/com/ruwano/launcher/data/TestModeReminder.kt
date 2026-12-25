@@ -38,7 +38,7 @@ object TestModeReminder {
         val day = TestReminders.due(since, now, prefs.getInt(KEY_SHOWN, 0)) ?: return
         // Ruwano's reminders switched off in Settings: this one is passed over, not saved for later.
         AppPrefsStore.init(c)
-        if (!AppPrefsStore.prefs.value.ownReminders) return prefs.edit().putInt(KEY_SHOWN, day).apply()
+        if (!AppPrefsStore.prefs.value.ownNotices) return prefs.edit().putInt(KEY_SHOWN, day).apply()
         prefs.edit().putInt(KEY_SHOWN, day).apply()
         notify(c)
     }

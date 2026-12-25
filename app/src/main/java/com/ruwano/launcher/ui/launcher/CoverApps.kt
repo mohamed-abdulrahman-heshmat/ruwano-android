@@ -199,7 +199,7 @@ internal fun CoverRemindRow(s: CoverSettings, change: ((CoverSettings) -> CoverS
             com.ruwano.launcher.ui.StatusNote(stringResource(R.string.cover_remind_needs), StatusKind.Warning)
         }
         // The notice is one of Ruwano's reminders; the button over the app is not.
-        if (s.remind && !prefs.ownReminders) {
+        if (s.remind && !prefs.ownNotices) {
             com.ruwano.launcher.ui.StatusNote(stringResource(R.string.cover_remind_button_only), StatusKind.Neutral)
         }
     }

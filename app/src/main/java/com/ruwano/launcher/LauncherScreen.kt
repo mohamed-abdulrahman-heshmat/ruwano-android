@@ -144,9 +144,12 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private enum class Screen { Home, List, Settings, Support, Help, Hidden, Privacy, Ready, Journal, Notices }
+private enum class Screen { Home, List, Settings, Support, Help, Hidden, Privacy, Ready, Journal }
 
 private const val SETTINGS_STATE_KEY = "settings"
+
+/** In place of an app's package name in [LauncherInputs.onAppOptions]: the PIN is asked for Ruwano's notifications. */
+internal const val NOTICES_PIN = "ruwano:notices"
 
 /**
  * What the launcher needs from the protection layer; the router builds it from the ViewModel state.
@@ -651,9 +654,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                         onShowAllApps = { on -> AppPrefsStore.update { it.setShowAllAppsButton(on) } },
                         showSupport = prefs.showSupportOnHome,
                         onShowSupport = { on -> AppPrefsStore.update { it.setShowSupportOnHome(on) } },
-                        ownReminders = prefs.ownReminders,
-                        onOwnReminders = { on -> com.ruwano.launcher.data.OwnNotices.setReminders(context, on) },
-                        onNotices = { enterScreen(Screen.Notices) },
+                        onNoticesPin = { input.onAppOptions(NOTICES_PIN) },
                         onSupport = { enterScreen(Screen.Support) },
                         onHidden = { enterScreen(Screen.Hidden) },
                         onHelp = { enterScreen(Screen.Help) },
@@ -670,12 +671,6 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                     )
                 }
                 Screen.Privacy -> PrivacyPage(onBack = ::goBack)
-                // Left open from before Guardian mode: from then on it is on Protection, behind the PIN.
-                Screen.Notices -> if (mode == Mode.Guardian) {
-                    LaunchedEffect(Unit) { screen = Screen.Settings }
-                } else {
-                    com.ruwano.launcher.ui.launcher.NoticesPage(onBack = ::goBack)
-                }
                 Screen.Support -> SupportScreen(bedtime = null)
                 // A restored screen (the app was recreated) never skips the lock: it must have been opened through it.
                 Screen.Journal -> if (com.ruwano.launcher.ui.launcher.JournalLock.mayShow(context)) {
@@ -791,7 +786,17 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                 },
             )
         }
-        input.unlockedApp?.let { pkg ->
+        // The PIN was entered to turn Ruwano's notifications off: the confirmation follows it.
+        if (input.unlockedApp == NOTICES_PIN) {
+            com.ruwano.launcher.ui.launcher.NoticesOffDialog(
+                onConfirm = {
+                    com.ruwano.launcher.data.OwnNotices.setOn(context, false)
+                    input.onAppOptionsDone()
+                },
+                onDismiss = input.onAppOptionsDone,
+            )
+        }
+        input.unlockedApp?.takeIf { it != NOTICES_PIN }?.let { pkg ->
             val app = apps.firstOrNull { it.packageName == pkg }
             if (app == null) {
                 // Removed meanwhile (for example just uninstalled): nothing left to show.
@@ -1167,43 +1172,59 @@ internal fun HomeScreen(
             }
         }
 
-        // Outside the scrolling part, so it stays in sight with eight favorites and large text. Its name says nothing to
-        // someone who looks at the phone (owner, 2026-12-24).
-        // Only as wide as its words: the space beside them stays Home's own, where a long press opens Settings.
-        if (onSupport != null) {
-            com.ruwano.launcher.ui.SmallButton(
-                stringResource(R.string.settings_support),
-                onSupport,
-                // Clear of the last app name when the names fill the page.
-                Modifier.align(Alignment.CenterHorizontally).padding(top = RuwanoSpace8),
-            )
-        }
-
         // A quiet handle at the bottom: the swipe still works anywhere, but the page now shows that there is more
         // below and where. Without it, a Home with no favorites was a clock and nothing else (affordance review of
         // 0.6.14). One tap opens the list too, for people who never swipe. The owner asked for a cleaner Home: it shows
         // only when the person turns it on in Settings, an empty Home too: switched off, it showed there anyway and the
         // switch seemed broken (owner's phone test, 2026-12-16). The tutorial teaches the swipe. The "Hard moment?"
-        // link left Home too (owner's UX review, 2026-12-16); the line above is its quieter form, for who asks for it.
-        if (showAllApps) {
-            Row(
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onOpenList)
-                .padding(vertical = RuwanoSpace8),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                Icons.Filled.KeyboardArrowUp,
-                contentDescription = null,
-                tint = RuwanoTextSecondary,
-                modifier = Modifier.size(com.ruwano.launcher.ui.RuwanoIconSizeButton),
-            )
-            Spacer(Modifier.width(RuwanoSpace8))
-            Text(stringResource(R.string.home_all_apps), style = MaterialTheme.typography.labelLarge, color = RuwanoTextSecondary)
-        }
+        // link left Home too (owner's UX review, 2026-12-16); the button beside it is its quieter form, for who asks for it.
+        // Outside the scrolling part, so both stay in sight with eight favorites and large text.
+        if (showAllApps || onSupport != null) {
+            // Clear of the last app name when the names fill the page.
+            Box(Modifier.fillMaxWidth().padding(vertical = RuwanoSpace8)) {
+                if (showAllApps) {
+                    Row(
+                        Modifier
+                            // Centred, and clear of the button's corner on both sides: a tap there is never the other one.
+                            .align(Alignment.Center)
+                            .padding(horizontal = com.ruwano.launcher.ui.RuwanoControlHeight + RuwanoSpace8)
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onOpenList)
+                            .padding(vertical = RuwanoSpace8),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            Icons.Filled.KeyboardArrowUp,
+                            contentDescription = null,
+                            tint = RuwanoTextSecondary,
+                            modifier = Modifier.size(com.ruwano.launcher.ui.RuwanoIconSizeButton),
+                        )
+                        Spacer(Modifier.width(RuwanoSpace8))
+                        Text(stringResource(R.string.home_all_apps), style = MaterialTheme.typography.labelLarge, color = RuwanoTextSecondary)
+                    }
+                }
+                // "Just for today", as its waves alone: the name says nothing to someone who looks at the phone, and the
+                // mark even less (owner, 2026-12-25). The same square as the app list's gear.
+                if (onSupport != null) {
+                    IconButton(
+                        onClick = onSupport,
+                        modifier = Modifier
+                            .align(Alignment.CenterEnd)
+                            .size(com.ruwano.launcher.ui.RuwanoControlHeight)
+                            .background(com.ruwano.launcher.ui.RuwanoControlBackground, com.ruwano.launcher.ui.RuwanoButtonShape)
+                            .border(com.ruwano.launcher.ui.RuwanoBorder, com.ruwano.launcher.ui.RuwanoControlBorder, com.ruwano.launcher.ui.RuwanoButtonShape),
+                    ) {
+                        Icon(
+                            androidx.compose.ui.res.painterResource(R.drawable.ic_tile_support),
+                            contentDescription = stringResource(R.string.settings_support),
+                            tint = RuwanoTextSecondary,
+                            modifier = Modifier.size(24.dp),
+                        )
+                    }
+                }
+            }
         }
     }
 }

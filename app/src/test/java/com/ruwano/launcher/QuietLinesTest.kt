@@ -93,7 +93,7 @@ class QuietLinesTest {
         compose.onNodeWithText(string(R.string.ready_continue)).performClick()
         compose.waitForIdle()
         compose.mainClock.autoAdvance = false
-        compose.onNodeWithText(string(R.string.settings_support)).performClick()
+        compose.onNodeWithContentDescription(string(R.string.settings_support)).performClick()
         compose.mainClock.advanceTimeBy(500)
         compose.onNodeWithText(string(R.string.breathe_intro)).assertExists()
         compose.onNodeWithText(string(R.string.breathe_stop)).assertDoesNotExist()

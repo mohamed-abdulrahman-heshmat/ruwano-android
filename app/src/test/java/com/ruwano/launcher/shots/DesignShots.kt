@@ -613,14 +613,17 @@ class DesignShots : ShotTest() {
      * The decision dialog's content as it sits in the dialog (a Robolectric window capture does not include dialog
      * windows): a plain one, the one that turns protection down, and the pink one that removes something.
      */
-    @Test fun dialogs() = shot("30-dialogs") {
+    // The three stacked need more than a phone's height: on one, the last button was squeezed in the picture.
+    @Config(qualifiers = LONG)
+    @Test
+    fun dialogs() = shot("30-dialogs") {
         androidx.compose.foundation.layout.Column(
             Modifier.padding(24.dp),
             verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(24.dp),
         ) {
             com.ruwano.launcher.ui.DecisionKind.entries.forEach { kind ->
                 val (title, body) = when (kind) {
-                    com.ruwano.launcher.ui.DecisionKind.Normal -> "Start a 30-minute break?" to "Until it ends only Phone, Camera and Settings open."
+                    com.ruwano.launcher.ui.DecisionKind.Normal -> "Start a 30-minute break?" to "Every app closes until it ends, Phone and Camera too."
                     com.ruwano.launcher.ui.DecisionKind.Protect -> "Turn off protection?" to "Turning off waits 48 hours."
                     com.ruwano.launcher.ui.DecisionKind.Danger -> "Remove Chess?" to "It will no longer show on this phone."
                 }
@@ -645,6 +648,21 @@ class DesignShots : ShotTest() {
                     androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 24.dp))
                     com.ruwano.launcher.ui.DialogActions(on, {}, out, {}, kind)
                 }
+            }
+        }
+    }
+
+    /** One dialog at twice the text size on a small phone, with long Arabic words on both buttons: neither is squeezed. */
+    @Config(qualifiers = "ar-w360dp-h640dp-xhdpi")
+    @Test
+    fun dialogLargeArabic() = shot("31-dialog-large-ar") {
+        Large {
+            androidx.compose.foundation.layout.Column(Modifier.padding(24.dp)) {
+                com.ruwano.launcher.ui.DialogActions(
+                    androidx.compose.ui.res.stringResource(com.ruwano.launcher.R.string.notices_alerts_off_confirm), {},
+                    androidx.compose.ui.res.stringResource(com.ruwano.launcher.R.string.keep_protection), {},
+                    kind = com.ruwano.launcher.ui.DecisionKind.Protect,
+                )
             }
         }
     }

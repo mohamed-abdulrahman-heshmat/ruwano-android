@@ -9,7 +9,7 @@ import org.junit.Test
 class NotificationQuietTest {
     private val now = 1_700_000_000_000L
     private val app = AppInfo("Game", "com.game")
-    private val on = AppPrefs(quietNotifications = true)
+    private val on = AppPrefs()
 
     private fun silence(
         prefs: AppPrefs,
@@ -27,9 +27,8 @@ class NotificationQuietTest {
     }
 
     @Test
-    fun openAppsAndSwitchOffAreLeftAlone() {
+    fun openAppsAreLeftAlone() {
         assertFalse(silence(on))
-        assertFalse(silence(AppPrefs(hidden = setOf("com.game"))))
     }
 
     @Test
@@ -79,18 +78,19 @@ class NotificationQuietTest {
         assertNull(NotificationQuiet.setAsideMs(true, pausedLeftMs = 0, limitLeftMs = 0, holdLeftMs = 0))
     }
 
-    private val chosen = AppPrefs(silencedApps = setOf("com.game", "com.ruwano.launcher"))
+    private val off = AppPrefs(otherNotices = false)
 
-    private fun turnedOff(notice: NoticeTraits, prefs: AppPrefs = chosen, pkg: String = "com.game") =
-        NotificationQuiet.turnedOff(pkg, "com.ruwano.launcher", prefs, notice)
+    private fun turnedOff(notice: NoticeTraits, prefs: AppPrefs = off, pkg: String = "com.game", isApp: Boolean = true) =
+        NotificationQuiet.turnedOff(pkg, "com.ruwano.launcher", prefs, notice, isApp)
 
     @Test
-    fun aChosenAppIsSilentWithQuietNotificationsOff() {
+    fun withTheSwitchOffEveryOtherAppIsSilent() {
         assertTrue(turnedOff(NoticeTraits("msg")))
-        assertTrue(turnedOff(NoticeTraits(null)))
-        assertFalse(turnedOff(NoticeTraits("msg"), pkg = "com.other"))
+        assertTrue(turnedOff(NoticeTraits(null), pkg = "com.other"))
         assertFalse(turnedOff(NoticeTraits("msg"), pkg = "com.ruwano.launcher"))
-        // Quiet notifications alone does not choose any app.
+        // Android's own warnings are not another app's.
+        assertFalse(turnedOff(NoticeTraits("sys"), pkg = "android", isApp = false))
+        // On, which is the default: nothing is removed for it.
         assertFalse(turnedOff(NoticeTraits("msg"), prefs = on))
     }
 
@@ -120,20 +120,11 @@ class NotificationQuietTest {
     }
 
     @Test
-    fun chosenAppsAreSavedAndDroppedWhenUninstalled() {
-        val p = AppPrefs().setSilenced("com.game", true).setSilenced("com.chat", true).setSilenced("com.chat", false)
-        assertEquals(setOf("com.game"), AppPrefsCodec.decode(AppPrefsCodec.encode(p)).silencedApps)
-        assertTrue(AppPrefsCodec.decode("quiet=true").silencedApps.isEmpty())
-        assertEquals(setOf("com.game"), p.prune(setOf("com.game"), now).silencedApps)
-        assertTrue(p.prune(setOf("com.chat"), now).silencedApps.isEmpty())
+    fun theSwitchIsSavedAndOnForSomeoneWhoUpdates() {
+        assertFalse(AppPrefsCodec.decode(AppPrefsCodec.encode(off)).otherNotices)
+        // Ticks and Quiet notifications saved before are dropped, and the switch starts on.
+        assertTrue(AppPrefsCodec.decode("quiet=true\nsilent=com.game").otherNotices)
         // Ending protection does not undo it: it is not a lock.
-        assertEquals(setOf("com.game"), p.clearRestrictions().silencedApps)
-    }
-
-    @Test
-    fun theAccessAskedForHereDoesNotTurnQuietNotificationsOn() {
-        assertFalse(on.beforeNoticeAccess(hasAccess = false).quietNotifications)
-        assertTrue(on.beforeNoticeAccess(hasAccess = true).quietNotifications)
-        assertEquals(setOf("com.game"), on.setSilenced("com.game", true).setQuietNotifications(false).silencedApps)
+        assertFalse(off.clearRestrictions().otherNotices)
     }
 }

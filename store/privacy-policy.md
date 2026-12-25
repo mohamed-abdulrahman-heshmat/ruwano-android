@@ -59,13 +59,13 @@ screen opens, Ruwano shows what the permission lets it see and what it does with
   goes back when the app opens a web page inside itself. On Android 12 and later it also draws
   the screen cover's blocks while the cover runs, because Android shows them fully only from this service. It
   does not read the text on the screen or what you type, and nothing is stored or sent.
-- **Notifications** (only if you turn off other apps' notifications, or with "Quiet notifications" on). Android gives
+- **Notifications** (only if you allow notification access, by turning off "Other apps' notifications"). Android gives
   Ruwano each new notification. Ruwano looks only at which app sent it and what kind it is, such as a call or an alarm.
-  It removes the notifications of the apps you chose, except calls, missed calls, alarms and ongoing ones. With
-  "Quiet notifications" on, it also removes a notification when its app is hidden or closed in
-  Ruwano, or paused for longer than a day, and sets it aside in Android when the app is out of time today or its pause
-  ends within a day. It does not read the title or text, and no notification is stored or sent. Calls and Ruwano's own
-  notices are never removed.
+  With "Other apps' notifications" off, it removes other apps' notifications, except calls, missed calls, alarms and
+  ongoing ones. With the access, it also removes a notification when its app is hidden or closed in Ruwano, or paused
+  for longer than a day, and sets it aside in Android when the app is out of time today or its pause ends within a day.
+  It does not read the title or text, and no notification is stored or sent. Calls and Ruwano's own notices are never
+  removed.
 - **Your settings**, PIN (stored as a salted hash), your lists, limits, the apps chosen for the screen cover,
   the journal (encrypted with a key kept in Android's keystore) and the day counter. They are not included in
   Android backups.

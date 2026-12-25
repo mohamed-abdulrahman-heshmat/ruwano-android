@@ -150,7 +150,7 @@ object UsageToday {
     fun warnOnce(context: Context, pkg: String, label: String, leftMs: Long) {
         // Switched off in Settings: no notice, and the day is not marked, so turning it on again still warns today.
         AppPrefsStore.init(context)
-        if (!AppPrefsStore.prefs.value.ownReminders) return
+        if (!AppPrefsStore.prefs.value.ownNotices) return
         val day = dayOf(today(context))
         if (warned[pkg] == day) return
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager

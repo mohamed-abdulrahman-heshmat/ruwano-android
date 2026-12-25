@@ -139,7 +139,7 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
             _ui.collect {
                 SystemScreenPassOpen.set(it.route)
                 val pass = com.ruwano.launcher.data.SystemScreenPass
-                val optionsOpen = it.unlockedApp != null
+                val optionsOpen = it.unlockedApp != null && it.unlockedApp != com.ruwano.launcher.NOTICES_PIN
                 // The options close as they open an Android page, so that page keeps its pass: ending it here closed the
                 // page at once. It ends as every step does: back in Ruwano, another app, the screen off, or the time.
                 pass.appOptionsOpen = optionsOpen
@@ -284,8 +284,8 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
         (effect as? SetupEffect.Commit)?.let(::commit)
     }
 
-    /** A Guardian starts with the alerts on, whatever was chosen in the trial: turning them off needs the PIN from now on. */
-    private fun alertsOnForGuardian() = com.ruwano.launcher.data.AppPrefsStore.update { it.setProtectionAlerts(true) }
+    /** A Guardian starts with Ruwano's notifications on, whatever was chosen in the trial: turning them off needs the PIN from now on. */
+    private fun alertsOnForGuardian() = com.ruwano.launcher.data.AppPrefsStore.update { it.setOwnNotices(true) }
 
     private fun commit(effect: SetupEffect.Commit) {
         val e = engine ?: return

@@ -13,7 +13,7 @@ object OwnNotices {
     private const val FILE = "ruwano_notices"
     private const val KEY_ALERTS_SEEN = "alerts_allowed_seen"
 
-    /** The channels of the "Reminders" switch. */
+    /** The channels of the reminders. */
     private val REMINDER_CHANNELS = listOf(TestModeReminder.CHANNEL, UsageToday.CHANNEL, COVER_REMIND_CHANNEL)
 
     private fun manager(c: Context) = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -29,29 +29,24 @@ object OwnNotices {
         app = androidx.core.app.NotificationManagerCompat.from(c).areNotificationsEnabled(),
         reminders = REMINDER_CHANNELS.any { channelAllowed(c, it) },
         alerts = channelAllowed(c, ALERT_CHANNEL),
-        protectionNotice = channelAllowed(c, PROTECTION_CHANNEL),
     )
 
     /** The person's own choice, whatever Android says. */
     fun alertsWanted(c: Context): Boolean {
         AppPrefsStore.init(c)
-        return AppPrefsStore.prefs.value.protectionAlerts
+        return AppPrefsStore.prefs.value.ownNotices
     }
 
-    /** Off also takes away an alert that is showing. The notice of a running service is never touched here. */
-    fun setAlerts(c: Context, on: Boolean) {
-        AppPrefsStore.update { it.setProtectionAlerts(on) }
+    /** Off also takes away a notice that is showing. The notice of a running service is never touched here. */
+    fun setOn(c: Context, on: Boolean) {
+        AppPrefsStore.update { it.setOwnNotices(on) }
         if (on) return
         val app = c.applicationContext
         FilterOffAlert.clear(app)
         clearGuardOffNotice(app)
         clearWatcherLostNotice(app)
         clearCoverOffNotice(app)
-    }
-
-    fun setReminders(c: Context, on: Boolean) {
-        AppPrefsStore.update { it.setOwnReminders(on) }
-        if (!on) clearCoverRemindNotice(c.applicationContext)
+        clearCoverRemindNotice(app)
     }
 
     /** Android's page for all of Ruwano's notifications. */
@@ -62,12 +57,6 @@ object OwnNotices {
     fun alertsPage(c: Context): List<Intent> {
         runCatching { manager(c).createNotificationChannel(alertChannel(c)) }
         return channelPage(c, ALERT_CHANNEL)
-    }
-
-    /** Android's page for the quiet notice of a running protection service. */
-    fun protectionPage(c: Context): List<Intent> {
-        runCatching { ensureProtectionChannel(c) }
-        return channelPage(c, PROTECTION_CHANNEL)
     }
 
     private fun channelPage(c: Context, id: String): List<Intent> = listOf(

@@ -28,19 +28,16 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
 - In Trial, a permission step Ruwano opens lets the Settings app through its own hide, pause and limit
   rules until the person is back in Ruwano (at most 10 minutes). Covering it would close the step itself.
 - Protection stays open, with no new PIN, for a guardian who comes back from such a step within those 10 minutes.
-- Guardian: Android's own Notification access page is not covered by the Settings guard, so quiet notifications can
-  still be switched off there. Inside Ruwano, turning them off needs the PIN (Protection).
+- Guardian: Android's own Notification access page is not covered by the Settings guard (council, 2 of 3), so the access can be
+  taken away there, and hidden and closed apps then notify again.
 - Other apps' notifications: Android hands a notification over after it is posted, so it can ring or show for a moment before Ruwano
-  removes it. A missed call stays, from a hidden app too (council, 2026-12-25); tapping it leads to the page that says the app is
-  not available.
-- In the trial, Android's App info page for Ruwano, opened from "Other apps' notifications", is closed when the person hid or paused
-  the Settings app: that page has Force stop, so it passes only from Protection. Kept (council, 2 of 3): the pass is one for every app's info page.
-- Notification access serves two features. Given for one of them, the other turns on with no notice of its own: both notices say that
-  Android's settings will open, which is not true then. It needs one new sentence (owner, with the UX writing).
-- Android's Notification access page stays open to a Guardian's phone (council, 2 of 3): the Settings guard's notice lists every
-  screen it covers, so one more needs new words, and the page's name is not known on every phone.
-- Quiet notifications: a message set aside comes back when the pause or the break was to end. Ended sooner by hand, it still
-  waits for that time: Android gives an app no call that brings it back earlier. The switch says so.
+  removes it. A missed call stays, from a hidden app too (council, 2026-12-25). Silencing one app while the others stay is gone
+  (owner, 2026-12-25). Android's own warnings, from parts with no icon, still come.
+- Hidden, closed and paused apps are silent only after the access was given once, by turning "Other apps' notifications" off.
+- In the trial, Android's App info page for Ruwano, opened from that switch, is closed when the person hid or paused
+  the Settings app: that page has Force stop, so it passes only from Protection.
+- A message set aside comes back when the pause or the break was to end. Ended sooner by hand, it still waits for that time:
+  Android gives an app no call that brings it back earlier.
 - The website filter works in browsers and the chosen apps only (owner, 2026-12-22). An app that is not chosen is not
   filtered, also when it shows web pages. Android's key icon stays while the filter is on, and another VPN cannot run
   beside it.
@@ -104,16 +101,16 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
 
 ## Needs a phone test (other apps' notifications, 2026-12-25)
 
-- Tick a chat app: its message goes, its call and its missed call stay, and no empty group is left in the shade.
-- The access taken away in Android: the row says "Needs access" and the page says that nothing is turned off.
-- An APK installed by hand on Android 13 or newer: "Allow restricted settings" is where the page says, also with a Guardian.
+- Switch "Other apps' notifications" off: a chat message goes, its call and its missed call stay, and no empty group is left in the shade.
+- The access taken away in Android: the switch is on again, with the warning under it.
+- An APK installed by hand on Android 13 or newer: "Allow restricted settings" is where the row says.
 
 ## Needs a phone test (website filter, 2026-12-25)
 
 - Airplane mode with Protection open: the row says that the filter cannot reach its service. Back online, it says "Running" within
   about a minute without opening a site; the same from Wi-Fi to mobile data, and after signing in to a public Wi-Fi.
 - No app under "Apps it filters": the row, the page and the summary all say so, also offline, and the Quick Settings button is off.
-- Quiet notifications on, a missed call in a hidden app: its notification stays.
+- With the access, a missed call in a hidden app: its notification stays.
 
 ## Needs a phone test (council, 2026-12-23)
 
@@ -121,7 +118,7 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
 - Guardian, the filter turned off from Android: the page that says apps are closed has "Turn on filter", and it needs no PIN.
 - Guardian, a closed app opened from recent apps: "Guardian unlock" and the PIN lead to that app in the approved list.
 - Settings guard on and App guard off: the notice about the last minutes of a daily limit comes.
-- "Quiet notifications" on: a message of an app paused for 30 minutes comes back when the pause is over.
+- With the access: a message of an app paused for 30 minutes comes back when the pause is over.
 - Android 13 and later: "Add to quick settings" in Help.
 
 ## Needs a phone test (from the council review of 2026-12-03)
@@ -141,7 +138,7 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
 - Screen cover: a cover over a still page stays past 30 seconds while the page around it does not change; scrolling a
   comment sheet over a feed does not move the feed's covers; a dark-mode switch while a face is found still covers it.
 - Guardian: an app that hid its launcher icon, opened by a dialer code, is covered (package visibility by MAIN).
-- Quiet notifications in Guardian: after Ruwano's process restarts, chat messages stay; with the filter down they
+- With the access, in Guardian: after Ruwano's process restarts, chat messages stay; with the filter down they
   come back once it runs again.
 - Guardian: Android's "Display over other apps" screen is covered (list and Ruwano's own page, also from Settings
   search); "Allow display over other apps" on Protection and in the screen cover opens it until the

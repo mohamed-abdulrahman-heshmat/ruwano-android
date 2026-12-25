@@ -23,7 +23,7 @@ data class ReportFacts(
     val watcherWanted: Boolean,
     val watcherRunning: Boolean,
     val coverRunning: Boolean,
-    val quietNotifications: Boolean,
+    val otherNotices: Boolean,
     val closeSharing: Boolean,
     val closeAi: Boolean,
     val bedtimeOn: Boolean,
@@ -31,7 +31,6 @@ data class ReportFacts(
     val hiddenApps: Int,
     val pausedApps: Int,
     val dailyLimits: Int,
-    val silencedApps: Int,
     val language: String,
 )
 
@@ -67,11 +66,10 @@ object SupportReport {
             "home app: ${yes(f.isHome)} · uninstall protection: ${f.uninstallGuard} · battery unrestricted: ${known(f.batteryUnrestricted)}",
             "website filter: $filter",
             "settings guard: ${known(f.settingsGuard)} · app watcher: $watcher · screen cover: ${if (f.coverRunning) "on" else "off"}",
-            "quiet notifications: ${yes(f.quietNotifications)} · sharing apps closed: ${yes(f.closeSharing)} · " +
+            "other apps' notifications: ${yes(f.otherNotices)} · sharing apps closed: ${yes(f.closeSharing)} · " +
                 "AI sites closed: ${yes(f.closeAi)} · bedtime: ${if (f.bedtimeOn) "on" else "off"}",
             // How many, not which: the lists are the person's own.
-            "apps: ${f.approvedApps} approved, ${f.hiddenApps} hidden, ${f.pausedApps} paused, ${f.dailyLimits} with a daily limit, " +
-                "${f.silencedApps} with notifications off",
+            "apps: ${f.approvedApps} approved, ${f.hiddenApps} hidden, ${f.pausedApps} paused, ${f.dailyLimits} with a daily limit",
         ).joinToString("\n")
     }
 }
