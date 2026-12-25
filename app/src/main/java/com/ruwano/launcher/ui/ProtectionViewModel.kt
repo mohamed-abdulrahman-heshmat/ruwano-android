@@ -284,8 +284,8 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
         (effect as? SetupEffect.Commit)?.let(::commit)
     }
 
-    /** A Guardian starts with the alerts on, whatever was chosen in the trial: turning them off needs the PIN from now on. */
-    private fun alertsOnForGuardian() = com.ruwano.launcher.data.AppPrefsStore.update { it.setProtectionAlerts(true) }
+    /** A Guardian starts with Ruwano's notifications on, whatever was chosen in the trial: turning them off needs the PIN from now on. */
+    private fun alertsOnForGuardian() = com.ruwano.launcher.data.AppPrefsStore.update { it.setOwnNotices(true) }
 
     private fun commit(effect: SetupEffect.Commit) {
         val e = engine ?: return
