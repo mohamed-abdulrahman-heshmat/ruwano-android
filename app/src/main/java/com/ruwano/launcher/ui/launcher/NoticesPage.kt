@@ -141,7 +141,7 @@ internal fun NoticesBody(
     RuwanoCard {
         if (showReminders) {
             NoticeSwitch(
-                R.string.notices_reminders,
+                R.string.settings_own_reminders,
                 R.string.settings_own_reminders_desc,
                 saved = reminders,
                 on = NoticeRules.remindersOn(reminders, access),
@@ -198,7 +198,7 @@ private fun NoticeSwitch(label: Int, hint: Int, saved: Boolean, on: Boolean, acc
 internal fun GuardianRemindersRow(saved: Boolean, access: NoticeAccess, onChange: (Boolean) -> Unit) {
     val possible = access.app && access.reminders
     SwitchRow(
-        stringResource(R.string.notices_reminders),
+        stringResource(R.string.settings_own_reminders),
         NoticeRules.remindersOn(saved, access),
         onChange,
         hint = stringResource(R.string.settings_own_reminders_desc),

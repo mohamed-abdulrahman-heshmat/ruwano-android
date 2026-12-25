@@ -129,7 +129,6 @@
     <string name="settings_show_all_apps">Show All apps button on Home</string>
     <!-- Draft words: they wait for the work on voice and tone. -->
     <string name="notices_title">Ruwano\'s notifications</string>
-    <string name="notices_reminders">Reminders</string>
     <string name="notices_protection">Protection notice</string>
     <string name="notices_allowed">Allowed</string>
     <string name="notices_off_in_android">Off in Android</string>
@@ -140,6 +139,7 @@
     <string name="notices_alerts_off_body">If the website filter or another part of protection stops, Ruwano will not tell you.</string>
     <string name="notices_alerts_off_confirm">Turn off alerts</string>
     <string name="notices_alerts_keep">Keep on</string>
+    <string name="settings_own_reminders">Ruwano\'s reminders</string>
     <string name="settings_own_reminders_desc">Minutes left of a daily limit, the trial\'s reminder and the screen cover\'s reminder.</string>
     <string name="settings_help">Help &amp; FAQ</string>
     <string name="settings_replay_tutorial">Replay tutorial</string>

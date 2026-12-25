@@ -3,6 +3,7 @@ package com.ruwano.launcher.ui
 import android.app.Application
 import android.app.NotificationManager
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
@@ -51,13 +52,16 @@ class NoticesPageTest {
 
     private fun show(access: NoticeAccess = all, showReminders: Boolean = true) = compose.setContent {
         RuwanoTheme {
-            NoticesBody(
-                access, reminders = true, alerts = true, showReminders = showReminders,
-                onAllow = { calls += "allow" },
-                onReminders = { on, android -> calls += "reminders $on $android" },
-                onAlerts = { on, android -> calls += "alerts $on $android" },
-                onNotice = { calls += "notice" },
-            )
+            // In a column, as on the page: without one the cards lie on each other.
+            Column {
+                NoticesBody(
+                    access, reminders = true, alerts = true, showReminders = showReminders,
+                    onAllow = { calls += "allow" },
+                    onReminders = { on, android -> calls += "reminders $on $android" },
+                    onAlerts = { on, android -> calls += "alerts $on $android" },
+                    onNotice = { calls += "notice" },
+                )
+            }
         }
     }
 
@@ -74,7 +78,7 @@ class NoticesPageTest {
 
     @Test fun theRemindersTurnOffAtOnce() {
         show()
-        row(R.string.notices_reminders).assertIsOn().performClick()
+        row(R.string.settings_own_reminders).assertIsOn().performClick()
         assertEquals(listOf("reminders false false"), calls)
     }
 
@@ -86,7 +90,7 @@ class NoticesPageTest {
 
     @Test fun everythingOffInAndroidIsSaidAndTheSwitchesCannotBeChanged() {
         show(all.copy(app = false))
-        row(R.string.notices_reminders).assertIsOff().assertIsNotEnabled()
+        row(R.string.settings_own_reminders).assertIsOff().assertIsNotEnabled()
         row(R.string.alert_channel).assertIsOff().assertIsNotEnabled()
         row(R.string.notices_off_android).assertExists()
         row(R.string.help_notice_button).performClick()
@@ -95,7 +99,7 @@ class NoticesPageTest {
 
     @Test fun withAGuardianTheRemindersAreNotHere() {
         show(showReminders = false)
-        row(R.string.notices_reminders).assertDoesNotExist()
+        row(R.string.settings_own_reminders).assertDoesNotExist()
         row(R.string.notices_protection).performClick()
         assertEquals(listOf("notice"), calls)
     }

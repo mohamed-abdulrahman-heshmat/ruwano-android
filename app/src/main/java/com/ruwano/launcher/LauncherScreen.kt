@@ -1163,7 +1163,12 @@ internal fun HomeScreen(
         // someone who looks at the phone (owner, 2026-12-24).
         // Only as wide as its words: the space beside them stays Home's own, where a long press opens Settings.
         if (onSupport != null) {
-            com.ruwano.launcher.ui.SmallButton(stringResource(R.string.settings_support), onSupport, Modifier.align(Alignment.CenterHorizontally))
+            com.ruwano.launcher.ui.SmallButton(
+                stringResource(R.string.settings_support),
+                onSupport,
+                // Clear of the last app name when the names fill the page.
+                Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp),
+            )
         }
 
         // A quiet handle at the bottom: the swipe still works anywhere, but the page now shows that there is more

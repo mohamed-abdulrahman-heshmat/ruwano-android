@@ -123,7 +123,6 @@
     <string name="settings_show_all_apps">إظهار زر «كل التطبيقات» في الشاشة الرئيسية</string>
     <!-- Draft words: they wait for the work on voice and tone. -->
     <string name="notices_title">إشعارات روانو</string>
-    <string name="notices_reminders">التذكيرات</string>
     <string name="notices_protection">إشعار الحماية</string>
     <string name="notices_allowed">مسموح</string>
     <string name="notices_off_in_android">متوقف في أندرويد</string>
@@ -134,6 +133,7 @@
     <string name="notices_alerts_off_body">إذا توقف فلتر المواقع أو جزء آخر من الحماية، فلن يخبرك روانو.</string>
     <string name="notices_alerts_off_confirm">إيقاف التنبيهات</string>
     <string name="notices_alerts_keep">إبقاؤها تعمل</string>
+    <string name="settings_own_reminders">تذكيرات روانو</string>
     <string name="settings_own_reminders_desc">الدقائق الباقية من الحد اليومي، وتذكير التجربة، وتذكير تغطية الشاشة.</string>
     <string name="settings_help">المساعدة والأسئلة الشائعة</string>
     <string name="settings_replay_tutorial">إعادة الجولة التعليمية</string>
