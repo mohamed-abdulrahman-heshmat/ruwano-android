@@ -99,7 +99,7 @@ class HomeScreenTest {
     @Test
     fun supportLineIsShownOnlyWhenAskedFor() {
         show()
-        compose.onNode(androidx.compose.ui.test.hasContentDescription(compose.activity.getString(R.string.settings_support))).assertDoesNotExist()
+        compose.onNode(androidx.compose.ui.test.hasText(compose.activity.getString(R.string.settings_support))).assertDoesNotExist()
     }
 
     @Test
@@ -107,7 +107,7 @@ class HomeScreenTest {
         allApps = true
         support = true
         show()
-        compose.onNode(androidx.compose.ui.test.hasContentDescription(compose.activity.getString(R.string.settings_support))).performClick()
+        compose.onNode(androidx.compose.ui.test.hasText(compose.activity.getString(R.string.settings_support))).performClick()
         compose.onNode(androidx.compose.ui.test.hasText(compose.activity.getString(R.string.home_all_apps))).performClick()
         assertEquals(listOf("support1", "list1"), calls)
     }
@@ -116,7 +116,7 @@ class HomeScreenTest {
     fun theSpaceBesideTheSupportLineStillOpensSettings() {
         support = true
         show()
-        val line = compose.onNode(androidx.compose.ui.test.hasContentDescription(compose.activity.getString(R.string.settings_support)))
+        val line = compose.onNode(androidx.compose.ui.test.hasText(compose.activity.getString(R.string.settings_support)))
         val y = line.fetchSemanticsNode().boundsInRoot.center.y
         compose.onRoot().performTouchInput { longClick(androidx.compose.ui.geometry.Offset(60f, y)) }
         assertEquals(listOf("settings1"), calls)

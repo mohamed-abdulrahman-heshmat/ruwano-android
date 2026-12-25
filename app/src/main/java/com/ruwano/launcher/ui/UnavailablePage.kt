@@ -31,7 +31,7 @@ fun UnavailablePage(
     inScroll: @Composable ColumnScope.() -> Unit = {},
     pinned: @Composable ColumnScope.() -> Unit = {},
     /**
-     * Guardian mode: a quiet line with an arrow under the primary button that opens the PIN screen. It stays small so it does
+     * Guardian mode: a small button with an arrow under the primary button that opens the PIN screen. It stays small so it does
      * not pull the person's eye away from the primary button, and it keeps a full 48 dp touch target. It sits in the
      * same place on every such page, so the guardian finds it without searching.
      */
@@ -58,7 +58,7 @@ fun UnavailablePage(
             ArrowAction(
                 androidx.compose.ui.res.stringResource(com.ruwano.launcher.R.string.paused_ask),
                 onGuardian,
-                Modifier.padding(top = RuwanoSpace4).align(androidx.compose.ui.Alignment.CenterHorizontally),
+                Modifier.padding(top = RuwanoSpace12).align(androidx.compose.ui.Alignment.CenterHorizontally),
             )
         }
     }

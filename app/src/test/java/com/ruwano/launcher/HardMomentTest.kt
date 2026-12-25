@@ -49,11 +49,12 @@ class HardMomentTest {
         }
     }
 
-    @Test fun thePageShowsTheNoteAndOneThingToDo() {
+    /** The line about standing up stays off this page (owner, 2026-12-25): the note leads straight to what to do. */
+    @Test fun thePageShowsTheNote() {
         NoteStore.save(compose.activity, "For my family", byGuardian = false)
         show()
         compose.onNodeWithText("For my family").assertExists()
-        compose.onNodeWithText(string(R.string.hard_moment_step)).assertExists()
+        compose.onAllNodesWithText(string(R.string.hard_moment_step)).assertCountEquals(0)
     }
 
     /** Call and WhatsApp stood beside a short name and under a long one, in one card (owner, 2026-12-25). */

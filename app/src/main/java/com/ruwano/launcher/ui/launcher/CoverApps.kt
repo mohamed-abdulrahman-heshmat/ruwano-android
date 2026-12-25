@@ -46,6 +46,7 @@ import com.ruwano.launcher.ui.EmptyApps
 import com.ruwano.launcher.ui.GroupLabel
 import com.ruwano.launcher.ui.PickHint
 import com.ruwano.launcher.ui.PrimaryButton
+import com.ruwano.launcher.ui.RuwanoSpace12
 import com.ruwano.launcher.ui.RuwanoSpace8
 import com.ruwano.launcher.ui.RuwanoTextSecondary
 import com.ruwano.launcher.ui.StatusKind
@@ -98,7 +99,7 @@ internal fun CoverAppsBlock(s: CoverSettings, running: Boolean, onChoose: () -> 
     Column(Modifier.fillMaxWidth().padding(start = inset, end = inset)) {
         if (s.apps.isNotEmpty() && !usage) {
             com.ruwano.launcher.ui.StatusNote(stringResource(R.string.cover_front_unknown), StatusKind.Warning, Modifier.padding(top = RuwanoSpace8))
-            com.ruwano.launcher.ui.ArrowAction(stringResource(R.string.cover_front_allow), askUsage)
+            com.ruwano.launcher.ui.ArrowAction(stringResource(R.string.cover_front_allow), askUsage, Modifier.padding(top = RuwanoSpace12))
         }
     }
 }

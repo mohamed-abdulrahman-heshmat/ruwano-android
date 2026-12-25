@@ -105,6 +105,14 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
 - The access taken away in Android: the switch is on again, with the warning under it.
 - An APK installed by hand on Android 13 or newer: "Allow restricted settings" is where the row says.
 
+## Needs a phone test (marks on seven screens, 2026-12-25)
+
+- "Ruwano's notifications" off while the filter runs: the line and "Notice settings in Android" show; in Guardian mode the PIN
+  comes first and the page of the "Protection" channel opens and is not covered.
+- Turning that channel off on Android 9: whether Android then shows its own "Ruwano is running" notice instead (nobody tried).
+- "Other apps' notifications" off with messages already in the shade: they go at once.
+- Home at a large font: the name under the "Just for today" box, with "All apps" level beside it.
+
 ## Needs a phone test (website filter, 2026-12-25)
 
 - Airplane mode with Protection open: the row says that the filter cannot reach its service. Back online, it says "Running" within

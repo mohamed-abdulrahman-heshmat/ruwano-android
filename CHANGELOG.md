@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+### The owner's marks on seven screens (2026-12-25)
+From the owner's phone test, drawn in Figma first. Not tried on a phone.
+- A settings row shows its value under its name.
+- "Just for today" no longer repeats "Stand up..." under your notes.
+- "Guardian options" has "Asks for the PIN" as a second line.
+- Links with an arrow now look like small buttons.
+- "Show Just for today on Home" has no icon; the Home button has its name under it.
+- "Change day" and "Pick a day" are as wide as the card.
+- With "Ruwano's notifications" off, Settings says the protection notice still shows and opens Android's page for it (PIN first with a Guardian).
+- Shorter hints under the two notification switches.
+
+### "Other apps' notifications" acts at once (2026-12-25)
+Found by the owner's phone test. Not tried on a phone.
+- **Turning it off now also clears what already shows,** not only what arrives later.
+- **Ruwano asks Android to bind its listener again** at its start and every 15 minutes, when the access is given and it is not bound.
+
 ### A darker page (2026-12-25)
 Asked for by the owner. Not tried on a phone.
 - **The page, cards, fields and second button are darker, and the main text a little softer** (Brand tokens 2.3.4). The launch screen

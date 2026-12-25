@@ -70,6 +70,36 @@ class NoticeSwitchesTest {
     }
 
     @Test
+    fun offSaysTheProtectionNoticeStaysAndWithAGuardianAsksForThePinFirst() {
+        AppPrefsStore.update { it.setOwnNotices(false) }
+        var asked = 0
+        compose.setContent {
+            RuwanoTheme { OwnNoticesSwitch(onPin = {}, access = allowed.copy(protectionNotice = true), onPagePin = { asked++ }) }
+        }
+        compose.onNodeWithText(string(R.string.notices_protection_stays)).assertExists()
+        compose.onNodeWithText(string(R.string.notices_protection_settings)).performClick()
+        assertEquals(1, asked)
+    }
+
+    /** Back from Android's page, where the notice was turned off: the line goes at once. */
+    @Test
+    fun theLineGoesOnceAndroidHasTheProtectionNoticeOff() {
+        AppPrefsStore.update { it.setOwnNotices(false) }
+        val access = androidx.compose.runtime.mutableStateOf(allowed.copy(protectionNotice = true))
+        compose.setContent { RuwanoTheme { OwnNoticesSwitch(onPin = null, access = access.value) } }
+        compose.onNodeWithText(string(R.string.notices_protection_stays)).assertExists()
+        access.value = allowed
+        compose.waitForIdle()
+        compose.onNodeWithText(string(R.string.notices_protection_stays)).assertDoesNotExist()
+    }
+
+    @Test
+    fun noLineAboutTheProtectionNoticeWhileTheSwitchIsOn() {
+        compose.setContent { RuwanoTheme { OwnNoticesSwitch(onPin = null, access = allowed.copy(protectionNotice = true)) } }
+        compose.onNodeWithText(string(R.string.notices_protection_stays)).assertDoesNotExist()
+    }
+
+    @Test
     fun otherAppsOffShowsTheNoticeFirstAndNotNowKeepsThemOn() {
         compose.setContent { RuwanoTheme { OtherNoticesSwitch(access = false, mayBeGreyedOut = false) } }
         others().assertIsOn().performClick()

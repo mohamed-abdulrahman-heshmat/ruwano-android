@@ -354,8 +354,14 @@ object SystemPass {
     /** An app's own page in Android settings: it has Force stop and Uninstall, so it passes only inside Protection. */
     private const val APP_DETAILS = "android.settings.APPLICATION_DETAILS_SETTINGS"
 
-    /** The Android pages an app's guardian options lead to: the app's own page, and what a daily limit needs. */
-    private val OPTION_STEPS = setOf(APP_DETAILS, "android.settings.USAGE_ACCESS_SETTINGS", "android.settings.APP_NOTIFICATION_SETTINGS")
+    /** The Android pages that open right after the PIN: an app's own page, what a daily limit needs, the protection notice. */
+    private val OPTION_STEPS = setOf(
+        APP_DETAILS,
+        "android.settings.USAGE_ACCESS_SETTINGS",
+        "android.settings.APP_NOTIFICATION_SETTINGS",
+        // Ruwano's own protection notice, from Settings, after the PIN.
+        "android.settings.CHANNEL_NOTIFICATION_SETTINGS",
+    )
 
     /** True when an app's options, opened with the PIN, may open [action]; nothing else from there. */
     fun optionStep(action: String?): Boolean = action in OPTION_STEPS

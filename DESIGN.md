@@ -113,7 +113,7 @@ available") is a `ScreenFrame`: 16dp above and below, its actions at the bottom.
   pad themselves inside a card and stay flush in dialogs).
 - **Rows** — `MenuRow`, `SwitchRow`, `PageRow`, `ExpandRow`: the name is titleMedium in white, the line under it bodySmall in muted,
   56dp or taller, a `CardDivider` between two of them. A card of rows is not padded; the rows pad themselves.
-- **MenuRow** — optional trailing value, chevron inside cards.
+- **MenuRow** — an optional value or short line under the name, chevron inside cards.
 - **SwitchRow** — whole row toggles; 52x32dp, yellow track with a dark 24dp thumb when on, a 16dp thumb in a bordered track when off.
 - **RadioMark** — every "pick one" mark: a 24dp ring, a 12dp dot when chosen.
 - **PrimaryButton** — full width, 52dp, yellow with dark words, 12dp corners. One per screen. Every filled button is
@@ -121,7 +121,8 @@ available") is a `ScreenFrame`: 16dp above and below, its actions at the bottom.
 - **TonalButton** — the secondary action: dark fill, light text, a 1.5dp border. Replaces outlined buttons.
   Full width: a step beside the main one, and the way out of every dialog.
 - **SmallButton** — the second button as wide as its words, 48dp high, 24dp at the sides: a quiet step on its own ("End the break"), or something done to one part of the page (Resume, Clear search). `danger` for the step before a removal.
-- **ArrowAction** — words in the text color and a 20dp chevron, no underline, 48dp high: it opens another page, or the choices of a row.
+- **ArrowAction** — the small button's look (SmallButton) with a 20dp chevron, 24dp before the words and 16dp after the arrow:
+  it opens another page, or the choices of a row.
   Centred when it is a way out that must not compete with the page's one action: "Guardian unlock" under the main button of every cover
   page, and at the end of the bedtime page (Guardian mode; the trial gets "Bedtime settings"). Above it on the bedtime page,
   "Emergency call" is a TonalButton with a phone mark: a safety action is a button.
@@ -134,10 +135,10 @@ available") is a `ScreenFrame`: 16dp above and below, its actions at the bottom.
   bare arrow, a small "OK" or a text-only "Not now".
 - **All apps handle** (Home) — a chevron and "All apps" in muted text at the bottom, one tap opens the list;
   swiping up anywhere does the same. The only sign on Home that the apps are there.
-- **Just for today button** (Home) — a square like the app list's gear with the three waves, in the bottom end corner, on one row with
-  "All apps"; only when switched on in Settings (off by default), where the row shows the same waves.
-  Its name alone: no icon and no explanation on Home, since others see that page. It opens the page and starts nothing.
-- **Just for today page** — only the help for a hard moment, each one tap away: note, the one thing to do, breathing, a trusted person,
+- **Just for today button** (Home) — a square like the app list's gear with the three waves, and its name small under it, one tap
+  target in the bottom end corner; "All apps" stays centred, level with the square. Only when switched on in Settings (off by
+  default). It opens the page and starts nothing.
+- **Just for today page** — only the help for a hard moment, each one tap away: note, breathing, a trusted person,
   a break. The day counter and the journal are `PageRow`s at the end; the counter opens inside `SupportPage`, not as a route.
 - **Protection page** — SummaryCard, then what waits, then cards of `PageRow`s: the part's name and, under it, its real state
   (mark and words) or what it holds. A part's switches and steps live on its own page, never on the first one. The pages are

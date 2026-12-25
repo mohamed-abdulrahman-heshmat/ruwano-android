@@ -121,7 +121,7 @@ fun PinPromptScreen(
                 com.ruwano.launcher.ui.ArrowAction(
                     stringResource(R.string.prompt_forgot),
                     onForgot,
-                    Modifier.align(Alignment.CenterHorizontally),
+                    Modifier.padding(top = RuwanoSpace12).align(Alignment.CenterHorizontally),
                     enabled = !ui.saving,
                 )
             }

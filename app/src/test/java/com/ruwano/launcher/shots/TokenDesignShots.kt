@@ -189,20 +189,42 @@ class TokenDesignShots : ShotTest() {
         guardian: Boolean = false,
         waiting: Boolean = false,
         large: Boolean = false,
+        off: Boolean = false,
     ) {
         com.ruwano.launcher.data.AppPrefsStore.init(compose.activity)
-        com.ruwano.launcher.data.AppPrefsStore.update { it.setOtherNotices(!waiting) }
+        com.ruwano.launcher.data.AppPrefsStore.update { it.setOtherNotices(!waiting).setOwnNotices(!off) }
         shot(name) {
             val group = @Composable {
                 com.ruwano.launcher.ui.RuwanoCard(Modifier.padding(20.dp)) {
-                    com.ruwano.launcher.ui.launcher.OwnNoticesSwitch(if (guardian) ({}) else null, access)
+                    com.ruwano.launcher.ui.launcher.OwnNoticesSwitch(if (guardian) ({}) else null, access, if (guardian) ({}) else null)
                     com.ruwano.launcher.ui.CardDivider()
                     com.ruwano.launcher.ui.launcher.OtherNoticesSwitch(access = false, mayBeGreyedOut = true)
                 }
             }
             if (large) Large(group) else group()
         }
-        com.ruwano.launcher.data.AppPrefsStore.update { it.setOtherNotices(true) }
+        com.ruwano.launcher.data.AppPrefsStore.update { it.setOtherNotices(true).setOwnNotices(true) }
+    }
+
+    /** Turned off while protection runs: the notice that stays, and the way to Android's page for it. */
+    @Test fun noticeStays() = notices("146-notice-stays", allowed.copy(protectionNotice = true), guardian = true, off = true)
+
+    @Config(qualifiers = "ar-$PHONE")
+    @Test
+    fun noticeStaysLargeArabic() =
+        notices("147-notice-stays-large-ar", allowed.copy(protectionNotice = true), guardian = true, off = true, large = true)
+
+    /** The Guardian's row of an app's menu, with its second line. */
+    @Config(qualifiers = "ar-$PHONE")
+    @Test
+    fun guardianRowArabic() = shot("148-guardian-row-ar") {
+        com.ruwano.launcher.ui.RuwanoCard(Modifier.padding(20.dp)) {
+            com.ruwano.launcher.ui.launcher.MenuRow(
+                androidx.compose.ui.res.stringResource(com.ruwano.launcher.R.string.menu_guardian_options),
+                androidx.compose.ui.res.stringResource(com.ruwano.launcher.R.string.asks_for_pin),
+                {},
+            )
+        }
     }
 
     @Test fun noticesSwitches() = notices("128-notices")

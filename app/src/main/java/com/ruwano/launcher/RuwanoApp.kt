@@ -58,6 +58,7 @@ class RuwanoApp : Application() {
         Thread({
             runCatching { CheckpointWorker.schedule(this) }
                 .onFailure { android.util.Log.w("RuwanoApp", "Could not schedule the periodic check", it) }
+            runCatching { com.ruwano.launcher.data.QuietNotificationService.refresh(this) }
             runCatching { com.ruwano.launcher.data.screen.CoverReminder.check(this) }
                 .onFailure { android.util.Log.w("RuwanoApp", "Could not check the cover reminder", it) }
             runCatching { com.ruwano.launcher.data.JournalStore.removeLeftovers(this) }

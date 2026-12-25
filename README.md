@@ -2,7 +2,7 @@
 
 Minimalist, calm Android launcher. Kotlin + Jetpack Compose. Android only (iOS does not allow third-party home screens).
 
-Ruwano is a protection launcher — it is the phone's Home screen, not a toggle bolted onto another launcher. Protection is structural: app list, Guardian PIN / delayed Self-lock, delayed removal, a DNS-VPN content filter (Cloudflare for Families), an optional Strong layer (foreground-app watcher + settings guard over permission screens), and an honest "never show Active without a real check" status. Emergency calling and a call in progress are never covered; Phone, Camera and Settings are apps like any other (they can be hidden, paused, limited or left off the approved list).
+Ruwano is a protection launcher — it is the phone's Home screen, not a toggle bolted onto another launcher. Protection is structural: app list, Guardian PIN, delayed removal, a DNS-VPN content filter (Cloudflare for Families), an optional Strong layer (foreground-app watcher + settings guard over permission screens), and an honest "never show Active without a real check" status. Emergency calling and a call in progress are never covered; Phone, Camera and Settings are apps like any other (they can be hidden, paused, limited or left off the approved list).
 
 - Decisions: `store/OWNER_DECISIONS.md`; changes: `CHANGELOG.md`; Play Console answers: `store/play-console-answers.md`.
 - Product spec: `PRODUCT.md`; UI behaviour reference: `DESIGN.md`.
@@ -15,7 +15,7 @@ Ruwano is a protection launcher — it is the phone's Home screen, not a toggle 
 
 ## Capabilities
 
-**Built:** app list (PackageManager-backed, search, favorites, hide, pause up to 30 days), Guardian/Self-lock setup flow with PIN, Lock engine (24h/48h/7d delay for Self-lock, always 48h for Guardian, delayed removal state machine), DeviceAdmin uninstall hardening, DNS-VPN (SafeSearch/Bing-strict/YouTube-restrict rewrites, Cloudflare for Families via protected socket), Guardian gate (non-essential apps open only while VPN is healthy), Strong layer (foreground-app watcher + settings guard, opt-in with disclosed Arabic/English copy), the screen cover ("Cover people on screen": faces, people and explicit pictures, judged on the phone), quiet notifications, daily limits, a day counter, an encrypted journal, an optional device-owner layer (set with adb), Arabic RTL with full six-form plurals, Latin digits in every language.
+**Built:** app list (PackageManager-backed, search, favorites, hide, pause up to 30 days), "Try it first" and Guardian setup with PIN, lock engine (48h delayed removal in Guardian mode), DeviceAdmin uninstall hardening, DNS-VPN (SafeSearch/Bing-strict/YouTube-restrict rewrites, Cloudflare for Families via protected socket), Guardian gate (non-essential apps open only while VPN is healthy), Strong layer (foreground-app watcher + settings guard, opt-in with disclosed Arabic/English copy), the screen cover ("Cover people on screen": faces, people and explicit pictures, judged on the phone), two notification switches (Ruwano's own, and other apps'), daily limits, a day counter, an encrypted journal, an optional device-owner layer (set with adb), Arabic RTL with full six-form plurals, Latin digits in every language.
 
 **Not built / explicit gaps:** trusted-person key sharing, usage schedules, a device-owner setup inside the app (it is set once with adb). Icons, folders, widgets, wallpapers and work profiles are explicitly outside this text-only design.
 
