@@ -29,7 +29,6 @@ import com.ruwano.launcher.core.ProtectionSummary.Part
 import com.ruwano.launcher.core.ProtectionSummary.Step
 import com.ruwano.launcher.core.SummaryFacts
 import com.ruwano.launcher.data.AppPrefsStore
-import com.ruwano.launcher.data.FilterScope
 import com.ruwano.launcher.data.ForegroundWatcherService
 import com.ruwano.launcher.data.GuardState
 import com.ruwano.launcher.data.StrongLayer
@@ -67,23 +66,22 @@ internal fun rememberSummaryFacts(guardian: Boolean, uninstall: UninstallGuard, 
     var appGuardRuns by remember { mutableStateOf(ForegroundWatcherService.alive) }
     var appGuardLost by remember { mutableStateOf(false) }
     var appGuardStopped by remember { mutableStateOf(false) }
-    var filterHasApps by remember { mutableStateOf(true) }
     LaunchedEffect(refresh) {
         var down = 0
         while (true) {
-            // Off the main thread: permission checks and a settings file, again and again while the page scrolls.
-            val (lost, runs, hasApps) = withContext(Dispatchers.IO) {
-                Triple(StrongLayer.watcherLost(context), StrongLayer.watcherRunning(context), FilterScope.hasApps(context))
+            // Off the main thread: permission checks, again and again while the page scrolls.
+            val (lost, runs) = withContext(Dispatchers.IO) {
+                StrongLayer.watcherLost(context) to StrongLayer.watcherRunning(context)
             }
             appGuardRuns = ForegroundWatcherService.alive
             appGuardLost = lost
             down = if (appGuardRuns || !runs) 0 else down + 1
             appGuardStopped = down >= START_ASKS
-            filterHasApps = hasApps
             delay(WATCH_MS)
         }
     }
     val prefs by AppPrefsStore.prefs.collectAsStateWithLifecycle()
+    val filterHasApps by VpnStatus.hasApps.collectAsStateWithLifecycle()
     val filterRuns by VpnStatus.running.collectAsStateWithLifecycle()
     val lookupsReach by VpnStatus.lookupsReachFilter.collectAsStateWithLifecycle()
     val resolverReach by VpnStatus.resolverReachable.collectAsStateWithLifecycle()

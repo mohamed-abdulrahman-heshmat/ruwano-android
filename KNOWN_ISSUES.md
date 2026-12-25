@@ -31,9 +31,14 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
 - Guardian: Android's own Notification access page is not covered by the Settings guard, so quiet notifications can
   still be switched off there. Inside Ruwano, turning them off needs the PIN (Protection).
 - Other apps' notifications: Android hands a notification over after it is posted, so it can ring or show for a moment before Ruwano
-  removes it. An app that is hidden while Quiet notifications is on follows that rule too, so its missed calls go.
+  removes it. A missed call stays, from a hidden app too (council, 2026-12-25); tapping it leads to the page that says the app is
+  not available.
 - In the trial, Android's App info page for Ruwano, opened from "Other apps' notifications", is closed when the person hid or paused
-  the Settings app: that page has Force stop, so it passes only from Protection.
+  the Settings app: that page has Force stop, so it passes only from Protection. Kept (council, 2 of 3): the pass is one for every app's info page.
+- Notification access serves two features. Given for one of them, the other turns on with no notice of its own: both notices say that
+  Android's settings will open, which is not true then. It needs one new sentence (owner, with the UX writing).
+- Android's Notification access page stays open to a Guardian's phone (council, 2 of 3): the Settings guard's notice lists every
+  screen it covers, so one more needs new words, and the page's name is not known on every phone.
 - Quiet notifications: a message set aside comes back when the pause or the break was to end. Ended sooner by hand, it still
   waits for that time: Android gives an app no call that brings it back earlier. The switch says so.
 - The website filter works in browsers and the chosen apps only (owner, 2026-12-22). An app that is not chosen is not
@@ -69,7 +74,11 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
 - Guardian without a device owner: USB debugging left on lets adb turn off the Settings guard and the watcher with no
   Settings screen, and a private space (Android 15) or work profile runs apps Ruwano cannot see. With a device owner,
   private spaces and profiles cannot be added; adb is not turned off, so the owner can still install test builds.
-  Owner decision needed: turn USB debugging off in Guardian with a device owner, and warn when it is on without one.
+  Decided (council, 2026-12-25, all three): adb is never turned off by Ruwano, also with a device owner. A Guardian's phone already
+  refuses a factory reset, so a broken build with adb off would leave no way back. To change it later: add
+  `DISALLOW_DEBUGGING_FEATURES` to `guardianRestrictions()` in `DeviceProtection`, which also clears it when protection ends.
+  Still open: a warning on Protection while USB debugging is on, for a Guardian only. It needs new words in both languages (owner),
+  and a way through the Settings guard to Developer options, or the person cannot follow it.
 
 ## Screen cover: women open for a moment after a swipe (measured 2026-12-23)
 
@@ -98,6 +107,13 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
 - Tick a chat app: its message goes, its call and its missed call stay, and no empty group is left in the shade.
 - The access taken away in Android: the row says "Needs access" and the page says that nothing is turned off.
 - An APK installed by hand on Android 13 or newer: "Allow restricted settings" is where the page says, also with a Guardian.
+
+## Needs a phone test (website filter, 2026-12-25)
+
+- Airplane mode with Protection open: the row says that the filter cannot reach its service. Back online, it says "Running" within
+  about a minute without opening a site; the same from Wi-Fi to mobile data, and after signing in to a public Wi-Fi.
+- No app under "Apps it filters": the row, the page and the summary all say so, also offline, and the Quick Settings button is off.
+- Quiet notifications on, a missed call in a hidden app: its notification stays.
 
 ## Needs a phone test (council, 2026-12-23)
 
@@ -142,7 +158,8 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
   (the phone app is closed). The lock screen's Emergency call works.
 - A morning alarm set in the phone's own clock app rings and can be stopped during Bedtime (Samsung, Xiaomi, Pixel). An
   alarm app downloaded from the store passes only while it holds the next alarm.
-- Changing the time zone moves Bedtime's hours with it (they are local hours); not guarded yet.
+- Changing the time zone moves Bedtime's hours with it (they are local hours). Not guarded, on purpose (council, 2026-12-25): held to
+  the old zone, every app would be closed by day after a flight. A device owner's Guardian phone cannot change it (Android 9 and later).
 - Delay your decision (a break, 2026-12-11) closes every app like Bedtime, Phone and Camera too: check the trusted
   person's Call opens the phone app, an alarm rings and its notification stays, and an incoming call can be answered.
 - "Emergency call" on the break and bedtime pages (2026-12-11): check it opens Android's emergency screen (or the keypad)

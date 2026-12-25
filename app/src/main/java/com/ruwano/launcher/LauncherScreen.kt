@@ -1312,12 +1312,12 @@ private val PULL_TO_CLOSE = 96.dp
 /** The website filter as it is now, at the end of setup. Its button opens Protection and starts nothing. */
 @Composable
 private fun filterReadyItem(onOpen: () -> Unit): ReadyItem {
-    val context = LocalContext.current
     val running by com.ruwano.launcher.data.VpnStatus.running.collectAsStateWithLifecycle()
     val lookups by com.ruwano.launcher.data.VpnStatus.lookupsReachFilter.collectAsStateWithLifecycle()
     val resolver by com.ruwano.launcher.data.VpnStatus.resolverReachable.collectAsStateWithLifecycle()
-    val hasApps = remember(running, lookups) { com.ruwano.launcher.data.FilterScope.hasApps(context) }
-    val line = com.ruwano.launcher.core.ProtectionSummary.filterLine(running, hasApps, lookups, resolver)
+    val hasApps by com.ruwano.launcher.data.VpnStatus.hasApps.collectAsStateWithLifecycle()
+    val status = com.ruwano.launcher.core.ProtectionSummary.filterStatus(wanted = running, running, hasApps, lookups, resolver)
+    val line = com.ruwano.launcher.core.ProtectionSummary.filterLine(status)
     return ReadyItem(
         stringResource(R.string.ready_item_filter),
         stringResource(

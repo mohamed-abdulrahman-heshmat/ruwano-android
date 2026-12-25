@@ -106,6 +106,13 @@ class NotificationQuietTest {
     }
 
     @Test
+    fun aMissedCallIsNeverRemovedForGood() {
+        assertFalse(NotificationQuiet.removedForGood(android.app.Notification.CATEGORY_MISSED_CALL))
+        assertTrue(NotificationQuiet.removedForGood("msg"))
+        assertTrue(NotificationQuiet.removedForGood(null))
+    }
+
+    @Test
     fun aGroupsSummaryStaysWithWhatStaysInIt() {
         assertTrue(NotificationQuiet.summaryGoes(emptyList()))
         assertTrue(NotificationQuiet.summaryGoes(listOf(NoticeTraits("msg"), NoticeTraits(null))))

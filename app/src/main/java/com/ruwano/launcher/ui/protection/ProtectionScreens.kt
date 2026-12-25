@@ -376,7 +376,7 @@ private fun ProtectionIndex(
 
         com.ruwano.launcher.ui.SectionHeader(stringResource(R.string.protection_group_parts))
         com.ruwano.launcher.ui.RuwanoCard {
-            FilterRow(facts.filterHasApps) { onOpen(SubPage.Filter) }
+            FilterRow { onOpen(SubPage.Filter) }
             com.ruwano.launcher.ui.CardDivider()
             com.ruwano.launcher.ui.launcher.CoverRow { onOpen(SubPage.Cover) }
             com.ruwano.launcher.ui.CardDivider()

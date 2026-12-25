@@ -29,6 +29,8 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ruwano.launcher.R
 import com.ruwano.launcher.core.GuardPass
+import com.ruwano.launcher.core.ProtectionSummary
+import com.ruwano.launcher.core.ProtectionSummary.FilterStatus
 import com.ruwano.launcher.data.AppPrefsStore
 import com.ruwano.launcher.data.DeviceProtection
 import com.ruwano.launcher.data.GuardState
@@ -55,29 +57,23 @@ internal class FilterState(val words: String, val ok: Boolean?)
 internal fun filterState(): FilterState {
     val prefs by AppPrefsStore.prefs.collectAsStateWithLifecycle()
     val dnsRunning by VpnStatus.running.collectAsStateWithLifecycle()
+    val hasApps by VpnStatus.hasApps.collectAsStateWithLifecycle()
     val lookupsReach by VpnStatus.lookupsReachFilter.collectAsStateWithLifecycle()
-    // Running, but the phone's lookups go around it: the same truth as Settings, never a green "Running".
-    val bypassed = dnsRunning && lookupsReach == false
-    // Running, but its lookups get no answer (a network that closes the filter service, or none at all): browsers open
-    // nothing, and "Running" beside that sent the person looking elsewhere (council, 2026-12-23).
     val resolverReach by VpnStatus.resolverReachable.collectAsStateWithLifecycle()
-    val unreachable = dnsRunning && resolverReach == false
-    val words = when {
-        !prefs.dnsEnabled -> stringResource(R.string.strong_off)
-        bypassed -> stringResource(R.string.dns_filter_private_dns)
-        unreachable -> stringResource(R.string.dns_filter_unreachable)
+    return when (ProtectionSummary.filterStatus(prefs.dnsEnabled, dnsRunning, hasApps, lookupsReach, resolverReach)) {
+        FilterStatus.Off -> FilterState(stringResource(R.string.strong_off), null)
+        FilterStatus.NotRunning -> FilterState(stringResource(R.string.dns_filter_not_running), false)
+        // Running, but the phone's lookups go around it: the same truth as Settings, never a green "Running".
+        FilterStatus.Skipped -> FilterState(stringResource(R.string.dns_filter_private_dns), false)
+        // Running with no app to work in filters nothing: never green.
+        FilterStatus.NoApps -> FilterState(stringResource(R.string.filter_apps_none), false)
+        // Running, but its lookups get no answer (a network that closes the filter service, or none at all): browsers open
+        // nothing, and "Running" beside that sent the person looking elsewhere (council, 2026-12-23).
+        FilterStatus.Unreachable -> FilterState(stringResource(R.string.dns_filter_unreachable), false)
         // Running, but the check could not answer (no connection yet): not "Running" and not a fault.
-        dnsRunning && lookupsReach == null -> stringResource(R.string.dns_filter_unchecked)
-        dnsRunning -> stringResource(R.string.dns_filter_running)
-        else -> stringResource(R.string.dns_filter_not_running)
+        FilterStatus.Unchecked -> FilterState(stringResource(R.string.dns_filter_unchecked), null)
+        FilterStatus.Running -> FilterState(stringResource(R.string.dns_filter_running), true)
     }
-    val ok = when {
-        !prefs.dnsEnabled -> null
-        unreachable -> false
-        dnsRunning && lookupsReach == null -> null
-        else -> dnsRunning && !bypassed
-    }
-    return FilterState(words, ok)
 }
 
 /** The website filter's page. Turning it off is offered here only, behind the PIN in Guardian mode (P12). */

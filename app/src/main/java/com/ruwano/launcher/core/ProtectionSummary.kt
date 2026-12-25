@@ -39,7 +39,7 @@ object ProtectionSummary {
 
     /** Only what was checked and works. Something not checked yet is left out: it is not "on". */
     fun on(f: SummaryFacts): List<Part> = buildList {
-        if (filterUp(f) && f.lookupsReach == true && f.resolverReach != false) add(Part.Filter)
+        if (status(f) == FilterStatus.Running) add(Part.Filter)
         if (f.guardEnabled && f.guardWorks == true) add(Part.SettingsGuard)
         if (f.appGuardRuns && !f.appGuardLost) add(Part.AppGuard)
         if (f.uninstallOn) add(Part.Uninstall)
@@ -48,22 +48,40 @@ object ProtectionSummary {
 
     /** Switched on, and the check has not answered yet: said as that, neither "on" nor "nothing". */
     fun unchecked(f: SummaryFacts): List<Part> = buildList {
-        if (filterUp(f) && f.lookupsReach == null && f.resolverReach != false) add(Part.Filter)
+        if (status(f) == FilterStatus.Unchecked) add(Part.Filter)
         if (f.guardEnabled && f.guardWorks == null) add(Part.SettingsGuard)
     }
 
     /** The filter in one line, at the end of setup. On only when it was seen to work; running alone proves nothing. */
     enum class FilterLine { On, Unsure, Fault, Off }
 
-    fun filterLine(running: Boolean, hasApps: Boolean, lookupsReach: Boolean?, resolverReach: Boolean?): FilterLine = when {
-        !running -> FilterLine.Off
+    fun filterLine(status: FilterStatus): FilterLine = when (status) {
+        FilterStatus.Off, FilterStatus.NotRunning -> FilterLine.Off
         // Known not to work: said as that. "Not checked yet" would have the person wait for an answer that already came.
-        !hasApps || lookupsReach == false || resolverReach == false -> FilterLine.Fault
-        lookupsReach == null -> FilterLine.Unsure
-        else -> FilterLine.On
+        FilterStatus.Skipped, FilterStatus.NoApps, FilterStatus.Unreachable -> FilterLine.Fault
+        FilterStatus.Unchecked -> FilterLine.Unsure
+        FilterStatus.Running -> FilterLine.On
     }
 
-    private fun filterUp(f: SummaryFacts) = f.filterWanted && f.filterRuns && f.filterHasApps
+    /** The website filter as it is now. Every place that names its state asks [filterStatus], so no two say different things. */
+    enum class FilterStatus { Off, NotRunning, Skipped, NoApps, Unreachable, Unchecked, Running }
+
+    /**
+     * One state, the most important first (council, 2026-12-25). Private DNS comes before "no apps": it closes the apps of a
+     * Guardian's phone, so its cause has to show. "No apps" comes before "unreachable": a filter that filters nothing keeps no
+     * browser from its sites. Running only when both checks answered.
+     */
+    fun filterStatus(wanted: Boolean, runs: Boolean, hasApps: Boolean, lookupsReach: Boolean?, resolverReach: Boolean?): FilterStatus = when {
+        !wanted -> FilterStatus.Off
+        !runs -> FilterStatus.NotRunning
+        lookupsReach == false -> FilterStatus.Skipped
+        !hasApps -> FilterStatus.NoApps
+        resolverReach == false -> FilterStatus.Unreachable
+        lookupsReach == null || resolverReach == null -> FilterStatus.Unchecked
+        else -> FilterStatus.Running
+    }
+
+    private fun status(f: SummaryFacts) = filterStatus(f.filterWanted, f.filterRuns, f.filterHasApps, f.lookupsReach, f.resolverReach)
 
     /** Faults first, the widest gap leading; then what would add the most. Null when neither is known. */
     fun next(f: SummaryFacts): Next? = fault(f)?.let { Next(it, fault = true) } ?: suggestion(f)?.let { Next(it, fault = false) }
@@ -79,8 +97,8 @@ object ProtectionSummary {
         f.isHome == false -> Step.Home
         f.guardian && !f.uninstallOn -> Step.Uninstall
         f.filterWanted && !f.filterRuns -> Step.FilterStart
-        f.filterWanted && !f.filterHasApps -> Step.FilterEmpty
         f.filterWanted && f.lookupsReach == false -> Step.FilterSkipped
+        f.filterWanted && !f.filterHasApps -> Step.FilterEmpty
         f.guardEnabled && f.guardWorks == false -> Step.GuardStuck
         f.guardian && !f.guardEnabled -> Step.GuardOn
         f.appGuardLost -> Step.AppGuardLost

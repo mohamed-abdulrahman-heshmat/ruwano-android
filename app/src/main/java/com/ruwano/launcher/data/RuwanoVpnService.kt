@@ -16,6 +16,7 @@ import com.ruwano.launcher.core.DohConnection
 import com.ruwano.launcher.core.DohDialer
 import com.ruwano.launcher.core.IpUdp
 import com.ruwano.launcher.core.Mode
+import com.ruwano.launcher.core.ResolverRetry
 import com.ruwano.launcher.core.SharingApps
 import java.io.FileInputStream
 import java.io.FileOutputStream
@@ -214,6 +215,7 @@ class RuwanoVpnService : VpnService() {
         tun = fd
         scope = apps
         FilterScope.remember(this, apps)
+        VpnStatus.appsChanged(FilterScope.hasApps(this, apps))
         synchronized(writeLock) {
             runCatching { out?.close() }
             out = FileOutputStream(fd.fileDescriptor)
@@ -253,7 +255,8 @@ class RuwanoVpnService : VpnService() {
         running = true
         revoked = false
         val run = ++generation
-        VpnStatus.started()
+        VpnStatus.started(FilterScope.hasApps(this, apps))
+        resolverRetry.reset()
         FilterOffAlert.clear(this)
         ActivityStore.filterUp(this)
         // Again, now that the filter runs: the notice was built before the tunnel was up.
@@ -479,9 +482,11 @@ class RuwanoVpnService : VpnService() {
         }
     }
 
+    private val resolverRetry = ResolverRetry { android.os.SystemClock.elapsedRealtime() }
+
     // A clock that keeps running while the phone sleeps: with System.nanoTime, cached answers outlived their time
     // by the hours of a night, and the first lookup in the morning used a dead connection (council review of 0.6.12).
-    private val doh = DohClient(dialer, DnsRules.RESOLVER_ADDRESSES, DnsRules.RESOLVER_HOST) {
+    private val doh = DohClient(dialer, DnsRules.RESOLVER_ADDRESSES, DnsRules.RESOLVER_HOST, ::resolverAnswered) {
         android.os.SystemClock.elapsedRealtime()
     }
 
@@ -489,21 +494,21 @@ class RuwanoVpnService : VpnService() {
      * Asks the filtering resolver, encrypted (DNS over HTTPS). There is no plain fallback: when the resolver
      * cannot be reached the caller answers SERVFAIL.
      */
-    private fun forward(query: ByteArray, ttlSeconds: Long = MAX_TTL_SECONDS): ByteArray? {
-        val answer = try {
-            doh.resolve(query)?.let { DnsPacket.capTtl(it, ttlSeconds) }
+    private fun forward(query: ByteArray, ttlSeconds: Long = MAX_TTL_SECONDS, fresh: Boolean = false): ByteArray? =
+        try {
+            doh.resolve(query, fresh)?.let { DnsPacket.capTtl(it, ttlSeconds) }
         } catch (e: RuntimeException) {
             Log.w(TAG, "Lookup failed: ${e.javaClass.simpleName}")
+            resolverAnswered(false)
             null
         }
-        if (answer == null) {
-            // Logged once when the resolver becomes unreachable, not for every lookup while offline.
-            if (VpnStatus.resolverReachable.value != false) Log.w(TAG, "Filtering resolver unreachable")
-            VpnStatus.resolver(false)
-        } else {
-            VpnStatus.resolver(true)
-        }
-        return answer
+
+    /** Told by the resolver's client after it really asked, never for a remembered answer. */
+    private fun resolverAnswered(reached: Boolean) {
+        // Logged once when the resolver becomes unreachable, not for every lookup while offline.
+        if (!reached && VpnStatus.resolverReachable.value != false) Log.w(TAG, "Filtering resolver unreachable")
+        VpnStatus.resolver(reached)
+        if (reached) resolverRetry.reset()
     }
 
     private var networkWatch: android.net.ConnectivityManager.NetworkCallback? = null
@@ -511,7 +516,8 @@ class RuwanoVpnService : VpnService() {
     /**
      * A new network: the resolver's open connections are dropped at once (they waited out their time, and every lookup
      * failed for up to 15 seconds). Private DNS switched on or changed: the check that lookups reach the filter runs
-     * now, not at the next 15-minute check.
+     * now, not at the next 15-minute check. The resolver is asked again at once, so "cannot reach its service" does not
+     * outlive the network it was true for.
      */
     private fun watchNetwork() {
         val cm = getSystemService(android.net.ConnectivityManager::class.java) ?: return
@@ -525,6 +531,9 @@ class RuwanoVpnService : VpnService() {
             private var primary: android.net.Network? = null
             private var privateDns: String? = null
 
+            /** The networks Android has found to reach the internet: one behind a sign-in page joins only after it. */
+            private val validated = HashSet<android.net.Network>()
+
             /** Every network up now: a spare one takes over when the one in use goes, or its own loss went unseen. */
             private val up = LinkedHashSet<android.net.Network>()
 
@@ -532,18 +541,42 @@ class RuwanoVpnService : VpnService() {
             // network coming up, or a spare one going away, kept dropping every open connection.
             override fun onAvailable(network: android.net.Network) {
                 up += network
-                if (primary != null) return
+                if (primary != null) {
+                    // A spare one can be the way out when the one in use does not reach the resolver.
+                    askAgainIfUnreachable()
+                    return
+                }
                 // The first call is the network already there when the filter started; any later one is a change.
-                if (seen) doh.networkChanged()
+                if (seen) moved() else askAgainIfUnreachable()
                 seen = true
                 primary = network
             }
 
             override fun onLost(network: android.net.Network) {
                 up -= network
+                validated -= network
                 if (network != primary) return
                 primary = up.firstOrNull()
+                // Also when none is left: the check then says at once that the resolver is not reached.
+                moved()
+            }
+
+            override fun onCapabilitiesChanged(network: android.net.Network, caps: android.net.NetworkCapabilities) {
+                if (!caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED)) {
+                    validated -= network
+                } else if (validated.add(network)) {
+                    askAgainIfUnreachable()
+                }
+            }
+
+            private fun moved() {
                 doh.networkChanged()
+                resolverRetry.reset()
+                onPool { probeResolver() }
+            }
+
+            private fun askAgainIfUnreachable() {
+                if (VpnStatus.resolverReachable.value == false) onPool { probeResolver() }
             }
 
             override fun onLinkPropertiesChanged(network: android.net.Network, lp: android.net.LinkProperties) {
@@ -551,14 +584,8 @@ class RuwanoVpnService : VpnService() {
                 val now = if (lp.isPrivateDnsActive) lp.privateDnsServerName ?: "on" else null
                 if (now != privateDns) {
                     privateDns = now
-                    // On Android's own callback thread: a pool shut down by a stop at this moment refuses the task, and
-                    // an exception escaping here would end the whole app. The check is then simply not needed.
-                    try {
-                        pool?.execute {
-                            runCatching { VpnStatus.lookupsChecked(com.ruwano.launcher.data.FilterCheck.lookupsReachFilter(applicationContext)) }
-                        }
-                    } catch (e: java.util.concurrent.RejectedExecutionException) {
-                        Log.d(TAG, "Filter stopping; lookups check skipped", e)
+                    onPool {
+                        runCatching { VpnStatus.lookupsChecked(com.ruwano.launcher.data.FilterCheck.lookupsReachFilter(applicationContext)) }
                     }
                 }
             }
@@ -572,8 +599,20 @@ class RuwanoVpnService : VpnService() {
         runCatching { getSystemService(android.net.ConnectivityManager::class.java)?.unregisterNetworkCallback(cb) }
     }
 
+    /**
+     * From a thread that is not the filter's own, such as Android's callbacks: a pool shut down by a stop at this moment
+     * refuses the task, and an exception escaping there would end the whole app. The check is then simply not needed.
+     */
+    private fun onPool(check: () -> Unit) {
+        try {
+            pool?.execute(check)
+        } catch (e: java.util.concurrent.RejectedExecutionException) {
+            Log.d(TAG, "Filter stopping; check skipped", e)
+        }
+    }
+
     private fun probeResolver() {
-        forward(DnsPacket.query(0x5257, "cloudflare.com", DnsPacket.TYPE_A))
+        forward(DnsPacket.query(0x5257, "cloudflare.com", DnsPacket.TYPE_A), fresh = true)
     }
 
     override fun onRevoke() {
@@ -634,6 +673,12 @@ class RuwanoVpnService : VpnService() {
 
         /** A start was asked and has not reached [onStartCommand] yet. */
         @Volatile var starting = false
+
+        /** Asks the resolver again when it did not answer last, or was not asked yet, and the last try is long enough ago. */
+        fun askResolverAgain() {
+            val s = live ?: return
+            if (s.running && VpnStatus.resolverReachable.value != true && s.resolverRetry.due()) s.onPool { s.probeResolver() }
+        }
 
         /** Ends the filter's tunnel and the service. */
         fun stopRunning() {

@@ -90,14 +90,12 @@ internal fun GuardianRows(actions: ProtectionActions) {
 }
 
 @Composable
-internal fun FilterRow(hasApps: Boolean, onOpen: () -> Unit) {
+internal fun FilterRow(onOpen: () -> Unit) {
     val state = filterState()
-    // Running with no app to work in filters nothing: never green.
-    val empty = state.ok == true && !hasApps
     PageRow(
         stringResource(R.string.dns_filter_title),
-        if (empty) stringResource(R.string.filter_apps_none) else state.words,
-        ok = if (empty) false else state.ok,
+        state.words,
+        ok = state.ok,
         state = true,
         onOpen = onOpen,
     )

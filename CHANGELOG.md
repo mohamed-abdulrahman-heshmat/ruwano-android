@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### The website filter says one thing everywhere (2026-12-25)
+Decided by a council review at the owner's request. Not tried on a phone. No text changed.
+- **"Cannot reach its service" goes away when the service is back.** It stayed until a browser looked up a site. Ruwano now asks again when
+  the network changes, while one of its pages is open (after 10, 20, 40, then every 60 seconds), and at the check every 15 minutes.
+- **The Protection row, the filter's page, the summary, the end of setup and the Quick Settings button name the same state.** With no app to
+  filter the page could say "Running" while the row said that there is nothing to filter. The Quick Settings button is on only when the
+  filter was seen to work.
+- **"Running" waits for both checks:** that lookups reach the filter, and that its service answers.
+- **Quiet notifications keeps a missed call,** as its text says, also from a hidden app.
+
 ### Other apps' notifications (2026-12-25)
 Asked for by the owner. Not tried on a phone; the words are drafts.
 - **A page to turn off the notifications of any app:** tick it, and Ruwano removes its notifications as they arrive, whether or not

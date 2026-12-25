@@ -1,5 +1,6 @@
 package com.ruwano.launcher.core
 
+import com.ruwano.launcher.core.ProtectionSummary.FilterStatus
 import com.ruwano.launcher.core.ProtectionSummary.Next
 import com.ruwano.launcher.core.ProtectionSummary.Part
 import com.ruwano.launcher.core.ProtectionSummary.Step
@@ -34,6 +35,9 @@ class ProtectionSummaryTest {
         assertEquals(false, Part.Filter in ProtectionSummary.on(f))
         assertEquals(false, Part.Filter in ProtectionSummary.unchecked(f.copy(lookupsReach = null)))
         assertEquals(Next(Step.FilterEmpty, fault = true), ProtectionSummary.next(f))
+        // It keeps no browser from its sites, so its service does not matter; Private DNS closes a Guardian's apps, so it does.
+        assertEquals(Next(Step.FilterEmpty, fault = true), ProtectionSummary.next(f.copy(resolverReach = false)))
+        assertEquals(Next(Step.FilterSkipped, fault = true), ProtectionSummary.next(f.copy(lookupsReach = false)))
     }
 
     @Test fun anAppGuardThatAndroidStoppedIsAFault() {
@@ -89,11 +93,25 @@ class ProtectionSummaryTest {
         assertEquals(Next(Step.AppGuardLost, fault = true), ProtectionSummary.next(trial.copy(appGuardLost = true, appGuardRuns = true)))
     }
 
+    @Test fun theFilterHasOneStateEverywhere() {
+        fun status(wanted: Boolean = true, runs: Boolean = true, apps: Boolean = true, lookups: Boolean? = true, resolver: Boolean? = true) =
+            ProtectionSummary.filterStatus(wanted, runs, apps, lookups, resolver)
+        assertEquals(FilterStatus.Running, status())
+        assertEquals(FilterStatus.Unchecked, status(lookups = null))
+        assertEquals(FilterStatus.Unchecked, status(resolver = null))
+        // Each one wins over all that follow it.
+        assertEquals(FilterStatus.Unreachable, status(lookups = null, resolver = false))
+        assertEquals(FilterStatus.NoApps, status(apps = false, lookups = null, resolver = false))
+        assertEquals(FilterStatus.Skipped, status(apps = false, lookups = false, resolver = false))
+        assertEquals(FilterStatus.NotRunning, status(runs = false, apps = false, lookups = false, resolver = false))
+        assertEquals(FilterStatus.Off, status(wanted = false, runs = false, apps = false, lookups = false, resolver = false))
+    }
+
     @Test fun setupsFilterLineSaysOnOnlyWhenItWasSeenToWork() {
         fun line(running: Boolean = true, apps: Boolean = true, lookups: Boolean? = true, resolver: Boolean? = true) =
-            ProtectionSummary.filterLine(running, apps, lookups, resolver)
+            ProtectionSummary.filterLine(ProtectionSummary.filterStatus(running, running, apps, lookups, resolver))
         assertEquals(ProtectionSummary.FilterLine.On, line())
-        assertEquals(ProtectionSummary.FilterLine.On, line(resolver = null))
+        assertEquals(ProtectionSummary.FilterLine.Unsure, line(resolver = null))
         assertEquals(ProtectionSummary.FilterLine.Off, line(running = false))
         assertEquals(ProtectionSummary.FilterLine.Unsure, line(lookups = null))
         listOf(line(apps = false), line(lookups = false), line(resolver = false), line(lookups = null, resolver = false))

@@ -68,8 +68,18 @@ object NotificationQuiet {
     fun setAsideMs(opensOtherwise: Boolean, pausedLeftMs: Long, limitLeftMs: Long, holdLeftMs: Long): Long? =
         maxOf(pausedLeftMs, limitLeftMs, holdLeftMs).takeIf { opensOtherwise && it in 1..MAX_ASIDE_MS }
 
+    /**
+     * A notification that is not set aside is removed, but not that of a missed call: Quiet notifications says that calls are
+     * never removed, and nothing else on the phone may tell of a call missed in a hidden app (council, 2026-12-25). It can wait
+     * for the end of a break or a pause like any other.
+     */
+    fun removedForGood(category: String?): Boolean = category != MISSED_CALL
+
     private const val MAX_ASIDE_MS = 24 * 3_600_000L
 }
+
+/** Android's `Notification.CATEGORY_MISSED_CALL`. */
+private const val MISSED_CALL = "missed_call"
 
 /**
  * What Ruwano looks at in a notification besides its app: its kind, never its title or text.
@@ -84,6 +94,6 @@ data class NoticeTraits(val category: String?, val fullScreen: Boolean = false, 
 
     private companion object {
         /** Android's own values: call, missed call and alarm. */
-        val KEPT = setOf("call", "missed_call", "alarm")
+        val KEPT = setOf("call", MISSED_CALL, "alarm")
     }
 }

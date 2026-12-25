@@ -111,7 +111,10 @@ class QuietNotificationService : NotificationListenerService() {
             limitLeftMs = if (usedUp) UsageToday.nextMidnight(this, now) - now else 0L,
             holdLeftMs = heldLeft,
         )
-        runCatching { if (aside != null) snoozeNotification(sbn.key, aside) else cancelNotification(sbn.key) }
+        when {
+            aside != null -> runCatching { snoozeNotification(sbn.key, aside) }
+            NotificationQuiet.removedForGood(sbn.notification?.category) -> runCatching { cancelNotification(sbn.key) }
+        }
     }
 
     /** The person turned this app's notifications off, and this one goes. A work copy of the app is another user's: not chosen. */

@@ -228,6 +228,7 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
             ensureActive()
             publish(e, guard, running, dnsWanted, guardOn)
             if (!running) return@launch
+            com.ruwano.launcher.data.RuwanoVpnService.askResolverAgain()
             // A blocking lookup on its own IO thread, bounded: a resolver that hangs must not leave every later check
             // cancelled before it publishes (a newer check cancels this one every 15 seconds).
             // Any error is kept in the result: thrown out of await, it would end the whole app (nothing handles it here).
