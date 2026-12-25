@@ -1,9 +1,7 @@
 package com.ruwano.launcher.ui.launcher
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -11,8 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,9 +24,11 @@ import com.ruwano.launcher.ui.CardDivider
 import com.ruwano.launcher.ui.LocalRowInset
 import com.ruwano.launcher.ui.PrimaryButton
 import com.ruwano.launcher.ui.RuwanoCard
+import com.ruwano.launcher.ui.RuwanoSpace12
+import com.ruwano.launcher.ui.RuwanoSpace16
+import com.ruwano.launcher.ui.RuwanoSpace24
 import com.ruwano.launcher.ui.RuwanoTextPrimary
 import com.ruwano.launcher.ui.RuwanoTextSecondary
-import com.ruwano.launcher.ui.pageBody
 
 /** Finding P6: the title follows the real state, every line says on or off, and Continue ends the page. */
 @Composable
@@ -63,43 +61,36 @@ fun ReadyPage(
     androidx.activity.compose.BackHandler(enabled = !canContinue) {}
     // Any stopped line, an optional one too, makes it "Almost ready": "All set" must not sit above a stopped line.
     val allOk = items.all { it.ok }
-    val scroll = rememberScrollState()
-    Column(Modifier.fillMaxSize().pageBody(top = false)) {
-        val title = stringResource(if (allOk) R.string.ready_title else R.string.ready_title_todo)
+    PageFrame(
+        stringResource(if (allOk) R.string.ready_title else R.string.ready_title_todo),
+        { if (canContinue) onDone() },
         // A required step not done: the arrow is drawn disabled, as Back does nothing either (DESIGN.md, Affordance:
         // what cannot be tapped must not look tappable). The amber line under the steps says why.
-        com.ruwano.launcher.ui.PageBackBar(
-            { if (canContinue) onDone() },
-            title,
-            com.ruwano.launcher.ui.titleScrolledAway(scroll),
-            enabled = canContinue,
-        )
-        Column(Modifier.weight(1f).verticalScroll(scroll)) {
-            com.ruwano.launcher.ui.PageTitle(title)
-            // Body text, not a faded footnote: it says where the rest of protection is (owner's UX review).
-            Text(stringResource(R.string.ready_hint), style = MaterialTheme.typography.bodyLarge, color = RuwanoTextSecondary)
-            Spacer(Modifier.height(20.dp))
-            RuwanoCard {
-                items.forEachIndexed { index, item ->
-                    if (index > 0) CardDivider()
-                    ReadyRow(item)
-                }
+        canGoBack = canContinue,
+        bottomBar = { PrimaryButton(stringResource(R.string.ready_continue), onDone, enabled = canContinue) },
+    ) {
+        // Body text, not a faded footnote: it says where the rest of protection is (owner's UX review).
+        Text(stringResource(R.string.ready_hint), style = MaterialTheme.typography.bodyLarge, color = RuwanoTextSecondary)
+        Spacer(Modifier.height(RuwanoSpace24))
+        RuwanoCard {
+            items.forEachIndexed { index, item ->
+                if (index > 0) CardDivider()
+                ReadyRow(item)
             }
-            extra?.invoke()
         }
-        PrimaryButton(stringResource(R.string.ready_continue), onDone, Modifier.padding(top = 12.dp), enabled = canContinue)
+        extra?.invoke()
     }
 }
 
 @Composable
 private fun ReadyRow(item: ReadyItem) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = LocalRowInset.current, vertical = 10.dp),
+        Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = LocalRowInset.current, vertical = RuwanoSpace12),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // The mark is visual only; the label already says on or off for TalkBack.
         com.ruwano.launcher.ui.StatusMark(item.ok, item.optional)
-        Spacer(Modifier.width(14.dp))
+        Spacer(Modifier.width(RuwanoSpace12))
         Text(
             if (item.ok) item.okText else item.offText,
             style = MaterialTheme.typography.bodyLarge,
@@ -107,13 +98,13 @@ private fun ReadyRow(item: ReadyItem) {
             modifier = Modifier.weight(1f),
         )
         if (!item.ok && item.fix != null) {
-            Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.width(RuwanoSpace12))
             val fixLabel = stringResource(R.string.a11y_action_for, stringResource(item.fixLabel), item.offText)
             com.ruwano.launcher.ui.RuwanoButton(
                 // "Continue" is the screen's one yellow button: an optional line's fix is secondary.
                 if (item.optional) com.ruwano.launcher.ui.ButtonKind.Secondary else com.ruwano.launcher.ui.ButtonKind.Primary,
                 onClick = item.fix,
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = RuwanoSpace16),
                 modifier = Modifier.semantics { contentDescription = fixLabel },
             ) {
                 Text(stringResource(item.fixLabel), style = MaterialTheme.typography.labelLarge)

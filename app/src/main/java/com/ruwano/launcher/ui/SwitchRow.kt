@@ -46,19 +46,19 @@ fun SwitchRow(
                 .fillMaxWidth()
                 .heightIn(min = 56.dp)
                 .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
-                .padding(horizontal = LocalRowInset.current, vertical = 12.dp),
+                .padding(horizontal = LocalRowInset.current, vertical = RuwanoSpace12),
             // A row with a hint has two lines or more: the switch sits on the label's line, like a radio mark does.
             // A one-line row keeps it centred.
             verticalAlignment = if (hint != null) Alignment.Top else Alignment.CenterVertically,
         ) {
-            Column(Modifier.weight(1f).padding(end = 16.dp)) {
+            Column(Modifier.weight(1f).padding(end = RuwanoSpace16)) {
                 Text(label, style = MaterialTheme.typography.titleMedium, color = if (enabled) RuwanoTextPrimary else RuwanoDisabledLabel)
                 if (hint != null) {
                     Text(
                         hint,
                         style = MaterialTheme.typography.bodySmall,
                         color = if (enabled) RuwanoTextSecondary else RuwanoDisabledLabel,
-                        modifier = Modifier.padding(top = 2.dp),
+                        modifier = Modifier.padding(top = RuwanoSpace4),
                     )
                 }
             }

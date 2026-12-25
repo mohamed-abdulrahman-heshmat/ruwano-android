@@ -1,6 +1,5 @@
 package com.ruwano.launcher.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -12,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -64,7 +62,7 @@ internal fun AppPickPage(
     Column(Modifier.fillMaxSize().pageBody(top = false)) {
         PageHeader(title, onBack)
         SearchField(query, onQuery)
-        Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
+        Column(Modifier.fillMaxWidth().padding(vertical = RuwanoSpace12)) {
             if (warn) {
                 StatusNote(count.orEmpty(), StatusKind.Warning)
             } else {
@@ -73,14 +71,14 @@ internal fun AppPickPage(
             if (actions != null) {
                 Row(
                     // Keeps its height when a search leaves nothing to do: the list does not jump.
-                    Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = RuwanoTouchTarget),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    Modifier.fillMaxWidth().padding(top = RuwanoSpace8).heightIn(min = RuwanoTouchTarget),
+                    horizontalArrangement = Arrangement.spacedBy(RuwanoSpace8),
                     content = actions,
                 )
             }
         }
         LazyColumn(Modifier.fillMaxWidth().weight(1f).dragHidesKeyboard(), content = list)
-        if (bottom != null) Column(Modifier.fillMaxWidth().padding(top = 8.dp), content = bottom)
+        if (bottom != null) Column(Modifier.fillMaxWidth().padding(top = RuwanoSpace12), content = bottom)
     }
 }
 
@@ -90,7 +88,7 @@ internal fun AppPickDialog(onClose: () -> Unit, content: @Composable () -> Unit)
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         // A page of its own: the card it was opened from does not inset its rows.
         CompositionLocalProvider(LocalRowInset provides 0.dp) {
-            Column(Modifier.fillMaxSize().background(RuwanoSurfaceScreen).safeDrawingPadding()) { content() }
+            Column(Modifier.screenSurface()) { content() }
         }
     }
 }
@@ -101,15 +99,15 @@ internal fun PickHint(text: String) = Text(
     text,
     style = MaterialTheme.typography.bodyMedium,
     color = RuwanoTextSecondary,
-    modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
+    modifier = Modifier.padding(top = RuwanoSpace4, bottom = RuwanoSpace8),
 )
 
-/** The name of a group of apps in the list, with what can be done to the whole group. */
+/** The name of a group of apps in the list, with what can be done to the whole group. [first]: nothing above it to stand clear of. */
 @Composable
-internal fun GroupLabel(text: String, action: @Composable () -> Unit = {}) {
+internal fun GroupLabel(text: String, first: Boolean = false, action: @Composable () -> Unit = {}) {
     Row(
-        Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 4.dp).heightIn(min = 32.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        Modifier.fillMaxWidth().padding(top = if (first) 0.dp else RuwanoSpace16, bottom = RuwanoSpace4).heightIn(min = 32.dp),
+        horizontalArrangement = Arrangement.spacedBy(RuwanoSpace16),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(text, style = MaterialTheme.typography.labelMedium, color = RuwanoTextSecondary, modifier = Modifier.weight(1f).semantics { heading() })
@@ -140,7 +138,7 @@ internal fun LazyListScope.moreApps(
         rows()
     } else if (count > 0) {
         item(key = "more", contentType = "more") {
-            Column(Modifier.padding(top = 8.dp)) {
+            Column(Modifier.padding(top = RuwanoSpace8)) {
                 ExpandRow(stringResource(R.string.pick_more_apps, count), open, summary = about, onClick = onOpen)
             }
         }
@@ -155,7 +153,7 @@ internal fun LazyListScope.leftOut(text: String) = item(key = "left", contentTyp
         text,
         style = MaterialTheme.typography.bodyMedium,
         color = RuwanoTextSecondary,
-        modifier = Modifier.padding(top = 16.dp, bottom = 24.dp),
+        modifier = Modifier.padding(top = RuwanoSpace16, bottom = RuwanoSpace24),
     )
 }
 
@@ -178,12 +176,12 @@ internal fun AppTickRow(
             .fillMaxWidth()
             .heightIn(min = 56.dp)
             .toggleable(value = checked, enabled = enabled, role = Role.Checkbox, onValueChange = onToggle)
-            .padding(vertical = 4.dp),
+            .padding(vertical = RuwanoSpace4),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // Null: the row takes the touch.
         Checkbox(checked = checked, onCheckedChange = null, enabled = enabled, colors = ruwanoCheckboxColors())
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(RuwanoSpace12))
         AppNameLine(app, enabled, notes)
         actions()
     }
@@ -209,10 +207,10 @@ internal fun EmptyApps(query: String, loading: Boolean, failed: Boolean, onRetry
         NoAppsFound(query, onClear = onClear)
         return
     }
-    Column(Modifier.fillMaxWidth().padding(top = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.fillMaxWidth().padding(top = RuwanoSpace32), horizontalAlignment = Alignment.CenterHorizontally) {
         if (loading) {
             BusyRing()
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(RuwanoSpace12))
             Text(stringResource(R.string.loading_apps), style = MaterialTheme.typography.bodyLarge, color = RuwanoTextSecondary)
         } else {
             StatusNote(
@@ -222,7 +220,7 @@ internal fun EmptyApps(query: String, loading: Boolean, failed: Boolean, onRetry
                 style = MaterialTheme.typography.bodyLarge,
                 centered = true,
             )
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(RuwanoSpace16))
             PrimaryButton(stringResource(R.string.retry), onRetry)
         }
     }

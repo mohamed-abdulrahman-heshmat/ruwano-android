@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
@@ -43,6 +42,9 @@ import com.ruwano.launcher.ui.RuwanoProgressBar
 import com.ruwano.launcher.ui.RuwanoProgressTrack
 import com.ruwano.launcher.ui.RuwanoSectionGap
 import com.ruwano.launcher.ui.RuwanoSelectionMark
+import com.ruwano.launcher.ui.RuwanoSpace12
+import com.ruwano.launcher.ui.RuwanoSpace16
+import com.ruwano.launcher.ui.RuwanoSpace8
 import com.ruwano.launcher.ui.RuwanoSurfaceHighest
 import com.ruwano.launcher.ui.RuwanoTextPrimary
 import com.ruwano.launcher.ui.RuwanoTextSecondary
@@ -146,7 +148,6 @@ fun SettingsPage(
                 ChannelRow(channelAddress, onChannel)
             }
         }
-        Spacer(Modifier.height(24.dp))
     }
 }
 
@@ -197,7 +198,7 @@ internal fun QuietNotificationsRow() {
             title = stringResource(R.string.confirm_quiet_off_title),
             body = stringResource(R.string.confirm_quiet_off_body),
             continueLabel = stringResource(R.string.quiet_turn_off),
-            danger = true,
+            kind = com.ruwano.launcher.ui.DecisionKind.Protect,
             onContinue = {
                 confirmOff = false
                 com.ruwano.launcher.data.AppPrefsStore.update { it.setQuietNotifications(false) }
@@ -354,17 +355,13 @@ internal fun CoverPage(onSystemScreen: () -> Unit, onBack: () -> Unit) {
         com.ruwano.launcher.data.screen.CoverSettingsStore.update(context, f)
     }
     val title = stringResource(R.string.cover_title)
-    val scroll = androidx.compose.foundation.rememberScrollState()
-    com.ruwano.launcher.ui.PageBackBar(onBack, title, com.ruwano.launcher.ui.titleScrolledAway(scroll))
-    Column(Modifier.fillMaxWidth().verticalScroll(scroll)) {
-        com.ruwano.launcher.ui.PageTitle(title)
+    PageFrame(title, onBack) {
         SectionHeader(stringResource(R.string.cover_gender), first = true)
         CoverWhom(s.gender) { g -> change { it.copy(gender = g) } }
         Spacer(Modifier.height(RuwanoSectionGap))
         RuwanoCard { CoverSwitchAndApps(s, title, onSystemScreen, ::change) }
         SectionHeader(stringResource(R.string.cover_options))
         RuwanoCard(padded = true) { CoverOptions(s, ::change) }
-        Spacer(Modifier.height(24.dp))
     }
 }
 
@@ -385,7 +382,7 @@ private fun CoverWhom(gender: com.ruwano.launcher.core.CoverGender, onPick: (com
         stringResource(R.string.cover_gender_note),
         style = MaterialTheme.typography.bodyMedium,
         color = RuwanoTextSecondary,
-        modifier = Modifier.padding(top = 10.dp),
+        modifier = Modifier.padding(top = RuwanoSpace12),
     )
 }
 
@@ -517,7 +514,7 @@ internal fun ExpandRow(
                 stateDescription = state
                 if (heading) heading()
             }
-            .padding(horizontal = inset, vertical = 10.dp),
+            .padding(horizontal = inset, vertical = RuwanoSpace12),
         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
@@ -528,7 +525,7 @@ internal fun ExpandRow(
             if (open) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
             contentDescription = null,
             tint = RuwanoTextSecondary,
-            modifier = Modifier.padding(start = 8.dp).size(com.ruwano.launcher.ui.RuwanoIconSizeRow),
+            modifier = Modifier.padding(start = RuwanoSpace8).size(com.ruwano.launcher.ui.RuwanoIconSizeRow),
         )
     }
 }
@@ -540,7 +537,7 @@ private fun OptionLabel(title: Int, hint: Int? = null) {
         stringResource(title),
         style = MaterialTheme.typography.titleSmall,
         color = RuwanoTextPrimary,
-        modifier = Modifier.padding(top = 16.dp).semantics { heading() },
+        modifier = Modifier.padding(top = RuwanoSpace16).semantics { heading() },
     )
     if (hint != null) Text(stringResource(hint), style = MaterialTheme.typography.bodyMedium, color = RuwanoTextSecondary)
 }
@@ -554,7 +551,7 @@ private fun Segments(labels: List<Int>, selected: Int, onPick: (Int) -> Unit) =
 @Composable
 private fun CoverStrength(value: Int, onChange: (Int) -> Unit) {
     val label = stringResource(R.string.cover_strength, value)
-    Text(label, style = MaterialTheme.typography.titleSmall, color = RuwanoTextPrimary, modifier = Modifier.padding(top = 16.dp))
+    Text(label, style = MaterialTheme.typography.titleSmall, color = RuwanoTextPrimary, modifier = Modifier.padding(top = RuwanoSpace16))
     val colors = androidx.compose.material3.SliderDefaults.colors(
         thumbColor = RuwanoProgressBar, activeTrackColor = RuwanoProgressBar, inactiveTrackColor = RuwanoProgressTrack,
         activeTickColor = androidx.compose.ui.graphics.Color.Transparent,
@@ -594,7 +591,7 @@ private fun CoverPreview(s: com.ruwano.launcher.core.CoverSettings) {
     val back = RuwanoSurfaceHighest
     androidx.compose.foundation.Canvas(
         Modifier
-            .padding(top = 12.dp)
+            .padding(top = RuwanoSpace12)
             .fillMaxWidth()
             .height(120.dp)
             .clip(com.ruwano.launcher.ui.RuwanoButtonShape)

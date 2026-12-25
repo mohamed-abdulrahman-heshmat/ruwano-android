@@ -47,9 +47,9 @@ fun PageHeader(title: String, onBack: (() -> Unit)?) {
     androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth()) {
         if (onBack != null) {
             // Same place as PageBackBar's arrow: its callers' bodies start without top padding.
-            BackButton(onClick = onBack, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp).offset(x = (-12).dp))
+            BackButton(onClick = onBack, modifier = Modifier.padding(top = RuwanoSpace8, bottom = RuwanoSpace4).offset(x = (-12).dp))
         } else {
-            androidx.compose.foundation.layout.Spacer(Modifier.size(12.dp))
+            androidx.compose.foundation.layout.Spacer(Modifier.size(RuwanoSpace12))
         }
         PageTitle(title)
     }
@@ -62,7 +62,7 @@ fun PageTitle(title: String) {
         title,
         style = androidx.compose.material3.MaterialTheme.typography.headlineLarge,
         color = RuwanoTextPrimary,
-        modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 20.dp).semantics { heading() },
+        modifier = Modifier.fillMaxWidth().padding(top = RuwanoSpace4, bottom = RuwanoSpace24).semantics { heading() },
     )
 }
 
@@ -96,7 +96,7 @@ fun PageBackBar(onBack: () -> Unit, title: String? = null, collapsed: Boolean = 
     // Only the title coming and going recomposes the bar; the fade between is read in the draw phase (graphicsLayer).
     val titleDrawn by androidx.compose.runtime.remember(shown) { androidx.compose.runtime.derivedStateOf { shown.value > 0f } }
     androidx.compose.foundation.layout.Box(
-        Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp),
+        Modifier.fillMaxWidth().padding(top = RuwanoSpace8, bottom = RuwanoSpace4),
         contentAlignment = androidx.compose.ui.Alignment.CenterStart,
     ) {
         BackButton(onClick = onBack, modifier = Modifier.offset(x = (-12).dp), enabled = enabled)
@@ -109,7 +109,8 @@ fun PageBackBar(onBack: () -> Unit, title: String? = null, collapsed: Boolean = 
                 maxLines = 1,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 modifier = Modifier
-                    .padding(start = 44.dp)
+                    // After the arrow, which starts 12dp before the content edge.
+                    .padding(start = RuwanoTouchTarget - RuwanoSpace4)
                     .graphicsLayer { alpha = shown.value }
                     .clearAndSetSemantics {},
             )
@@ -129,7 +130,7 @@ fun titleScrolledAway(scroll: androidx.compose.foundation.ScrollState): Boolean 
 }
 
 /** PageTitle's top and bottom padding together. */
-private val TITLE_PADDING = 24.dp
+private val TITLE_PADDING = 28.dp
 
 /**
  * Material's outlined "backspace" (Apache 2.0), for the PIN pad's delete key. A drawn icon instead of the "⌫"

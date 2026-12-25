@@ -37,7 +37,11 @@ import androidx.core.content.edit
 import com.ruwano.launcher.R
 import com.ruwano.launcher.core.TrustedPeople
 import com.ruwano.launcher.core.TrustedPerson
+import com.ruwano.launcher.ui.CardTitle
 import com.ruwano.launcher.ui.RuwanoCard
+import com.ruwano.launcher.ui.RuwanoSpace12
+import com.ruwano.launcher.ui.RuwanoSpace4
+import com.ruwano.launcher.ui.RuwanoSpace8
 import com.ruwano.launcher.ui.RuwanoTextSecondary
 import com.ruwano.launcher.ui.TonalButton
 import kotlinx.coroutines.launch
@@ -179,11 +183,11 @@ internal fun TrustedContactCard(
         CardTitle(stringResource(R.string.trusted_title))
         if (people.isEmpty()) {
             Text(stringResource(R.string.trusted_body), style = MaterialTheme.typography.bodyMedium, color = RuwanoTextSecondary)
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(RuwanoSpace12))
             TonalButton(stringResource(R.string.trusted_choose), { choose(0) })
         }
         people.forEachIndexed { index, person ->
-            if (index > 0) Spacer(Modifier.height(12.dp))
+            if (index > 0) Spacer(Modifier.height(RuwanoSpace12))
             PersonRows(
                 person = person,
                 callOnly = callOnly,
@@ -201,7 +205,7 @@ internal fun TrustedContactCard(
         }
         // One more, for when the first does not answer. A quiet button: with someone chosen, Call is what the card is for.
         if (!callOnly && people.isNotEmpty() && people.size < TrustedPeople.MAX) {
-            com.ruwano.launcher.ui.SmallButton(stringResource(R.string.trusted_add), { choose(people.size) }, Modifier.padding(top = 12.dp))
+            com.ruwano.launcher.ui.SmallButton(stringResource(R.string.trusted_add), { choose(people.size) }, Modifier.padding(top = RuwanoSpace12))
         }
     }
 }
@@ -236,7 +240,7 @@ private fun PersonRows(
     if (callOnly) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 56.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(RuwanoSpace12),
             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
         ) {
             Text(shown, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = RuwanoTextSecondary)
@@ -244,7 +248,7 @@ private fun PersonRows(
         }
         return
     }
-    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(bottom = 4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(bottom = RuwanoSpace4), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
         Text(
             shown,
             Modifier.weight(1f),
@@ -256,7 +260,7 @@ private fun PersonRows(
         PersonMenu(shown, onChange, onRemove)
     }
     // Both as tall as the taller one: at large text only one of them wraps.
-    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(RuwanoSpace8)) {
         // Tonal: breathing, right above, is the page's one yellow button (DESIGN.md).
         TonalButton(call, onCall, callNamed.weight(1f).fillMaxHeight(), compact = true)
         if (whatsApp != null) {

@@ -63,7 +63,7 @@ fun RuwanoCard(modifier: Modifier = Modifier, padded: Boolean = false, content: 
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.large)
             .background(RuwanoSurfaceRaised)
-            .padding(vertical = if (padded) RuwanoCardInset else 4.dp, horizontal = if (padded) RuwanoCardInset else 0.dp),
+            .padding(vertical = if (padded) RuwanoCardInset else RuwanoSpace4, horizontal = if (padded) RuwanoCardInset else 0.dp),
     ) {
         CompositionLocalProvider(LocalRowInset provides if (padded) 0.dp else RuwanoCardInset) { content() }
     }
@@ -110,7 +110,7 @@ fun ArrowAction(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
     ) {
         // Wraps at a large text size, and never pushes the arrow out.
         Text(text, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.labelLarge, color = color)
-        androidx.compose.foundation.layout.Spacer(Modifier.size(4.dp))
+        androidx.compose.foundation.layout.Spacer(Modifier.size(RuwanoSpace4))
         // Turns with the direction of the page: it points left in Arabic.
         Icon(
             Icons.AutoMirrored.Filled.KeyboardArrowRight,
@@ -135,7 +135,7 @@ fun ChoiceRow(text: String, selected: Boolean, onPick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RadioMark(selected)
-        androidx.compose.foundation.layout.Spacer(Modifier.size(12.dp))
+        androidx.compose.foundation.layout.Spacer(Modifier.size(RuwanoSpace12))
         Text(text, style = MaterialTheme.typography.bodyLarge, color = RuwanoTextPrimary)
     }
 }
@@ -161,7 +161,7 @@ fun RowChevron() {
         Icons.AutoMirrored.Filled.KeyboardArrowRight,
         contentDescription = null,
         tint = RuwanoTextSecondary,
-        modifier = Modifier.padding(start = 8.dp).size(RuwanoIconSizeRow),
+        modifier = Modifier.padding(start = RuwanoSpace8).size(RuwanoIconSizeRow),
     )
 }
 
@@ -176,13 +176,24 @@ fun SectionHeader(text: String, modifier: Modifier = Modifier, first: Boolean = 
         style = MaterialTheme.typography.labelMedium,
         color = RuwanoTextSecondary,
         modifier = modifier
-            .padding(top = if (first) 4.dp else RuwanoSectionGap, bottom = 10.dp)
+            .padding(top = if (first) RuwanoSpace4 else RuwanoSectionGap, bottom = RuwanoSpace12)
             .semantics { heading() },
     )
 }
 
 /** What a status line says. [Neutral]: off, not known, or only worth knowing. */
 enum class StatusKind { Works, Warning, Problem, Neutral }
+
+/** The title inside a card. A heading for TalkBack. */
+@Composable
+internal fun CardTitle(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.titleLarge,
+        color = RuwanoTextPrimary,
+        modifier = Modifier.padding(bottom = RuwanoSpace8).semantics { heading() },
+    )
+}
 
 /** The kind of a check's answer; null when it is off or not known. */
 internal fun statusOf(ok: Boolean?): StatusKind = when (ok) {
@@ -240,15 +251,7 @@ fun StatusNote(
             Box(Modifier.height(line), contentAlignment = Alignment.Center) {
                 StatusIcon(kind, if (small) RuwanoIconSizeSmall else RuwanoIconSizeButton)
             }
-            androidx.compose.foundation.layout.Spacer(
-                Modifier.size(
-                    when {
-                        kind == StatusKind.Neutral -> 10.dp
-                        small -> 6.dp
-                        else -> 8.dp
-                    },
-                ),
-            )
+            androidx.compose.foundation.layout.Spacer(Modifier.size(RuwanoSpace8))
         }
         Text(text, Modifier.weight(1f, fill = false), style = style, color = statusWords(kind))
     }
@@ -354,7 +357,7 @@ fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifi
         onClick,
         modifier.fillMaxWidth(),
         enabled,
-        if (compact) PaddingValues(horizontal = 8.dp) else ButtonDefaults.ContentPadding,
+        if (compact) PaddingValues(horizontal = RuwanoSpace8) else ButtonDefaults.ContentPadding,
     ) {
         // Centered when large text wraps it to two lines (phone test at 200%).
         Text(
@@ -380,12 +383,12 @@ fun TonalButton(
         onClick,
         modifier.fillMaxWidth(),
         enabled,
-        if (compact) PaddingValues(horizontal = 8.dp) else ButtonDefaults.ContentPadding,
+        if (compact) PaddingValues(horizontal = RuwanoSpace8) else ButtonDefaults.ContentPadding,
     ) {
         // A drawn icon says what the button does before the words are read (the journal's microphone).
         if (icon != null) {
             Icon(icon, contentDescription = null, modifier = Modifier.size(RuwanoIconSizeButton))
-            androidx.compose.foundation.layout.Spacer(Modifier.size(8.dp))
+            androidx.compose.foundation.layout.Spacer(Modifier.size(RuwanoSpace8))
         }
         // Wraps, centered, instead of being cut off at large text sizes (phone test at 200%).
         Text(text, style = MaterialTheme.typography.labelLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
@@ -403,12 +406,12 @@ fun SmallButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
         onClick,
         modifier,
         enabled,
-        PaddingValues(horizontal = 24.dp, vertical = 8.dp),
+        PaddingValues(horizontal = RuwanoSpace24, vertical = RuwanoSpace8),
         minHeight = RuwanoTouchTarget,
     ) { Text(text, style = MaterialTheme.typography.labelLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
 }
 
-/** A step that turns protection down: filled pink with dark text, the same size as [PrimaryButton]. */
+/** The last step before something is removed: filled pink with dark text, the same size as [PrimaryButton]. */
 @Composable
 fun DangerButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     RuwanoButton(
@@ -419,11 +422,23 @@ fun DangerButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifie
     ) { Text(text, style = MaterialTheme.typography.labelLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
 }
 
+/** A step that turns protection down, or one that asks before it removes: pink words in a pink border, never the loudest thing. */
+@Composable
+fun DangerOutlineButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    RuwanoButton(
+        ButtonKind.DangerOutline,
+        onClick,
+        modifier.fillMaxWidth(),
+        enabled,
+    ) { Text(text, style = MaterialTheme.typography.labelLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
+}
+
 /**
  * The bottom of a full screen with a way back and a way on: Back is the second button, the way on the yellow one
- * (pink with [danger]). Setup, the PIN pages and turning protection off all end the same way, so the way on is
+ * (a pink outline with [danger]: it turns protection down). Setup, the PIN pages and turning protection off all end the same way, so the way on is
  * always in the same place and always looks like a button (an arrow and a small "OK" before, a bare "Not now").
  * Null [primaryLabel] leaves Back alone across the width; null [onBack] leaves the way on alone.
+ * [busy]: something is being saved or checked. A thin bar says the tap was heard, instead of a gray button and a silent wait.
  */
 @Composable
 fun FooterButtons(
@@ -435,17 +450,25 @@ fun FooterButtons(
     primaryEnabled: Boolean = true,
     backEnabled: Boolean = true,
     danger: Boolean = false,
+    busy: Boolean = false,
 ) {
+    if (busy) {
+        androidx.compose.material3.LinearProgressIndicator(
+            modifier = Modifier.fillMaxWidth().padding(top = RuwanoSpace12),
+            color = RuwanoProgressBar,
+            trackColor = RuwanoProgressTrack,
+        )
+    }
     androidx.compose.foundation.layout.Row(
-        modifier.fillMaxWidth().padding(top = 12.dp),
-        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
+        modifier.fillMaxWidth().padding(top = RuwanoSpace12),
+        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(RuwanoSpace12),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (onBack != null) TonalButton(backLabel, onBack, Modifier.weight(1f), enabled = backEnabled)
         if (primaryLabel != null) {
             val wide = Modifier.weight(if (onBack != null) FOOTER_PRIMARY_WEIGHT else 1f)
             if (danger) {
-                DangerButton(primaryLabel, onPrimary, wide, primaryEnabled)
+                DangerOutlineButton(primaryLabel, onPrimary, wide, primaryEnabled)
             } else {
                 PrimaryButton(primaryLabel, onPrimary, wide, primaryEnabled)
             }
@@ -454,8 +477,15 @@ fun FooterButtons(
 }
 
 /**
- * The actions of every dialog that asks for a decision: the way on is a full-width filled button (yellow, or pink
- * when it turns protection down), the way out is the second button under it. Side by side, as plain text,
+ * What a decision does, which says how its two buttons look. [Danger] removes something: the way on is filled pink.
+ * [Protect] turns protection down: the way out is the yellow button and comes first, and turning off is an outline under
+ * it, so the easy tap is the one that keeps protection on (Figma "Ruwano Android", 2026-12-25).
+ */
+enum class DecisionKind { Normal, Danger, Protect }
+
+/**
+ * The actions of every dialog that asks for a decision, by its [kind]: the way on is a full-width filled button, the way
+ * out is the second button under it; with [DecisionKind.Protect] the way out leads. Side by side, as plain text,
  * the two read alike and a long label wrapped into something that looked like body text (phone test of 0.6.14).
  */
 @Composable
@@ -464,18 +494,20 @@ fun DialogActions(
     onConfirm: () -> Unit,
     dismissLabel: String,
     onDismiss: () -> Unit,
-    danger: Boolean = false,
+    kind: DecisionKind = DecisionKind.Normal,
     confirmEnabled: Boolean = true,
 ) {
-    Column(Modifier.fillMaxWidth()) {
-        RuwanoButton(
-            if (danger) ButtonKind.Danger else ButtonKind.Primary,
-            onConfirm,
-            Modifier.fillMaxWidth(),
-            confirmEnabled,
-        ) { Text(confirmLabel, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
-        androidx.compose.foundation.layout.Spacer(Modifier.height(12.dp))
-        TonalButton(dismissLabel, onDismiss)
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(RuwanoSpace12)) {
+        when (kind) {
+            DecisionKind.Normal -> PrimaryButton(confirmLabel, onConfirm, enabled = confirmEnabled)
+            DecisionKind.Danger -> DangerButton(confirmLabel, onConfirm, enabled = confirmEnabled)
+            DecisionKind.Protect -> PrimaryButton(dismissLabel, onDismiss)
+        }
+        if (kind == DecisionKind.Protect) {
+            DangerOutlineButton(confirmLabel, onConfirm, enabled = confirmEnabled)
+        } else {
+            TonalButton(dismissLabel, onDismiss)
+        }
     }
 }
 
@@ -500,7 +532,7 @@ fun DecisionDialog(
     onConfirm: () -> Unit,
     dismissLabel: String,
     onDismiss: () -> Unit,
-    danger: Boolean = false,
+    kind: DecisionKind = DecisionKind.Normal,
     confirmEnabled: Boolean = true,
     body: @Composable () -> Unit,
 ) {
@@ -511,7 +543,7 @@ fun DecisionDialog(
             DialogScrim()
             Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) { body() }
         },
-        confirmButton = { DialogActions(confirmLabel, onConfirm, dismissLabel, onDismiss, danger, confirmEnabled) },
+        confirmButton = { DialogActions(confirmLabel, onConfirm, dismissLabel, onDismiss, kind, confirmEnabled) },
         containerColor = RuwanoSurfaceRaised,
     )
 }
@@ -546,7 +578,7 @@ fun MenuDialog(
         },
         // One row with equal shares: in Material's two slots they stood side by side or stacked by the length of the words.
         confirmButton = {
-            androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(RuwanoSpace12)) {
                 if (onBack != null) TonalButton(androidx.compose.ui.res.stringResource(R.string.setup_back), onBack, Modifier.weight(1f))
                 TonalButton(androidx.compose.ui.res.stringResource(R.string.menu_close), onDismiss, Modifier.weight(1f))
             }
@@ -557,23 +589,21 @@ fun MenuDialog(
 
 /**
  * A question asked in place, inside a card, before something that cannot be brought back. The same order as a
- * [DecisionDialog]: the way on is the pink button, the way out the second button under it. Read out when it appears.
+ * [DecisionDialog] of the kind [DecisionKind.Danger]: the way on is the pink button, the way out the second button under it. Read out when it appears.
  */
 @Composable
 fun ConfirmInPlace(question: String, confirmLabel: String, onConfirm: () -> Unit, keepLabel: String, onKeep: () -> Unit) {
     Text(question, style = MaterialTheme.typography.bodyMedium, color = RuwanoTextSecondary, modifier = Modifier.spokenWhenShown())
-    androidx.compose.foundation.layout.Spacer(Modifier.height(8.dp))
-    DangerButton(confirmLabel, onConfirm)
-    androidx.compose.foundation.layout.Spacer(Modifier.height(12.dp))
-    TonalButton(keepLabel, onKeep)
+    androidx.compose.foundation.layout.Spacer(Modifier.height(RuwanoSpace8))
+    DialogActions(confirmLabel, onConfirm, keepLabel, onKeep, DecisionKind.Danger)
 }
 
 /** A page or a list with nothing in it yet: what will be here, and [hint] on how it gets here. */
 @Composable
 fun EmptyNote(text: String, hint: String? = null) {
-    Column(Modifier.fillMaxWidth().padding(top = 16.dp)) {
+    Column(Modifier.fillMaxWidth().padding(top = RuwanoSpace16)) {
         Text(text, style = MaterialTheme.typography.bodyLarge, color = RuwanoTextSecondary)
-        if (hint != null) Text(hint, style = MaterialTheme.typography.bodyMedium, color = RuwanoTextSecondary, modifier = Modifier.padding(top = 8.dp))
+        if (hint != null) Text(hint, style = MaterialTheme.typography.bodyMedium, color = RuwanoTextSecondary, modifier = Modifier.padding(top = RuwanoSpace8))
     }
 }
 
@@ -639,7 +669,7 @@ internal fun RuwanoTextField(
                     leadingIcon = leadingIcon,
                     trailingIcon = trailingIcon,
                     colors = colors,
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = FIELD_PADDING),
+                    contentPadding = PaddingValues(horizontal = RuwanoSpace16, vertical = FIELD_PADDING),
                     container = {
                         androidx.compose.material3.OutlinedTextFieldDefaults.Container(
                             enabled = true,
@@ -703,10 +733,10 @@ fun SegmentedChoice(labels: List<String>, selected: Int, onPick: (Int) -> Unit, 
     Column(
         modifier
             .fillMaxWidth()
-            .padding(top = 8.dp)
+            .padding(top = RuwanoSpace8)
             .clip(RuwanoButtonShape)
             .background(RuwanoSegmentBackground)
-            .padding(4.dp)
+            .padding(RuwanoSpace4)
             // One radio group for TalkBack, also when large text puts the segments two by two ("2 of 4", not "2 of 2").
             .selectableGroup(),
     ) {
@@ -728,7 +758,7 @@ fun SegmentedChoice(labels: List<String>, selected: Int, onPick: (Int) -> Unit, 
                                 role = Role.RadioButton,
                                 onClick = { onPick(i) },
                             )
-                            .padding(horizontal = 4.dp),
+                            .padding(horizontal = RuwanoSpace4),
                         contentAlignment = Alignment.Center,
                     ) {
                         // One line, never a word broken in the middle ("Mornin-g", phone test): a label too wide for

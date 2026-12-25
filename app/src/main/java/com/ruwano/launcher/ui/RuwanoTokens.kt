@@ -179,6 +179,14 @@ internal val RuwanoWidthPinDotSmall = 11.dp
 internal val RuwanoWidthBreathing = 150.dp
 
 // Space
+// The brand's steps: every gap and padding is one of these, or one of the named places under them.
+internal val RuwanoSpace4 = 4.dp
+internal val RuwanoSpace8 = 8.dp
+internal val RuwanoSpace12 = 12.dp
+internal val RuwanoSpace16 = 16.dp
+internal val RuwanoSpace24 = 24.dp
+internal val RuwanoSpace32 = 32.dp
+internal val RuwanoSpace48 = 48.dp
 internal val RuwanoScreenEdge = 20.dp
 internal val RuwanoHomeEdge = 28.dp
 internal val RuwanoCardInset = 18.dp

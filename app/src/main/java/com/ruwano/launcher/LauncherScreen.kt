@@ -18,7 +18,6 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.RequiresApi
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -79,7 +78,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
@@ -112,6 +110,12 @@ import com.ruwano.launcher.data.TAG
 import com.ruwano.launcher.data.UninstallGuard
 import com.ruwano.launcher.data.WaitClock
 import com.ruwano.launcher.ui.AppIcon
+import com.ruwano.launcher.ui.RuwanoSpace12
+import com.ruwano.launcher.ui.RuwanoSpace16
+import com.ruwano.launcher.ui.RuwanoSpace24
+import com.ruwano.launcher.ui.RuwanoSpace32
+import com.ruwano.launcher.ui.RuwanoSpace4
+import com.ruwano.launcher.ui.RuwanoSpace8
 import com.ruwano.launcher.ui.RuwanoSurfaceScreen
 import com.ruwano.launcher.ui.RuwanoTextPrimary
 import com.ruwano.launcher.ui.RuwanoTextSecondary
@@ -603,11 +607,15 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                                 com.ruwano.launcher.ui.StatusNote(
                                     stringResource(R.string.ready_uninstall_required),
                                     StatusKind.Warning,
-                                    Modifier.padding(top = 12.dp),
+                                    Modifier.padding(top = RuwanoSpace12),
                                 )
                             }
                             if (input.guardOn == false) {
-                                com.ruwano.launcher.ui.StatusNote(stringResource(R.string.lock_partial), StatusKind.Warning, Modifier.padding(top = 12.dp))
+                                com.ruwano.launcher.ui.StatusNote(
+                                    stringResource(R.string.lock_partial),
+                                    StatusKind.Warning,
+                                    Modifier.padding(top = RuwanoSpace12),
+                                )
                             }
                         }
                     } else {
@@ -922,12 +930,12 @@ private fun androidx.compose.foundation.layout.BoxScope.FavoriteUndoBar(key: Str
     Row(
         Modifier
             .align(Alignment.BottomCenter)
-            .padding(16.dp)
+            .padding(RuwanoSpace16)
             .fillMaxWidth()
             .clip(com.ruwano.launcher.ui.RuwanoButtonShape)
             // Raised, not highest: on that one the border of Undo is too faint.
             .background(com.ruwano.launcher.ui.RuwanoSurfaceRaised)
-            .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp)
+            .padding(start = RuwanoSpace16, end = RuwanoSpace8, top = RuwanoSpace8, bottom = RuwanoSpace8)
             .semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite },
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -1090,12 +1098,11 @@ internal fun HomeScreen(
             val optionsLabel = stringResource(R.string.a11y_app_options)
             // Home stays clean (owner's choice): no status line or notice here. Protection and the system
             // notifications say what needs a look.
-            Spacer(Modifier.height(20.dp))
             // H-03: the clock opens the clock app, the date opens the calendar. Neither opens settings.
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .padding(top = 18.dp),
+                    .padding(top = RuwanoSpace32),
             ) {
                 // Measured again when the time gets longer or shorter ("9:59" to "10:00"), so it can grow back too.
                 var clockScale by remember(time.length) { mutableFloatStateOf(1f) }
@@ -1126,12 +1133,12 @@ internal fun HomeScreen(
                     modifier = Modifier
                         // The empty strip under the date takes the tap too, so the date is a 48dp target (it was about
                         // 28dp) while nothing on Home moves: the space below is taken from the gap that follows.
-                        .padding(start = 4.dp, bottom = DATE_TAP_EXTRA)
+                        .padding(start = RuwanoSpace4, bottom = DATE_TAP_EXTRA)
                         .semantics { onClick(label = calendarLabel) { openCalendar(shortcut); true } }
                         .pointerInput(Unit) { detectTapGestures(onTap = { openCalendar(openShortcut) }, onLongPress = { openSettings() }) },
                 )
             }
-            Spacer(Modifier.height(40.dp - DATE_TAP_EXTRA))
+            Spacer(Modifier.height(RuwanoSpace32 - DATE_TAP_EXTRA))
             favorites.forEach { app ->
                 // Keyed by the app: when a favorite moves up or leaves, its row moves with it instead of the rows below
                 // taking on another app's name and press state.
@@ -1150,7 +1157,7 @@ internal fun HomeScreen(
                                 onLongClick = { onLongPressApp(app) },
                             )
                             .semantics { customActions = allAppsAction }
-                            .padding(vertical = 6.dp),
+                            .padding(vertical = RuwanoSpace4),
                     ) {
                         AppIcon(app.packageName, app.label)
                         Text(app.label, style = com.ruwano.launcher.ui.RuwanoHomeApp, color = RuwanoTextPrimary)
@@ -1167,7 +1174,7 @@ internal fun HomeScreen(
                 stringResource(R.string.settings_support),
                 onSupport,
                 // Clear of the last app name when the names fill the page.
-                Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp),
+                Modifier.align(Alignment.CenterHorizontally).padding(top = RuwanoSpace8),
             )
         }
 
@@ -1183,7 +1190,7 @@ internal fun HomeScreen(
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
                 .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onOpenList)
-                .padding(vertical = 8.dp),
+                .padding(vertical = RuwanoSpace8),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -1193,7 +1200,7 @@ internal fun HomeScreen(
                 tint = RuwanoTextSecondary,
                 modifier = Modifier.size(com.ruwano.launcher.ui.RuwanoIconSizeButton),
             )
-            Spacer(Modifier.width(6.dp))
+            Spacer(Modifier.width(RuwanoSpace8))
             Text(stringResource(R.string.home_all_apps), style = MaterialTheme.typography.labelLarge, color = RuwanoTextSecondary)
         }
         }
@@ -1431,9 +1438,9 @@ internal fun AppListScreen(
     // One column on the page margins (user test 2, P7): the search bar and a bare Settings icon share the
     // top row, and the list uses the full width and height below them. The side strip of letters is gone:
     // testers did not know what it was for, and search does the same job.
-    Column(Modifier.fillMaxSize().shownWhen(visible).readingWidth().padding(horizontal = 20.dp)) {
+    Column(Modifier.fillMaxSize().shownWhen(visible).readingWidth().padding(horizontal = com.ruwano.launcher.ui.RuwanoScreenEdge)) {
         Row(
-            Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 12.dp),
+            Modifier.fillMaxWidth().padding(top = RuwanoSpace16, bottom = RuwanoSpace12),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             com.ruwano.launcher.ui.SearchField(
@@ -1449,7 +1456,7 @@ internal fun AppListScreen(
             IconButton(
                 onClick = onSettings,
                 modifier = Modifier
-                    .padding(start = 8.dp)
+                    .padding(start = RuwanoSpace8)
                     .size(com.ruwano.launcher.ui.RuwanoControlHeight)
                     .background(com.ruwano.launcher.ui.RuwanoControlBackground, com.ruwano.launcher.ui.RuwanoButtonShape)
                     .border(com.ruwano.launcher.ui.RuwanoBorder, com.ruwano.launcher.ui.RuwanoControlBorder, com.ruwano.launcher.ui.RuwanoButtonShape),
@@ -1465,23 +1472,18 @@ internal fun AppListScreen(
         LazyColumn(
             modifier = Modifier.weight(1f).nestedScroll(gestures),
             state = listState,
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 32.dp),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = RuwanoSpace32),
         ) {
             if (showRecent) {
                 item(key = "recent-title", contentType = "title") {
-                    Text(
-                        stringResource(R.string.recent_title),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = RuwanoTextSecondary,
-                        // A heading, like every section label: TalkBack can jump from Recent to the full list.
-                        modifier = Modifier.padding(top = 4.dp, bottom = 4.dp).semantics { heading() },
-                    )
+                    // A heading, like every section label: TalkBack can jump from Recent to the full list.
+                    com.ruwano.launcher.ui.GroupLabel(stringResource(R.string.recent_title), first = true)
                 }
                 items(recent, key = { "recent-" + it.packageName }, contentType = { "app" }) { app ->
                     AppRow(app, onOpenApp, onLongPressApp, openLabel, optionsLabel)
                 }
                 item(key = "recent-gap", contentType = "divider") {
-                    com.ruwano.launcher.ui.RuwanoDivider(Modifier.padding(vertical = 12.dp))
+                    com.ruwano.launcher.ui.RuwanoDivider(Modifier.padding(vertical = RuwanoSpace12))
                 }
             }
             items(shown, key = { it.packageName }, contentType = { "app" }) { app ->
@@ -1499,17 +1501,17 @@ internal fun AppListScreen(
                     // The guardian's hint is for a list with nothing approved. A search that finds
                     // nothing (phone test, 0.6.9) says only that, on the child's phone too.
                     if (mode == Mode.Guardian && query.isBlank() && !loading && loadError == null) {
-                        Column(Modifier.fillMaxWidth().padding(top = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Column(Modifier.fillMaxWidth().padding(top = RuwanoSpace32), horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(stringResource(R.string.no_apps_found), style = MaterialTheme.typography.bodyLarge, color = RuwanoTextSecondary)
-                            Spacer(Modifier.height(8.dp))
+                            Spacer(Modifier.height(RuwanoSpace8))
                             Text(
                                 stringResource(R.string.approved_hint),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = com.ruwano.launcher.ui.RuwanoTextSecondary,
                                 textAlign = TextAlign.Center,
-                                modifier = Modifier.padding(horizontal = 16.dp),
+                                modifier = Modifier.padding(horizontal = RuwanoSpace16),
                             )
-                            Spacer(Modifier.height(20.dp))
+                            Spacer(Modifier.height(RuwanoSpace24))
                             com.ruwano.launcher.ui.PrimaryButton(stringResource(R.string.protection_approved), onOpenProtection)
                         }
                     } else {
@@ -1537,7 +1539,7 @@ private fun AppRow(app: AppInfo, onOpen: (AppInfo) -> Unit, onLongPress: (AppInf
                 onLongClick = { onLongPress(app) },
             )
             // No side inset: names (or icons) start on the search field's edge, one column down the page.
-            .padding(vertical = 9.dp),
+            .padding(vertical = RuwanoSpace8),
     ) {
         AppIcon(app.packageName, app.label)
         Text(app.label, style = com.ruwano.launcher.ui.RuwanoAppList, color = RuwanoTextPrimary)

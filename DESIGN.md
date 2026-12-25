@@ -35,6 +35,7 @@ rounded:
 spacing:
   screen-margin: "20dp (Home 28dp)"
   card-inset: "18dp"
+  scale: "4 / 8 / 12 / 16 / 24 / 32 / 48dp"
   between-cards: "12dp"
   section-gap: "28dp"
 ---
@@ -99,7 +100,11 @@ Digits are always Latin 0-9 (`LatinDigits`).
 Single column, capped at 600dp and centered on wide screens (`readingWidth()`), 20dp side margin (Home 28dp).
 Settings-like pages group related rows in **cards** (`RuwanoCard`): 12dp corners, the same as buttons, rows padded 18dp inside, hairline
 dividers, a chevron on tappable rows. A small label (`SectionHeader`) sits above each group. Cards are
-separated by 12dp; groups by 28dp. Depth comes from surface steps, never from shadows.
+separated by 12dp; groups by 28dp, with 12dp under a group's label. Every other gap and padding is a step of the scale
+(`RuwanoSpace4` to `RuwanoSpace48`): a screen never types its own number (`SpacingScaleTest`). Depth comes from surface steps, never from shadows.
+
+A page that is read or changed is a `PageFrame` (24dp under it). A step of something (setup, the PIN, turning protection off, "Not
+available") is a `ScreenFrame`: 16dp above and below, its actions at the bottom. Drawn outside the launcher, a page stands on `screenSurface()`.
 
 ## Components
 
@@ -122,10 +127,10 @@ separated by 12dp; groups by 28dp. Depth comes from surface steps, never from sh
   page, and at the end of the bedtime page (Guardian mode; the trial gets "Bedtime settings"). Above it on the bedtime page,
   "Emergency call" is a TonalButton with a phone mark: a safety action is a button.
 - **LinkText** — yellow and underlined: a link to a website outside the app, nothing else. No screen has one now.
-- **DangerButton** — a step that turns protection down: filled danger pink, dark text, same size as PrimaryButton.
-  Inside a feature card, turning one feature off is the quieter form: danger text inside a danger border, no fill.
+- **DangerButton** — the last step before something is removed: filled danger pink, dark text, same size as PrimaryButton.
+- **DangerOutlineButton** — a step that turns protection down, on a page, in a card or in a dialog: danger text inside a danger border, no fill.
 - **FooterButtons** — the bottom of every full screen with a way back and a way on (setup, PIN, Forgot PIN, turning
-  protection off): TonalButton "Back" + PrimaryButton (or DangerButton), side by side, the way on wider. Never a
+  protection off): TonalButton "Back" + PrimaryButton (or DangerOutlineButton), side by side, the way on wider. Never a
   bare arrow, a small "OK" or a text-only "Not now".
 - **All apps handle** (Home) — a chevron and "All apps" in muted text at the bottom, one tap opens the list;
   swiping up anywhere does the same. The only sign on Home that the apps are there.
@@ -148,14 +153,15 @@ separated by 12dp; groups by 28dp. Depth comes from surface steps, never from sh
 - **ConfirmInPlace** — a question inside a card before something that cannot be brought back: words, danger button, "Keep" as the second button under it.
 - **WaitingNote** — a change that waits: the time left and the way to call it off.
 - **StatusNote** — every sentence that says a state (`StatusKind`): its icon on the first line, then the words in the text color. Works: green
-  circle with a check. Warning: orange triangle. Problem: pink circle with a cross. Neutral: gray dot and gray words. 20dp and 8dp to the words;
-  16dp and 6dp with bodySmall.
+  circle with a check. Warning: orange triangle. Problem: pink circle with a cross. Neutral: gray dot and gray words. 20dp, or
+  16dp with bodySmall, and 8dp to the words.
 - **State marks** — a state is never a filled box (that reads as a button): the same icon and the word,
   or a StatusMark before a sentence (the icon in a 28dp space; not known and optional are gray).
 - **Ruwano's notifications** (`NoticesPage`) — a switch is on only when the choice, the app's notifications and the channel in Android all
   allow it. What only Android can change is a row with a state and an arrow, never a switch.
 - **ChoiceCard** — selectable card with a radio mark; selected = 2dp yellow border and a filled mark, no tint.
-- **Choice chip** (journal mood) — 8dp corners, gray label; chosen = check mark, yellow fill, dark label. Never colour alone.
+- **AddChip** (quick picks of the approved apps) — a plus sign and the words in the second button's colors, 8dp corners.
+- **ChoiceChip** (journal mood) — 8dp corners, gray label; chosen = check mark, yellow fill, dark label. Never colour alone.
 - **Pinned action** — on a page with a text field, the main button sits under the scrolling body
   (`PageFrame(bottomBar = …)`), so the keyboard never hides it.
 - **Voice note** (journal) — "Record your voice" is a TonalButton with a microphone; while recording, a danger dot,
@@ -166,8 +172,9 @@ separated by 12dp; groups by 28dp. Depth comes from surface steps, never from sh
 - **App icon** — the yellow mark on a `#2C2B30` tile, 49.5dp wide in the 108dp file. Below 48dp (notifications, the cover's Quick Settings
   button) the brand's one-color close-up `ic_notification`, its circle 86% of the canvas.
 - **Dialogs** — Material 3 on Surface with 16dp corners (from the theme's shapes). A dialog that asks for a
-  decision is a `DecisionDialog`: the way on is a full-width filled button (yellow, danger when it turns protection
-  down), the way out the second button, full width, 12dp under it. Menus, lists to pick one from
+  decision is a `DecisionDialog`, of one `DecisionKind`. Normal: the way on is the yellow button, the way out the second button, full
+  width, 12dp under it. Danger (removes something): the way on is filled pink. Protect (turns protection down): the way out is the yellow
+  button and comes first, turning off is the danger outline under it. Menus, lists to pick one from
   and notices are a `MenuDialog`: "Close" as the second button, full width; on a second step "Back" and "Close" share one row equally.
 
 ## Affordance
@@ -179,7 +186,7 @@ What can be tapped looks tappable, and nothing else does:
 | Main | yellow, full width | the one main thing on a screen |
 | Second | dark with a border, full width, 52dp | a step beside the main one, and the way out of every dialog |
 | Small | the second button, as wide as its words, 48dp | a quiet step on its own, or something done to one part of the page |
-| Danger | pink fill for the last step; pink border and words for the step before it | turns protection down or removes something |
+| Danger | pink fill for the last step of a removal; pink border and words for the step before it, and for turning protection down | removes something or turns protection down |
 | Arrow | words in the text color and a chevron | opens another page, or the choices of a row |
 | Link | yellow, underlined | opens a website outside the app, nothing else |
 

@@ -61,7 +61,7 @@ fun AppIcon(packageName: String, label: String? = null) {
             Text(letter, style = MaterialTheme.typography.labelLarge, color = RuwanoTextSecondary)
         }
     }
-    Spacer(Modifier.width(12.dp))
+    Spacer(Modifier.width(RuwanoSpace12))
 }
 
 /** Over the title of a cover (paused app, closed app): 56dp, then a 16dp gap. */
@@ -69,7 +69,7 @@ fun AppIcon(packageName: String, label: String? = null) {
 fun CoverAppIcon(packageName: String) {
     val icon = shownIcon(packageName) ?: return
     IconImage(icon, COVER_ICON)
-    Spacer(Modifier.height(16.dp))
+    Spacer(Modifier.height(RuwanoSpace16))
 }
 
 @Composable

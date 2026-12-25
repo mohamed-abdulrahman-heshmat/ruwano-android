@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### The same parts and the same spaces everywhere (2026-12-25)
+Asked for by the owner, from the Atomic Design review of the Figma file "Ruwano Android". Not tried on a phone.
+- **A question that turns protection down leads with the way out:** it is the yellow button on top, and turning off is an outline under it. So
+  for the alerts, the website filter, App guard, quiet notifications and all protection. Removing something did not change.
+- **"Forgot PIN" and "Turn off protection" end in an outlined button,** not a filled pink one.
+- **Every gap comes from the brand's steps** (4, 8, 12, 16, 24, 32, 48), and a test keeps it so. The clock on Home stands a little higher.
+- **One frame for every page and one for every step,** one chip of each kind, one title of a card, one bar while something is saved.
+
 ### A calmer page, clear buttons, and Ruwano's notifications (2026-12-25)
 Asked for by the owner, from the Figma file "Ruwano Brand" (2.3.2). Not tried on a phone.
 - **The page is a darker gray,** so cards, fields and the second button stand out from it. The cover's "Black" preview shows real black.

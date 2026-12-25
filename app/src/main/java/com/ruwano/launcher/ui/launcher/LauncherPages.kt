@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.ruwano.launcher.ui.LocalRowInset
+import com.ruwano.launcher.ui.RuwanoSpace12
 import com.ruwano.launcher.ui.RuwanoTextPrimary
 import com.ruwano.launcher.ui.RuwanoTextSecondary
 import com.ruwano.launcher.ui.pageBody
@@ -28,18 +29,20 @@ import com.ruwano.launcher.ui.pageBody
 fun PageFrame(
     title: String,
     onBack: () -> Unit,
+    /** False draws the back arrow disabled: the page cannot be left yet. */
+    canGoBack: Boolean = true,
     // Pinned under the scrolling body, so the page's main action stays on screen above the keyboard.
     bottomBar: (@Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit)? = null,
     scroll: androidx.compose.foundation.ScrollState = rememberScrollState(),
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
 ) {
     Column(Modifier.fillMaxSize().pageBody(top = false)) {
-        com.ruwano.launcher.ui.PageBackBar(onBack, title, com.ruwano.launcher.ui.titleScrolledAway(scroll))
+        com.ruwano.launcher.ui.PageBackBar(onBack, title, com.ruwano.launcher.ui.titleScrolledAway(scroll), enabled = canGoBack)
         Column(Modifier.weight(1f).verticalScroll(scroll)) {
             com.ruwano.launcher.ui.PageTitle(title)
             content()
         }
-        if (bottomBar != null) Column(Modifier.fillMaxWidth().padding(top = 8.dp), content = bottomBar)
+        if (bottomBar != null) Column(Modifier.fillMaxWidth().padding(top = RuwanoSpace12), content = bottomBar)
     }
 }
 
@@ -75,7 +78,7 @@ fun MenuRow(text: String, trailing: String?, danger: Boolean, chevron: Boolean =
             .heightIn(min = 56.dp)
             // Read by TalkBack as a button (audit A2).
             .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
-            .padding(horizontal = inset, vertical = 14.dp),
+            .padding(horizontal = inset, vertical = RuwanoSpace12),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -85,7 +88,7 @@ fun MenuRow(text: String, trailing: String?, danger: Boolean, chevron: Boolean =
             modifier = Modifier.weight(1f),
         )
         if (trailing != null) {
-            Text(trailing, style = MaterialTheme.typography.bodyMedium, color = RuwanoTextSecondary, modifier = Modifier.padding(start = 12.dp))
+            Text(trailing, style = MaterialTheme.typography.bodyMedium, color = RuwanoTextSecondary, modifier = Modifier.padding(start = RuwanoSpace12))
         }
         if (chevron) {
             com.ruwano.launcher.ui.RowChevron()

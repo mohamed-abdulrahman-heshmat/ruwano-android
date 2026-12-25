@@ -17,7 +17,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ruwano.launcher.R
 import com.ruwano.launcher.core.Bedtime
@@ -32,6 +31,8 @@ import com.ruwano.launcher.ui.RuwanoSegmentBackground
 import com.ruwano.launcher.ui.RuwanoSegmentBackgroundSelected
 import com.ruwano.launcher.ui.RuwanoSegmentLabel
 import com.ruwano.launcher.ui.RuwanoSegmentLabelSelected
+import com.ruwano.launcher.ui.RuwanoSpace12
+import com.ruwano.launcher.ui.RuwanoSpace8
 import com.ruwano.launcher.ui.RuwanoSurfaceRaised
 import com.ruwano.launcher.ui.RuwanoTextPrimary
 import com.ruwano.launcher.ui.StatusKind
@@ -86,7 +87,7 @@ internal fun BedtimeSection() {
             com.ruwano.launcher.ui.StatusNote(
                 stringResource(R.string.bedtime_length_rule),
                 StatusKind.Warning,
-                Modifier.padding(horizontal = inset, vertical = 10.dp),
+                Modifier.padding(horizontal = inset, vertical = RuwanoSpace12),
             )
         }
     }
@@ -202,7 +203,7 @@ internal fun BreakSection(mode: Mode?) {
     }
     if (until <= now) return
     com.ruwano.launcher.ui.SectionHeader(stringResource(R.string.away_title))
-    com.ruwano.launcher.ui.RuwanoCard(Modifier.padding(top = 12.dp), padded = true) {
+    com.ruwano.launcher.ui.RuwanoCard(Modifier.padding(top = RuwanoSpace12), padded = true) {
         com.ruwano.launcher.ui.StatusNote(
             stringResource(R.string.away_running, com.ruwano.launcher.ui.durationText(DurationParts.waitLeft(until - now))),
             StatusKind.Warning,
@@ -210,7 +211,7 @@ internal fun BreakSection(mode: Mode?) {
         com.ruwano.launcher.ui.TonalButton(
             stringResource(R.string.away_end),
             { AppPrefsStore.update { it.endStepAway() } },
-            Modifier.padding(top = 8.dp),
+            Modifier.padding(top = RuwanoSpace8),
         )
     }
 }
@@ -252,7 +253,7 @@ internal fun BedtimeConfirmDialog(next: Bedtime, plan: Bedtime, onDone: () -> Un
                 ),
             )
             if (startsNow) {
-                com.ruwano.launcher.ui.StatusNote(stringResource(R.string.bedtime_confirm_now), StatusKind.Warning, Modifier.padding(top = 8.dp))
+                com.ruwano.launcher.ui.StatusNote(stringResource(R.string.bedtime_confirm_now), StatusKind.Warning, Modifier.padding(top = RuwanoSpace8))
             }
         }
     }

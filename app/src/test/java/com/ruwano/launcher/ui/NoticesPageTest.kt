@@ -72,6 +72,10 @@ class NoticesPageTest {
         row(R.string.notices_alerts_keep).performClick()
         assertEquals(emptyList<String>(), calls)
         row(R.string.alert_channel).performClick()
+        // The way out leads: it stands above the button that turns the alerts off.
+        val keep = row(R.string.notices_alerts_keep).fetchSemanticsNode().boundsInRoot
+        val off = row(R.string.notices_alerts_off_confirm).fetchSemanticsNode().boundsInRoot
+        assertTrue(keep.bottom <= off.top)
         row(R.string.notices_alerts_off_confirm).performClick()
         assertEquals(listOf("alerts false false"), calls)
     }

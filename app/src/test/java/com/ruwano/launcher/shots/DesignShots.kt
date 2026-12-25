@@ -611,14 +611,24 @@ class DesignShots : ShotTest() {
 
     /**
      * The decision dialog's content as it sits in the dialog (a Robolectric window capture does not include dialog
-     * windows): a plain one and the coral one that turns protection down.
+     * windows): a plain one, the one that turns protection down, and the pink one that removes something.
      */
     @Test fun dialogs() = shot("30-dialogs") {
         androidx.compose.foundation.layout.Column(
             Modifier.padding(24.dp),
             verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(24.dp),
         ) {
-            listOf(false, true).forEach { danger ->
+            com.ruwano.launcher.ui.DecisionKind.entries.forEach { kind ->
+                val (title, body) = when (kind) {
+                    com.ruwano.launcher.ui.DecisionKind.Normal -> "Start a 30-minute break?" to "Until it ends only Phone, Camera and Settings open."
+                    com.ruwano.launcher.ui.DecisionKind.Protect -> "Turn off protection?" to "Turning off waits 48 hours."
+                    com.ruwano.launcher.ui.DecisionKind.Danger -> "Remove Chess?" to "It will no longer show on this phone."
+                }
+                val (on, out) = when (kind) {
+                    com.ruwano.launcher.ui.DecisionKind.Normal -> "Start the break" to "Cancel"
+                    com.ruwano.launcher.ui.DecisionKind.Protect -> "Start the wait" to "Keep protection on"
+                    com.ruwano.launcher.ui.DecisionKind.Danger -> "Remove" to "Not now"
+                }
                 androidx.compose.foundation.layout.Column(
                     Modifier
                         .clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
@@ -626,22 +636,14 @@ class DesignShots : ShotTest() {
                         .padding(24.dp),
                 ) {
                     androidx.compose.material3.Text(
-                        if (danger) "Turn off protection?" else "Start a 30-minute break?",
+                        title,
                         style = androidx.compose.material3.MaterialTheme.typography.headlineSmall,
                         color = com.ruwano.launcher.ui.RuwanoTextPrimary,
                     )
                     androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 16.dp))
-                    com.ruwano.launcher.ui.DialogText(
-                        if (danger) "Turning off waits 48 hours." else "Until it ends only Phone, Camera and Settings open.",
-                    )
+                    com.ruwano.launcher.ui.DialogText(body)
                     androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 24.dp))
-                    com.ruwano.launcher.ui.DialogActions(
-                        if (danger) "Start the wait" else "Start the break",
-                        {},
-                        if (danger) "Keep protection on" else "Cancel",
-                        {},
-                        danger = danger,
-                    )
+                    com.ruwano.launcher.ui.DialogActions(on, {}, out, {}, kind)
                 }
             }
         }

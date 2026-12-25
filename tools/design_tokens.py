@@ -206,7 +206,7 @@ def build():
         "tints": {
             "chosen": {"color": "brand", "alpha": 0.16,
                        "use": "Not used on Android any more: a chosen card is a 2dp accent border without a tint."},
-            "featureOff": {"color": "coral", "alpha": 0.12, "use": "Not used on Android any more: turning one feature off is an outlined danger button."},
+            "featureOff": {"color": "coral", "alpha": 0.12, "use": "Not used on Android any more: turning protection down is an outlined danger button."},
             "statusDot": {"color": "any status", "alpha": 0.06, "use": "Halo behind a status mark."},
         },
         "gradients": {
@@ -245,12 +245,12 @@ def build():
             "label": "labelLarge",
             "primary": {"fill": "brand", "text": "onBrand", "use": "The one main action of a screen."},
             "tonal": {"fill": "surfaceHigh", "text": "text", "use": "A second action, and the way out of every dialog. Replaces outlined buttons."},
-            "danger": {"fill": "coral", "text": "onCoral", "use": "A step that turns protection down."},
+            "danger": {"fill": "coral", "text": "onCoral", "use": "The last step before something is removed."},
             "dangerQuiet": {"fill": "featureOff tint", "text": "coral",
-                            "use": "Not used on Android any more: turning one feature off is an outlined danger button."},
+                            "use": "Not used on Android any more: turning protection down is an outlined danger button."},
             "text": {"text": "accent", "use": "A link to a website outside the app, nothing else. A step inside the app is a button, or words and an arrow in the text color."},
             "disabled": {"fill": "surfaceHigh", "text": "disabled"},
-            "decision": "A decision dialog: the way on is a full-width filled button, the way out the second button under it.",
+            "decision": "A decision dialog: the way on is a full-width filled button, the way out the second button under it. When it turns protection down, the way out is the main button on top and turning off is an outlined danger button under it.",
         },
         "rules": [
             "What can be tapped looks tappable, and nothing else does.",

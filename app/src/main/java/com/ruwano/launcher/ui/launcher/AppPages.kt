@@ -1,21 +1,17 @@
 package com.ruwano.launcher.ui.launcher
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,10 +36,14 @@ import com.ruwano.launcher.ui.AppTickRow
 import com.ruwano.launcher.ui.EmptyApps
 import com.ruwano.launcher.ui.GroupLabel
 import com.ruwano.launcher.ui.PickHint
-import com.ruwano.launcher.ui.RuwanoSurfaceScreen
+import com.ruwano.launcher.ui.RuwanoSpace12
+import com.ruwano.launcher.ui.RuwanoSpace16
+import com.ruwano.launcher.ui.RuwanoSpace4
+import com.ruwano.launcher.ui.RuwanoSpace8
 import com.ruwano.launcher.ui.RuwanoTextPrimary
 import com.ruwano.launcher.ui.StatusKind
 import com.ruwano.launcher.ui.group
+import com.ruwano.launcher.ui.screenSurface
 
 @Composable
 fun HiddenAppsPage(apps: List<AppInfo>, prefs: AppPrefs, onShow: (AppInfo) -> Unit, onBack: () -> Unit) {
@@ -55,9 +55,9 @@ fun HiddenAppsPage(apps: List<AppInfo>, prefs: AppPrefs, onShow: (AppInfo) -> Un
             com.ruwano.launcher.ui.EmptyNote(stringResource(R.string.hidden_empty))
         }
         hidden.forEach { app ->
-            Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(vertical = RuwanoSpace4), verticalAlignment = Alignment.CenterVertically) {
                 AppNameLine(app)
-                RowAction(stringResource(R.string.hidden_show), app.label, Modifier.padding(start = 16.dp), acts = true) { onShow(app) }
+                RowAction(stringResource(R.string.hidden_show), app.label, Modifier.padding(start = RuwanoSpace16), acts = true) { onShow(app) }
             }
         }
     }
@@ -158,7 +158,7 @@ fun ApprovedAppsPage(
             ) {
                 Column {
                     com.ruwano.launcher.ui.DialogText(adding.joinToString("\n") { it.label })
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(RuwanoSpace12))
                     com.ruwano.launcher.ui.DialogText(stringResource(R.string.approved_confirm_all_hint))
                 }
             }
@@ -264,14 +264,14 @@ private fun ApprovedRow(
             }
             // On a line of its own: beside the limit the two squeezed the name.
             if (prefs.pausedUntil(app.packageName, nowMs) != null) {
-                RowAction(stringResource(R.string.approved_resume), app.label, Modifier.padding(vertical = 4.dp), acts = true, onClick = onResume)
+                RowAction(stringResource(R.string.approved_resume), app.label, Modifier.padding(vertical = RuwanoSpace4), acts = true, onClick = onResume)
             }
         },
         actions = {
             if (checked) {
                 val limit = prefs.dailyLimitMin[app.packageName]
                 val words = if (limit == null) stringResource(R.string.limit_add) else minutesText(context, limit)
-                RowAction(words, stringResource(R.string.limit_pick_title, app.label), Modifier.padding(start = 16.dp), onClick = onLimit)
+                RowAction(words, stringResource(R.string.limit_pick_title, app.label), Modifier.padding(start = RuwanoSpace16), onClick = onLimit)
             }
         },
         onToggle = onToggle,
@@ -292,32 +292,11 @@ private fun RowAction(text: String, about: String, modifier: Modifier = Modifier
 @Composable
 private fun PackChips(packs: List<com.ruwano.launcher.core.AppPacks.Pack>, onPick: (com.ruwano.launcher.core.AppPacks.Pack) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = RuwanoSpace4),
+        horizontalArrangement = Arrangement.spacedBy(RuwanoSpace8),
     ) {
         packs.forEach { p ->
-            androidx.compose.material3.AssistChip(
-                onClick = { onPick(p) },
-                label = { Text(stringResource(packLabel(p)), maxLines = 1) },
-                leadingIcon = {
-                    androidx.compose.material3.Icon(
-                        androidx.compose.material.icons.Icons.Filled.Add,
-                        contentDescription = null,
-                        modifier = Modifier.size(com.ruwano.launcher.ui.RuwanoIconSizeSmall),
-                    )
-                },
-                shape = com.ruwano.launcher.ui.RuwanoChipShape,
-                colors = androidx.compose.material3.AssistChipDefaults.assistChipColors(
-                    // The second button's look: gray and with no border it looked like one that cannot be tapped.
-                    containerColor = com.ruwano.launcher.ui.RuwanoActionSecondaryBackground,
-                    labelColor = com.ruwano.launcher.ui.RuwanoActionSecondaryLabel,
-                    leadingIconContentColor = com.ruwano.launcher.ui.RuwanoActionSecondaryLabel,
-                ),
-                border = androidx.compose.foundation.BorderStroke(
-                    com.ruwano.launcher.ui.RuwanoBorder,
-                    com.ruwano.launcher.ui.RuwanoActionSecondaryBorder,
-                ),
-            )
+            com.ruwano.launcher.ui.AddChip(stringResource(packLabel(p)), { onPick(p) })
         }
     }
 }
@@ -363,7 +342,7 @@ fun ApprovedAppsRoute(onBack: () -> Unit, find: String? = null, onSystemScreen: 
     androidx.activity.compose.BackHandler(onBack = reviewedThenBack)
     // This route is drawn outside the launcher's frame, so it applies the system-bar and keyboard insets
     // itself; without them the first and last rows sat under the bars (P8).
-    Column(Modifier.fillMaxSize().background(RuwanoSurfaceScreen).safeDrawingPadding()) {
+    Column(Modifier.screenSurface()) {
     ApprovedAppsPage(
         apps = apps,
         prefs = prefs,

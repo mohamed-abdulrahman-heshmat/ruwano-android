@@ -27,7 +27,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import com.ruwano.launcher.R
 import com.ruwano.launcher.core.Breathing
 import kotlinx.coroutines.delay
@@ -86,7 +85,7 @@ fun BreathingDialog(
                     ),
                     label = "breath",
                 )
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(RuwanoSpace8))
                 androidx.compose.foundation.layout.Box(
                     Modifier.size(RuwanoWidthBreathing).clearAndSetSemantics {},
                     contentAlignment = Alignment.Center,
@@ -102,7 +101,7 @@ fun BreathingDialog(
                         Text(step.secondsLeft.toString(), style = MaterialTheme.typography.displaySmall, color = RuwanoBreathingLabel)
                     }
                 }
-                Spacer(Modifier.height(20.dp))
+                Spacer(Modifier.height(RuwanoSpace24))
                 Text(
                     stringResource(
                         when (step?.phase) {
@@ -119,7 +118,7 @@ fun BreathingDialog(
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
                 if (step != null) {
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(RuwanoSpace8))
                     Text(
                         // Digits 0-9 in every language, like the rest of the app.
                         stringResource(R.string.breathe_round, step.round.toString(), Breathing.ROUNDS.toString()),
@@ -128,7 +127,7 @@ fun BreathingDialog(
                         textAlign = TextAlign.Center,
                     )
                 }
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(RuwanoSpace12))
                 val over = step == null && nextStep
                 Text(
                     stringResource(if (over) R.string.hard_moment_step else R.string.breathe_hint),

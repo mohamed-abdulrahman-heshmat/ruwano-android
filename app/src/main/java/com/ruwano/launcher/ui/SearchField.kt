@@ -26,7 +26,6 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextDirection
-import androidx.compose.ui.unit.dp
 import com.ruwano.launcher.R
 
 /**
@@ -85,11 +84,11 @@ internal fun Modifier.dragHidesKeyboard(): Modifier {
  * empty states), not only the small cross at the end of the search field.
  */
 @Composable
-internal fun NoAppsFound(query: String, modifier: Modifier = Modifier.padding(top = 32.dp), onClear: () -> Unit) {
+internal fun NoAppsFound(query: String, modifier: Modifier = Modifier.padding(top = RuwanoSpace32), onClear: () -> Unit) {
     Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(stringResource(R.string.no_apps_found), style = MaterialTheme.typography.bodyLarge, color = RuwanoTextSecondary)
         if (query.isNotBlank()) {
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(RuwanoSpace12))
             SmallButton(stringResource(R.string.clear_search), onClear)
         }
     }

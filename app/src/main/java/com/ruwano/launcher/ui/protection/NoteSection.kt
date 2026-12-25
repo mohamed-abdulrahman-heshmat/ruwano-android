@@ -28,6 +28,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ruwano.launcher.R
 import com.ruwano.launcher.core.PersonalNote
 import com.ruwano.launcher.data.NoteStore
+import com.ruwano.launcher.ui.RuwanoSpace12
+import com.ruwano.launcher.ui.RuwanoSpace8
 import com.ruwano.launcher.ui.RuwanoTextPrimary
 import com.ruwano.launcher.ui.RuwanoTextSecondary
 import com.ruwano.launcher.ui.spokenWhenShown
@@ -62,7 +64,7 @@ internal fun NoteSection(guardian: Boolean) {
             style = MaterialTheme.typography.bodyMedium,
             color = RuwanoTextSecondary,
         )
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(RuwanoSpace12))
         com.ruwano.launcher.ui.RuwanoTextField(
             value = draft,
             onValueChange = {
@@ -78,7 +80,7 @@ internal fun NoteSection(guardian: Boolean) {
         // Right under the field: the result of the last Save or Remove, and the count once there is something to
         // count. "Saved" sat under Remove before, far from the words it was about.
         if (result != null || draft.isNotEmpty()) {
-            Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.Top) {
+            Row(Modifier.fillMaxWidth().padding(top = RuwanoSpace8), verticalAlignment = Alignment.Top) {
                 Column(Modifier.weight(1f)) {
                     result?.let {
                         // Read out: after Save the button goes away, and TalkBack said nothing about the result.
@@ -96,12 +98,12 @@ internal fun NoteSection(guardian: Boolean) {
                         style = MaterialTheme.typography.labelMedium,
                         color = RuwanoTextSecondary,
                         textAlign = TextAlign.End,
-                        modifier = Modifier.padding(start = 12.dp),
+                        modifier = Modifier.padding(start = RuwanoSpace12),
                     )
                 }
             }
         }
-        Column(Modifier.padding(top = 8.dp)) {
+        Column(Modifier.padding(top = RuwanoSpace8)) {
             // Save shows only when there is a change to save. A disabled tonal button inside a card is the card's
             // own color, so it read as stray gray words under the field (owner's review, 2026-12-04).
             if (changed) {
@@ -143,7 +145,7 @@ internal fun NoteSection(guardian: Boolean) {
                     com.ruwano.launcher.ui.SmallButton(
                         stringResource(R.string.note_remove),
                         { confirmRemove = true },
-                        Modifier.padding(top = 12.dp),
+                        Modifier.padding(top = RuwanoSpace12),
                         danger = true,
                     )
                 }
@@ -169,7 +171,7 @@ fun NoteOnPage(byGuardian: Boolean, modifier: Modifier = Modifier) {
             style = MaterialTheme.typography.labelMedium,
             color = RuwanoTextSecondary,
         )
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(RuwanoSpace8))
         Text(
             n.text,
             style = if (byGuardian) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,

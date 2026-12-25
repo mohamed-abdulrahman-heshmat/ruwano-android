@@ -19,11 +19,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.unit.dp
 import com.ruwano.launcher.R
 import com.ruwano.launcher.core.AppInfo
 import com.ruwano.launcher.core.AppPrefs
 import com.ruwano.launcher.ui.AppIcon
+import com.ruwano.launcher.ui.RuwanoSpace12
+import com.ruwano.launcher.ui.RuwanoSpace4
+import com.ruwano.launcher.ui.RuwanoSpace8
 import com.ruwano.launcher.ui.RuwanoTextSecondary
 import com.ruwano.launcher.ui.StatusKind
 
@@ -68,7 +70,7 @@ fun PausedCover(
             pinned = {
                 if (guardian) {
                     com.ruwano.launcher.ui.TonalButton(stringResource(R.string.settings_support), onSupport)
-                    androidx.compose.foundation.layout.Spacer(Modifier.height(10.dp))
+                    androidx.compose.foundation.layout.Spacer(Modifier.height(RuwanoSpace12))
                 }
             },
             onGuardian = if (guardian) onAskParent else null,
@@ -104,18 +106,18 @@ fun DisclosureDialog(
     continueLabel: String,
     onContinue: () -> Unit,
     onDismiss: () -> Unit,
-    danger: Boolean = false,
+    kind: com.ruwano.launcher.ui.DecisionKind = com.ruwano.launcher.ui.DecisionKind.Normal,
     /** Under the text: a line that belongs to this decision, like [ReachNote]. */
     note: @Composable () -> Unit = {},
 ) {
-    // Stacked, full width (DialogActions): pink for a step that turns protection down, yellow otherwise.
+    // Stacked, full width (DialogActions).
     com.ruwano.launcher.ui.DecisionDialog(
         title = title,
         confirmLabel = continueLabel,
         onConfirm = onContinue,
         dismissLabel = stringResource(R.string.vpn_disclosure_cancel),
         onDismiss = onDismiss,
-        danger = danger,
+        kind = kind,
     ) {
         com.ruwano.launcher.ui.DialogText(body)
         note()
@@ -150,8 +152,8 @@ fun LimitDialog(
     val askNotify = com.ruwano.launcher.ui.rememberNotificationAsk()
     com.ruwano.launcher.ui.MenuDialog(stringResource(R.string.limit_pick_title, appLabel), onDismiss) {
         Text(stringResource(R.string.limit_pick_hint), style = MaterialTheme.typography.bodyMedium, color = RuwanoTextSecondary)
-        ReachNote(Modifier.padding(top = 8.dp), countsTime = true, onProtection = onProtection, onSystemScreen = onSystemScreen)
-        Spacer(Modifier.height(8.dp))
+        ReachNote(Modifier.padding(top = RuwanoSpace8), countsTime = true, onProtection = onProtection, onSystemScreen = onSystemScreen)
+        Spacer(Modifier.height(RuwanoSpace8))
         // The lengths and "No limit" are one radio group for TalkBack.
         Column(Modifier.selectableGroup()) {
             AppPrefs.LIMIT_MINUTES.forEach { m ->
@@ -223,7 +225,7 @@ fun AppMenuDialog(
             continueLabel = stringResource(R.string.menu_hide),
             onContinue = { hiding = false; onHide() },
             onDismiss = { hiding = false },
-            note = { ReachNote(Modifier.padding(top = 12.dp), onProtection = onProtection) },
+            note = { ReachNote(Modifier.padding(top = RuwanoSpace12), onProtection = onProtection) },
         )
         return
     }
@@ -238,7 +240,7 @@ fun AppMenuDialog(
         if (pausing) {
             // A pause cannot be ended early: said before a slip onto "30 days" closes the app
             // for a month (council review of 0.6.12).
-            com.ruwano.launcher.ui.StatusNote(stringResource(R.string.pause_no_early_end), StatusKind.Warning, Modifier.padding(bottom = 4.dp))
+            com.ruwano.launcher.ui.StatusNote(stringResource(R.string.pause_no_early_end), StatusKind.Warning, Modifier.padding(bottom = RuwanoSpace4))
             ReachNote(onProtection = onProtection)
             val hour = 3_600_000L
             MenuRow(stringResource(R.string.pause_1h)) { onPause(hour) }
@@ -254,7 +256,7 @@ fun AppMenuDialog(
                     stringResource(R.string.menu_favorites_full, AppPrefs.MAX_FAVORITES),
                     style = MaterialTheme.typography.bodyMedium,
                     color = RuwanoTextSecondary,
-                    modifier = Modifier.padding(vertical = 10.dp),
+                    modifier = Modifier.padding(vertical = RuwanoSpace12),
                 )
             }
             if (canMoveUp) MenuRow(stringResource(R.string.menu_move_up), onMoveUp)
@@ -281,7 +283,7 @@ fun AppMenuDialog(
                 MenuRow(stringResource(R.string.menu_guardian_options), null, danger = false, chevron = true, onClick = onGuardianOptions)
             } else {
                 if (app.packageName in openContentPackages) {
-                    com.ruwano.launcher.ui.StatusNote(stringResource(R.string.menu_open_content), StatusKind.Warning, Modifier.padding(vertical = 6.dp))
+                    com.ruwano.launcher.ui.StatusNote(stringResource(R.string.menu_open_content), StatusKind.Warning, Modifier.padding(vertical = RuwanoSpace8))
                 }
                 if (canUninstall) MenuRow(stringResource(R.string.menu_uninstall), null, danger = true, onClick = onUninstall)
                 if (!closed) MenuRow(stringResource(R.string.menu_info), null, danger = false, chevron = true, onClick = onInfo)
@@ -323,7 +325,7 @@ fun GuardianAppOptionsDialog(
             title = stringResource(R.string.confirm_remove_child_title, app.label),
             body = stringResource(R.string.confirm_remove_child_body),
             continueLabel = stringResource(R.string.menu_remove_child),
-            danger = true,
+            kind = com.ruwano.launcher.ui.DecisionKind.Danger,
             onContinue = { removing = false; onRemoveFromChild() },
             onDismiss = { removing = false },
         )
@@ -338,7 +340,7 @@ fun GuardianAppOptionsDialog(
         onBack = if (pausing) ({ pausing = false }) else null,
     ) {
         Text(stringResource(R.string.guardian_options_hint), style = MaterialTheme.typography.bodyMedium, color = RuwanoTextSecondary)
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(RuwanoSpace4))
         if (pausing) {
             val hour = 3_600_000L
             MenuRow(stringResource(R.string.pause_1h)) { onPause(hour) }
@@ -404,7 +406,7 @@ fun BreatheFirstDialog(app: AppInfo, seconds: Int, onOpen: () -> Unit, onDismiss
         confirmEnabled = left == 0,
     ) {
         com.ruwano.launcher.ui.DialogText(stringResource(R.string.breathe_first_body))
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(RuwanoSpace12))
         Text(
             if (left > 0) {
                 androidx.compose.ui.res.pluralStringResource(R.plurals.breathe_first_wait, left, left)

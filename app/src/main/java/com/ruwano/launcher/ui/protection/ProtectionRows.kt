@@ -32,6 +32,9 @@ import com.ruwano.launcher.core.SummaryFacts
 import com.ruwano.launcher.data.AppPrefsStore
 import com.ruwano.launcher.data.UninstallGuard
 import com.ruwano.launcher.ui.ProtectionUi
+import com.ruwano.launcher.ui.RuwanoSpace12
+import com.ruwano.launcher.ui.RuwanoSpace24
+import com.ruwano.launcher.ui.RuwanoSpace8
 import com.ruwano.launcher.ui.RuwanoTextPrimary
 import com.ruwano.launcher.ui.RuwanoTextSecondary
 import com.ruwano.launcher.ui.StatusKind
@@ -48,7 +51,7 @@ internal fun PageRow(title: String, summary: String, ok: Boolean? = null, state:
             .heightIn(min = 64.dp)
             .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onOpen)
             // The card's row inset, like every MenuRow and SwitchRow: at 20dp its words stood 2dp off theirs.
-            .padding(horizontal = com.ruwano.launcher.ui.LocalRowInset.current, vertical = 14.dp),
+            .padding(horizontal = com.ruwano.launcher.ui.LocalRowInset.current, vertical = RuwanoSpace12),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
@@ -73,7 +76,7 @@ internal fun GuardianRows(actions: ProtectionActions) {
     val events by com.ruwano.launcher.data.ActivityStore.events.collectAsStateWithLifecycle()
     val unseen by com.ruwano.launcher.data.ActivityStore.unseen.collectAsStateWithLifecycle()
     val since = com.ruwano.launcher.core.ActivityLog.sinceLastLook(events.orEmpty(), unseen)
-    com.ruwano.launcher.ui.RuwanoCard(Modifier.padding(top = 12.dp)) {
+    com.ruwano.launcher.ui.RuwanoCard(Modifier.padding(top = RuwanoSpace12)) {
         PageRow(stringResource(R.string.protection_approved), stringResource(R.string.protection_approved_hint), onOpen = actions.onApproved)
         com.ruwano.launcher.ui.CardDivider()
         PageRow(
@@ -205,7 +208,7 @@ internal fun ModePage(ui: ProtectionUi, actions: ProtectionActions, onTurnOff: (
     ModeCard(ui, actions)
     if (ui.mode == Mode.Test) MakeItReal(ui, actions)
     if (ui.removal == RemovalStatus.NotStarted) {
-        Spacer(Modifier.height(28.dp))
+        Spacer(Modifier.height(RuwanoSpace24))
         // The button says what it does in this mode: at once in the trial, otherwise after the wait set at setup.
         val label = if (ui.mode == Mode.Test) {
             stringResource(R.string.protection_turn_off)
@@ -215,7 +218,7 @@ internal fun ModePage(ui: ProtectionUi, actions: ProtectionActions, onTurnOff: (
         ActionButton(label, enabled = !ui.saving, danger = true, onClick = onTurnOff)
     }
     if (ui.saveFailed) {
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(RuwanoSpace12))
         SaveFailedNote()
     }
 }
@@ -231,14 +234,14 @@ private fun ModeCard(ui: ProtectionUi, actions: ProtectionActions) {
         else -> R.string.protection_mode_test to R.string.test_mode_note
     }
     com.ruwano.launcher.ui.RuwanoCard(padded = true) {
-        com.ruwano.launcher.ui.launcher.CardTitle(stringResource(name))
+        com.ruwano.launcher.ui.CardTitle(stringResource(name))
         if (ui.mode == Mode.Test) {
             com.ruwano.launcher.ui.StatusNote(stringResource(meaning), StatusKind.Warning)
         } else {
             Text(stringResource(meaning), style = MaterialTheme.typography.bodyMedium, color = RuwanoTextSecondary)
         }
         if (ui.mode == Mode.Guardian) {
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(RuwanoSpace8))
             ActionButton(stringResource(R.string.protection_change_pin), enabled = !ui.saving, onClick = actions.onChangePin)
         }
     }
@@ -251,7 +254,7 @@ private fun ModeCard(ui: ProtectionUi, actions: ProtectionActions) {
 private fun MakeItReal(ui: ProtectionUi, actions: ProtectionActions) {
     com.ruwano.launcher.ui.SectionHeader(stringResource(R.string.test_make_real))
     Text(stringResource(R.string.test_make_real_body), style = MaterialTheme.typography.bodyMedium, color = RuwanoTextSecondary)
-    Spacer(Modifier.height(8.dp))
+    Spacer(Modifier.height(RuwanoSpace8))
     ActionButton(stringResource(R.string.test_make_real_pin), enabled = !ui.saving, primary = true, onClick = actions.onSwitchToGuardian)
 }
 

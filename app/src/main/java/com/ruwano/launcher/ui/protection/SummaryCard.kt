@@ -19,7 +19,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -40,7 +39,9 @@ import com.ruwano.launcher.data.VpnStatus
 import com.ruwano.launcher.data.screen.ScreenCoverService
 import com.ruwano.launcher.ui.PrimaryButton
 import com.ruwano.launcher.ui.RuwanoCard
-import com.ruwano.launcher.ui.RuwanoTextPrimary
+import com.ruwano.launcher.ui.RuwanoSpace12
+import com.ruwano.launcher.ui.RuwanoSpace16
+import com.ruwano.launcher.ui.RuwanoSpace4
 import com.ruwano.launcher.ui.RuwanoTextSecondary
 import com.ruwano.launcher.ui.StatusKind
 import com.ruwano.launcher.ui.StatusNote
@@ -119,13 +120,7 @@ internal fun SummaryCard(facts: SummaryFacts, onEnableUninstall: () -> Unit, onS
     val next = ProtectionSummary.next(facts)
     val openAccessibility = rememberAccessibilityOpener(onSystemScreen)
     RuwanoCard(padded = true) {
-        Text(
-            stringResource(R.string.summary_title),
-            style = MaterialTheme.typography.titleLarge,
-            color = RuwanoTextPrimary,
-            modifier = Modifier.semantics { heading() },
-        )
-        Spacer(Modifier.height(6.dp))
+        com.ruwano.launcher.ui.CardTitle(stringResource(R.string.summary_title))
         val unchecked = ProtectionSummary.unchecked(facts)
         if (on.isNotEmpty() || unchecked.isEmpty()) {
             Text(
@@ -146,7 +141,7 @@ internal fun SummaryCard(facts: SummaryFacts, onEnableUninstall: () -> Unit, onS
             stringResource(if (next.fault) R.string.summary_look else R.string.summary_next),
             style = MaterialTheme.typography.labelLarge,
             color = RuwanoTextSecondary,
-            modifier = Modifier.padding(top = 16.dp, bottom = 4.dp).semantics { heading() },
+            modifier = Modifier.padding(top = RuwanoSpace16, bottom = RuwanoSpace4).semantics { heading() },
         )
         StatusNote(stringResource(stepText(next.step)), if (next.fault) StatusKind.Warning else StatusKind.Neutral)
         // A step without a button is done in Android or on another network: its words say where.
@@ -160,7 +155,7 @@ internal fun SummaryCard(facts: SummaryFacts, onEnableUninstall: () -> Unit, onS
             Step.FilterEmpty, Step.FilterSkipped, Step.FilterOffline, Step.AppGuardLost -> null
         }
         if (action != null) {
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(RuwanoSpace12))
             PrimaryButton(stringResource(action.first), action.second)
         }
     }

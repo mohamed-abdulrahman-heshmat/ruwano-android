@@ -21,13 +21,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import com.ruwano.launcher.core.AppInfo
 import com.ruwano.launcher.core.PendingScreen
 import com.ruwano.launcher.core.RemovalStatus
 import com.ruwano.launcher.data.GuardState
 import com.ruwano.launcher.data.LockEngineProvider
 import com.ruwano.launcher.data.WaitClock
+import com.ruwano.launcher.ui.RuwanoSpace12
+import com.ruwano.launcher.ui.RuwanoSpace24
 import com.ruwano.launcher.ui.RuwanoTheme
 import com.ruwano.launcher.ui.blackSystemBars
 import com.ruwano.launcher.ui.launcher.timeLeftText
@@ -218,7 +219,7 @@ class BlockedActivity : ComponentActivity() {
                 // One thing to do, the same on each visit: a rotating line was a tip one time and a kind word the next
                 // (owner, 2026-12-24). With the person's own note too: that says why, this says what now.
                 if (calm) {
-                    Spacer(Modifier.height(28.dp))
+                    Spacer(Modifier.height(RuwanoSpace24))
                     com.ruwano.launcher.ui.RuwanoCard(padded = true) {
                         Text(
                             stringResource(R.string.hard_moment_step),
@@ -231,18 +232,18 @@ class BlockedActivity : ComponentActivity() {
             pinned = {
                 if (turnOn) {
                     com.ruwano.launcher.ui.TonalButton(stringResource(R.string.overlay_home), onLeave)
-                    Spacer(Modifier.height(10.dp))
+                    Spacer(Modifier.height(RuwanoSpace12))
                 }
                 if (calm) {
                     // Saved, so turning the phone mid-breath carries on, as on the Just for today page.
                     var breathing by rememberSaveable { mutableStateOf(false) }
                     if (breathing) com.ruwano.launcher.ui.BreathingDialog(onDismiss = { breathing = false })
                     com.ruwano.launcher.ui.TonalButton(stringResource(R.string.breathe_open), { breathing = true })
-                    Spacer(Modifier.height(10.dp))
+                    Spacer(Modifier.height(RuwanoSpace12))
                 }
                 if (offerHelp) {
                     com.ruwano.launcher.ui.TonalButton(stringResource(R.string.settings_support), ::openSupport)
-                    Spacer(Modifier.height(10.dp))
+                    Spacer(Modifier.height(RuwanoSpace12))
                 }
             },
             onGuardian = if (askParent) ::askForPin else null,

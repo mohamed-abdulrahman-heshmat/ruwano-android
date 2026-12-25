@@ -24,7 +24,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -37,8 +36,9 @@ import com.ruwano.launcher.data.StrongLayer
 import com.ruwano.launcher.data.SystemScreens
 import com.ruwano.launcher.data.UninstallGuard
 import com.ruwano.launcher.data.VpnStatus
-import com.ruwano.launcher.ui.ButtonKind
-import com.ruwano.launcher.ui.RuwanoButton
+import com.ruwano.launcher.ui.RuwanoSpace12
+import com.ruwano.launcher.ui.RuwanoSpace4
+import com.ruwano.launcher.ui.RuwanoSpace8
 import com.ruwano.launcher.ui.RuwanoTextPrimary
 import com.ruwano.launcher.ui.RuwanoTextSecondary
 import com.ruwano.launcher.ui.StatusKind
@@ -95,7 +95,7 @@ internal fun FilterSection(guardian: Boolean) {
         }
         if (prefs.dnsEnabled) {
             // Last, and a step away from what fixes or sets the filter.
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(RuwanoSpace12))
             if (guardian) {
                 var ask by rememberSaveable { mutableStateOf(false) }
                 ActionButton(stringResource(R.string.dns_turn_off), true, danger = true) { ask = true }
@@ -104,7 +104,7 @@ internal fun FilterSection(guardian: Boolean) {
                         title = stringResource(R.string.confirm_dns_off_title),
                         body = stringResource(R.string.confirm_dns_off_body),
                         continueLabel = stringResource(R.string.dns_turn_off),
-                        danger = true,
+                        kind = com.ruwano.launcher.ui.DecisionKind.Protect,
                         onContinue = {
                             ask = false
                             turnOffDnsFilter(context)
@@ -123,9 +123,9 @@ internal fun FilterSection(guardian: Boolean) {
 @Composable
 internal fun StatusLine(label: String, ok: Boolean?) {
     // One spoken line for TalkBack: the label carries the state, the mark is visual only.
-    Row(Modifier.fillMaxWidth().padding(vertical = 7.dp).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.Top) {
+    Row(Modifier.fillMaxWidth().padding(vertical = RuwanoSpace8).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.Top) {
         com.ruwano.launcher.ui.StatusMark(ok)
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(RuwanoSpace12))
         Text(label, style = MaterialTheme.typography.bodyLarge, color = RuwanoTextPrimary)
     }
 }
@@ -142,12 +142,10 @@ internal fun ActionButton(
     danger: Boolean = false,
     onClick: () -> Unit,
 ) {
-    val modifier = Modifier.padding(vertical = 5.dp)
+    val modifier = Modifier.padding(vertical = RuwanoSpace4)
     when {
         primary -> com.ruwano.launcher.ui.PrimaryButton(text, onClick, modifier, enabled)
-        danger -> RuwanoButton(ButtonKind.DangerOutline, onClick, modifier.fillMaxWidth(), enabled) {
-            Text(text, style = MaterialTheme.typography.labelLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-        }
+        danger -> com.ruwano.launcher.ui.DangerOutlineButton(text, onClick, modifier, enabled)
         else -> com.ruwano.launcher.ui.TonalButton(text, onClick, modifier, enabled)
     }
 }
@@ -172,9 +170,9 @@ private fun FeatureCard(title: String?, state: String, ok: Boolean?, description
                 if (short) {
                     // A mark and the word, no box: a tinted box beside the title looked like a small button (affordance
                     // review of 0.6.14). The same mark as every other state in the app.
-                    Row(Modifier.padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.padding(start = RuwanoSpace12), verticalAlignment = Alignment.CenterVertically) {
                         com.ruwano.launcher.ui.StatusIcon(kind, com.ruwano.launcher.ui.RuwanoIconSizeSmall)
-                        Spacer(Modifier.width(6.dp))
+                        Spacer(Modifier.width(RuwanoSpace8))
                         // Ellipsis, not a hard clip, if a translated state or a large font is wider than the row.
                         Text(
                             state,
@@ -186,15 +184,15 @@ private fun FeatureCard(title: String?, state: String, ok: Boolean?, description
                     }
                 }
             }
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(RuwanoSpace4))
         } else {
-            com.ruwano.launcher.ui.StatusNote(state, kind, Modifier.padding(bottom = 10.dp))
+            com.ruwano.launcher.ui.StatusNote(state, kind, Modifier.padding(bottom = RuwanoSpace12))
         }
         Text(description, style = MaterialTheme.typography.bodyMedium, color = RuwanoTextSecondary)
         if (title != null && !short) {
-            com.ruwano.launcher.ui.StatusNote(state, kind, Modifier.padding(top = 10.dp))
+            com.ruwano.launcher.ui.StatusNote(state, kind, Modifier.padding(top = RuwanoSpace12))
         }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(RuwanoSpace8))
         content()
     }
 }
@@ -275,8 +273,8 @@ internal fun StrongLayerSection(
         description = stringResource(if (guardian) R.string.strong_guard_desc_guardian else R.string.strong_guard_desc_self),
     ) {
         if (guardStuck) {
-            com.ruwano.launcher.ui.StatusNote(stringResource(R.string.strong_guard_stuck), StatusKind.Warning, Modifier.padding(vertical = 6.dp))
-            Spacer(Modifier.height(4.dp))
+            com.ruwano.launcher.ui.StatusNote(stringResource(R.string.strong_guard_stuck), StatusKind.Warning, Modifier.padding(vertical = RuwanoSpace8))
+            Spacer(Modifier.height(RuwanoSpace4))
             ActionButton(stringResource(R.string.strong_open_accessibility), true, onClick = openAccessibility)
         } else if (!guardOn) {
             ActionButton(stringResource(R.string.strong_turn_on_guard), true) { showGuardDisclosure = true }
@@ -320,11 +318,11 @@ internal fun StrongLayerSection(
                 }
             }
             if (!guardOn) {
-                com.ruwano.launcher.ui.StatusNote(stringResource(R.string.lock_partial), StatusKind.Warning, Modifier.padding(vertical = 6.dp))
+                com.ruwano.launcher.ui.StatusNote(stringResource(R.string.lock_partial), StatusKind.Warning, Modifier.padding(vertical = RuwanoSpace8))
             }
         }
     }
-    Spacer(Modifier.height(12.dp))
+    Spacer(Modifier.height(RuwanoSpace12))
     FeatureCard(
         title = stringResource(R.string.strong_watcher),
         // "On" only while the service really runs, not because it is wanted and allowed: Android 15 can refuse to
@@ -367,7 +365,7 @@ internal fun StrongLayerSection(
                                 title = stringResource(R.string.confirm_watcher_off_title),
                                 body = stringResource(R.string.confirm_watcher_off_body),
                                 continueLabel = stringResource(R.string.strong_turn_off_watcher),
-                                danger = true,
+                                kind = com.ruwano.launcher.ui.DecisionKind.Protect,
                                 onContinue = {
                                     ask = false
                                     StrongLayer.stopWatcher(context)
@@ -583,5 +581,5 @@ internal fun StatusChecks(actions: ProtectionActions, onNotices: () -> Unit) {
 /** The step under a check that needs a look: its text lines up with the check's words, after the round mark. */
 @Composable
 private fun StatusFix(label: Int, onClick: () -> Unit) {
-    com.ruwano.launcher.ui.ArrowAction(stringResource(label), onClick, Modifier.padding(start = 38.dp))
+    com.ruwano.launcher.ui.ArrowAction(stringResource(label), onClick, Modifier.padding(start = com.ruwano.launcher.ui.RuwanoWidthStatusMark + RuwanoSpace12))
 }

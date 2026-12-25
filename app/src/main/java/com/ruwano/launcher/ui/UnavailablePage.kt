@@ -1,22 +1,17 @@
 package com.ruwano.launcher.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-
 /**
  * The page for an app or screen that is not available: closed, paused, used up. The watcher opens it over the app
  * ([com.ruwano.launcher.BlockedActivity]) and the launcher opens it for a tap on a paused app, and the person sees the
@@ -42,26 +37,19 @@ fun UnavailablePage(
      */
     onGuardian: (() -> Unit)? = null,
 ) {
-    Column(
-        modifier
-            .fillMaxSize()
-            .background(RuwanoSurfaceScreen)
-            .safeDrawingPadding()
-            // Held at the reading width and centered, like every other page: in landscape or on a tablet the
-            // reason ran in 120-character lines and the button stretched across the whole screen.
-            .readingWidth()
-            .padding(horizontal = 20.dp, vertical = 24.dp),
-    ) {
+    // Held at the reading width and centered, like every other page: in landscape or on a tablet the
+    // reason ran in 120-character lines and the button stretched across the whole screen.
+    ScreenFrame(modifier) {
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.Center,
         ) {
             packageName?.let { CoverAppIcon(it) }
             ScreenTitle(title)
-            Spacer(Modifier.height(12.dp))
-            com.ruwano.launcher.ui.protection.NoteOnPage(byGuardian = false, Modifier.padding(top = 8.dp, bottom = 20.dp))
+            Spacer(Modifier.height(RuwanoSpace12))
+            com.ruwano.launcher.ui.protection.NoteOnPage(byGuardian = false, Modifier.padding(top = RuwanoSpace8, bottom = RuwanoSpace24))
             Text(body, style = MaterialTheme.typography.bodyLarge, color = RuwanoTextSecondary)
-            com.ruwano.launcher.ui.protection.NoteOnPage(byGuardian = true, Modifier.padding(top = 28.dp))
+            com.ruwano.launcher.ui.protection.NoteOnPage(byGuardian = true, Modifier.padding(top = RuwanoSpace24))
             inScroll()
         }
         pinned()
@@ -70,7 +58,7 @@ fun UnavailablePage(
             ArrowAction(
                 androidx.compose.ui.res.stringResource(com.ruwano.launcher.R.string.paused_ask),
                 onGuardian,
-                Modifier.padding(top = 4.dp).align(androidx.compose.ui.Alignment.CenterHorizontally),
+                Modifier.padding(top = RuwanoSpace4).align(androidx.compose.ui.Alignment.CenterHorizontally),
             )
         }
     }

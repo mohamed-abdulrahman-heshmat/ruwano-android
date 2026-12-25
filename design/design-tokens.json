@@ -117,7 +117,7 @@
     "featureOff": {
       "color": "coral",
       "alpha": 0.12,
-      "use": "Not used on Android any more: turning one feature off is an outlined danger button."
+      "use": "Not used on Android any more: turning protection down is an outlined danger button."
     },
     "statusDot": {
       "color": "any status",
@@ -282,12 +282,12 @@
     "danger": {
       "fill": "coral",
       "text": "onCoral",
-      "use": "A step that turns protection down."
+      "use": "The last step before something is removed."
     },
     "dangerQuiet": {
       "fill": "featureOff tint",
       "text": "coral",
-      "use": "Not used on Android any more: turning one feature off is an outlined danger button."
+      "use": "Not used on Android any more: turning protection down is an outlined danger button."
     },
     "text": {
       "text": "accent",
@@ -297,7 +297,7 @@
       "fill": "surfaceHigh",
       "text": "disabled"
     },
-    "decision": "A decision dialog: the way on is a full-width filled button, the way out the second button under it."
+    "decision": "A decision dialog: the way on is a full-width filled button, the way out the second button under it. When it turns protection down, the way out is the main button on top and turning off is an outlined danger button under it."
   },
   "rules": [
     "What can be tapped looks tappable, and nothing else does.",

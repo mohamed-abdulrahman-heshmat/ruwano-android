@@ -12,8 +12,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import com.ruwano.launcher.R
+import com.ruwano.launcher.ui.RuwanoSpace12
+import com.ruwano.launcher.ui.RuwanoSpace16
+import com.ruwano.launcher.ui.RuwanoSpace24
+import com.ruwano.launcher.ui.RuwanoSpace4
+import com.ruwano.launcher.ui.RuwanoSpace8
 import com.ruwano.launcher.ui.RuwanoTextPrimary
 import com.ruwano.launcher.ui.RuwanoTextSecondary
 import kotlinx.coroutines.launch
@@ -39,23 +43,27 @@ fun PrivacyPage(onBack: () -> Unit) {
         // heading differs from its text by weight as well as size, as on every other page.
         Text(stringResource(R.string.privacy_intro), style = MaterialTheme.typography.bodyLarge, color = RuwanoTextPrimary)
         sections.forEach { (heading, body) ->
-            Text(
-                stringResource(heading),
-                style = MaterialTheme.typography.titleLarge,
-                color = RuwanoTextPrimary,
-                modifier = Modifier.padding(top = 24.dp, bottom = 6.dp).semantics { heading() },
-            )
+            PartTitle(stringResource(heading))
             Text(stringResource(body), style = MaterialTheme.typography.bodyLarge, color = RuwanoTextSecondary)
         }
         Text(
             stringResource(R.string.privacy_updated),
             style = MaterialTheme.typography.bodyMedium,
             color = RuwanoTextSecondary,
-            modifier = Modifier.padding(top = 24.dp),
+            modifier = Modifier.padding(top = RuwanoSpace24),
         )
         OpenSourceSection()
     }
 }
+
+/** The title of one part of a page that is read from top to bottom. */
+@Composable
+private fun PartTitle(text: String) = Text(
+    text,
+    style = MaterialTheme.typography.titleLarge,
+    color = RuwanoTextPrimary,
+    modifier = Modifier.padding(top = RuwanoSpace24, bottom = RuwanoSpace8).semantics { heading() },
+)
 
 /**
  * The open-source parts inside the app and their licenses (audit D2): the MIT, Apache, CC BY and OFL terms ask for
@@ -65,24 +73,19 @@ fun PrivacyPage(onBack: () -> Unit) {
 private fun OpenSourceSection() {
     val context = LocalContext.current
     var full by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
-    Text(
-        stringResource(R.string.licenses_title),
-        style = MaterialTheme.typography.titleLarge,
-        color = RuwanoTextPrimary,
-        modifier = Modifier.padding(top = 24.dp, bottom = 6.dp).semantics { heading() },
-    )
+    PartTitle(stringResource(R.string.licenses_title))
     Text(stringResource(R.string.licenses_body), style = MaterialTheme.typography.bodyLarge, color = RuwanoTextSecondary)
     // Names and license names stay in English in every language: they are the parts' own names.
     Text(
         OPEN_SOURCE_PARTS,
         style = MaterialTheme.typography.bodyMedium,
         color = RuwanoTextSecondary,
-        modifier = Modifier.padding(top = 8.dp),
+        modifier = Modifier.padding(top = RuwanoSpace8),
     )
     com.ruwano.launcher.ui.SmallButton(
         stringResource(if (full) R.string.licenses_hide else R.string.licenses_show),
         { full = !full },
-        Modifier.padding(vertical = 12.dp),
+        Modifier.padding(vertical = RuwanoSpace12),
     )
     if (full) {
         // Read off the main thread: the license files are long.
@@ -93,7 +96,7 @@ private fun OpenSourceSection() {
                 }
             }
         }
-        Text(texts, style = MaterialTheme.typography.bodySmall, color = RuwanoTextSecondary, modifier = Modifier.padding(bottom = 16.dp))
+        Text(texts, style = MaterialTheme.typography.bodySmall, color = RuwanoTextSecondary, modifier = Modifier.padding(bottom = RuwanoSpace16))
     }
 }
 
@@ -184,14 +187,15 @@ fun HelpPage(onBack: () -> Unit, guardian: Boolean = false) {
         // One card per question: the question is the heading and opens its answer, which is quieter.
         items.forEachIndexed { i, (q, a, action) ->
             val shown = i in open
-            com.ruwano.launcher.ui.RuwanoCard(Modifier.padding(bottom = 12.dp)) {
+            com.ruwano.launcher.ui.RuwanoCard(Modifier.padding(bottom = RuwanoSpace12)) {
                 ExpandRow(stringResource(q), shown, heading = true) { open = if (shown) open - i else open + i }
                 if (shown) {
                     val inset = com.ruwano.launcher.ui.LocalRowInset.current
-                    androidx.compose.foundation.layout.Column(Modifier.padding(start = inset, end = inset, bottom = 14.dp)) {
+                    // With the 4dp of the card itself, as far from its lower edge as from its sides.
+                    androidx.compose.foundation.layout.Column(Modifier.padding(start = inset, end = inset, bottom = inset - RuwanoSpace4)) {
                         Text(stringResource(a), style = MaterialTheme.typography.bodyMedium, color = RuwanoTextSecondary)
                         if (action != null) {
-                            com.ruwano.launcher.ui.TonalButton(stringResource(action.label), action.onClick, Modifier.padding(top = 12.dp))
+                            com.ruwano.launcher.ui.TonalButton(stringResource(action.label), action.onClick, Modifier.padding(top = RuwanoSpace12))
                         }
                     }
                 }
@@ -214,12 +218,12 @@ private fun SupportReportCard() {
     val context = LocalContext.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var copied by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Boolean?>(null) }
-    com.ruwano.launcher.ui.RuwanoCard(Modifier.padding(bottom = 12.dp), padded = true) {
+    com.ruwano.launcher.ui.RuwanoCard(Modifier.padding(bottom = RuwanoSpace12), padded = true) {
         Text(
             stringResource(R.string.report_title),
             style = MaterialTheme.typography.titleMedium,
             color = RuwanoTextPrimary,
-            modifier = Modifier.padding(bottom = 6.dp).semantics { heading() },
+            modifier = Modifier.padding(bottom = RuwanoSpace8).semantics { heading() },
         )
         Text(stringResource(R.string.report_body), style = MaterialTheme.typography.bodyMedium, color = RuwanoTextSecondary)
         com.ruwano.launcher.ui.TonalButton(
@@ -237,13 +241,13 @@ private fun SupportReportCard() {
                     }.isSuccess
                 }
             },
-            Modifier.padding(top = 12.dp),
+            Modifier.padding(top = RuwanoSpace12),
         )
         copied?.let { ok ->
             com.ruwano.launcher.ui.StatusNote(
                 stringResource(if (ok) R.string.report_copied else R.string.report_failed),
                 if (ok) com.ruwano.launcher.ui.StatusKind.Works else com.ruwano.launcher.ui.StatusKind.Problem,
-                Modifier.padding(top = 8.dp),
+                Modifier.padding(top = RuwanoSpace8),
             )
         }
     }

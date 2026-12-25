@@ -46,6 +46,7 @@ import com.ruwano.launcher.ui.EmptyApps
 import com.ruwano.launcher.ui.GroupLabel
 import com.ruwano.launcher.ui.PickHint
 import com.ruwano.launcher.ui.PrimaryButton
+import com.ruwano.launcher.ui.RuwanoSpace8
 import com.ruwano.launcher.ui.RuwanoTextSecondary
 import com.ruwano.launcher.ui.StatusKind
 import com.ruwano.launcher.ui.SwitchRow
@@ -96,7 +97,7 @@ internal fun CoverAppsBlock(s: CoverSettings, running: Boolean, onChoose: () -> 
     )
     Column(Modifier.fillMaxWidth().padding(start = inset, end = inset)) {
         if (s.apps.isNotEmpty() && !usage) {
-            com.ruwano.launcher.ui.StatusNote(stringResource(R.string.cover_front_unknown), StatusKind.Warning, Modifier.padding(top = 8.dp))
+            com.ruwano.launcher.ui.StatusNote(stringResource(R.string.cover_front_unknown), StatusKind.Warning, Modifier.padding(top = RuwanoSpace8))
             com.ruwano.launcher.ui.ArrowAction(stringResource(R.string.cover_front_allow), askUsage)
         }
     }
@@ -156,7 +157,7 @@ internal fun CoverScrollRow(onSystemScreen: () -> Unit = {}) {
         com.ruwano.launcher.ui.StatusNote(
             stringResource(R.string.cover_scroll_faint),
             StatusKind.Warning,
-            Modifier.padding(start = inset, end = inset, bottom = 8.dp),
+            Modifier.padding(start = inset, end = inset, bottom = RuwanoSpace8),
         )
     }
 }
@@ -168,7 +169,7 @@ private fun HelperNote(text: Int, top: androidx.compose.ui.unit.Dp = 0.dp) {
         stringResource(text),
         style = MaterialTheme.typography.bodyMedium,
         color = RuwanoTextSecondary,
-        modifier = Modifier.padding(start = inset, end = inset, top = top, bottom = 8.dp),
+        modifier = Modifier.padding(start = inset, end = inset, top = top, bottom = RuwanoSpace8),
     )
 }
 

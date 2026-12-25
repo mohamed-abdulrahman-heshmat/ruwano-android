@@ -1,14 +1,10 @@
 package com.ruwano.launcher.ui.protection
 
 import android.text.format.DateFormat
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
@@ -30,9 +26,11 @@ import com.ruwano.launcher.core.ActivityKind
 import com.ruwano.launcher.core.ActivityLog
 import com.ruwano.launcher.core.JournalTime
 import com.ruwano.launcher.data.ActivityStore
+import com.ruwano.launcher.ui.RuwanoSpace12
 import com.ruwano.launcher.ui.RuwanoTextPrimary
 import com.ruwano.launcher.ui.RuwanoTextSecondary
 import com.ruwano.launcher.ui.StatusKind
+import com.ruwano.launcher.ui.screenSurface
 import java.util.Date
 
 /**
@@ -57,14 +55,16 @@ fun ActivityPage(onBack: () -> Unit) {
     }
     // This route is drawn outside the launcher's frame, so it applies the system-bar insets itself (like
     // ApprovedAppsRoute); without them the back arrow sat under the status bar (owner's phone test).
-    androidx.compose.foundation.layout.Box(
-        Modifier.fillMaxSize().background(com.ruwano.launcher.ui.RuwanoSurfaceScreen).safeDrawingPadding(),
-    ) {
+    androidx.compose.foundation.layout.Box(Modifier.screenSurface()) {
         com.ruwano.launcher.ui.launcher.PageFrame(stringResource(R.string.activity_title), onBack) {
             Text(stringResource(R.string.activity_intro), style = MaterialTheme.typography.bodyMedium, color = RuwanoTextSecondary)
             sinceAtOpen?.let { since ->
                 activitySinceText(since)?.let {
-                    com.ruwano.launcher.ui.StatusNote(it, if (since.needsLook > 0) StatusKind.Warning else StatusKind.Neutral, Modifier.padding(top = 12.dp))
+                    com.ruwano.launcher.ui.StatusNote(
+                        it,
+                        if (since.needsLook > 0) StatusKind.Warning else StatusKind.Neutral,
+                        Modifier.padding(top = RuwanoSpace12),
+                    )
                 }
             }
             val list = events ?: return@PageFrame
@@ -94,7 +94,6 @@ fun ActivityPage(onBack: () -> Unit) {
                     }
                 }
             }
-            Spacer(Modifier.height(24.dp))
         }
     }
 }
@@ -121,7 +120,7 @@ private fun ActivityRow(e: ActivityEvent, timeFormat: java.text.DateFormat) {
     }
     // One line for TalkBack: the time, then the words.
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = com.ruwano.launcher.ui.LocalRowInset.current, vertical = 14.dp)
+        Modifier.fillMaxWidth().padding(horizontal = com.ruwano.launcher.ui.LocalRowInset.current, vertical = RuwanoSpace12)
             .semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.Top,
     ) {
@@ -131,7 +130,7 @@ private fun ActivityRow(e: ActivityEvent, timeFormat: java.text.DateFormat) {
             color = RuwanoTextSecondary,
             modifier = Modifier.widthIn(min = 64.dp),
         )
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(RuwanoSpace12))
         if (e.kind.needsLook) {
             com.ruwano.launcher.ui.StatusNote(words, StatusKind.Warning, style = MaterialTheme.typography.bodyLarge)
         } else {

@@ -213,7 +213,7 @@ class TokenDesignShots : ShotTest() {
         com.ruwano.launcher.ui.DialogActions(
             androidx.compose.ui.res.stringResource(com.ruwano.launcher.R.string.notices_alerts_off_confirm), {},
             androidx.compose.ui.res.stringResource(com.ruwano.launcher.R.string.notices_alerts_keep), {},
-            danger = true,
+            kind = com.ruwano.launcher.ui.DecisionKind.Protect,
         )
     }
 

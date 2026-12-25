@@ -7,8 +7,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -155,8 +153,8 @@ fun RootRouter(homeSignal: Int, vm: ProtectionViewModel = viewModel()) {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 BrandMark(64.dp)
-                Spacer(Modifier.height(28.dp))
-                CircularProgressIndicator(modifier = Modifier.size(28.dp), color = RuwanoProgressBar, strokeWidth = 3.dp)
+                Spacer(Modifier.height(RuwanoSpace24))
+                com.ruwano.launcher.ui.BusyRing()
             }
             Route.Setup, Route.SwitchGuardian, Route.ChangePin -> SetupScreen(ui = ui, onEvent = setupEvents)
             Route.PinPrompt -> PinPromptScreen(

@@ -20,7 +20,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -37,6 +36,7 @@ import com.ruwano.launcher.ui.DecisionDialog
 import com.ruwano.launcher.ui.DialogText
 import com.ruwano.launcher.ui.PrimaryButton
 import com.ruwano.launcher.ui.RuwanoCard
+import com.ruwano.launcher.ui.RuwanoSpace12
 import com.ruwano.launcher.ui.StatusKind
 import com.ruwano.launcher.ui.StatusNote
 import com.ruwano.launcher.ui.SwitchRow
@@ -56,7 +56,6 @@ internal fun rememberNoticeAccess(): NoticeAccess {
 @Composable
 internal fun NoticesPage(onBack: () -> Unit) = PageFrame(stringResource(R.string.notices_title), onBack) {
     NoticesContent(showReminders = true)
-    Spacer(Modifier.height(24.dp))
 }
 
 /**
@@ -127,16 +126,16 @@ internal fun NoticesBody(
             },
             dismissLabel = stringResource(R.string.notices_alerts_keep),
             onDismiss = { ask = false },
-            danger = true,
+            kind = com.ruwano.launcher.ui.DecisionKind.Protect,
         ) { DialogText(stringResource(R.string.notices_alerts_off_body)) }
     }
     if (!access.app) {
         RuwanoCard(padded = true) {
             StatusNote(stringResource(R.string.notices_off_android), StatusKind.Warning)
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(RuwanoSpace12))
             PrimaryButton(stringResource(R.string.help_notice_button), onAllow)
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(RuwanoSpace12))
     }
     RuwanoCard {
         if (showReminders) {

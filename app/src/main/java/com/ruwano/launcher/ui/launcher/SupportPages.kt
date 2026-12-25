@@ -34,8 +34,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.ruwano.launcher.R
 import com.ruwano.launcher.core.AppPrefs
+import com.ruwano.launcher.ui.CardTitle
 import com.ruwano.launcher.ui.PrimaryButton
 import com.ruwano.launcher.ui.RuwanoCard
+import com.ruwano.launcher.ui.RuwanoSpace12
+import com.ruwano.launcher.ui.RuwanoSpace16
+import com.ruwano.launcher.ui.RuwanoSpace24
+import com.ruwano.launcher.ui.RuwanoSpace4
+import com.ruwano.launcher.ui.RuwanoSpace8
 import com.ruwano.launcher.ui.RuwanoTextPrimary
 import com.ruwano.launcher.ui.RuwanoTextSecondary
 import com.ruwano.launcher.ui.TonalButton
@@ -117,14 +123,14 @@ fun SupportPage(
         ) {
             androidx.compose.foundation.layout.Column {
                 com.ruwano.launcher.ui.DialogText(stringResource(if (breakEndsEarly) R.string.away_confirm_body_trial else R.string.away_confirm_body))
-                ReachNote(Modifier.padding(top = 12.dp), onProtection = onProtection)
+                ReachNote(Modifier.padding(top = RuwanoSpace12), onProtection = onProtection)
                 // No one to call yet: said before the break, not found out inside it, where contacts are closed too.
                 // The person may choose now or start anyway (owner, 2026-12-11).
                 if (!trustedChosen(androidx.compose.ui.platform.LocalContext.current)) {
                     com.ruwano.launcher.ui.StatusNote(
                         stringResource(R.string.away_no_trusted),
                         com.ruwano.launcher.ui.StatusKind.Neutral,
-                        Modifier.padding(top = 12.dp),
+                        Modifier.padding(top = RuwanoSpace12),
                     )
                     com.ruwano.launcher.ui.ArrowAction(stringResource(R.string.away_choose_trusted), {
                         awayAsk = null
@@ -143,11 +149,11 @@ fun SupportPage(
         // First why, then the one thing to do (owner, 2026-12-24). Not in a break or bedtime: the page is Home then, in sight
         // of anyone for hours, and at night the place to go is bed.
         if (bedtime == null) {
-            com.ruwano.launcher.ui.protection.NoteOnPage(byGuardian = false, Modifier.padding(bottom = 16.dp))
-            com.ruwano.launcher.ui.protection.NoteOnPage(byGuardian = true, Modifier.padding(bottom = 16.dp))
+            com.ruwano.launcher.ui.protection.NoteOnPage(byGuardian = false, Modifier.padding(bottom = RuwanoSpace16))
+            com.ruwano.launcher.ui.protection.NoteOnPage(byGuardian = true, Modifier.padding(bottom = RuwanoSpace16))
             Text(
                 stringResource(R.string.hard_moment_step),
-                Modifier.padding(bottom = 16.dp),
+                Modifier.padding(bottom = RuwanoSpace16),
                 style = MaterialTheme.typography.titleLarge,
                 color = RuwanoTextPrimary,
             )
@@ -155,7 +161,7 @@ fun SupportPage(
         RuwanoCard(padded = true) {
             CardTitle(stringResource(R.string.breathe_title))
             Text(stringResource(R.string.breathe_intro), style = MaterialTheme.typography.bodyMedium, color = RuwanoTextSecondary)
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(RuwanoSpace12))
             PrimaryButton(stringResource(R.string.breathe_open), { breathing = true })
         }
         Gap()
@@ -170,8 +176,8 @@ fun SupportPage(
                     style = MaterialTheme.typography.bodyMedium,
                     color = RuwanoTextSecondary,
                 )
-                Spacer(Modifier.height(12.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Spacer(Modifier.height(RuwanoSpace12))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(RuwanoSpace8)) {
                     AppPrefs.STEP_AWAY_MINUTES.forEach { m ->
                         // TalkBack hears the whole word: the short label ("15 min", Arabic "15 د") was read as letters.
                         val spoken = quantityString(R.plurals.away_minutes, m.toLong())
@@ -212,21 +218,20 @@ fun SupportPage(
         // emergency call is a real button with a phone mark (found at once, never a line of text), and the guardian's
         // unlock stays the quiet way out under it.
         if (bedtime != null && onEmergency != null) {
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(RuwanoSpace24))
             TonalButton(stringResource(R.string.emergency_call), onEmergency, icon = Icons.Filled.Call)
         }
         if (bedtime != null && bedtimeLink != null) {
             val centered = Modifier.align(androidx.compose.ui.Alignment.CenterHorizontally)
             if (bedtimeLinkActs) {
                 // Far enough from the emergency call that a hurried thumb does not end the break instead.
-                Spacer(Modifier.height(24.dp))
+                Spacer(Modifier.height(RuwanoSpace24))
                 com.ruwano.launcher.ui.SmallButton(bedtimeLink, onBedtimeLink, centered)
             } else {
-                Spacer(Modifier.height(if (onEmergency != null) 8.dp else 16.dp))
+                Spacer(Modifier.height(if (onEmergency != null) RuwanoSpace8 else RuwanoSpace16))
                 com.ruwano.launcher.ui.ArrowAction(bedtimeLink, onBedtimeLink, centered)
             }
         }
-        Spacer(Modifier.height(24.dp))
     }
     if (bedtime == null) {
         PageFrame(stringResource(R.string.settings_support), onBack, scroll = scroll, content = body)
@@ -276,19 +281,19 @@ private fun CounterCard(
             com.ruwano.launcher.ui.StatusNote(
                 stringResource(it.done),
                 com.ruwano.launcher.ui.StatusKind.Neutral,
-                Modifier.padding(top = 4.dp).spokenWhenShown(),
+                Modifier.padding(top = RuwanoSpace4).spokenWhenShown(),
             )
         }
         Text(
             stringResource(R.string.counter_note),
             style = MaterialTheme.typography.bodySmall,
             color = RuwanoTextSecondary,
-            modifier = Modifier.padding(top = 6.dp),
+            modifier = Modifier.padding(top = RuwanoSpace8),
         )
         // During bedtime the count is to read, not to change (owner's review, 2026-12-11): a setback or another
         // start day can be logged in the morning, and a "Log a setback" button under the count at night is a cue
         // to the very thing the night is guarding against. Only starting the count stays: it is a commitment.
-        if (days == null || !readOnly) Spacer(Modifier.height(12.dp))
+        if (days == null || !readOnly) Spacer(Modifier.height(RuwanoSpace12))
         when {
             // One main way to start, and the rarer one under it (owner's review, 2026-12-03): two equal buttons
             // side by side said both mattered the same. The yellow button, and a small one under it.
@@ -298,7 +303,7 @@ private fun CounterCard(
                     com.ruwano.launcher.ui.SmallButton(
                         stringResource(R.string.counter_from_past),
                         { guarded { pickDay = true } },
-                        Modifier.padding(top = 12.dp),
+                        Modifier.padding(top = RuwanoSpace12),
                     )
                 }
             }
@@ -329,7 +334,7 @@ private fun CounterCard(
                         stringResource(kind.hint),
                         style = MaterialTheme.typography.bodySmall,
                         color = RuwanoTextSecondary,
-                        modifier = Modifier.padding(top = 4.dp, bottom = 10.dp),
+                        modifier = Modifier.padding(top = RuwanoSpace4, bottom = RuwanoSpace12),
                     )
                 }
                 TonalButton(stringResource(R.string.counter_reset_no), { choosing = false })
@@ -340,7 +345,7 @@ private fun CounterCard(
                 com.ruwano.launcher.ui.SmallButton(
                     stringResource(R.string.counter_change_start),
                     { guarded { pickDay = true } },
-                    Modifier.padding(top = 12.dp),
+                    Modifier.padding(top = RuwanoSpace12),
                 )
             }
         }
@@ -423,8 +428,8 @@ private fun PastDayDialog(nowMs: Long, currentStartMs: Long?, onPick: (Long) -> 
             // One row with equal shares, whatever the words: Material's two slots stack them when they are long.
             // The dialog itself leaves 6dp at the end: with 12dp at the start both sides are 12dp.
             Row(
-                Modifier.fillMaxWidth().padding(start = 12.dp, end = 6.dp, bottom = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                Modifier.fillMaxWidth().padding(start = RuwanoSpace12, end = 6.dp, bottom = RuwanoSpace4),
+                horizontalArrangement = Arrangement.spacedBy(RuwanoSpace12),
             ) {
                 TonalButton(stringResource(R.string.cancel), onDismiss, Modifier.weight(1f))
                 PrimaryButton(stringResource(R.string.counter_from_pick), {
@@ -441,24 +446,13 @@ private fun PastDayDialog(nowMs: Long, currentStartMs: Long?, onPick: (Long) -> 
         },
     ) {
         androidx.compose.material3.DatePicker(state, title = {
-            Text(stringResource(R.string.counter_from_title), Modifier.padding(start = 24.dp, top = 16.dp), color = RuwanoTextPrimary)
+            Text(stringResource(R.string.counter_from_title), Modifier.padding(start = RuwanoSpace24, top = RuwanoSpace16), color = RuwanoTextPrimary)
         })
     }
 }
 
-/** The title inside a support card. A heading for TalkBack. */
 @Composable
-internal fun CardTitle(text: String) {
-    Text(
-        text,
-        style = MaterialTheme.typography.titleLarge,
-        color = RuwanoTextPrimary,
-        modifier = Modifier.padding(bottom = 6.dp).semantics { heading() },
-    )
-}
-
-@Composable
-private fun Gap() = Spacer(Modifier.height(12.dp))
+private fun Gap() = Spacer(Modifier.height(RuwanoSpace12))
 
 /**
  * The top of the Just for today page while a break ("Delay your decision") runs. It is the bedtime page exactly
@@ -507,7 +501,7 @@ private fun HeldHeader(title: String, leftMs: Long, endText: String, lineIndex: 
     // shot passes [lineIndex] so its picture is the same each run.
     val picked = rememberSaveable { keepGoingLineIds.indices.random() }
     val line = keepGoingLineIds[(lineIndex ?: picked).coerceIn(keepGoingLineIds.indices)]
-    Column(Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.fillMaxWidth().padding(top = RuwanoSpace24, bottom = RuwanoSpace8), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             title,
             style = MaterialTheme.typography.titleLarge,
@@ -515,7 +509,7 @@ private fun HeldHeader(title: String, leftMs: Long, endText: String, lineIndex: 
             textAlign = TextAlign.Center,
             modifier = Modifier.semantics { heading() },
         )
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(RuwanoSpace16))
         Text(
             timeLeftText(leftMs, standalone = true),
             style = MaterialTheme.typography.displayMedium,
@@ -523,14 +517,14 @@ private fun HeldHeader(title: String, leftMs: Long, endText: String, lineIndex: 
             color = RuwanoTextPrimary,
             textAlign = TextAlign.Center,
         )
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(RuwanoSpace4))
         Text(
             stringResource(R.string.away_until, endText.replace(' ', NO_BREAK_SPACE)),
             style = MaterialTheme.typography.bodyLarge,
             color = RuwanoTextSecondary,
             textAlign = TextAlign.Center,
         )
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(RuwanoSpace16))
         Text(
             stringResource(line),
             style = MaterialTheme.typography.bodyLarge,
