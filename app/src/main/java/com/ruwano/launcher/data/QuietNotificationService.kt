@@ -24,12 +24,18 @@ class QuietNotificationService : NotificationListenerService() {
     private val worker = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "ruwano-quiet") }
 
     override fun onListenerConnected() {
+        connected = this
         // Notifications that arrived before the switch was turned on, or while the listener was not bound.
+        checkShowing()
+    }
+
+    private fun checkShowing() {
         val active = runCatching { activeNotifications?.toList() }.getOrNull() ?: return
         active.forEach(::later)
     }
 
     override fun onListenerDisconnected() {
+        connected = null
         // Some phones unbind a listener and never bind it again: asked back while the access is there (council review).
         if (hasAccess(this)) {
             runCatching { requestRebind(ComponentName(this, QuietNotificationService::class.java)) }
@@ -42,6 +48,7 @@ class QuietNotificationService : NotificationListenerService() {
     }
 
     override fun onDestroy() {
+        if (connected === this) connected = null
         worker.shutdownNow()
         super.onDestroy()
     }
@@ -151,6 +158,21 @@ class QuietNotificationService : NotificationListenerService() {
 
         /** How long a notice closed by the gate is set aside before Android shows it again (and it is checked again). */
         private const val GATE_SNOOZE_MS = 10 * 60_000L
+
+        /** The listener Android has bound now; null while it is not. */
+        @Volatile private var connected: QuietNotificationService? = null
+
+        /**
+         * Looks again at what already shows, after a switch changed: Android calls the listener for new notifications only,
+         * so the ones in the shade stayed and the switch seemed to do nothing (owner, 2026-12-25). When the listener is not
+         * bound, although the access is there (seen on some phones after an update), Android is asked to bind it; it looks
+         * then.
+         */
+        fun refresh(c: Context) {
+            if (!hasAccess(c)) return
+            connected?.checkShowing()
+                ?: runCatching { requestRebind(ComponentName(c, QuietNotificationService::class.java)) }
+        }
 
         /** True when the person allowed Notification access for Ruwano in Android settings. */
         fun hasAccess(c: Context): Boolean {

@@ -154,7 +154,12 @@ internal fun OtherNoticesSwitch(
         stringResource(R.string.silenced_title),
         prefs.otherNotices || !access,
         { turnOn ->
-            if (turnOn || access) AppPrefsStore.update { it.setOtherNotices(turnOn) } else disclose = true
+            if (turnOn || access) {
+                AppPrefsStore.update { it.setOtherNotices(turnOn) }
+                QuietNotificationService.refresh(context)
+            } else {
+                disclose = true
+            }
         },
         hint = stringResource(R.string.silenced_hint),
     ) {

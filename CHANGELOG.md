@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### "Other apps' notifications" acts at once (2026-12-25)
+Found by the owner's phone test. Not tried on a phone.
+- **Turning it off now also clears what already shows,** not only what arrives later.
+- **Ruwano asks Android to bind its listener again** at its start and every 15 minutes, when the access is given and it is not bound.
+
 ### A darker page (2026-12-25)
 Asked for by the owner. Not tried on a phone.
 - **The page, cards, fields and second button are darker, and the main text a little softer** (Brand tokens 2.3.4). The launch screen
