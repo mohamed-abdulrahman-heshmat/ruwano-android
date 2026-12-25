@@ -36,6 +36,8 @@ fun SwitchRow(
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     hint: String? = null,
+    /** A mark before the label, where the switch brings that same mark somewhere else. */
+    icon: Int? = null,
     /** False: the switch cannot be changed now, and [extra] or a line beside it says why. */
     enabled: Boolean = true,
     extra: @Composable ColumnScope.() -> Unit = {},
@@ -51,6 +53,14 @@ fun SwitchRow(
             // A one-line row keeps it centred.
             verticalAlignment = if (hint != null) Alignment.Top else Alignment.CenterVertically,
         ) {
+            if (icon != null) {
+                androidx.compose.material3.Icon(
+                    androidx.compose.ui.res.painterResource(icon),
+                    contentDescription = null,
+                    tint = RuwanoTextSecondary,
+                    modifier = Modifier.padding(end = RuwanoSpace12).size(24.dp),
+                )
+            }
             Column(Modifier.weight(1f).padding(end = RuwanoSpace16)) {
                 Text(label, style = MaterialTheme.typography.titleMedium, color = if (enabled) RuwanoTextPrimary else RuwanoDisabledLabel)
                 if (hint != null) {

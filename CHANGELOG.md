@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### "Just for today" is a button with waves (2026-12-25)
+Asked for by the owner. Not tried on a phone.
+- **On Home it is a small square with three waves** in the bottom corner, on one row with "All apps". The words in the middle of Home are gone.
+  TalkBack still reads "Just for today", and the switch for it in Settings shows the same waves.
+
 ### Shorter texts (2026-12-25)
 Asked for by the owner. Not tried on a phone.
 - **73 long texts are shorter, in English and Arabic:** explanations, help, permission notices and the closed pages. Names of pages and

@@ -120,8 +120,7 @@ available") is a `ScreenFrame`: 16dp above and below, its actions at the bottom.
   drawn by `RuwanoButton` (its pressed and disabled colors, border and focus ring).
 - **TonalButton** — the secondary action: dark fill, light text, a 1.5dp border. Replaces outlined buttons.
   Full width: a step beside the main one, and the way out of every dialog.
-- **SmallButton** — the second button as wide as its words, 48dp high, 24dp at the sides: a quiet step on its own ("Just for today" on
-  Home, "End the break"), or something done to one part of the page (Resume, Clear search). `danger` for the step before a removal.
+- **SmallButton** — the second button as wide as its words, 48dp high, 24dp at the sides: a quiet step on its own ("End the break"), or something done to one part of the page (Resume, Clear search). `danger` for the step before a removal.
 - **ArrowAction** — words in the text color and a 20dp chevron, no underline, 48dp high: it opens another page, or the choices of a row.
   Centred when it is a way out that must not compete with the page's one action: "Guardian unlock" under the main button of every cover
   page, and at the end of the bedtime page (Guardian mode; the trial gets "Bedtime settings"). Above it on the bedtime page,
@@ -135,7 +134,8 @@ available") is a `ScreenFrame`: 16dp above and below, its actions at the bottom.
   bare arrow, a small "OK" or a text-only "Not now".
 - **All apps handle** (Home) — a chevron and "All apps" in muted text at the bottom, one tap opens the list;
   swiping up anywhere does the same. The only sign on Home that the apps are there.
-- **Just for today line** (Home) — a SmallButton above the All apps handle, only when switched on in Settings (off by default).
+- **Just for today button** (Home) — a square like the app list's gear with the three waves, in the bottom end corner, on one row with
+  "All apps"; only when switched on in Settings (off by default), where the row shows the same waves.
   Its name alone: no icon and no explanation on Home, since others see that page. It opens the page and starts nothing.
 - **Just for today page** — only the help for a hard moment, each one tap away: note, the one thing to do, breathing, a trusted person,
   a break. The day counter and the journal are `PageRow`s at the end; the counter opens inside `SupportPage`, not as a route.

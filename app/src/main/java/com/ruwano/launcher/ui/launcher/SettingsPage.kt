@@ -108,6 +108,7 @@ fun SettingsPage(
                 showSupport,
                 onShowSupport,
                 hint = stringResource(R.string.settings_show_support_desc),
+                icon = R.drawable.ic_tile_support,
             )
             CardDivider()
             // The current language, like Protection names its mode: a row that opens a choice shows the choice.
