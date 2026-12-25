@@ -293,7 +293,7 @@ private fun lookOf(kind: ButtonKind) = when (kind) {
         RuwanoActionSecondaryBorder,
     )
     ButtonKind.Danger -> ButtonLook(RuwanoActionDangerBackground, RuwanoActionDangerBackgroundPressed, RuwanoActionDangerLabel, null)
-    ButtonKind.DangerOutline -> ButtonLook(Color.Transparent, RuwanoSurfaceHighest, RuwanoStatusDanger, RuwanoStatusDanger)
+    ButtonKind.DangerOutline -> ButtonLook(Color.Transparent, RuwanoActionSecondaryBackground, RuwanoStatusDanger, RuwanoStatusDanger)
 }
 
 /**
@@ -475,12 +475,13 @@ enum class DecisionKind { Normal, Danger, Protect }
  * The actions of every dialog that asks for a decision, by its [kind]: the way on is a full-width filled button, the way
  * out is the second button under it; with [DecisionKind.Protect] the way out leads. Side by side, as plain text,
  * the two read alike and a long label wrapped into something that looked like body text (phone test of 0.6.14).
+ * Null [dismissLabel]: there is nothing to say no to, so the way on stands alone.
  */
 @Composable
 fun DialogActions(
     confirmLabel: String,
     onConfirm: () -> Unit,
-    dismissLabel: String,
+    dismissLabel: String?,
     onDismiss: () -> Unit,
     kind: DecisionKind = DecisionKind.Normal,
     confirmEnabled: Boolean = true,
@@ -489,11 +490,11 @@ fun DialogActions(
         when (kind) {
             DecisionKind.Normal -> PrimaryButton(confirmLabel, onConfirm, enabled = confirmEnabled)
             DecisionKind.Danger -> DangerButton(confirmLabel, onConfirm, enabled = confirmEnabled)
-            DecisionKind.Protect -> PrimaryButton(dismissLabel, onDismiss)
+            DecisionKind.Protect -> if (dismissLabel != null) PrimaryButton(dismissLabel, onDismiss)
         }
         if (kind == DecisionKind.Protect) {
             DangerOutlineButton(confirmLabel, onConfirm, enabled = confirmEnabled)
-        } else {
+        } else if (dismissLabel != null) {
             TonalButton(dismissLabel, onDismiss)
         }
     }
@@ -518,7 +519,7 @@ fun DecisionDialog(
     title: String?,
     confirmLabel: String,
     onConfirm: () -> Unit,
-    dismissLabel: String,
+    dismissLabel: String?,
     onDismiss: () -> Unit,
     kind: DecisionKind = DecisionKind.Normal,
     confirmEnabled: Boolean = true,

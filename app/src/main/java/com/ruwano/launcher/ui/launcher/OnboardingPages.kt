@@ -121,12 +121,13 @@ fun TutorialDialog(step: Int, onNext: () -> Unit, onSkip: () -> Unit, guardian: 
     val names = listOf(R.string.tutorial_name_1, R.string.tutorial_name_2, R.string.tutorial_name_3)
     val shown = step.coerceIn(0, texts.lastIndex)
     // Next is the way on, Skip the way out: they no longer look the same (phone test of the Nocturne build).
+    // On the last tip both did the same, so only Done is left (council, 2026-12-25).
     com.ruwano.launcher.ui.DecisionDialog(
         // The tip's subject as the title, the count after it: "Step 2 of 3" alone said nothing (owner's UX review).
         title = stringResource(R.string.tutorial_title, shown + 1, texts.size, stringResource(names[shown])),
         confirmLabel = stringResource(if (step == texts.lastIndex) R.string.ready_done else R.string.setup_next),
         onConfirm = onNext,
-        dismissLabel = stringResource(R.string.tutorial_skip),
+        dismissLabel = if (step == texts.lastIndex) null else stringResource(R.string.tutorial_skip),
         onDismiss = onSkip,
     ) { com.ruwano.launcher.ui.DialogText(stringResource(texts[shown])) }
 }

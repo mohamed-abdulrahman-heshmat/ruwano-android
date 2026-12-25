@@ -51,6 +51,13 @@ class DecisionKindTest {
         assertTrue(!stayIsFirst())
     }
 
+    @Test fun withNothingToSayNoToTheWayOnStandsAlone() {
+        compose.setContent { RuwanoTheme { DialogActions("Done", { calls += "done" }, null, { calls += "stay" }) } }
+        compose.onNodeWithText("Stay").assertDoesNotExist()
+        compose.onNodeWithText("Done").performClick()
+        assertEquals(listOf("done"), calls)
+    }
+
     @Test fun whileSavingOnlyTurningOffWaits() {
         show(DecisionKind.Protect, confirmEnabled = false)
         compose.onNodeWithText("Go").assertIsNotEnabled()

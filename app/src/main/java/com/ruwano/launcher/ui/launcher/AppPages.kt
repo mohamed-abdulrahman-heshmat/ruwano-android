@@ -131,6 +131,8 @@ fun ApprovedAppsPage(
             onConfirm = { onSetAll(shown, approve); bulk = null },
             dismissLabel = stringResource(R.string.cancel),
             onDismiss = { bulk = null },
+            // Approving many apps at once opens them: the easy tap keeps them closed. Hiding them all is the safe way round.
+            kind = if (approve) com.ruwano.launcher.ui.DecisionKind.Protect else com.ruwano.launcher.ui.DecisionKind.Normal,
         ) {
             com.ruwano.launcher.ui.DialogText(
                 stringResource(if (approve) R.string.approved_confirm_all_hint else R.string.approved_confirm_none_hint),
@@ -155,6 +157,7 @@ fun ApprovedAppsPage(
                 },
                 dismissLabel = stringResource(R.string.cancel),
                 onDismiss = { pack = null },
+                kind = com.ruwano.launcher.ui.DecisionKind.Protect,
             ) {
                 Column {
                     com.ruwano.launcher.ui.DialogText(adding.joinToString("\n") { it.label })

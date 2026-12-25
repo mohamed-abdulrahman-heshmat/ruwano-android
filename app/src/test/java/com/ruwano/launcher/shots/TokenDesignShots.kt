@@ -171,6 +171,12 @@ class TokenDesignShots : ShotTest() {
             picture(com.ruwano.launcher.R.drawable.ic_launcher_monochrome, 108)
             picture(com.ruwano.launcher.R.drawable.ic_brand_mark, 56)
             for (size in listOf(18, 24, 48, 96)) picture(com.ruwano.launcher.R.drawable.ic_notification, size, Modifier.padding(4.dp))
+            val tiles = listOf(
+                com.ruwano.launcher.R.drawable.ic_tile_filter,
+                com.ruwano.launcher.R.drawable.ic_tile_cover,
+                com.ruwano.launcher.R.drawable.ic_tile_support,
+            )
+            for (id in tiles) picture(id, 48, Modifier.padding(4.dp))
         }
     }
 
@@ -316,4 +322,20 @@ class TokenDesignShots : ShotTest() {
     @Config(qualifiers = "ar-$PHONE")
     @Test
     fun otherNoticesLargeArabic() = otherNotices("144-other-notices-large-ar", access = false, large = true)
+
+    /** Approving many apps at once, and the last tip of the tutorial, as their dialogs end. */
+    @Config(qualifiers = "ar-$PHONE")
+    @Test
+    fun approveAllAndLastTipArabic() = shot("145-approve-and-last-tip-ar") {
+        androidx.compose.foundation.layout.Column(Modifier.padding(24.dp)) {
+            com.ruwano.launcher.ui.DialogText(androidx.compose.ui.res.stringResource(com.ruwano.launcher.R.string.approved_confirm_all_hint))
+            com.ruwano.launcher.ui.DialogActions(
+                androidx.compose.ui.res.stringResource(com.ruwano.launcher.R.string.approved_confirm_approve), {},
+                androidx.compose.ui.res.stringResource(com.ruwano.launcher.R.string.cancel), {},
+                kind = com.ruwano.launcher.ui.DecisionKind.Protect,
+            )
+            com.ruwano.launcher.ui.DialogText(androidx.compose.ui.res.stringResource(com.ruwano.launcher.R.string.tutorial_3))
+            com.ruwano.launcher.ui.DialogActions(androidx.compose.ui.res.stringResource(com.ruwano.launcher.R.string.ready_done), {}, null, {})
+        }
+    }
 }

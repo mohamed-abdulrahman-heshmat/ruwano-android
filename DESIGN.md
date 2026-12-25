@@ -128,7 +128,8 @@ available") is a `ScreenFrame`: 16dp above and below, its actions at the bottom.
   "Emergency call" is a TonalButton with a phone mark: a safety action is a button.
 - A link to a website outside the app is yellow and underlined, and nothing else is. No screen has one now, so there is no part for it.
 - **DangerButton** — the last step before something is removed: filled danger pink, dark text, same size as PrimaryButton.
-- **DangerOutlineButton** — a step that turns protection down, on a page, in a card or in a dialog: danger text inside a danger border, no fill.
+- **DangerOutlineButton** — a step that turns protection down, on a page, in a card or in a dialog: danger text inside a danger border, no fill;
+  pressed, the second button's fill.
 - **FooterButtons** — the bottom of every full screen with a way back and a way on (setup, PIN, Forgot PIN, turning
   protection off): TonalButton "Back" + PrimaryButton (or DangerOutlineButton), side by side, the way on wider. Never a
   bare arrow, a small "OK" or a text-only "Not now".
@@ -171,12 +172,15 @@ available") is a `ScreenFrame`: 16dp above and below, its actions at the bottom.
   length, and "Remove voice note" as a small danger button under it. Save stays the one filled button.
 - **Digit pad** — 70dp keys with 12dp corners on surface, 12dp apart both ways, always left-to-right; PIN dots are 14dp yellow circles, 11dp from the tenth digit.
 - **BrandMark** — the yellow mark alone (`ic_brand_mark`), on setup and the loading screen: 48dp or wider, a quarter of its width free around it.
-- **App icon** — the yellow mark on a `#2C2B30` tile, 49.5dp wide in the 108dp file. Below 48dp (notifications, the cover's Quick Settings
-  button) the brand's one-color close-up `ic_notification`, its circle 86% of the canvas.
+- **App icon** — the yellow mark on a `#2C2B30` tile, 49.5dp wide in the 108dp file. Below 48dp (notifications)
+  the brand's one-color close-up `ic_notification`, its circle 86% of the canvas.
+- **Quick Settings icons** — one color, 24dp, each says what its button is about: a globe for the website filter (`ic_tile_filter`), a
+  crossed eye for the screen cover (`ic_tile_cover`), three waves for Just for today (`ic_tile_support`).
 - **Dialogs** — Material 3 on Surface with 16dp corners (from the theme's shapes). A dialog that asks for a
   decision is a `DecisionDialog`, of one `DecisionKind`. Normal: the way on is the yellow button, the way out the second button, full
   width, 12dp under it. Danger (removes something): the way on is filled pink. Protect (turns protection down): the way out is the yellow
-  button and comes first, turning off is the danger outline under it. Menus, lists to pick one from
+  button and comes first, turning off is the danger outline under it; so does approving many apps at once. A dialog with nothing to say no
+  to (the last tip of the tutorial) has the way on alone. Menus, lists to pick one from
   and notices are a `MenuDialog`: "Close" as the second button, full width; on a second step "Back" and "Close" share one row equally.
 
 ## Affordance

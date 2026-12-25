@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Quick Settings icons and three buttons (2026-12-25)
+From the open decisions of the Figma file, decided by a council review. Not tried on a phone. No text changed.
+- **Quick Settings:** the website filter's button has a globe and the screen cover's a crossed eye. Both had an icon that said something else.
+- **Approving many apps at once leads with "Cancel":** it is the yellow button, and "Approve" an outline. Hiding them all did not change.
+- **The last tip of the tutorial ends in one button, Done.** "Skip" did the same there.
+- **A pressed outline button is a little darker,** so its pink words stay easy to read.
+
 ### The website filter says one thing everywhere (2026-12-25)
 Decided by a council review at the owner's request. Not tried on a phone. No text changed.
 - **"Cannot reach its service" goes away when the service is back.** It stayed until a browser looked up a site. Ruwano now asks again when
