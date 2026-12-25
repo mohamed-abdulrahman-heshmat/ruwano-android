@@ -59,12 +59,6 @@ object OwnNotices {
         return channelPage(c, ALERT_CHANNEL)
     }
 
-    /** Android's page for the quiet notice of a running protection service. */
-    fun protectionPage(c: Context): List<Intent> {
-        runCatching { ensureProtectionChannel(c) }
-        return channelPage(c, PROTECTION_CHANNEL)
-    }
-
     private fun channelPage(c: Context, id: String): List<Intent> = listOf(
         Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
             .putExtra(Settings.EXTRA_APP_PACKAGE, c.packageName)

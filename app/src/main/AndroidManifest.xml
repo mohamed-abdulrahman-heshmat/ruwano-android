@@ -176,7 +176,7 @@
                 android:resource="@xml/cover_scroll" />
         </service>
 
-        <!-- Quiet notifications (opt-in): removes notifications of apps that are not available. Reads only the sender. -->
+        <!-- Notification access (opt-in): removes notifications of apps that are not available. Reads only the sender. -->
         <service
             android:name=".data.QuietNotificationService"
             android:exported="true"
