@@ -255,7 +255,9 @@ private fun ApprovedRow(
             if (markNew && app.packageName !in prefs.seen) {
                 Text(stringResource(R.string.approved_new), style = MaterialTheme.typography.bodySmall, color = RuwanoTextPrimary)
             }
-            if (warning != null) Text(stringResource(warning), style = MaterialTheme.typography.bodySmall, color = RuwanoStatusWarning)
+            if (warning != null) {
+                com.ruwano.launcher.ui.StatusNote(stringResource(warning), RuwanoStatusWarning, style = MaterialTheme.typography.bodySmall)
+            }
         },
         actions = {
             if (checked) {

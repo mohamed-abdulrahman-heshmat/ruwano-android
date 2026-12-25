@@ -244,11 +244,10 @@ private fun ColumnScope.PinStep(ui: ProtectionUi, onEvent: (SetupEvent) -> Unit)
             state.error == SetupError.Mismatch -> R.string.pin_mismatch
             else -> null
         }
-        Text(
+        com.ruwano.launcher.ui.StatusNote(
             if (message != null) stringResource(message) else "",
-            style = MaterialTheme.typography.bodyMedium,
-            color = RuwanoStatusDanger,
-            modifier = Modifier.heightIn(min = 24.dp).spokenWhenShown(),
+            RuwanoStatusDanger,
+            Modifier.heightIn(min = 24.dp).spokenWhenShown(),
         )
         Spacer(Modifier.height(8.dp))
         DigitPad(

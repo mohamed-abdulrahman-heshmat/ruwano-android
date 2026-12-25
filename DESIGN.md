@@ -118,7 +118,7 @@ separated by 12dp; groups by 28dp. Depth comes from surface steps, never from sh
   bedtime page (Guardian mode; the trial gets "Bedtime settings"). Above it on the bedtime page,
   "Emergency call" is a TonalButton with a phone mark: a safety action is a button, not a link beside another link.
 - **DangerButton** — a step that turns protection down: filled danger pink, dark text, same size as PrimaryButton.
-  Inside a feature card, turning one feature off is the quieter form: danger text on a 12% tint of it.
+  Inside a feature card, turning one feature off is the quieter form: danger text inside a danger border, no fill.
 - **FooterButtons** — the bottom of every full screen with a way back and a way on (setup, PIN, Forgot PIN, turning
   protection off): TonalButton "Back" + PrimaryButton (or DangerButton), side by side, the way on wider. Never a
   bare arrow, a small "OK" or a text-only "Not now".
@@ -142,6 +142,7 @@ separated by 12dp; groups by 28dp. Depth comes from surface steps, never from sh
 - **EmptyApps / EmptyNote / BusyRing** — a list of apps that is loading, failed (with Retry) or found nothing; any other empty page; a wait.
 - **ConfirmInPlace** — a question inside a card before something that cannot be brought back: words, danger button, "Keep" as text under it.
 - **WaitingNote** — a change that waits: the time left and the way to call it off.
+- **StatusNote** — every sentence in a status color, errors too: a dot on its first line, then the words. Never colored words alone.
 - **State marks** — a state is never a filled box (that reads as a button): a dot and the word in the state's color,
   or a StatusMark before a sentence.
 - **ChoiceCard** — selectable card with a radio mark; selected = 2dp yellow border and a filled mark, no tint.
@@ -151,7 +152,7 @@ separated by 12dp; groups by 28dp. Depth comes from surface steps, never from sh
 - **Voice note** (journal) — "Record your voice" is a TonalButton with a microphone; while recording, a danger dot,
   the time and a tonal Stop; a note is a surface row with a round play mark in the second button's colors, "Voice note" and its
   length, and "Remove voice note" as danger text under it. Save stays the one filled button.
-- **Digit pad** — 70dp keys with 12dp corners on surface, always left-to-right; PIN dots are 14dp yellow circles, 11dp from the tenth digit.
+- **Digit pad** — 70dp keys with 12dp corners on surface, 12dp apart both ways, always left-to-right; PIN dots are 14dp yellow circles, 11dp from the tenth digit.
 - **BrandMark** — the launcher icon's two layers, on setup.
 - **Dialogs** — Material 3 on Surface with 16dp corners (from the theme's shapes). A dialog that asks for a
   decision is a `DecisionDialog`: the way on is a full-width filled button (yellow, danger when it turns protection

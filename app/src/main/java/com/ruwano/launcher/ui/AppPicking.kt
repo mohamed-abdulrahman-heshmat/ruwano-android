@@ -30,7 +30,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -72,12 +71,20 @@ internal fun AppPickPage(
             Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 48.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Text(
-                count.orEmpty(),
-                style = MaterialTheme.typography.bodyMedium,
-                color = if (warn) RuwanoStatusWarning else RuwanoTextPrimary,
-                modifier = Modifier.align(Alignment.CenterVertically).padding(end = 20.dp, top = 12.dp, bottom = 12.dp),
-            )
+            Row(
+                Modifier.align(Alignment.CenterVertically).padding(end = 20.dp, top = 12.dp, bottom = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (warn) {
+                    StatusDot(RuwanoStatusWarning)
+                    Spacer(Modifier.width(10.dp))
+                }
+                Text(
+                    count.orEmpty(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (warn) RuwanoStatusWarning else RuwanoTextPrimary,
+                )
+            }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(20.dp)) { actions() }
         }
         LazyColumn(Modifier.fillMaxWidth().weight(1f).dragHidesKeyboard(), content = list)
@@ -216,12 +223,12 @@ internal fun EmptyApps(query: String, loading: Boolean, failed: Boolean, onRetry
             Spacer(Modifier.height(12.dp))
             Text(stringResource(R.string.loading_apps), style = MaterialTheme.typography.bodyLarge, color = RuwanoTextSecondary)
         } else {
-            Text(
+            StatusNote(
                 stringResource(R.string.apps_load_failed),
+                RuwanoStatusDanger,
+                Modifier.spokenWhenShown(),
                 style = MaterialTheme.typography.bodyLarge,
-                color = RuwanoStatusDanger,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.spokenWhenShown(),
+                centered = true,
             )
             Spacer(Modifier.height(16.dp))
             PrimaryButton(stringResource(R.string.retry), onRetry)

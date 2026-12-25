@@ -109,13 +109,11 @@ fun PinPromptScreen(
                 // the wait it started with, and not again at every second.
                 val locked = ui.lockSeconds > 0
                 val spoken = remember(locked, ui.pinError) { message }
-                Text(
+                com.ruwano.launcher.ui.StatusNote(
                     message,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = RuwanoStatusDanger,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    RuwanoStatusDanger,
+                    centered = true,
                     modifier = Modifier
-                        .fillMaxWidth()
                         .heightIn(min = 24.dp)
                         .clearAndSetSemantics {
                             contentDescription = spoken
@@ -503,12 +501,7 @@ private fun RemovalNote(ui: ProtectionUi, actions: ProtectionActions, onFinish: 
 /** The line under a screen when saving did not work; TalkBack reads it when it appears. */
 @Composable
 internal fun SaveFailedNote() {
-    Text(
-        stringResource(R.string.save_failed),
-        style = MaterialTheme.typography.bodyMedium,
-        color = RuwanoStatusDanger,
-        modifier = Modifier.spokenWhenShown(),
-    )
+    com.ruwano.launcher.ui.StatusNote(stringResource(R.string.save_failed), RuwanoStatusDanger, Modifier.spokenWhenShown())
 }
 
 /** Unicode direction marks and embeddings, which a locale's date pattern may carry. */

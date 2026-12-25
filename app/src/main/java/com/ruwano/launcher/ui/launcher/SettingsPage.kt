@@ -319,7 +319,7 @@ private fun ScreenCoverRow(
         hint = stringResource(R.string.cover_subtitle),
     ) {
         if (needsOverlay) {
-            Text(stringResource(R.string.cover_needs_overlay), style = MaterialTheme.typography.bodyMedium, color = RuwanoStatusWarning)
+            com.ruwano.launcher.ui.StatusNote(stringResource(R.string.cover_needs_overlay), RuwanoStatusWarning)
         }
     }
 }

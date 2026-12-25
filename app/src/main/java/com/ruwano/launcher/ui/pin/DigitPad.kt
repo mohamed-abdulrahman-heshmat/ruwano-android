@@ -104,7 +104,7 @@ fun DigitPad(
                 }
             }
             Row(Modifier.fillMaxWidth()) {
-                Box(Modifier.weight(1f).height(KEY_HEIGHT))
+                Box(Modifier.weight(1f).height(KEY_CELL))
                 Key(label(0), description = label(0), enabled = enabled) { onDigit('0') }
                 Key(null, description = stringResource(R.string.pin_delete), enabled = enabled) { onDelete() }
             }
@@ -117,7 +117,7 @@ fun DigitPad(
 private fun RowScope.Key(text: String?, description: String, enabled: Boolean, onClick: () -> Unit) {
     val haptic = LocalHapticFeedback.current
     // Grows with a large font instead of cutting the digit.
-    Box(Modifier.weight(1f).heightIn(min = KEY_HEIGHT), contentAlignment = Alignment.Center) {
+    Box(Modifier.weight(1f).heightIn(min = KEY_CELL), contentAlignment = Alignment.Center) {
         Box(
             Modifier
                 .alpha(if (enabled) 1f else DISABLED_ALPHA)
@@ -184,12 +184,13 @@ private fun Configuration.hasHardwareKeys(): Boolean =
     (keyboard != Configuration.KEYBOARD_NOKEYS && hardKeyboardHidden != Configuration.HARDKEYBOARDHIDDEN_YES) ||
         (navigation == Configuration.NAVIGATION_DPAD && navigationHidden != Configuration.NAVIGATIONHIDDEN_YES)
 
-private val KEY_HEIGHT = 80.dp
+/** Half of the 12dp between two keys, on each side of a key. */
+private val KEY_CELL = com.ruwano.launcher.ui.RuwanoHeightKeypadKey + 12.dp
 
 /** The pad while a lockout runs: still there, plainly not for pressing. */
 private const val DISABLED_ALPHA = 0.38f
 
-private val PAD_MAX_WIDTH = 400.dp
+private val PAD_MAX_WIDTH = KEY_CELL * 3
 
 // 0-9 in every language, as everywhere in Ruwano (see LatinDigits). The pad showed ٠-٩ on an Arabic phone.
 private fun label(n: Int): String = n.toString()

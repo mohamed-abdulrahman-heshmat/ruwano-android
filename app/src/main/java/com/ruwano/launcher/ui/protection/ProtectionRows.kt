@@ -238,11 +238,11 @@ private fun ModeCard(ui: ProtectionUi, actions: ProtectionActions) {
     }
     com.ruwano.launcher.ui.RuwanoCard(padded = true) {
         com.ruwano.launcher.ui.launcher.CardTitle(stringResource(name))
-        Text(
-            stringResource(meaning),
-            style = MaterialTheme.typography.bodyMedium,
-            color = if (ui.mode == Mode.Test) RuwanoStatusWarning else RuwanoTextSecondary,
-        )
+        if (ui.mode == Mode.Test) {
+            com.ruwano.launcher.ui.StatusNote(stringResource(meaning), RuwanoStatusWarning)
+        } else {
+            Text(stringResource(meaning), style = MaterialTheme.typography.bodyMedium, color = RuwanoTextSecondary)
+        }
         if (ui.mode == Mode.Guardian) {
             Spacer(Modifier.height(8.dp))
             ActionButton(stringResource(R.string.protection_change_pin), enabled = !ui.saving, onClick = actions.onChangePin)

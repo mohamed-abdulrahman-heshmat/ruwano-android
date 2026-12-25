@@ -12,7 +12,8 @@ Asked for by the owner: the design tokens of the Figma file "Ruwano Brand" (2.3.
   focus shows as a ring.
 - **Text sizes that were outside the brand's scale now follow it:** app names on Home and in the app list, the date, AM and PM, the PIN's
   digits, the break and bedtime pages, "not available" pages, the setup summary and the main button. The line under a row's name is smaller.
-- **Every "pick one" mark, switch and status mark has the brand's size.**
+- **Every "pick one" mark, switch and status mark has the brand's size.** The digit pad's keys stand 12dp apart, as in the brand file.
+- **Every warning and error has a dot before its words,** so color is not its only sign. "Turn off" inside a feature is an outlined button.
 - `design/design-tokens.json` keeps its roles for Windows; where its light theme cannot follow Figma yet is written in the script.
 
 ### Old code nothing used is gone (2026-12-25)

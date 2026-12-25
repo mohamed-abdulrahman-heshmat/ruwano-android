@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -187,12 +188,20 @@ fun StatusNote(
     color: Color,
     modifier: Modifier = Modifier,
     style: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.bodyMedium,
+    centered: Boolean = false,
 ) {
     val line = with(androidx.compose.ui.platform.LocalDensity.current) { style.lineHeight.toDp() }
-    androidx.compose.foundation.layout.Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-        Box(Modifier.height(line), contentAlignment = Alignment.Center) { StatusDot(color) }
-        androidx.compose.foundation.layout.Spacer(Modifier.size(10.dp))
-        Text(text, style = style, color = color)
+    androidx.compose.foundation.layout.Row(
+        modifier.fillMaxWidth(),
+        horizontalArrangement = if (centered) Arrangement.Center else Arrangement.Start,
+        verticalAlignment = Alignment.Top,
+    ) {
+        // No words yet (a line kept free for an error): no dot either.
+        if (text.isNotEmpty()) {
+            Box(Modifier.height(line), contentAlignment = Alignment.Center) { StatusDot(color) }
+            androidx.compose.foundation.layout.Spacer(Modifier.size(10.dp))
+        }
+        Text(text, Modifier.weight(1f, fill = false), style = style, color = color)
     }
 }
 
@@ -219,8 +228,8 @@ fun StatusMark(ok: Boolean?, color: Color) {
     }
 }
 
-/** The filled buttons, by what they do. [DangerQuiet] and [DangerOutline]: a danger step that must not be the loudest thing. */
-internal enum class ButtonKind { Primary, Secondary, Danger, DangerQuiet, DangerOutline }
+/** The filled buttons, by what they do. [DangerOutline]: a danger step that must not be the loudest thing. */
+internal enum class ButtonKind { Primary, Secondary, Danger, DangerOutline }
 
 private class ButtonLook(val fill: Color, val pressed: Color, val label: Color, val border: Color?)
 
@@ -238,12 +247,6 @@ private fun lookOf(kind: ButtonKind) = when (kind) {
         RuwanoActionSecondaryBorder,
     )
     ButtonKind.Danger -> ButtonLook(RuwanoActionDangerBackground, RuwanoActionDangerBackgroundPressed, RuwanoActionDangerLabel, null)
-    ButtonKind.DangerQuiet -> ButtonLook(
-        RuwanoStatusDanger.copy(alpha = QUIET_DANGER),
-        RuwanoSurfaceRaisedPressed,
-        RuwanoStatusDanger,
-        null,
-    )
     ButtonKind.DangerOutline -> ButtonLook(Color.Transparent, RuwanoSurfaceRaisedPressed, RuwanoStatusDanger, RuwanoStatusDanger)
 }
 
@@ -516,9 +519,6 @@ private const val FOOTER_PRIMARY_WEIGHT = 1.6f
 
 /** The halo behind a status mark: only a breath of the status color. */
 private const val STATUS_HALO = 0.06f
-
-/** The fill of turning one feature off inside its card. */
-private const val QUIET_DANGER = 0.12f
 
 /**
  * Every text field: a raised fill inside a border, 52dp for one line. Material's own field cannot be lower than its 16dp

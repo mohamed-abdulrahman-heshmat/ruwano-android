@@ -597,20 +597,14 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                     extra = if (mode == Mode.Guardian && (input.guardOn == false || input.guard == UninstallGuard.Off)) {
                         {
                             if (input.guard == UninstallGuard.Off) {
-                                Text(
+                                com.ruwano.launcher.ui.StatusNote(
                                     stringResource(R.string.ready_uninstall_required),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = RuwanoStatusWarning,
-                                    modifier = Modifier.padding(top = 12.dp),
+                                    RuwanoStatusWarning,
+                                    Modifier.padding(top = 12.dp),
                                 )
                             }
                             if (input.guardOn == false) {
-                                Text(
-                                    stringResource(R.string.lock_partial),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = RuwanoStatusWarning,
-                                    modifier = Modifier.padding(top = 12.dp),
-                                )
+                                com.ruwano.launcher.ui.StatusNote(stringResource(R.string.lock_partial), RuwanoStatusWarning, Modifier.padding(top = 12.dp))
                             }
                         }
                     } else {

@@ -205,7 +205,7 @@ def build():
         "tints": {
             "chosen": {"color": "brand", "alpha": 0.16,
                        "use": "Not used on Android any more: a chosen card is a 2dp accent border without a tint."},
-            "featureOff": {"color": "coral", "alpha": 0.12, "use": "Turning one feature off inside its card."},
+            "featureOff": {"color": "coral", "alpha": 0.12, "use": "Not used on Android any more: turning one feature off is an outlined danger button."},
             "statusDot": {"color": "any status", "alpha": 0.06, "use": "Halo behind a status mark."},
         },
         "gradients": {
@@ -246,7 +246,7 @@ def build():
             "tonal": {"fill": "surfaceHigh", "text": "text", "use": "A second action. Replaces outlined buttons."},
             "danger": {"fill": "coral", "text": "onCoral", "use": "A step that turns protection down."},
             "dangerQuiet": {"fill": "featureOff tint", "text": "coral",
-                            "use": "Turning one feature off inside its card."},
+                            "use": "Not used on Android any more: turning one feature off is an outlined danger button."},
             "text": {"text": "accent", "use": "A text action; coral when it removes something."},
             "disabled": {"fill": "surfaceHigh", "text": "disabled"},
             "decision": "A decision dialog: the way on is a full-width filled button, the way out a text button under it.",

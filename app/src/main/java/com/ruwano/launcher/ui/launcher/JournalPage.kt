@@ -670,21 +670,15 @@ private fun VoiceNote(
             }
         }
         if (notStored && voice == null && recordingSince == 0L) {
-            Text(
+            com.ruwano.launcher.ui.StatusNote(
                 stringResource(R.string.journal_voice_not_saved),
-                style = MaterialTheme.typography.bodyMedium,
-                color = RuwanoStatusWarning,
-                modifier = Modifier.padding(top = 8.dp).spokenWhenShown(),
+                RuwanoStatusWarning,
+                Modifier.padding(top = 8.dp).spokenWhenShown(),
             )
         }
         failed?.let {
             // These lines answer a tap (Record, Play): TalkBack reads them out when they appear.
-            Text(
-                stringResource(it),
-                style = MaterialTheme.typography.bodyMedium,
-                color = RuwanoStatusWarning,
-                modifier = Modifier.padding(top = 8.dp).spokenWhenShown(),
-            )
+            com.ruwano.launcher.ui.StatusNote(stringResource(it), RuwanoStatusWarning, Modifier.padding(top = 8.dp).spokenWhenShown())
         }
     }
 }
@@ -823,12 +817,7 @@ private fun VoicePlayerRow(voice: String, voiceMs: Long) {
         }
     }
     if (failed) {
-        Text(
-            stringResource(R.string.journal_voice_failed),
-            style = MaterialTheme.typography.bodyMedium,
-            color = RuwanoStatusWarning,
-            modifier = Modifier.padding(top = 8.dp).spokenWhenShown(),
-        )
+        com.ruwano.launcher.ui.StatusNote(stringResource(R.string.journal_voice_failed), RuwanoStatusWarning, Modifier.padding(top = 8.dp).spokenWhenShown())
     }
 }
 

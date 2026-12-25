@@ -97,7 +97,7 @@ internal fun FilterSection(guardian: Boolean) {
         if (prefs.dnsEnabled) {
             if (guardian) {
                 var ask by rememberSaveable { mutableStateOf(false) }
-                ActionButton(stringResource(R.string.dns_turn_off), true, danger = true, quiet = true) { ask = true }
+                ActionButton(stringResource(R.string.dns_turn_off), true, danger = true) { ask = true }
                 if (ask) {
                     com.ruwano.launcher.ui.launcher.DisclosureDialog(
                         title = stringResource(R.string.confirm_dns_off_title),
@@ -112,7 +112,7 @@ internal fun FilterSection(guardian: Boolean) {
                     )
                 }
             } else {
-                ActionButton(stringResource(R.string.dns_turn_off), true, danger = true, quiet = true) { turnOffDnsFilter(context) }
+                ActionButton(stringResource(R.string.dns_turn_off), true, danger = true) { turnOffDnsFilter(context) }
             }
         }
     }
@@ -136,8 +136,7 @@ internal fun StatusLine(label: String, ok: Boolean?) {
 
 /**
  * Safe actions are quiet filled buttons, the next recommended step is yellow, actions that weaken protection are coral.
- * [quiet] makes a coral action plain coral text: inside a feature card, turning one feature off is a small step, not
- * the card's loudest element (owner's review). Turning all protection off keeps the outlined button.
+ * A coral action is an outline, not a fill: turning a feature off is not the card's loudest element (owner's review).
  */
 @Composable
 internal fun ActionButton(
@@ -145,17 +144,11 @@ internal fun ActionButton(
     enabled: Boolean,
     primary: Boolean = false,
     danger: Boolean = false,
-    quiet: Boolean = false,
     onClick: () -> Unit,
 ) {
     val modifier = Modifier.padding(vertical = 5.dp)
     when {
         primary -> com.ruwano.launcher.ui.PrimaryButton(text, onClick, modifier, enabled)
-        // Turning one feature off: a secondary button like the others in the card, tinted coral (DESIGN.md: coral text
-        // on a 12% coral tint). Never bare text in one mode and a button in another.
-        danger && quiet -> RuwanoButton(ButtonKind.DangerQuiet, onClick, modifier.fillMaxWidth(), enabled) {
-            Text(text, style = MaterialTheme.typography.labelLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-        }
         danger -> RuwanoButton(ButtonKind.DangerOutline, onClick, modifier.fillMaxWidth(), enabled) {
             Text(text, style = MaterialTheme.typography.labelLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         }
@@ -376,7 +369,7 @@ internal fun StrongLayerSection(
                     }
                     if (guardian) {
                         var ask by rememberSaveable { mutableStateOf(false) }
-                        ActionButton(stringResource(R.string.strong_turn_off_watcher), true, danger = true, quiet = true) { ask = true }
+                        ActionButton(stringResource(R.string.strong_turn_off_watcher), true, danger = true) { ask = true }
                         if (ask) {
                             com.ruwano.launcher.ui.launcher.DisclosureDialog(
                                 title = stringResource(R.string.confirm_watcher_off_title),
@@ -392,7 +385,7 @@ internal fun StrongLayerSection(
                             )
                         }
                     } else {
-                        ActionButton(stringResource(R.string.strong_turn_off_watcher), true, danger = true, quiet = true) {
+                        ActionButton(stringResource(R.string.strong_turn_off_watcher), true, danger = true) {
                             StrongLayer.stopWatcher(context)
                             refresh++
                         }

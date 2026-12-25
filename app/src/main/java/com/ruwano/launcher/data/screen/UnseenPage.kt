@@ -81,7 +81,7 @@ internal class UnseenPage(private val context: Context) {
         const val TITLE_LINE_SP = 40f
         const val BODY_SP = 16f
         const val BODY_LINE_SP = 26f
-        const val READING_DP = 560f
+        const val READING_DP = 600f
 
         /** The height of the navigation bar at the bottom of the screen; 0 when it is at the side, or there is none. */
         @Suppress("DEPRECATION")

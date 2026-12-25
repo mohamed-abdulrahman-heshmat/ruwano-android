@@ -117,7 +117,7 @@
     "featureOff": {
       "color": "coral",
       "alpha": 0.12,
-      "use": "Turning one feature off inside its card."
+      "use": "Not used on Android any more: turning one feature off is an outlined danger button."
     },
     "statusDot": {
       "color": "any status",
@@ -291,7 +291,7 @@
     "dangerQuiet": {
       "fill": "featureOff tint",
       "text": "coral",
-      "use": "Turning one feature off inside its card."
+      "use": "Not used on Android any more: turning one feature off is an outlined danger button."
     },
     "text": {
       "text": "accent",

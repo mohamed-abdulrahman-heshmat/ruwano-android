@@ -131,6 +131,10 @@ private fun ActivityRow(e: ActivityEvent, timeFormat: java.text.DateFormat) {
             modifier = Modifier.widthIn(min = 64.dp),
         )
         Spacer(Modifier.width(12.dp))
-        Text(words, style = MaterialTheme.typography.bodyLarge, color = if (e.kind.needsLook) RuwanoStatusWarning else RuwanoTextPrimary)
+        if (e.kind.needsLook) {
+            com.ruwano.launcher.ui.StatusNote(words, RuwanoStatusWarning, style = MaterialTheme.typography.bodyLarge)
+        } else {
+            Text(words, style = MaterialTheme.typography.bodyLarge, color = RuwanoTextPrimary)
+        }
     }
 }
