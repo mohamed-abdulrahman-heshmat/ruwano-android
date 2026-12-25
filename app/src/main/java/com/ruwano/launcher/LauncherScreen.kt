@@ -1237,7 +1237,11 @@ internal fun HomeScreen(
                             Modifier
                                 .size(com.ruwano.launcher.ui.RuwanoControlHeight)
                                 .background(com.ruwano.launcher.ui.RuwanoControlBackground, com.ruwano.launcher.ui.RuwanoButtonShape)
-                                .border(com.ruwano.launcher.ui.RuwanoBorder, com.ruwano.launcher.ui.RuwanoControlBorder, com.ruwano.launcher.ui.RuwanoButtonShape),
+                                .border(
+                                    com.ruwano.launcher.ui.RuwanoBorder,
+                                    com.ruwano.launcher.ui.RuwanoControlBorder,
+                                    com.ruwano.launcher.ui.RuwanoButtonShape,
+                                ),
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
