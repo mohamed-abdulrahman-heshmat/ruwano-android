@@ -51,7 +51,7 @@ class QuietNotificationService : NotificationListenerService() {
             worker.execute {
                 // Logged, not silent: a check that keeps failing lets every notice through, and the log is the only sign.
                 // The kind of failure only: the message could name the app (no app names in the log).
-                runCatching { check(sbn) }.onFailure { android.util.Log.w(TAG, "Quiet notifications check failed: " + it.javaClass.simpleName) }
+                runCatching { check(sbn) }.onFailure { android.util.Log.w(TAG, "Notification check failed: " + it.javaClass.simpleName) }
             }
         }
     }
