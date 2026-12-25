@@ -12,11 +12,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import com.ruwano.launcher.R
-import com.ruwano.launcher.ui.RuwanoLightGray
-import com.ruwano.launcher.ui.RuwanoMuted
-import com.ruwano.launcher.ui.RuwanoWhite
+import com.ruwano.launcher.ui.RuwanoSpace12
+import com.ruwano.launcher.ui.RuwanoSpace16
+import com.ruwano.launcher.ui.RuwanoSpace24
+import com.ruwano.launcher.ui.RuwanoSpace4
+import com.ruwano.launcher.ui.RuwanoSpace8
+import com.ruwano.launcher.ui.RuwanoTextPrimary
+import com.ruwano.launcher.ui.RuwanoTextSecondary
 import kotlinx.coroutines.launch
 
 /**
@@ -38,25 +41,29 @@ fun PrivacyPage(onBack: () -> Unit) {
     PageFrame(stringResource(R.string.settings_privacy), onBack) {
         // The theme's roles (DESIGN.md, Typography): the intro is body text in white, each part a section title, so a
         // heading differs from its text by weight as well as size, as on every other page.
-        Text(stringResource(R.string.privacy_intro), style = MaterialTheme.typography.bodyLarge, color = RuwanoWhite)
+        Text(stringResource(R.string.privacy_intro), style = MaterialTheme.typography.bodyLarge, color = RuwanoTextPrimary)
         sections.forEach { (heading, body) ->
-            Text(
-                stringResource(heading),
-                style = MaterialTheme.typography.titleLarge,
-                color = RuwanoWhite,
-                modifier = Modifier.padding(top = 24.dp, bottom = 6.dp).semantics { heading() },
-            )
-            Text(stringResource(body), style = MaterialTheme.typography.bodyLarge, color = RuwanoLightGray)
+            PartTitle(stringResource(heading))
+            Text(stringResource(body), style = MaterialTheme.typography.bodyLarge, color = RuwanoTextSecondary)
         }
         Text(
             stringResource(R.string.privacy_updated),
             style = MaterialTheme.typography.bodyMedium,
-            color = RuwanoMuted,
-            modifier = Modifier.padding(top = 24.dp),
+            color = RuwanoTextSecondary,
+            modifier = Modifier.padding(top = RuwanoSpace24),
         )
         OpenSourceSection()
     }
 }
+
+/** The title of one part of a page that is read from top to bottom. */
+@Composable
+private fun PartTitle(text: String) = Text(
+    text,
+    style = MaterialTheme.typography.titleLarge,
+    color = RuwanoTextPrimary,
+    modifier = Modifier.padding(top = RuwanoSpace24, bottom = RuwanoSpace8).semantics { heading() },
+)
 
 /**
  * The open-source parts inside the app and their licenses (audit D2): the MIT, Apache, CC BY and OFL terms ask for
@@ -66,21 +73,20 @@ fun PrivacyPage(onBack: () -> Unit) {
 private fun OpenSourceSection() {
     val context = LocalContext.current
     var full by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
-    Text(
-        stringResource(R.string.licenses_title),
-        style = MaterialTheme.typography.titleLarge,
-        color = RuwanoWhite,
-        modifier = Modifier.padding(top = 24.dp, bottom = 6.dp).semantics { heading() },
-    )
-    Text(stringResource(R.string.licenses_body), style = MaterialTheme.typography.bodyLarge, color = RuwanoLightGray)
+    PartTitle(stringResource(R.string.licenses_title))
+    Text(stringResource(R.string.licenses_body), style = MaterialTheme.typography.bodyLarge, color = RuwanoTextSecondary)
     // Names and license names stay in English in every language: they are the parts' own names.
     Text(
         OPEN_SOURCE_PARTS,
         style = MaterialTheme.typography.bodyMedium,
-        color = RuwanoLightGray,
-        modifier = Modifier.padding(top = 8.dp),
+        color = RuwanoTextSecondary,
+        modifier = Modifier.padding(top = RuwanoSpace8),
     )
-    com.ruwano.launcher.ui.TextAction(stringResource(if (full) R.string.licenses_hide else R.string.licenses_show)) { full = !full }
+    com.ruwano.launcher.ui.SmallButton(
+        stringResource(if (full) R.string.licenses_hide else R.string.licenses_show),
+        { full = !full },
+        Modifier.padding(vertical = RuwanoSpace12),
+    )
     if (full) {
         // Read off the main thread: the license files are long.
         val texts by androidx.compose.runtime.produceState("") {
@@ -90,7 +96,7 @@ private fun OpenSourceSection() {
                 }
             }
         }
-        Text(texts, style = MaterialTheme.typography.bodySmall, color = RuwanoMuted, modifier = Modifier.padding(bottom = 16.dp))
+        Text(texts, style = MaterialTheme.typography.bodySmall, color = RuwanoTextSecondary, modifier = Modifier.padding(bottom = RuwanoSpace16))
     }
 }
 
@@ -106,7 +112,7 @@ private const val OPEN_SOURCE_PARTS =
         "(Karkkainen and Joo, 2021, CC BY 4.0) and Open Images with its MIAP labels (Google, CC BY 2.0 and 4.0)\n" +
         "• Face judge: MobileNetV3 by Ross Wightman and the pytorch-image-models authors (Apache License 2.0), " +
         "trained by the Ruwano authors on FairFace\n" +
-        "• Readex Pro font: SIL Open Font License 1.1\n" +
+        "• IBM Plex Sans Arabic font: SIL Open Font License 1.1\n" +
         "Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0"
 
 private val LICENSE_FILES = listOf(
@@ -114,7 +120,7 @@ private val LICENSE_FILES = listOf(
     "models/adult_detector.LICENSE.txt",
     "models/people_judge.LICENSE.txt",
     "models/face_judge.LICENSE.txt",
-    "ReadexPro-OFL.txt",
+    "IBMPlexSansArabic-OFL.txt",
 )
 
 /** "Just for today" as a quick settings button, one swipe away in any app. Android 13 and later can add it on a tap. */
@@ -181,14 +187,15 @@ fun HelpPage(onBack: () -> Unit, guardian: Boolean = false) {
         // One card per question: the question is the heading and opens its answer, which is quieter.
         items.forEachIndexed { i, (q, a, action) ->
             val shown = i in open
-            com.ruwano.launcher.ui.RuwanoCard(Modifier.padding(bottom = 12.dp)) {
+            com.ruwano.launcher.ui.RuwanoCard(Modifier.padding(bottom = RuwanoSpace12)) {
                 ExpandRow(stringResource(q), shown, heading = true) { open = if (shown) open - i else open + i }
                 if (shown) {
                     val inset = com.ruwano.launcher.ui.LocalRowInset.current
-                    androidx.compose.foundation.layout.Column(Modifier.padding(start = inset, end = inset, bottom = 14.dp)) {
-                        Text(stringResource(a), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
+                    // With the 4dp of the card itself, as far from its lower edge as from its sides.
+                    androidx.compose.foundation.layout.Column(Modifier.padding(start = inset, end = inset, bottom = inset - RuwanoSpace4)) {
+                        Text(stringResource(a), style = MaterialTheme.typography.bodyMedium, color = RuwanoTextSecondary)
                         if (action != null) {
-                            com.ruwano.launcher.ui.TonalButton(stringResource(action.label), action.onClick, Modifier.padding(top = 12.dp))
+                            com.ruwano.launcher.ui.TonalButton(stringResource(action.label), action.onClick, Modifier.padding(top = RuwanoSpace12))
                         }
                     }
                 }
@@ -196,7 +203,7 @@ fun HelpPage(onBack: () -> Unit, guardian: Boolean = false) {
         }
         SupportReportCard()
         if (guardian) {
-            Text(stringResource(R.string.help_ask_parent), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
+            Text(stringResource(R.string.help_ask_parent), style = MaterialTheme.typography.bodyMedium, color = RuwanoTextSecondary)
         }
     }
 }
@@ -211,14 +218,14 @@ private fun SupportReportCard() {
     val context = LocalContext.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var copied by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Boolean?>(null) }
-    com.ruwano.launcher.ui.RuwanoCard(Modifier.padding(bottom = 12.dp), padded = true) {
+    com.ruwano.launcher.ui.RuwanoCard(Modifier.padding(bottom = RuwanoSpace12), padded = true) {
         Text(
             stringResource(R.string.report_title),
             style = MaterialTheme.typography.titleMedium,
-            color = RuwanoWhite,
-            modifier = Modifier.padding(bottom = 6.dp).semantics { heading() },
+            color = RuwanoTextPrimary,
+            modifier = Modifier.padding(bottom = RuwanoSpace8).semantics { heading() },
         )
-        Text(stringResource(R.string.report_body), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
+        Text(stringResource(R.string.report_body), style = MaterialTheme.typography.bodyMedium, color = RuwanoTextSecondary)
         com.ruwano.launcher.ui.TonalButton(
             stringResource(R.string.report_copy),
             {
@@ -234,13 +241,13 @@ private fun SupportReportCard() {
                     }.isSuccess
                 }
             },
-            Modifier.padding(top = 12.dp),
+            Modifier.padding(top = RuwanoSpace12),
         )
         copied?.let { ok ->
             com.ruwano.launcher.ui.StatusNote(
                 stringResource(if (ok) R.string.report_copied else R.string.report_failed),
-                if (ok) RuwanoLightGray else com.ruwano.launcher.ui.RuwanoCoral,
-                Modifier.padding(top = 8.dp),
+                if (ok) com.ruwano.launcher.ui.StatusKind.Works else com.ruwano.launcher.ui.StatusKind.Problem,
+                Modifier.padding(top = RuwanoSpace8),
             )
         }
     }

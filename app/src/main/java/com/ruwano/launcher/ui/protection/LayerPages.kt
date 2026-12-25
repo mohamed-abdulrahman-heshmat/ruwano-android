@@ -5,12 +5,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,12 +24,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ruwano.launcher.R
 import com.ruwano.launcher.core.GuardPass
+import com.ruwano.launcher.core.ProtectionSummary
+import com.ruwano.launcher.core.ProtectionSummary.FilterStatus
 import com.ruwano.launcher.data.AppPrefsStore
 import com.ruwano.launcher.data.DeviceProtection
 import com.ruwano.launcher.data.GuardState
@@ -40,13 +38,12 @@ import com.ruwano.launcher.data.StrongLayer
 import com.ruwano.launcher.data.SystemScreens
 import com.ruwano.launcher.data.UninstallGuard
 import com.ruwano.launcher.data.VpnStatus
-import com.ruwano.launcher.ui.RuwanoAmber
-import com.ruwano.launcher.ui.RuwanoCoral
-import com.ruwano.launcher.ui.RuwanoDarkGray
-import com.ruwano.launcher.ui.RuwanoGood
-import com.ruwano.launcher.ui.RuwanoMuted
-import com.ruwano.launcher.ui.RuwanoSurfaceHigh
-import com.ruwano.launcher.ui.RuwanoWhite
+import com.ruwano.launcher.ui.RuwanoSpace12
+import com.ruwano.launcher.ui.RuwanoSpace4
+import com.ruwano.launcher.ui.RuwanoSpace8
+import com.ruwano.launcher.ui.RuwanoTextPrimary
+import com.ruwano.launcher.ui.RuwanoTextSecondary
+import com.ruwano.launcher.ui.StatusKind
 import com.ruwano.launcher.ui.quantityString
 import com.ruwano.launcher.ui.rememberDnsEnabler
 import com.ruwano.launcher.ui.turnOffDnsFilter
@@ -60,29 +57,23 @@ internal class FilterState(val words: String, val ok: Boolean?)
 internal fun filterState(): FilterState {
     val prefs by AppPrefsStore.prefs.collectAsStateWithLifecycle()
     val dnsRunning by VpnStatus.running.collectAsStateWithLifecycle()
+    val hasApps by VpnStatus.hasApps.collectAsStateWithLifecycle()
     val lookupsReach by VpnStatus.lookupsReachFilter.collectAsStateWithLifecycle()
-    // Running, but the phone's lookups go around it: the same truth as Settings, never a green "Running".
-    val bypassed = dnsRunning && lookupsReach == false
-    // Running, but its lookups get no answer (a network that closes the filter service, or none at all): browsers open
-    // nothing, and "Running" beside that sent the person looking elsewhere (council, 2026-12-23).
     val resolverReach by VpnStatus.resolverReachable.collectAsStateWithLifecycle()
-    val unreachable = dnsRunning && resolverReach == false
-    val words = when {
-        !prefs.dnsEnabled -> stringResource(R.string.strong_off)
-        bypassed -> stringResource(R.string.dns_filter_private_dns)
-        unreachable -> stringResource(R.string.dns_filter_unreachable)
+    return when (ProtectionSummary.filterStatus(prefs.dnsEnabled, dnsRunning, hasApps, lookupsReach, resolverReach)) {
+        FilterStatus.Off -> FilterState(stringResource(R.string.strong_off), null)
+        FilterStatus.NotRunning -> FilterState(stringResource(R.string.dns_filter_not_running), false)
+        // Running, but the phone's lookups go around it: the same truth as Settings, never a green "Running".
+        FilterStatus.Skipped -> FilterState(stringResource(R.string.dns_filter_private_dns), false)
+        // Running with no app to work in filters nothing: never green.
+        FilterStatus.NoApps -> FilterState(stringResource(R.string.filter_apps_none), false)
+        // Running, but its lookups get no answer (a network that closes the filter service, or none at all): browsers open
+        // nothing, and "Running" beside that sent the person looking elsewhere (council, 2026-12-23).
+        FilterStatus.Unreachable -> FilterState(stringResource(R.string.dns_filter_unreachable), false)
         // Running, but the check could not answer (no connection yet): not "Running" and not a fault.
-        dnsRunning && lookupsReach == null -> stringResource(R.string.dns_filter_unchecked)
-        dnsRunning -> stringResource(R.string.dns_filter_running)
-        else -> stringResource(R.string.dns_filter_not_running)
+        FilterStatus.Unchecked -> FilterState(stringResource(R.string.dns_filter_unchecked), null)
+        FilterStatus.Running -> FilterState(stringResource(R.string.dns_filter_running), true)
     }
-    val ok = when {
-        !prefs.dnsEnabled -> null
-        unreachable -> false
-        dnsRunning && lookupsReach == null -> null
-        else -> dnsRunning && !bypassed
-    }
-    return FilterState(words, ok)
 }
 
 /** The website filter's page. Turning it off is offered here only, behind the PIN in Guardian mode (P12). */
@@ -99,15 +90,17 @@ internal fun FilterSection(guardian: Boolean) {
             ActionButton(stringResource(R.string.fix_vpn), true, primary = true, onClick = enableDns)
         }
         if (prefs.dnsEnabled) {
+            // Last, and a step away from what fixes or sets the filter.
+            Spacer(Modifier.height(RuwanoSpace12))
             if (guardian) {
                 var ask by rememberSaveable { mutableStateOf(false) }
-                ActionButton(stringResource(R.string.dns_turn_off), true, danger = true, quiet = true) { ask = true }
+                ActionButton(stringResource(R.string.dns_turn_off), true, danger = true) { ask = true }
                 if (ask) {
                     com.ruwano.launcher.ui.launcher.DisclosureDialog(
                         title = stringResource(R.string.confirm_dns_off_title),
                         body = stringResource(R.string.confirm_dns_off_body),
                         continueLabel = stringResource(R.string.dns_turn_off),
-                        danger = true,
+                        kind = com.ruwano.launcher.ui.DecisionKind.Protect,
                         onContinue = {
                             ask = false
                             turnOffDnsFilter(context)
@@ -116,7 +109,7 @@ internal fun FilterSection(guardian: Boolean) {
                     )
                 }
             } else {
-                ActionButton(stringResource(R.string.dns_turn_off), true, danger = true, quiet = true) { turnOffDnsFilter(context) }
+                ActionButton(stringResource(R.string.dns_turn_off), true, danger = true) { turnOffDnsFilter(context) }
             }
         }
     }
@@ -125,23 +118,17 @@ internal fun FilterSection(guardian: Boolean) {
 /** A state, not a button: a round mark, then the words (P7, P11). The words say the state; the mark only echoes it. */
 @Composable
 internal fun StatusLine(label: String, ok: Boolean?) {
-    val color = when (ok) {
-        true -> RuwanoGood
-        false -> RuwanoAmber
-        null -> RuwanoMuted
-    }
     // One spoken line for TalkBack: the label carries the state, the mark is visual only.
-    Row(Modifier.fillMaxWidth().padding(vertical = 7.dp).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.Top) {
-        com.ruwano.launcher.ui.StatusMark(ok, color, size = 26.dp)
-        Spacer(Modifier.width(12.dp))
-        Text(label, style = MaterialTheme.typography.bodyLarge, color = if (ok == false) RuwanoAmber else RuwanoWhite)
+    Row(Modifier.fillMaxWidth().padding(vertical = RuwanoSpace8).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.Top) {
+        com.ruwano.launcher.ui.StatusMark(ok)
+        Spacer(Modifier.width(RuwanoSpace12))
+        Text(label, style = MaterialTheme.typography.bodyLarge, color = RuwanoTextPrimary)
     }
 }
 
 /**
- * Safe actions are quiet filled buttons, the next recommended step is violet, actions that weaken protection are coral.
- * [quiet] makes a coral action plain coral text: inside a feature card, turning one feature off is a small step, not
- * the card's loudest element (owner's review). Turning all protection off keeps the outlined button.
+ * Safe actions are quiet filled buttons, the next recommended step is yellow, actions that weaken protection are coral.
+ * A coral action is an outline, not a fill: turning a feature off is not the card's loudest element (owner's review).
  */
 @Composable
 internal fun ActionButton(
@@ -149,34 +136,12 @@ internal fun ActionButton(
     enabled: Boolean,
     primary: Boolean = false,
     danger: Boolean = false,
-    quiet: Boolean = false,
     onClick: () -> Unit,
 ) {
-    val modifier = Modifier.padding(vertical = 5.dp)
+    val modifier = Modifier.padding(vertical = RuwanoSpace4)
     when {
         primary -> com.ruwano.launcher.ui.PrimaryButton(text, onClick, modifier, enabled)
-        // Turning one feature off: a secondary button like the others in the card, tinted coral (DESIGN.md: coral text
-        // on a 12% coral tint). Never bare text in one mode and a button in another.
-        danger && quiet -> Button(
-            shape = com.ruwano.launcher.ui.RuwanoButtonShape,
-            onClick = onClick,
-            enabled = enabled,
-            modifier = modifier.fillMaxWidth().heightIn(min = com.ruwano.launcher.ui.BUTTON_HEIGHT),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = RuwanoCoral.copy(alpha = 0.12f),
-                contentColor = RuwanoCoral,
-                disabledContainerColor = RuwanoSurfaceHigh,
-                disabledContentColor = RuwanoDarkGray,
-            ),
-        ) { Text(text, style = MaterialTheme.typography.labelLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
-        danger -> androidx.compose.material3.OutlinedButton(
-            shape = com.ruwano.launcher.ui.RuwanoButtonShape,
-            onClick = onClick,
-            enabled = enabled,
-            modifier = modifier.fillMaxWidth().heightIn(min = com.ruwano.launcher.ui.BUTTON_HEIGHT),
-            border = androidx.compose.foundation.BorderStroke(1.dp, if (enabled) RuwanoCoral.copy(alpha = 0.5f) else RuwanoDarkGray),
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = RuwanoCoral, disabledContentColor = RuwanoDarkGray),
-        ) { Text(text, style = MaterialTheme.typography.labelLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
+        danger -> com.ruwano.launcher.ui.DangerOutlineButton(text, onClick, modifier, enabled)
         else -> com.ruwano.launcher.ui.TonalButton(text, onClick, modifier, enabled)
     }
 }
@@ -184,11 +149,7 @@ internal fun ActionButton(
 /** A feature block on a card: its real state beside the title, a short plain description, then its steps. No [title]: the page has it. */
 @Composable
 private fun FeatureCard(title: String?, state: String, ok: Boolean?, description: String, content: @Composable () -> Unit) {
-    val color = when (ok) {
-        true -> RuwanoGood
-        false -> RuwanoAmber
-        null -> RuwanoMuted
-    }
+    val kind = com.ruwano.launcher.ui.statusOf(ok)
     // A state of a word or two is a pill beside the title. A sentence (the filter going around Private DNS) is a
     // line of its own under the title: in the pill it took the whole row, squeezed the title to nothing and was
     // clipped by the pill's round ends (phone test of the Nocturne build).
@@ -201,33 +162,33 @@ private fun FeatureCard(title: String?, state: String, ok: Boolean?, description
                 Modifier.fillMaxWidth().semantics(mergeDescendants = true) { heading() },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(title, style = MaterialTheme.typography.titleMedium, color = RuwanoWhite, modifier = Modifier.weight(1f))
+                Text(title, style = MaterialTheme.typography.titleMedium, color = RuwanoTextPrimary, modifier = Modifier.weight(1f))
                 if (short) {
-                    // A dot and the word, no box: a tinted box beside the title looked like a small button (affordance
+                    // A mark and the word, no box: a tinted box beside the title looked like a small button (affordance
                     // review of 0.6.14). The same mark as every other state in the app.
-                    Row(Modifier.padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        com.ruwano.launcher.ui.StatusDot(color)
-                        Spacer(Modifier.width(6.dp))
+                    Row(Modifier.padding(start = RuwanoSpace12), verticalAlignment = Alignment.CenterVertically) {
+                        com.ruwano.launcher.ui.StatusIcon(kind, com.ruwano.launcher.ui.RuwanoIconSizeSmall)
+                        Spacer(Modifier.width(RuwanoSpace8))
                         // Ellipsis, not a hard clip, if a translated state or a large font is wider than the row.
                         Text(
                             state,
                             style = MaterialTheme.typography.labelMedium,
-                            color = color,
+                            color = com.ruwano.launcher.ui.statusWords(kind),
                             maxLines = 1,
                             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                         )
                     }
                 }
             }
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(RuwanoSpace4))
         } else {
-            com.ruwano.launcher.ui.StatusNote(state, color, Modifier.padding(bottom = 10.dp))
+            com.ruwano.launcher.ui.StatusNote(state, kind, Modifier.padding(bottom = RuwanoSpace12))
         }
-        Text(description, style = MaterialTheme.typography.bodyMedium, color = RuwanoMuted)
+        Text(description, style = MaterialTheme.typography.bodyMedium, color = RuwanoTextSecondary)
         if (title != null && !short) {
-            com.ruwano.launcher.ui.StatusNote(state, color, Modifier.padding(top = 10.dp))
+            com.ruwano.launcher.ui.StatusNote(state, kind, Modifier.padding(top = RuwanoSpace12))
         }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(RuwanoSpace8))
         content()
     }
 }
@@ -308,8 +269,8 @@ internal fun StrongLayerSection(
         description = stringResource(if (guardian) R.string.strong_guard_desc_guardian else R.string.strong_guard_desc_self),
     ) {
         if (guardStuck) {
-            com.ruwano.launcher.ui.StatusNote(stringResource(R.string.strong_guard_stuck), RuwanoAmber, Modifier.padding(vertical = 6.dp))
-            Spacer(Modifier.height(4.dp))
+            com.ruwano.launcher.ui.StatusNote(stringResource(R.string.strong_guard_stuck), StatusKind.Warning, Modifier.padding(vertical = RuwanoSpace8))
+            Spacer(Modifier.height(RuwanoSpace4))
             ActionButton(stringResource(R.string.strong_open_accessibility), true, onClick = openAccessibility)
         } else if (!guardOn) {
             ActionButton(stringResource(R.string.strong_turn_on_guard), true) { showGuardDisclosure = true }
@@ -353,11 +314,11 @@ internal fun StrongLayerSection(
                 }
             }
             if (!guardOn) {
-                com.ruwano.launcher.ui.StatusNote(stringResource(R.string.lock_partial), RuwanoAmber, Modifier.padding(vertical = 6.dp))
+                com.ruwano.launcher.ui.StatusNote(stringResource(R.string.lock_partial), StatusKind.Warning, Modifier.padding(vertical = RuwanoSpace8))
             }
         }
     }
-    Spacer(Modifier.height(12.dp))
+    Spacer(Modifier.height(RuwanoSpace12))
     FeatureCard(
         title = stringResource(R.string.strong_watcher),
         // "On" only while the service really runs, not because it is wanted and allowed: Android 15 can refuse to
@@ -394,13 +355,13 @@ internal fun StrongLayerSection(
                     }
                     if (guardian) {
                         var ask by rememberSaveable { mutableStateOf(false) }
-                        ActionButton(stringResource(R.string.strong_turn_off_watcher), true, danger = true, quiet = true) { ask = true }
+                        ActionButton(stringResource(R.string.strong_turn_off_watcher), true, danger = true) { ask = true }
                         if (ask) {
                             com.ruwano.launcher.ui.launcher.DisclosureDialog(
                                 title = stringResource(R.string.confirm_watcher_off_title),
                                 body = stringResource(R.string.confirm_watcher_off_body),
                                 continueLabel = stringResource(R.string.strong_turn_off_watcher),
-                                danger = true,
+                                kind = com.ruwano.launcher.ui.DecisionKind.Protect,
                                 onContinue = {
                                     ask = false
                                     StrongLayer.stopWatcher(context)
@@ -410,7 +371,7 @@ internal fun StrongLayerSection(
                             )
                         }
                     } else {
-                        ActionButton(stringResource(R.string.strong_turn_off_watcher), true, danger = true, quiet = true) {
+                        ActionButton(stringResource(R.string.strong_turn_off_watcher), true, danger = true) {
                             StrongLayer.stopWatcher(context)
                             refresh++
                         }
@@ -510,13 +471,14 @@ internal fun rememberPhoneChecks(guard: UninstallGuard): PhoneChecks {
 @Composable
 private fun readPhoneChecks(guard: UninstallGuard, refresh: Int): PhoneChecks {
     val context = LocalContext.current
-    return remember(guard, refresh) {
+    val prefs by AppPrefsStore.prefs.collectAsStateWithLifecycle()
+    return remember(guard, refresh, prefs.protectionAlerts) {
         PhoneChecks(
             isHome = com.ruwano.launcher.AppRepository.isDefaultHome(context),
             uninstallOn = guard != UninstallGuard.Off,
             batteryLimited = context.getSystemService(android.os.PowerManager::class.java)
                 ?.isIgnoringBatteryOptimizations(context.packageName) == false,
-            // Ruwano's own alerts (the filter or the screen cover stopped, a wait ended): off in Android, nothing says so.
+            // Ruwano's own alerts (the filter or the screen cover stopped, a wait ended): off in Ruwano or in Android, nothing says so.
             alertsOn = com.ruwano.launcher.data.alertsAllowed(context),
         )
     }
@@ -530,7 +492,7 @@ private fun readPhoneChecks(guard: UninstallGuard, refresh: Int): PhoneChecks {
  * choice), so a Ruwano that is not the Home app is said here, with the way to fix it.
  */
 @Composable
-internal fun StatusChecks(actions: ProtectionActions) {
+internal fun StatusChecks(actions: ProtectionActions, onNotices: () -> Unit) {
     val context = LocalContext.current
     var refresh by remember { mutableIntStateOf(0) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { refresh++ }
@@ -583,8 +545,17 @@ internal fun StatusChecks(actions: ProtectionActions) {
                 }
             }
         }
-        StatusLine(stringResource(if (alertsOn) R.string.alerts_ok else R.string.alerts_off_note), ok = alertsOn)
-        if (!alertsOn) {
+        val prefs by AppPrefsStore.prefs.collectAsStateWithLifecycle()
+        val alertsWanted = prefs.protectionAlerts
+        val alertsWords = when {
+            alertsOn -> R.string.alerts_ok
+            alertsWanted -> R.string.alerts_off_note
+            else -> R.string.alerts_off_here
+        }
+        StatusLine(stringResource(alertsWords), ok = alertsOn)
+        // Turned off in Ruwano: its own page, not Android's, has the switch.
+        if (!alertsWanted) StatusFix(R.string.notices_title, onNotices)
+        if (!alertsOn && alertsWanted) {
             StatusFix(R.string.alerts_fix) {
                 actions.onSystemScreen()
                 runCatching {
@@ -606,5 +577,5 @@ internal fun StatusChecks(actions: ProtectionActions) {
 /** The step under a check that needs a look: its text lines up with the check's words, after the round mark. */
 @Composable
 private fun StatusFix(label: Int, onClick: () -> Unit) {
-    com.ruwano.launcher.ui.TextAction(stringResource(label), modifier = Modifier.padding(start = 38.dp), onClick = onClick)
+    com.ruwano.launcher.ui.ArrowAction(stringResource(label), onClick, Modifier.padding(start = com.ruwano.launcher.ui.RuwanoWidthStatusMark + RuwanoSpace12))
 }

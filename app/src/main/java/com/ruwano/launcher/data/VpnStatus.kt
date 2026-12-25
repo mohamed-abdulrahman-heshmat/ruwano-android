@@ -11,6 +11,11 @@ object VpnStatus {
 
     val running: StateFlow<Boolean> = _running.asStateFlow()
 
+    private val _hasApps = MutableStateFlow(true)
+
+    /** The running filter has an app to work in besides Ruwano. True as well when it works in every app. */
+    val hasApps: StateFlow<Boolean> = _hasApps.asStateFlow()
+
     /** null until the first lookup has been tried. */
     val resolverReachable: StateFlow<Boolean?> = _resolverReachable.asStateFlow()
 
@@ -28,17 +33,29 @@ object VpnStatus {
         if (before != reach) runCatching { onLookupsChanged?.invoke() }
     }
 
-    fun started() {
+    @Synchronized
+    fun started(hasApps: Boolean = true) {
+        // What a lookup of an earlier run left behind is not this run's.
+        _resolverReachable.value = null
+        _hasApps.value = hasApps
         _running.value = true
     }
 
+    /** The running filter was given other apps. */
+    fun appsChanged(hasApps: Boolean) {
+        _hasApps.value = hasApps
+    }
+
+    @Synchronized
     fun stopped() {
         _running.value = false
         _resolverReachable.value = null
         _lookupsReachFilter.value = null
     }
 
+    /** A lookup that ends after the filter stopped changes nothing. */
+    @Synchronized
     fun resolver(reachable: Boolean) {
-        _resolverReachable.value = reachable
+        if (_running.value) _resolverReachable.value = reachable
     }
 }

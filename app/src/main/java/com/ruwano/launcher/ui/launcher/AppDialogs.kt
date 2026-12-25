@@ -19,14 +19,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.unit.dp
 import com.ruwano.launcher.R
 import com.ruwano.launcher.core.AppInfo
 import com.ruwano.launcher.core.AppPrefs
 import com.ruwano.launcher.ui.AppIcon
-import com.ruwano.launcher.ui.RuwanoAmber
-import com.ruwano.launcher.ui.RuwanoLightGray
-import com.ruwano.launcher.ui.RuwanoMuted
+import com.ruwano.launcher.ui.RuwanoSpace12
+import com.ruwano.launcher.ui.RuwanoSpace4
+import com.ruwano.launcher.ui.RuwanoSpace8
+import com.ruwano.launcher.ui.RuwanoTextSecondary
+import com.ruwano.launcher.ui.StatusKind
 
 /**
  * Finding P9: an opaque full-screen cover (nothing behind it shows), the time left instead of a date, and
@@ -69,7 +70,7 @@ fun PausedCover(
             pinned = {
                 if (guardian) {
                     com.ruwano.launcher.ui.TonalButton(stringResource(R.string.settings_support), onSupport)
-                    androidx.compose.foundation.layout.Spacer(Modifier.height(10.dp))
+                    androidx.compose.foundation.layout.Spacer(Modifier.height(RuwanoSpace12))
                 }
             },
             onGuardian = if (guardian) onAskParent else null,
@@ -105,18 +106,18 @@ fun DisclosureDialog(
     continueLabel: String,
     onContinue: () -> Unit,
     onDismiss: () -> Unit,
-    danger: Boolean = false,
+    kind: com.ruwano.launcher.ui.DecisionKind = com.ruwano.launcher.ui.DecisionKind.Normal,
     /** Under the text: a line that belongs to this decision, like [ReachNote]. */
     note: @Composable () -> Unit = {},
 ) {
-    // Stacked, full width (DialogActions): coral for a step that turns protection down, the accent otherwise.
+    // Stacked, full width (DialogActions).
     com.ruwano.launcher.ui.DecisionDialog(
         title = title,
         confirmLabel = continueLabel,
         onConfirm = onContinue,
         dismissLabel = stringResource(R.string.vpn_disclosure_cancel),
         onDismiss = onDismiss,
-        danger = danger,
+        kind = kind,
     ) {
         com.ruwano.launcher.ui.DialogText(body)
         note()
@@ -150,9 +151,9 @@ fun LimitDialog(
     val context = androidx.compose.ui.platform.LocalContext.current
     val askNotify = com.ruwano.launcher.ui.rememberNotificationAsk()
     com.ruwano.launcher.ui.MenuDialog(stringResource(R.string.limit_pick_title, appLabel), onDismiss) {
-        Text(stringResource(R.string.limit_pick_hint), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
-        ReachNote(Modifier.padding(top = 8.dp), countsTime = true, onProtection = onProtection, onSystemScreen = onSystemScreen)
-        Spacer(Modifier.height(8.dp))
+        Text(stringResource(R.string.limit_pick_hint), style = MaterialTheme.typography.bodyMedium, color = RuwanoTextSecondary)
+        ReachNote(Modifier.padding(top = RuwanoSpace8), countsTime = true, onProtection = onProtection, onSystemScreen = onSystemScreen)
+        Spacer(Modifier.height(RuwanoSpace8))
         // The lengths and "No limit" are one radio group for TalkBack.
         Column(Modifier.selectableGroup()) {
             AppPrefs.LIMIT_MINUTES.forEach { m ->
@@ -224,7 +225,7 @@ fun AppMenuDialog(
             continueLabel = stringResource(R.string.menu_hide),
             onContinue = { hiding = false; onHide() },
             onDismiss = { hiding = false },
-            note = { ReachNote(Modifier.padding(top = 12.dp), onProtection = onProtection) },
+            note = { ReachNote(Modifier.padding(top = RuwanoSpace12), onProtection = onProtection) },
         )
         return
     }
@@ -239,7 +240,7 @@ fun AppMenuDialog(
         if (pausing) {
             // A pause cannot be ended early: said before a slip onto "30 days" closes the app
             // for a month (council review of 0.6.12).
-            com.ruwano.launcher.ui.StatusNote(stringResource(R.string.pause_no_early_end), RuwanoAmber, Modifier.padding(bottom = 4.dp))
+            com.ruwano.launcher.ui.StatusNote(stringResource(R.string.pause_no_early_end), StatusKind.Warning, Modifier.padding(bottom = RuwanoSpace4))
             ReachNote(onProtection = onProtection)
             val hour = 3_600_000L
             MenuRow(stringResource(R.string.pause_1h)) { onPause(hour) }
@@ -254,35 +255,38 @@ fun AppMenuDialog(
                 Text(
                     stringResource(R.string.menu_favorites_full, AppPrefs.MAX_FAVORITES),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = RuwanoMuted,
-                    modifier = Modifier.padding(vertical = 10.dp),
+                    color = RuwanoTextSecondary,
+                    modifier = Modifier.padding(vertical = RuwanoSpace12),
                 )
             }
             if (canMoveUp) MenuRow(stringResource(R.string.menu_move_up), onMoveUp)
             if (!guardian) {
-                MenuRow(stringResource(R.string.menu_pause)) { pausing = true }
+                MenuRow(stringResource(R.string.menu_pause), null, danger = false, chevron = true) { pausing = true }
                 if (onBreatheFirst != null) {
                     MenuRow(stringResource(if (breatheFirst) R.string.menu_breathe_first_off else R.string.menu_breathe_first), onBreatheFirst)
                 }
-                MenuRow(stringResource(R.string.menu_hide)) { hiding = true }
+                MenuRow(stringResource(R.string.menu_hide), null, danger = false, chevron = true) { hiding = true }
                 MenuRow(
                     if (limitMin == null) {
                         stringResource(R.string.menu_limit)
                     } else {
                         stringResource(R.string.menu_limit_set, minutesText(context, limitMin))
                     },
+                    null,
+                    danger = false,
+                    chevron = true,
                 ) { limiting = true }
             }
             if (guardian) {
                 // A breath the person chose before Guardian mode can still be removed: it is their own choice.
                 if (breatheFirst && onBreatheFirst != null) MenuRow(stringResource(R.string.menu_breathe_first_off), onBreatheFirst)
-                MenuRow(stringResource(R.string.menu_guardian_options), onGuardianOptions)
+                MenuRow(stringResource(R.string.menu_guardian_options), null, danger = false, chevron = true, onClick = onGuardianOptions)
             } else {
                 if (app.packageName in openContentPackages) {
-                    com.ruwano.launcher.ui.StatusNote(stringResource(R.string.menu_open_content), RuwanoAmber, Modifier.padding(vertical = 6.dp))
+                    com.ruwano.launcher.ui.StatusNote(stringResource(R.string.menu_open_content), StatusKind.Warning, Modifier.padding(vertical = RuwanoSpace8))
                 }
                 if (canUninstall) MenuRow(stringResource(R.string.menu_uninstall), null, danger = true, onClick = onUninstall)
-                if (!closed) MenuRow(stringResource(R.string.menu_info), onInfo)
+                if (!closed) MenuRow(stringResource(R.string.menu_info), null, danger = false, chevron = true, onClick = onInfo)
             }
         }
     }
@@ -321,7 +325,7 @@ fun GuardianAppOptionsDialog(
             title = stringResource(R.string.confirm_remove_child_title, app.label),
             body = stringResource(R.string.confirm_remove_child_body),
             continueLabel = stringResource(R.string.menu_remove_child),
-            danger = true,
+            kind = com.ruwano.launcher.ui.DecisionKind.Danger,
             onContinue = { removing = false; onRemoveFromChild() },
             onDismiss = { removing = false },
         )
@@ -335,8 +339,8 @@ fun GuardianAppOptionsDialog(
         // The pause lengths can be left for the rest of the menu, not only closed (user control and freedom).
         onBack = if (pausing) ({ pausing = false }) else null,
     ) {
-        Text(stringResource(R.string.guardian_options_hint), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
-        Spacer(Modifier.height(4.dp))
+        Text(stringResource(R.string.guardian_options_hint), style = MaterialTheme.typography.bodyMedium, color = RuwanoTextSecondary)
+        Spacer(Modifier.height(RuwanoSpace4))
         if (pausing) {
             val hour = 3_600_000L
             MenuRow(stringResource(R.string.pause_1h)) { onPause(hour) }
@@ -344,17 +348,20 @@ fun GuardianAppOptionsDialog(
             MenuRow(stringResource(R.string.pause_7d)) { onPause(7 * 24 * hour) }
             MenuRow(stringResource(R.string.pause_30d)) { onPause(30 * 24 * hour) }
         } else {
-            MenuRow(stringResource(R.string.menu_pause)) { pausing = true }
+            MenuRow(stringResource(R.string.menu_pause), null, danger = false, chevron = true) { pausing = true }
             MenuRow(
                 if (limitMin == null) {
                     stringResource(R.string.menu_limit)
                 } else {
                     stringResource(R.string.menu_limit_set, minutesText(context, limitMin))
                 },
+                null,
+                danger = false,
+                chevron = true,
             ) { limiting = true }
             MenuRow(stringResource(R.string.menu_remove_child), null, danger = true) { removing = true }
             if (canUninstall) MenuRow(stringResource(R.string.menu_uninstall), null, danger = true, onClick = onUninstall)
-            MenuRow(stringResource(R.string.menu_info), onInfo)
+            MenuRow(stringResource(R.string.menu_info), null, danger = false, chevron = true, onClick = onInfo)
         }
     }
 }
@@ -399,7 +406,7 @@ fun BreatheFirstDialog(app: AppInfo, seconds: Int, onOpen: () -> Unit, onDismiss
         confirmEnabled = left == 0,
     ) {
         com.ruwano.launcher.ui.DialogText(stringResource(R.string.breathe_first_body))
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(RuwanoSpace12))
         Text(
             if (left > 0) {
                 androidx.compose.ui.res.pluralStringResource(R.plurals.breathe_first_wait, left, left)
@@ -407,7 +414,7 @@ fun BreatheFirstDialog(app: AppInfo, seconds: Int, onOpen: () -> Unit, onDismiss
                 stringResource(R.string.breathe_first_ready)
             },
             style = MaterialTheme.typography.headlineSmall,
-            color = com.ruwano.launcher.ui.RuwanoWhite,
+            color = com.ruwano.launcher.ui.RuwanoTextPrimary,
         )
     }
 }

@@ -32,39 +32,35 @@ import com.ruwano.launcher.core.SummaryFacts
 import com.ruwano.launcher.data.AppPrefsStore
 import com.ruwano.launcher.data.UninstallGuard
 import com.ruwano.launcher.ui.ProtectionUi
-import com.ruwano.launcher.ui.RuwanoAmber
-import com.ruwano.launcher.ui.RuwanoGood
-import com.ruwano.launcher.ui.RuwanoLightGray
-import com.ruwano.launcher.ui.RuwanoMuted
-import com.ruwano.launcher.ui.RuwanoWhite
+import com.ruwano.launcher.ui.RuwanoSpace12
+import com.ruwano.launcher.ui.RuwanoSpace24
+import com.ruwano.launcher.ui.RuwanoSpace8
+import com.ruwano.launcher.ui.RuwanoTextPrimary
+import com.ruwano.launcher.ui.RuwanoTextSecondary
+import com.ruwano.launcher.ui.StatusKind
 
 /**
  * A row in a card that opens a page: its name, and under it how it is now or what it holds (P-07). [ok]: the words are a
- * state that was checked, and get the dot and the colour of one.
+ * state that was checked, and get its mark. [summary] null: nothing to say yet, the name stands alone.
  */
 @Composable
-internal fun PageRow(title: String, summary: String, ok: Boolean? = null, state: Boolean = false, onOpen: () -> Unit) {
-    val color = when {
-        !state || ok == null -> RuwanoMuted
-        ok -> RuwanoGood
-        else -> RuwanoAmber
-    }
+internal fun PageRow(title: String, summary: String?, ok: Boolean? = null, state: Boolean = false, onOpen: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
             .heightIn(min = 64.dp)
             .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onOpen)
             // The card's row inset, like every MenuRow and SwitchRow: at 20dp its words stood 2dp off theirs.
-            .padding(horizontal = com.ruwano.launcher.ui.LocalRowInset.current, vertical = 14.dp),
+            .padding(horizontal = com.ruwano.launcher.ui.LocalRowInset.current, vertical = RuwanoSpace12),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, color = RuwanoWhite)
-            // A state is drawn as everywhere else, its dot on the first line of the words.
-            if (state) {
-                com.ruwano.launcher.ui.StatusNote(summary, color)
-            } else {
-                Text(summary, style = MaterialTheme.typography.bodyMedium, color = color)
+            Text(title, style = MaterialTheme.typography.titleMedium, color = RuwanoTextPrimary)
+            // A state is drawn as everywhere else, its mark on the first line of the words.
+            if (summary != null && state) {
+                com.ruwano.launcher.ui.StatusNote(summary, com.ruwano.launcher.ui.statusOf(ok), style = MaterialTheme.typography.bodySmall)
+            } else if (summary != null) {
+                Text(summary, style = MaterialTheme.typography.bodySmall, color = RuwanoTextSecondary)
             }
         }
         com.ruwano.launcher.ui.RowChevron()
@@ -80,7 +76,7 @@ internal fun GuardianRows(actions: ProtectionActions) {
     val events by com.ruwano.launcher.data.ActivityStore.events.collectAsStateWithLifecycle()
     val unseen by com.ruwano.launcher.data.ActivityStore.unseen.collectAsStateWithLifecycle()
     val since = com.ruwano.launcher.core.ActivityLog.sinceLastLook(events.orEmpty(), unseen)
-    com.ruwano.launcher.ui.RuwanoCard(Modifier.padding(top = 12.dp)) {
+    com.ruwano.launcher.ui.RuwanoCard(Modifier.padding(top = RuwanoSpace12)) {
         PageRow(stringResource(R.string.protection_approved), stringResource(R.string.protection_approved_hint), onOpen = actions.onApproved)
         com.ruwano.launcher.ui.CardDivider()
         PageRow(
@@ -94,14 +90,12 @@ internal fun GuardianRows(actions: ProtectionActions) {
 }
 
 @Composable
-internal fun FilterRow(hasApps: Boolean, onOpen: () -> Unit) {
+internal fun FilterRow(onOpen: () -> Unit) {
     val state = filterState()
-    // Running with no app to work in filters nothing: never green.
-    val empty = state.ok == true && !hasApps
     PageRow(
         stringResource(R.string.dns_filter_title),
-        if (empty) stringResource(R.string.filter_apps_none) else state.words,
-        ok = if (empty) false else state.ok,
+        state.words,
+        ok = state.ok,
         state = true,
         onOpen = onOpen,
     )
@@ -212,7 +206,7 @@ internal fun ModePage(ui: ProtectionUi, actions: ProtectionActions, onTurnOff: (
     ModeCard(ui, actions)
     if (ui.mode == Mode.Test) MakeItReal(ui, actions)
     if (ui.removal == RemovalStatus.NotStarted) {
-        Spacer(Modifier.height(28.dp))
+        Spacer(Modifier.height(RuwanoSpace24))
         // The button says what it does in this mode: at once in the trial, otherwise after the wait set at setup.
         val label = if (ui.mode == Mode.Test) {
             stringResource(R.string.protection_turn_off)
@@ -222,7 +216,7 @@ internal fun ModePage(ui: ProtectionUi, actions: ProtectionActions, onTurnOff: (
         ActionButton(label, enabled = !ui.saving, danger = true, onClick = onTurnOff)
     }
     if (ui.saveFailed) {
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(RuwanoSpace12))
         SaveFailedNote()
     }
 }
@@ -238,14 +232,14 @@ private fun ModeCard(ui: ProtectionUi, actions: ProtectionActions) {
         else -> R.string.protection_mode_test to R.string.test_mode_note
     }
     com.ruwano.launcher.ui.RuwanoCard(padded = true) {
-        com.ruwano.launcher.ui.launcher.CardTitle(stringResource(name))
-        Text(
-            stringResource(meaning),
-            style = MaterialTheme.typography.bodyMedium,
-            color = if (ui.mode == Mode.Test) RuwanoAmber else RuwanoLightGray,
-        )
+        com.ruwano.launcher.ui.CardTitle(stringResource(name))
+        if (ui.mode == Mode.Test) {
+            com.ruwano.launcher.ui.StatusNote(stringResource(meaning), StatusKind.Warning)
+        } else {
+            Text(stringResource(meaning), style = MaterialTheme.typography.bodyMedium, color = RuwanoTextSecondary)
+        }
         if (ui.mode == Mode.Guardian) {
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(RuwanoSpace8))
             ActionButton(stringResource(R.string.protection_change_pin), enabled = !ui.saving, onClick = actions.onChangePin)
         }
     }
@@ -257,8 +251,8 @@ private fun ModeCard(ui: ProtectionUi, actions: ProtectionActions) {
 @Composable
 private fun MakeItReal(ui: ProtectionUi, actions: ProtectionActions) {
     com.ruwano.launcher.ui.SectionHeader(stringResource(R.string.test_make_real))
-    Text(stringResource(R.string.test_make_real_body), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
-    Spacer(Modifier.height(8.dp))
+    Text(stringResource(R.string.test_make_real_body), style = MaterialTheme.typography.bodyMedium, color = RuwanoTextSecondary)
+    Spacer(Modifier.height(RuwanoSpace8))
     ActionButton(stringResource(R.string.test_make_real_pin), enabled = !ui.saving, primary = true, onClick = actions.onSwitchToGuardian)
 }
 

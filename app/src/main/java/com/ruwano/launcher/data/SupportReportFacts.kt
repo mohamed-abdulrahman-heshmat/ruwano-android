@@ -51,6 +51,7 @@ object SupportReportFacts {
             hiddenApps = prefs.hidden.size,
             pausedApps = prefs.pausedUntil.values.count { it > now },
             dailyLimits = prefs.dailyLimitMin.count { it.value > 0 },
+            silencedApps = prefs.silencedApps.size,
             language = runCatching { AppLanguage.current(c) }.getOrNull() ?: "system",
         )
     }

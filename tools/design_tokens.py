@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Writes design/design-tokens.json from the Android app, the source of truth for Ruwano's look and words.
 
-Colors, type, corners and button sizes are read from the Kotlin theme and components; every user-facing string
+Colors, type, corners and button sizes are read from the Kotlin tokens and theme; every user-facing string
 (English and Arabic, with plurals) is read from res/values*/. The few things the code cannot say on its own (what
 each color means, and the light theme that Android does not have but Windows needs) are written below, next to
 the values they describe.
@@ -21,56 +21,67 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 THEME = ROOT / "app/src/main/java/com/ruwano/launcher/ui/RuwanoTheme.kt"
-COMPONENTS = ROOT / "app/src/main/java/com/ruwano/launcher/ui/Components.kt"
+TOKENS = ROOT / "app/src/main/java/com/ruwano/launcher/ui/RuwanoTokens.kt"
 ICON_BACKGROUND = ROOT / "app/src/main/res/drawable/ic_launcher_background.xml"
 WINDOW_COLORS = ROOT / "app/src/main/res/values/colors.xml"
 RES = ROOT / "app/src/main/res"
 OUT = ROOT / "design/design-tokens.json"
 
-# What each color is for. Keys are the Kotlin names without the "Ruwano" prefix.
-MEANINGS = {
-    "Black": ("ink", "The background (deep ink). Also text on light fills."),
-    "Surface": ("surface", "Cards, dialogs, sheets, the status chip, banners."),
-    "SurfaceHigh": ("surfaceHigh", "Inputs, digit keys, tonal buttons, focused search."),
-    "Hairline": ("hairline", "Lines between rows inside a card. Decoration only."),
-    "Outline": ("outline", "Borders of outlined buttons and unselected choices."),
-    "White": ("text", "Primary text; text on the brand fill."),
-    "LightGray": ("textSecondary", "Body copy under a title."),
-    "Muted": ("textMuted", "Dates, hints, captions."),
-    "DarkGray": ("disabled", "Disabled glyphs and text only."),
-    "Accent": ("accent", "What is chosen or tappable: links, selected cards, PIN dots, focus."),
-    "Brand": ("brand", "Fill of the one main button and of switches that are on."),
-    "Magenta": ("gradientStart", "Only inside the brand gradient."),
-    "Indigo": ("gradientEnd", "Only inside the brand gradient."),
-    "Good": ("good", "A real check passed (protection on, filter running). Never without one."),
-    "Amber": ("amber", "Checking, worth a look."),
-    "Coral": ("coral", "Needs attention, errors, steps that weaken protection."),
-    "SwitchOffThumb": ("switchOffThumb", "A switch that is off: thumb."),
-    "SwitchOffTrack": ("switchOffTrack", "A switch that is off: track."),
+# What each color is for: the role's name in the JSON, the Kotlin token (without the "Ruwano" prefix) it is read from,
+# and its meaning. The role names are older than the app's tokens (Figma "Ruwano Brand", Tokens 2.3.2) and stay as they
+# are, because the other repositories read them by name. The app has more tokens than there are roles here.
+ROLES = {
+    "ink": ("SurfaceScreen", "The page behind everything."),
+    "surface": ("SurfaceRaised", "Cards, dialogs, sheets, the status chip, banners."),
+    "surfaceHigh": ("SurfaceHighest", "Inputs, menus, toasts, disabled buttons."),
+    "pressed": ("SurfaceRaisedPressed", "Pressed rows and cards."),
+    "hairline": ("LineDivider", "Lines between rows inside a card. Decoration only."),
+    "outline": ("ControlBorder", "Borders of fields, second buttons and unselected choices."),
+    "text": ("TextPrimary", "Primary text."),
+    "textSecondary": ("TextSecondary", "Body copy under a title."),
+    "textMuted": ("TextSecondary", "Dates, hints, captions."),
+    "disabled": ("DisabledLabel", "Disabled glyphs and text only."),
+    "accent": ("TextLink", "Links to a website (always underlined), what is chosen: selected cards, PIN dots."),
+    "brand": ("ActionPrimaryBackground", "Fill of the one main button and of switches that are on."),
+    "onBrand": ("ActionPrimaryLabel", "Text on the brand fill."),
+    "gradientStart": ("ActionPrimaryBackground", "The brand color: there is no gradient any more."),
+    "gradientEnd": ("ActionPrimaryBackground", "The brand color: there is no gradient any more."),
+    "good": ("StatusSuccess", "A real check passed (protection on, filter running). Never without one."),
+    "amber": ("StatusWarning", "Checking, worth a look."),
+    "coral": ("StatusDanger", "Needs attention, errors, steps that weaken protection."),
+    "onCoral": ("ActionDangerLabel", "Text on the coral fill."),
+    "switchOffThumb": ("SwitchThumbOff", "A switch that is off: thumb."),
+    "switchOffTrack": ("SwitchTrackOff", "A switch that is off: track."),
 }
 
-# Android is dark-only. Ruwano for Windows follows the system theme, so it needs a light set: the same roles,
-# each deepened until it passes WCAG AA on white. These are the only colors not taken from the Android code.
+# Android is dark-only. Ruwano for Windows follows the system theme, so it needs a light set: the light values of the
+# same Figma tokens. These are the only colors not taken from the Android code.
+# Open until the Windows design is final: one role cannot hold two light values, so the light theme here differs from
+# Figma in four places. Switches and chosen segments are dark with yellow in Figma, `brand` is yellow; the mark of what
+# is chosen is #A18414, `accent` is the link's dark; the second button is dark with a #151515 border, and there is no
+# role for its fill or label; the yellow button's border #A18414 has no role.
 LIGHT = {
-    "ink": "#FFFFFF",
-    "surface": "#F6F5FB",
-    "surfaceHigh": "#EEEDF5",
-    "pressed": "#E4E2EE",
-    "hairline": "#E4E2EE",
-    "outline": "#7E7C8E",
-    "text": "#09080D",
-    "textSecondary": "#4C4A5A",
-    "textMuted": "#5E5C6E",
-    "disabled": "#B4B2C2",
-    "accent": "#6236D0",
-    "brand": "#7B4BFF",
-    "onBrand": "#FFFFFF",
-    "good": "#0B6E4F",
-    "amber": "#845A0F",
-    "coral": "#A8402F",
-    "onCoral": "#FFFFFF",
-    "switchOffThumb": "#7E7C8E",
-    "switchOffTrack": "#E4E2EE",
+    "ink": "#FBF9F2",
+    "surface": "#F3F0E6",
+    "surfaceHigh": "#E7E3D7",
+    "pressed": "#DED9CA",
+    "hairline": "#DED9CA",
+    "outline": "#85838F",
+    "text": "#2C2B30",
+    "textSecondary": "#5C5A62",
+    "textMuted": "#5C5A62",
+    "disabled": "#77747D",
+    "accent": "#2C2B30",
+    "brand": "#F6D85D",
+    "onBrand": "#2C2B30",
+    "gradientStart": "#F6D85D",
+    "gradientEnd": "#F6D85D",
+    "good": "#28795E",
+    "amber": "#B8470F",
+    "coral": "#97123A",
+    "onCoral": "#FBF9F2",
+    "switchOffThumb": "#5C5A62",
+    "switchOffTrack": "#E7E3D7",
 }
 
 # Pairs that carry meaning: (foreground, background, minimum ratio). 4.5:1 for text, 3:1 for parts of controls.
@@ -102,34 +113,27 @@ def contrast(a, b):
     return (la + 0.05) / (lb + 0.05)
 
 
-def read_colors(theme):
-    found = {}
-    for name, argb in re.findall(r"internal val Ruwano(\w+) = Color\(0x([0-9A-Fa-f]{8})\)", theme):
-        found[name] = "#" + argb[2:].upper()
-    missing = set(MEANINGS) - set(found)
-    unknown = set(found) - set(MEANINGS)
-    if missing or unknown:
-        sys.exit(f"RuwanoTheme.kt and MEANINGS differ: missing {sorted(missing)}, not described {sorted(unknown)}")
-    dark = {}
-    for kotlin, (role, _) in MEANINGS.items():
-        dark[role] = found[kotlin]
-    # Roles the code expresses through another color.
-    dark["pressed"] = dark["switchOffTrack"]
-    dark["onBrand"] = dark["text"]
-    dark["onCoral"] = dark["ink"]
-    return dark
+def read_colors(source):
+    # 0xAARRGGBB: only the scrim is see-through, and it has no role here.
+    found = {name: "#" + argb[2:].upper()
+             for name, argb in re.findall(r"internal val Ruwano(\w+) = Color\(0x([0-9A-Fa-f]{8})\)", source)}
+    missing = sorted({kotlin for kotlin, _ in ROLES.values()} - set(found))
+    if missing:
+        sys.exit(f"RuwanoTokens.kt has no {missing}")
+    return {role: found[kotlin] for role, (kotlin, _) in ROLES.items()}
 
 
 def read_typography(theme):
-    weights = {"ExtraLight": 200, "Light": 300, "Normal": 400, "Medium": 500, "SemiBold": 600, "Bold": 700}
+    weights = {"ExtraLight": 200, "Light": 300, "Normal": 400, "Medium": 500, "SemiBold": 600}
     scale = {}
-    pattern = r"(\w+) = style\((\d+), (\d+), FontWeight\.(\w+)(?:, (-?[\d.]+))?\)"
-    for role, size, line, weight, tracking in re.findall(pattern, theme):
+    # Material's roles only: the styles for one part of the app (`internal val Ruwano...`) are not in the shared file.
+    pattern = r"^ +(\w+) = style\((\d+), (\d+), FontWeight\.(\w+)\)"
+    for role, size, line, weight in re.findall(pattern, theme, re.MULTILINE):
         scale[role] = {
             "size": int(size),
             "lineHeight": int(line),
             "weight": weights[weight],
-            "letterSpacing": float(tracking) if tracking else 0.0,
+            "letterSpacing": 0.0,
         }
     if "bodyLarge" not in scale:
         sys.exit("No type scale found in RuwanoTheme.kt")
@@ -137,7 +141,7 @@ def read_typography(theme):
 
 
 def read_dp(source, name):
-    match = re.search(rf"val {name} = (\d+)\.dp", source)
+    match = re.search(rf"val {name} = (\d+)\.dp\b", source)
     if not match:
         sys.exit(f"{name} not found")
     return int(match.group(1))
@@ -145,8 +149,9 @@ def read_dp(source, name):
 
 def read_icon_gradient():
     xml = ICON_BACKGROUND.read_text(encoding="utf-8")
-    stops = re.findall(r'android:offset="([\d.]+)" android:color="(#[0-9A-Fa-f]{6})"', xml)
-    return [{"offset": float(o), "color": c.upper()} for o, c in stops]
+    # One solid color since the Ruwano Brand icon: the same color at both ends keeps the shape of the file.
+    color = re.search(r'android:fillColor="(#[0-9A-Fa-f]{6})"', xml).group(1).upper()
+    return [{"offset": 0.0, "color": color}, {"offset": 1.0, "color": color}]
 
 
 def unescape(text):
@@ -176,28 +181,15 @@ def read_strings(folder):
 
 def build():
     theme = THEME.read_text(encoding="utf-8")
-    components = COMPONENTS.read_text(encoding="utf-8")
-    dark = read_colors(theme)
+    sizes = TOKENS.read_text(encoding="utf-8")
+    dark = read_colors(sizes)
     window = re.search(r'name="ruwano_window">#FF([0-9A-Fa-f]{6})<', WINDOW_COLORS.read_text(encoding="utf-8"))
     if not window or "#" + window.group(1).upper() != dark["ink"]:
-        sys.exit("res/values/colors.xml ruwano_window must repeat RuwanoBlack")
-    missing_light = set(dark) - set(LIGHT)
-    for role in sorted(missing_light):
-        if role not in ("gradientStart", "gradientEnd"):
-            sys.exit(f"LIGHT has no value for {role}")
+        sys.exit("res/values/colors.xml ruwano_window must repeat RuwanoSurfaceScreen")
+    if set(LIGHT) != set(ROLES):
+        sys.exit(f"LIGHT and ROLES differ: {sorted(set(LIGHT) ^ set(ROLES))}")
 
-    roles = {}
-    for role in sorted(dark):
-        meaning = next((m for _, (r, m) in MEANINGS.items() if r == role), None)
-        roles[role] = {
-            "dark": dark[role],
-            "light": LIGHT.get(role, dark[role]),
-            "meaning": meaning or {
-                "pressed": "Tonal buttons, toasts and pressed rows.",
-                "onBrand": "Text on the brand fill.",
-                "onCoral": "Text on the coral fill.",
-            }[role],
-        }
+    roles = {role: {"dark": dark[role], "light": LIGHT[role], "meaning": ROLES[role][1]} for role in sorted(dark)}
 
     report = []
     for fg, bg, need in PAIRS:
@@ -206,63 +198,64 @@ def build():
             report.append({"fg": fg, "bg": bg, "mode": mode, "ratio": round(ratio, 2), "min": need,
                            "pass": ratio >= need})
 
-    radius = read_dp(theme, "RuwanoRadius")
+    radius = read_dp(sizes, "RuwanoRadius")
     tokens = {
         "$schema": "Ruwano design tokens, generated by ruwano-android/tools/design_tokens.py. Do not edit by hand.",
         "source": "ruwano-android",
         "colors": roles,
         "tints": {
-            "chosen": {"color": "brand", "alpha": 0.16, "use": "A chosen chip or card: never the full fill."},
-            "featureOff": {"color": "coral", "alpha": 0.12, "use": "Turning one feature off inside its card."},
-            "statusDot": {"color": "any status", "alpha": 0.16, "use": "Halo behind a status mark."},
+            "chosen": {"color": "brand", "alpha": 0.16,
+                       "use": "Not used on Android any more: a chosen card is a 2dp accent border without a tint."},
+            "featureOff": {"color": "coral", "alpha": 0.12, "use": "Not used on Android any more: turning protection down is an outlined danger button."},
+            "statusDot": {"color": "any status", "alpha": 0.06, "use": "Halo behind a status mark."},
         },
         "gradients": {
             "brand": [dark["gradientStart"], dark["brand"], dark["gradientEnd"]],
-            "brandUse": "The brand mark, the breathing circle, the faint glow on Home. Never behind body text.",
+            "brandUse": "One solid color: the breathing circle. The faint glow on Home is gone.",
             "icon": read_icon_gradient(),
-            "iconUse": "The launcher icon only (the pinwheel mark on a square).",
+            "iconUse": "The tile of the launcher icon: one solid color, with the yellow mark on it.",
         },
         "typography": {
-            "family": "Readex Pro",
+            "family": "IBM Plex Sans Arabic",
             "license": "SIL OFL 1.1",
-            "weights": [200, 300, 400, 500, 600, 700],
+            "weights": [200, 300, 400, 500, 600],
             "digits": "Latin 0-9 in every language",
             "unit": "sp",
             "scale": read_typography(theme),
         },
         "shape": {
             "radius": radius,
-            "dialog": 16,
-            "small": 8,
+            "dialog": read_dp(sizes, "RuwanoRadiusLarge"),
+            "small": read_dp(sizes, "RuwanoRadiusSmall"),
             "unit": "dp",
-            "use": "One corner for buttons, inputs, chips and cards; dialogs and sheets one step more.",
+            "use": "One corner for buttons, inputs and cards; dialogs and sheets one step more, chips one less.",
         },
         "spacing": {
             "unit": "dp",
-            "screenMargin": 20,
-            "screenMarginHome": 28,
-            "cardInset": read_dp(components, "CARD_INSET"),
-            "betweenCards": 12,
-            "sectionGap": 28,
-            "readingWidth": 600,
+            "screenMargin": read_dp(sizes, "RuwanoScreenEdge"),
+            "screenMarginHome": read_dp(sizes, "RuwanoHomeEdge"),
+            "cardInset": read_dp(sizes, "RuwanoCardInset"),
+            "betweenCards": read_dp(sizes, "RuwanoCardGap"),
+            "sectionGap": read_dp(sizes, "RuwanoSectionGap"),
+            "readingWidth": read_dp(sizes, "RuwanoReadingWidth"),
         },
         "buttons": {
-            "height": read_dp(components, "BUTTON_HEIGHT"),
+            "height": read_dp(sizes, "RuwanoControlHeight"),
             "radius": radius,
-            "label": "labelLarge (titleMedium size on a full-width PrimaryButton)",
+            "label": "labelLarge",
             "primary": {"fill": "brand", "text": "onBrand", "use": "The one main action of a screen."},
-            "tonal": {"fill": "surfaceHigh", "text": "text", "use": "A second action. Replaces outlined buttons."},
-            "danger": {"fill": "coral", "text": "onCoral", "use": "A step that turns protection down."},
+            "tonal": {"fill": "surfaceHigh", "text": "text", "use": "A second action, and the way out of every dialog. Replaces outlined buttons."},
+            "danger": {"fill": "coral", "text": "onCoral", "use": "The last step before something is removed."},
             "dangerQuiet": {"fill": "featureOff tint", "text": "coral",
-                            "use": "Turning one feature off inside its card."},
-            "text": {"text": "accent", "use": "A text action; coral when it removes something."},
+                            "use": "Not used on Android any more: turning protection down is an outlined danger button."},
+            "text": {"text": "accent", "use": "A link to a website outside the app, nothing else. A step inside the app is a button, or words and an arrow in the text color."},
             "disabled": {"fill": "surfaceHigh", "text": "disabled"},
-            "decision": "A decision dialog: the way on is a full-width filled button, the way out a text button under it.",
+            "decision": "A decision dialog: the way on is a full-width filled button, the way out the second button under it. When it turns protection down, the way out is the main button on top and turning off is an outlined danger button under it.",
         },
         "rules": [
             "What can be tapped looks tappable, and nothing else does.",
             "Good green appears only when a real check passed; every status is said in words.",
-            "A state is never a filled box: a dot or mark and the word in the state's color.",
+            "A state is never a filled box: a mark in the state's color and the word in the text color.",
             "No shadows: depth comes from surface steps.",
             "Vocabulary: Closed, Hidden, Not available, Filtered, Paused. Never blocked, banned or forbidden.",
         ],

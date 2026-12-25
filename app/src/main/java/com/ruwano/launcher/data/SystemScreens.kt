@@ -35,6 +35,22 @@ object SystemScreens {
         Intent(Settings.ACTION_SETTINGS),
     )
 
+    /** Android's list of the apps that may see notifications. */
+    fun notificationAccess(): List<Intent> = listOf(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+
+    /** Android's page for Ruwano itself. */
+    fun ownAppInfo(c: Context): List<Intent> = listOf(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg(c)))
+
+    /**
+     * From Android 13, Notification access is greyed out for an app that no store installed, until "Allow restricted settings" is
+     * chosen on its App info page. Android does not tell the app whether that was done.
+     */
+    fun mayBeRestricted(c: Context): Boolean {
+        if (android.os.Build.VERSION.SDK_INT < 33) return false
+        val source = runCatching { c.packageManager.getInstallSourceInfo(c.packageName).packageSource }.getOrNull()
+        return source != android.content.pm.PackageInstaller.PACKAGE_SOURCE_STORE
+    }
+
     /** Returns true when one of [intents] opened; false when the phone offers none of them. */
     fun open(c: Context, intents: List<Intent>): Boolean {
         for (intent in intents) {

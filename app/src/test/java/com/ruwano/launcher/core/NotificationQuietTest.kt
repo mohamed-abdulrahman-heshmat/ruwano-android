@@ -78,4 +78,62 @@ class NotificationQuietTest {
         assertNull(NotificationQuiet.setAsideMs(true, pausedLeftMs = 7 * 24 * hour, limitLeftMs = 0, holdLeftMs = 0))
         assertNull(NotificationQuiet.setAsideMs(true, pausedLeftMs = 0, limitLeftMs = 0, holdLeftMs = 0))
     }
+
+    private val chosen = AppPrefs(silencedApps = setOf("com.game", "com.ruwano.launcher"))
+
+    private fun turnedOff(notice: NoticeTraits, prefs: AppPrefs = chosen, pkg: String = "com.game") =
+        NotificationQuiet.turnedOff(pkg, "com.ruwano.launcher", prefs, notice)
+
+    @Test
+    fun aChosenAppIsSilentWithQuietNotificationsOff() {
+        assertTrue(turnedOff(NoticeTraits("msg")))
+        assertTrue(turnedOff(NoticeTraits(null)))
+        assertFalse(turnedOff(NoticeTraits("msg"), pkg = "com.other"))
+        assertFalse(turnedOff(NoticeTraits("msg"), pkg = "com.ruwano.launcher"))
+        // Quiet notifications alone does not choose any app.
+        assertFalse(turnedOff(NoticeTraits("msg"), prefs = on))
+    }
+
+    @Test
+    fun callsAlarmsAndWhatRunsNowStayFromAChosenApp() {
+        // Android's own values of these kinds.
+        assertEquals("call", android.app.Notification.CATEGORY_CALL)
+        assertEquals("missed_call", android.app.Notification.CATEGORY_MISSED_CALL)
+        assertEquals("alarm", android.app.Notification.CATEGORY_ALARM)
+        for (kind in listOf("call", "missed_call", "alarm")) assertFalse(kind, turnedOff(NoticeTraits(kind)))
+        assertFalse(turnedOff(NoticeTraits("msg", fullScreen = true)))
+        assertFalse(turnedOff(NoticeTraits("transport", ongoing = true)))
+    }
+
+    @Test
+    fun aMissedCallIsNeverRemovedForGood() {
+        assertFalse(NotificationQuiet.removedForGood(android.app.Notification.CATEGORY_MISSED_CALL))
+        assertTrue(NotificationQuiet.removedForGood("msg"))
+        assertTrue(NotificationQuiet.removedForGood(null))
+    }
+
+    @Test
+    fun aGroupsSummaryStaysWithWhatStaysInIt() {
+        assertTrue(NotificationQuiet.summaryGoes(emptyList()))
+        assertTrue(NotificationQuiet.summaryGoes(listOf(NoticeTraits("msg"), NoticeTraits(null))))
+        assertFalse(NotificationQuiet.summaryGoes(listOf(NoticeTraits("msg"), NoticeTraits("missed_call"))))
+    }
+
+    @Test
+    fun chosenAppsAreSavedAndDroppedWhenUninstalled() {
+        val p = AppPrefs().setSilenced("com.game", true).setSilenced("com.chat", true).setSilenced("com.chat", false)
+        assertEquals(setOf("com.game"), AppPrefsCodec.decode(AppPrefsCodec.encode(p)).silencedApps)
+        assertTrue(AppPrefsCodec.decode("quiet=true").silencedApps.isEmpty())
+        assertEquals(setOf("com.game"), p.prune(setOf("com.game"), now).silencedApps)
+        assertTrue(p.prune(setOf("com.chat"), now).silencedApps.isEmpty())
+        // Ending protection does not undo it: it is not a lock.
+        assertEquals(setOf("com.game"), p.clearRestrictions().silencedApps)
+    }
+
+    @Test
+    fun theAccessAskedForHereDoesNotTurnQuietNotificationsOn() {
+        assertFalse(on.beforeNoticeAccess(hasAccess = false).quietNotifications)
+        assertTrue(on.beforeNoticeAccess(hasAccess = true).quietNotifications)
+        assertEquals(setOf("com.game"), on.setSilenced("com.game", true).setQuietNotifications(false).silencedApps)
+    }
 }

@@ -7,6 +7,8 @@ import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import com.ruwano.launcher.MainActivity
 import com.ruwano.launcher.R
+import com.ruwano.launcher.core.ProtectionSummary
+import com.ruwano.launcher.core.ProtectionSummary.FilterLine
 
 /**
  * Quick Settings button. It shows whether the website filter is running and opens Ruwano when tapped.
@@ -19,6 +21,7 @@ class ProtectionTileService : TileService() {
 
     override fun onStartListening() {
         super.onStartListening()
+        RuwanoVpnService.askResolverAgain()
         refresh()
     }
 
@@ -42,11 +45,23 @@ class ProtectionTileService : TileService() {
 
     private fun refresh() {
         val tile = qsTile ?: return
-        // Not "on" while the last check found the phone's lookups going around the filter.
-        val on = VpnStatus.running.value && VpnStatus.resolverReachable.value != false && VpnStatus.lookupsReachFilter.value != false
+        // The same state as inside Ruwano: "on" only when the filter was seen to work.
+        val running = VpnStatus.running.value
+        val line = ProtectionSummary.filterLine(
+            ProtectionSummary.filterStatus(
+                wanted = running, running, VpnStatus.hasApps.value, VpnStatus.lookupsReachFilter.value, VpnStatus.resolverReachable.value,
+            ),
+        )
+        val on = line == FilterLine.On
+        val words = when (line) {
+            FilterLine.On -> R.string.tile_on
+            FilterLine.Unsure -> R.string.ready_item_filter_unsure
+            FilterLine.Fault -> R.string.ready_item_filter_fault
+            FilterLine.Off -> R.string.tile_off
+        }
         tile.state = if (on) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
         tile.label = getString(R.string.tile_label)
-        if (Build.VERSION.SDK_INT >= 29) tile.subtitle = getString(if (on) R.string.tile_on else R.string.tile_off)
+        if (Build.VERSION.SDK_INT >= 29) tile.subtitle = getString(words)
         tile.updateTile()
     }
 }

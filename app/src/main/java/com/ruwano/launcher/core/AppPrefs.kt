@@ -47,11 +47,18 @@ data class AppPrefs(
     val showSupportOnHome: Boolean = false,
     /**
      * Ruwano's own reminders: the few minutes left of a daily limit, the trial's reminder, the cover's reminder over a
-     * chosen app. On by default. Warnings that protection stopped always come (owner, 2026-12-16).
+     * chosen app. On by default.
      */
     val ownReminders: Boolean = true,
+    /**
+     * Ruwano's alerts that protection stopped or needs the person. On by default; the person may turn them off, and with a
+     * Guardian that needs the PIN (owner, 2026-12-25). The activity log is written either way.
+     */
+    val protectionAlerts: Boolean = true,
     /** Opt-in: notifications of apps that are not available right now are removed (see `NotificationQuiet`). */
     val quietNotifications: Boolean = false,
+    /** Apps whose notifications the person turned off, whether or not the app is available (see `NotificationQuiet.turnedOff`). */
+    val silencedApps: Set<String> = emptySet(),
     /**
      * On by default, for everyone: the apps in [SharingApps] and their sites stay closed. The person turns it off on
      * "Your list" (in child mode that page needs the PIN, so a child cannot).
@@ -256,8 +263,17 @@ data class AppPrefs(
 
     fun setShowSupportOnHome(on: Boolean) = copy(showSupportOnHome = on)
     fun setOwnReminders(on: Boolean) = copy(ownReminders = on)
+    fun setProtectionAlerts(on: Boolean) = copy(protectionAlerts = on)
 
     fun setQuietNotifications(on: Boolean) = copy(quietNotifications = on)
+
+    fun setSilenced(pkg: String, off: Boolean) = copy(silencedApps = if (off) silencedApps + pkg else silencedApps - pkg)
+
+    /**
+     * Notification access is about to be allowed for [silencedApps] alone. Quiet notifications, left on without the access, showed
+     * as off: it must not come back without being asked.
+     */
+    fun beforeNoticeAccess(hasAccess: Boolean) = if (hasAccess) this else copy(quietNotifications = false)
 
     fun setCloseSharing(on: Boolean) = copy(closeSharing = on)
 
@@ -313,6 +329,7 @@ data class AppPrefs(
     fun prune(installed: Set<String>, nowMs: Long): AppPrefs = copy(
         favorites = favorites.filter { it in installed },
         breatheFirst = breatheFirst.filter { it in installed }.toSet(),
+        silencedApps = silencedApps.filter { it in installed }.toSet(),
         allowed = allowed.filter { it in installed }.toSet(),
         seen = seen.filter { it in installed }.toSet(),
         pausedUntil = pausedUntil.filter { it.value > nowMs },
@@ -343,7 +360,9 @@ object AppPrefsCodec {
         appendLine("allapps=" + p.showAllAppsButton)
         appendLine("homesupport=" + p.showSupportOnHome)
         appendLine("reminders=" + p.ownReminders)
+        appendLine("alerts=" + p.protectionAlerts)
         appendLine("quiet=" + p.quietNotifications)
+        appendLine("silent=" + p.silencedApps.sorted().joinToString(","))
         appendLine("share=" + p.closeSharing)
         appendLine("ai=" + p.closeAi)
         appendLine("ess=" + p.essentialsKept)
@@ -417,7 +436,9 @@ object AppPrefsCodec {
             showAllAppsButton = flag("allapps", false),
             showSupportOnHome = flag("homesupport", false),
             ownReminders = flag("reminders", true),
+            protectionAlerts = flag("alerts", true),
             quietNotifications = flag("quiet", false),
+            silencedApps = list("silent").toSet(),
             closeSharing = flag("share", true),
             closeAi = flag("ai", legacyAiOn),
             essentialsKept = flag("ess", false),

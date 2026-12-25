@@ -31,6 +31,7 @@ data class ReportFacts(
     val hiddenApps: Int,
     val pausedApps: Int,
     val dailyLimits: Int,
+    val silencedApps: Int,
     val language: String,
 )
 
@@ -69,7 +70,8 @@ object SupportReport {
             "quiet notifications: ${yes(f.quietNotifications)} · sharing apps closed: ${yes(f.closeSharing)} · " +
                 "AI sites closed: ${yes(f.closeAi)} · bedtime: ${if (f.bedtimeOn) "on" else "off"}",
             // How many, not which: the lists are the person's own.
-            "apps: ${f.approvedApps} approved, ${f.hiddenApps} hidden, ${f.pausedApps} paused, ${f.dailyLimits} with a daily limit",
+            "apps: ${f.approvedApps} approved, ${f.hiddenApps} hidden, ${f.pausedApps} paused, ${f.dailyLimits} with a daily limit, " +
+                "${f.silencedApps} with notifications off",
         ).joinToString("\n")
     }
 }

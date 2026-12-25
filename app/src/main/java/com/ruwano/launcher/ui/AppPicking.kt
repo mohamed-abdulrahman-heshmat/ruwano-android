@@ -1,11 +1,8 @@
 package com.ruwano.launcher.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -14,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -30,7 +26,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -46,11 +41,12 @@ import com.ruwano.launcher.ui.launcher.ExpandRow
  * An app keeps its place while the page is open. Each tick is
  * saved at once, so there is no Done: Back leaves.
  *
+ * @param actions what can be done to all of them, on a line of their own under [count]: beside it they moved with its length.
+ * Each takes `weight(1f, fill = false)`, or large text crushes the second.
  * @param count how many are chosen, in words. Null while that is not known yet.
  * @param warn [count] says that nothing is chosen, and that matters here.
  * @param bottom one main button that stays on the screen, only when the page is a step towards something.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun AppPickPage(
     title: String,
@@ -59,29 +55,30 @@ internal fun AppPickPage(
     onQuery: (String) -> Unit,
     count: String?,
     warn: Boolean = false,
-    actions: @Composable () -> Unit = {},
+    actions: (@Composable RowScope.() -> Unit)? = null,
     bottom: (@Composable ColumnScope.() -> Unit)? = null,
     list: LazyListScope.() -> Unit,
 ) {
     Column(Modifier.fillMaxSize().pageBody(top = false)) {
         PageHeader(title, onBack)
         SearchField(query, onQuery)
-        // Wraps: at a large text size the actions took the whole line and the count had no room left.
-        FlowRow(
-            // As tall as an action, on the pages without one too: the list starts at the same place on all of them.
-            Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 48.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Text(
-                count.orEmpty(),
-                style = MaterialTheme.typography.bodyMedium,
-                color = if (warn) RuwanoAmber else RuwanoWhite,
-                modifier = Modifier.align(Alignment.CenterVertically).padding(end = 20.dp, top = 12.dp, bottom = 12.dp),
-            )
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(20.dp)) { actions() }
+        Column(Modifier.fillMaxWidth().padding(vertical = RuwanoSpace12)) {
+            if (warn) {
+                StatusNote(count.orEmpty(), StatusKind.Warning)
+            } else {
+                Text(count.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = RuwanoTextPrimary)
+            }
+            if (actions != null) {
+                Row(
+                    // Keeps its height when a search leaves nothing to do: the list does not jump.
+                    Modifier.fillMaxWidth().padding(top = RuwanoSpace8).heightIn(min = RuwanoTouchTarget),
+                    horizontalArrangement = Arrangement.spacedBy(RuwanoSpace8),
+                    content = actions,
+                )
+            }
         }
         LazyColumn(Modifier.fillMaxWidth().weight(1f).dragHidesKeyboard(), content = list)
-        if (bottom != null) Column(Modifier.fillMaxWidth().padding(top = 8.dp), content = bottom)
+        if (bottom != null) Column(Modifier.fillMaxWidth().padding(top = RuwanoSpace12), content = bottom)
     }
 }
 
@@ -91,7 +88,7 @@ internal fun AppPickDialog(onClose: () -> Unit, content: @Composable () -> Unit)
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         // A page of its own: the card it was opened from does not inset its rows.
         CompositionLocalProvider(LocalRowInset provides 0.dp) {
-            Column(Modifier.fillMaxSize().background(RuwanoBlack).safeDrawingPadding()) { content() }
+            Column(Modifier.screenSurface()) { content() }
         }
     }
 }
@@ -101,19 +98,19 @@ internal fun AppPickDialog(onClose: () -> Unit, content: @Composable () -> Unit)
 internal fun PickHint(text: String) = Text(
     text,
     style = MaterialTheme.typography.bodyMedium,
-    color = RuwanoLightGray,
-    modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
+    color = RuwanoTextSecondary,
+    modifier = Modifier.padding(top = RuwanoSpace4, bottom = RuwanoSpace8),
 )
 
-/** The name of a group of apps in the list, with what can be done to the whole group. */
+/** The name of a group of apps in the list, with what can be done to the whole group. [first]: nothing above it to stand clear of. */
 @Composable
-internal fun GroupLabel(text: String, action: @Composable () -> Unit = {}) {
+internal fun GroupLabel(text: String, first: Boolean = false, action: @Composable () -> Unit = {}) {
     Row(
-        Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 4.dp).heightIn(min = 32.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        Modifier.fillMaxWidth().padding(top = if (first) 0.dp else RuwanoSpace16, bottom = RuwanoSpace4).heightIn(min = 32.dp),
+        horizontalArrangement = Arrangement.spacedBy(RuwanoSpace16),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text, style = MaterialTheme.typography.labelMedium, color = RuwanoMuted, modifier = Modifier.weight(1f).semantics { heading() })
+        Text(text, style = MaterialTheme.typography.labelMedium, color = RuwanoTextSecondary, modifier = Modifier.weight(1f).semantics { heading() })
         action()
     }
 }
@@ -141,7 +138,7 @@ internal fun LazyListScope.moreApps(
         rows()
     } else if (count > 0) {
         item(key = "more", contentType = "more") {
-            Column(Modifier.padding(top = 8.dp)) {
+            Column(Modifier.padding(top = RuwanoSpace8)) {
                 ExpandRow(stringResource(R.string.pick_more_apps, count), open, summary = about, onClick = onOpen)
             }
         }
@@ -155,8 +152,8 @@ internal fun LazyListScope.leftOut(text: String) = item(key = "left", contentTyp
     Text(
         text,
         style = MaterialTheme.typography.bodyMedium,
-        color = RuwanoMuted,
-        modifier = Modifier.padding(top = 16.dp, bottom = 24.dp),
+        color = RuwanoTextSecondary,
+        modifier = Modifier.padding(top = RuwanoSpace16, bottom = RuwanoSpace24),
     )
 }
 
@@ -179,12 +176,12 @@ internal fun AppTickRow(
             .fillMaxWidth()
             .heightIn(min = 56.dp)
             .toggleable(value = checked, enabled = enabled, role = Role.Checkbox, onValueChange = onToggle)
-            .padding(vertical = 4.dp),
+            .padding(vertical = RuwanoSpace4),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // Null: the row takes the touch.
         Checkbox(checked = checked, onCheckedChange = null, enabled = enabled, colors = ruwanoCheckboxColors())
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(RuwanoSpace12))
         AppNameLine(app, enabled, notes)
         actions()
     }
@@ -195,7 +192,7 @@ internal fun AppTickRow(
 internal fun RowScope.AppNameLine(app: AppInfo, enabled: Boolean = true, notes: @Composable ColumnScope.() -> Unit = {}) {
     AppIcon(app.packageName, app.label)
     Column(Modifier.weight(1f)) {
-        Text(app.label, style = MaterialTheme.typography.titleMedium, color = if (enabled) RuwanoWhite else RuwanoMuted)
+        Text(app.label, style = MaterialTheme.typography.titleMedium, color = if (enabled) RuwanoTextPrimary else RuwanoTextSecondary)
         notes()
     }
 }
@@ -210,20 +207,20 @@ internal fun EmptyApps(query: String, loading: Boolean, failed: Boolean, onRetry
         NoAppsFound(query, onClear = onClear)
         return
     }
-    Column(Modifier.fillMaxWidth().padding(top = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.fillMaxWidth().padding(top = RuwanoSpace32), horizontalAlignment = Alignment.CenterHorizontally) {
         if (loading) {
             BusyRing()
-            Spacer(Modifier.height(12.dp))
-            Text(stringResource(R.string.loading_apps), style = MaterialTheme.typography.bodyLarge, color = RuwanoLightGray)
+            Spacer(Modifier.height(RuwanoSpace12))
+            Text(stringResource(R.string.loading_apps), style = MaterialTheme.typography.bodyLarge, color = RuwanoTextSecondary)
         } else {
-            Text(
+            StatusNote(
                 stringResource(R.string.apps_load_failed),
+                StatusKind.Problem,
+                Modifier.spokenWhenShown(),
                 style = MaterialTheme.typography.bodyLarge,
-                color = RuwanoCoral,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.spokenWhenShown(),
+                centered = true,
             )
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(RuwanoSpace16))
             PrimaryButton(stringResource(R.string.retry), onRetry)
         }
     }

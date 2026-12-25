@@ -15,7 +15,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -25,11 +24,13 @@ import com.ruwano.launcher.core.RuleReach
 import com.ruwano.launcher.data.GuardState
 import com.ruwano.launcher.data.StrongLayer
 import com.ruwano.launcher.data.SystemScreens
-import com.ruwano.launcher.ui.RuwanoAmber
-import com.ruwano.launcher.ui.RuwanoLightGray
-import com.ruwano.launcher.ui.RuwanoWhite
+import com.ruwano.launcher.ui.ArrowAction
+import com.ruwano.launcher.ui.RuwanoSpace12
+import com.ruwano.launcher.ui.RuwanoSpace4
+import com.ruwano.launcher.ui.RuwanoTextPrimary
+import com.ruwano.launcher.ui.RuwanoTextSecondary
+import com.ruwano.launcher.ui.StatusKind
 import com.ruwano.launcher.ui.StatusNote
-import com.ruwano.launcher.ui.TextAction
 
 /**
  * Beside a rule that closes apps: one line when it does less than it says on this phone now ([RuleReach]), and the way to
@@ -64,12 +65,12 @@ internal fun ReachNote(
     when (reach) {
         RuleReach.Everywhere -> Unit
         RuleReach.FromRuwanoOnly -> Column(modifier) {
-            StatusNote(stringResource(R.string.reach_from_ruwano), RuwanoAmber)
-            if (onProtection != null) TextAction(stringResource(R.string.gate_open_protection), onClick = onProtection)
+            StatusNote(stringResource(R.string.reach_from_ruwano), StatusKind.Warning)
+            if (onProtection != null) ArrowAction(stringResource(R.string.gate_open_protection), onProtection)
         }
         RuleReach.TimeNotCounted -> Column(modifier) {
-            StatusNote(stringResource(R.string.reach_no_time), RuwanoAmber)
-            TextAction(stringResource(R.string.cover_front_allow), onClick = askUsage)
+            StatusNote(stringResource(R.string.reach_no_time), StatusKind.Warning)
+            ArrowAction(stringResource(R.string.cover_front_allow), askUsage)
         }
     }
 }
@@ -80,10 +81,10 @@ internal fun ReachNote(
  */
 @Composable
 internal fun ClosedAppNote(label: String, reason: String, onProtection: (() -> Unit)?) {
-    Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
-        Text(stringResource(R.string.blocked_closed_title, label), style = MaterialTheme.typography.titleMedium, color = RuwanoWhite)
-        Text(reason, style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray, modifier = Modifier.padding(top = 4.dp))
-        if (onProtection != null) TextAction(stringResource(R.string.gate_open_protection), onClick = onProtection)
+    Column(Modifier.fillMaxWidth().padding(vertical = RuwanoSpace12)) {
+        Text(stringResource(R.string.blocked_closed_title, label), style = MaterialTheme.typography.titleMedium, color = RuwanoTextPrimary)
+        Text(reason, style = MaterialTheme.typography.bodyMedium, color = RuwanoTextSecondary, modifier = Modifier.padding(top = RuwanoSpace4))
+        if (onProtection != null) ArrowAction(stringResource(R.string.gate_open_protection), onProtection)
     }
 }
 

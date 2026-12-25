@@ -32,8 +32,8 @@ fun BackButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Bool
         Icon(
             Icons.AutoMirrored.Filled.ArrowBack,
             contentDescription = stringResource(R.string.setup_back),
-            tint = if (enabled) RuwanoWhite else RuwanoDarkGray,
-            modifier = Modifier.size(24.dp),
+            tint = if (enabled) RuwanoTextPrimary else RuwanoDisabledLabel,
+            modifier = Modifier.size(RuwanoIconSizeDefault),
         )
     }
 }
@@ -47,9 +47,9 @@ fun PageHeader(title: String, onBack: (() -> Unit)?) {
     androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth()) {
         if (onBack != null) {
             // Same place as PageBackBar's arrow: its callers' bodies start without top padding.
-            BackButton(onClick = onBack, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp).offset(x = (-12).dp))
+            BackButton(onClick = onBack, modifier = Modifier.padding(top = RuwanoSpace8, bottom = RuwanoSpace4).offset(x = (-12).dp))
         } else {
-            androidx.compose.foundation.layout.Spacer(Modifier.size(12.dp))
+            androidx.compose.foundation.layout.Spacer(Modifier.size(RuwanoSpace12))
         }
         PageTitle(title)
     }
@@ -61,8 +61,8 @@ fun PageTitle(title: String) {
     androidx.compose.material3.Text(
         title,
         style = androidx.compose.material3.MaterialTheme.typography.headlineLarge,
-        color = RuwanoWhite,
-        modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 20.dp).semantics { heading() },
+        color = RuwanoTextPrimary,
+        modifier = Modifier.fillMaxWidth().padding(top = RuwanoSpace4, bottom = RuwanoSpace24).semantics { heading() },
     )
 }
 
@@ -79,7 +79,7 @@ fun ScreenTitle(
     androidx.compose.material3.Text(
         title,
         style = androidx.compose.material3.MaterialTheme.typography.headlineLarge,
-        color = RuwanoWhite,
+        color = RuwanoTextPrimary,
         textAlign = textAlign,
         modifier = modifier.semantics { heading() },
     )
@@ -96,7 +96,7 @@ fun PageBackBar(onBack: () -> Unit, title: String? = null, collapsed: Boolean = 
     // Only the title coming and going recomposes the bar; the fade between is read in the draw phase (graphicsLayer).
     val titleDrawn by androidx.compose.runtime.remember(shown) { androidx.compose.runtime.derivedStateOf { shown.value > 0f } }
     androidx.compose.foundation.layout.Box(
-        Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp),
+        Modifier.fillMaxWidth().padding(top = RuwanoSpace8, bottom = RuwanoSpace4),
         contentAlignment = androidx.compose.ui.Alignment.CenterStart,
     ) {
         BackButton(onClick = onBack, modifier = Modifier.offset(x = (-12).dp), enabled = enabled)
@@ -105,11 +105,12 @@ fun PageBackBar(onBack: () -> Unit, title: String? = null, collapsed: Boolean = 
             androidx.compose.material3.Text(
                 title,
                 style = androidx.compose.material3.MaterialTheme.typography.titleLarge,
-                color = RuwanoWhite,
+                color = RuwanoTextPrimary,
                 maxLines = 1,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 modifier = Modifier
-                    .padding(start = 44.dp)
+                    // After the arrow, which starts 12dp before the content edge.
+                    .padding(start = RuwanoTouchTarget - RuwanoSpace4)
                     .graphicsLayer { alpha = shown.value }
                     .clearAndSetSemantics {},
             )
@@ -129,7 +130,7 @@ fun titleScrolledAway(scroll: androidx.compose.foundation.ScrollState): Boolean 
 }
 
 /** PageTitle's top and bottom padding together. */
-private val TITLE_PADDING = 24.dp
+private val TITLE_PADDING = 28.dp
 
 /**
  * Material's outlined "backspace" (Apache 2.0), for the PIN pad's delete key. A drawn icon instead of the "⌫"
@@ -137,10 +138,16 @@ private val TITLE_PADDING = 24.dp
  */
 internal val BackspaceOutlined: ImageVector by lazy { materialPath("Outlined.Backspace", BACKSPACE_PATH) }
 
-/** Material's "check" (Apache 2.0): a passed check in a status mark. */
-internal val MarkCheck: ImageVector by lazy { materialPath("Filled.Check", "M9,16.17L4.83,12l-1.42,1.41L9,19 21,7l-1.41,-1.41z") }
+/** Material's "cancel" (Apache 2.0): something went wrong. The core icon set does not have it. */
+internal val StatusProblem: ImageVector by lazy {
+    materialPath(
+        "Filled.Cancel",
+        "M12,2C6.47,2 2,6.47 2,12s4.47,10 10,10 10,-4.47 10,-10S17.53,2 12,2z" +
+            "M17,15.59L15.59,17 12,13.41 8.41,17 7,15.59 10.59,12 7,8.41 8.41,7 12,10.59 15.59,7 17,8.41 13.41,12 17,15.59z",
+    )
+}
 
-/** Material's "priority_high" (Apache 2.0): something that needs a look, in a status mark. */
+/** Material's "priority_high" (Apache 2.0): an optional step not taken, in a status mark. */
 internal val MarkAttention: ImageVector by lazy {
     materialPath("Filled.PriorityHigh", "M12,19m-2,0a2,2 0,1 1,4 0a2,2 0,1 1,-4 0M10,3h4v12h-4z")
 }
@@ -170,7 +177,11 @@ private fun materialPath(name: String, path: String): ImageVector = ImageVector.
     defaultHeight = 24.dp,
     viewportWidth = 24f,
     viewportHeight = 24f,
-).addPath(pathData = addPathNodes(path), fill = SolidColor(RuwanoBlack)).build()
+).addPath(
+    pathData = addPathNodes(path),
+    // Never seen: Icon paints the whole shape in its tint.
+    fill = SolidColor(RuwanoTextPrimary),
+).build()
 
 private const val BACKSPACE_PATH =
     "M22,3H7c-0.69,0 -1.23,0.35 -1.59,0.88L0,12l5.41,8.11c0.36,0.53 0.9,0.89 1.59,0.89h15c1.1,0 2,-0.9 2,-2V5" +

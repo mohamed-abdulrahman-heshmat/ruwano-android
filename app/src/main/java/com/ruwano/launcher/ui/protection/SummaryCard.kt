@@ -19,7 +19,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -30,7 +29,6 @@ import com.ruwano.launcher.core.ProtectionSummary.Part
 import com.ruwano.launcher.core.ProtectionSummary.Step
 import com.ruwano.launcher.core.SummaryFacts
 import com.ruwano.launcher.data.AppPrefsStore
-import com.ruwano.launcher.data.FilterScope
 import com.ruwano.launcher.data.ForegroundWatcherService
 import com.ruwano.launcher.data.GuardState
 import com.ruwano.launcher.data.StrongLayer
@@ -39,11 +37,12 @@ import com.ruwano.launcher.data.UninstallGuard
 import com.ruwano.launcher.data.VpnStatus
 import com.ruwano.launcher.data.screen.ScreenCoverService
 import com.ruwano.launcher.ui.PrimaryButton
-import com.ruwano.launcher.ui.RuwanoAmber
 import com.ruwano.launcher.ui.RuwanoCard
-import com.ruwano.launcher.ui.RuwanoLightGray
-import com.ruwano.launcher.ui.RuwanoMuted
-import com.ruwano.launcher.ui.RuwanoWhite
+import com.ruwano.launcher.ui.RuwanoSpace12
+import com.ruwano.launcher.ui.RuwanoSpace16
+import com.ruwano.launcher.ui.RuwanoSpace4
+import com.ruwano.launcher.ui.RuwanoTextSecondary
+import com.ruwano.launcher.ui.StatusKind
 import com.ruwano.launcher.ui.StatusNote
 import com.ruwano.launcher.ui.rememberDnsEnabler
 import kotlinx.coroutines.Dispatchers
@@ -67,23 +66,22 @@ internal fun rememberSummaryFacts(guardian: Boolean, uninstall: UninstallGuard, 
     var appGuardRuns by remember { mutableStateOf(ForegroundWatcherService.alive) }
     var appGuardLost by remember { mutableStateOf(false) }
     var appGuardStopped by remember { mutableStateOf(false) }
-    var filterHasApps by remember { mutableStateOf(true) }
     LaunchedEffect(refresh) {
         var down = 0
         while (true) {
-            // Off the main thread: permission checks and a settings file, again and again while the page scrolls.
-            val (lost, runs, hasApps) = withContext(Dispatchers.IO) {
-                Triple(StrongLayer.watcherLost(context), StrongLayer.watcherRunning(context), FilterScope.hasApps(context))
+            // Off the main thread: permission checks, again and again while the page scrolls.
+            val (lost, runs) = withContext(Dispatchers.IO) {
+                StrongLayer.watcherLost(context) to StrongLayer.watcherRunning(context)
             }
             appGuardRuns = ForegroundWatcherService.alive
             appGuardLost = lost
             down = if (appGuardRuns || !runs) 0 else down + 1
             appGuardStopped = down >= START_ASKS
-            filterHasApps = hasApps
             delay(WATCH_MS)
         }
     }
     val prefs by AppPrefsStore.prefs.collectAsStateWithLifecycle()
+    val filterHasApps by VpnStatus.hasApps.collectAsStateWithLifecycle()
     val filterRuns by VpnStatus.running.collectAsStateWithLifecycle()
     val lookupsReach by VpnStatus.lookupsReachFilter.collectAsStateWithLifecycle()
     val resolverReach by VpnStatus.resolverReachable.collectAsStateWithLifecycle()
@@ -107,7 +105,7 @@ internal fun rememberSummaryFacts(guardian: Boolean, uninstall: UninstallGuard, 
 }
 
 /**
- * First on the Protection page: what works now, in one sentence, and the one next step with the page's violet button.
+ * First on the Protection page: what works now, in one sentence, and the one next step with the page's yellow button.
  * The page under it is several screens long, and nothing on it said where to look first (owner, 2026-12-23).
  */
 @Composable
@@ -120,36 +118,30 @@ internal fun SummaryCard(facts: SummaryFacts, onEnableUninstall: () -> Unit, onS
     val next = ProtectionSummary.next(facts)
     val openAccessibility = rememberAccessibilityOpener(onSystemScreen)
     RuwanoCard(padded = true) {
-        Text(
-            stringResource(R.string.summary_title),
-            style = MaterialTheme.typography.titleLarge,
-            color = RuwanoWhite,
-            modifier = Modifier.semantics { heading() },
-        )
-        Spacer(Modifier.height(6.dp))
+        com.ruwano.launcher.ui.CardTitle(stringResource(R.string.summary_title))
         val unchecked = ProtectionSummary.unchecked(facts)
         if (on.isNotEmpty() || unchecked.isEmpty()) {
             Text(
                 if (on.isEmpty()) stringResource(R.string.summary_none) else stringResource(R.string.summary_on, partNames(on)),
                 style = MaterialTheme.typography.bodyLarge,
-                color = RuwanoLightGray,
+                color = RuwanoTextSecondary,
             )
         }
         if (unchecked.isNotEmpty()) {
             Text(
                 stringResource(R.string.summary_unchecked, partNames(unchecked)),
                 style = MaterialTheme.typography.bodyMedium,
-                color = RuwanoMuted,
+                color = RuwanoTextSecondary,
             )
         }
         if (next == null) return@RuwanoCard
         Text(
             stringResource(if (next.fault) R.string.summary_look else R.string.summary_next),
             style = MaterialTheme.typography.labelLarge,
-            color = RuwanoMuted,
-            modifier = Modifier.padding(top = 16.dp, bottom = 4.dp).semantics { heading() },
+            color = RuwanoTextSecondary,
+            modifier = Modifier.padding(top = RuwanoSpace16, bottom = RuwanoSpace4).semantics { heading() },
         )
-        StatusNote(stringResource(stepText(next.step)), if (next.fault) RuwanoAmber else RuwanoLightGray)
+        StatusNote(stringResource(stepText(next.step)), if (next.fault) StatusKind.Warning else StatusKind.Neutral)
         // A step without a button is done in Android or on another network: its words say where.
         val action: Pair<Int, () -> Unit>? = when (next.step) {
             Step.Home -> R.string.not_home_fix to requestHome
@@ -161,7 +153,7 @@ internal fun SummaryCard(facts: SummaryFacts, onEnableUninstall: () -> Unit, onS
             Step.FilterEmpty, Step.FilterSkipped, Step.FilterOffline, Step.AppGuardLost -> null
         }
         if (action != null) {
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(RuwanoSpace12))
             PrimaryButton(stringResource(action.first), action.second)
         }
     }

@@ -6,6 +6,19 @@ package com.ruwano.launcher.core
  */
 object NotificationQuiet {
     /**
+     * True when the person turned off the notifications of [pkg] ([AppPrefs.silencedApps]) and [notice] is one that goes. It
+     * does not depend on Quiet notifications or on whether the app is available: it is a choice of its own.
+     */
+    fun turnedOff(pkg: String, ownPackage: String, prefs: AppPrefs, notice: NoticeTraits): Boolean =
+        pkg in prefs.silencedApps && pkg != ownPackage && !notice.stays
+
+    /**
+     * Android removes a group's whole content with its summary. So the summary of a chosen app goes only when nothing in the
+     * group stays; left alone, Android shows it as a notification of its own.
+     */
+    fun summaryGoes(inGroup: List<NoticeTraits>): Boolean = inGroup.none { it.stays }
+
+    /**
      * True when the notification of [pkg] should be removed. Never for Ruwano itself, for an app Ruwano does not
      * list (system parts such as the dialer of an incoming call or Android's own warnings), or for a call. Phone,
      * Camera and Settings are apps like any other (owner, 2026-11-25), so they are quieted when they are not
@@ -55,5 +68,32 @@ object NotificationQuiet {
     fun setAsideMs(opensOtherwise: Boolean, pausedLeftMs: Long, limitLeftMs: Long, holdLeftMs: Long): Long? =
         maxOf(pausedLeftMs, limitLeftMs, holdLeftMs).takeIf { opensOtherwise && it in 1..MAX_ASIDE_MS }
 
+    /**
+     * A notification that is not set aside is removed, but not that of a missed call: Quiet notifications says that calls are
+     * never removed, and nothing else on the phone may tell of a call missed in a hidden app (council, 2026-12-25). It can wait
+     * for the end of a break or a pause like any other.
+     */
+    fun removedForGood(category: String?): Boolean = category != MISSED_CALL
+
     private const val MAX_ASIDE_MS = 24 * 3_600_000L
+}
+
+/** Android's `Notification.CATEGORY_MISSED_CALL`. */
+private const val MISSED_CALL = "missed_call"
+
+/**
+ * What Ruwano looks at in a notification besides its app: its kind, never its title or text.
+ *
+ * @param category Android's name for the kind (`Notification.category`).
+ * @param fullScreen it may open over the whole screen: a call or an alarm that did not name its kind.
+ * @param ongoing it shows something that runs now, such as music or a download, or belongs to a running service.
+ */
+data class NoticeTraits(val category: String?, val fullScreen: Boolean = false, val ongoing: Boolean = false) {
+    /** Comes through also from an app whose notifications are turned off. */
+    val stays: Boolean get() = fullScreen || ongoing || category in KEPT
+
+    private companion object {
+        /** Android's own values: call, missed call and alarm. */
+        val KEPT = setOf("call", MISSED_CALL, "alarm")
+    }
 }

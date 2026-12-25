@@ -1,21 +1,17 @@
 package com.ruwano.launcher.ui.launcher
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,12 +36,14 @@ import com.ruwano.launcher.ui.AppTickRow
 import com.ruwano.launcher.ui.EmptyApps
 import com.ruwano.launcher.ui.GroupLabel
 import com.ruwano.launcher.ui.PickHint
-import com.ruwano.launcher.ui.RuwanoAccent
-import com.ruwano.launcher.ui.RuwanoAmber
-import com.ruwano.launcher.ui.RuwanoBlack
-import com.ruwano.launcher.ui.RuwanoWhite
-import com.ruwano.launcher.ui.TextAction
+import com.ruwano.launcher.ui.RuwanoSpace12
+import com.ruwano.launcher.ui.RuwanoSpace16
+import com.ruwano.launcher.ui.RuwanoSpace4
+import com.ruwano.launcher.ui.RuwanoSpace8
+import com.ruwano.launcher.ui.RuwanoTextPrimary
+import com.ruwano.launcher.ui.StatusKind
 import com.ruwano.launcher.ui.group
+import com.ruwano.launcher.ui.screenSurface
 
 @Composable
 fun HiddenAppsPage(apps: List<AppInfo>, prefs: AppPrefs, onShow: (AppInfo) -> Unit, onBack: () -> Unit) {
@@ -57,9 +55,9 @@ fun HiddenAppsPage(apps: List<AppInfo>, prefs: AppPrefs, onShow: (AppInfo) -> Un
             com.ruwano.launcher.ui.EmptyNote(stringResource(R.string.hidden_empty))
         }
         hidden.forEach { app ->
-            Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(vertical = RuwanoSpace4), verticalAlignment = Alignment.CenterVertically) {
                 AppNameLine(app)
-                RowAction(stringResource(R.string.hidden_show), app.label) { onShow(app) }
+                RowAction(stringResource(R.string.hidden_show), app.label, Modifier.padding(start = RuwanoSpace16), acts = true) { onShow(app) }
             }
         }
     }
@@ -133,6 +131,8 @@ fun ApprovedAppsPage(
             onConfirm = { onSetAll(shown, approve); bulk = null },
             dismissLabel = stringResource(R.string.cancel),
             onDismiss = { bulk = null },
+            // Approving many apps at once opens them: the easy tap keeps them closed. Hiding them all is the safe way round.
+            kind = if (approve) com.ruwano.launcher.ui.DecisionKind.Protect else com.ruwano.launcher.ui.DecisionKind.Normal,
         ) {
             com.ruwano.launcher.ui.DialogText(
                 stringResource(if (approve) R.string.approved_confirm_all_hint else R.string.approved_confirm_none_hint),
@@ -157,10 +157,11 @@ fun ApprovedAppsPage(
                 },
                 dismissLabel = stringResource(R.string.cancel),
                 onDismiss = { pack = null },
+                kind = com.ruwano.launcher.ui.DecisionKind.Protect,
             ) {
                 Column {
                     com.ruwano.launcher.ui.DialogText(adding.joinToString("\n") { it.label })
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(RuwanoSpace12))
                     com.ruwano.launcher.ui.DialogText(stringResource(R.string.approved_confirm_all_hint))
                 }
             }
@@ -203,8 +204,13 @@ fun ApprovedAppsPage(
         count = if (candidates.isEmpty()) null else stringResource(R.string.approved_count, approvedCount, candidates.size),
         // Only what would change something: a tap that did nothing looked broken.
         actions = {
-            if (shown.any { it.packageName !in prefs.allowed }) TextAction(stringResource(R.string.approved_all)) { bulk = true }
-            if (shown.any { it.packageName in prefs.allowed }) TextAction(stringResource(R.string.approved_none)) { bulk = false }
+            val share = Modifier.weight(1f, fill = false)
+            if (shown.any { it.packageName !in prefs.allowed }) {
+                com.ruwano.launcher.ui.SmallButton(stringResource(R.string.approved_all), { bulk = true }, share)
+            }
+            if (shown.any { it.packageName in prefs.allowed }) {
+                com.ruwano.launcher.ui.SmallButton(stringResource(R.string.approved_none), { bulk = false }, share)
+            }
         },
     ) {
         if (query.isBlank() && candidates.isNotEmpty()) {
@@ -254,52 +260,46 @@ private fun ApprovedRow(
         checked,
         notes = {
             if (markNew && app.packageName !in prefs.seen) {
-                Text(stringResource(R.string.approved_new), style = MaterialTheme.typography.bodyMedium, color = RuwanoAccent)
+                Text(stringResource(R.string.approved_new), style = MaterialTheme.typography.bodySmall, color = RuwanoTextPrimary)
             }
-            if (warning != null) Text(stringResource(warning), style = MaterialTheme.typography.bodyMedium, color = RuwanoAmber)
+            if (warning != null) {
+                com.ruwano.launcher.ui.StatusNote(stringResource(warning), StatusKind.Warning, style = MaterialTheme.typography.bodySmall)
+            }
+            // On a line of its own: beside the limit the two squeezed the name.
+            if (prefs.pausedUntil(app.packageName, nowMs) != null) {
+                RowAction(stringResource(R.string.approved_resume), app.label, Modifier.padding(vertical = RuwanoSpace4), acts = true, onClick = onResume)
+            }
         },
         actions = {
             if (checked) {
                 val limit = prefs.dailyLimitMin[app.packageName]
                 val words = if (limit == null) stringResource(R.string.limit_add) else minutesText(context, limit)
-                RowAction(words, stringResource(R.string.limit_pick_title, app.label), onClick = onLimit)
-            }
-            if (prefs.pausedUntil(app.packageName, nowMs) != null) {
-                RowAction(stringResource(R.string.approved_resume), app.label, RuwanoAmber, onResume)
+                RowAction(words, stringResource(R.string.limit_pick_title, app.label), Modifier.padding(start = RuwanoSpace16), onClick = onLimit)
             }
         },
         onToggle = onToggle,
     )
 }
 
-/** What can be done to one app, at the end of its row. TalkBack hears [about] too: the same words repeat on every row. */
+/**
+ * What can be done to one app, in its row: a small button when it [acts] at once, words and an arrow when it opens its
+ * choices. TalkBack hears [about] too: the same words repeat on every row.
+ */
 @Composable
-private fun RowAction(text: String, about: String, color: androidx.compose.ui.graphics.Color = RuwanoAccent, onClick: () -> Unit) {
+private fun RowAction(text: String, about: String, modifier: Modifier = Modifier, acts: Boolean = false, onClick: () -> Unit) {
     val spoken = stringResource(R.string.a11y_action_for, about, text)
-    TextAction(text, color, Modifier.padding(start = 16.dp).semantics { contentDescription = spoken }, onClick)
+    val named = modifier.semantics { contentDescription = spoken }
+    if (acts) com.ruwano.launcher.ui.SmallButton(text, onClick, named) else com.ruwano.launcher.ui.ArrowAction(text, onClick, named)
 }
 
 @Composable
 private fun PackChips(packs: List<com.ruwano.launcher.core.AppPacks.Pack>, onPick: (com.ruwano.launcher.core.AppPacks.Pack) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = RuwanoSpace4),
+        horizontalArrangement = Arrangement.spacedBy(RuwanoSpace8),
     ) {
         packs.forEach { p ->
-            androidx.compose.material3.AssistChip(
-                onClick = { onPick(p) },
-                label = { Text(stringResource(packLabel(p)), maxLines = 1) },
-                leadingIcon = {
-                    androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.Add, null, Modifier.size(18.dp))
-                },
-                shape = MaterialTheme.shapes.small,
-                colors = androidx.compose.material3.AssistChipDefaults.assistChipColors(
-                    containerColor = com.ruwano.launcher.ui.RuwanoSurfaceHigh,
-                    labelColor = RuwanoWhite,
-                    leadingIconContentColor = RuwanoAccent,
-                ),
-                border = null,
-            )
+            com.ruwano.launcher.ui.AddChip(stringResource(packLabel(p)), { onPick(p) })
         }
     }
 }
@@ -345,7 +345,7 @@ fun ApprovedAppsRoute(onBack: () -> Unit, find: String? = null, onSystemScreen: 
     androidx.activity.compose.BackHandler(onBack = reviewedThenBack)
     // This route is drawn outside the launcher's frame, so it applies the system-bar and keyboard insets
     // itself; without them the first and last rows sat under the bars (P8).
-    Column(Modifier.fillMaxSize().background(RuwanoBlack).safeDrawingPadding()) {
+    Column(Modifier.screenSurface()) {
     ApprovedAppsPage(
         apps = apps,
         prefs = prefs,

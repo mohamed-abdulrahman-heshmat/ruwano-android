@@ -96,6 +96,52 @@ class DohClientTest {
     private fun client(r: FakeResolver, addresses: List<String> = listOf("10.0.0.1", "10.0.0.2")) =
         DohClient(r.dialer, addresses, host) { clock }
 
+    @Test fun onlyARealAnswerSaysThatTheResolverIsReached() {
+        val r = FakeResolver { _, wire -> answerTo(wire) }
+        val told = ArrayList<Boolean>()
+        val c = DohClient(r.dialer, listOf("10.0.0.1"), host, { told += it }) { clock }
+        c.resolve(query("a.example"))
+        assertEquals(listOf(true), told)
+        r.down += "10.0.0.1"
+        r.dead += r.open
+        // From memory while the network is gone: nothing is said about the resolver.
+        assertNotNull(c.resolve(query("a.example")))
+        assertEquals(listOf(true), told)
+        // Twice: the open connection that died says nothing about the address, the refused new one does.
+        repeat(2) { assertNull(c.resolve(query("a.example"), fresh = true)) }
+        assertEquals(listOf(true, false, false), told)
+        // The address rests now: a page's lookup does not ask, a check does and sees that the resolver is back.
+        r.down.clear()
+        assertNull(c.resolve(query("b.example")))
+        assertEquals(listOf(true, false, false), told)
+        assertNotNull(c.resolve(query("a.example"), fresh = true))
+        assertEquals(listOf(true, false, false, true), told)
+    }
+
+    @Test fun aLookupOfTheLastNetworkSaysNothingAboutTheNewOne() {
+        val told = ArrayList<Boolean>()
+        var dials = 0
+        var moveDuringDial: (() -> Unit)? = null
+        val r = FakeResolver { _, wire -> answerTo(wire) }
+        val dialer = DohDialer { address, ms ->
+            dials++
+            moveDuringDial?.let {
+                moveDuringDial = null
+                it()
+                throw IOException("the old network is gone")
+            }
+            r.dialer.open(address, ms)
+        }
+        val c = DohClient(dialer, listOf("10.0.0.1"), host, { told += it }) { clock }
+        moveDuringDial = { c.networkChanged() }
+        assertNull(c.resolve(query("a.example")))
+        assertEquals(emptyList<Boolean>(), told)
+        // And the address does not rest on the new one.
+        assertNotNull(c.resolve(query("a.example")))
+        assertEquals(listOf(true), told)
+        assertEquals(2, dials)
+    }
+
     @Test fun aLookupIsPostedEncryptedAndTheAnswerCarriesTheCallersId() {
         val r = FakeResolver { _, wire -> answerTo(wire) }
         val got = client(r).resolve(query("example.com", id = 0x1234))

@@ -212,7 +212,7 @@
         <service
             android:name=".data.ProtectionTileService"
             android:exported="true"
-            android:icon="@android:drawable/ic_lock_idle_lock"
+            android:icon="@drawable/ic_tile_filter"
             android:label="@string/tile_label"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
@@ -224,7 +224,7 @@
         <service
             android:name=".data.CoverTileService"
             android:exported="true"
-            android:icon="@drawable/ic_notification"
+            android:icon="@drawable/ic_tile_cover"
             android:label="@string/cover_tile_label"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>

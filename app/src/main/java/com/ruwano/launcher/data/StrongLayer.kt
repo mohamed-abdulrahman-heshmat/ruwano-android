@@ -9,7 +9,6 @@ import android.app.usage.UsageStatsManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.graphics.Color
 import android.graphics.PixelFormat
 import android.os.Build
 import android.os.Handler
@@ -23,6 +22,7 @@ import android.util.Log
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.widget.LinearLayout
+import androidx.compose.ui.graphics.toArgb
 import com.ruwano.launcher.AppRepository
 import com.ruwano.launcher.BlockKind
 import com.ruwano.launcher.BlockedActivity
@@ -395,14 +395,14 @@ class ForegroundWatcherService : Service() {
     }
 
     /**
-     * One surface for a closed app (BL-01): this window is a plain black curtain with no text or button. It only
+     * One surface for a closed app (BL-01): this window is a plain dark curtain with no text or button. It only
      * hides the closed app until Ruwano's own "not available" page ([BlockedActivity]) comes up, and that page
      * takes it down in onResume. Two pages with different words for one event read as something broken.
      */
     private fun showOverlay(verdict: ForegroundVerdict, app: AppInfo?, guardian: Boolean, untilMs: Long?, gateClosed: Boolean) {
         if (overlay == null) {
             val wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
-            val curtain = LinearLayout(this).apply { setBackgroundColor(Color.BLACK) }
+            val curtain = LinearLayout(this).apply { setBackgroundColor(com.ruwano.launcher.ui.RuwanoSurfaceScreen.toArgb()) }
             val lp = WindowManager.LayoutParams(
                 WindowManager.LayoutParams.MATCH_PARENT,
                 WindowManager.LayoutParams.MATCH_PARENT,

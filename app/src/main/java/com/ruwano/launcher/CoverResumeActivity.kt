@@ -18,7 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.ruwano.launcher.data.screen.ScreenCoverService
-import com.ruwano.launcher.ui.RuwanoBlack
+import com.ruwano.launcher.ui.RuwanoSurfaceScreen
 import com.ruwano.launcher.ui.RuwanoTheme
 import com.ruwano.launcher.ui.blackSystemBars
 import com.ruwano.launcher.ui.launcher.DisclosureDialog
@@ -61,7 +61,7 @@ class CoverResumeActivity : ComponentActivity() {
                     }
                     finish()
                 }
-                Box(Modifier.fillMaxSize().background(RuwanoBlack)) {
+                Box(Modifier.fillMaxSize().background(RuwanoSurfaceScreen)) {
                     if (!asked) {
                         DisclosureDialog(
                             title = stringResource(R.string.cover_disclosure_title),

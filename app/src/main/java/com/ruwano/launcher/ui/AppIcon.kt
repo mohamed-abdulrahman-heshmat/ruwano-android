@@ -55,13 +55,13 @@ fun AppIcon(packageName: String, label: String? = null) {
         }
         Box(
             // Decorative, like the icon it stands in for: the row already says the app's name.
-            Modifier.size(ROW_ICON).clip(ICON_SHAPE).background(RuwanoSurfaceHigh).clearAndSetSemantics {},
+            Modifier.size(ROW_ICON).clip(ICON_SHAPE).background(RuwanoSurfaceHighest).clearAndSetSemantics {},
             contentAlignment = Alignment.Center,
         ) {
-            Text(letter, style = MaterialTheme.typography.labelLarge, color = RuwanoLightGray)
+            Text(letter, style = MaterialTheme.typography.labelLarge, color = RuwanoTextSecondary)
         }
     }
-    Spacer(Modifier.width(12.dp))
+    Spacer(Modifier.width(RuwanoSpace12))
 }
 
 /** Over the title of a cover (paused app, closed app): 56dp, then a 16dp gap. */
@@ -69,7 +69,7 @@ fun AppIcon(packageName: String, label: String? = null) {
 fun CoverAppIcon(packageName: String) {
     val icon = shownIcon(packageName) ?: return
     IconImage(icon, COVER_ICON)
-    Spacer(Modifier.height(16.dp))
+    Spacer(Modifier.height(RuwanoSpace16))
 }
 
 @Composable

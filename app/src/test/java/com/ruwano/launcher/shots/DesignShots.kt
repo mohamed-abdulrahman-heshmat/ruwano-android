@@ -1,11 +1,7 @@
 package com.ruwano.launcher.shots
 
 import android.app.Application
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -13,7 +9,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.nativeCanvas
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -29,8 +24,6 @@ import com.ruwano.launcher.core.SetupFlow
 import com.ruwano.launcher.core.SetupStep
 import com.ruwano.launcher.data.UninstallGuard
 import com.ruwano.launcher.ui.ProtectionUi
-import com.ruwano.launcher.ui.RuwanoBlack
-import com.ruwano.launcher.ui.RuwanoTheme
 import com.ruwano.launcher.ui.launcher.ReadyItem
 import com.ruwano.launcher.ui.launcher.ReadyPage
 import com.ruwano.launcher.ui.launcher.StepAwayHeader
@@ -41,10 +34,6 @@ import com.ruwano.launcher.ui.protection.PinPromptScreen
 import com.ruwano.launcher.ui.protection.ProtectionActions
 import com.ruwano.launcher.ui.protection.ProtectionScreen
 import com.ruwano.launcher.ui.setup.SetupScreen
-import java.io.File
-import org.junit.Assume.assumeTrue
-import org.junit.Before
-import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -58,50 +47,7 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], application = Application::class, qualifiers = PHONE)
-class DesignShots {
-    @get:Rule
-    val compose = createAndroidComposeRule<ComponentActivity>()
-
-    @Before
-    fun onlyWhenAsked() = assumeTrue(System.getProperty("ruwano.shots") == "true")
-
-    private val now = 1_763_900_000_000L
-
-    private val favorites = listOf(
-        AppInfo("Phone", "com.android.dialer", essential = true),
-        AppInfo("Messages", "com.google.android.apps.messaging"),
-        AppInfo("Camera", "com.android.camera", essential = true),
-        AppInfo("Maps", "com.google.android.apps.maps"),
-        AppInfo("Quran", "com.quran.labs"),
-        AppInfo("Calendar", "com.google.android.calendar"),
-    )
-
-    private fun shot(name: String, act: () -> Unit = {}, content: @Composable () -> Unit) {
-        compose.setContent {
-            RuwanoTheme { Box(Modifier.fillMaxSize().background(RuwanoBlack)) { content() } }
-        }
-        compose.waitForIdle()
-        act()
-        compose.waitForIdle()
-        // Drawn in software straight from the window: PixelCopy (captureToImage) never answers under Robolectric.
-        // A page that is a dialog is a window of its own: the last one opened is the one on top.
-        val view = (org.robolectric.shadows.ShadowDialog.getLatestDialog()?.window ?: compose.activity.window).decorView
-        val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
-        view.draw(Canvas(bitmap))
-        val dir = File(System.getProperty("ruwano.shotsDir") ?: "build/design-shots").apply { mkdirs() }
-        File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-    }
-
-    @Composable
-    private fun Home() = HomeScreen(
-        nowMs = now,
-        favorites = favorites,
-        onOpenApp = {},
-        onLongPressApp = {},
-        onOpenList = {},
-        onOpenSettings = {},
-    )
-
+class DesignShots : ShotTest() {
     @Test fun home() = shot("01-home") { Home() }
 
     @Config(qualifiers = "ar-$PHONE")
@@ -225,9 +171,7 @@ class DesignShots {
         SetupScreen(ProtectionUi(setup = SetupFlow.initial().copy(mode = Mode.Guardian)), onEvent = {})
     }
 
-    @Test fun pin() = shot("09-pin") {
-        PinPromptScreen(ProtectionUi(pinEntry = "123"), onDigit = {}, onDelete = {}, onSubmit = {}, onForgot = {}, onBack = {})
-    }
+    @Test fun pin() = shot("09-pin") { Pin() }
 
     @Test fun ready() = shot("11-ready") {
         ReadyPage(
@@ -264,7 +208,7 @@ class DesignShots {
     @Composable
     private fun HomeWithLines(many: Boolean) = HomeScreen(
         nowMs = now,
-        favorites = if (many) (favorites + favorites + favorites).take(8).mapIndexed { i, a -> a.copy(packageName = "p$i") } else favorites,
+        favorites = if (many) eightFavorites else favorites,
         onOpenApp = {}, onLongPressApp = {}, onOpenList = {}, onOpenSettings = {},
         showAllApps = true, onSupport = {},
     )
@@ -460,16 +404,6 @@ class DesignShots {
     @Config(qualifiers = "ar-$LONG")
     @Test
     fun coverPageArabic() = protectionLong("33-cover-page-ar", com.ruwano.launcher.R.string.cover_title)
-
-    /** Android's largest text. */
-    @Composable
-    private fun Large(content: @Composable () -> Unit) {
-        val d = androidx.compose.ui.platform.LocalDensity.current
-        androidx.compose.runtime.CompositionLocalProvider(
-            androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density, 2f),
-            content = content,
-        )
-    }
 
     private fun protectionLarge(name: String, row: Int?) = shot(name, act = open(row)) {
         Large { ProtectionScreen(ProtectionUi(mode = Mode.Test, guardOn = true), actions()) }
@@ -677,42 +611,41 @@ class DesignShots {
 
     /**
      * The decision dialog's content as it sits in the dialog (a Robolectric window capture does not include dialog
-     * windows): a plain one and the coral one that turns protection down.
+     * windows): a plain one, the one that turns protection down, and the pink one that removes something.
      */
     @Test fun dialogs() = shot("30-dialogs") {
         androidx.compose.foundation.layout.Column(
             Modifier.padding(24.dp),
             verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(24.dp),
         ) {
-            listOf(false, true).forEach { danger ->
+            com.ruwano.launcher.ui.DecisionKind.entries.forEach { kind ->
+                val (title, body) = when (kind) {
+                    com.ruwano.launcher.ui.DecisionKind.Normal -> "Start a 30-minute break?" to "Until it ends only Phone, Camera and Settings open."
+                    com.ruwano.launcher.ui.DecisionKind.Protect -> "Turn off protection?" to "Turning off waits 48 hours."
+                    com.ruwano.launcher.ui.DecisionKind.Danger -> "Remove Chess?" to "It will no longer show on this phone."
+                }
+                val (on, out) = when (kind) {
+                    com.ruwano.launcher.ui.DecisionKind.Normal -> "Start the break" to "Cancel"
+                    com.ruwano.launcher.ui.DecisionKind.Protect -> "Start the wait" to "Keep protection on"
+                    com.ruwano.launcher.ui.DecisionKind.Danger -> "Remove" to "Not now"
+                }
                 androidx.compose.foundation.layout.Column(
                     Modifier
                         .clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
-                        .background(com.ruwano.launcher.ui.RuwanoSurface)
+                        .background(com.ruwano.launcher.ui.RuwanoSurfaceRaised)
                         .padding(24.dp),
                 ) {
                     androidx.compose.material3.Text(
-                        if (danger) "Turn off protection?" else "Start a 30-minute break?",
+                        title,
                         style = androidx.compose.material3.MaterialTheme.typography.headlineSmall,
-                        color = com.ruwano.launcher.ui.RuwanoWhite,
+                        color = com.ruwano.launcher.ui.RuwanoTextPrimary,
                     )
                     androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 16.dp))
-                    com.ruwano.launcher.ui.DialogText(
-                        if (danger) "Turning off waits 48 hours." else "Until it ends only Phone, Camera and Settings open.",
-                    )
+                    com.ruwano.launcher.ui.DialogText(body)
                     androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 24.dp))
-                    com.ruwano.launcher.ui.DialogActions(
-                        if (danger) "Start the wait" else "Start the break",
-                        {},
-                        if (danger) "Keep protection on" else "Cancel",
-                        {},
-                        danger = danger,
-                    )
+                    com.ruwano.launcher.ui.DialogActions(on, {}, out, {}, kind)
                 }
             }
         }
     }
 }
-
-private const val PHONE = "w411dp-h891dp-xxhdpi"
-private const val LONG = "w411dp-h4600dp-hdpi"

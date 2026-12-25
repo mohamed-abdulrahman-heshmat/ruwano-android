@@ -2,6 +2,68 @@
 
 ## Unreleased
 
+### Quick Settings icons and three buttons (2026-12-25)
+From the open decisions of the Figma file, decided by a council review. Not tried on a phone. No text changed.
+- **Quick Settings:** the website filter's button has a globe and the screen cover's a crossed eye. Both had an icon that said something else.
+- **Approving many apps at once leads with "Cancel":** it is the yellow button, and "Approve" an outline. Hiding them all did not change.
+- **The last tip of the tutorial ends in one button, Done.** "Skip" did the same there.
+- **A pressed outline button is a little darker,** so its pink words stay easy to read.
+
+### The website filter says one thing everywhere (2026-12-25)
+Decided by a council review at the owner's request. Not tried on a phone. No text changed.
+- **"Cannot reach its service" goes away when the service is back.** It stayed until a browser looked up a site. Ruwano now asks again when
+  the network changes, while one of its pages is open (after 10, 20, 40, then every 60 seconds), and at the check every 15 minutes.
+- **The Protection row, the filter's page, the summary, the end of setup and the Quick Settings button name the same state.** With no app to
+  filter the page could say "Running" while the row said that there is nothing to filter. The Quick Settings button is on only when the
+  filter was seen to work.
+- **"Running" waits for both checks:** that lookups reach the filter, and that its service answers.
+- **Quiet notifications keeps a missed call,** as its text says, also from a hidden app.
+
+### Other apps' notifications (2026-12-25)
+Asked for by the owner. Not tried on a phone; the words are drafts.
+- **A page to turn off the notifications of any app:** tick it, and Ruwano removes its notifications as they arrive, whether or not
+  Quiet notifications is on. Calls, missed calls, alarms and ongoing notifications still come through. Android's notification access
+  is asked for at the first tick, after a notice. Without it the page says that nothing is turned off.
+- **Settings has a group "Notifications":** Ruwano's own, other apps', and Quiet notifications. With a Guardian the page is on
+  Protection, under "Closed apps and links", behind the PIN.
+
+### The same parts and the same spaces everywhere (2026-12-25)
+Asked for by the owner, from the Atomic Design review of the Figma file "Ruwano Android". Not tried on a phone.
+- **A question that turns protection down leads with the way out:** it is the yellow button on top, and turning off is an outline under it. So
+  for the alerts, the website filter, App guard, quiet notifications and all protection. Removing something did not change.
+- **"Forgot PIN" and "Turn off protection" end in an outlined button,** not a filled pink one.
+- **Every gap comes from the brand's steps** (4, 8, 12, 16, 24, 32, 48), and a test keeps it so. The clock on Home stands a little higher.
+- **One frame for every page and one for every step,** one chip of each kind, one title of a card, one bar while something is saved.
+
+### A calmer page, clear buttons, and Ruwano's notifications (2026-12-25)
+Asked for by the owner, from the Figma file "Ruwano Brand" (2.3.2). Not tried on a phone.
+- **The page is a darker gray,** so cards, fields and the second button stand out from it. The cover's "Black" preview shows real black.
+- **Links are for websites only.** Inside the app a step is a button, small where it is quiet, and what opens a page has an arrow. The way
+  out of a dialog is a button too.
+- **A warning is an orange triangle, an error a pink circle with a cross, and what works a green check,** with the words in white: a warning no
+  longer looks like the button that turns something off.
+- **Call and WhatsApp keep their place** whatever the length of the name, and so do the actions on the approved apps.
+- **Ruwano's notifications can be turned off inside Ruwano:** the reminders, and the alerts that protection stopped, which ask first. With a
+  Guardian the alerts are on Protection, behind the PIN. Phone checks says so when they are off, and the activity log is written either way.
+- **The activity log says when the alerts were turned off in Android settings,** which needs no PIN. Ruwano sees it at its next check.
+- **The cover's reminder has a channel of its own in Android.** It shared one with the alerts.
+
+### New colors, sizes and font (2026-12-25)
+Asked for by the owner: the design tokens of the Figma file "Ruwano Brand" (2.3.0). Not tried on a phone.
+- **Dark gray with one yellow** in place of near-black with violet, on every screen, the cover's button and its cover. Words on yellow are
+  always dark. The violet glow on Home and the logo's gradient behind the breathing circle are gone.
+- **The new Ruwano logo:** the app icon, its one-color version for themed icons, the first screens, and the icon of notifications and of the
+  cover's Quick Settings button.
+- **IBM Plex Sans Arabic** in place of Readex Pro, with taller lines and no letter spacing.
+- **Text that can be tapped is underlined,** "Cancel" and "Keep" included, so color is not its only sign.
+- **A chosen card has a yellow border and no tint.** Text fields and the search are 52dp high, chips have smaller corners, and a keyboard's
+  focus shows as a ring.
+- **Text sizes that were outside the brand's scale now follow it:** app names on Home and in the app list, the date, AM and PM, the PIN's
+  digits, the break and bedtime pages, "not available" pages, the setup summary and the main button. The line under a row's name is smaller.
+- **Every "pick one" mark, switch and status mark has the brand's size.** The digit pad's keys stand 12dp apart, as in the brand file.
+- **Every warning and error has a dot before its words,** so color is not its only sign. "Turn off" inside a feature is an outlined button.
+- `design/design-tokens.json` keeps its roles for Windows; where its light theme cannot follow Figma yet is written in the script.
+
 ### Old code nothing used is gone (2026-12-25)
 Asked for by the owner. Not tried on a phone.
 - **The waits of the old "On my own" mode are out of the code,** with their screens, texts (24 in each language) and tests. That mode was

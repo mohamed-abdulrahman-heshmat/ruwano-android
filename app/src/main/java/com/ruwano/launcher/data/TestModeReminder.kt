@@ -19,7 +19,7 @@ object TestModeReminder {
     private const val FILE = "test_mode"
     private const val KEY_SINCE = "since"
     private const val KEY_SHOWN = "shown"
-    private const val CHANNEL = "ruwano_test_mode"
+    internal const val CHANNEL = "ruwano_test_mode"
     private const val ID = NoticeIds.TEST_MODE
     private const val TAG = "TestModeReminder"
 

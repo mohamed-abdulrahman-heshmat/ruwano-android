@@ -46,10 +46,10 @@ import com.ruwano.launcher.ui.EmptyApps
 import com.ruwano.launcher.ui.GroupLabel
 import com.ruwano.launcher.ui.PickHint
 import com.ruwano.launcher.ui.PrimaryButton
-import com.ruwano.launcher.ui.RuwanoAmber
-import com.ruwano.launcher.ui.RuwanoMuted
+import com.ruwano.launcher.ui.RuwanoSpace8
+import com.ruwano.launcher.ui.RuwanoTextSecondary
+import com.ruwano.launcher.ui.StatusKind
 import com.ruwano.launcher.ui.SwitchRow
-import com.ruwano.launcher.ui.TextAction
 import com.ruwano.launcher.ui.group
 import com.ruwano.launcher.ui.leftOut
 import com.ruwano.launcher.ui.moreApps
@@ -97,11 +97,8 @@ internal fun CoverAppsBlock(s: CoverSettings, running: Boolean, onChoose: () -> 
     )
     Column(Modifier.fillMaxWidth().padding(start = inset, end = inset)) {
         if (s.apps.isNotEmpty() && !usage) {
-            Text(
-                stringResource(R.string.cover_front_unknown),
-                style = MaterialTheme.typography.bodyMedium, color = RuwanoAmber, modifier = Modifier.padding(top = 8.dp),
-            )
-            com.ruwano.launcher.ui.TextAction(stringResource(R.string.cover_front_allow), onClick = askUsage)
+            com.ruwano.launcher.ui.StatusNote(stringResource(R.string.cover_front_unknown), StatusKind.Warning, Modifier.padding(top = RuwanoSpace8))
+            com.ruwano.launcher.ui.ArrowAction(stringResource(R.string.cover_front_allow), askUsage)
         }
     }
 }
@@ -155,17 +152,24 @@ internal fun CoverScrollRow(onSystemScreen: () -> Unit = {}) {
     }
     HelperNote(hint)
     // The Settings guard draws full covers too; with neither, a face shows through and nothing said so.
-    if (!on && !guard && CoverHost.needsService) HelperNote(R.string.cover_scroll_faint, color = RuwanoAmber)
+    if (!on && !guard && CoverHost.needsService) {
+        val inset = com.ruwano.launcher.ui.LocalRowInset.current
+        com.ruwano.launcher.ui.StatusNote(
+            stringResource(R.string.cover_scroll_faint),
+            StatusKind.Warning,
+            Modifier.padding(start = inset, end = inset, bottom = RuwanoSpace8),
+        )
+    }
 }
 
 @Composable
-private fun HelperNote(text: Int, color: androidx.compose.ui.graphics.Color = RuwanoMuted, top: androidx.compose.ui.unit.Dp = 0.dp) {
+private fun HelperNote(text: Int, top: androidx.compose.ui.unit.Dp = 0.dp) {
     val inset = com.ruwano.launcher.ui.LocalRowInset.current
     Text(
         stringResource(text),
         style = MaterialTheme.typography.bodyMedium,
-        color = color,
-        modifier = Modifier.padding(start = inset, end = inset, top = top, bottom = 8.dp),
+        color = RuwanoTextSecondary,
+        modifier = Modifier.padding(start = inset, end = inset, top = top, bottom = RuwanoSpace8),
     )
 }
 
@@ -181,6 +185,7 @@ internal fun CoverRemindRow(s: CoverSettings, change: ((CoverSettings) -> CoverS
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { refresh++ }
     val watcher = remember(refresh) { StrongLayer.watcherRunning(context) }
     val askNotifications = com.ruwano.launcher.ui.rememberNotificationAsk()
+    val prefs by com.ruwano.launcher.data.AppPrefsStore.prefs.collectAsStateWithLifecycle()
     SwitchRow(
         label = stringResource(R.string.cover_remind),
         checked = s.remind,
@@ -191,7 +196,11 @@ internal fun CoverRemindRow(s: CoverSettings, change: ((CoverSettings) -> CoverS
         hint = stringResource(R.string.cover_remind_hint),
     ) {
         if (s.remind && !guard && !watcher) {
-            Text(stringResource(R.string.cover_remind_needs), style = MaterialTheme.typography.bodyMedium, color = RuwanoAmber)
+            com.ruwano.launcher.ui.StatusNote(stringResource(R.string.cover_remind_needs), StatusKind.Warning)
+        }
+        // The notice is one of Ruwano's reminders; the button over the app is not.
+        if (s.remind && !prefs.ownReminders) {
+            com.ruwano.launcher.ui.StatusNote(stringResource(R.string.cover_remind_button_only), StatusKind.Neutral)
         }
     }
 }
@@ -306,7 +315,7 @@ internal fun CoverAppsDialog(starting: Boolean, onClose: (Boolean) -> Unit) {
                         group("suggested") {
                             GroupLabel(stringResource(R.string.cover_apps_suggested)) {
                                 if (ideas.any { it.packageName !in chosen }) {
-                                    TextAction(stringResource(R.string.cover_apps_add_suggested)) { addAll(ideas) }
+                                    com.ruwano.launcher.ui.SmallButton(stringResource(R.string.cover_apps_add_suggested), { addAll(ideas) })
                                 }
                             }
                         }

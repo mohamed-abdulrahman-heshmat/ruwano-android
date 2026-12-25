@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
@@ -36,18 +35,21 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ruwano.launcher.R
 import com.ruwano.launcher.core.Mode
 import com.ruwano.launcher.ui.CardDivider
-import com.ruwano.launcher.ui.RuwanoAccent
-import com.ruwano.launcher.ui.RuwanoAmber
-import com.ruwano.launcher.ui.RuwanoBlack
-import com.ruwano.launcher.ui.RuwanoBrand
 import com.ruwano.launcher.ui.RuwanoCard
-import com.ruwano.launcher.ui.RuwanoDarkGray
-import com.ruwano.launcher.ui.RuwanoLightGray
-import com.ruwano.launcher.ui.RuwanoMagenta
-import com.ruwano.launcher.ui.RuwanoMuted
-import com.ruwano.launcher.ui.RuwanoSurfaceHigh
-import com.ruwano.launcher.ui.RuwanoWhite
+import com.ruwano.launcher.ui.RuwanoCardGap
+import com.ruwano.launcher.ui.RuwanoControlBorder
+import com.ruwano.launcher.ui.RuwanoProgressBar
+import com.ruwano.launcher.ui.RuwanoProgressTrack
+import com.ruwano.launcher.ui.RuwanoSectionGap
+import com.ruwano.launcher.ui.RuwanoSelectionMark
+import com.ruwano.launcher.ui.RuwanoSpace12
+import com.ruwano.launcher.ui.RuwanoSpace16
+import com.ruwano.launcher.ui.RuwanoSpace8
+import com.ruwano.launcher.ui.RuwanoSurfaceHighest
+import com.ruwano.launcher.ui.RuwanoTextPrimary
+import com.ruwano.launcher.ui.RuwanoTextSecondary
 import com.ruwano.launcher.ui.SectionHeader
+import com.ruwano.launcher.ui.StatusKind
 import com.ruwano.launcher.ui.SwitchRow
 
 @Composable
@@ -62,6 +64,9 @@ fun SettingsPage(
     onShowSupport: (Boolean) -> Unit = {},
     ownReminders: Boolean = true,
     onOwnReminders: (Boolean) -> Unit = {},
+    /** "Ruwano's notifications", in the trial. With a Guardian the page is on Protection, behind the PIN. */
+    onNotices: () -> Unit = {},
+    noticeAccess: com.ruwano.launcher.core.NoticeAccess = rememberNoticeAccess(),
     onSupport: () -> Unit,
     onHidden: () -> Unit,
     onHelp: () -> Unit,
@@ -105,13 +110,6 @@ fun SettingsPage(
                 hint = stringResource(R.string.settings_show_support_desc),
             )
             CardDivider()
-            SwitchRow(
-                stringResource(R.string.settings_own_reminders),
-                ownReminders,
-                onOwnReminders,
-                hint = stringResource(R.string.settings_own_reminders_desc),
-            )
-            CardDivider()
             // The current language, like Protection names its mode: a row that opens a choice shows the choice.
             val language = when (com.ruwano.launcher.data.AppLanguage.current(androidx.compose.ui.platform.LocalContext.current)) {
                 null -> stringResource(R.string.language_system)
@@ -121,15 +119,28 @@ fun SettingsPage(
             MenuRow(stringResource(R.string.settings_language), language, onLanguage)
             CardDivider()
             MenuRow(stringResource(R.string.settings_privacy), onPrivacy)
-            // Rows of the trial only, last: every row both modes share keeps its place when the mode changes (owner's
-            // phone test, 2026-12-16). Guardian mode: the switch lives on Protection only, behind the PIN, with the
-            // other protections. Here it was a switch the child could not use: tapping it asked for the PIN (owner's
-            // UX review, 2026-12-15).
+            // A row of the trial only, last: every row both modes share keeps its place when the mode changes (owner's
+            // phone test, 2026-12-16).
             if (mode != Mode.Guardian) {
                 CardDivider()
-                QuietNotificationsRow()
-                CardDivider()
                 MenuRow(stringResource(R.string.settings_hidden), onHidden)
+            }
+        }
+
+        // Ruwano's own notifications, then those of the other apps (owner, 2026-12-25: two features, not one).
+        SectionHeader(stringResource(R.string.settings_group_notices))
+        RuwanoCard {
+            if (mode == Mode.Guardian) {
+                // The other rows live on Protection only, behind the PIN, with the other protections. Here Quiet
+                // notifications was a switch the child could not use: tapping it asked for the PIN (owner's UX review,
+                // 2026-12-15).
+                GuardianRemindersRow(ownReminders, noticeAccess, onOwnReminders)
+            } else {
+                MenuRow(stringResource(R.string.notices_title), onNotices)
+                CardDivider()
+                OtherNoticesRow()
+                CardDivider()
+                QuietNotificationsRow()
             }
         }
 
@@ -144,7 +155,6 @@ fun SettingsPage(
                 ChannelRow(channelAddress, onChannel)
             }
         }
-        Spacer(Modifier.height(24.dp))
     }
 }
 
@@ -179,14 +189,13 @@ private fun ChannelRow(address: String?, onOpen: (android.content.Intent) -> Uni
 /**
  * Quiet notifications. On only while Android really lets Ruwano see notifications (read again on every return), so
  * the switch never claims more than it does. Turning it on shows the disclosure first, then Android's own screen.
+ * [onSystemScreen]: that screen is about to open, so Protection is still open on return.
  */
 @Composable
-internal fun QuietNotificationsRow() {
+internal fun QuietNotificationsRow(onSystemScreen: () -> Unit = {}) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val prefs by com.ruwano.launcher.data.AppPrefsStore.prefs.collectAsStateWithLifecycle()
-    var check by remember { androidx.compose.runtime.mutableIntStateOf(0) }
-    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) { check++ }
-    val access = remember(check) { com.ruwano.launcher.data.QuietNotificationService.hasAccess(context) }
+    val access = rememberListenerAccess()
     var disclose by remember { mutableStateOf(false) }
     var confirmOff by remember { mutableStateOf(false) }
     if (confirmOff) {
@@ -195,7 +204,7 @@ internal fun QuietNotificationsRow() {
             title = stringResource(R.string.confirm_quiet_off_title),
             body = stringResource(R.string.confirm_quiet_off_body),
             continueLabel = stringResource(R.string.quiet_turn_off),
-            danger = true,
+            kind = com.ruwano.launcher.ui.DecisionKind.Protect,
             onContinue = {
                 confirmOff = false
                 com.ruwano.launcher.data.AppPrefsStore.update { it.setQuietNotifications(false) }
@@ -211,8 +220,8 @@ internal fun QuietNotificationsRow() {
             onContinue = {
                 disclose = false
                 com.ruwano.launcher.data.AppPrefsStore.update { it.setQuietNotifications(true) }
-                val page = android.content.Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
-                if (!com.ruwano.launcher.data.SystemScreens.open(context, listOf(page))) {
+                onSystemScreen()
+                if (!com.ruwano.launcher.data.SystemScreens.open(context, com.ruwano.launcher.data.SystemScreens.notificationAccess())) {
                     android.widget.Toast.makeText(context, R.string.screen_not_available, android.widget.Toast.LENGTH_LONG).show()
                 }
             },
@@ -318,7 +327,7 @@ private fun ScreenCoverRow(
         hint = stringResource(R.string.cover_subtitle),
     ) {
         if (needsOverlay) {
-            Text(stringResource(R.string.cover_needs_overlay), style = MaterialTheme.typography.bodyMedium, color = RuwanoAmber)
+            com.ruwano.launcher.ui.StatusNote(stringResource(R.string.cover_needs_overlay), StatusKind.Warning)
         }
     }
 }
@@ -352,24 +361,20 @@ internal fun CoverPage(onSystemScreen: () -> Unit, onBack: () -> Unit) {
         com.ruwano.launcher.data.screen.CoverSettingsStore.update(context, f)
     }
     val title = stringResource(R.string.cover_title)
-    val scroll = androidx.compose.foundation.rememberScrollState()
-    com.ruwano.launcher.ui.PageBackBar(onBack, title, com.ruwano.launcher.ui.titleScrolledAway(scroll))
-    Column(Modifier.fillMaxWidth().verticalScroll(scroll)) {
-        com.ruwano.launcher.ui.PageTitle(title)
+    PageFrame(title, onBack) {
         SectionHeader(stringResource(R.string.cover_gender), first = true)
         CoverWhom(s.gender) { g -> change { it.copy(gender = g) } }
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(RuwanoSectionGap))
         RuwanoCard { CoverSwitchAndApps(s, title, onSystemScreen, ::change) }
         SectionHeader(stringResource(R.string.cover_options))
         RuwanoCard(padded = true) { CoverOptions(s, ::change) }
-        Spacer(Modifier.height(24.dp))
     }
 }
 
 /** Everyone, Women or Men, as three cards in words. No figures: Ruwano is a text launcher. */
 @Composable
 private fun CoverWhom(gender: com.ruwano.launcher.core.CoverGender, onPick: (com.ruwano.launcher.core.CoverGender) -> Unit) {
-    Column(Modifier.selectableGroup(), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.selectableGroup(), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(RuwanoCardGap)) {
         com.ruwano.launcher.core.CoverGender.entries.forEach { g ->
             com.ruwano.launcher.ui.setup.ChoiceCard(
                 selected = g == gender,
@@ -382,8 +387,8 @@ private fun CoverWhom(gender: com.ruwano.launcher.core.CoverGender, onPick: (com
     Text(
         stringResource(R.string.cover_gender_note),
         style = MaterialTheme.typography.bodyMedium,
-        color = RuwanoMuted,
-        modifier = Modifier.padding(top = 10.dp),
+        color = RuwanoTextSecondary,
+        modifier = Modifier.padding(top = RuwanoSpace12),
     )
 }
 
@@ -499,7 +504,7 @@ internal fun ExpandRow(
     text: String,
     open: Boolean,
     summary: String? = null,
-    summaryColor: androidx.compose.ui.graphics.Color = RuwanoMuted,
+    summaryColor: androidx.compose.ui.graphics.Color = RuwanoTextSecondary,
     /** The row is also the title of what it opens (a question on Help): TalkBack can jump from one to the next. */
     heading: Boolean = false,
     onClick: () -> Unit,
@@ -515,18 +520,18 @@ internal fun ExpandRow(
                 stateDescription = state
                 if (heading) heading()
             }
-            .padding(horizontal = inset, vertical = 10.dp),
+            .padding(horizontal = inset, vertical = RuwanoSpace12),
         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(text, style = MaterialTheme.typography.titleMedium, color = RuwanoWhite)
-            if (summary != null) Text(summary, style = MaterialTheme.typography.bodyMedium, color = summaryColor)
+            Text(text, style = MaterialTheme.typography.titleMedium, color = RuwanoTextPrimary)
+            if (summary != null) Text(summary, style = MaterialTheme.typography.bodySmall, color = summaryColor)
         }
         androidx.compose.material3.Icon(
             if (open) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
             contentDescription = null,
-            tint = RuwanoMuted,
-            modifier = Modifier.padding(start = 8.dp).size(22.dp),
+            tint = RuwanoTextSecondary,
+            modifier = Modifier.padding(start = RuwanoSpace8).size(com.ruwano.launcher.ui.RuwanoIconSizeRow),
         )
     }
 }
@@ -537,10 +542,10 @@ private fun OptionLabel(title: Int, hint: Int? = null) {
     Text(
         stringResource(title),
         style = MaterialTheme.typography.titleSmall,
-        color = RuwanoWhite,
-        modifier = Modifier.padding(top = 16.dp).semantics { heading() },
+        color = RuwanoTextPrimary,
+        modifier = Modifier.padding(top = RuwanoSpace16).semantics { heading() },
     )
-    if (hint != null) Text(stringResource(hint), style = MaterialTheme.typography.bodyMedium, color = RuwanoMuted)
+    if (hint != null) Text(stringResource(hint), style = MaterialTheme.typography.bodyMedium, color = RuwanoTextSecondary)
 }
 
 @Composable
@@ -552,9 +557,9 @@ private fun Segments(labels: List<Int>, selected: Int, onPick: (Int) -> Unit) =
 @Composable
 private fun CoverStrength(value: Int, onChange: (Int) -> Unit) {
     val label = stringResource(R.string.cover_strength, value)
-    Text(label, style = MaterialTheme.typography.titleSmall, color = RuwanoWhite, modifier = Modifier.padding(top = 16.dp))
+    Text(label, style = MaterialTheme.typography.titleSmall, color = RuwanoTextPrimary, modifier = Modifier.padding(top = RuwanoSpace16))
     val colors = androidx.compose.material3.SliderDefaults.colors(
-        thumbColor = RuwanoAccent, activeTrackColor = RuwanoBrand, inactiveTrackColor = RuwanoSurfaceHigh,
+        thumbColor = RuwanoProgressBar, activeTrackColor = RuwanoProgressBar, inactiveTrackColor = RuwanoProgressTrack,
         activeTickColor = androidx.compose.ui.graphics.Color.Transparent,
         inactiveTickColor = androidx.compose.ui.graphics.Color.Transparent,
     )
@@ -572,8 +577,13 @@ private fun CoverStrength(value: Int, onChange: (Int) -> Unit) {
         },
     )
     Row(Modifier.fillMaxWidth()) {
-        Text(stringResource(R.string.cover_strength_light), style = MaterialTheme.typography.bodySmall, color = RuwanoMuted, modifier = Modifier.weight(1f))
-        Text(stringResource(R.string.cover_strength_strong), style = MaterialTheme.typography.bodySmall, color = RuwanoMuted)
+        Text(
+            stringResource(R.string.cover_strength_light),
+            style = MaterialTheme.typography.bodySmall,
+            color = RuwanoTextSecondary,
+            modifier = Modifier.weight(1f),
+        )
+        Text(stringResource(R.string.cover_strength_strong), style = MaterialTheme.typography.bodySmall, color = RuwanoTextSecondary)
     }
 }
 
@@ -583,11 +593,11 @@ private fun CoverStrength(value: Int, onChange: (Int) -> Unit) {
  */
 @Composable
 private fun CoverPreview(s: com.ruwano.launcher.core.CoverSettings) {
-    val figure = if (s.gray) RuwanoLightGray else RuwanoMagenta
-    val back = RuwanoSurfaceHigh
+    val figure = if (s.gray) RuwanoTextSecondary else RuwanoSelectionMark
+    val back = RuwanoSurfaceHighest
     androidx.compose.foundation.Canvas(
         Modifier
-            .padding(top = 12.dp)
+            .padding(top = RuwanoSpace12)
             .fillMaxWidth()
             .height(120.dp)
             .clip(com.ruwano.launcher.ui.RuwanoButtonShape)
@@ -637,11 +647,14 @@ private fun CoverPreview(s: com.ruwano.launcher.core.CoverSettings) {
                     for (j in -BLUR_STEPS..BLUR_STEPS) figureAt(BLUR_ALPHA, spread * i / BLUR_STEPS, spread * j / BLUR_STEPS)
                 }
             }
+            // Real black, as the cover itself paints it; not the page's color.
             com.ruwano.launcher.core.CoverStyle.Black -> drawRect(
-                RuwanoBlack, androidx.compose.ui.geometry.Offset(left, top), androidx.compose.ui.geometry.Size(boxW, size.height - top),
+                androidx.compose.ui.graphics.Color.Black,
+                androidx.compose.ui.geometry.Offset(left, top),
+                androidx.compose.ui.geometry.Size(boxW, size.height - top),
             )
             com.ruwano.launcher.core.CoverStyle.Gray -> drawRect(
-                RuwanoDarkGray, androidx.compose.ui.geometry.Offset(left, top), androidx.compose.ui.geometry.Size(boxW, size.height - top),
+                RuwanoControlBorder, androidx.compose.ui.geometry.Offset(left, top), androidx.compose.ui.geometry.Size(boxW, size.height - top),
             )
         }
     }

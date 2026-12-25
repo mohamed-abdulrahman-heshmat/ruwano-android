@@ -121,6 +121,7 @@ class AppPrefsEdgesTest {
             showAllAppsButton = true,
             showSupportOnHome = true,
             ownReminders = false,
+            protectionAlerts = false,
             quietNotifications = true,
             closeSharing = false,
             closeAi = true,
@@ -146,10 +147,16 @@ class AppPrefsEdgesTest {
     }
 
     @Test fun aDamagedSwitchFallsBackToItsProtectiveDefault() {
-        val p = AppPrefsCodec.decode("share=yes\nreminders=1\nai=TRUE")
+        val p = AppPrefsCodec.decode("share=yes\nreminders=1\nalerts=off\nai=TRUE")
         assertTrue(p.closeSharing)
         assertTrue(p.ownReminders)
+        assertTrue(p.protectionAlerts)
         assertFalse(p.closeAi)
+    }
+
+    @Test fun alertsAreOnForSomeoneWhoUpdatesAndForSomeoneNew() {
+        assertTrue(AppPrefs().protectionAlerts)
+        assertTrue(AppPrefsCodec.decode("dns=true\nreminders=false").protectionAlerts)
     }
 
     @Test fun negativeCountsReadBackAsZero() {

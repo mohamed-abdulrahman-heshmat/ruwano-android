@@ -15,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.toArgb
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CoroutineScope
@@ -162,8 +163,8 @@ object AppIconCache {
     /** The share of the square a legacy icon takes: about the 66 of 108 units that adaptive icons keep safe. */
     private const val LEGACY_SCALE = 0.64f
 
-    /** The plate behind legacy icons: a soft neutral that suits icons drawn for light backgrounds. */
-    private const val PLATE = 0xFFF1F0F5.toInt()
+    /** The plate behind legacy icons: the lightest color of the palette, which suits icons drawn for light backgrounds. */
+    private val PLATE = com.ruwano.launcher.ui.RuwanoTextPrimary.toArgb()
 
     fun clear() {
         memoryCache.clear()

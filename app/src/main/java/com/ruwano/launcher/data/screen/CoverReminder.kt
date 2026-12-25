@@ -98,7 +98,9 @@ object CoverReminder {
 
     private fun remindersOn(context: Context): Boolean {
         com.ruwano.launcher.data.AppPrefsStore.init(context)
-        return com.ruwano.launcher.data.AppPrefsStore.prefs.value.ownReminders
+        // Its own channel switched off in Android counts too.
+        return com.ruwano.launcher.data.AppPrefsStore.prefs.value.ownReminders &&
+            com.ruwano.launcher.data.OwnNotices.channelAllowed(context, com.ruwano.launcher.data.COVER_REMIND_CHANNEL)
     }
 
     /** The cover ended in the normal way. [byAndroid]: not from Ruwano's own switch. */

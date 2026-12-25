@@ -2,23 +2,18 @@ package com.ruwano.launcher.ui.setup
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -28,11 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.ruwano.launcher.R
 import com.ruwano.launcher.core.Mode
 import com.ruwano.launcher.core.SetupError
@@ -41,18 +32,23 @@ import com.ruwano.launcher.core.SetupState
 import com.ruwano.launcher.core.SetupStep
 import com.ruwano.launcher.ui.BrandMark
 import com.ruwano.launcher.ui.ProtectionUi
-import com.ruwano.launcher.ui.RuwanoAccent
-import com.ruwano.launcher.ui.RuwanoBlack
-import com.ruwano.launcher.ui.RuwanoBrand
+import com.ruwano.launcher.ui.RadioMark
+import com.ruwano.launcher.ui.RuwanoBorder
+import com.ruwano.launcher.ui.RuwanoBorderSelected
 import com.ruwano.launcher.ui.RuwanoCard
-import com.ruwano.launcher.ui.RuwanoCoral
-import com.ruwano.launcher.ui.RuwanoHairline
-import com.ruwano.launcher.ui.RuwanoLightGray
-import com.ruwano.launcher.ui.RuwanoMuted
-import com.ruwano.launcher.ui.RuwanoOutline
-import com.ruwano.launcher.ui.RuwanoSurface
-import com.ruwano.launcher.ui.RuwanoWhite
-import com.ruwano.launcher.ui.pageBody
+import com.ruwano.launcher.ui.RuwanoLineDivider
+import com.ruwano.launcher.ui.RuwanoSelectionMark
+import com.ruwano.launcher.ui.RuwanoSpace12
+import com.ruwano.launcher.ui.RuwanoSpace16
+import com.ruwano.launcher.ui.RuwanoSpace24
+import com.ruwano.launcher.ui.RuwanoSpace4
+import com.ruwano.launcher.ui.RuwanoSpace8
+import com.ruwano.launcher.ui.RuwanoSurfaceRaised
+import com.ruwano.launcher.ui.RuwanoTextPrimary
+import com.ruwano.launcher.ui.RuwanoTextSecondary
+import com.ruwano.launcher.ui.RuwanoWidthRadio
+import com.ruwano.launcher.ui.ScreenFrame
+import com.ruwano.launcher.ui.StatusKind
 import com.ruwano.launcher.ui.pin.DigitPad
 import com.ruwano.launcher.ui.pin.PinDots
 import com.ruwano.launcher.ui.pin.SecureWindow
@@ -61,13 +57,7 @@ import com.ruwano.launcher.ui.spokenWhenShown
 /** First-run setup. An opaque full-screen surface: nothing underneath can be touched or read by TalkBack. */
 @Composable
 fun SetupScreen(ui: ProtectionUi, onEvent: (SetupEvent) -> Unit) {
-    Column(
-        Modifier
-            .fillMaxSize()
-            .background(RuwanoBlack)
-            .safeDrawingPadding()
-            .pageBody(),
-    ) {
+    ScreenFrame {
         when (ui.setup.step) {
             SetupStep.Picker -> PickerStep(ui.setup, onEvent, canGoBack = ui.off)
             SetupStep.Recap -> RecapStep(ui.setup, ui.saving, ui.saveFailed, onEvent)
@@ -84,16 +74,16 @@ private fun ColumnScope.PickerStep(
     canGoBack: Boolean = false,
 ) {
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(RuwanoSpace16))
         LanguageChoice()
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(RuwanoSpace24))
         BrandMark(56.dp)
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(RuwanoSpace24))
         Title(stringResource(R.string.setup_title))
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(RuwanoSpace12))
         // An instruction, so it reads as body text, not a faded hint (P10, P11).
-        Text(stringResource(R.string.setup_handover), style = MaterialTheme.typography.bodyLarge, color = RuwanoLightGray)
-        Spacer(Modifier.height(28.dp))
+        Text(stringResource(R.string.setup_handover), style = MaterialTheme.typography.bodyLarge, color = RuwanoTextSecondary)
+        Spacer(Modifier.height(RuwanoSpace24))
         // The trial first: it is the choice most people start with and the one that can be changed later. Guardian
         // mode cannot go back to the trial, so it is not the first card a reflex tap lands on (owner's UX review).
         // The same card as the other: drawn lighter (no fill, gray type) it looked disabled, not like a choice
@@ -106,7 +96,7 @@ private fun ColumnScope.PickerStep(
                 description = stringResource(R.string.setup_test_desc),
                 onClick = { onEvent(SetupEvent.Choose(Mode.Test)) },
             )
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(RuwanoSpace12))
             ChoiceCard(
                 selected = state.mode == Mode.Guardian,
                 title = stringResource(R.string.setup_child),
@@ -148,7 +138,7 @@ private fun Title(text: String) {
 
 /**
  * One choice of a set (the mode here, whom the screen cover covers): a lifted card with a radio mark. The
- * selected card gets a violet border, a violet tint and a filled mark, so the choice is clear without color alone (P11).
+ * selected card gets a yellow border and a filled mark, so the choice is clear without color alone (P11).
  */
 @Composable
 internal fun ChoiceCard(selected: Boolean, title: String, description: String, onClick: () -> Unit) {
@@ -159,38 +149,32 @@ internal fun ChoiceCard(selected: Boolean, title: String, description: String, o
         Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(if (selected) RuwanoBrand.copy(alpha = 0.16f) else RuwanoSurface)
-            .border(if (selected) 2.dp else 1.dp, if (selected) RuwanoAccent else RuwanoHairline, shape)
+            .background(RuwanoSurfaceRaised)
+            .border(
+                if (selected) RuwanoBorderSelected else RuwanoBorder,
+                if (selected) RuwanoSelectionMark else RuwanoLineDivider,
+                shape,
+            )
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .heightIn(min = 60.dp)
-            .padding(horizontal = 18.dp, vertical = 16.dp),
+            .padding(horizontal = com.ruwano.launcher.ui.RuwanoCardInset, vertical = RuwanoSpace16),
         // Top, not centre: with a multi-line description the mark sits on the title's line, where the eye starts
         // (Material's rule for list items of three lines or more).
         verticalAlignment = Alignment.Top,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, style = titleStyle, color = RuwanoWhite)
+            Text(title, style = titleStyle, color = RuwanoTextPrimary)
             if (description.isNotEmpty()) {
-                Spacer(Modifier.height(4.dp))
-                Text(description, style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
+                Spacer(Modifier.height(RuwanoSpace4))
+                Text(description, style = MaterialTheme.typography.bodyMedium, color = RuwanoTextSecondary)
             }
         }
-        Spacer(Modifier.width(14.dp))
+        Spacer(Modifier.width(RuwanoSpace12))
         // Drawn only: the card already tells TalkBack it is selected.
         val markTop = with(androidx.compose.ui.platform.LocalDensity.current) {
-            ((titleStyle.lineHeight.toDp() - 24.dp) / 2).coerceAtLeast(0.dp)
+            ((titleStyle.lineHeight.toDp() - RuwanoWidthRadio) / 2).coerceAtLeast(0.dp)
         }
-        Box(
-            Modifier
-                .padding(top = markTop)
-                .size(24.dp)
-                .clip(CircleShape)
-                .border(2.dp, if (selected) RuwanoAccent else RuwanoOutline, CircleShape)
-                .clearAndSetSemantics {},
-            contentAlignment = Alignment.Center,
-        ) {
-            if (selected) Box(Modifier.size(12.dp).clip(CircleShape).background(RuwanoAccent))
-        }
+        RadioMark(selected, Modifier.padding(top = markTop))
     }
 }
 
@@ -199,29 +183,23 @@ private fun ColumnScope.RecapStep(state: SetupState, saving: Boolean, saveFailed
     val child = state.mode == Mode.Guardian
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
         Title(stringResource(if (child) R.string.setup_recap_title_child else R.string.setup_recap_title))
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(RuwanoSpace12))
         Text(
             stringResource(
                 if (child) R.string.setup_recap_child else R.string.setup_recap_test,
             ),
-            style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp, lineHeight = 26.sp),
-            color = RuwanoLightGray,
+            style = MaterialTheme.typography.bodyLarge,
+            color = RuwanoTextSecondary,
         )
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(RuwanoSpace24))
         // Privacy as its own titled block instead of a gray footnote (P10). Flat, per DESIGN.md: no card.
         RuwanoCard(padded = true) {
-            Text(
-                stringResource(R.string.privacy_title),
-                style = MaterialTheme.typography.titleLarge,
-                color = RuwanoWhite,
-                modifier = Modifier.semantics { heading() },
-            )
-            Spacer(Modifier.height(6.dp))
-            Text(stringResource(R.string.privacy_short), style = MaterialTheme.typography.bodyMedium, color = RuwanoLightGray)
+            com.ruwano.launcher.ui.CardTitle(stringResource(R.string.privacy_title))
+            Text(stringResource(R.string.privacy_short), style = MaterialTheme.typography.bodyMedium, color = RuwanoTextSecondary)
         }
         // Finishing could not be saved: said here, where the button is (audit U4); before, nothing showed.
         if (saveFailed) {
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(RuwanoSpace12))
             com.ruwano.launcher.ui.protection.SaveFailedNote()
         }
     }
@@ -244,7 +222,7 @@ private fun ColumnScope.PinStep(ui: ProtectionUi, onEvent: (SetupEvent) -> Unit)
     SecureWindow()
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
         Title(stringResource(if (confirming) R.string.pin_confirm else R.string.pin_create))
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(RuwanoSpace8))
         PinDots(count = entry.length)
         val message = when {
             ui.saveFailed -> R.string.save_failed
@@ -252,21 +230,20 @@ private fun ColumnScope.PinStep(ui: ProtectionUi, onEvent: (SetupEvent) -> Unit)
             state.error == SetupError.Mismatch -> R.string.pin_mismatch
             else -> null
         }
-        Text(
+        com.ruwano.launcher.ui.StatusNote(
             if (message != null) stringResource(message) else "",
-            style = MaterialTheme.typography.bodyMedium,
-            color = RuwanoCoral,
-            modifier = Modifier.heightIn(min = 24.dp).spokenWhenShown(),
+            StatusKind.Problem,
+            Modifier.heightIn(min = 24.dp).spokenWhenShown(),
         )
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(RuwanoSpace8))
         DigitPad(
             onDigit = { onEvent(SetupEvent.Press(it)) },
             onDelete = { onEvent(SetupEvent.Delete) },
             // The same rule as Next below.
             onEnter = { if (entry.isNotEmpty() && !ui.saving) onEvent(SetupEvent.Next) },
         )
-        Spacer(Modifier.height(16.dp))
-        Text(stringResource(R.string.pin_keep), style = MaterialTheme.typography.bodyMedium, color = RuwanoMuted)
+        Spacer(Modifier.height(RuwanoSpace16))
+        Text(stringResource(R.string.pin_keep), style = MaterialTheme.typography.bodyMedium, color = RuwanoTextSecondary)
     }
     Buttons(
         backEnabled = !ui.saving,
@@ -287,18 +264,12 @@ private fun Buttons(
     onNext: () -> Unit,
     saving: Boolean = false,
 ) {
-    // Saving the PIN or the mode takes a moment: a thin bar says the tap was heard, instead of a silent wait.
-    if (saving) {
-        androidx.compose.material3.LinearProgressIndicator(
-            modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-            color = RuwanoAccent,
-            trackColor = RuwanoSurface,
-        )
-    }
     com.ruwano.launcher.ui.FooterButtons(
         primaryLabel = nextLabel,
         onPrimary = onNext,
         onBack = if (backEnabled) onBack else null,
         primaryEnabled = nextEnabled,
+        // Saving the PIN or the mode takes a moment.
+        busy = saving,
     )
 }

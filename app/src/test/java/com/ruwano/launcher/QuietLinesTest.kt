@@ -80,6 +80,10 @@ class QuietLinesTest {
         compose.onNodeWithText(string(R.string.ready_item_filter_unsure)).assertExists()
         VpnStatus.lookupsChecked(true)
         compose.waitForIdle()
+        // Nor while its service has not answered yet.
+        compose.onNodeWithText(string(R.string.ready_item_filter_unsure)).assertExists()
+        VpnStatus.resolver(true)
+        compose.waitForIdle()
         compose.onNodeWithText(string(R.string.ready_item_filter)).assertExists()
     }
 

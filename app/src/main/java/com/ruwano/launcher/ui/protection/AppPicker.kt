@@ -33,7 +33,7 @@ import com.ruwano.launcher.ui.AppTickRow
 import com.ruwano.launcher.ui.EmptyApps
 import com.ruwano.launcher.ui.GroupLabel
 import com.ruwano.launcher.ui.PickHint
-import com.ruwano.launcher.ui.RuwanoMuted
+import com.ruwano.launcher.ui.RuwanoTextSecondary
 import com.ruwano.launcher.ui.group
 import com.ruwano.launcher.ui.launcher.DisclosureDialog
 import com.ruwano.launcher.ui.launcher.ExpandRow
@@ -289,6 +289,6 @@ private fun LazyListScope.pickRows(
         app,
         checked = app.packageName in chosen,
         enabled = !locked,
-        notes = { if (locked && why != null) Text(why, style = MaterialTheme.typography.bodyMedium, color = RuwanoMuted) },
+        notes = { if (locked && why != null) Text(why, style = MaterialTheme.typography.bodySmall, color = RuwanoTextSecondary) },
     ) { onToggle(app.packageName, it) }
 }
