@@ -30,6 +30,10 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
 - Protection stays open, with no new PIN, for a guardian who comes back from such a step within those 10 minutes.
 - Guardian: Android's own Notification access page is not covered by the Settings guard, so quiet notifications can
   still be switched off there. Inside Ruwano, turning them off needs the PIN (Protection).
+- Other apps' notifications: Android hands a notification over after it is posted, so it can ring or show for a moment before Ruwano
+  removes it. An app that is hidden while Quiet notifications is on follows that rule too, so its missed calls go.
+- In the trial, Android's App info page for Ruwano, opened from "Other apps' notifications", is closed when the person hid or paused
+  the Settings app: that page has Force stop, so it passes only from Protection.
 - Quiet notifications: a message set aside comes back when the pause or the break was to end. Ended sooner by hand, it still
   waits for that time: Android gives an app no call that brings it back earlier. The switch says so.
 - The website filter works in browsers and the chosen apps only (owner, 2026-12-22). An app that is not chosen is not
@@ -88,6 +92,12 @@ four `RUWANO_UPLOAD_*` secrets (see `CLAUDE.md`). Until they exist, a release bu
   That path is checked by unit tests only: no phone newer than Android 9 was tried.
 - This page is a hard one: a picture that is moved reports no scrolling, so Ruwano has only the pixels to go by. Lists in
   apps mostly do report it. The same measurement in a list has not been made.
+
+## Needs a phone test (other apps' notifications, 2026-12-25)
+
+- Tick a chat app: its message goes, its call and its missed call stay, and no empty group is left in the shade.
+- The access taken away in Android: the row says "Needs access" and the page says that nothing is turned off.
+- An APK installed by hand on Android 13 or newer: "Allow restricted settings" is where the page says, also with a Guardian.
 
 ## Needs a phone test (council, 2026-12-23)
 

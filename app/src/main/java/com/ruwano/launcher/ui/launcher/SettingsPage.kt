@@ -110,12 +110,6 @@ fun SettingsPage(
                 hint = stringResource(R.string.settings_show_support_desc),
             )
             CardDivider()
-            if (mode == Mode.Guardian) {
-                GuardianRemindersRow(ownReminders, noticeAccess, onOwnReminders)
-            } else {
-                MenuRow(stringResource(R.string.notices_title), onNotices)
-            }
-            CardDivider()
             // The current language, like Protection names its mode: a row that opens a choice shows the choice.
             val language = when (com.ruwano.launcher.data.AppLanguage.current(androidx.compose.ui.platform.LocalContext.current)) {
                 null -> stringResource(R.string.language_system)
@@ -125,15 +119,28 @@ fun SettingsPage(
             MenuRow(stringResource(R.string.settings_language), language, onLanguage)
             CardDivider()
             MenuRow(stringResource(R.string.settings_privacy), onPrivacy)
-            // Rows of the trial only, last: every row both modes share keeps its place when the mode changes (owner's
-            // phone test, 2026-12-16). Guardian mode: the switch lives on Protection only, behind the PIN, with the
-            // other protections. Here it was a switch the child could not use: tapping it asked for the PIN (owner's
-            // UX review, 2026-12-15).
+            // A row of the trial only, last: every row both modes share keeps its place when the mode changes (owner's
+            // phone test, 2026-12-16).
             if (mode != Mode.Guardian) {
                 CardDivider()
-                QuietNotificationsRow()
-                CardDivider()
                 MenuRow(stringResource(R.string.settings_hidden), onHidden)
+            }
+        }
+
+        // Ruwano's own notifications, then those of the other apps (owner, 2026-12-25: two features, not one).
+        SectionHeader(stringResource(R.string.settings_group_notices))
+        RuwanoCard {
+            if (mode == Mode.Guardian) {
+                // The other rows live on Protection only, behind the PIN, with the other protections. Here Quiet
+                // notifications was a switch the child could not use: tapping it asked for the PIN (owner's UX review,
+                // 2026-12-15).
+                GuardianRemindersRow(ownReminders, noticeAccess, onOwnReminders)
+            } else {
+                MenuRow(stringResource(R.string.notices_title), onNotices)
+                CardDivider()
+                OtherNoticesRow()
+                CardDivider()
+                QuietNotificationsRow()
             }
         }
 
@@ -182,14 +189,13 @@ private fun ChannelRow(address: String?, onOpen: (android.content.Intent) -> Uni
 /**
  * Quiet notifications. On only while Android really lets Ruwano see notifications (read again on every return), so
  * the switch never claims more than it does. Turning it on shows the disclosure first, then Android's own screen.
+ * [onSystemScreen]: that screen is about to open, so Protection is still open on return.
  */
 @Composable
-internal fun QuietNotificationsRow() {
+internal fun QuietNotificationsRow(onSystemScreen: () -> Unit = {}) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val prefs by com.ruwano.launcher.data.AppPrefsStore.prefs.collectAsStateWithLifecycle()
-    var check by remember { androidx.compose.runtime.mutableIntStateOf(0) }
-    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) { check++ }
-    val access = remember(check) { com.ruwano.launcher.data.QuietNotificationService.hasAccess(context) }
+    val access = rememberListenerAccess()
     var disclose by remember { mutableStateOf(false) }
     var confirmOff by remember { mutableStateOf(false) }
     if (confirmOff) {
@@ -214,8 +220,8 @@ internal fun QuietNotificationsRow() {
             onContinue = {
                 disclose = false
                 com.ruwano.launcher.data.AppPrefsStore.update { it.setQuietNotifications(true) }
-                val page = android.content.Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
-                if (!com.ruwano.launcher.data.SystemScreens.open(context, listOf(page))) {
+                onSystemScreen()
+                if (!com.ruwano.launcher.data.SystemScreens.open(context, com.ruwano.launcher.data.SystemScreens.notificationAccess())) {
                     android.widget.Toast.makeText(context, R.string.screen_not_available, android.widget.Toast.LENGTH_LONG).show()
                 }
             },

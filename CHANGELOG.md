@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Other apps' notifications (2026-12-25)
+Asked for by the owner. Not tried on a phone; the words are drafts.
+- **A page to turn off the notifications of any app:** tick it, and Ruwano removes its notifications as they arrive, whether or not
+  Quiet notifications is on. Calls, missed calls, alarms and ongoing notifications still come through. Android's notification access
+  is asked for at the first tick, after a notice. Without it the page says that nothing is turned off.
+- **Settings has a group "Notifications":** Ruwano's own, other apps', and Quiet notifications. With a Guardian the page is on
+  Protection, under "Closed apps and links", behind the PIN.
+
 ### The same parts and the same spaces everywhere (2026-12-25)
 Asked for by the owner, from the Atomic Design review of the Figma file "Ruwano Android". Not tried on a phone.
 - **A question that turns protection down leads with the way out:** it is the yellow button on top, and turning off is an outline under it. So

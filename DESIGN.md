@@ -157,6 +157,8 @@ available") is a `ScreenFrame`: 16dp above and below, its actions at the bottom.
   16dp with bodySmall, and 8dp to the words.
 - **State marks** — a state is never a filled box (that reads as a button): the same icon and the word,
   or a StatusMark before a sentence (the icon in a 28dp space; not known and optional are gray).
+- **Other apps' notifications** (`OtherNoticesPage`) — the choosing page. "Off", "Off for 2 apps" and "Notifications off" only while Android
+  gives the access; without it a warning card with the main button, "2 apps chosen" and "Chosen".
 - **Ruwano's notifications** (`NoticesPage`) — a switch is on only when the choice, the app's notifications and the channel in Android all
   allow it. What only Android can change is a row with a state and an arrow, never a switch.
 - **ChoiceCard** — selectable card with a radio mark; selected = 2dp yellow border and a filled mark, no tint.

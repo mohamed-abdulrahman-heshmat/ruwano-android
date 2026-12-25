@@ -448,7 +448,11 @@ private fun SubPageContent(
                 ClosedChoices()
                 // Guardian mode: quiet notifications are turned off here, behind the PIN (Settings sends the guardian here).
                 if (guardian) {
-                    com.ruwano.launcher.ui.RuwanoCard(Modifier.padding(top = RuwanoSpace12)) { com.ruwano.launcher.ui.launcher.QuietNotificationsRow() }
+                    com.ruwano.launcher.ui.RuwanoCard(Modifier.padding(top = RuwanoSpace12)) {
+                        com.ruwano.launcher.ui.launcher.QuietNotificationsRow(actions.onSystemScreen)
+                        com.ruwano.launcher.ui.CardDivider()
+                        com.ruwano.launcher.ui.launcher.OtherNoticesRow(actions.onSystemScreen)
+                    }
                 }
             }
             SubPage.Cover -> Unit

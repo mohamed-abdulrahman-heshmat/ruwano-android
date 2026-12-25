@@ -281,4 +281,40 @@ class TokenDesignShots : ShotTest() {
             onPrivacy = {}, onProtection = {}, onReplayTutorial = {}, onBack = {},
         )
     }
+
+    /** The same in full: the group of notifications is under the first ones. */
+    @Config(qualifiers = "ar-$LONG")
+    @Test
+    fun settingsTrialWholeArabic() = shot("140-settings-trial-whole-ar") {
+        com.ruwano.launcher.ui.launcher.SettingsPage(
+            mode = Mode.Test, showIcons = true, onShowIcons = {}, onSupport = {}, onHidden = {}, onHelp = {}, onLanguage = {},
+            onPrivacy = {}, onProtection = {}, onReplayTutorial = {}, onBack = {},
+        )
+    }
+
+    /** "Other apps' notifications", with two apps chosen. */
+    private fun otherNotices(name: String, access: Boolean, two: Boolean = true, large: Boolean = false, act: () -> Unit = {}) = shot(name, act = act) {
+        val apps = listOf("Clock", "Instagram", "Messages", "Spotify", "WhatsApp", "YouTube").map { com.ruwano.launcher.core.AppInfo(it, "com.example.$it") }
+        val page = @Composable {
+            com.ruwano.launcher.ui.launcher.OtherNoticesPage(
+                apps, if (two) setOf("com.example.Instagram", "com.example.YouTube") else emptySet(), access, mayBeGreyedOut = true,
+                onToggle = { _, _ -> }, onAllow = {}, onAppInfo = {}, onBack = {},
+            )
+        }
+        if (large) Large(page) else page()
+    }
+
+    @Test fun otherNotices() = otherNotices("141-other-notices", access = true)
+
+    @Config(qualifiers = "ar-$PHONE")
+    @Test
+    fun otherNoticesArabic() = otherNotices("142-other-notices-ar", access = true)
+
+    @Config(qualifiers = "ar-$PHONE")
+    @Test
+    fun otherNoticesNoAccessArabic() = otherNotices("143-other-notices-no-access-ar", access = false)
+
+    @Config(qualifiers = "ar-$PHONE")
+    @Test
+    fun otherNoticesLargeArabic() = otherNotices("144-other-notices-large-ar", access = false, large = true)
 }

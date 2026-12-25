@@ -87,6 +87,8 @@ class SettingsPageTest {
         compose.onNodeWithText(string(R.string.settings_hidden)).assertDoesNotExist()
         // Quiet notifications is on Protection only, behind the PIN: no switch here that asks for the PIN.
         compose.onNodeWithText(string(R.string.settings_quiet)).assertDoesNotExist()
+        // The same for the notifications of other apps.
+        compose.onNodeWithText(string(R.string.silenced_title)).assertDoesNotExist()
         // The Protection row names the mode in use.
         compose.onNodeWithText(string(R.string.protection_mode_guardian)).assertExists()
     }

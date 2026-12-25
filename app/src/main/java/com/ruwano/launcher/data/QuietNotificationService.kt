@@ -9,12 +9,14 @@ import android.service.notification.StatusBarNotification
 import com.ruwano.launcher.AppRepository
 import com.ruwano.launcher.core.Gate
 import com.ruwano.launcher.core.Mode
+import com.ruwano.launcher.core.NoticeTraits
 import com.ruwano.launcher.core.NotificationQuiet
 
 /**
- * Quiet notifications (opt-in, General settings). Android hands every new notification to this listener; Ruwano looks
- * only at which app posted it and whether it is a call, and removes it when that app is not available right now. It
- * never reads the title or text, and stores and sends nothing.
+ * Quiet notifications and "Other apps' notifications" (both opt-in, Settings). Android hands every new notification to this
+ * listener; Ruwano looks only at which app posted it and what kind it is, such as a call. It removes it when the person turned
+ * that app's notifications off, or, with Quiet notifications on, when that app is not available right now. It never reads the
+ * title or text, and stores and sends nothing.
  */
 class QuietNotificationService : NotificationListenerService() {
     // The callbacks run on the main thread, which is also the home screen's: the check runs here instead, one at a
@@ -28,8 +30,10 @@ class QuietNotificationService : NotificationListenerService() {
     }
 
     override fun onListenerDisconnected() {
-        // Some phones unbind a listener and never bind it again: asked back while the switch is on (council review).
-        if (AppPrefsStore.prefs.value.quietNotifications) {
+        // Some phones unbind a listener and never bind it again: asked back while the switch is on (council review), or an
+        // app is chosen.
+        val prefs = AppPrefsStore.prefs.value
+        if (prefs.quietNotifications || prefs.silencedApps.isNotEmpty()) {
             runCatching { requestRebind(android.content.ComponentName(this, QuietNotificationService::class.java)) }
         }
         super.onListenerDisconnected()
@@ -59,6 +63,11 @@ class QuietNotificationService : NotificationListenerService() {
     private fun check(sbn: StatusBarNotification) {
         AppPrefsStore.init(this)
         val prefs = AppPrefsStore.prefs.value
+        // First, and also while Quiet notifications or all protection is off: removed for good, never set aside.
+        if (turnedOff(sbn, prefs)) {
+            runCatching { cancelNotification(sbn.key) }
+            return
+        }
         if (!prefs.quietNotifications || nothingClosed()) return
         // Loaded once for this service when the app list is not in memory (the listener runs without the UI): a burst of
         // chat notifications scanned every installed app once per notification.
@@ -104,6 +113,24 @@ class QuietNotificationService : NotificationListenerService() {
         )
         runCatching { if (aside != null) snoozeNotification(sbn.key, aside) else cancelNotification(sbn.key) }
     }
+
+    /** The person turned this app's notifications off, and this one goes. A work copy of the app is another user's: not chosen. */
+    private fun turnedOff(sbn: StatusBarNotification, prefs: com.ruwano.launcher.core.AppPrefs): Boolean {
+        if (sbn.user != android.os.Process.myUserHandle()) return false
+        if (!NotificationQuiet.turnedOff(sbn.packageName, packageName, prefs, traits(sbn))) return false
+        if (!isSummary(sbn)) return true
+        // Not known what else is in the group: the summary stays.
+        val group = runCatching { activeNotifications?.filter { it.groupKey == sbn.groupKey && !isSummary(it) } }.getOrNull() ?: return false
+        return NotificationQuiet.summaryGoes(group.map(::traits))
+    }
+
+    private fun isSummary(sbn: StatusBarNotification): Boolean = sbn.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0
+
+    private fun traits(sbn: StatusBarNotification) = NoticeTraits(
+        category = sbn.notification.category,
+        fullScreen = sbn.notification.fullScreenIntent != null,
+        ongoing = sbn.isOngoing || sbn.notification.flags and Notification.FLAG_FOREGROUND_SERVICE != 0,
+    )
 
     /** Protection is turned off: nothing is closed, so nothing is quieted either. */
     private fun nothingClosed(): Boolean = LockEngineProvider.get(applicationContext).mode == null && ProtectionOff.on(applicationContext)
