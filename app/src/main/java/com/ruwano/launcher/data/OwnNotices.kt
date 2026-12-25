@@ -59,6 +59,15 @@ object OwnNotices {
         return channelPage(c, ALERT_CHANNEL)
     }
 
+    /** False once the person turned the notice of a running protection off in Android. */
+    fun protectionNoticeAllowed(c: Context): Boolean = channelAllowed(c, PROTECTION_CHANNEL)
+
+    /** Android's page for that notice. */
+    fun protectionPage(c: Context): List<Intent> {
+        runCatching { ensureProtectionChannel(c) }
+        return channelPage(c, PROTECTION_CHANNEL)
+    }
+
     private fun channelPage(c: Context, id: String): List<Intent> = listOf(
         Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
             .putExtra(Settings.EXTRA_APP_PACKAGE, c.packageName)

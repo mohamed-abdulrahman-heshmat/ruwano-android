@@ -129,8 +129,10 @@
     <string name="settings_show_all_apps">Show All apps button on Home</string>
     <!-- Draft words: they wait for the work on voice and tone. -->
     <string name="notices_title">Ruwano\'s notifications</string>
-    <string name="notices_hint">Reminders and protection alerts. Android still shows one notice while protection runs.</string>
-    <string name="notices_hint_pin">Reminders and protection alerts. Android still shows one notice while protection runs. Turning this off needs the PIN.</string>
+    <string name="notices_hint">Reminders and protection alerts.</string>
+    <string name="notices_hint_pin">Reminders and protection alerts. Turning this off needs the PIN.</string>
+    <string name="notices_protection_stays">The protection notice still shows.</string>
+    <string name="notices_protection_settings">Notice settings in Android</string>
     <string name="notices_off_in_android">Off in Android</string>
     <string name="notices_alerts_off_title">Turn off protection alerts?</string>
     <string name="notices_alerts_off_body">If the website filter or another part of protection stops, Ruwano will not tell you.</string>
@@ -524,7 +526,8 @@
     <string name="help_q7">Protection stops by itself after a while.</string>
     <string name="help_a7">Some phones (Xiaomi, Oppo, Realme, Vivo, Samsung, Huawei, Infinix) stop background apps. Tap Open app info below, set Battery to “Unrestricted”, and turn on Autostart if there is one.</string>
     <string name="help_battery_button">Open app info</string>
-    <string name="menu_guardian_options">Guardian options (asks for the PIN)</string>
+    <string name="menu_guardian_options">Guardian options</string>
+    <string name="asks_for_pin">Asks for the PIN</string>
     <string name="guardian_options_hint">PIN accepted. These options are for this app only and close when you leave Ruwano.</string>
     <string name="menu_remove_child">Remove approval</string>
     <string name="menu_open_content">Ruwano cannot filter what is shown inside this app. You can hide it or give it a daily time limit.</string>
@@ -715,7 +718,7 @@
     <!-- Drafts, until the voice and tone are settled. -->
     <string name="settings_group_notices">Notifications</string>
     <string name="silenced_title">Other apps\' notifications</string>
-    <string name="silenced_hint">When off, only calls, missed calls, alarms and ongoing ones like music come through.</string>
+    <string name="silenced_hint">Off: only calls, missed calls, alarms and ongoing ones like music.</string>
     <string name="silenced_disclosure_body">Android has to allow this first: Ruwano will open the Notification access settings.\n\nRuwano looks only at which app sent each notification and what kind it is, such as a call or an alarm, and removes it. It does not read, save or send any text. Apps that are hidden, closed or paused stay silent even after you turn this back on.</string>
     <string name="silenced_no_access">Nothing is turned off. Ruwano does not have notification access in Android.</string>
     <string name="silenced_greyed_out">Greyed out in Android? Open App info, tap the three-dot menu, then Allow restricted settings.</string>

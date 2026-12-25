@@ -64,6 +64,8 @@ fun SettingsPage(
     onShowSupport: (Boolean) -> Unit = {},
     /** With a Guardian: asks for the PIN before Ruwano's notifications can be turned off. */
     onNoticesPin: () -> Unit = {},
+    /** With a Guardian: asks for the PIN before Android's page of the protection notice opens. */
+    onNoticePagePin: () -> Unit = {},
     noticeAccess: com.ruwano.launcher.core.NoticeAccess = rememberNoticeAccess(),
     onSupport: () -> Unit,
     onHidden: () -> Unit,
@@ -106,7 +108,6 @@ fun SettingsPage(
                 showSupport,
                 onShowSupport,
                 hint = stringResource(R.string.settings_show_support_desc),
-                icon = R.drawable.ic_tile_support,
             )
             CardDivider()
             // The current language, like Protection names its mode: a row that opens a choice shows the choice.
@@ -129,7 +130,11 @@ fun SettingsPage(
         // Ruwano's own notifications, then those of the other apps (owner, 2026-12-25: two switches, no pages).
         SectionHeader(stringResource(R.string.settings_group_notices))
         RuwanoCard {
-            OwnNoticesSwitch(onNoticesPin.takeIf { mode == Mode.Guardian }, noticeAccess)
+            OwnNoticesSwitch(
+                onNoticesPin.takeIf { mode == Mode.Guardian },
+                noticeAccess,
+                onPagePin = onNoticePagePin.takeIf { mode == Mode.Guardian },
+            )
             CardDivider()
             OtherNoticesSwitch()
         }

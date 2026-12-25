@@ -31,6 +31,7 @@ import com.ruwano.launcher.data.AppPrefsStore
 import com.ruwano.launcher.data.OwnNotices
 import com.ruwano.launcher.data.QuietNotificationService
 import com.ruwano.launcher.data.SystemScreens
+import com.ruwano.launcher.ui.ArrowAction
 import com.ruwano.launcher.ui.DecisionDialog
 import com.ruwano.launcher.ui.DialogText
 import com.ruwano.launcher.ui.RuwanoSpace12
@@ -74,9 +75,17 @@ internal fun NoticesOffDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) = De
  * "Ruwano's notifications": one switch for its reminders and its protection alerts.
  *
  * @param onPin with a Guardian: asks for the PIN, then [NoticesOffDialog] follows. Null: the dialog shows here.
+ * @param onPagePin with a Guardian: asks for the PIN, then Android's page of the protection notice opens. Null: it opens
+ * at once.
+ * @param noticeHeld a protection service is running, so its notice is up.
  */
 @Composable
-internal fun OwnNoticesSwitch(onPin: (() -> Unit)?, access: NoticeAccess = rememberNoticeAccess()) {
+internal fun OwnNoticesSwitch(
+    onPin: (() -> Unit)?,
+    access: NoticeAccess = rememberNoticeAccess(),
+    onPagePin: (() -> Unit)? = null,
+    noticeHeld: Boolean = com.ruwano.launcher.data.protectionNoticeHeld(),
+) {
     val context = LocalContext.current
     val prefs by AppPrefsStore.prefs.collectAsStateWithLifecycle()
     LaunchedEffect(access) { OwnNotices.noteAndroidState(context) }
@@ -115,6 +124,18 @@ internal fun OwnNoticesSwitch(onPin: (() -> Unit)?, access: NoticeAccess = remem
         // Wanted, and off in Android: why the switch is off.
         if (prefs.ownNotices && !on) {
             StatusNote(stringResource(R.string.notices_off_in_android), StatusKind.Warning, style = MaterialTheme.typography.bodySmall)
+        }
+        // Off, and one notice still shows: said here, with the way to Android's switch for it. Without this the switch
+        // seemed to do nothing (owner's phone test, 2026-12-25).
+        if (!on && noticeHeld && access.app && OwnNotices.protectionNoticeAllowed(context)) {
+            StatusNote(stringResource(R.string.notices_protection_stays), StatusKind.Neutral, style = MaterialTheme.typography.bodySmall)
+            Spacer(Modifier.height(RuwanoSpace12))
+            ArrowAction(stringResource(R.string.notices_protection_settings), {
+                if (onPagePin != null) onPagePin() else open(context, OwnNotices.protectionPage(context))
+            })
+            if (onPagePin != null) {
+                Text(stringResource(R.string.asks_for_pin), style = MaterialTheme.typography.bodySmall, color = RuwanoTextSecondary)
+            }
         }
     }
 }

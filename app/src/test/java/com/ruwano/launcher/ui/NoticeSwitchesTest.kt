@@ -70,6 +70,24 @@ class NoticeSwitchesTest {
     }
 
     @Test
+    fun offSaysTheProtectionNoticeStaysAndWithAGuardianAsksForThePinFirst() {
+        AppPrefsStore.update { it.setOwnNotices(false) }
+        var asked = 0
+        compose.setContent {
+            RuwanoTheme { OwnNoticesSwitch(onPin = {}, access = allowed, onPagePin = { asked++ }, noticeHeld = true) }
+        }
+        compose.onNodeWithText(string(R.string.notices_protection_stays)).assertExists()
+        compose.onNodeWithText(string(R.string.notices_protection_settings)).performClick()
+        assertEquals(1, asked)
+    }
+
+    @Test
+    fun noLineAboutTheProtectionNoticeWhileTheSwitchIsOn() {
+        compose.setContent { RuwanoTheme { OwnNoticesSwitch(onPin = null, access = allowed, noticeHeld = true) } }
+        compose.onNodeWithText(string(R.string.notices_protection_stays)).assertDoesNotExist()
+    }
+
+    @Test
     fun otherAppsOffShowsTheNoticeFirstAndNotNowKeepsThemOn() {
         compose.setContent { RuwanoTheme { OtherNoticesSwitch(access = false, mayBeGreyedOut = false) } }
         others().assertIsOn().performClick()

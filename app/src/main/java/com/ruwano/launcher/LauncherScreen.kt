@@ -151,6 +151,12 @@ private const val SETTINGS_STATE_KEY = "settings"
 /** In place of an app's package name in [LauncherInputs.onAppOptions]: the PIN is asked for Ruwano's notifications. */
 internal const val NOTICES_PIN = "ruwano:notices"
 
+/** The same, for Android's page of the protection notice. */
+internal const val NOTICE_PAGE = "ruwano:notice-page"
+
+/** The widest "Just for today" with its name gets on Home; All apps stays this far from each side. */
+private val WidthSupportButton = 88.dp
+
 /**
  * What the launcher needs from the protection layer; the router builds it from the ViewModel state.
  * A data class with remembered callbacks, so an unchanged value does not recompose the launcher.
@@ -655,6 +661,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                         showSupport = prefs.showSupportOnHome,
                         onShowSupport = { on -> AppPrefsStore.update { it.setShowSupportOnHome(on) } },
                         onNoticesPin = { input.onAppOptions(NOTICES_PIN) },
+                        onNoticePagePin = { input.onAppOptions(NOTICE_PAGE) },
                         onSupport = { enterScreen(Screen.Support) },
                         onHidden = { enterScreen(Screen.Hidden) },
                         onHelp = { enterScreen(Screen.Help) },
@@ -796,7 +803,16 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                 onDismiss = input.onAppOptionsDone,
             )
         }
-        input.unlockedApp?.takeIf { it != NOTICES_PIN }?.let { pkg ->
+        if (input.unlockedApp == NOTICE_PAGE) {
+            LaunchedEffect(Unit) {
+                val page = com.ruwano.launcher.data.OwnNotices.protectionPage(context)
+                if (!com.ruwano.launcher.data.SystemScreens.open(context, page)) {
+                    android.widget.Toast.makeText(context, R.string.screen_not_available, android.widget.Toast.LENGTH_LONG).show()
+                }
+                input.onAppOptionsDone()
+            }
+        }
+        input.unlockedApp?.takeIf { it != NOTICES_PIN && it != NOTICE_PAGE }?.let { pkg ->
             val app = apps.firstOrNull { it.packageName == pkg }
             if (app == null) {
                 // Removed meanwhile (for example just uninstalled): nothing left to show.
@@ -1186,10 +1202,11 @@ internal fun HomeScreen(
                     Row(
                         Modifier
                             // Centred, and clear of the button's corner on both sides: a tap there is never the other one.
-                            .align(Alignment.Center)
-                            .padding(horizontal = com.ruwano.launcher.ui.RuwanoControlHeight + RuwanoSpace8)
+                            // Level with the box of "Just for today", whose name stands under it.
+                            .align(if (onSupport != null) Alignment.TopCenter else Alignment.Center)
+                            .padding(horizontal = if (onSupport != null) WidthSupportButton else 0.dp)
                             .fillMaxWidth()
-                            .heightIn(min = 48.dp)
+                            .heightIn(min = if (onSupport != null) com.ruwano.launcher.ui.RuwanoControlHeight else 48.dp)
                             .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onOpenList)
                             .padding(vertical = RuwanoSpace8),
                         horizontalArrangement = Arrangement.Center,
@@ -1205,22 +1222,37 @@ internal fun HomeScreen(
                         Text(stringResource(R.string.home_all_apps), style = MaterialTheme.typography.labelLarge, color = RuwanoTextSecondary)
                     }
                 }
-                // "Just for today", as its waves alone: the name says nothing to someone who looks at the phone, and the
-                // mark even less (owner, 2026-12-25). The same square as the app list's gear.
+                // "Just for today": its waves in a box, and its name small under them, as one thing to press. The waves alone
+                // said nothing (owner's phone test, 2026-12-25).
                 if (onSupport != null) {
-                    IconButton(
-                        onClick = onSupport,
-                        modifier = Modifier
-                            .align(Alignment.CenterEnd)
-                            .size(com.ruwano.launcher.ui.RuwanoControlHeight)
-                            .background(com.ruwano.launcher.ui.RuwanoControlBackground, com.ruwano.launcher.ui.RuwanoButtonShape)
-                            .border(com.ruwano.launcher.ui.RuwanoBorder, com.ruwano.launcher.ui.RuwanoControlBorder, com.ruwano.launcher.ui.RuwanoButtonShape),
+                    Column(
+                        Modifier
+                            .align(Alignment.TopEnd)
+                            .widthIn(max = WidthSupportButton)
+                            .clip(com.ruwano.launcher.ui.RuwanoButtonShape)
+                            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onSupport),
+                        horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        Icon(
-                            androidx.compose.ui.res.painterResource(R.drawable.ic_tile_support),
-                            contentDescription = stringResource(R.string.settings_support),
-                            tint = RuwanoTextSecondary,
-                            modifier = Modifier.size(24.dp),
+                        Box(
+                            Modifier
+                                .size(com.ruwano.launcher.ui.RuwanoControlHeight)
+                                .background(com.ruwano.launcher.ui.RuwanoControlBackground, com.ruwano.launcher.ui.RuwanoButtonShape)
+                                .border(com.ruwano.launcher.ui.RuwanoBorder, com.ruwano.launcher.ui.RuwanoControlBorder, com.ruwano.launcher.ui.RuwanoButtonShape),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                androidx.compose.ui.res.painterResource(R.drawable.ic_tile_support),
+                                contentDescription = null,
+                                tint = RuwanoTextSecondary,
+                                modifier = Modifier.size(24.dp),
+                            )
+                        }
+                        Text(
+                            stringResource(R.string.settings_support),
+                            Modifier.padding(top = RuwanoSpace4),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = RuwanoTextSecondary,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                         )
                     }
                 }

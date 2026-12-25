@@ -146,17 +146,11 @@ fun SupportPage(
         // trust, a break from the phone. Progress and the daily habits follow (owner's review).
         // The label only under the countdown of a break or bedtime: right under the page's own title it said nothing.
         if (bedtime != null) com.ruwano.launcher.ui.SectionHeader(stringResource(R.string.support_now), first = true)
-        // First why, then the one thing to do (owner, 2026-12-24). Not in a break or bedtime: the page is Home then, in sight
+        // First why (owner, 2026-12-24). Not in a break or bedtime: the page is Home then, in sight
         // of anyone for hours, and at night the place to go is bed.
         if (bedtime == null) {
             com.ruwano.launcher.ui.protection.NoteOnPage(byGuardian = false, Modifier.padding(bottom = RuwanoSpace16))
             com.ruwano.launcher.ui.protection.NoteOnPage(byGuardian = true, Modifier.padding(bottom = RuwanoSpace16))
-            Text(
-                stringResource(R.string.hard_moment_step),
-                Modifier.padding(bottom = RuwanoSpace16),
-                style = MaterialTheme.typography.titleLarge,
-                color = RuwanoTextPrimary,
-            )
         }
         RuwanoCard(padded = true) {
             CardTitle(stringResource(R.string.breathe_title))
@@ -300,7 +294,7 @@ private fun CounterCard(
             days == null -> {
                 PrimaryButton(stringResource(R.string.counter_start), onStartCounter)
                 if (!readOnly) {
-                    com.ruwano.launcher.ui.SmallButton(
+                    TonalButton(
                         stringResource(R.string.counter_from_past),
                         { guarded { pickDay = true } },
                         Modifier.padding(top = RuwanoSpace12),
@@ -342,7 +336,7 @@ private fun CounterCard(
             // Logging what happened is the everyday action; moving the start day is rare, so its button is small.
             else -> {
                 TonalButton(stringResource(R.string.setback_log), { guarded { logged = null; choosing = true } })
-                com.ruwano.launcher.ui.SmallButton(
+                TonalButton(
                     stringResource(R.string.counter_change_start),
                     { guarded { pickDay = true } },
                     Modifier.padding(top = RuwanoSpace12),

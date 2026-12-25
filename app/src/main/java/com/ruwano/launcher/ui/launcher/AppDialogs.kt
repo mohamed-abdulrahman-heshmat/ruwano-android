@@ -280,7 +280,13 @@ fun AppMenuDialog(
             if (guardian) {
                 // A breath the person chose before Guardian mode can still be removed: it is their own choice.
                 if (breatheFirst && onBreatheFirst != null) MenuRow(stringResource(R.string.menu_breathe_first_off), onBreatheFirst)
-                MenuRow(stringResource(R.string.menu_guardian_options), null, danger = false, chevron = true, onClick = onGuardianOptions)
+                MenuRow(
+                    stringResource(R.string.menu_guardian_options),
+                    stringResource(R.string.asks_for_pin),
+                    danger = false,
+                    chevron = true,
+                    onClick = onGuardianOptions,
+                )
             } else {
                 if (app.packageName in openContentPackages) {
                     com.ruwano.launcher.ui.StatusNote(stringResource(R.string.menu_open_content), StatusKind.Warning, Modifier.padding(vertical = RuwanoSpace8))

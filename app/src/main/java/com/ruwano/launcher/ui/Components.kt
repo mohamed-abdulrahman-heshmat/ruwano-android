@@ -82,30 +82,24 @@ fun CardDivider() {
 }
 
 /**
- * Opens another page, or the choices of a row: words and an arrow, no underline. Its first letter is on the content edge.
- * A step that does something where it stands is a [SmallButton].
+ * Opens another page, or the choices of a row: a small button with an arrow. As plain words with an arrow it did not look
+ * like something to press (owner's phone test, 2026-12-25). A step that does something where it stands is a [SmallButton].
  */
 @Composable
 fun ArrowAction(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
-    val color = if (enabled) RuwanoTextPrimary else RuwanoDisabledLabel
-    androidx.compose.foundation.layout.Row(
-        modifier
-            .heightIn(min = RuwanoTouchTarget)
-            .widthIn(min = RuwanoTouchTarget)
-            .clip(RuwanoButtonShape)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
-        verticalAlignment = Alignment.CenterVertically,
+    RuwanoButton(
+        ButtonKind.Secondary,
+        onClick,
+        modifier,
+        enabled,
+        PaddingValues(start = RuwanoSpace24, top = RuwanoSpace8, end = RuwanoSpace16, bottom = RuwanoSpace8),
+        minHeight = RuwanoTouchTarget,
     ) {
         // Wraps at a large text size, and never pushes the arrow out.
-        Text(text, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.labelLarge, color = color)
+        Text(text, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.labelLarge)
         androidx.compose.foundation.layout.Spacer(Modifier.size(RuwanoSpace4))
         // Turns with the direction of the page: it points left in Arabic.
-        Icon(
-            Icons.AutoMirrored.Filled.KeyboardArrowRight,
-            contentDescription = null,
-            tint = color,
-            modifier = Modifier.size(RuwanoIconSizeButton),
-        )
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, modifier = Modifier.size(RuwanoIconSizeButton))
     }
 }
 

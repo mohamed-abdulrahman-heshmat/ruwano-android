@@ -123,8 +123,10 @@
     <string name="settings_show_all_apps">إظهار زر «كل التطبيقات» في الشاشة الرئيسية</string>
     <!-- Draft words: they wait for the work on voice and tone. -->
     <string name="notices_title">إشعارات روانو</string>
-    <string name="notices_hint">التذكيرات وتنبيهات الحماية. ويظل أندرويد يعرض إشعارًا واحدًا ما دامت الحماية تعمل.</string>
-    <string name="notices_hint_pin">التذكيرات وتنبيهات الحماية. ويظل أندرويد يعرض إشعارًا واحدًا ما دامت الحماية تعمل. إيقافها يحتاج رمز PIN‏.</string>
+    <string name="notices_hint">التذكيرات وتنبيهات الحماية.</string>
+    <string name="notices_hint_pin">التذكيرات وتنبيهات الحماية. إيقافها يحتاج رمز PIN‏.</string>
+    <string name="notices_protection_stays">إشعار الحماية ما زال يظهر.</string>
+    <string name="notices_protection_settings">إعدادات الإشعار في أندرويد</string>
     <string name="notices_off_in_android">متوقف في أندرويد</string>
     <string name="notices_alerts_off_title">إيقاف تنبيهات الحماية؟</string>
     <string name="notices_alerts_off_body">إذا توقف فلتر المواقع أو جزء آخر من الحماية، فلن يخبرك روانو.</string>
@@ -530,7 +532,8 @@
     <string name="help_q7">الحماية تتوقف وحدها بعد فترة.</string>
     <string name="help_a7">بعض الهواتف (شاومي، أوبو، ريلمي، فيفو، سامسونج، هواوي، إنفينكس) توقف التطبيقات في الخلفية. اضغط «فتح معلومات التطبيق» بالأسفل، واجعل البطارية «بلا قيود»، وفعّل التشغيل التلقائي إن وُجد.</string>
     <string name="help_battery_button">فتح معلومات التطبيق</string>
-    <string name="menu_guardian_options">خيارات المشرف (يطلب رمز PIN‏)</string>
+    <string name="menu_guardian_options">خيارات المشرف</string>
+    <string name="asks_for_pin">يطلب رمز PIN‏</string>
     <string name="guardian_options_hint">تم قبول رمز PIN‏. هذه الخيارات لهذا التطبيق فقط، وتُغلق عند الخروج من روانو.</string>
     <string name="menu_remove_child">إلغاء الاعتماد</string>
     <string name="menu_open_content">لا يستطيع روانو ترشيح ما يُعرض داخل هذا التطبيق. يمكنك إخفاؤه أو تحديد وقت يومي له.</string>
@@ -729,7 +732,7 @@
     <!-- Drafts, until the voice and tone are settled. "السماح بالإعدادات المحظورة" is Android's own name of that menu item. -->
     <string name="settings_group_notices">الإشعارات</string>
     <string name="silenced_title">إشعارات التطبيقات الأخرى</string>
-    <string name="silenced_hint">عند الإيقاف تصل فقط المكالمات، والفائتة، والمنبّهات، والإشعارات المستمرة مثل الموسيقى.</string>
+    <string name="silenced_hint">عند الإيقاف: المكالمات، والفائتة، والمنبّهات، والمستمرة مثل الموسيقى فقط.</string>
     <string name="silenced_disclosure_body">يجب أن يسمح أندرويد أولًا: سيفتح روانو إعدادات الوصول إلى الإشعارات.\n\nينظر روانو فقط إلى التطبيق الذي أرسل كل إشعار ونوعه، مثل مكالمة أو منبّه، ويزيله. لا يقرأ أي نص ولا يحفظه أو يرسله. والتطبيقات المخفية أو المغلقة أو الموقوفة تبقى صامتة حتى بعد أن تعيد تشغيل الإشعارات.</string>
     <string name="silenced_no_access">لم يتوقف أي إشعار. ليس لدى روانو إذن الوصول إلى الإشعارات في أندرويد.</string>
     <string name="silenced_greyed_out">الخيار باهت في أندرويد؟ افتح معلومات التطبيق، واضغط قائمة النقاط الثلاث، ثم «السماح بالإعدادات المحظورة».</string>

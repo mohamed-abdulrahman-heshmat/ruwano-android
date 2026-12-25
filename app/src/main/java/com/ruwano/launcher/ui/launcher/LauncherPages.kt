@@ -57,7 +57,8 @@ fun PageFrameWithoutScroll(title: String, onBack: () -> Unit, content: @Composab
 
 /**
  * A tappable line: an option in a dialog, or a row of a [com.ruwano.launcher.ui.RuwanoCard], where it pads its sides
- * and ends in a chevron. [trailing] is a short value shown before the chevron (for example "On").
+ * and ends in a chevron. [trailing] is a short value or line shown under the title (for example "On"): at the far end it
+ * sat away from the name it belongs to (owner's phone test, 2026-12-25).
  */
 @Composable
 fun MenuRow(text: String, onClick: () -> Unit) = MenuRow(text, null, onClick)
@@ -81,14 +82,15 @@ fun MenuRow(text: String, trailing: String?, danger: Boolean, chevron: Boolean =
             .padding(horizontal = inset, vertical = RuwanoSpace12),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text,
-            style = MaterialTheme.typography.titleMedium,
-            color = if (danger) com.ruwano.launcher.ui.RuwanoStatusDanger else RuwanoTextPrimary,
-            modifier = Modifier.weight(1f),
-        )
-        if (trailing != null) {
-            Text(trailing, style = MaterialTheme.typography.bodyMedium, color = RuwanoTextSecondary, modifier = Modifier.padding(start = RuwanoSpace12))
+        androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
+            Text(
+                text,
+                style = MaterialTheme.typography.titleMedium,
+                color = if (danger) com.ruwano.launcher.ui.RuwanoStatusDanger else RuwanoTextPrimary,
+            )
+            if (trailing != null) {
+                Text(trailing, style = MaterialTheme.typography.bodySmall, color = RuwanoTextSecondary)
+            }
         }
         if (chevron) {
             com.ruwano.launcher.ui.RowChevron()
