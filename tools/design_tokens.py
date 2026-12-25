@@ -28,7 +28,7 @@ RES = ROOT / "app/src/main/res"
 OUT = ROOT / "design/design-tokens.json"
 
 # What each color is for: the role's name in the JSON, the Kotlin token (without the "Ruwano" prefix) it is read from,
-# and its meaning. The role names are older than the app's tokens (Figma "Ruwano Brand", Tokens 2.3.0) and stay as they
+# and its meaning. The role names are older than the app's tokens (Figma "Ruwano Brand", Tokens 2.3.2) and stay as they
 # are, because the other repositories read them by name. The app has more tokens than there are roles here.
 ROLES = {
     "ink": ("SurfaceScreen", "The page behind everything."),
@@ -41,7 +41,7 @@ ROLES = {
     "textSecondary": ("TextSecondary", "Body copy under a title."),
     "textMuted": ("TextSecondary", "Dates, hints, captions."),
     "disabled": ("DisabledLabel", "Disabled glyphs and text only."),
-    "accent": ("TextLink", "What is chosen or tappable: links (always underlined), selected cards, PIN dots."),
+    "accent": ("TextLink", "Links to a website (always underlined), what is chosen: selected cards, PIN dots."),
     "brand": ("ActionPrimaryBackground", "Fill of the one main button and of switches that are on."),
     "onBrand": ("ActionPrimaryLabel", "Text on the brand fill."),
     "gradientStart": ("ActionPrimaryBackground", "The brand color: there is no gradient any more."),
@@ -244,18 +244,18 @@ def build():
             "radius": radius,
             "label": "labelLarge",
             "primary": {"fill": "brand", "text": "onBrand", "use": "The one main action of a screen."},
-            "tonal": {"fill": "surfaceHigh", "text": "text", "use": "A second action. Replaces outlined buttons."},
+            "tonal": {"fill": "surfaceHigh", "text": "text", "use": "A second action, and the way out of every dialog. Replaces outlined buttons."},
             "danger": {"fill": "coral", "text": "onCoral", "use": "A step that turns protection down."},
             "dangerQuiet": {"fill": "featureOff tint", "text": "coral",
                             "use": "Not used on Android any more: turning one feature off is an outlined danger button."},
-            "text": {"text": "accent", "use": "A text action; coral when it removes something."},
+            "text": {"text": "accent", "use": "A link to a website outside the app, nothing else. A step inside the app is a button, or words and an arrow in the text color."},
             "disabled": {"fill": "surfaceHigh", "text": "disabled"},
-            "decision": "A decision dialog: the way on is a full-width filled button, the way out a text button under it.",
+            "decision": "A decision dialog: the way on is a full-width filled button, the way out the second button under it.",
         },
         "rules": [
             "What can be tapped looks tappable, and nothing else does.",
             "Good green appears only when a real check passed; every status is said in words.",
-            "A state is never a filled box: a dot or mark and the word in the state's color.",
+            "A state is never a filled box: a mark in the state's color and the word in the text color.",
             "No shadows: depth comes from surface steps.",
             "Vocabulary: Closed, Hidden, Not available, Filtered, Paused. Never blocked, banned or forbidden.",
         ],

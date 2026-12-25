@@ -24,8 +24,8 @@ import com.ruwano.launcher.R
 import com.ruwano.launcher.core.AppInfo
 import com.ruwano.launcher.core.AppPrefs
 import com.ruwano.launcher.ui.AppIcon
-import com.ruwano.launcher.ui.RuwanoStatusWarning
 import com.ruwano.launcher.ui.RuwanoTextSecondary
+import com.ruwano.launcher.ui.StatusKind
 
 /**
  * Finding P9: an opaque full-screen cover (nothing behind it shows), the time left instead of a date, and
@@ -238,7 +238,7 @@ fun AppMenuDialog(
         if (pausing) {
             // A pause cannot be ended early: said before a slip onto "30 days" closes the app
             // for a month (council review of 0.6.12).
-            com.ruwano.launcher.ui.StatusNote(stringResource(R.string.pause_no_early_end), RuwanoStatusWarning, Modifier.padding(bottom = 4.dp))
+            com.ruwano.launcher.ui.StatusNote(stringResource(R.string.pause_no_early_end), StatusKind.Warning, Modifier.padding(bottom = 4.dp))
             ReachNote(onProtection = onProtection)
             val hour = 3_600_000L
             MenuRow(stringResource(R.string.pause_1h)) { onPause(hour) }
@@ -259,29 +259,32 @@ fun AppMenuDialog(
             }
             if (canMoveUp) MenuRow(stringResource(R.string.menu_move_up), onMoveUp)
             if (!guardian) {
-                MenuRow(stringResource(R.string.menu_pause)) { pausing = true }
+                MenuRow(stringResource(R.string.menu_pause), null, danger = false, chevron = true) { pausing = true }
                 if (onBreatheFirst != null) {
                     MenuRow(stringResource(if (breatheFirst) R.string.menu_breathe_first_off else R.string.menu_breathe_first), onBreatheFirst)
                 }
-                MenuRow(stringResource(R.string.menu_hide)) { hiding = true }
+                MenuRow(stringResource(R.string.menu_hide), null, danger = false, chevron = true) { hiding = true }
                 MenuRow(
                     if (limitMin == null) {
                         stringResource(R.string.menu_limit)
                     } else {
                         stringResource(R.string.menu_limit_set, minutesText(context, limitMin))
                     },
+                    null,
+                    danger = false,
+                    chevron = true,
                 ) { limiting = true }
             }
             if (guardian) {
                 // A breath the person chose before Guardian mode can still be removed: it is their own choice.
                 if (breatheFirst && onBreatheFirst != null) MenuRow(stringResource(R.string.menu_breathe_first_off), onBreatheFirst)
-                MenuRow(stringResource(R.string.menu_guardian_options), onGuardianOptions)
+                MenuRow(stringResource(R.string.menu_guardian_options), null, danger = false, chevron = true, onClick = onGuardianOptions)
             } else {
                 if (app.packageName in openContentPackages) {
-                    com.ruwano.launcher.ui.StatusNote(stringResource(R.string.menu_open_content), RuwanoStatusWarning, Modifier.padding(vertical = 6.dp))
+                    com.ruwano.launcher.ui.StatusNote(stringResource(R.string.menu_open_content), StatusKind.Warning, Modifier.padding(vertical = 6.dp))
                 }
                 if (canUninstall) MenuRow(stringResource(R.string.menu_uninstall), null, danger = true, onClick = onUninstall)
-                if (!closed) MenuRow(stringResource(R.string.menu_info), onInfo)
+                if (!closed) MenuRow(stringResource(R.string.menu_info), null, danger = false, chevron = true, onClick = onInfo)
             }
         }
     }
@@ -343,17 +346,20 @@ fun GuardianAppOptionsDialog(
             MenuRow(stringResource(R.string.pause_7d)) { onPause(7 * 24 * hour) }
             MenuRow(stringResource(R.string.pause_30d)) { onPause(30 * 24 * hour) }
         } else {
-            MenuRow(stringResource(R.string.menu_pause)) { pausing = true }
+            MenuRow(stringResource(R.string.menu_pause), null, danger = false, chevron = true) { pausing = true }
             MenuRow(
                 if (limitMin == null) {
                     stringResource(R.string.menu_limit)
                 } else {
                     stringResource(R.string.menu_limit_set, minutesText(context, limitMin))
                 },
+                null,
+                danger = false,
+                chevron = true,
             ) { limiting = true }
             MenuRow(stringResource(R.string.menu_remove_child), null, danger = true) { removing = true }
             if (canUninstall) MenuRow(stringResource(R.string.menu_uninstall), null, danger = true, onClick = onUninstall)
-            MenuRow(stringResource(R.string.menu_info), onInfo)
+            MenuRow(stringResource(R.string.menu_info), null, danger = false, chevron = true, onClick = onInfo)
         }
     }
 }

@@ -32,22 +32,16 @@ import com.ruwano.launcher.core.SummaryFacts
 import com.ruwano.launcher.data.AppPrefsStore
 import com.ruwano.launcher.data.UninstallGuard
 import com.ruwano.launcher.ui.ProtectionUi
-import com.ruwano.launcher.ui.RuwanoStatusSuccess
-import com.ruwano.launcher.ui.RuwanoStatusWarning
 import com.ruwano.launcher.ui.RuwanoTextPrimary
 import com.ruwano.launcher.ui.RuwanoTextSecondary
+import com.ruwano.launcher.ui.StatusKind
 
 /**
  * A row in a card that opens a page: its name, and under it how it is now or what it holds (P-07). [ok]: the words are a
- * state that was checked, and get the dot and the colour of one.
+ * state that was checked, and get its mark.
  */
 @Composable
 internal fun PageRow(title: String, summary: String, ok: Boolean? = null, state: Boolean = false, onOpen: () -> Unit) {
-    val color = when {
-        !state || ok == null -> RuwanoTextSecondary
-        ok -> RuwanoStatusSuccess
-        else -> RuwanoStatusWarning
-    }
     Row(
         Modifier
             .fillMaxWidth()
@@ -59,11 +53,11 @@ internal fun PageRow(title: String, summary: String, ok: Boolean? = null, state:
     ) {
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleMedium, color = RuwanoTextPrimary)
-            // A state is drawn as everywhere else, its dot on the first line of the words.
+            // A state is drawn as everywhere else, its mark on the first line of the words.
             if (state) {
-                com.ruwano.launcher.ui.StatusNote(summary, color, style = MaterialTheme.typography.bodySmall)
+                com.ruwano.launcher.ui.StatusNote(summary, com.ruwano.launcher.ui.statusOf(ok), style = MaterialTheme.typography.bodySmall)
             } else {
-                Text(summary, style = MaterialTheme.typography.bodySmall, color = color)
+                Text(summary, style = MaterialTheme.typography.bodySmall, color = RuwanoTextSecondary)
             }
         }
         com.ruwano.launcher.ui.RowChevron()
@@ -239,7 +233,7 @@ private fun ModeCard(ui: ProtectionUi, actions: ProtectionActions) {
     com.ruwano.launcher.ui.RuwanoCard(padded = true) {
         com.ruwano.launcher.ui.launcher.CardTitle(stringResource(name))
         if (ui.mode == Mode.Test) {
-            com.ruwano.launcher.ui.StatusNote(stringResource(meaning), RuwanoStatusWarning)
+            com.ruwano.launcher.ui.StatusNote(stringResource(meaning), StatusKind.Warning)
         } else {
             Text(stringResource(meaning), style = MaterialTheme.typography.bodyMedium, color = RuwanoTextSecondary)
         }

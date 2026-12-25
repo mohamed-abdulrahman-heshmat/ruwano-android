@@ -5,5 +5,5 @@
         Android 12+). XML cannot read Kotlin, so this repeats RuwanoSurfaceScreen from ui/RuwanoTokens.kt: change both
         together. Pure black here made a black screen that then jumped to the ink of the app.
     -->
-    <color name="ruwano_window">#FF2C2B30</color>
+    <color name="ruwano_window">#FF1E1D21</color>
 </resources>

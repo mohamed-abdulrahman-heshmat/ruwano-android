@@ -36,6 +36,8 @@ fun SwitchRow(
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     hint: String? = null,
+    /** False: the switch cannot be changed now, and [extra] or a line beside it says why. */
+    enabled: Boolean = true,
     extra: @Composable ColumnScope.() -> Unit = {},
 ) {
     Column(modifier.fillMaxWidth()) {
@@ -43,22 +45,27 @@ fun SwitchRow(
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = 56.dp)
-                .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
+                .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
                 .padding(horizontal = LocalRowInset.current, vertical = 12.dp),
             // A row with a hint has two lines or more: the switch sits on the label's line, like a radio mark does.
             // A one-line row keeps it centred.
             verticalAlignment = if (hint != null) Alignment.Top else Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f).padding(end = 16.dp)) {
-                Text(label, style = MaterialTheme.typography.titleMedium, color = RuwanoTextPrimary)
+                Text(label, style = MaterialTheme.typography.titleMedium, color = if (enabled) RuwanoTextPrimary else RuwanoDisabledLabel)
                 if (hint != null) {
-                    Text(hint, style = MaterialTheme.typography.bodySmall, color = RuwanoTextSecondary, modifier = Modifier.padding(top = 2.dp))
+                    Text(
+                        hint,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (enabled) RuwanoTextSecondary else RuwanoDisabledLabel,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
                 }
             }
             val up = with(androidx.compose.ui.platform.LocalDensity.current) {
                 ((MaterialTheme.typography.titleMedium.lineHeight.toDp() - RuwanoHeightSwitch) / 2).coerceAtMost(0.dp)
             }
-            SwitchMark(checked, if (hint != null) Modifier.offset(y = up) else Modifier)
+            SwitchMark(checked, enabled, if (hint != null) Modifier.offset(y = up) else Modifier)
         }
         // Status lines and choices sit under the row, across its full width: they are not part of the toggle's touch.
         Column(
@@ -80,20 +87,31 @@ fun SwitchRow(
  * thumb; off is quiet grays inside a border. Not Material's Switch: its border has a fixed 2dp width.
  */
 @Composable
-private fun SwitchMark(checked: Boolean, modifier: Modifier) {
+private fun SwitchMark(checked: Boolean, enabled: Boolean, modifier: Modifier) {
     val thumb by animateDpAsState(if (checked) RuwanoWidthSwitchThumbOn else RuwanoWidthSwitchThumbOff, label = "switch thumb")
     val start by animateDpAsState(
         // On: as far from the end of the track as from its top. Off: the same at the start.
         if (checked) RuwanoWidthSwitch - (RuwanoHeightSwitch + RuwanoWidthSwitchThumbOn) / 2 else (RuwanoHeightSwitch - RuwanoWidthSwitchThumbOff) / 2,
         label = "switch place",
     )
+    val track = when {
+        !enabled -> RuwanoDisabledBackground
+        checked -> RuwanoSwitchTrackOn
+        else -> RuwanoSwitchTrackOff
+    }
+    val thumbColor = when {
+        !enabled -> RuwanoDisabledLabel
+        checked -> RuwanoSwitchThumbOn
+        else -> RuwanoSwitchThumbOff
+    }
     Box(
         modifier
             .size(RuwanoWidthSwitch, RuwanoHeightSwitch)
-            .background(if (checked) RuwanoSwitchTrackOn else RuwanoSwitchTrackOff, CircleShape)
-            .border(RuwanoBorder, if (checked) RuwanoSwitchTrackOn else RuwanoSwitchBorderOff, CircleShape),
+            .background(track, CircleShape)
+            // No border when it cannot be changed: the border is the sign of a control.
+            .border(RuwanoBorder, if (checked || !enabled) track else RuwanoSwitchBorderOff, CircleShape),
         contentAlignment = Alignment.CenterStart,
     ) {
-        Box(Modifier.offset(x = start).size(thumb).background(if (checked) RuwanoSwitchThumbOn else RuwanoSwitchThumbOff, CircleShape))
+        Box(Modifier.offset(x = start).size(thumb).background(thumbColor, CircleShape))
     }
 }

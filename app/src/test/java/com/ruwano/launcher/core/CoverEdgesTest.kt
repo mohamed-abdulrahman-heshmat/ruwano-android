@@ -214,6 +214,10 @@ class CoverEdgesTest {
         assertTrue(SystemPass.grants("android.settings.VPN_SETTINGS", guardian = false, protectionOpen = false))
         assertFalse(SystemPass.grants("android.settings.VPN_SETTINGS", guardian = true, protectionOpen = false))
         assertTrue(SystemPass.grants("android.settings.VPN_SETTINGS", guardian = true, protectionOpen = true))
+        // One kind of Ruwano's notifications: opened from its notifications page.
+        assertTrue(SystemPass.grants("android.settings.CHANNEL_NOTIFICATION_SETTINGS", guardian = false, protectionOpen = false))
+        assertFalse(SystemPass.grants("android.settings.CHANNEL_NOTIFICATION_SETTINGS", guardian = true, protectionOpen = false))
+        assertTrue(SystemPass.grants("android.settings.CHANNEL_NOTIFICATION_SETTINGS", guardian = true, protectionOpen = true))
         assertFalse(SystemPass.grants("android.settings.APPLICATION_DETAILS_SETTINGS", guardian = false, protectionOpen = false))
         assertTrue(SystemPass.grants("android.settings.APPLICATION_DETAILS_SETTINGS", guardian = true, protectionOpen = true))
     }

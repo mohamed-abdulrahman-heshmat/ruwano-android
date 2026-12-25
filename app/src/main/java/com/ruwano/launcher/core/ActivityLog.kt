@@ -23,6 +23,9 @@ enum class ActivityKind(val code: String, val needsLook: Boolean) {
     /** The app watcher stopped: a permission it needs was taken away in Android settings. */
     WatcherLost("watcher-lost", true),
 
+    /** Ruwano's notifications, or its protection alerts, were turned off in Android settings, which needs no PIN. */
+    AlertsOff("alerts-off", true),
+
     /** The screen cover ended without Ruwano's own switch. */
     CoverEnded("cover-ended", true),
     PinWrong("pin-wrong", true),

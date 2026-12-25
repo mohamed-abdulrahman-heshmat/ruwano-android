@@ -47,9 +47,14 @@ data class AppPrefs(
     val showSupportOnHome: Boolean = false,
     /**
      * Ruwano's own reminders: the few minutes left of a daily limit, the trial's reminder, the cover's reminder over a
-     * chosen app. On by default. Warnings that protection stopped always come (owner, 2026-12-16).
+     * chosen app. On by default.
      */
     val ownReminders: Boolean = true,
+    /**
+     * Ruwano's alerts that protection stopped or needs the person. On by default; the person may turn them off, and with a
+     * Guardian that needs the PIN (owner, 2026-12-25). The activity log is written either way.
+     */
+    val protectionAlerts: Boolean = true,
     /** Opt-in: notifications of apps that are not available right now are removed (see `NotificationQuiet`). */
     val quietNotifications: Boolean = false,
     /**
@@ -256,6 +261,7 @@ data class AppPrefs(
 
     fun setShowSupportOnHome(on: Boolean) = copy(showSupportOnHome = on)
     fun setOwnReminders(on: Boolean) = copy(ownReminders = on)
+    fun setProtectionAlerts(on: Boolean) = copy(protectionAlerts = on)
 
     fun setQuietNotifications(on: Boolean) = copy(quietNotifications = on)
 
@@ -343,6 +349,7 @@ object AppPrefsCodec {
         appendLine("allapps=" + p.showAllAppsButton)
         appendLine("homesupport=" + p.showSupportOnHome)
         appendLine("reminders=" + p.ownReminders)
+        appendLine("alerts=" + p.protectionAlerts)
         appendLine("quiet=" + p.quietNotifications)
         appendLine("share=" + p.closeSharing)
         appendLine("ai=" + p.closeAi)
@@ -417,6 +424,7 @@ object AppPrefsCodec {
             showAllAppsButton = flag("allapps", false),
             showSupportOnHome = flag("homesupport", false),
             ownReminders = flag("reminders", true),
+            protectionAlerts = flag("alerts", true),
             quietNotifications = flag("quiet", false),
             closeSharing = flag("share", true),
             closeAi = flag("ai", legacyAiOn),

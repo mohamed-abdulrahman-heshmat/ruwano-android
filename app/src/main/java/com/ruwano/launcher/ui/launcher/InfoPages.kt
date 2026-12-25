@@ -79,7 +79,11 @@ private fun OpenSourceSection() {
         color = RuwanoTextSecondary,
         modifier = Modifier.padding(top = 8.dp),
     )
-    com.ruwano.launcher.ui.TextAction(stringResource(if (full) R.string.licenses_hide else R.string.licenses_show)) { full = !full }
+    com.ruwano.launcher.ui.SmallButton(
+        stringResource(if (full) R.string.licenses_hide else R.string.licenses_show),
+        { full = !full },
+        Modifier.padding(vertical = 12.dp),
+    )
     if (full) {
         // Read off the main thread: the license files are long.
         val texts by androidx.compose.runtime.produceState("") {
@@ -238,7 +242,7 @@ private fun SupportReportCard() {
         copied?.let { ok ->
             com.ruwano.launcher.ui.StatusNote(
                 stringResource(if (ok) R.string.report_copied else R.string.report_failed),
-                if (ok) RuwanoTextSecondary else com.ruwano.launcher.ui.RuwanoStatusDanger,
+                if (ok) com.ruwano.launcher.ui.StatusKind.Works else com.ruwano.launcher.ui.StatusKind.Problem,
                 Modifier.padding(top = 8.dp),
             )
         }

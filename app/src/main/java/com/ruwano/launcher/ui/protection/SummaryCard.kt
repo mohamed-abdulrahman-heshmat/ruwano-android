@@ -40,9 +40,9 @@ import com.ruwano.launcher.data.VpnStatus
 import com.ruwano.launcher.data.screen.ScreenCoverService
 import com.ruwano.launcher.ui.PrimaryButton
 import com.ruwano.launcher.ui.RuwanoCard
-import com.ruwano.launcher.ui.RuwanoStatusWarning
 import com.ruwano.launcher.ui.RuwanoTextPrimary
 import com.ruwano.launcher.ui.RuwanoTextSecondary
+import com.ruwano.launcher.ui.StatusKind
 import com.ruwano.launcher.ui.StatusNote
 import com.ruwano.launcher.ui.rememberDnsEnabler
 import kotlinx.coroutines.Dispatchers
@@ -148,7 +148,7 @@ internal fun SummaryCard(facts: SummaryFacts, onEnableUninstall: () -> Unit, onS
             color = RuwanoTextSecondary,
             modifier = Modifier.padding(top = 16.dp, bottom = 4.dp).semantics { heading() },
         )
-        StatusNote(stringResource(stepText(next.step)), if (next.fault) RuwanoStatusWarning else RuwanoTextSecondary)
+        StatusNote(stringResource(stepText(next.step)), if (next.fault) StatusKind.Warning else StatusKind.Neutral)
         // A step without a button is done in Android or on another network: its words say where.
         val action: Pair<Int, () -> Unit>? = when (next.step) {
             Step.Home -> R.string.not_home_fix to requestHome

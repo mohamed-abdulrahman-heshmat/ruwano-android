@@ -283,6 +283,9 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
         (effect as? SetupEffect.Commit)?.let(::commit)
     }
 
+    /** A Guardian starts with the alerts on, whatever was chosen in the trial: turning them off needs the PIN from now on. */
+    private fun alertsOnForGuardian() = com.ruwano.launcher.data.AppPrefsStore.update { it.setProtectionAlerts(true) }
+
     private fun commit(effect: SetupEffect.Commit) {
         val e = engine ?: return
         val route = _ui.value.route
@@ -292,12 +295,14 @@ class ProtectionViewModel(application: Application) : AndroidViewModel(applicati
                 Route.Setup -> when (e.completeSetup(effect.mode, effect.pin)) {
                     SetupResult.Ok, SetupResult.AlreadySetUp -> {
                         com.ruwano.launcher.data.ProtectionOff.set(getApplication(), false)
+                        if (effect.mode == Mode.Guardian) alertsOnForGuardian()
                         done(e, Route.Launcher)
                     }
                     SetupResult.InvalidPin, SetupResult.StoreFailed -> failed()
                 }
                 Route.SwitchGuardian -> when (e.switchMode(Mode.Guardian, newPin = effect.pin)) {
                     SwitchResult.Ok, SwitchResult.Same -> {
+                        alertsOnForGuardian()
                         // Guardian mode needs uninstall protection: the Ready page asks for it on the way out.
                         val app = getApplication<android.app.Application>()
                         if (com.ruwano.launcher.data.DeviceProtection.status(app) == com.ruwano.launcher.data.UninstallGuard.Off) {

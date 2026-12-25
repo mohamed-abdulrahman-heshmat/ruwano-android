@@ -5,14 +5,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
 /*
- * The design tokens of Ruwano on Android: the Figma file "Ruwano Brand", Tokens 2.3.0, dark values (the app is dark only).
+ * The design tokens of Ruwano on Android: the Figma file "Ruwano Brand", Tokens 2.3.2, dark values (the app is dark only).
  * A name says what a color is for, so two names may hold the same value: pick by the role on screen, never by the look.
  * The light values, which only Windows reads, are in tools/design_tokens.py. No screen writes a color of its own.
  */
 
 // Surfaces
 /** The page behind everything. */
-internal val RuwanoSurfaceScreen = Color(0xFF2C2B30)
+internal val RuwanoSurfaceScreen = Color(0xFF1E1D21)
 
 /** Cards, dialogs, sheets, digit keys. */
 internal val RuwanoSurfaceRaised = Color(0xFF3A393F)
@@ -36,7 +36,7 @@ internal val RuwanoTextPrimary = Color(0xFFFBF9F2)
 /** Body copy under a title, dates, hints, captions. */
 internal val RuwanoTextSecondary = Color(0xFFC9C7CE)
 
-/** Words that can be tapped, always underlined. */
+/** A link to a website outside the app, always underlined. Nothing else is one. */
 internal val RuwanoTextLink = Color(0xFFF6D85D)
 
 /** Words or a mark on a solid status fill. */
@@ -51,9 +51,9 @@ internal val RuwanoActionPrimaryBackgroundPressed = Color(0xFFE5C644)
 internal val RuwanoActionPrimaryLabel = Color(0xFF2C2B30)
 internal val RuwanoActionPrimaryBorder = Color(0xFFA18414)
 
-/** A second action. */
+/** A second action. On the page its border carries it: the fill is close to the page's own color. */
 internal val RuwanoActionSecondaryBackground = Color(0xFF2C2B30)
-internal val RuwanoActionSecondaryBackgroundPressed = Color(0xFF1E1D21)
+internal val RuwanoActionSecondaryBackgroundPressed = Color(0xFF4C4A52)
 internal val RuwanoActionSecondaryLabel = Color(0xFFFBF9F2)
 internal val RuwanoActionSecondaryBorder = Color(0xFF85838F)
 
@@ -151,10 +151,10 @@ internal val RuwanoIconSizeDefault = 24.dp
 /** The arrow at the end of a row. */
 internal val RuwanoIconSizeRow = 22.dp
 
-/** Beside the words of a button. */
+/** Beside the words of a button, and before a status line. */
 internal val RuwanoIconSizeButton = 20.dp
 
-/** Inside a chip, a small button or a status mark. */
+/** Inside a chip, or before a small status line. */
 internal val RuwanoIconSizeSmall = 16.dp
 
 /** Backspace on the digit pad. */

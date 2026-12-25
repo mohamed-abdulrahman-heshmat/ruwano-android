@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+### A calmer page, clear buttons, and Ruwano's notifications (2026-12-25)
+Asked for by the owner, from the Figma file "Ruwano Brand" (2.3.2). Not tried on a phone.
+- **The page is a darker gray,** so cards, fields and the second button stand out from it. The cover's "Black" preview shows real black.
+- **Links are for websites only.** Inside the app a step is a button, small where it is quiet, and what opens a page has an arrow. The way
+  out of a dialog is a button too.
+- **A warning is an orange triangle, an error a pink circle with a cross, and what works a green check,** with the words in white: a warning no
+  longer looks like the button that turns something off.
+- **Call and WhatsApp keep their place** whatever the length of the name, and so do the actions on the approved apps.
+- **Ruwano's notifications can be turned off inside Ruwano:** the reminders, and the alerts that protection stopped, which ask first. With a
+  Guardian the alerts are on Protection, behind the PIN. Phone checks says so when they are off, and the activity log is written either way.
+- **The activity log says when the alerts were turned off in Android settings,** which needs no PIN. Ruwano sees it at its next check.
+- **The cover's reminder has a channel of its own in Android.** It shared one with the alerts.
+
 ### New colors, sizes and font (2026-12-25)
 Asked for by the owner: the design tokens of the Figma file "Ruwano Brand" (2.3.0). Not tried on a phone.
 - **Dark gray with one yellow** in place of near-black with violet, on every screen, the cover's button and its cover. Words on yellow are

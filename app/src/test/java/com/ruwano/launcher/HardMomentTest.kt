@@ -18,6 +18,7 @@ import com.ruwano.launcher.ui.RuwanoTheme
 import com.ruwano.launcher.ui.launcher.SupportPage
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -53,6 +54,19 @@ class HardMomentTest {
         show()
         compose.onNodeWithText("For my family").assertExists()
         compose.onNodeWithText(string(R.string.hard_moment_step)).assertExists()
+    }
+
+    /** Call and WhatsApp stood beside a short name and under a long one, in one card (owner, 2026-12-25). */
+    @Test fun callKeepsItsPlaceWhateverTheName() {
+        val long = "A neighbor with a very long name from the third floor"
+        saved().edit(commit = true) { putString("name", "Sara").putString("number", "100").putString("name2", long).putString("number2", "200") }
+        show()
+        fun call(name: String) = compose.onNodeWithContentDescription(string(R.string.trusted_call) + ": " + name).fetchSemanticsNode().boundsInRoot
+        fun name(name: String) = compose.onNodeWithText(name).fetchSemanticsNode().boundsInRoot
+        assertEquals(call("Sara").left, call(long).left, 0.5f)
+        assertEquals(call("Sara").right, call(long).right, 0.5f)
+        assertTrue(call("Sara").top >= name("Sara").bottom)
+        assertTrue(call(long).top >= name(long).bottom)
     }
 
     @Test fun aBreakKeepsTheNoteOffHome() {

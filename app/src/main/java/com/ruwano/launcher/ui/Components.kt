@@ -23,6 +23,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -79,35 +81,44 @@ fun CardDivider() {
     RuwanoDivider(Modifier.padding(horizontal = LocalRowInset.current))
 }
 
-/** Words that can be tapped: underlined, so the color is not the only sign. [color] is danger for what removes something. */
+/** A link to a website outside the app, and nothing else: yellow and underlined, so the color is not the only sign. */
 @Composable
-internal fun LinkText(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, color: Color = RuwanoTextLink) {
+internal fun LinkText(text: String, modifier: Modifier = Modifier) {
     Text(
         text,
         modifier,
         style = MaterialTheme.typography.labelLarge,
-        color = if (enabled) color else RuwanoDisabledLabel,
-        textDecoration = if (enabled) androidx.compose.ui.text.style.TextDecoration.Underline else null,
-        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        color = RuwanoTextLink,
+        textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline,
     )
 }
 
 /**
- * A quiet action on a line of its own: text only, its first letter on the content edge (Material's default 12dp inner
- * padding left it indented from the cards and the text above it), 48dp tall for the touch.
+ * Opens another page, or the choices of a row: words and an arrow, no underline. Its first letter is on the content edge.
+ * A step that does something where it stands is a [SmallButton].
  */
 @Composable
-fun TextAction(text: String, color: Color = RuwanoTextLink, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    // Not a TextButton: its 58dp minimum width centred a short word ("Keep") and pulled it off the edge again.
-    Box(
+fun ArrowAction(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    val color = if (enabled) RuwanoTextPrimary else RuwanoDisabledLabel
+    androidx.compose.foundation.layout.Row(
         modifier
-            // 48dp each way for the touch; the word itself starts on the edge.
-            .heightIn(min = 48.dp)
-            .widthIn(min = 48.dp)
+            .heightIn(min = RuwanoTouchTarget)
+            .widthIn(min = RuwanoTouchTarget)
             .clip(RuwanoButtonShape)
-            .clickable(role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.CenterStart,
-    ) { LinkText(text, color = color) }
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        // Wraps at a large text size, and never pushes the arrow out.
+        Text(text, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.labelLarge, color = color)
+        androidx.compose.foundation.layout.Spacer(Modifier.size(4.dp))
+        // Turns with the direction of the page: it points left in Arabic.
+        Icon(
+            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = color,
+            modifier = Modifier.size(RuwanoIconSizeButton),
+        )
+    }
 }
 
 /**
@@ -170,60 +181,105 @@ fun SectionHeader(text: String, modifier: Modifier = Modifier, first: Boolean = 
     )
 }
 
-/** A status dot drawn beside words that already say the state (never the only signal). */
+/** What a status line says. [Neutral]: off, not known, or only worth knowing. */
+enum class StatusKind { Works, Warning, Problem, Neutral }
+
+/** The kind of a check's answer; null when it is off or not known. */
+internal fun statusOf(ok: Boolean?): StatusKind = when (ok) {
+    true -> StatusKind.Works
+    false -> StatusKind.Warning
+    null -> StatusKind.Neutral
+}
+
+/**
+ * The mark of a state. The icon carries the state's color and its words stay in the text color, so a warning is never
+ * mistaken for the pink words of a danger button (owner, 2026-12-25). Visual only: the words say the state.
+ */
+@Composable
+internal fun StatusIcon(kind: StatusKind, size: Dp) {
+    val (icon, color) = when (kind) {
+        StatusKind.Works -> Icons.Filled.CheckCircle to RuwanoStatusSuccess
+        StatusKind.Warning -> Icons.Filled.Warning to RuwanoStatusWarning
+        StatusKind.Problem -> StatusProblem to RuwanoStatusDanger
+        StatusKind.Neutral -> return StatusDot(RuwanoTextSecondary)
+    }
+    Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(size))
+}
+
+/** The color of a state's words: quiet when there is nothing to look at. */
+internal fun statusWords(kind: StatusKind): Color = if (kind == StatusKind.Neutral) RuwanoTextSecondary else RuwanoTextPrimary
+
+/** A dot drawn beside words that already say the state (never the only signal). */
 @Composable
 fun StatusDot(color: Color) {
     Box(Modifier.size(RuwanoWidthStatusDot).clip(CircleShape).background(color).clearAndSetSemantics {})
 }
 
 /**
- * A state that takes a sentence: a dot on the first line, then the words in the state's colour. The dot sits on
- * the first line, not in the middle of the block: centred on four lines it pointed at nothing (phone test of the
- * Nocturne build). Under the name of a row it takes the size of any other line there: pass bodySmall.
+ * A state that takes a sentence: its mark, then the words. The mark sits on the first line, not in the middle of the
+ * block: centred on four lines it pointed at nothing (phone test of the Nocturne build). Under the name of a row it
+ * takes the size of any other line there: pass bodySmall.
  */
 @Composable
 fun StatusNote(
     text: String,
-    color: Color,
+    kind: StatusKind,
     modifier: Modifier = Modifier,
     style: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.bodyMedium,
     centered: Boolean = false,
 ) {
     val line = with(androidx.compose.ui.platform.LocalDensity.current) { style.lineHeight.toDp() }
+    val small = style == MaterialTheme.typography.bodySmall
     androidx.compose.foundation.layout.Row(
         modifier.fillMaxWidth(),
         horizontalArrangement = if (centered) Arrangement.Center else Arrangement.Start,
         verticalAlignment = Alignment.Top,
     ) {
-        // No words yet (a line kept free for an error): no dot either.
+        // No words yet (a line kept free for an error): no mark either.
         if (text.isNotEmpty()) {
-            Box(Modifier.height(line), contentAlignment = Alignment.Center) { StatusDot(color) }
-            androidx.compose.foundation.layout.Spacer(Modifier.size(10.dp))
+            Box(Modifier.height(line), contentAlignment = Alignment.Center) {
+                StatusIcon(kind, if (small) RuwanoIconSizeSmall else RuwanoIconSizeButton)
+            }
+            androidx.compose.foundation.layout.Spacer(
+                Modifier.size(
+                    when {
+                        kind == StatusKind.Neutral -> 10.dp
+                        small -> 6.dp
+                        else -> 8.dp
+                    },
+                ),
+            )
         }
-        Text(text, Modifier.weight(1f, fill = false), style = style, color = color)
+        Text(text, Modifier.weight(1f, fill = false), style = style, color = statusWords(kind))
     }
 }
 
 /**
- * A round mark before a status line: a check when a real check passed, an exclamation when something needs a look,
- * a dash when the state is not known. Drawn icons on a tint of [color]. Visual only: the line's words say the state.
+ * The mark before a line of a list of checks, in a space of its own so the words line up: the same icons as a
+ * [StatusNote] when a check passed or something needs a look. Not known, and an [optional] step not taken, are a gray
+ * dash and exclamation on a faint disc. Visual only: the line's words say the state.
  */
 @Composable
-fun StatusMark(ok: Boolean?, color: Color) {
+fun StatusMark(ok: Boolean?, optional: Boolean = false) {
+    val quiet = ok == null || (optional && !ok)
     Box(
-        Modifier.size(RuwanoWidthStatusMark).clip(CircleShape).background(color.copy(alpha = STATUS_HALO)).clearAndSetSemantics {},
+        Modifier
+            .size(RuwanoWidthStatusMark)
+            .clip(CircleShape)
+            .background(if (quiet) RuwanoTextSecondary.copy(alpha = STATUS_HALO) else Color.Transparent)
+            .clearAndSetSemantics {},
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            when (ok) {
-                true -> MarkCheck
-                false -> MarkAttention
-                null -> MarkUnknown
-            },
-            contentDescription = null,
-            tint = color,
-            modifier = Modifier.size(RuwanoIconSizeSmall),
-        )
+        if (quiet) {
+            Icon(
+                if (ok == null) MarkUnknown else MarkAttention,
+                contentDescription = null,
+                tint = RuwanoTextSecondary,
+                modifier = Modifier.size(RuwanoIconSizeSmall),
+            )
+        } else {
+            StatusIcon(statusOf(ok), RuwanoIconSizeButton)
+        }
     }
 }
 
@@ -246,7 +302,7 @@ private fun lookOf(kind: ButtonKind) = when (kind) {
         RuwanoActionSecondaryBorder,
     )
     ButtonKind.Danger -> ButtonLook(RuwanoActionDangerBackground, RuwanoActionDangerBackgroundPressed, RuwanoActionDangerLabel, null)
-    ButtonKind.DangerOutline -> ButtonLook(Color.Transparent, RuwanoSurfaceRaisedPressed, RuwanoStatusDanger, RuwanoStatusDanger)
+    ButtonKind.DangerOutline -> ButtonLook(Color.Transparent, RuwanoSurfaceHighest, RuwanoStatusDanger, RuwanoStatusDanger)
 }
 
 /**
@@ -261,6 +317,7 @@ internal fun RuwanoButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
+    minHeight: Dp = RuwanoControlHeight,
     content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit,
 ) {
     val look = lookOf(kind)
@@ -283,7 +340,7 @@ internal fun RuwanoButton(
             ),
             border = look.border?.takeIf { enabled }?.let { androidx.compose.foundation.BorderStroke(RuwanoBorder, it) },
             contentPadding = contentPadding,
-            modifier = modifier.heightIn(min = RuwanoControlHeight).focusRing(focused),
+            modifier = modifier.heightIn(min = minHeight).focusRing(focused),
             content = content,
         )
     }
@@ -308,7 +365,7 @@ fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifi
     }
 }
 
-/** A secondary action: the page's own dark fill inside a border. [compact] for several side by side. */
+/** A secondary action: a dark fill inside a border. [compact] for several side by side. */
 @Composable
 fun TonalButton(
     text: String,
@@ -333,6 +390,22 @@ fun TonalButton(
         // Wraps, centered, instead of being cut off at large text sizes (phone test at 200%).
         Text(text, style = MaterialTheme.typography.labelLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
+}
+
+/**
+ * A quiet step on its own, or something done to one part of the page: the second button, only as wide as its words.
+ * [danger]: it removes something, and asks before it does. What opens a page is an [ArrowAction].
+ */
+@Composable
+fun SmallButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, danger: Boolean = false, enabled: Boolean = true) {
+    RuwanoButton(
+        if (danger) ButtonKind.DangerOutline else ButtonKind.Secondary,
+        onClick,
+        modifier,
+        enabled,
+        PaddingValues(horizontal = 24.dp, vertical = 8.dp),
+        minHeight = RuwanoTouchTarget,
+    ) { Text(text, style = MaterialTheme.typography.labelLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
 }
 
 /** A step that turns protection down: filled pink with dark text, the same size as [PrimaryButton]. */
@@ -382,7 +455,7 @@ fun FooterButtons(
 
 /**
  * The actions of every dialog that asks for a decision: the way on is a full-width filled button (yellow, or pink
- * when it turns protection down), the way out is a full-width text button under it. Side by side, as plain text,
+ * when it turns protection down), the way out is the second button under it. Side by side, as plain text,
  * the two read alike and a long label wrapped into something that looked like body text (phone test of 0.6.14).
  */
 @Composable
@@ -401,10 +474,8 @@ fun DialogActions(
             Modifier.fillMaxWidth(),
             confirmEnabled,
         ) { Text(confirmLabel, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
-        androidx.compose.foundation.layout.Spacer(Modifier.height(4.dp))
-        androidx.compose.material3.TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-            LinkText(dismissLabel)
-        }
+        androidx.compose.foundation.layout.Spacer(Modifier.height(12.dp))
+        TonalButton(dismissLabel, onDismiss)
     }
 }
 
@@ -446,7 +517,7 @@ fun DecisionDialog(
 }
 
 /**
- * A dialog to pick from or to read, with nothing to confirm: it ends in one word, Close. [icon] stands before the title.
+ * A dialog to pick from or to read, with nothing to confirm: it ends in one button, Close. [icon] stands before the title.
  * [onBack], on a second step of the menu, goes to the step before it.
  */
 @Composable
@@ -473,9 +544,12 @@ fun MenuDialog(
                 Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()), content = content)
             }
         },
-        confirmButton = { TextAction(androidx.compose.ui.res.stringResource(R.string.menu_close), onClick = onDismiss) },
-        dismissButton = onBack?.let { back ->
-            { TextAction(androidx.compose.ui.res.stringResource(R.string.setup_back), modifier = Modifier.padding(end = 16.dp), onClick = back) }
+        // One row with equal shares: in Material's two slots they stood side by side or stacked by the length of the words.
+        confirmButton = {
+            androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (onBack != null) TonalButton(androidx.compose.ui.res.stringResource(R.string.setup_back), onBack, Modifier.weight(1f))
+                TonalButton(androidx.compose.ui.res.stringResource(R.string.menu_close), onDismiss, Modifier.weight(1f))
+            }
         },
         containerColor = RuwanoSurfaceRaised,
     )
@@ -483,14 +557,15 @@ fun MenuDialog(
 
 /**
  * A question asked in place, inside a card, before something that cannot be brought back. The same order as a
- * [DecisionDialog]: the way on is the pink button, the way out is text under it. Read out when it appears.
+ * [DecisionDialog]: the way on is the pink button, the way out the second button under it. Read out when it appears.
  */
 @Composable
 fun ConfirmInPlace(question: String, confirmLabel: String, onConfirm: () -> Unit, keepLabel: String, onKeep: () -> Unit) {
     Text(question, style = MaterialTheme.typography.bodyMedium, color = RuwanoTextSecondary, modifier = Modifier.spokenWhenShown())
     androidx.compose.foundation.layout.Spacer(Modifier.height(8.dp))
     DangerButton(confirmLabel, onConfirm)
-    TextAction(keepLabel, onClick = onKeep)
+    androidx.compose.foundation.layout.Spacer(Modifier.height(12.dp))
+    TonalButton(keepLabel, onKeep)
 }
 
 /** A page or a list with nothing in it yet: what will be here, and [hint] on how it gets here. */

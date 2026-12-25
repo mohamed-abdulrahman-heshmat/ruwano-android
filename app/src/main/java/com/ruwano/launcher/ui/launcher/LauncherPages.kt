@@ -64,7 +64,7 @@ fun MenuRow(text: String, trailing: String?, onClick: () -> Unit) = MenuRow(text
 
 /**
  * [danger]: the row removes something (uninstall, take an app off the child's phone), in coral like every such step.
- * [chevron]: by default a row that pads its own sides has one; a row in a padded card asks for it.
+ * [chevron]: it opens a step or a page. By default a row that pads its own sides has one; a row in a padded card or a menu asks for it.
  */
 @Composable
 fun MenuRow(text: String, trailing: String?, danger: Boolean, chevron: Boolean = LocalRowInset.current > 0.dp, onClick: () -> Unit) {

@@ -127,8 +127,20 @@
     <string name="settings_show_support">Show “Just for today” on Home</string>
     <string name="settings_show_support_desc">One tap opens it: breathing, someone you trust, a break.</string>
     <string name="settings_show_all_apps">Show All apps button on Home</string>
-    <string name="settings_own_reminders">Ruwano\'s reminders</string>
-    <string name="settings_own_reminders_desc">Minutes left of a daily limit, the trial\'s reminder and the screen cover\'s reminder. Notices that protection stopped always come.</string>
+    <!-- Draft words: they wait for the work on voice and tone. -->
+    <string name="notices_title">Ruwano\'s notifications</string>
+    <string name="notices_reminders">Reminders</string>
+    <string name="notices_protection">Protection notice</string>
+    <string name="notices_allowed">Allowed</string>
+    <string name="notices_off_in_android">Off in Android</string>
+    <string name="notices_off_android">Ruwano\'s notifications are off in Android, so nothing here can reach you.</string>
+    <string name="notices_off_ask_guardian">Ruwano\'s notifications are off in Android. The Guardian can turn them on in Protection.</string>
+    <string name="notices_reminders_off_android">Reminders are off in Android\'s notification settings.</string>
+    <string name="notices_alerts_off_title">Turn off protection alerts?</string>
+    <string name="notices_alerts_off_body">If the website filter or another part of protection stops, Ruwano will not tell you.</string>
+    <string name="notices_alerts_off_confirm">Turn off alerts</string>
+    <string name="notices_alerts_keep">Keep on</string>
+    <string name="settings_own_reminders_desc">Minutes left of a daily limit, the trial\'s reminder and the screen cover\'s reminder.</string>
     <string name="settings_help">Help &amp; FAQ</string>
     <string name="settings_replay_tutorial">Replay tutorial</string>
     <string name="channel_title">Ruwano channel on WhatsApp</string>
@@ -564,6 +576,9 @@
     <string name="cover_bubble_on">Screen cover is on. Touch and hold to turn it off</string>
     <string name="cover_bubble_hold">Touch and hold to turn the screen cover off.</string>
     <string name="cover_bubble_off_action">Turn the screen cover off</string>
+    <string name="cover_remind_button_only">Ruwano\'s reminders are off, so only the button appears.</string>
+    <string name="cover_remind_channel">Cover reminders</string>
+    <string name="cover_remind_channel_desc">Says that the screen cover is off when you open one of your cover apps.</string>
     <string name="cover_remind_needs">Reminders work while Settings guard or App guard is on.</string>
     <string name="cover_remind_body">You opened %1$s while the screen cover is off. Tap here to turn it on.</string>
     <string name="cover_style">Style</string>
@@ -685,6 +700,7 @@
     <string name="battery_fix">Set battery to “No restrictions”</string>
     <string name="alerts_ok">Ruwano can tell you when protection stops.</string>
     <string name="alerts_off_note">Ruwano\'s notices are off, so it cannot tell you when protection stops.</string>
+    <string name="alerts_off_here">Protection alerts are off.</string>
     <string name="alerts_fix">Turn on Ruwano\'s notices</string>
     <string name="cover_apps_keep_one">No app is ticked, so the cover keeps using the last one. Tick another app, or turn off “Cover people on screen” to stop the cover.</string>
     <string name="setback_log">Log a setback</string>
@@ -769,6 +785,7 @@
     <string name="activity_filter_turned_off">The website filter was turned off on the Protection page</string>
     <string name="activity_guard_off">Uninstall protection was turned off in Android settings</string>
     <string name="activity_guard_on">Uninstall protection is on again</string>
+    <string name="activity_alerts_off">Ruwano\'s alerts were turned off in Android settings</string>
     <string name="activity_watcher_lost">App guard stopped: a permission was removed in Android settings</string>
     <string name="activity_cover_ended">The screen cover was stopped outside Ruwano</string>
     <string name="activity_pin_wrong">A wrong PIN was entered</string>

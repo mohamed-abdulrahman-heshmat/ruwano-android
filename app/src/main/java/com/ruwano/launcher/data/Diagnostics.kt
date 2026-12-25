@@ -32,29 +32,37 @@ internal object NoticeIds {
     const val WATCHER_LOST = 52
 }
 
-private const val PROTECTION_CHANNEL = "ruwano_protection"
+internal const val PROTECTION_CHANNEL = "ruwano_protection"
 
 /** The language the protection channel was last made in; null until it was made in this process. */
 @Volatile private var channelsLocale: String? = null
-private const val ALERT_CHANNEL = "ruwano_alert"
+internal const val ALERT_CHANNEL = "ruwano_alert"
+
+/** The cover's reminder over a chosen app. It was on [ALERT_CHANNEL]: two switches would have shared one channel. */
+internal const val COVER_REMIND_CHANNEL = "ruwano_cover_reminder"
 
 /**
  * The channel of the alerts that protection stopped or needs the person. Made again before each alert: Android keeps
  * its settings and only takes the new name and description, so both follow the phone's language.
  */
-private fun alertChannel(context: Context) =
+internal fun alertChannel(context: Context) =
     NotificationChannel(ALERT_CHANNEL, context.getString(com.ruwano.launcher.R.string.alert_channel), NotificationManager.IMPORTANCE_HIGH)
         .apply { description = context.getString(com.ruwano.launcher.R.string.alert_channel_desc) }
 
 /**
- * Whether Ruwano's alerts can reach the person: notifications allowed for the app (on Android 13+ this is the
- * permission too) and the alerts channel not switched off on its own. A channel not made yet counts as allowed.
+ * Whether Ruwano's alerts can reach the person: wanted in Ruwano, notifications allowed for the app (on Android 13+ this
+ * is the permission too) and the alerts channel not switched off on its own. A channel not made yet counts as allowed.
  */
-internal fun alertsAllowed(context: Context): Boolean {
-    if (!androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled()) return false
+internal fun alertsAllowed(context: Context): Boolean =
+    com.ruwano.launcher.core.NoticeRules.alertsOn(OwnNotices.alertsWanted(context), OwnNotices.access(context))
+
+/** Makes the channel of the shared notice, in the phone's language. */
+internal fun ensureProtectionChannel(context: Context) {
     val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-    val channel = runCatching { nm.getNotificationChannel(ALERT_CHANNEL) }.getOrNull()
-    return channel == null || channel.importance != NotificationManager.IMPORTANCE_NONE
+    nm.createNotificationChannel(
+        NotificationChannel(PROTECTION_CHANNEL, context.getString(com.ruwano.launcher.R.string.watcher_channel), NotificationManager.IMPORTANCE_MIN)
+            .apply { description = context.getString(com.ruwano.launcher.R.string.watcher_channel_desc) },
+    )
 }
 
 /** The one silent, ongoing notice shared by the website filter, the app watcher and the screen cover. */
@@ -65,10 +73,7 @@ internal fun protectionNotice(context: Context): Notification {
     val locale = context.resources.configuration.locales[0].toLanguageTag()
     if (channelsLocale != locale) {
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        nm.createNotificationChannel(
-            NotificationChannel(PROTECTION_CHANNEL, context.getString(com.ruwano.launcher.R.string.watcher_channel), NotificationManager.IMPORTANCE_MIN)
-                .apply { description = context.getString(com.ruwano.launcher.R.string.watcher_channel_desc) },
-        )
+        ensureProtectionChannel(context)
         // Channels of earlier versions, one per service.
         listOf("ruwano_dns", "ruwano_watcher", "ruwano_cover").forEach { runCatching { nm.deleteNotificationChannel(it) } }
         channelsLocale = locale
@@ -178,6 +183,8 @@ internal object FilterOffAlert {
     fun show(context: Context) {
         // The guardian's activity log: once per off stretch (ActivityStore keeps it so across restarts).
         ActivityStore.filterDown(context)
+        // Only the notice stops when the person turned the alerts off: the log above goes on.
+        if (!OwnNotices.alertsWanted(context)) return
         val now = android.os.SystemClock.elapsedRealtime()
         if (postedAt != 0L && now - postedAt < REPEAT_MS) return
         postedAt = now
@@ -214,6 +221,8 @@ internal object FilterOffAlert {
 
 /** Uninstall protection was switched off in Android settings; a tap opens Ruwano, where Protection turns it on. */
 internal fun showGuardOffNotice(context: Context) {
+    // Turned off by the person in Ruwano. What happened is in the activity log all the same.
+    if (!OwnNotices.alertsWanted(context)) return
     try {
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         nm.createNotificationChannel(alertChannel(context))
@@ -239,6 +248,8 @@ internal fun showGuardOffNotice(context: Context) {
 
 /** The app watcher stopped because a permission it needs was taken away; a tap opens Ruwano. */
 internal fun showWatcherLostNotice(context: Context) {
+    // Turned off by the person in Ruwano. What happened is in the activity log all the same.
+    if (!OwnNotices.alertsWanted(context)) return
     try {
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         nm.createNotificationChannel(alertChannel(context))
@@ -272,6 +283,8 @@ internal fun clearGuardOffNotice(context: Context) {
 
 /** The screen cover ended without the person switching it off; see [com.ruwano.launcher.data.screen.CoverReminder]. */
 internal fun showCoverOffNotice(context: Context) {
+    // Turned off by the person in Ruwano. What happened is in the activity log all the same.
+    if (!OwnNotices.alertsWanted(context)) return
     try {
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         nm.createNotificationChannel(alertChannel(context))
@@ -303,7 +316,13 @@ internal fun showCoverOffNotice(context: Context) {
 internal fun showCoverRemindNotice(context: Context, appLabel: String) {
     try {
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        nm.createNotificationChannel(alertChannel(context))
+        nm.createNotificationChannel(
+            NotificationChannel(
+                COVER_REMIND_CHANNEL,
+                context.getString(com.ruwano.launcher.R.string.cover_remind_channel),
+                NotificationManager.IMPORTANCE_HIGH,
+            ).apply { description = context.getString(com.ruwano.launcher.R.string.cover_remind_channel_desc) },
+        )
         val open = android.app.PendingIntent.getActivity(
             context, NoticeIds.COVER_REMIND, com.ruwano.launcher.CoverResumeActivity.intent(context),
             android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT,
@@ -311,7 +330,7 @@ internal fun showCoverRemindNotice(context: Context, appLabel: String) {
         val body = context.getString(com.ruwano.launcher.R.string.cover_remind_body, appLabel)
         nm.notify(
             NoticeIds.COVER_REMIND,
-            Notification.Builder(context, ALERT_CHANNEL)
+            Notification.Builder(context, COVER_REMIND_CHANNEL)
                 .setContentTitle(context.getString(com.ruwano.launcher.R.string.cover_off_title))
                 .setContentText(body)
                 .setStyle(Notification.BigTextStyle().bigText(body))
@@ -323,7 +342,7 @@ internal fun showCoverRemindNotice(context: Context, appLabel: String) {
                 // The app's name stays off the lock screen: there only "Ruwano" shows.
                 .setVisibility(Notification.VISIBILITY_PRIVATE)
                 .setPublicVersion(
-                    Notification.Builder(context, ALERT_CHANNEL)
+                    Notification.Builder(context, COVER_REMIND_CHANNEL)
                         .setSmallIcon(com.ruwano.launcher.R.drawable.ic_notification)
                         .setContentTitle(context.getString(com.ruwano.launcher.R.string.app_name))
                         .build(),

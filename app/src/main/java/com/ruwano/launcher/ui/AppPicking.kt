@@ -4,8 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -45,11 +43,12 @@ import com.ruwano.launcher.ui.launcher.ExpandRow
  * An app keeps its place while the page is open. Each tick is
  * saved at once, so there is no Done: Back leaves.
  *
+ * @param actions what can be done to all of them, on a line of their own under [count]: beside it they moved with its length.
+ * Each takes `weight(1f, fill = false)`, or large text crushes the second.
  * @param count how many are chosen, in words. Null while that is not known yet.
  * @param warn [count] says that nothing is chosen, and that matters here.
  * @param bottom one main button that stays on the screen, only when the page is a step towards something.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun AppPickPage(
     title: String,
@@ -58,34 +57,27 @@ internal fun AppPickPage(
     onQuery: (String) -> Unit,
     count: String?,
     warn: Boolean = false,
-    actions: @Composable () -> Unit = {},
+    actions: (@Composable RowScope.() -> Unit)? = null,
     bottom: (@Composable ColumnScope.() -> Unit)? = null,
     list: LazyListScope.() -> Unit,
 ) {
     Column(Modifier.fillMaxSize().pageBody(top = false)) {
         PageHeader(title, onBack)
         SearchField(query, onQuery)
-        // Wraps: at a large text size the actions took the whole line and the count had no room left.
-        FlowRow(
-            // As tall as an action, on the pages without one too: the list starts at the same place on all of them.
-            Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 48.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Row(
-                Modifier.align(Alignment.CenterVertically).padding(end = 20.dp, top = 12.dp, bottom = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (warn) {
-                    StatusDot(RuwanoStatusWarning)
-                    Spacer(Modifier.width(10.dp))
-                }
-                Text(
-                    count.orEmpty(),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = if (warn) RuwanoStatusWarning else RuwanoTextPrimary,
+        Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
+            if (warn) {
+                StatusNote(count.orEmpty(), StatusKind.Warning)
+            } else {
+                Text(count.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = RuwanoTextPrimary)
+            }
+            if (actions != null) {
+                Row(
+                    // Keeps its height when a search leaves nothing to do: the list does not jump.
+                    Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = RuwanoTouchTarget),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    content = actions,
                 )
             }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(20.dp)) { actions() }
         }
         LazyColumn(Modifier.fillMaxWidth().weight(1f).dragHidesKeyboard(), content = list)
         if (bottom != null) Column(Modifier.fillMaxWidth().padding(top = 8.dp), content = bottom)
@@ -225,7 +217,7 @@ internal fun EmptyApps(query: String, loading: Boolean, failed: Boolean, onRetry
         } else {
             StatusNote(
                 stringResource(R.string.apps_load_failed),
-                RuwanoStatusDanger,
+                StatusKind.Problem,
                 Modifier.spokenWhenShown(),
                 style = MaterialTheme.typography.bodyLarge,
                 centered = true,

@@ -25,11 +25,11 @@ import com.ruwano.launcher.core.RuleReach
 import com.ruwano.launcher.data.GuardState
 import com.ruwano.launcher.data.StrongLayer
 import com.ruwano.launcher.data.SystemScreens
-import com.ruwano.launcher.ui.RuwanoStatusWarning
+import com.ruwano.launcher.ui.ArrowAction
 import com.ruwano.launcher.ui.RuwanoTextPrimary
 import com.ruwano.launcher.ui.RuwanoTextSecondary
+import com.ruwano.launcher.ui.StatusKind
 import com.ruwano.launcher.ui.StatusNote
-import com.ruwano.launcher.ui.TextAction
 
 /**
  * Beside a rule that closes apps: one line when it does less than it says on this phone now ([RuleReach]), and the way to
@@ -64,12 +64,12 @@ internal fun ReachNote(
     when (reach) {
         RuleReach.Everywhere -> Unit
         RuleReach.FromRuwanoOnly -> Column(modifier) {
-            StatusNote(stringResource(R.string.reach_from_ruwano), RuwanoStatusWarning)
-            if (onProtection != null) TextAction(stringResource(R.string.gate_open_protection), onClick = onProtection)
+            StatusNote(stringResource(R.string.reach_from_ruwano), StatusKind.Warning)
+            if (onProtection != null) ArrowAction(stringResource(R.string.gate_open_protection), onProtection)
         }
         RuleReach.TimeNotCounted -> Column(modifier) {
-            StatusNote(stringResource(R.string.reach_no_time), RuwanoStatusWarning)
-            TextAction(stringResource(R.string.cover_front_allow), onClick = askUsage)
+            StatusNote(stringResource(R.string.reach_no_time), StatusKind.Warning)
+            ArrowAction(stringResource(R.string.cover_front_allow), askUsage)
         }
     }
 }
@@ -83,7 +83,7 @@ internal fun ClosedAppNote(label: String, reason: String, onProtection: (() -> U
     Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
         Text(stringResource(R.string.blocked_closed_title, label), style = MaterialTheme.typography.titleMedium, color = RuwanoTextPrimary)
         Text(reason, style = MaterialTheme.typography.bodyMedium, color = RuwanoTextSecondary, modifier = Modifier.padding(top = 4.dp))
-        if (onProtection != null) TextAction(stringResource(R.string.gate_open_protection), onClick = onProtection)
+        if (onProtection != null) ArrowAction(stringResource(R.string.gate_open_protection), onProtection)
     }
 }
 

@@ -28,8 +28,6 @@ import com.ruwano.launcher.ui.CardDivider
 import com.ruwano.launcher.ui.LocalRowInset
 import com.ruwano.launcher.ui.PrimaryButton
 import com.ruwano.launcher.ui.RuwanoCard
-import com.ruwano.launcher.ui.RuwanoStatusSuccess
-import com.ruwano.launcher.ui.RuwanoStatusWarning
 import com.ruwano.launcher.ui.RuwanoTextPrimary
 import com.ruwano.launcher.ui.RuwanoTextSecondary
 import com.ruwano.launcher.ui.pageBody
@@ -95,22 +93,17 @@ fun ReadyPage(
 
 @Composable
 private fun ReadyRow(item: ReadyItem) {
-    val color = when {
-        item.ok -> RuwanoStatusSuccess
-        item.optional -> RuwanoTextSecondary
-        else -> RuwanoStatusWarning
-    }
     Row(
         Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = LocalRowInset.current, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // The mark is visual only; the label already says on or off for TalkBack.
-        com.ruwano.launcher.ui.StatusMark(item.ok, color)
+        com.ruwano.launcher.ui.StatusMark(item.ok, item.optional)
         Spacer(Modifier.width(14.dp))
         Text(
             if (item.ok) item.okText else item.offText,
             style = MaterialTheme.typography.bodyLarge,
-            color = if (item.ok) RuwanoTextPrimary else RuwanoTextSecondary,
+            color = if (item.optional && !item.ok) RuwanoTextSecondary else RuwanoTextPrimary,
             modifier = Modifier.weight(1f),
         )
         if (!item.ok && item.fix != null) {

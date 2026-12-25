@@ -89,8 +89,8 @@ internal fun NoAppsFound(query: String, modifier: Modifier = Modifier.padding(to
     Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(stringResource(R.string.no_apps_found), style = MaterialTheme.typography.bodyLarge, color = RuwanoTextSecondary)
         if (query.isNotBlank()) {
-            Spacer(Modifier.height(8.dp))
-            TextAction(stringResource(R.string.clear_search), onClick = onClear)
+            Spacer(Modifier.height(12.dp))
+            SmallButton(stringResource(R.string.clear_search), onClear)
         }
     }
 }

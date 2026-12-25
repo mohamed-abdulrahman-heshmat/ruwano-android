@@ -112,10 +112,10 @@ import com.ruwano.launcher.data.TAG
 import com.ruwano.launcher.data.UninstallGuard
 import com.ruwano.launcher.data.WaitClock
 import com.ruwano.launcher.ui.AppIcon
-import com.ruwano.launcher.ui.RuwanoStatusWarning
 import com.ruwano.launcher.ui.RuwanoSurfaceScreen
 import com.ruwano.launcher.ui.RuwanoTextPrimary
 import com.ruwano.launcher.ui.RuwanoTextSecondary
+import com.ruwano.launcher.ui.StatusKind
 import com.ruwano.launcher.ui.launcher.AppMenuDialog
 import com.ruwano.launcher.ui.launcher.GateClosedDialog
 import com.ruwano.launcher.ui.launcher.HelpPage
@@ -139,7 +139,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private enum class Screen { Home, List, Settings, Support, Help, Hidden, Privacy, Ready, Journal }
+private enum class Screen { Home, List, Settings, Support, Help, Hidden, Privacy, Ready, Journal, Notices }
 
 private const val SETTINGS_STATE_KEY = "settings"
 
@@ -404,6 +404,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
     fun SupportScreen(
         bedtimeLink: Int? = null,
         onBedtimeLink: () -> Unit = input.onOpenProtection,
+        bedtimeLinkActs: Boolean = false,
         bedtime: (@Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit)?,
     ) {
         // A phone with a PIN, pattern or fingerprint lock has Android's own Emergency button on its lock screen, which
@@ -415,6 +416,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
         SupportPage(
             bedtimeLink = bedtimeLink?.let { stringResource(it) },
             onBedtimeLink = onBedtimeLink,
+            bedtimeLinkActs = bedtimeLinkActs,
             onEmergency = if (bedtime != null && !lockHasEmergency) ({ openEmergencyDialer(context) }) else null,
             prefs = prefs,
             nowMs = calendarNow,
@@ -508,6 +510,7 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
             SupportScreen(
                 bedtimeLink = awayLink,
                 onBedtimeLink = if (mode == Mode.Test) ({ AppPrefsStore.update { it.endStepAway() } }) else input.onOpenProtection,
+                bedtimeLinkActs = mode == Mode.Test,
             ) {
                 StepAwayHeader(untilMs = prefs.stepAwayUntil ?: nowMs, nowMs = nowMs)
             }
@@ -599,12 +602,12 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                             if (input.guard == UninstallGuard.Off) {
                                 com.ruwano.launcher.ui.StatusNote(
                                     stringResource(R.string.ready_uninstall_required),
-                                    RuwanoStatusWarning,
+                                    StatusKind.Warning,
                                     Modifier.padding(top = 12.dp),
                                 )
                             }
                             if (input.guardOn == false) {
-                                com.ruwano.launcher.ui.StatusNote(stringResource(R.string.lock_partial), RuwanoStatusWarning, Modifier.padding(top = 12.dp))
+                                com.ruwano.launcher.ui.StatusNote(stringResource(R.string.lock_partial), StatusKind.Warning, Modifier.padding(top = 12.dp))
                             }
                         }
                     } else {
@@ -640,7 +643,8 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                         showSupport = prefs.showSupportOnHome,
                         onShowSupport = { on -> AppPrefsStore.update { it.setShowSupportOnHome(on) } },
                         ownReminders = prefs.ownReminders,
-                        onOwnReminders = { on -> AppPrefsStore.update { it.setOwnReminders(on) } },
+                        onOwnReminders = { on -> com.ruwano.launcher.data.OwnNotices.setReminders(context, on) },
+                        onNotices = { enterScreen(Screen.Notices) },
                         onSupport = { enterScreen(Screen.Support) },
                         onHidden = { enterScreen(Screen.Hidden) },
                         onHelp = { enterScreen(Screen.Help) },
@@ -657,6 +661,12 @@ fun LauncherApp(homeSignal: Int, input: LauncherInputs) {
                     )
                 }
                 Screen.Privacy -> PrivacyPage(onBack = ::goBack)
+                // Left open from before Guardian mode: from then on it is on Protection, behind the PIN.
+                Screen.Notices -> if (mode == Mode.Guardian) {
+                    LaunchedEffect(Unit) { screen = Screen.Settings }
+                } else {
+                    com.ruwano.launcher.ui.launcher.NoticesPage(onBack = ::goBack)
+                }
                 Screen.Support -> SupportScreen(bedtime = null)
                 // A restored screen (the app was recreated) never skips the lock: it must have been opened through it.
                 Screen.Journal -> if (com.ruwano.launcher.ui.launcher.JournalLock.mayShow(context)) {
@@ -915,8 +925,9 @@ private fun androidx.compose.foundation.layout.BoxScope.FavoriteUndoBar(key: Str
             .padding(16.dp)
             .fillMaxWidth()
             .clip(com.ruwano.launcher.ui.RuwanoButtonShape)
-            .background(com.ruwano.launcher.ui.RuwanoSurfaceHighest)
-            .padding(start = 16.dp, end = 8.dp)
+            // Raised, not highest: on that one the border of Undo is too faint.
+            .background(com.ruwano.launcher.ui.RuwanoSurfaceRaised)
+            .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp)
             .semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite },
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -926,7 +937,7 @@ private fun androidx.compose.foundation.layout.BoxScope.FavoriteUndoBar(key: Str
             color = com.ruwano.launcher.ui.RuwanoTextPrimary,
             modifier = Modifier.weight(1f),
         )
-        com.ruwano.launcher.ui.TextAction(stringResource(R.string.undo), onClick = onUndo)
+        com.ruwano.launcher.ui.SmallButton(stringResource(R.string.undo), onUndo)
     }
 }
 
@@ -1152,11 +1163,7 @@ internal fun HomeScreen(
         // someone who looks at the phone (owner, 2026-12-24).
         // Only as wide as its words: the space beside them stays Home's own, where a long press opens Settings.
         if (onSupport != null) {
-            com.ruwano.launcher.ui.QuietLink(
-                stringResource(R.string.settings_support),
-                onSupport,
-                Modifier.align(Alignment.CenterHorizontally).width(androidx.compose.foundation.layout.IntrinsicSize.Max),
-            )
+            com.ruwano.launcher.ui.SmallButton(stringResource(R.string.settings_support), onSupport, Modifier.align(Alignment.CenterHorizontally))
         }
 
         // A quiet handle at the bottom: the swipe still works anywhere, but the page now shows that there is more

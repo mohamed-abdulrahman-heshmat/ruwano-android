@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -13,7 +12,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -63,9 +61,7 @@ fun BreathingDialog(
         properties = androidx.compose.ui.window.DialogProperties(dismissOnClickOutside = false),
         containerColor = RuwanoSurfaceRaised,
         confirmButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
-                LinkText(stringResource(if (step == null) R.string.breathe_done else R.string.breathe_stop))
-            }
+            TonalButton(stringResource(if (step == null) R.string.breathe_done else R.string.breathe_stop), onDismiss)
         },
         // The title is a quiet label; the changing instruction below is what the eye follows.
         title = {

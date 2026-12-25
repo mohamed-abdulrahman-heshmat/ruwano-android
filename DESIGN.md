@@ -2,7 +2,7 @@
 name: Ruwano
 description: A calm, premium dark Android launcher — dark gray, one yellow accent, honest status
 colors:
-  surface-screen: "#2C2B30"
+  surface-screen: "#1E1D21"
   surface-raised: "#3A393F"
   surface-raised-pressed: "#4C4A52"
   surface-highest: "#45444B"
@@ -52,20 +52,21 @@ Colors and sizes live in `app/src/main/java/com/ruwano/launcher/ui/RuwanoTokens.
 
 ## Colors
 
-The tokens of the Figma file "Ruwano Brand" (Tokens 2.3.0), dark values: the app is dark only. A token is named after what it does on
+The tokens of the Figma file "Ruwano Brand" (Tokens 2.3.2), dark values: the app is dark only. A token is named after what it does on
 screen (`RuwanoTextLink`, `RuwanoSwitchTrackOn`), so several hold the same value: pick by the role, never by the look.
 
-- **Surfaces:** screen `#2C2B30`, raised `#3A393F` (cards, dialogs, digit keys), highest `#45444B` (fields, menus, toasts), raised-pressed
-  `#4C4A52` (a row or card under the finger), divider `#4C4A52`. No pure black and no pure white anywhere.
+- **Surfaces:** screen `#1E1D21`, raised `#3A393F` (cards, dialogs, digit keys), highest `#45444B` (fields, menus, toasts), raised-pressed
+  `#4C4A52` (a row, a card or the second button under the finger), divider `#4C4A52`. No pure black and no pure white anywhere, except the cover's own "Black" style and its preview.
 - **Text:** primary `#FBF9F2`, secondary `#C9C7CE` (body, dates, hints), disabled `#9A98A2`.
-- **Yellow** `#F6D85D`: the one main button, links (always underlined), what is on or chosen, progress, the breathing circle. Words and
+- **Yellow** `#F6D85D`: the one main button, a link to a website (always underlined), what is on or chosen, progress, the breathing circle. Words and
   icons on yellow are always dark `#2C2B30`, never light.
-- **Second button:** `#2C2B30` with light words inside a `#85838F` border. **Danger:** `#FF8FB0` with dark words.
+- **Second button:** `#2C2B30` with light words inside a `#85838F` border. The border carries it: its fill is close to the page. **Danger:** `#FF8FB0` with dark words.
 - **Status:** success `#34BC86` (a real check passed), warning `#FF8049` (checking, worth a look), danger `#FF8FB0` (needs attention,
-  errors). Always with a mark and a word. The halo behind a mark is 6% of its color.
+  errors). Always with a mark and a word: the mark has the color, the words stay in the text
+  color. Pink words are only in the outlined danger button and in a row that removes something. The halo is 6%, behind the gray marks only.
 
 **The Honest Status Rule.** Good green appears only when a real check passed (`ProtectionStatus.Active`, an observed
-running filter). Every status is said in words; a dot or ✓ only echoes the words and is hidden from TalkBack.
+running filter). Every status is said in words; a mark only echoes the words and is hidden from TalkBack.
 
 ## Typography
 
@@ -81,7 +82,7 @@ One family, **IBM Plex Sans Arabic** (`res/font`, OFL in `assets/IBMPlexSansArab
 | Row label | titleMedium 17/26sp Medium | switches, filter row |
 | Body | bodyLarge 16/26sp, bodyMedium 15/24sp | text, the date on Home, a state with its mark |
 | Line under a row's name | bodySmall 13/22sp | rows of a card, notes under an app's name |
-| Button, link | labelLarge 15/24sp Medium | every button, `LinkText` |
+| Button, link | labelLarge 15/24sp Medium | every button, `ArrowAction`, `LinkText` |
 | Section label | labelMedium 13/20sp Medium | above each card |
 | Home favorite | `RuwanoHomeApp` 28/40sp Light | Home only |
 | App list | `RuwanoAppList` 20/30sp Regular | the app list |
@@ -113,10 +114,14 @@ separated by 12dp; groups by 28dp. Depth comes from surface steps, never from sh
 - **PrimaryButton** — full width, 52dp, yellow with dark words, 12dp corners. One per screen. Every filled button is
   drawn by `RuwanoButton` (its pressed and disabled colors, border and focus ring).
 - **TonalButton** — the secondary action: dark fill, light text, a 1.5dp border. Replaces outlined buttons.
-- **QuietLink** — a centred text action in the accent with a 48dp touch target, for a way out that must not compete
-  with the page's one action: "Guardian unlock" under the main button of every cover page, and at the end of the
-  bedtime page (Guardian mode; the trial gets "Bedtime settings"). Above it on the bedtime page,
-  "Emergency call" is a TonalButton with a phone mark: a safety action is a button, not a link beside another link.
+  Full width: a step beside the main one, and the way out of every dialog.
+- **SmallButton** — the second button as wide as its words, 48dp high, 24dp at the sides: a quiet step on its own ("Just for today" on
+  Home, "End the break"), or something done to one part of the page (Resume, Clear search). `danger` for the step before a removal.
+- **ArrowAction** — words in the text color and a 20dp chevron, no underline, 48dp high: it opens another page, or the choices of a row.
+  Centred when it is a way out that must not compete with the page's one action: "Guardian unlock" under the main button of every cover
+  page, and at the end of the bedtime page (Guardian mode; the trial gets "Bedtime settings"). Above it on the bedtime page,
+  "Emergency call" is a TonalButton with a phone mark: a safety action is a button.
+- **LinkText** — yellow and underlined: a link to a website outside the app, nothing else. No screen has one now.
 - **DangerButton** — a step that turns protection down: filled danger pink, dark text, same size as PrimaryButton.
   Inside a feature card, turning one feature off is the quieter form: danger text inside a danger border, no fill.
 - **FooterButtons** — the bottom of every full screen with a way back and a way on (setup, PIN, Forgot PIN, turning
@@ -124,12 +129,12 @@ separated by 12dp; groups by 28dp. Depth comes from surface steps, never from sh
   bare arrow, a small "OK" or a text-only "Not now".
 - **All apps handle** (Home) — a chevron and "All apps" in muted text at the bottom, one tap opens the list;
   swiping up anywhere does the same. The only sign on Home that the apps are there.
-- **Just for today line** (Home) — a QuietLink above the All apps handle, only when switched on in Settings (off by default).
+- **Just for today line** (Home) — a SmallButton above the All apps handle, only when switched on in Settings (off by default).
   Its name alone: no icon and no explanation on Home, since others see that page. It opens the page and starts nothing.
 - **Just for today page** — only the help for a hard moment, each one tap away: note, the one thing to do, breathing, a trusted person,
   a break. The day counter and the journal are `PageRow`s at the end; the counter opens inside `SupportPage`, not as a route.
 - **Protection page** — SummaryCard, then what waits, then cards of `PageRow`s: the part's name and, under it, its real state
-  (dot and words) or what it holds. A part's switches and steps live on its own page, never on the first one. The pages are
+  (mark and words) or what it holds. A part's switches and steps live on its own page, never on the first one. The pages are
   inside `ProtectionScreen`, not routes, so one PIN covers them.
 - **SearchField** — every search uses it, never a TextField of its own: lens, 12dp corners, 52dp (`RuwanoTextField`, like every text field), a cross only while there are words.
   Under it, `dragHidesKeyboard()` on the list and `NoAppsFound` when nothing matches, with "Clear search".
@@ -140,35 +145,51 @@ separated by 12dp; groups by 28dp. Depth comes from surface steps, never from sh
   wait under `moreApps` (no row to open when they are the whole list), and the last line says which apps are not there. A row that
   cannot be changed says why under its name in a search, where there are no groups. Approved apps lists every app. A main button stays at the bottom only when the page is a step ("Continue").
 - **EmptyApps / EmptyNote / BusyRing** — a list of apps that is loading, failed (with Retry) or found nothing; any other empty page; a wait.
-- **ConfirmInPlace** — a question inside a card before something that cannot be brought back: words, danger button, "Keep" as text under it.
+- **ConfirmInPlace** — a question inside a card before something that cannot be brought back: words, danger button, "Keep" as the second button under it.
 - **WaitingNote** — a change that waits: the time left and the way to call it off.
-- **StatusNote** — every sentence in a status color, errors too: a dot on its first line, then the words. Never colored words alone.
-- **State marks** — a state is never a filled box (that reads as a button): a dot and the word in the state's color,
-  or a StatusMark before a sentence.
+- **StatusNote** — every sentence that says a state (`StatusKind`): its icon on the first line, then the words in the text color. Works: green
+  circle with a check. Warning: orange triangle. Problem: pink circle with a cross. Neutral: gray dot and gray words. 20dp and 8dp to the words;
+  16dp and 6dp with bodySmall.
+- **State marks** — a state is never a filled box (that reads as a button): the same icon and the word,
+  or a StatusMark before a sentence (the icon in a 28dp space; not known and optional are gray).
+- **Ruwano's notifications** (`NoticesPage`) — a switch is on only when the choice, the app's notifications and the channel in Android all
+  allow it. What only Android can change is a row with a state and an arrow, never a switch.
 - **ChoiceCard** — selectable card with a radio mark; selected = 2dp yellow border and a filled mark, no tint.
 - **Choice chip** (journal mood) — 8dp corners, gray label; chosen = check mark, yellow fill, dark label. Never colour alone.
 - **Pinned action** — on a page with a text field, the main button sits under the scrolling body
   (`PageFrame(bottomBar = …)`), so the keyboard never hides it.
 - **Voice note** (journal) — "Record your voice" is a TonalButton with a microphone; while recording, a danger dot,
   the time and a tonal Stop; a note is a surface row with a round play mark in the second button's colors, "Voice note" and its
-  length, and "Remove voice note" as danger text under it. Save stays the one filled button.
+  length, and "Remove voice note" as a small danger button under it. Save stays the one filled button.
 - **Digit pad** — 70dp keys with 12dp corners on surface, 12dp apart both ways, always left-to-right; PIN dots are 14dp yellow circles, 11dp from the tenth digit.
 - **BrandMark** — the yellow mark alone (`ic_brand_mark`), on setup and the loading screen: 48dp or wider, a quarter of its width free around it.
 - **App icon** — the yellow mark on a `#2C2B30` tile, 49.5dp wide in the 108dp file. Below 48dp (notifications, the cover's Quick Settings
   button) the brand's one-color close-up `ic_notification`, its circle 86% of the canvas.
 - **Dialogs** — Material 3 on Surface with 16dp corners (from the theme's shapes). A dialog that asks for a
   decision is a `DecisionDialog`: the way on is a full-width filled button (yellow, danger when it turns protection
-  down), the way out a full-width link under it. Menus, lists to pick one from
-  and notices are a `MenuDialog`: one text button, "Close", and "Back" on a second step.
+  down), the way out the second button, full width, 12dp under it. Menus, lists to pick one from
+  and notices are a `MenuDialog`: "Close" as the second button, full width; on a second step "Back" and "Close" share one row equally.
 
 ## Affordance
 
 What can be tapped looks tappable, and nothing else does:
 
-- **Tappable:** filled buttons (yellow, second, danger); underlined text actions in yellow (danger when they remove
-  something); rows in cards that end in a chevron, a switch or a radio mark; selectable cards with a radio mark.
-- **Not tappable:** body text in white or gray, status lines with a dot or a round mark, section labels, cards
-  without a chevron. A gray or white line of text is never the only form of an action.
+| Type | Look | When |
+| --- | --- | --- |
+| Main | yellow, full width | the one main thing on a screen |
+| Second | dark with a border, full width, 52dp | a step beside the main one, and the way out of every dialog |
+| Small | the second button, as wide as its words, 48dp | a quiet step on its own, or something done to one part of the page |
+| Danger | pink fill for the last step; pink border and words for the step before it | turns protection down or removes something |
+| Arrow | words in the text color and a chevron | opens another page, or the choices of a row |
+| Link | yellow, underlined | opens a website outside the app, nothing else |
+
+- **Also tappable:** rows in cards that end in a chevron, a switch or a radio mark; selectable cards with a radio mark.
+- **Not tappable:** body text in white or gray, status lines with their mark, section labels, cards
+  without a chevron. A line of text with no arrow is never an action.
+- **Home** stays free of a sign on the clock, the date and the app names: that is the owner's text-only design, and the tutorial teaches it.
+
+**A layout never changes with the length of the words.** Who or what a row is about may wrap or be cut; its buttons keep their place and
+size. No `FlowRow` for buttons.
 
 ## Icons
 

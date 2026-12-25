@@ -40,10 +40,9 @@ import com.ruwano.launcher.ui.AppTickRow
 import com.ruwano.launcher.ui.EmptyApps
 import com.ruwano.launcher.ui.GroupLabel
 import com.ruwano.launcher.ui.PickHint
-import com.ruwano.launcher.ui.RuwanoStatusWarning
 import com.ruwano.launcher.ui.RuwanoSurfaceScreen
 import com.ruwano.launcher.ui.RuwanoTextPrimary
-import com.ruwano.launcher.ui.TextAction
+import com.ruwano.launcher.ui.StatusKind
 import com.ruwano.launcher.ui.group
 
 @Composable
@@ -58,7 +57,7 @@ fun HiddenAppsPage(apps: List<AppInfo>, prefs: AppPrefs, onShow: (AppInfo) -> Un
         hidden.forEach { app ->
             Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 AppNameLine(app)
-                RowAction(stringResource(R.string.hidden_show), app.label) { onShow(app) }
+                RowAction(stringResource(R.string.hidden_show), app.label, Modifier.padding(start = 16.dp), acts = true) { onShow(app) }
             }
         }
     }
@@ -202,8 +201,13 @@ fun ApprovedAppsPage(
         count = if (candidates.isEmpty()) null else stringResource(R.string.approved_count, approvedCount, candidates.size),
         // Only what would change something: a tap that did nothing looked broken.
         actions = {
-            if (shown.any { it.packageName !in prefs.allowed }) TextAction(stringResource(R.string.approved_all)) { bulk = true }
-            if (shown.any { it.packageName in prefs.allowed }) TextAction(stringResource(R.string.approved_none)) { bulk = false }
+            val share = Modifier.weight(1f, fill = false)
+            if (shown.any { it.packageName !in prefs.allowed }) {
+                com.ruwano.launcher.ui.SmallButton(stringResource(R.string.approved_all), { bulk = true }, share)
+            }
+            if (shown.any { it.packageName in prefs.allowed }) {
+                com.ruwano.launcher.ui.SmallButton(stringResource(R.string.approved_none), { bulk = false }, share)
+            }
         },
     ) {
         if (query.isBlank() && candidates.isNotEmpty()) {
@@ -256,28 +260,33 @@ private fun ApprovedRow(
                 Text(stringResource(R.string.approved_new), style = MaterialTheme.typography.bodySmall, color = RuwanoTextPrimary)
             }
             if (warning != null) {
-                com.ruwano.launcher.ui.StatusNote(stringResource(warning), RuwanoStatusWarning, style = MaterialTheme.typography.bodySmall)
+                com.ruwano.launcher.ui.StatusNote(stringResource(warning), StatusKind.Warning, style = MaterialTheme.typography.bodySmall)
+            }
+            // On a line of its own: beside the limit the two squeezed the name.
+            if (prefs.pausedUntil(app.packageName, nowMs) != null) {
+                RowAction(stringResource(R.string.approved_resume), app.label, Modifier.padding(vertical = 4.dp), acts = true, onClick = onResume)
             }
         },
         actions = {
             if (checked) {
                 val limit = prefs.dailyLimitMin[app.packageName]
                 val words = if (limit == null) stringResource(R.string.limit_add) else minutesText(context, limit)
-                RowAction(words, stringResource(R.string.limit_pick_title, app.label), onClick = onLimit)
-            }
-            if (prefs.pausedUntil(app.packageName, nowMs) != null) {
-                RowAction(stringResource(R.string.approved_resume), app.label, onResume)
+                RowAction(words, stringResource(R.string.limit_pick_title, app.label), Modifier.padding(start = 16.dp), onClick = onLimit)
             }
         },
         onToggle = onToggle,
     )
 }
 
-/** What can be done to one app, at the end of its row. TalkBack hears [about] too: the same words repeat on every row. */
+/**
+ * What can be done to one app, in its row: a small button when it [acts] at once, words and an arrow when it opens its
+ * choices. TalkBack hears [about] too: the same words repeat on every row.
+ */
 @Composable
-private fun RowAction(text: String, about: String, onClick: () -> Unit) {
+private fun RowAction(text: String, about: String, modifier: Modifier = Modifier, acts: Boolean = false, onClick: () -> Unit) {
     val spoken = stringResource(R.string.a11y_action_for, about, text)
-    TextAction(text, modifier = Modifier.padding(start = 16.dp).semantics { contentDescription = spoken }, onClick = onClick)
+    val named = modifier.semantics { contentDescription = spoken }
+    if (acts) com.ruwano.launcher.ui.SmallButton(text, onClick, named) else com.ruwano.launcher.ui.ArrowAction(text, onClick, named)
 }
 
 @Composable
@@ -299,11 +308,15 @@ private fun PackChips(packs: List<com.ruwano.launcher.core.AppPacks.Pack>, onPic
                 },
                 shape = com.ruwano.launcher.ui.RuwanoChipShape,
                 colors = androidx.compose.material3.AssistChipDefaults.assistChipColors(
-                    containerColor = com.ruwano.launcher.ui.RuwanoSegmentBackground,
-                    labelColor = com.ruwano.launcher.ui.RuwanoSegmentLabel,
-                    leadingIconContentColor = com.ruwano.launcher.ui.RuwanoSegmentLabel,
+                    // The second button's look: gray and with no border it looked like one that cannot be tapped.
+                    containerColor = com.ruwano.launcher.ui.RuwanoActionSecondaryBackground,
+                    labelColor = com.ruwano.launcher.ui.RuwanoActionSecondaryLabel,
+                    leadingIconContentColor = com.ruwano.launcher.ui.RuwanoActionSecondaryLabel,
                 ),
-                border = null,
+                border = androidx.compose.foundation.BorderStroke(
+                    com.ruwano.launcher.ui.RuwanoBorder,
+                    com.ruwano.launcher.ui.RuwanoActionSecondaryBorder,
+                ),
             )
         }
     }

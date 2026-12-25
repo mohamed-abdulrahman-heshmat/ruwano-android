@@ -55,9 +55,9 @@ import com.ruwano.launcher.data.voicePlayer
 import com.ruwano.launcher.ui.MicIcon
 import com.ruwano.launcher.ui.PauseIcon
 import com.ruwano.launcher.ui.RuwanoStatusDanger
-import com.ruwano.launcher.ui.RuwanoStatusWarning
 import com.ruwano.launcher.ui.RuwanoTextPrimary
 import com.ruwano.launcher.ui.RuwanoTextSecondary
+import com.ruwano.launcher.ui.StatusKind
 import com.ruwano.launcher.ui.StopIcon
 import com.ruwano.launcher.ui.spokenWhenShown
 import java.util.Date
@@ -142,9 +142,9 @@ fun JournalPage(onBack: () -> Unit) {
     BackHandler(onBack = onBack)
     PageFrameWithoutScroll(stringResource(R.string.journal_title), onBack) {
         // Read out when it appears: the save went wrong after the person had already left the editor.
-        if (unsaved) com.ruwano.launcher.ui.StatusNote(stringResource(R.string.journal_not_saved_yet), RuwanoStatusWarning, Modifier.spokenWhenShown())
+        if (unsaved) com.ruwano.launcher.ui.StatusNote(stringResource(R.string.journal_not_saved_yet), StatusKind.Warning, Modifier.spokenWhenShown())
         if (!readable) {
-            com.ruwano.launcher.ui.StatusNote(stringResource(R.string.journal_unreadable), RuwanoStatusWarning)
+            com.ruwano.launcher.ui.StatusNote(stringResource(R.string.journal_unreadable), StatusKind.Warning)
             // Only when reading again cannot help: the old journal is moved aside, never deleted.
             if (damaged) {
                 var confirmNew by rememberSaveable { mutableStateOf(false) }
@@ -159,9 +159,9 @@ fun JournalPage(onBack: () -> Unit) {
                         JournalStore.startNewAsync(context)
                         confirmNew = false
                     }, Modifier.padding(top = 8.dp))
-                    com.ruwano.launcher.ui.TextAction(stringResource(R.string.journal_keep)) { confirmNew = false }
+                    com.ruwano.launcher.ui.TonalButton(stringResource(R.string.journal_keep), { confirmNew = false }, Modifier.padding(top = 12.dp))
                 } else {
-                    com.ruwano.launcher.ui.TextAction(stringResource(R.string.journal_start_new)) { confirmNew = true }
+                    com.ruwano.launcher.ui.SmallButton(stringResource(R.string.journal_start_new), { confirmNew = true }, Modifier.padding(top = 12.dp))
                 }
             }
             return@PageFrameWithoutScroll
@@ -475,7 +475,7 @@ private fun JournalEditor(
             modifier = Modifier.fillMaxWidth().heightIn(min = 180.dp).focusRequester(focus),
         )
         if (JournalStore.unsaved.collectAsStateWithLifecycle().value) {
-            com.ruwano.launcher.ui.StatusNote(stringResource(R.string.journal_not_saved_yet), RuwanoStatusWarning, Modifier.spokenWhenShown())
+            com.ruwano.launcher.ui.StatusNote(stringResource(R.string.journal_not_saved_yet), StatusKind.Warning, Modifier.spokenWhenShown())
         }
         VoiceNote(
             voice = voice,
@@ -515,7 +515,7 @@ private fun JournalEditor(
         if (existing != null && !confirmDelete) {
             // At the end of the entry, far from Save: a step that removes something is never next to the main action.
             Spacer(Modifier.height(32.dp))
-            com.ruwano.launcher.ui.TextAction(stringResource(R.string.journal_delete), RuwanoStatusDanger) { confirmDelete = true }
+            com.ruwano.launcher.ui.SmallButton(stringResource(R.string.journal_delete), { confirmDelete = true }, danger = true)
         }
     }
 }
@@ -638,7 +638,12 @@ private fun VoiceNote(
                         onKeep = { confirmRemove = false },
                     )
                 } else {
-                    com.ruwano.launcher.ui.TextAction(stringResource(R.string.journal_voice_remove), RuwanoStatusDanger) { confirmRemove = true }
+                    com.ruwano.launcher.ui.SmallButton(
+                        stringResource(R.string.journal_voice_remove),
+                        { confirmRemove = true },
+                        Modifier.padding(top = 8.dp),
+                        danger = true,
+                    )
                 }
             }
             else -> com.ruwano.launcher.ui.TonalButton(stringResource(R.string.journal_record), record, icon = MicIcon)
@@ -658,7 +663,7 @@ private fun VoiceNote(
                 color = RuwanoTextSecondary,
                 modifier = Modifier.padding(top = 8.dp).spokenWhenShown(),
             )
-            com.ruwano.launcher.ui.TextAction(stringResource(R.string.help_battery_button)) {
+            com.ruwano.launcher.ui.ArrowAction(stringResource(R.string.help_battery_button), {
                 runCatching {
                     context.startActivity(
                         android.content.Intent(
@@ -667,18 +672,18 @@ private fun VoiceNote(
                         ),
                     )
                 }
-            }
+            })
         }
         if (notStored && voice == null && recordingSince == 0L) {
             com.ruwano.launcher.ui.StatusNote(
                 stringResource(R.string.journal_voice_not_saved),
-                RuwanoStatusWarning,
+                StatusKind.Warning,
                 Modifier.padding(top = 8.dp).spokenWhenShown(),
             )
         }
         failed?.let {
             // These lines answer a tap (Record, Play): TalkBack reads them out when they appear.
-            com.ruwano.launcher.ui.StatusNote(stringResource(it), RuwanoStatusWarning, Modifier.padding(top = 8.dp).spokenWhenShown())
+            com.ruwano.launcher.ui.StatusNote(stringResource(it), StatusKind.Warning, Modifier.padding(top = 8.dp).spokenWhenShown())
         }
     }
 }
@@ -817,7 +822,7 @@ private fun VoicePlayerRow(voice: String, voiceMs: Long) {
         }
     }
     if (failed) {
-        com.ruwano.launcher.ui.StatusNote(stringResource(R.string.journal_voice_failed), RuwanoStatusWarning, Modifier.padding(top = 8.dp).spokenWhenShown())
+        com.ruwano.launcher.ui.StatusNote(stringResource(R.string.journal_voice_failed), StatusKind.Warning, Modifier.padding(top = 8.dp).spokenWhenShown())
     }
 }
 

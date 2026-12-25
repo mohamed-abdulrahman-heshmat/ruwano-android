@@ -82,18 +82,33 @@ class TokenDesignShots : ShotTest() {
         com.ruwano.launcher.ui.RuwanoTextField("", {}, wide, placeholder = hint, singleLine = true)
         com.ruwano.launcher.ui.RuwanoTextField(word, {}, wide, singleLine = true)
         com.ruwano.launcher.ui.RuwanoTextField(word, {}, wide, singleLine = true, isError = true)
-        com.ruwano.launcher.ui.TextAction(word) {}
+        listOf(true, false).forEach { on ->
+            com.ruwano.launcher.ui.SmallButton(word, {}, enabled = on)
+            com.ruwano.launcher.ui.SmallButton(word, {}, danger = true, enabled = on)
+            com.ruwano.launcher.ui.ArrowAction(word, {}, enabled = on)
+        }
+        com.ruwano.launcher.ui.LinkText(word)
+        com.ruwano.launcher.ui.RuwanoCard {
+            com.ruwano.launcher.ui.SwitchRow(word, true, {}, enabled = false)
+            com.ruwano.launcher.ui.SwitchRow(word, false, {}, enabled = false)
+        }
+        com.ruwano.launcher.ui.StatusKind.entries.forEach { kind ->
+            com.ruwano.launcher.ui.StatusNote("$word $word $word $word $word $word", kind)
+            com.ruwano.launcher.ui.StatusNote(word, kind, style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
+        }
+        listOf(true, false, null).forEach { com.ruwano.launcher.ui.StatusMark(it) }
+        com.ruwano.launcher.ui.StatusMark(false, optional = true)
     }
 
-    @Config(qualifiers = "w411dp-h1400dp-xhdpi")
+    @Config(qualifiers = "w411dp-h2300dp-hdpi")
     @Test
     fun parts() = shot("116-parts") { Parts() }
 
-    @Config(qualifiers = "ar-w411dp-h1400dp-xhdpi")
+    @Config(qualifiers = "ar-w411dp-h2300dp-hdpi")
     @Test
     fun partsArabic() = shot("117-parts-ar") { Parts() }
 
-    @Config(qualifiers = "ar-w411dp-h2400dp-hdpi")
+    @Config(qualifiers = "ar-w411dp-h3900dp-hdpi")
     @Test
     fun partsLargeArabic() = shot("118-parts-large-ar") { Large { Parts() } }
 
@@ -158,5 +173,112 @@ class TokenDesignShots : ShotTest() {
             picture(com.ruwano.launcher.R.drawable.ic_brand_mark, 56)
             for (size in listOf(18, 24, 48, 96)) picture(com.ruwano.launcher.R.drawable.ic_notification, size, Modifier.padding(4.dp))
         }
+    }
+
+    private val allowed = com.ruwano.launcher.core.NoticeAccess(app = true, reminders = true, alerts = true, protectionNotice = true)
+
+    private fun notices(name: String, access: com.ruwano.launcher.core.NoticeAccess, reminders: Boolean = true, large: Boolean = false) = shot(name) {
+        val page = @Composable {
+            com.ruwano.launcher.ui.launcher.PageFrame(
+                androidx.compose.ui.res.stringResource(com.ruwano.launcher.R.string.notices_title), {},
+            ) {
+                com.ruwano.launcher.ui.launcher.NoticesBody(
+                    access, reminders = true, alerts = true, showReminders = reminders,
+                    onAllow = {}, onReminders = { _, _ -> }, onAlerts = { _, _ -> }, onNotice = {},
+                )
+            }
+        }
+        if (large) Large(page) else page()
+    }
+
+    @Test fun noticesPage() = notices("128-notices", allowed)
+
+    @Config(qualifiers = "ar-$PHONE")
+    @Test
+    fun noticesArabic() = notices("129-notices-ar", allowed.copy(alerts = false))
+
+    @Test fun noticesOff() = notices("130-notices-off", allowed.copy(app = false))
+
+    @Config(qualifiers = "ar-$PHONE")
+    @Test
+    fun noticesOffLargeArabic() = notices("131-notices-off-large-ar", allowed.copy(app = false), large = true)
+
+    @Config(qualifiers = "ar-$PHONE")
+    @Test
+    fun noticesGuardianArabic() = notices("132-notices-guardian-ar", allowed, reminders = false)
+
+    @Composable
+    private fun AlertsQuestion() = androidx.compose.foundation.layout.Column(Modifier.padding(24.dp)) {
+        com.ruwano.launcher.ui.DialogText(androidx.compose.ui.res.stringResource(com.ruwano.launcher.R.string.notices_alerts_off_body))
+        com.ruwano.launcher.ui.DialogActions(
+            androidx.compose.ui.res.stringResource(com.ruwano.launcher.R.string.notices_alerts_off_confirm), {},
+            androidx.compose.ui.res.stringResource(com.ruwano.launcher.R.string.notices_alerts_keep), {},
+            danger = true,
+        )
+    }
+
+    @Config(qualifiers = "ar-$PHONE")
+    @Test
+    fun alertsQuestionArabic() = shot("133-alerts-question-ar") { AlertsQuestion() }
+
+    /** Two people to call, as Android's contacts give them: a very long name, and a number in place of a name. */
+    private fun people(name: String, second: String, scale: Float, held: Boolean = false) {
+        org.robolectric.Shadows.shadowOf(compose.activity.packageManager)
+            .addActivityIfNotPresent(android.content.ComponentName("com.whatsapp", "Main"))
+        val saved = compose.activity.getSharedPreferences("ruwano_trusted", android.content.Context.MODE_PRIVATE)
+        saved.edit().putString("name", "سارة").putString("number", "+201001234567")
+            .putString("name2", second).putString("number2", "+201112345678").commit()
+        shot(name) {
+            val density = androidx.compose.ui.platform.LocalDensity.current.density
+            androidx.compose.runtime.CompositionLocalProvider(
+                androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(density, scale),
+            ) {
+                androidx.compose.foundation.layout.Column(Modifier.padding(20.dp)) {
+                    com.ruwano.launcher.ui.launcher.TrustedContactCard(callOnly = held)
+                }
+            }
+        }
+        saved.edit().clear().commit()
+    }
+
+    private val longName = "A neighbor with a very long name from the third floor of the building beside the school"
+
+    @Config(qualifiers = "ar-$SMALL")
+    @Test
+    fun peopleLongArabic() = people("134-people-long-ar", longName, 1f)
+
+    @Config(qualifiers = SMALL)
+    @Test
+    fun peopleNumberLarger() = people("135-people-number-13", "+201112345678", 1.3f)
+
+    @Config(qualifiers = "ar-$SMALL")
+    @Test
+    fun peopleLargeArabic() = people("136-people-20-ar", "+201112345678", 2f)
+
+    @Config(qualifiers = "ar-$SMALL")
+    @Test
+    fun peopleHeldArabic() = people("137-people-held-ar", longName, 1f, held = true)
+
+    /** A break in the trial: the button that ends it stands away from the emergency call. */
+    @Config(qualifiers = "ar-$LONG")
+    @Test
+    fun breakWholeArabic() = shot("138-break-whole-ar") {
+        com.ruwano.launcher.ui.launcher.SupportPage(
+            prefs = com.ruwano.launcher.core.AppPrefs(), nowMs = now, onStepAway = {}, onStartCounter = {}, onBack = {},
+            bedtime = { com.ruwano.launcher.ui.launcher.StepAwayHeader(untilMs = now + 25 * 60_000L, nowMs = now, lineIndex = 0) },
+            bedtimeLink = androidx.compose.ui.res.stringResource(com.ruwano.launcher.R.string.away_end),
+            bedtimeLinkActs = true,
+            onEmergency = {},
+        )
+    }
+
+    /** Settings in the trial: the notifications are a row that opens their page. */
+    @Config(qualifiers = "ar-$PHONE")
+    @Test
+    fun settingsTrialArabic() = shot("139-settings-trial-ar") {
+        com.ruwano.launcher.ui.launcher.SettingsPage(
+            mode = Mode.Test, showIcons = true, onShowIcons = {}, onSupport = {}, onHidden = {}, onHelp = {}, onLanguage = {},
+            onPrivacy = {}, onProtection = {}, onReplayTutorial = {}, onBack = {},
+        )
     }
 }

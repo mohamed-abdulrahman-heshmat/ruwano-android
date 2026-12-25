@@ -32,9 +32,9 @@ import com.ruwano.launcher.ui.RuwanoSegmentBackground
 import com.ruwano.launcher.ui.RuwanoSegmentBackgroundSelected
 import com.ruwano.launcher.ui.RuwanoSegmentLabel
 import com.ruwano.launcher.ui.RuwanoSegmentLabelSelected
-import com.ruwano.launcher.ui.RuwanoStatusWarning
 import com.ruwano.launcher.ui.RuwanoSurfaceRaised
 import com.ruwano.launcher.ui.RuwanoTextPrimary
+import com.ruwano.launcher.ui.StatusKind
 import java.util.Calendar
 
 /**
@@ -85,7 +85,7 @@ internal fun BedtimeSection() {
         if (tooLong) {
             com.ruwano.launcher.ui.StatusNote(
                 stringResource(R.string.bedtime_length_rule),
-                RuwanoStatusWarning,
+                StatusKind.Warning,
                 Modifier.padding(horizontal = inset, vertical = 10.dp),
             )
         }
@@ -205,7 +205,7 @@ internal fun BreakSection(mode: Mode?) {
     com.ruwano.launcher.ui.RuwanoCard(Modifier.padding(top = 12.dp), padded = true) {
         com.ruwano.launcher.ui.StatusNote(
             stringResource(R.string.away_running, com.ruwano.launcher.ui.durationText(DurationParts.waitLeft(until - now))),
-            RuwanoStatusWarning,
+            StatusKind.Warning,
         )
         com.ruwano.launcher.ui.TonalButton(
             stringResource(R.string.away_end),
@@ -252,7 +252,7 @@ internal fun BedtimeConfirmDialog(next: Bedtime, plan: Bedtime, onDone: () -> Un
                 ),
             )
             if (startsNow) {
-                com.ruwano.launcher.ui.StatusNote(stringResource(R.string.bedtime_confirm_now), RuwanoStatusWarning, Modifier.padding(top = 8.dp))
+                com.ruwano.launcher.ui.StatusNote(stringResource(R.string.bedtime_confirm_now), StatusKind.Warning, Modifier.padding(top = 8.dp))
             }
         }
     }

@@ -344,6 +344,7 @@ object SystemPass {
         "android.settings.MANAGE_DEFAULT_APPS_SETTINGS",
         "android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS",
         "android.settings.APP_NOTIFICATION_SETTINGS",
+        "android.settings.CHANNEL_NOTIFICATION_SETTINGS",
         "android.settings.VPN_SETTINGS",
         "android.settings.IGNORE_BATTERY_OPTIMIZATION_SETTINGS",
         "android.settings.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS",

@@ -124,7 +124,8 @@ fun RuwanoTheme(content: @Composable () -> Unit) {
             onSurfaceVariant = RuwanoTextSecondary,
             surfaceTint = Color.Transparent,
             inverseSurface = RuwanoTextPrimary,
-            inverseOnSurface = RuwanoSurfaceScreen,
+            // Dark words on a light surface: a text color, not the page.
+            inverseOnSurface = RuwanoTextOnStatus,
             error = RuwanoStatusDanger,
             onError = RuwanoTextOnStatus,
             errorContainer = RuwanoActionDangerBackground,

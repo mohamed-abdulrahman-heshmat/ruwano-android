@@ -5,7 +5,7 @@
     "accent": {
       "dark": "#F6D85D",
       "light": "#2C2B30",
-      "meaning": "What is chosen or tappable: links (always underlined), selected cards, PIN dots."
+      "meaning": "Links to a website (always underlined), what is chosen: selected cards, PIN dots."
     },
     "amber": {
       "dark": "#FF8049",
@@ -48,7 +48,7 @@
       "meaning": "Lines between rows inside a card. Decoration only."
     },
     "ink": {
-      "dark": "#2C2B30",
+      "dark": "#1E1D21",
       "light": "#FBF9F2",
       "meaning": "The page behind everything."
     },
@@ -277,7 +277,7 @@
     "tonal": {
       "fill": "surfaceHigh",
       "text": "text",
-      "use": "A second action. Replaces outlined buttons."
+      "use": "A second action, and the way out of every dialog. Replaces outlined buttons."
     },
     "danger": {
       "fill": "coral",
@@ -291,18 +291,18 @@
     },
     "text": {
       "text": "accent",
-      "use": "A text action; coral when it removes something."
+      "use": "A link to a website outside the app, nothing else. A step inside the app is a button, or words and an arrow in the text color."
     },
     "disabled": {
       "fill": "surfaceHigh",
       "text": "disabled"
     },
-    "decision": "A decision dialog: the way on is a full-width filled button, the way out a text button under it."
+    "decision": "A decision dialog: the way on is a full-width filled button, the way out the second button under it."
   },
   "rules": [
     "What can be tapped looks tappable, and nothing else does.",
     "Good green appears only when a real check passed; every status is said in words.",
-    "A state is never a filled box: a dot or mark and the word in the state's color.",
+    "A state is never a filled box: a mark in the state's color and the word in the text color.",
     "No shadows: depth comes from surface steps.",
     "Vocabulary: Closed, Hidden, Not available, Filtered, Paused. Never blocked, banned or forbidden."
   ],
@@ -311,7 +311,7 @@
       "fg": "text",
       "bg": "ink",
       "mode": "dark",
-      "ratio": 13.33,
+      "ratio": 15.91,
       "min": 4.5,
       "pass": true
     },
@@ -359,7 +359,7 @@
       "fg": "textSecondary",
       "bg": "ink",
       "mode": "dark",
-      "ratio": 8.39,
+      "ratio": 10.01,
       "min": 4.5,
       "pass": true
     },
@@ -391,7 +391,7 @@
       "fg": "textMuted",
       "bg": "ink",
       "mode": "dark",
-      "ratio": 8.39,
+      "ratio": 10.01,
       "min": 4.5,
       "pass": true
     },
@@ -439,7 +439,7 @@
       "fg": "accent",
       "bg": "ink",
       "mode": "dark",
-      "ratio": 9.96,
+      "ratio": 11.89,
       "min": 4.5,
       "pass": true
     },
@@ -519,7 +519,7 @@
       "fg": "good",
       "bg": "ink",
       "mode": "dark",
-      "ratio": 5.81,
+      "ratio": 6.93,
       "min": 4.5,
       "pass": true
     },
@@ -551,7 +551,7 @@
       "fg": "amber",
       "bg": "ink",
       "mode": "dark",
-      "ratio": 5.64,
+      "ratio": 6.73,
       "min": 4.5,
       "pass": true
     },
@@ -583,7 +583,7 @@
       "fg": "coral",
       "bg": "ink",
       "mode": "dark",
-      "ratio": 6.56,
+      "ratio": 7.83,
       "min": 4.5,
       "pass": true
     },
@@ -615,7 +615,7 @@
       "fg": "outline",
       "bg": "ink",
       "mode": "dark",
-      "ratio": 3.77,
+      "ratio": 4.5,
       "min": 3.0,
       "pass": true
     },
@@ -670,6 +670,7 @@
         "a11y_open_app": "Open",
         "a11y_open_calendar": "Open calendar",
         "a11y_open_settings": "Open Settings",
+        "activity_alerts_off": "Ruwano's alerts were turned off in Android settings",
         "activity_cover_ended": "The screen cover was stopped outside Ruwano",
         "activity_date_changed": "The phone's date or time was changed",
         "activity_filter_back": "The website filter is on again",
@@ -691,6 +692,7 @@
         "alert_channel": "Protection alerts",
         "alert_channel_desc": "Says when protection stops or needs you, for example when the website filter is off.",
         "alerts_fix": "Turn on Ruwano's notices",
+        "alerts_off_here": "Protection alerts are off.",
         "alerts_off_note": "Ruwano's notices are off, so it cannot tell you when protection stops.",
         "alerts_ok": "Ruwano can tell you when protection stops.",
         "app_installed_guardian": "%1$s was installed. It appears after the Guardian approves it.",
@@ -884,6 +886,9 @@
         "cover_prompt_remember": "On this phone, Android's question has a “Don't show again” box. Tick it before “Start now”, and the cover can start later without the question.",
         "cover_remind": "Remind me when the cover is off",
         "cover_remind_body": "You opened %1$s while the screen cover is off. Tap here to turn it on.",
+        "cover_remind_button_only": "Ruwano's reminders are off, so only the button appears.",
+        "cover_remind_channel": "Cover reminders",
+        "cover_remind_channel_desc": "Says that the screen cover is off when you open one of your cover apps.",
         "cover_remind_hint": "A button and a notice appear if you open one of your cover apps while the cover is off. Tap the button to turn the cover on.",
         "cover_remind_needs": "Reminders work while Settings guard or App guard is on.",
         "cover_resume_needs_overlay": "The screen cover first needs “Display over other apps”. On the Protection page, open “Cover people on screen” and tap the switch.",
@@ -1129,6 +1134,18 @@
         "note_save": "Save note",
         "note_saved": "Saved. It shows on Just for today and on the “Not available” page.",
         "note_section": "Your note",
+        "notices_alerts_keep": "Keep on",
+        "notices_alerts_off_body": "If the website filter or another part of protection stops, Ruwano will not tell you.",
+        "notices_alerts_off_confirm": "Turn off alerts",
+        "notices_alerts_off_title": "Turn off protection alerts?",
+        "notices_allowed": "Allowed",
+        "notices_off_android": "Ruwano's notifications are off in Android, so nothing here can reach you.",
+        "notices_off_ask_guardian": "Ruwano's notifications are off in Android. The Guardian can turn them on in Protection.",
+        "notices_off_in_android": "Off in Android",
+        "notices_protection": "Protection notice",
+        "notices_reminders": "Reminders",
+        "notices_reminders_off_android": "Reminders are off in Android's notification settings.",
+        "notices_title": "Ruwano's notifications",
         "overlay_home": "Go to Home",
         "overlay_paused": "This app is paused for now.",
         "overlay_unavailable": "This app is not available right now.",
@@ -1259,8 +1276,7 @@
         "settings_help": "Help & FAQ",
         "settings_hidden": "Hidden apps",
         "settings_language": "Language",
-        "settings_own_reminders": "Ruwano's reminders",
-        "settings_own_reminders_desc": "Minutes left of a daily limit, the trial's reminder and the screen cover's reminder. Notices that protection stopped always come.",
+        "settings_own_reminders_desc": "Minutes left of a daily limit, the trial's reminder and the screen cover's reminder.",
         "settings_privacy": "Privacy policy",
         "settings_protection": "Protection",
         "settings_quiet": "Quiet notifications",
@@ -1476,6 +1492,7 @@
         "a11y_open_app": "فتح",
         "a11y_open_calendar": "فتح التقويم",
         "a11y_open_settings": "فتح الإعدادات",
+        "activity_alerts_off": "أُوقفت تنبيهات روانو من إعدادات أندرويد",
         "activity_cover_ended": "أُوقفت تغطية الشاشة من خارج روانو",
         "activity_date_changed": "تغيّر تاريخ الهاتف أو وقته",
         "activity_filter_back": "عاد فلتر المواقع إلى العمل",
@@ -1497,6 +1514,7 @@
         "alert_channel": "تنبيهات الحماية",
         "alert_channel_desc": "يخبرك عندما تتوقف الحماية أو تحتاج إليك، مثل توقف فلتر المواقع.",
         "alerts_fix": "تشغيل إشعارات روانو",
+        "alerts_off_here": "تنبيهات الحماية متوقفة.",
         "alerts_off_note": "إشعارات روانو متوقفة، فلا يستطيع إخبارك عندما تتوقف الحماية.",
         "alerts_ok": "يستطيع روانو إخبارك عندما تتوقف الحماية.",
         "app_installed_guardian": "تم تثبيت %1$s. سيظهر بعد موافقة المشرف.",
@@ -1690,6 +1708,9 @@
         "cover_prompt_remember": "في هذا الهاتف، في سؤال أندرويد مربع «عدم الإظهار مرة أخرى». ضع علامة فيه قبل «البدء الآن»، فتبدأ التغطية بعد ذلك دون سؤال.",
         "cover_remind": "ذكّرني عندما تكون التغطية متوقفة",
         "cover_remind_body": "فتحت %1$s والتغطية متوقفة. اضغط هنا لتشغيلها.",
+        "cover_remind_button_only": "تذكيرات روانو متوقفة، فيظهر الزر فقط.",
+        "cover_remind_channel": "تذكيرات التغطية",
+        "cover_remind_channel_desc": "يخبرك بأن تغطية الشاشة متوقفة عندما تفتح أحد تطبيقات التغطية.",
         "cover_remind_hint": "يظهر زر وإشعار إذا فتحت أحد تطبيقات التغطية والتغطية متوقفة. اضغط الزر لتشغيل التغطية.",
         "cover_remind_needs": "التذكير يعمل ما دام حارس الإعدادات أو حارس التطبيقات يعمل.",
         "cover_resume_needs_overlay": "تحتاج التغطية أولًا إلى إذن «الظهور فوق التطبيقات الأخرى». من صفحة الحماية افتح «تغطية الأشخاص على الشاشة» واضغط المفتاح.",
@@ -1935,6 +1956,18 @@
         "note_save": "حفظ الملاحظة",
         "note_saved": "حُفظت. تظهر في «لليوم فقط» وفي صفحة «غير متاح».",
         "note_section": "ملاحظتك",
+        "notices_alerts_keep": "إبقاؤها تعمل",
+        "notices_alerts_off_body": "إذا توقف فلتر المواقع أو جزء آخر من الحماية، فلن يخبرك روانو.",
+        "notices_alerts_off_confirm": "إيقاف التنبيهات",
+        "notices_alerts_off_title": "إيقاف تنبيهات الحماية؟",
+        "notices_allowed": "مسموح",
+        "notices_off_android": "إشعارات روانو متوقفة في أندرويد، فلن يصلك شيء مما هنا.",
+        "notices_off_ask_guardian": "إشعارات روانو متوقفة في أندرويد. يستطيع المشرف تشغيلها من «الحماية».",
+        "notices_off_in_android": "متوقف في أندرويد",
+        "notices_protection": "إشعار الحماية",
+        "notices_reminders": "التذكيرات",
+        "notices_reminders_off_android": "التذكيرات متوقفة في إعدادات إشعارات أندرويد.",
+        "notices_title": "إشعارات روانو",
         "overlay_home": "العودة للرئيسية",
         "overlay_paused": "هذا التطبيق متوقف مؤقتًا.",
         "overlay_unavailable": "هذا التطبيق غير متاح الآن.",
@@ -2065,8 +2098,7 @@
         "settings_help": "المساعدة والأسئلة الشائعة",
         "settings_hidden": "التطبيقات المخفية",
         "settings_language": "اللغة",
-        "settings_own_reminders": "تذكيرات روانو",
-        "settings_own_reminders_desc": "الدقائق الباقية من الحد اليومي، وتذكير التجربة، وتذكير تغطية الشاشة. تنبيهات توقف الحماية تصل دائمًا.",
+        "settings_own_reminders_desc": "الدقائق الباقية من الحد اليومي، وتذكير التجربة، وتذكير تغطية الشاشة.",
         "settings_privacy": "سياسة الخصوصية",
         "settings_protection": "الحماية",
         "settings_quiet": "الإشعارات الهادئة",

@@ -25,7 +25,7 @@ import kotlin.math.abs
  */
 object UsageToday {
     private const val CACHE_MS = 15_000L
-    private const val CHANNEL = "ruwano_limits"
+    internal const val CHANNEL = "ruwano_limits"
     private const val NOTICE_ID = 43
 
     private class Entry(val atMs: Long, val day: Long, val usedMs: Map<String, Long>)

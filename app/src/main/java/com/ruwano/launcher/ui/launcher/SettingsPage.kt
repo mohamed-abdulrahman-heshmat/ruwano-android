@@ -43,12 +43,11 @@ import com.ruwano.launcher.ui.RuwanoProgressBar
 import com.ruwano.launcher.ui.RuwanoProgressTrack
 import com.ruwano.launcher.ui.RuwanoSectionGap
 import com.ruwano.launcher.ui.RuwanoSelectionMark
-import com.ruwano.launcher.ui.RuwanoStatusWarning
 import com.ruwano.launcher.ui.RuwanoSurfaceHighest
-import com.ruwano.launcher.ui.RuwanoSurfaceScreen
 import com.ruwano.launcher.ui.RuwanoTextPrimary
 import com.ruwano.launcher.ui.RuwanoTextSecondary
 import com.ruwano.launcher.ui.SectionHeader
+import com.ruwano.launcher.ui.StatusKind
 import com.ruwano.launcher.ui.SwitchRow
 
 @Composable
@@ -63,6 +62,9 @@ fun SettingsPage(
     onShowSupport: (Boolean) -> Unit = {},
     ownReminders: Boolean = true,
     onOwnReminders: (Boolean) -> Unit = {},
+    /** "Ruwano's notifications", in the trial. With a Guardian the page is on Protection, behind the PIN. */
+    onNotices: () -> Unit = {},
+    noticeAccess: com.ruwano.launcher.core.NoticeAccess = rememberNoticeAccess(),
     onSupport: () -> Unit,
     onHidden: () -> Unit,
     onHelp: () -> Unit,
@@ -106,12 +108,11 @@ fun SettingsPage(
                 hint = stringResource(R.string.settings_show_support_desc),
             )
             CardDivider()
-            SwitchRow(
-                stringResource(R.string.settings_own_reminders),
-                ownReminders,
-                onOwnReminders,
-                hint = stringResource(R.string.settings_own_reminders_desc),
-            )
+            if (mode == Mode.Guardian) {
+                GuardianRemindersRow(ownReminders, noticeAccess, onOwnReminders)
+            } else {
+                MenuRow(stringResource(R.string.notices_title), onNotices)
+            }
             CardDivider()
             // The current language, like Protection names its mode: a row that opens a choice shows the choice.
             val language = when (com.ruwano.launcher.data.AppLanguage.current(androidx.compose.ui.platform.LocalContext.current)) {
@@ -319,7 +320,7 @@ private fun ScreenCoverRow(
         hint = stringResource(R.string.cover_subtitle),
     ) {
         if (needsOverlay) {
-            com.ruwano.launcher.ui.StatusNote(stringResource(R.string.cover_needs_overlay), RuwanoStatusWarning)
+            com.ruwano.launcher.ui.StatusNote(stringResource(R.string.cover_needs_overlay), StatusKind.Warning)
         }
     }
 }
@@ -643,8 +644,11 @@ private fun CoverPreview(s: com.ruwano.launcher.core.CoverSettings) {
                     for (j in -BLUR_STEPS..BLUR_STEPS) figureAt(BLUR_ALPHA, spread * i / BLUR_STEPS, spread * j / BLUR_STEPS)
                 }
             }
+            // Real black, as the cover itself paints it; not the page's color.
             com.ruwano.launcher.core.CoverStyle.Black -> drawRect(
-                RuwanoSurfaceScreen, androidx.compose.ui.geometry.Offset(left, top), androidx.compose.ui.geometry.Size(boxW, size.height - top),
+                androidx.compose.ui.graphics.Color.Black,
+                androidx.compose.ui.geometry.Offset(left, top),
+                androidx.compose.ui.geometry.Size(boxW, size.height - top),
             )
             com.ruwano.launcher.core.CoverStyle.Gray -> drawRect(
                 RuwanoControlBorder, androidx.compose.ui.geometry.Offset(left, top), androidx.compose.ui.geometry.Size(boxW, size.height - top),

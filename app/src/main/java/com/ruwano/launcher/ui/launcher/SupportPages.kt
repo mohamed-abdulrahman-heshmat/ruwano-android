@@ -38,7 +38,6 @@ import com.ruwano.launcher.ui.PrimaryButton
 import com.ruwano.launcher.ui.RuwanoCard
 import com.ruwano.launcher.ui.RuwanoTextPrimary
 import com.ruwano.launcher.ui.RuwanoTextSecondary
-import com.ruwano.launcher.ui.TextAction
 import com.ruwano.launcher.ui.TonalButton
 import com.ruwano.launcher.ui.pageBody
 import com.ruwano.launcher.ui.protection.PageRow
@@ -69,6 +68,8 @@ fun SupportPage(
     bedtimeLink: String? = null,
     /** What [bedtimeLink] does: opens Protection (behind the PIN in Guardian mode), or ends the trial's break. */
     onBedtimeLink: () -> Unit = {},
+    /** [bedtimeLink] does something here (ends the break): a button. Otherwise it opens a page: words and an arrow. */
+    bedtimeLinkActs: Boolean = false,
     /**
      * During a break or bedtime: opens the emergency dialer. The phone app is closed then, and a phone with no screen
      * lock has no Emergency call on its lock screen (council review).
@@ -122,13 +123,13 @@ fun SupportPage(
                 if (!trustedChosen(androidx.compose.ui.platform.LocalContext.current)) {
                     com.ruwano.launcher.ui.StatusNote(
                         stringResource(R.string.away_no_trusted),
-                        com.ruwano.launcher.ui.RuwanoStatusWarning,
+                        com.ruwano.launcher.ui.StatusKind.Neutral,
                         Modifier.padding(top = 12.dp),
                     )
-                    com.ruwano.launcher.ui.TextAction(stringResource(R.string.away_choose_trusted)) {
+                    com.ruwano.launcher.ui.ArrowAction(stringResource(R.string.away_choose_trusted), {
                         awayAsk = null
                         pickTrusted++
-                    }
+                    })
                 }
             }
         }
@@ -215,8 +216,15 @@ fun SupportPage(
             TonalButton(stringResource(R.string.emergency_call), onEmergency, icon = Icons.Filled.Call)
         }
         if (bedtime != null && bedtimeLink != null) {
-            Spacer(Modifier.height(if (onEmergency != null) 8.dp else 16.dp))
-            com.ruwano.launcher.ui.QuietLink(bedtimeLink, onBedtimeLink)
+            val centered = Modifier.align(androidx.compose.ui.Alignment.CenterHorizontally)
+            if (bedtimeLinkActs) {
+                // Far enough from the emergency call that a hurried thumb does not end the break instead.
+                Spacer(Modifier.height(24.dp))
+                com.ruwano.launcher.ui.SmallButton(bedtimeLink, onBedtimeLink, centered)
+            } else {
+                Spacer(Modifier.height(if (onEmergency != null) 8.dp else 16.dp))
+                com.ruwano.launcher.ui.ArrowAction(bedtimeLink, onBedtimeLink, centered)
+            }
         }
         Spacer(Modifier.height(24.dp))
     }
@@ -264,7 +272,13 @@ private fun CounterCard(
         CounterLines(prefs, nowMs)
         // What was just logged is a status line, not a link: a mark and plain text.
         // Read out when it appears: the buttons that logged it are gone, so TalkBack had nothing to say.
-        logged?.let { com.ruwano.launcher.ui.StatusNote(stringResource(it.done), RuwanoTextSecondary, Modifier.padding(top = 4.dp).spokenWhenShown()) }
+        logged?.let {
+            com.ruwano.launcher.ui.StatusNote(
+                stringResource(it.done),
+                com.ruwano.launcher.ui.StatusKind.Neutral,
+                Modifier.padding(top = 4.dp).spokenWhenShown(),
+            )
+        }
         Text(
             stringResource(R.string.counter_note),
             style = MaterialTheme.typography.bodySmall,
@@ -277,11 +291,16 @@ private fun CounterCard(
         if (days == null || !readOnly) Spacer(Modifier.height(12.dp))
         when {
             // One main way to start, and the rarer one under it (owner's review, 2026-12-03): two equal buttons
-            // side by side said both mattered the same. The yellow button and the text action, as in the
-            // trusted-person card, so the second still reads as something to tap.
+            // side by side said both mattered the same. The yellow button, and a small one under it.
             days == null -> {
                 PrimaryButton(stringResource(R.string.counter_start), onStartCounter)
-                if (!readOnly) TextAction(stringResource(R.string.counter_from_past)) { guarded { pickDay = true } }
+                if (!readOnly) {
+                    com.ruwano.launcher.ui.SmallButton(
+                        stringResource(R.string.counter_from_past),
+                        { guarded { pickDay = true } },
+                        Modifier.padding(top = 12.dp),
+                    )
+                }
             }
             readOnly -> Unit
             confirmReversal -> {
@@ -313,12 +332,16 @@ private fun CounterCard(
                         modifier = Modifier.padding(top = 4.dp, bottom = 10.dp),
                     )
                 }
-                TextAction(stringResource(R.string.counter_reset_no)) { choosing = false }
+                TonalButton(stringResource(R.string.counter_reset_no), { choosing = false })
             }
-            // Logging what happened is the everyday action; moving the start day is rare, so it is the text action.
+            // Logging what happened is the everyday action; moving the start day is rare, so its button is small.
             else -> {
                 TonalButton(stringResource(R.string.setback_log), { guarded { logged = null; choosing = true } })
-                TextAction(stringResource(R.string.counter_change_start)) { guarded { pickDay = true } }
+                com.ruwano.launcher.ui.SmallButton(
+                    stringResource(R.string.counter_change_start),
+                    { guarded { pickDay = true } },
+                    Modifier.padding(top = 12.dp),
+                )
             }
         }
     }
@@ -397,19 +420,24 @@ private fun PastDayDialog(nowMs: Long, currentStartMs: Long?, onPick: (Long) -> 
         onDismissRequest = onDismiss,
         confirmButton = {
             com.ruwano.launcher.ui.DialogScrim()
-            com.ruwano.launcher.ui.RuwanoButton(com.ruwano.launcher.ui.ButtonKind.Primary, onClick = {
-                val utc = state.selectedDateMillis
-                if (utc == null || utc == current) {
-                    onDismiss()
-                } else {
-                    // The picker answers in UTC midnight; the counter counts from the local midnight of that day
-                    // (the zone's own midnight, right also on a day the clocks change).
-                    onPick(java.time.LocalDate.ofEpochDay(Math.floorDiv(utc, 86_400_000L)).atStartOfDay(zone).toInstant().toEpochMilli())
-                }
-            }) { Text(stringResource(R.string.counter_from_pick)) }
-        },
-        dismissButton = {
-            androidx.compose.material3.TextButton(onClick = onDismiss) { com.ruwano.launcher.ui.LinkText(stringResource(R.string.cancel)) }
+            // One row with equal shares, whatever the words: Material's two slots stack them when they are long.
+            // The dialog itself leaves 6dp at the end: with 12dp at the start both sides are 12dp.
+            Row(
+                Modifier.fillMaxWidth().padding(start = 12.dp, end = 6.dp, bottom = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                TonalButton(stringResource(R.string.cancel), onDismiss, Modifier.weight(1f))
+                PrimaryButton(stringResource(R.string.counter_from_pick), {
+                    val utc = state.selectedDateMillis
+                    if (utc == null || utc == current) {
+                        onDismiss()
+                    } else {
+                        // The picker answers in UTC midnight; the counter counts from the local midnight of that day
+                        // (the zone's own midnight, right also on a day the clocks change).
+                        onPick(java.time.LocalDate.ofEpochDay(Math.floorDiv(utc, 86_400_000L)).atStartOfDay(zone).toInstant().toEpochMilli())
+                    }
+                }, Modifier.weight(1f))
+            }
         },
     ) {
         androidx.compose.material3.DatePicker(state, title = {

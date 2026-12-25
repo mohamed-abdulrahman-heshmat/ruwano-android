@@ -30,9 +30,9 @@ import com.ruwano.launcher.core.ActivityKind
 import com.ruwano.launcher.core.ActivityLog
 import com.ruwano.launcher.core.JournalTime
 import com.ruwano.launcher.data.ActivityStore
-import com.ruwano.launcher.ui.RuwanoStatusWarning
 import com.ruwano.launcher.ui.RuwanoTextPrimary
 import com.ruwano.launcher.ui.RuwanoTextSecondary
+import com.ruwano.launcher.ui.StatusKind
 import java.util.Date
 
 /**
@@ -64,7 +64,7 @@ fun ActivityPage(onBack: () -> Unit) {
             Text(stringResource(R.string.activity_intro), style = MaterialTheme.typography.bodyMedium, color = RuwanoTextSecondary)
             sinceAtOpen?.let { since ->
                 activitySinceText(since)?.let {
-                    com.ruwano.launcher.ui.StatusNote(it, if (since.needsLook > 0) RuwanoStatusWarning else RuwanoTextSecondary, Modifier.padding(top = 12.dp))
+                    com.ruwano.launcher.ui.StatusNote(it, if (since.needsLook > 0) StatusKind.Warning else StatusKind.Neutral, Modifier.padding(top = 12.dp))
                 }
             }
             val list = events ?: return@PageFrame
@@ -110,6 +110,7 @@ private fun ActivityRow(e: ActivityEvent, timeFormat: java.text.DateFormat) {
         ActivityKind.GuardOff -> stringResource(R.string.activity_guard_off)
         ActivityKind.GuardOn -> stringResource(R.string.activity_guard_on)
         ActivityKind.WatcherLost -> stringResource(R.string.activity_watcher_lost)
+        ActivityKind.AlertsOff -> stringResource(R.string.activity_alerts_off)
         ActivityKind.CoverEnded -> stringResource(R.string.activity_cover_ended)
         ActivityKind.PinWrong -> stringResource(R.string.activity_pin_wrong)
         ActivityKind.ForgotPin -> stringResource(R.string.activity_forgot_pin)
@@ -132,7 +133,7 @@ private fun ActivityRow(e: ActivityEvent, timeFormat: java.text.DateFormat) {
         )
         Spacer(Modifier.width(12.dp))
         if (e.kind.needsLook) {
-            com.ruwano.launcher.ui.StatusNote(words, RuwanoStatusWarning, style = MaterialTheme.typography.bodyLarge)
+            com.ruwano.launcher.ui.StatusNote(words, StatusKind.Warning, style = MaterialTheme.typography.bodyLarge)
         } else {
             Text(words, style = MaterialTheme.typography.bodyLarge, color = RuwanoTextPrimary)
         }

@@ -46,10 +46,9 @@ import com.ruwano.launcher.ui.EmptyApps
 import com.ruwano.launcher.ui.GroupLabel
 import com.ruwano.launcher.ui.PickHint
 import com.ruwano.launcher.ui.PrimaryButton
-import com.ruwano.launcher.ui.RuwanoStatusWarning
 import com.ruwano.launcher.ui.RuwanoTextSecondary
+import com.ruwano.launcher.ui.StatusKind
 import com.ruwano.launcher.ui.SwitchRow
-import com.ruwano.launcher.ui.TextAction
 import com.ruwano.launcher.ui.group
 import com.ruwano.launcher.ui.leftOut
 import com.ruwano.launcher.ui.moreApps
@@ -97,8 +96,8 @@ internal fun CoverAppsBlock(s: CoverSettings, running: Boolean, onChoose: () -> 
     )
     Column(Modifier.fillMaxWidth().padding(start = inset, end = inset)) {
         if (s.apps.isNotEmpty() && !usage) {
-            com.ruwano.launcher.ui.StatusNote(stringResource(R.string.cover_front_unknown), RuwanoStatusWarning, Modifier.padding(top = 8.dp))
-            com.ruwano.launcher.ui.TextAction(stringResource(R.string.cover_front_allow), onClick = askUsage)
+            com.ruwano.launcher.ui.StatusNote(stringResource(R.string.cover_front_unknown), StatusKind.Warning, Modifier.padding(top = 8.dp))
+            com.ruwano.launcher.ui.ArrowAction(stringResource(R.string.cover_front_allow), askUsage)
         }
     }
 }
@@ -156,7 +155,7 @@ internal fun CoverScrollRow(onSystemScreen: () -> Unit = {}) {
         val inset = com.ruwano.launcher.ui.LocalRowInset.current
         com.ruwano.launcher.ui.StatusNote(
             stringResource(R.string.cover_scroll_faint),
-            RuwanoStatusWarning,
+            StatusKind.Warning,
             Modifier.padding(start = inset, end = inset, bottom = 8.dp),
         )
     }
@@ -185,6 +184,7 @@ internal fun CoverRemindRow(s: CoverSettings, change: ((CoverSettings) -> CoverS
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { refresh++ }
     val watcher = remember(refresh) { StrongLayer.watcherRunning(context) }
     val askNotifications = com.ruwano.launcher.ui.rememberNotificationAsk()
+    val prefs by com.ruwano.launcher.data.AppPrefsStore.prefs.collectAsStateWithLifecycle()
     SwitchRow(
         label = stringResource(R.string.cover_remind),
         checked = s.remind,
@@ -195,7 +195,11 @@ internal fun CoverRemindRow(s: CoverSettings, change: ((CoverSettings) -> CoverS
         hint = stringResource(R.string.cover_remind_hint),
     ) {
         if (s.remind && !guard && !watcher) {
-            com.ruwano.launcher.ui.StatusNote(stringResource(R.string.cover_remind_needs), RuwanoStatusWarning)
+            com.ruwano.launcher.ui.StatusNote(stringResource(R.string.cover_remind_needs), StatusKind.Warning)
+        }
+        // The notice is one of Ruwano's reminders; the button over the app is not.
+        if (s.remind && !prefs.ownReminders) {
+            com.ruwano.launcher.ui.StatusNote(stringResource(R.string.cover_remind_button_only), StatusKind.Neutral)
         }
     }
 }
@@ -310,7 +314,7 @@ internal fun CoverAppsDialog(starting: Boolean, onClose: (Boolean) -> Unit) {
                         group("suggested") {
                             GroupLabel(stringResource(R.string.cover_apps_suggested)) {
                                 if (ideas.any { it.packageName !in chosen }) {
-                                    TextAction(stringResource(R.string.cover_apps_add_suggested)) { addAll(ideas) }
+                                    com.ruwano.launcher.ui.SmallButton(stringResource(R.string.cover_apps_add_suggested), { addAll(ideas) })
                                 }
                             }
                         }

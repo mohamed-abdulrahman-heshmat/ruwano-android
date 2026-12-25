@@ -28,7 +28,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ruwano.launcher.R
 import com.ruwano.launcher.core.PersonalNote
 import com.ruwano.launcher.data.NoteStore
-import com.ruwano.launcher.ui.RuwanoStatusDanger
 import com.ruwano.launcher.ui.RuwanoTextPrimary
 import com.ruwano.launcher.ui.RuwanoTextSecondary
 import com.ruwano.launcher.ui.spokenWhenShown
@@ -85,7 +84,7 @@ internal fun NoteSection(guardian: Boolean) {
                         // Read out: after Save the button goes away, and TalkBack said nothing about the result.
                         com.ruwano.launcher.ui.StatusNote(
                             stringResource(it),
-                            if (it == R.string.note_failed) RuwanoStatusDanger else RuwanoTextSecondary,
+                            if (it == R.string.note_failed) com.ruwano.launcher.ui.StatusKind.Problem else com.ruwano.launcher.ui.StatusKind.Neutral,
                             Modifier.spokenWhenShown(),
                         )
                     }
@@ -141,7 +140,12 @@ internal fun NoteSection(guardian: Boolean) {
                         onKeep = { confirmRemove = false },
                     )
                 } else {
-                    com.ruwano.launcher.ui.TextAction(stringResource(R.string.note_remove), RuwanoStatusDanger) { confirmRemove = true }
+                    com.ruwano.launcher.ui.SmallButton(
+                        stringResource(R.string.note_remove),
+                        { confirmRemove = true },
+                        Modifier.padding(top = 12.dp),
+                        danger = true,
+                    )
                 }
             }
         }

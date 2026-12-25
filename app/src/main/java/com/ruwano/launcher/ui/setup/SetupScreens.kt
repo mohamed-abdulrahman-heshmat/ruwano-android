@@ -44,12 +44,12 @@ import com.ruwano.launcher.ui.RuwanoLineDivider
 import com.ruwano.launcher.ui.RuwanoProgressBar
 import com.ruwano.launcher.ui.RuwanoProgressTrack
 import com.ruwano.launcher.ui.RuwanoSelectionMark
-import com.ruwano.launcher.ui.RuwanoStatusDanger
 import com.ruwano.launcher.ui.RuwanoSurfaceRaised
 import com.ruwano.launcher.ui.RuwanoSurfaceScreen
 import com.ruwano.launcher.ui.RuwanoTextPrimary
 import com.ruwano.launcher.ui.RuwanoTextSecondary
 import com.ruwano.launcher.ui.RuwanoWidthRadio
+import com.ruwano.launcher.ui.StatusKind
 import com.ruwano.launcher.ui.pageBody
 import com.ruwano.launcher.ui.pin.DigitPad
 import com.ruwano.launcher.ui.pin.PinDots
@@ -246,7 +246,7 @@ private fun ColumnScope.PinStep(ui: ProtectionUi, onEvent: (SetupEvent) -> Unit)
         }
         com.ruwano.launcher.ui.StatusNote(
             if (message != null) stringResource(message) else "",
-            RuwanoStatusDanger,
+            StatusKind.Problem,
             Modifier.heightIn(min = 24.dp).spokenWhenShown(),
         )
         Spacer(Modifier.height(8.dp))
