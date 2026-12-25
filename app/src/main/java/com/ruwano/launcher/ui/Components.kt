@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -607,13 +606,13 @@ private fun ruwanoFieldColors() = androidx.compose.material3.OutlinedTextFieldDe
 /** Light words stay readable over the selection. */
 private const val SELECTED_WORDS = 0.3f
 
-/** The app's own mark (the launcher icon's two layers), for the first screens of setup. Decorative. */
+/**
+ * The app's own mark, for the first screens of setup. Decorative. Without the app icon's tile, which has the page's color. The
+ * brand's rules: at least 48dp wide, with a quarter of its width free on every side.
+ */
 @Composable
 fun BrandMark(size: Dp = 64.dp) {
-    Box(Modifier.size(size).clip(RoundedCornerShape(25)).clearAndSetSemantics {}) {
-        Image(painterResource(R.drawable.ic_launcher_background), contentDescription = null, modifier = Modifier.matchParentSize())
-        Image(painterResource(R.drawable.ic_launcher_foreground), contentDescription = null, modifier = Modifier.matchParentSize())
-    }
+    Image(painterResource(R.drawable.ic_brand_mark), contentDescription = null, modifier = Modifier.size(size))
 }
 
 /**

@@ -5,7 +5,9 @@
 ### New colors, sizes and font (2026-12-25)
 Asked for by the owner: the design tokens of the Figma file "Ruwano Brand" (2.3.0). Not tried on a phone.
 - **Dark gray with one yellow** in place of near-black with violet, on every screen, the cover's button and its cover. Words on yellow are
-  always dark. The violet glow on Home and the logo's gradient behind the breathing circle are gone. The app icon and logo did not change.
+  always dark. The violet glow on Home and the logo's gradient behind the breathing circle are gone.
+- **The new Ruwano logo:** the app icon, its one-color version for themed icons, the first screens, and the icon of notifications and of the
+  cover's Quick Settings button.
 - **IBM Plex Sans Arabic** in place of Readex Pro, with taller lines and no letter spacing.
 - **Text that can be tapped is underlined,** "Cancel" and "Keep" included, so color is not its only sign.
 - **A chosen card has a yellow border and no tint.** Text fields and the search are 52dp high, chips have smaller corners, and a keyboard's

@@ -135,18 +135,14 @@
     "icon": [
       {
         "offset": 0.0,
-        "color": "#E11E94"
-      },
-      {
-        "offset": 0.55,
-        "color": "#7A2A94"
+        "color": "#2C2B30"
       },
       {
         "offset": 1.0,
-        "color": "#2C3792"
+        "color": "#2C2B30"
       }
     ],
-    "iconUse": "The launcher icon only (the pinwheel mark on a square)."
+    "iconUse": "The tile of the launcher icon: one solid color, with the yellow mark on it."
   },
   "typography": {
     "family": "IBM Plex Sans Arabic",

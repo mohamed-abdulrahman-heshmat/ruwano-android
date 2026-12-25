@@ -3,8 +3,10 @@ package com.ruwano.launcher.shots
 import android.app.Application
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import com.ruwano.launcher.core.Mode
 import org.junit.Test
@@ -136,6 +138,25 @@ class TokenDesignShots : ShotTest() {
             androidx.compose.foundation.layout.Column {
                 com.ruwano.launcher.ui.launcher.StepAwayHeader(untilMs = now + 125 * 60_000L, nowMs = now, lineIndex = 0)
             }
+        }
+    }
+
+    /** The icons as Android reads them: the app icon's layers cut round, then the one-color shapes small and large. */
+    @Test fun icons() = shot("127-icons") {
+        @Composable
+        fun picture(id: Int, size: Int, modifier: Modifier = Modifier) = androidx.compose.foundation.Image(
+            androidx.compose.ui.res.painterResource(id),
+            contentDescription = null,
+            modifier = modifier.size(size.dp),
+        )
+        androidx.compose.foundation.layout.Column(Modifier.padding(20.dp)) {
+            androidx.compose.foundation.layout.Box(Modifier.size(108.dp).clip(androidx.compose.foundation.shape.CircleShape)) {
+                picture(com.ruwano.launcher.R.drawable.ic_launcher_background, 108)
+                picture(com.ruwano.launcher.R.drawable.ic_launcher_foreground, 108)
+            }
+            picture(com.ruwano.launcher.R.drawable.ic_launcher_monochrome, 108)
+            picture(com.ruwano.launcher.R.drawable.ic_brand_mark, 56)
+            for (size in listOf(18, 24, 48, 96)) picture(com.ruwano.launcher.R.drawable.ic_notification, size, Modifier.padding(4.dp))
         }
     }
 }

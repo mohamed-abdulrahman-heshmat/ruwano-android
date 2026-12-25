@@ -1,33 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The tile of the app icon: Ruwano Brand "Logo / App icon", Dark tile. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Brand gradient: magenta (top-left) to indigo (bottom-right) -->
-    <path android:pathData="M0,0h108v108h-108z">
-        <aapt:attr name="android:fillColor">
-            <gradient
-                android:type="linear"
-                android:startX="18" android:startY="12"
-                android:endX="90" android:endY="96">
-                <item android:offset="0" android:color="#E11E94" />
-                <item android:offset="0.55" android:color="#7A2A94" />
-                <item android:offset="1" android:color="#2C3792" />
-            </gradient>
-        </aapt:attr>
-    </path>
-    <!-- Soft top-left light for depth -->
-    <path android:pathData="M0,0h108v108h-108z">
-        <aapt:attr name="android:fillColor">
-            <gradient
-                android:type="radial"
-                android:centerX="30" android:centerY="24"
-                android:gradientRadius="70">
-                <item android:offset="0" android:color="#2EFFFFFF" />
-                <item android:offset="1" android:color="#00FFFFFF" />
-            </gradient>
-        </aapt:attr>
-    </path>
+    <path
+        android:pathData="M0,0h108v108h-108z"
+        android:fillColor="#2C2B30" />
 </vector>

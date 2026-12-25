@@ -149,8 +149,9 @@ def read_dp(source, name):
 
 def read_icon_gradient():
     xml = ICON_BACKGROUND.read_text(encoding="utf-8")
-    stops = re.findall(r'android:offset="([\d.]+)" android:color="(#[0-9A-Fa-f]{6})"', xml)
-    return [{"offset": float(o), "color": c.upper()} for o, c in stops]
+    # One solid color since the Ruwano Brand icon: the same color at both ends keeps the shape of the file.
+    color = re.search(r'android:fillColor="(#[0-9A-Fa-f]{6})"', xml).group(1).upper()
+    return [{"offset": 0.0, "color": color}, {"offset": 1.0, "color": color}]
 
 
 def unescape(text):
@@ -212,7 +213,7 @@ def build():
             "brand": [dark["gradientStart"], dark["brand"], dark["gradientEnd"]],
             "brandUse": "One solid color: the breathing circle. The faint glow on Home is gone.",
             "icon": read_icon_gradient(),
-            "iconUse": "The launcher icon only (the pinwheel mark on a square).",
+            "iconUse": "The tile of the launcher icon: one solid color, with the yellow mark on it.",
         },
         "typography": {
             "family": "IBM Plex Sans Arabic",
