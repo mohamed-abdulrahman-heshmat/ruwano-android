@@ -49,6 +49,7 @@ class StepVisitTest {
         assertTrue(SystemPass.optionStep("android.settings.APPLICATION_DETAILS_SETTINGS"))
         assertTrue(SystemPass.optionStep("android.settings.USAGE_ACCESS_SETTINGS"))
         assertTrue(SystemPass.optionStep("android.settings.APP_NOTIFICATION_SETTINGS"))
+        assertTrue(SystemPass.optionStep("android.settings.CHANNEL_NOTIFICATION_SETTINGS"))
         assertFalse(SystemPass.optionStep("android.settings.ACCESSIBILITY_SETTINGS"))
         assertFalse(SystemPass.optionStep(null))
     }

@@ -29,6 +29,7 @@ object OwnNotices {
         app = androidx.core.app.NotificationManagerCompat.from(c).areNotificationsEnabled(),
         reminders = REMINDER_CHANNELS.any { channelAllowed(c, it) },
         alerts = channelAllowed(c, ALERT_CHANNEL),
+        protectionNotice = protectionNoticeHeld() && channelAllowed(c, PROTECTION_CHANNEL),
     )
 
     /** The person's own choice, whatever Android says. */
@@ -59,10 +60,7 @@ object OwnNotices {
         return channelPage(c, ALERT_CHANNEL)
     }
 
-    /** False once the person turned the notice of a running protection off in Android. */
-    fun protectionNoticeAllowed(c: Context): Boolean = channelAllowed(c, PROTECTION_CHANNEL)
-
-    /** Android's page for that notice. */
+    /** Android's page for the notice of a running protection. */
     fun protectionPage(c: Context): List<Intent> {
         runCatching { ensureProtectionChannel(c) }
         return channelPage(c, PROTECTION_CHANNEL)

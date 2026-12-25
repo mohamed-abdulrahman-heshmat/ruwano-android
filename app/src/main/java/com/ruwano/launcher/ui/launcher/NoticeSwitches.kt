@@ -77,14 +77,12 @@ internal fun NoticesOffDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) = De
  * @param onPin with a Guardian: asks for the PIN, then [NoticesOffDialog] follows. Null: the dialog shows here.
  * @param onPagePin with a Guardian: asks for the PIN, then Android's page of the protection notice opens. Null: it opens
  * at once.
- * @param noticeHeld a protection service is running, so its notice is up.
  */
 @Composable
 internal fun OwnNoticesSwitch(
     onPin: (() -> Unit)?,
     access: NoticeAccess = rememberNoticeAccess(),
     onPagePin: (() -> Unit)? = null,
-    noticeHeld: Boolean = com.ruwano.launcher.data.protectionNoticeHeld(),
 ) {
     val context = LocalContext.current
     val prefs by AppPrefsStore.prefs.collectAsStateWithLifecycle()
@@ -127,7 +125,7 @@ internal fun OwnNoticesSwitch(
         }
         // Off, and one notice still shows: said here, with the way to Android's switch for it. Without this the switch
         // seemed to do nothing (owner's phone test, 2026-12-25).
-        if (!on && noticeHeld && access.app && OwnNotices.protectionNoticeAllowed(context)) {
+        if (!on && access.app && access.protectionNotice) {
             StatusNote(stringResource(R.string.notices_protection_stays), StatusKind.Neutral, style = MaterialTheme.typography.bodySmall)
             Spacer(Modifier.height(RuwanoSpace12))
             ArrowAction(stringResource(R.string.notices_protection_settings), {

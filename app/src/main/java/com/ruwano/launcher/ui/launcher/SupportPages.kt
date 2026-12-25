@@ -135,7 +135,7 @@ fun SupportPage(
                     com.ruwano.launcher.ui.ArrowAction(stringResource(R.string.away_choose_trusted), {
                         awayAsk = null
                         pickTrusted++
-                    })
+                    }, Modifier.padding(top = RuwanoSpace12))
                 }
             }
         }
@@ -222,7 +222,7 @@ fun SupportPage(
                 Spacer(Modifier.height(RuwanoSpace24))
                 com.ruwano.launcher.ui.SmallButton(bedtimeLink, onBedtimeLink, centered)
             } else {
-                Spacer(Modifier.height(if (onEmergency != null) RuwanoSpace8 else RuwanoSpace16))
+                Spacer(Modifier.height(if (onEmergency != null) RuwanoSpace12 else RuwanoSpace16))
                 com.ruwano.launcher.ui.ArrowAction(bedtimeLink, onBedtimeLink, centered)
             }
         }

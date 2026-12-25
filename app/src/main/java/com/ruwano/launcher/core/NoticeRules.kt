@@ -1,7 +1,13 @@
 package com.ruwano.launcher.core
 
 /** What Android lets Ruwano show, read now: the app's notifications, then each kind (its channel, or any of its channels). */
-data class NoticeAccess(val app: Boolean, val reminders: Boolean, val alerts: Boolean)
+data class NoticeAccess(
+    val app: Boolean,
+    val reminders: Boolean,
+    val alerts: Boolean,
+    /** The notice of a running protection shows now: a service holds it up and Android allows it. */
+    val protectionNotice: Boolean = false,
+)
 
 /**
  * Ruwano's own notifications (owner, 2026-12-25). The switch is on only when a notice can really come: the saved choice, the

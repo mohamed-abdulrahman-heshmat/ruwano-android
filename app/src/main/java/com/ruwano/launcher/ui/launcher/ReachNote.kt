@@ -66,11 +66,11 @@ internal fun ReachNote(
         RuleReach.Everywhere -> Unit
         RuleReach.FromRuwanoOnly -> Column(modifier) {
             StatusNote(stringResource(R.string.reach_from_ruwano), StatusKind.Warning)
-            if (onProtection != null) ArrowAction(stringResource(R.string.gate_open_protection), onProtection)
+            if (onProtection != null) ArrowAction(stringResource(R.string.gate_open_protection), onProtection, Modifier.padding(top = RuwanoSpace12))
         }
         RuleReach.TimeNotCounted -> Column(modifier) {
             StatusNote(stringResource(R.string.reach_no_time), StatusKind.Warning)
-            ArrowAction(stringResource(R.string.cover_front_allow), askUsage)
+            ArrowAction(stringResource(R.string.cover_front_allow), askUsage, Modifier.padding(top = RuwanoSpace12))
         }
     }
 }
@@ -84,7 +84,7 @@ internal fun ClosedAppNote(label: String, reason: String, onProtection: (() -> U
     Column(Modifier.fillMaxWidth().padding(vertical = RuwanoSpace12)) {
         Text(stringResource(R.string.blocked_closed_title, label), style = MaterialTheme.typography.titleMedium, color = RuwanoTextPrimary)
         Text(reason, style = MaterialTheme.typography.bodyMedium, color = RuwanoTextSecondary, modifier = Modifier.padding(top = RuwanoSpace4))
-        if (onProtection != null) ArrowAction(stringResource(R.string.gate_open_protection), onProtection)
+        if (onProtection != null) ArrowAction(stringResource(R.string.gate_open_protection), onProtection, Modifier.padding(top = RuwanoSpace12))
     }
 }
 
