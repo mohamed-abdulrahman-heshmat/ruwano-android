@@ -132,6 +132,7 @@ internal fun OwnNoticesSwitch(
                 if (onPagePin != null) onPagePin() else open(context, OwnNotices.protectionPage(context))
             })
             if (onPagePin != null) {
+                Spacer(Modifier.height(RuwanoSpace12))
                 Text(stringResource(R.string.asks_for_pin), style = MaterialTheme.typography.bodySmall, color = RuwanoTextSecondary)
             }
         }
