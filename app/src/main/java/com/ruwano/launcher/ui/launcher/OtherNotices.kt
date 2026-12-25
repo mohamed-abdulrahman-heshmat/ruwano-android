@@ -4,6 +4,7 @@ import android.content.Intent
 import android.widget.Toast
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
@@ -37,6 +38,7 @@ import com.ruwano.launcher.ui.PickHint
 import com.ruwano.launcher.ui.PrimaryButton
 import com.ruwano.launcher.ui.RuwanoCard
 import com.ruwano.launcher.ui.RuwanoSpace12
+import com.ruwano.launcher.ui.RuwanoSpace8
 import com.ruwano.launcher.ui.RuwanoTextSecondary
 import com.ruwano.launcher.ui.SmallButton
 import com.ruwano.launcher.ui.StatusKind
@@ -198,14 +200,15 @@ private fun LazyListScope.rows(apps: List<AppInfo>, chosen: Set<String>, access:
     }
 
 @Composable
-private fun NoAccessCard(mayBeGreyedOut: Boolean, onAllow: () -> Unit, onAppInfo: () -> Unit) = RuwanoCard(padded = true) {
-    StatusNote(stringResource(R.string.silenced_no_access), StatusKind.Warning)
-    Spacer(Modifier.height(RuwanoSpace12))
-    PrimaryButton(stringResource(R.string.silenced_allow), onAllow)
-    if (mayBeGreyedOut) {
+private fun NoAccessCard(mayBeGreyedOut: Boolean, onAllow: () -> Unit, onAppInfo: () -> Unit) =
+    RuwanoCard(Modifier.padding(bottom = RuwanoSpace8), padded = true) {
+        StatusNote(stringResource(R.string.silenced_no_access), StatusKind.Warning)
         Spacer(Modifier.height(RuwanoSpace12))
-        Text(stringResource(R.string.silenced_greyed_out), style = MaterialTheme.typography.bodyMedium, color = RuwanoTextSecondary)
-        Spacer(Modifier.height(RuwanoSpace12))
-        SmallButton(stringResource(R.string.silenced_app_info), onAppInfo)
+        PrimaryButton(stringResource(R.string.silenced_allow), onAllow)
+        if (mayBeGreyedOut) {
+            Spacer(Modifier.height(RuwanoSpace12))
+            Text(stringResource(R.string.silenced_greyed_out), style = MaterialTheme.typography.bodyMedium, color = RuwanoTextSecondary)
+            Spacer(Modifier.height(RuwanoSpace12))
+            SmallButton(stringResource(R.string.silenced_app_info), onAppInfo)
+        }
     }
-}
