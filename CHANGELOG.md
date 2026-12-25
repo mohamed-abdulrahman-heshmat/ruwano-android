@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Shorter texts (2026-12-25)
+Asked for by the owner. Not tried on a phone.
+- **73 long texts are shorter, in English and Arabic:** explanations, help, permission notices and the closed pages. Names of pages and
+  features did not change. The privacy policy and the notification texts did not change.
+
 ### Quick Settings icons and three buttons (2026-12-25)
 From the open decisions of the Figma file, decided by a council review. Not tried on a phone. No text changed.
 - **Quick Settings:** the website filter's button has a globe and the screen cover's a crossed eye. Both had an icon that said something else.
