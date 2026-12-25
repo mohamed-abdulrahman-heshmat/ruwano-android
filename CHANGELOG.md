@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### A lost cover is found again sooner (2026-12-25)
+Measured on a computer. Not tried on a phone.
+- **When the page moved and nobody can say by how much,** looking for where the picture around a cover went takes about an eighth of the
+  time: 113 ms to 12 for a page that moved, 240 to 30 for a pinch or another page (median of 75 each, on one core of a computer). On the
+  phone this search ran out of its time and the cover stayed where it was.
+- It finds the same: every one of 300 made pages of photos (still, moved, pinched, another page) gave the same answer as before, to the pixel.
+  A place that is already worse than one that counts is given up on early, and what lies under covers is marked once.
+
 ### Covers are the person, not the whole photo (2026-12-25)
 The owner: "it covers too much". Measured on 3,600 photos of COCO with the app's own models on a computer. Not tried on a phone.
 - **When a photo shows nobody else, its cover is the person:** from the photo's upper to its lower edge, two faces to each side of

@@ -45,6 +45,19 @@ object CoverFollow {
     /** A move that fits less well than this is also tried as a pinch: one frame of a slow pinch looks like a move. */
     private const val TRY_PINCH = 3f
 
+    /** A rival within this share and this much of the best place makes the answer unsure. */
+    private const val RIVAL = 1.2f
+    private const val RIVAL_BY = 1f
+
+    /** A place is given up on after this many samples at a time, once it is too bad to matter. */
+    private const val CHUNK = 64
+
+    /** A little more than the exact sum, so a rounded mean right at the edge is still worked out. */
+    private const val ROUNDING = 1.001
+
+    /** A pixel under a cover: it says nothing of the page. */
+    private const val HIDDEN = -1
+
     /**
      * How [area] (the cover as drawn, fractions of the frame) moved between [prev] and [cur], two [w] x [h] ARGB
      * frames; [covers] (everything drawn) and [area] itself are left out of both. [maxX] and [maxY] are the
@@ -91,7 +104,8 @@ object CoverFollow {
             y += step
         }
         if (n < MIN_SAMPLES || spread(sv, n) < MIN_SPREAD) return null
-        val still = sad(sx, sy, sv, n, b, lw, lh, low, 0, 0)
+        hide(b, lw, lh, low)
+        val still = sad(sx, sy, sv, n, b, lw, lh, 0, 0)
         if (still <= STILL) return Move(0, 0)
         val rx = maxX / K
         val ry = maxY / K
@@ -100,19 +114,23 @@ object CoverFollow {
         var bestY = 0
         val width = 2 * rx + 1
         val scores = FloatArray(width * (2 * ry + 1))
+        // What a place must beat to be the answer or a rival of it; only ever lower from here.
+        val limit = min(still * 0.5f, GOOD)
+        var enough = if (still == Float.MAX_VALUE) still else limit * RIVAL + RIVAL_BY
         for (dy in -ry..ry) {
             if (late()) return null
             for (dx in -rx..rx) {
-                val s = sad(sx, sy, sv, n, b, lw, lh, low, dx, dy)
+                val s = sad(sx, sy, sv, n, b, lw, lh, dx, dy, enough)
                 scores[(dy + ry) * width + (dx + rx)] = s
                 if (s < best) {
                     best = s
+                    enough = min(enough, best * RIVAL + RIVAL_BY)
                     bestX = dx
                     bestY = dy
                 }
             }
         }
-        if (best == Float.MAX_VALUE) return null
+        if (best == Float.MAX_VALUE && still == Float.MAX_VALUE) return null
         var second = Float.MAX_VALUE
         for (key in scores.indices) {
             val s = scores[key]
@@ -121,7 +139,9 @@ object CoverFollow {
             if ((abs(dx - bestX) > 3 || abs(dy - bestY) > 3) && s < second) second = s
         }
         val coarse = Coarse(a, b, lw, lh, low, lb, still, late)
-        if (best > still * 0.5f || best > GOOD || second < best * 1.2f + 1f) return pinched(coarse, prev, cur, w, h, box, masks, margin, maxX, maxY)?.first
+        if (best > limit || second < best * RIVAL + RIVAL_BY) {
+            return pinched(coarse, prev, cur, w, h, box, masks, margin, maxX, maxY)?.first
+        }
         // The real pixels, a few around the coarse answer.
         val fx = IntArray(MAX_SAMPLES)
         val fy = IntArray(MAX_SAMPLES)
@@ -132,12 +152,12 @@ object CoverFollow {
         val fr = min(w, box[2] + margin)
         val fb = min(h, box[3] + margin)
         val fstep = if ((fr - fl) * (fb - ft) > MAX_SAMPLES * 9) 6 else 3
-        val full = masks
+        val full = masks.toTypedArray()
         var yy = ft
         while (yy < fb && m < MAX_SAMPLES) {
             var xx = fl
             while (xx < fr && m < MAX_SAMPLES) {
-                if (!(xx >= box[0] && xx < box[2] && yy >= box[1] && yy < box[3]) && !under(full, xx, yy)) {
+                if (!(xx >= box[0] && xx < box[2] && yy >= box[1] && yy < box[3]) && !under(masks, xx, yy)) {
                     fx[m] = xx
                     fy[m] = yy
                     fv[m] = luma(prev[yy * w + xx])
@@ -154,7 +174,7 @@ object CoverFollow {
         for (dy in bestY * K - K..bestY * K + K) {
             if (late()) return null
             for (dx in bestX * K - K..bestX * K + K) {
-                val s = sad(fx, fy, fv, m, cur, w, h, full, dx, dy, true)
+                val s = sadRaw(fx, fy, fv, m, cur, w, h, full, dx, dy, min(bestF, GOOD))
                 if (s < bestF) {
                     bestF = s
                     fdx = dx
@@ -230,6 +250,7 @@ object CoverFollow {
         val perScale = FloatArray(SCALES.size) { Float.MAX_VALUE }
         val perX = IntArray(SCALES.size)
         val perY = IntArray(SCALES.size)
+        val limit = min(c.still * 0.5f, GOOD)
         for (si in SCALES.indices) {
             val sc = SCALES[si]
             var dy = -ry
@@ -237,7 +258,8 @@ object CoverFollow {
                 if (c.late()) return null
                 var dx = -rx
                 while (dx <= rx) {
-                    val sc0 = scaledSad(sx, sy, sv, n, 1, c.b, c.lw, c.lh, c.low, cx, cy, dx.toFloat(), dy.toFloat(), sc, false)
+                    val enough = min(perScale[si], min(limit, best) * RIVAL + RIVAL_BY)
+                    val sc0 = scaledSad(sx, sy, sv, n, c.b, c.lw, c.lh, null, cx, cy, dx.toFloat(), dy.toFloat(), sc, enough)
                     if (sc0 < perScale[si]) {
                         perScale[si] = sc0
                         perX[si] = dx
@@ -254,12 +276,12 @@ object CoverFollow {
                 bestS = si
             }
         }
-        if (best == Float.MAX_VALUE || best > c.still * 0.5f || best > GOOD) return null
+        if (best == Float.MAX_VALUE || best > limit) return null
         // A clear winner: no other size scores nearly as well somewhere else, nor the winning size two steps away.
         for (si in SCALES.indices) {
             if (si == bestS) continue
             val far = abs(perX[si] - bestX) > 3 || abs(perY[si] - bestY) > 3
-            if (far && perScale[si] < best * 1.2f + 1f) return null
+            if (far && perScale[si] < best * RIVAL + RIVAL_BY) return null
         }
         // The real pixels, a few around the coarse answer and its size.
         val fl = max(0, box[0] - margin)
@@ -288,6 +310,7 @@ object CoverFollow {
         if (m < MIN_SAMPLES) return null
         val fcx = (box[0] + box[2]) / 2f
         val fcy = (box[1] + box[3]) / 2f
+        val full = masks.toTypedArray()
         var bestF = Float.MAX_VALUE
         var fdx = bestX * K
         var fdy = bestY * K
@@ -299,7 +322,7 @@ object CoverFollow {
                 if (c.late()) return null
                 var dx = bestX * K - 2 * K
                 while (dx <= bestX * K + 2 * K) {
-                    val v = scaledSad(fx, fy, fv, m, 1, cur, w, h, masks, fcx, fcy, dx.toFloat(), dy.toFloat(), sc, true)
+                    val v = scaledSad(fx, fy, fv, m, cur, w, h, full, fcx, fcy, dx.toFloat(), dy.toFloat(), sc, min(bestF, GOOD))
                     if (v < bestF) {
                         bestF = v
                         fdx = dx
@@ -317,30 +340,29 @@ object CoverFollow {
     }
 
     /**
-     * [sad] for a pinch: sample i (every [stride]-th) is looked for at (cx, cy) + (dx, dy) + scale * (p - (cx, cy)).
-     * The same rules: outside the frame or under a cover is not counted, and under 60 % left cannot be judged.
+     * [sad] for a pinch: sample i is looked for at (cx, cy) + (dx, dy) + scale * (p - (cx, cy)). The same rules: outside the
+     * frame or under a cover is not counted, and under 60 % left cannot be judged. [cur] holds ARGB pixels and [covers] says
+     * what is under a cover, or without them [cur] is a [hide]den reduced frame.
      */
     @Suppress("LongParameterList") // hot loop: plain arrays, no wrapper objects
     private fun scaledSad(
-        sx: IntArray, sy: IntArray, sv: IntArray, n: Int, stride: Int, cur: IntArray, cw: Int, ch: Int,
-        covers: List<IntArray>, cx: Float, cy: Float, dx: Float, dy: Float, scale: Float, raw: Boolean,
+        sx: IntArray, sy: IntArray, sv: IntArray, n: Int, cur: IntArray, cw: Int, ch: Int,
+        covers: Array<IntArray>?, cx: Float, cy: Float, dx: Float, dy: Float, scale: Float, enough: Float,
     ): Float {
+        val most = mostFor(enough, n)
         var total = 0L
         var count = 0
-        var used = 0
-        var i = 0
-        while (i < n) {
-            used++
+        for (i in 0 until n) {
+            if (i % CHUNK == 0 && total > most) return Float.MAX_VALUE
             val x = (cx + dx + scale * (sx[i] - cx) + 0.5f).toInt()
             val y = (cy + dy + scale * (sy[i] - cy) + 0.5f).toInt()
-            if (x >= 0 && y >= 0 && x < cw && y < ch && !under(covers, x, y)) {
-                val v = if (raw) luma(cur[y * cw + x]) else cur[y * cw + x]
-                total += abs(sv[i] - v)
-                count++
-            }
-            i += stride
+            if (x < 0 || y < 0 || x >= cw || y >= ch) continue
+            val v = if (covers == null) cur[y * cw + x] else if (under(covers, x, y)) HIDDEN else luma(cur[y * cw + x])
+            if (v == HIDDEN) continue
+            total += abs(sv[i] - v)
+            count++
         }
-        return if (count * 10 < used * 6) Float.MAX_VALUE else total.toFloat() / count
+        return score(total, count, n)
     }
 
     /** [pixels] at a quarter of their size in each direction (the average of each K x K block), as brightness. */
@@ -373,6 +395,27 @@ object CoverFollow {
         return false
     }
 
+    /** [under] for the hot loops: an array makes no iterator. */
+    private fun under(rects: Array<IntArray>, x: Int, y: Int): Boolean {
+        for (r in rects) if (x >= r[0] && x < r[2] && y >= r[1] && y < r[3]) return true
+        return false
+    }
+
+    /** Marks what lies under [covers] on a reduced frame, so the search asks each pixel once and not every cover each time. */
+    private fun hide(frame: IntArray, lw: Int, lh: Int, covers: List<IntArray>) {
+        for (r in covers) {
+            for (y in r[1] until min(lh, r[3])) for (x in r[0] until min(lw, r[2])) frame[y * lw + x] = HIDDEN
+        }
+    }
+
+    /** The sum of differences past which [n] samples cannot come to a mean of [enough] any more, whatever the rest are. */
+    private fun mostFor(enough: Float, n: Int): Long =
+        if (enough == Float.MAX_VALUE) Long.MAX_VALUE else (enough.toDouble() * n * ROUNDING).toLong() + 1
+
+    /** The mean, or [Float.MAX_VALUE] when fewer than 60 % of the [n] samples could be judged. */
+    private fun score(total: Long, count: Int, n: Int): Float =
+        if (count * 10 < n * 6) Float.MAX_VALUE else total.toFloat() / count
+
     private fun spread(v: IntArray, n: Int): Float {
         var sum = 0L
         for (i in 0 until n) sum += v[i]
@@ -384,25 +427,49 @@ object CoverFollow {
 
     /**
      * The mean difference between the [n] samples (taken from the frame before) and where they would be after a
-     * move of ([dx], [dy]) on [cur]; samples that land outside the frame or under a cover are not counted, and
-     * with fewer than 60 % left the move cannot be judged ([Float.MAX_VALUE]). [raw]: [cur] holds ARGB pixels
-     * and not brightness.
+     * move of ([dx], [dy]) on [cur], a reduced and [hide]den frame; samples that land outside it or under a cover are not
+     * counted, and with fewer than 60 % left the move cannot be judged ([Float.MAX_VALUE]). A place that can no longer
+     * come to [enough] is given up on early, also with [Float.MAX_VALUE]: most places of a search are far off, and are
+     * known to be after a part of the samples.
      */
     @Suppress("LongParameterList") // hot loop: plain arrays, no wrapper objects
     private fun sad(
-        sx: IntArray, sy: IntArray, sv: IntArray, n: Int, cur: IntArray, cw: Int, ch: Int,
-        covers: List<IntArray>, dx: Int, dy: Int, raw: Boolean = false,
+        sx: IntArray, sy: IntArray, sv: IntArray, n: Int, cur: IntArray, cw: Int, ch: Int, dx: Int, dy: Int,
+        enough: Float = Float.MAX_VALUE,
     ): Float {
+        val most = mostFor(enough, n)
         var total = 0L
         var count = 0
         for (i in 0 until n) {
+            if (i % CHUNK == 0 && total > most) return Float.MAX_VALUE
             val x = sx[i] + dx
             val y = sy[i] + dy
-            if (x < 0 || y < 0 || x >= cw || y >= ch || under(covers, x, y)) continue
-            val v = if (raw) luma(cur[y * cw + x]) else cur[y * cw + x]
+            if (x < 0 || y < 0 || x >= cw || y >= ch) continue
+            val v = cur[y * cw + x]
+            if (v == HIDDEN) continue
             total += abs(sv[i] - v)
             count++
         }
-        return if (count * 10 < n * 6) Float.MAX_VALUE else total.toFloat() / count
+        return score(total, count, n)
+    }
+
+    /** [sad] on the real pixels, ARGB, with the [covers] of that frame. */
+    @Suppress("LongParameterList") // hot loop: plain arrays, no wrapper objects
+    private fun sadRaw(
+        sx: IntArray, sy: IntArray, sv: IntArray, n: Int, cur: IntArray, cw: Int, ch: Int,
+        covers: Array<IntArray>, dx: Int, dy: Int, enough: Float,
+    ): Float {
+        val most = mostFor(enough, n)
+        var total = 0L
+        var count = 0
+        for (i in 0 until n) {
+            if (i % CHUNK == 0 && total > most) return Float.MAX_VALUE
+            val x = sx[i] + dx
+            val y = sy[i] + dy
+            if (x < 0 || y < 0 || x >= cw || y >= ch || under(covers, x, y)) continue
+            total += abs(sv[i] - luma(cur[y * cw + x]))
+            count++
+        }
+        return score(total, count, n)
     }
 }
