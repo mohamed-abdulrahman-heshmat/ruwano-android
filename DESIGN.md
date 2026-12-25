@@ -12,7 +12,7 @@ colors:
   text-link: "#F6D85D"
   action-primary: "#F6D85D"
   action-primary-label: "#2C2B30"
-  control-border: "#85838F"
+  control-border: "#8C8A96"
   disabled-label: "#9A98A2"
   selection-mark: "#F6D85D"
   status-success: "#34BC86"
@@ -53,7 +53,7 @@ Colors and sizes live in `app/src/main/java/com/ruwano/launcher/ui/RuwanoTokens.
 
 ## Colors
 
-The tokens of the Figma file "Ruwano Brand" (Tokens 2.3.4), dark values: the app is dark only. A token is named after what it does on
+The tokens of the Figma file "Ruwano Brand" (Tokens 2.4.1), dark values: the app is dark only. A token is named after what it does on
 screen (`RuwanoTextLink`, `RuwanoSwitchTrackOn`), so several hold the same value: pick by the role, never by the look.
 
 - **Surfaces:** screen `#17161A`, raised `#323137` (cards, dialogs, digit keys), highest `#3E3D44` (fields, menus, toasts), raised-pressed
@@ -61,7 +61,7 @@ screen (`RuwanoTextLink`, `RuwanoSwitchTrackOn`), so several hold the same value
 - **Text:** primary `#F3F0E6`, secondary `#C9C7CE` (body, dates, hints), disabled `#9A98A2`.
 - **Yellow** `#F6D85D`: the one main button, a link to a website (always underlined), what is on or chosen, progress, the breathing circle. Words and
   icons on yellow are always dark `#2C2B30`, never light.
-- **Second button:** `#252428` with light words inside a `#85838F` border. The border carries it: its fill is close to the page. **Danger:** `#FF8FB0` with dark words.
+- **Second button:** `#252428` with light words inside a `#8C8A96` border. The border carries it: its fill is close to the page. **Danger:** `#FF8FB0` with dark words.
 - **Status:** success `#34BC86` (a real check passed), warning `#FF8049` (checking, worth a look), danger `#FF8FB0` (needs attention,
   errors). Always with a mark and a word: the mark has the color, the words stay in the text
   color. Pink words are only in the outlined danger button and in a row that removes something. The halo is 6%, behind the gray marks only.
@@ -220,7 +220,7 @@ phone maker uses.
 
 ## Words
 
-The same words as Ruwano for Windows and the browser extension. Boards 48 and 49 of the Brand file hold the full list.
+The same words as Ruwano for Windows and the browser extension. Boards 59 and 60 of the Brand file hold the full list.
 
 | Say (English) | Say (Arabic) | Not |
 |---|---|---|

@@ -5,7 +5,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
 /*
- * The design tokens of Ruwano on Android: the Figma file "Ruwano Brand", Tokens 2.3.2, dark values (the app is dark only).
+ * The design tokens of Ruwano on Android: the Figma file "Ruwano Brand", Tokens 2.4.1, dark values (the app is dark only).
  * A name says what a color is for, so two names may hold the same value: pick by the role on screen, never by the look.
  * The light values, which only Windows reads, are in tools/design_tokens.py. No screen writes a color of its own.
  */
@@ -55,7 +55,7 @@ internal val RuwanoActionPrimaryBorder = Color(0xFFA18414)
 internal val RuwanoActionSecondaryBackground = Color(0xFF252428)
 internal val RuwanoActionSecondaryBackgroundPressed = Color(0xFF4A4850)
 internal val RuwanoActionSecondaryLabel = Color(0xFFF3F0E6)
-internal val RuwanoActionSecondaryBorder = Color(0xFF85838F)
+internal val RuwanoActionSecondaryBorder = Color(0xFF8C8A96)
 
 /** A step that turns protection down or removes something. */
 internal val RuwanoActionDangerBackground = Color(0xFFFF8FB0)
@@ -69,7 +69,7 @@ internal val RuwanoDisabledLabel = Color(0xFF9A98A2)
 // Fields, choice and focus
 /** Text fields. */
 internal val RuwanoControlBackground = Color(0xFF3E3D44)
-internal val RuwanoControlBorder = Color(0xFF85838F)
+internal val RuwanoControlBorder = Color(0xFF8C8A96)
 
 /** The border or mark of what is chosen. Never text. */
 internal val RuwanoSelectionMark = Color(0xFFF6D85D)
@@ -92,7 +92,7 @@ internal val RuwanoSwitchTrackOn = Color(0xFFF6D85D)
 internal val RuwanoSwitchThumbOn = Color(0xFF2C2B30)
 internal val RuwanoSwitchTrackOff = Color(0xFF3E3D44)
 internal val RuwanoSwitchThumbOff = Color(0xFFC9C7CE)
-internal val RuwanoSwitchBorderOff = Color(0xFF85838F)
+internal val RuwanoSwitchBorderOff = Color(0xFF8C8A96)
 
 // Checkbox and radio
 internal val RuwanoAndroidCheckboxBackgroundOn = Color(0xFFF6D85D)

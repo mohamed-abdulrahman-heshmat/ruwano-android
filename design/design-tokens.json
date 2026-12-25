@@ -63,8 +63,8 @@
       "meaning": "Text on the coral fill."
     },
     "outline": {
-      "dark": "#85838F",
-      "light": "#85838F",
+      "dark": "#8C8A96",
+      "light": "#77747D",
       "meaning": "Borders of fields, second buttons and unselected choices."
     },
     "pressed": {
@@ -615,7 +615,7 @@
       "fg": "outline",
       "bg": "ink",
       "mode": "dark",
-      "ratio": 4.84,
+      "ratio": 5.31,
       "min": 3.0,
       "pass": true
     },
@@ -623,7 +623,7 @@
       "fg": "outline",
       "bg": "ink",
       "mode": "light",
-      "ratio": 3.53,
+      "ratio": 4.35,
       "min": 3.0,
       "pass": true
     },
@@ -631,7 +631,7 @@
       "fg": "outline",
       "bg": "surface",
       "mode": "dark",
-      "ratio": 3.46,
+      "ratio": 3.8,
       "min": 3.0,
       "pass": true
     },
@@ -639,7 +639,7 @@
       "fg": "outline",
       "bg": "surface",
       "mode": "light",
-      "ratio": 3.27,
+      "ratio": 4.02,
       "min": 3.0,
       "pass": true
     },
